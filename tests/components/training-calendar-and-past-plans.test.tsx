@@ -264,7 +264,7 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
     expect(html).toContain('aria-label="Next week&#x27;s plan"');
   });
 
-  it("displays the viewing past plan banner when isViewingPastPlan is true", () => {
+  it("omits the redundant viewing past plan banner and displays current week link when isViewingPastPlan is true", () => {
     const html = renderToStaticMarkup(
       <PersonalTrainingPlanCard
         currentPlan={mockPastPlans[0]}
@@ -278,8 +278,8 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
       />,
     );
 
-    expect(html).toContain('data-testid="viewing-past-plan-banner"');
-    expect(html).toContain("Viewing Past Plan: Week of");
+    expect(html).not.toContain('data-testid="viewing-past-plan-banner"');
+    expect(html).not.toContain("Viewing Past Plan: Week of");
     expect(html).toContain("← Current Week");
     expect(html).toContain("Third Shot Mastery");
   });

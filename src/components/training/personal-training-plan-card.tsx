@@ -215,29 +215,6 @@ export function PersonalTrainingPlanCard({
       data-testid="personal-training-plan-card"
       className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[4px_4px_0px_0px_#000]"
     >
-      {/* Past Plan View Notice Banner */}
-      {isViewingPastPlan && (
-        <div
-          data-testid="viewing-past-plan-banner"
-          className="bg-amber-50 border-2 border-black rounded-2xl p-3 sm:p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-[2px_2px_0px_0px_#000]"
-        >
-          <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-amber-200 border border-black flex items-center justify-center shrink-0">
-              <CalendarIcon className="w-3.5 h-3.5 text-black" />
-            </span>
-            <span className="text-xs sm:text-sm font-bold text-amber-950">
-              Viewing Past Plan: Week of {weekDateStr}
-            </span>
-          </div>
-          <Link
-            href="/training"
-            className="inline-flex items-center self-start sm:self-auto px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-xs font-bold shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-transform"
-          >
-            ← Current Week
-          </Link>
-        </div>
-      )}
-
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5">
           <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
@@ -264,6 +241,14 @@ export function PersonalTrainingPlanCard({
                   <ChevronRightIcon className="w-3 h-3" />
                 </Link>
               </div>
+              {isViewingPastPlan && (
+                <Link
+                  href="/training"
+                  className="inline-flex items-center px-2 py-0.5 rounded-md bg-neutral-100 hover:bg-neutral-200 text-black text-xs font-bold border border-black/30"
+                >
+                  ← Current Week
+                </Link>
+              )}
             </div>
             <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight">
               {planTitle}
