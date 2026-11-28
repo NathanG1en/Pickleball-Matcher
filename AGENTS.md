@@ -59,6 +59,7 @@ Key E2E specs for reference:
 - **No Unnecessary or Redundant Labels / Badges**: Do not add useless eyebrow pills, redundant category badges, or decorative status tags in modals, cards, or dialogs (e.g. adding a "Possible Duplicate" badge right above a clear title like "Same game?"). Keep dialogs, headers, and UI copy clean, direct, and uncluttered.
 - **Enforce Single Entry Points**: Each user action must have exactly one trigger per screen. Never duplicate actions across top bars, cards, and context menus.
 - **Limit Primary CTAs**: Use at most one primary action button per view. Demote secondary actions to a single overflow (...) menu.
+- **No Dropshadows on Non-Clickable Elements**: Maintain the neobrutalist aesthetic with crisp black borders, but do not apply dropshadows (such as offset box-shadows) to static containers, cards, sections, or badges if the element is not clickable. Reserve dropshadows exclusively for interactive/clickable elements (such as buttons, clickable cards, or active controls). Static boxes should rely on crisp black borders without dropshadows.
 
 ## 4. Git & Commit Guidelines
 - **Commit Per User Request**: Make a separate Git commit each time the user asks to make a change.

@@ -249,7 +249,7 @@ export default async function TrainingHubPage({
       {selectedGroupId && selectedGroupPlan && (
         <section
           data-testid="group-training-header"
-          className="bg-[#FFFDF7] border border-black/20 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3.5 sm:space-y-4"
+          className="bg-[#FFFDF7] border border-black rounded-2xl p-4 sm:p-5 space-y-3.5 sm:space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -292,7 +292,7 @@ export default async function TrainingHubPage({
       {selectedGroupId && !selectedGroupPlan && (
         <section
           data-testid="group-training-empty"
-          className="bg-[#FFFDF7] border border-black/20 rounded-2xl p-5 sm:p-6 text-center space-y-3.5 shadow-xs"
+          className="bg-[#FFFDF7] border border-black rounded-2xl p-5 sm:p-6 text-center space-y-3.5"
         >
           <div className="w-10 h-10 rounded-xl bg-neutral-100 border border-black/30 flex items-center justify-center mx-auto">
             <TargetIcon className="w-5 h-5 text-neutral-600" />
@@ -375,7 +375,7 @@ export default async function TrainingHubPage({
         <section
           aria-labelledby="practice-totals-heading"
           data-testid="practice-totals"
-          className="bg-[#FFFDF7] border border-black/20 rounded-2xl shadow-xs px-4 py-4 sm:px-5 sm:py-5"
+          className="bg-[#FFFDF7] border border-black rounded-2xl px-4 py-4 sm:px-5 sm:py-5"
         >
           <h2 id="practice-totals-heading" className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight mb-3 sm:mb-4">
             All-time practice

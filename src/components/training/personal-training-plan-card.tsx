@@ -106,7 +106,7 @@ export function PersonalTrainingPlanCard({
     return (
       <section
         data-testid="personal-training-plan-card"
-        className="bg-[#FFFDF7] border border-black/20 rounded-2xl p-4 sm:p-5 shadow-xs"
+        className="bg-[#FFFDF7] border border-black rounded-2xl p-4 sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2">
@@ -213,7 +213,7 @@ export function PersonalTrainingPlanCard({
   return (
     <section
       data-testid="personal-training-plan-card"
-      className="bg-[#FFFDF7] border border-black/20 rounded-2xl p-4 sm:p-5 shadow-xs"
+      className="bg-[#FFFDF7] border border-black rounded-2xl p-4 sm:p-5"
     >
       <div className="flex flex-col gap-2.5 mb-3.5">
         {/* Main Title Row: Icon + Title on left, Past Plans button on right */}
@@ -301,7 +301,7 @@ export function PersonalTrainingPlanCard({
 
       {/* Challenge List Items: clean list separated by subtle dividers */}
       {items.length > 0 && (
-        <div className="rounded-xl border border-black/15 bg-white divide-y divide-black/10 overflow-hidden mb-3.5">
+        <div className="rounded-xl border border-black bg-white divide-y divide-black/15 overflow-hidden mb-3.5">
           {items.map((item) => {
             const isDone = completedSet.has(item.challengeId);
             const isExpanded = expandedItemId === item.id;
@@ -475,7 +475,7 @@ export function PersonalTrainingPlanCard({
                 return (
                   <div
                     key={challenge.id}
-                    className="bg-white p-2.5 rounded-xl border border-black/20 flex items-center justify-between gap-2"
+                    className="bg-white p-2.5 rounded-xl border border-black flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0 flex-1">
                       <span className="text-xs font-bold text-neutral-600 block truncate">

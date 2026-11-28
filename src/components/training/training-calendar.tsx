@@ -266,10 +266,10 @@ export function TrainingCalendar({
     return (
       <section
         data-testid="training-calendar-card"
-        className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[4px_4px_0px_0px_#000]"
+        className="bg-[#FFFDF7] border border-black rounded-2xl p-5 sm:p-6 space-y-4"
       >
         <div className="flex items-center gap-2.5 mb-3">
-          <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
+          <span className="w-8 h-8 rounded-xl bg-[#ccff00] border border-black flex items-center justify-center shrink-0">
             <CalendarIcon className="w-4 h-4 text-black" />
           </span>
           <div>
@@ -286,12 +286,14 @@ export function TrainingCalendar({
           Sign in to view your Strava-inspired training calendar, log daily practice consistency, celebrate personal bests, and inspect your full training history.
         </p>
 
-        <Link
-          href="/player-login?returnTo=/training"
-          className="inline-flex items-center justify-center w-full min-h-[44px] py-3 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation select-none"
-        >
-          Sign In to View Training Calendar →
-        </Link>
+        <div>
+          <Link
+            href="/player-login?returnTo=/training"
+            className="inline-flex items-center justify-center w-full min-h-[44px] py-3 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation select-none"
+          >
+            Sign In to View Training Calendar →
+          </Link>
+        </div>
       </section>
     );
   }
@@ -299,7 +301,7 @@ export function TrainingCalendar({
   return (
     <section
       data-testid="training-calendar-card"
-      className="bg-[#FFFDF7] border border-black/20 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4"
+      className="bg-[#FFFDF7] border border-black rounded-2xl p-4 sm:p-5 space-y-4"
     >
       {/* Calendar Header with Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-black/10">
@@ -352,28 +354,28 @@ export function TrainingCalendar({
 
       {/* Compact 2x2 Stats Grid (4 cols on sm+) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div className="bg-white border border-black/15 rounded-xl p-2.5 sm:p-3 text-center">
+        <div className="bg-white border border-black rounded-xl p-2.5 sm:p-3 text-center">
           <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none block">
             {monthStats.activeDays}
           </span>
           <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Active Days</span>
         </div>
 
-        <div className="bg-white border border-black/15 rounded-xl p-2.5 sm:p-3 text-center">
+        <div className="bg-white border border-black rounded-xl p-2.5 sm:p-3 text-center">
           <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none block">
             {monthStats.attemptsCount}
           </span>
           <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Drills Logged</span>
         </div>
 
-        <div className="bg-white border border-black/15 rounded-xl p-2.5 sm:p-3 text-center">
+        <div className="bg-white border border-black rounded-xl p-2.5 sm:p-3 text-center">
           <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none block">
             {monthStats.pbCount}
           </span>
           <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Personal Bests</span>
         </div>
 
-        <div className="bg-white border border-black/15 rounded-xl p-2.5 sm:p-3 text-center">
+        <div className="bg-white border border-black rounded-xl p-2.5 sm:p-3 text-center">
           <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none flex items-center justify-center gap-1">
             {currentStreakDays} <span className="text-xs text-neutral-400 font-normal">days</span> {currentStreakDays > 0 && <span aria-hidden="true" className="text-base">🔥</span>}
           </span>
@@ -382,7 +384,7 @@ export function TrainingCalendar({
       </div>
 
       {/* Calendar Grid Matrix */}
-      <div className="bg-white border border-black/15 rounded-xl p-2.5 sm:p-3 overflow-hidden">
+      <div className="bg-white border border-black rounded-xl p-2.5 sm:p-3 overflow-hidden">
         {/* Days of Week Header */}
         <div className="grid grid-cols-7 gap-1 text-center border-b border-black/10 pb-1.5 mb-1">
           {DAYS_OF_WEEK.map((day) => (
@@ -464,7 +466,7 @@ export function TrainingCalendar({
       {/* Selected Day Training Feed */}
       <div
         data-testid="calendar-day-inspector"
-        className="bg-white border border-black/15 rounded-xl p-3.5 sm:p-4 space-y-3"
+        className="bg-white border border-black rounded-xl p-3.5 sm:p-4 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 pb-2.5">
           <div>

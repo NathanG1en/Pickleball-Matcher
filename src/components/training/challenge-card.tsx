@@ -72,7 +72,7 @@ export function ChallengeCard({
   return (
     <div
       data-testid={`challenge-card-${challenge.id}`}
-      className="bg-[#FFFDF7] border border-black/20 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between overflow-hidden max-w-full"
+      className="bg-[#FFFDF7] border border-black rounded-2xl p-4 sm:p-5 flex flex-col justify-between overflow-hidden max-w-full"
     >
       <div>
         {/* Badges header row */}
