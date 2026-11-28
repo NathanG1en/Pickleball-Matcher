@@ -155,7 +155,8 @@ describe("Training Calendar (Strava-inspired)", () => {
       />,
     );
 
-    expect(html).toContain("Training Calendar");
+    expect(html).toContain("Training");
+    expect(html).toContain("Your practice activity");
     expect(html).toContain("Active Days");
     expect(html).toContain("Drills Logged");
     expect(html).toContain("Personal Bests");

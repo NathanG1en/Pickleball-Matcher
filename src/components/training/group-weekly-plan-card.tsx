@@ -49,25 +49,25 @@ export function GroupWeeklyPlanCard({
   return (
     <section
       data-testid={`group-training-plan-${group.id}`}
-      className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[4px_4px_0px_0px_#000] space-y-4"
+      className="bg-[#FFFDF7] border border-black/20 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3.5 sm:space-y-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5">
-          <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
-            <TargetIcon className="w-4 h-4 text-black" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="w-6 h-6 rounded-md bg-[#ccff00] border border-black flex items-center justify-center shrink-0">
+            <TargetIcon className="w-3.5 h-3.5 text-black" />
           </span>
           <div>
-            <div className="flex flex-wrap items-center gap-2 mb-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight">
+                {group.name}
+              </h2>
               <span
                 data-testid={`group-name-tag-${group.id}`}
-                className="px-2.5 py-0.5 rounded-full bg-[#ccff00] text-black text-xs font-bold border border-black shadow-[1px_1px_0px_0px_#000]"
+                className="px-2 py-0.5 rounded-md bg-neutral-100 text-neutral-600 text-[11px] font-bold border border-black/15"
               >
-                {group.name}
+                {isGeneratedPlanTitle(plan.title) ? "Group Plan" : plan.title}
               </span>
             </div>
-            <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight">
-              {isGeneratedPlanTitle(plan.title) ? "Group Plan" : plan.title}
-            </h2>
           </div>
         </div>
       </div>
@@ -80,61 +80,71 @@ export function GroupWeeklyPlanCard({
 
       <PlanProgress completed={completedCount} total={items.length} />
 
-      {/* Drill List Items with direct inline record capability */}
-      <div className="space-y-2.5">
+      {/* Drill List Items: simple vertical list separated by subtle dividers */}
+      <div className="rounded-xl border border-black/15 bg-white divide-y divide-black/10 overflow-hidden">
         {items.map((item) => {
           const isDone = completedSet.has(item.challengeId);
           const isExpanded = expandedItemId === item.id;
+          const targetText =
+            item.customGoalDescription ??
+            (item.targetBenchmark != null
+              ? `Target: ${item.targetBenchmark} ${item.challenge?.scoreUnit ?? ""}`
+              : item.challenge?.defaultTargetGoal != null
+              ? `Target: ${item.challenge.defaultTargetGoal} ${item.challenge.scoreUnit}`
+              : item.challenge?.scoreUnit ?? "");
 
           return (
             <div
               key={item.id}
-              className={`rounded-2xl border-2 transition-all p-3 sm:p-3.5 ${
-                isDone
-                  ? "bg-lime-50/80 border-lime-600 text-lime-900"
-                  : "bg-white border-black text-black"
+              className={`p-3 sm:p-3.5 transition-colors ${
+                isDone ? "bg-neutral-50/70" : "bg-white"
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <span
                     className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
                       isDone
-                        ? "bg-[#ccff00] border-black text-black"
-                        : "border-neutral-400 bg-neutral-50"
+                        ? "bg-[#ccff00] border-black/50 text-black"
+                        : "border-black/20 bg-neutral-100 text-transparent"
                     }`}
+                    aria-label={isDone ? "Completed" : "Incomplete"}
                   >
                     {isDone && <CheckIcon className="w-3.5 h-3.5 stroke-3" />}
                   </span>
-                  <span
-                    className={`text-sm font-bold truncate ${
-                      isDone ? "line-through opacity-80" : ""
-                    }`}
-                  >
-                    {item.challenge?.title ?? "Drill"}
-                  </span>
+                  <div className="min-w-0">
+                    <span
+                      className={`text-sm font-semibold truncate block ${
+                        isDone ? "text-neutral-500 line-through" : "text-black"
+                      }`}
+                    >
+                      {item.challenge?.title ?? "Drill"}
+                    </span>
+                    {targetText && (
+                      <span className="text-[11px] text-neutral-500 block truncate sm:hidden">
+                        {targetText}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-xs font-bold text-neutral-600 hidden sm:inline-block max-w-[140px] text-right truncate">
-                    {item.customGoalDescription ??
-                      (item.targetBenchmark != null
-                        ? `Target: ${item.targetBenchmark} ${item.challenge?.scoreUnit ?? ""}`
-                        : item.challenge?.defaultTargetGoal != null
-                        ? `Target: ${item.challenge.defaultTargetGoal} ${item.challenge.scoreUnit}`
-                        : item.challenge?.scoreUnit ?? "")}
-                  </span>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  {targetText && (
+                    <span className="text-xs text-neutral-500 hidden sm:inline-block max-w-[150px] text-right truncate">
+                      {targetText}
+                    </span>
+                  )}
 
                   {item.challenge && (
                     <button
                       type="button"
                       onClick={() => setExpandedItemId(isExpanded ? null : item.id)}
-                      className={`px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none transition-colors ${
+                      className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg border text-xs sm:text-sm font-bold transition-all cursor-pointer touch-manipulation select-none ${
                         isExpanded
-                          ? "bg-black text-[#ccff00]"
+                          ? "bg-black text-[#ccff00] border-black"
                           : isDone
-                          ? "bg-white text-black hover:bg-neutral-100"
-                          : "bg-[#ccff00] text-black hover:bg-[#b8e600]"
+                          ? "bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border-black/20"
+                          : "bg-[#ccff00] hover:bg-[#b8e600] text-black border-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5"
                       }`}
                     >
                       {isExpanded ? "Close" : isDone ? "Log Again" : "+ Record"}
@@ -142,12 +152,6 @@ export function GroupWeeklyPlanCard({
                   )}
                 </div>
               </div>
-
-              {item.customGoalDescription && (
-                <div className="sm:hidden mt-1.5 text-xs font-bold text-neutral-600">
-                  Goal: {item.customGoalDescription}
-                </div>
-              )}
 
               {/* Inline Logger */}
               {isExpanded && item.challenge && (
@@ -176,14 +180,14 @@ export function GroupWeeklyPlanCard({
       <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
         <Link
           href={`/training?group=${group.id}`}
-          className="inline-flex items-center min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors select-none"
+          className="inline-flex items-center px-3 py-1.5 rounded-lg bg-white hover:bg-neutral-50 text-black border border-black/20 text-xs font-bold transition-colors select-none"
         >
           Open Group Drills →
         </Link>
         {isOrganizer && (
           <Link
             href={`/g/${group.id}/training/plan/new?returnTo=/training`}
-            className="inline-flex items-center min-h-[40px] px-3.5 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors select-none"
+            className="inline-flex items-center px-3 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-800 border border-black/20 text-xs font-bold transition-colors select-none"
           >
             Edit Group Plan
           </Link>

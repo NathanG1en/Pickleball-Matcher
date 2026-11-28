@@ -17,7 +17,7 @@ The Training Hub enables players to practice drills solo or with peers, track pe
 ## Training Activity Calendar (Strava-Inspired)
 
 Signed-in players have a Strava-inspired Training Activity Calendar directly on `/training` to visualize daily consistency, track practice volume, and inspect workout history:
-- **Monthly Consistency Highlights:** Above the calendar matrix, a 4-metric summary highlights performance for the viewed month:
+- **Monthly Consistency Highlights:** Above the calendar matrix, a 4-metric summary arranged in a compact 2x2 grid highlights performance for the viewed month:
   - **Active Days:** Count of unique days with recorded drill attempts during the month.
   - **Drills Logged:** Total volume of drill attempts completed during the month.
   - **Personal Bests:** Count of personal best breakthroughs smashed during the month.
@@ -25,7 +25,7 @@ Signed-in players have a Strava-inspired Training Activity Calendar directly on 
 - **Month Stepper Controls:** Allows browsing historical months with `←` and `→` navigation buttons, alongside a **Today** quick-jump button that immediately returns to the current month and selects today's date.
 - **7-Column Calendar Matrix:** Standard Sunday-through-Saturday grid displaying every day of the month:
   - Days outside the current month are softly muted.
-  - Today's date is prominently marked with a black inverted pill indicator.
+  - Today's date is marked with a subtle ring indicator.
   - **Strava Activity Bubbles:** Every day with logged practice displays a vibrant `#ccff00` volt circular bubble with black border indicating the number of drill attempts completed that day.
   - **Personal Best Badges:** A golden star dot marks calendar dates where a personal best was achieved.
   - **Selected Date State:** Tapping any day cell highlights it with a black selection ring and updates the activity inspector below.
@@ -45,8 +45,8 @@ Signed-in players always have a default weekly training plan ready on `/training
   - Each card shows: "Week of [Date]", custom or default plan title, focus notes, and a progress bar ("X of Y drills practiced · Z% Completed").
   - **View Plan Drills:** Expandable section detailing all drills configured in that plan, showing category badges, target benchmarks, and practice status ("Practiced ✓" with green checkmark vs "Incomplete").
   - **View on Training Page →:** Direct link to load that archived week into the main Weekly Plan card on `/training`.
-- **Default Empty Plan:** When visiting `/training`, players see their active weekly plan container immediately. If empty, it reads **No drills yet** ("Add up to 6 drills to practice this week.") with a highlighted **+ Add Drills** button.
-- **Plan Actions:** Two controls: **+ Add Drills** on the left toggles an inline drill picker (featuring live drill search and category filter pills; reads **Done Adding** while open and is hidden once the plan has 6 drills), and an **Edit Plan** button on the right opens `/training/plan/new` for titles, notes, goals, and removing drills.
+- **Default Empty Plan:** When visiting `/training`, players see their active weekly plan container immediately. If empty, it reads **No drills planned** ("Add up to 6 drills to practice this week.") with a single prominent **+ Add Drills** primary button. Redundant edit buttons are omitted when no drills exist.
+- **Plan Actions:** Two controls: **+ Add Drills** toggles an inline drill picker (featuring live drill search and category filter pills; reads **Done Adding** while open and is hidden once the plan has 6 drills), and a subtle secondary **Edit Plan** link button appears once drills exist to open `/training/plan/new` for titles, notes, goals, and removing drills.
 - **Participant Format Restrictions:** Group drills (`participantFormat === "group"`) cannot be added to an individual plan. In the drill library, group drills display a dedicated **Group Drill** badge instead of "+ Add to Plan", and are omitted from individual plan selectors. Individual plans support individual and partner drills.
 - **Target Week Selector:** Formatted human-readably as "Week of [Sunday Date]" (e.g. "Week of Nov 22, 2026 (Current Week)") rather than raw week numbers.
 - **Drill Search & Category Filtering:** Both the `/training/plan/new` form and the inline plan picker include a search input with clear button and category filter pills to quickly find drills by title, description, or skill category.
@@ -61,7 +61,8 @@ Signed-in players always have a default weekly training plan ready on `/training
 
 When a viewer belongs to one or more groups that have an active weekly training plan:
 - Each group plan appears directly underneath the player's personal training plan on the main Training Hub (`/training`).
-- **Group Name Tag:** Each group card features a badge with the group name above its heading: the plan's custom title, or **Group Plan** when the title is auto-generated. A "X of Y drills practiced" progress bar shows the viewer's own completion.
+- **Prominent Group Name & Subtle Badge:** Each group card features the group name prominently with a subtle badge showing the plan title, avoiding nested cards. A "X of Y drills practiced" progress bar shows the viewer's own completion.
+- **Vertical Drill List:** Individual drills are presented as a clean vertical list separated by subtle dividers, with distinct completion states.
 - **Direct In-Plan Recording:** Group members can see all drills assigned for that week, see their personal completion status, and record results directly via **+ Record**.
 - **Open Group Drills:** Each card links to **Open Group Drills →** (`/training?group=[groupId]`) to practice that week's group drills with full drill cards. Organizers also see **Edit Group Plan**.
 

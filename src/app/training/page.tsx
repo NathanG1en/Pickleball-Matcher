@@ -207,15 +207,15 @@ export default async function TrainingHubPage({
   const planTotalCount = selectedGroupPlan?.items.length ?? 0;
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 w-full max-w-4xl mx-auto space-y-6 text-black pb-28 sm:pb-24 md:pb-12">
+    <main className="min-h-screen p-4 sm:p-6 w-full max-w-4xl mx-auto space-y-4 sm:space-y-5 text-black pb-28 sm:pb-24 md:pb-12">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 sm:gap-3">
-          <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[2px_2px_0px_0px_#000] shrink-0">
-            <TargetIcon className="w-5 h-5 sm:w-6 sm:h-6 text-black" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#ccff00] border border-black flex items-center justify-center shadow-[1px_1px_0px_0px_#000] shrink-0">
+            <TargetIcon className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-black" />
           </span>
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-tight text-black leading-tight">
+            <h1 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-black leading-tight">
               {selectedGroupId ? "Weekly Training" : "Training & Challenges"}
             </h1>
             {selectedGroupId && group && (
@@ -228,7 +228,7 @@ export default async function TrainingHubPage({
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             <Link
               href={`/g/${selectedGroupId}`}
-              className="inline-flex items-center min-h-11 px-3.5 py-2 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors"
+              className="inline-flex items-center px-3 py-1.5 rounded-lg bg-white hover:bg-neutral-50 text-black border border-black/20 text-xs font-bold transition-colors"
             >
               ← Back to Group
             </Link>
@@ -236,7 +236,7 @@ export default async function TrainingHubPage({
             {selectedGroupPlan && (
               <Link
                 href="/training"
-                className="inline-flex items-center min-h-11 px-3.5 py-2 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors"
+                className="inline-flex items-center px-3 py-1.5 rounded-lg bg-white hover:bg-neutral-50 text-black border border-black/20 text-xs font-bold transition-colors"
               >
                 Browse All Drills
               </Link>
@@ -249,11 +249,11 @@ export default async function TrainingHubPage({
       {selectedGroupId && selectedGroupPlan && (
         <section
           data-testid="group-training-header"
-          className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 lg:p-7 shadow-[4px_4px_0px_0px_#000] space-y-4"
+          className="bg-[#FFFDF7] border border-black/20 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3.5 sm:space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
+              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#ccff00] border border-black flex items-center justify-center shadow-[1px_1px_0px_0px_#000] shrink-0">
                 <TargetIcon className="w-4 h-4 text-black" />
               </span>
               <div>
@@ -292,31 +292,31 @@ export default async function TrainingHubPage({
       {selectedGroupId && !selectedGroupPlan && (
         <section
           data-testid="group-training-empty"
-          className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-6 sm:p-8 text-center space-y-4 shadow-[4px_4px_0px_0px_#000]"
+          className="bg-[#FFFDF7] border border-black/20 rounded-2xl p-5 sm:p-6 text-center space-y-3.5 shadow-xs"
         >
-          <div className="w-12 h-12 rounded-2xl bg-neutral-100 border-2 border-black flex items-center justify-center mx-auto">
-            <TargetIcon className="w-6 h-6 text-neutral-600" />
+          <div className="w-10 h-10 rounded-xl bg-neutral-100 border border-black/30 flex items-center justify-center mx-auto">
+            <TargetIcon className="w-5 h-5 text-neutral-600" />
           </div>
           <div>
-            <h2 className="font-display text-xl font-black uppercase text-black">
+            <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black">
               No Weekly Plan Active
             </h2>
-            <p className="text-sm font-medium text-neutral-600 mt-1 max-w-md mx-auto">
+            <p className="text-xs sm:text-sm font-medium text-neutral-600 mt-1 max-w-md mx-auto">
               {group?.name ?? "This group"} has not published a weekly training plan for Week of {formatWeekOf(currentYear, currentWeekNumber)}.
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
             {isGroupOrganizer && (
               <Link
                 href={`/g/${selectedGroupId}/training/plan/new?returnTo=${encodeURIComponent(`/training?group=${selectedGroupId}`)}`}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors text-center"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8e600] text-black border border-black text-xs sm:text-sm font-bold shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-colors text-center"
               >
                 Create Weekly Plan →
               </Link>
             )}
             <Link
               href="/training"
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors text-center"
+              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white hover:bg-neutral-50 text-black border border-black/20 text-xs sm:text-sm font-bold shadow-xs active:translate-x-0.5 active:translate-y-0.5 transition-colors text-center"
             >
               Browse All Drills →
             </Link>
@@ -375,9 +375,9 @@ export default async function TrainingHubPage({
         <section
           aria-labelledby="practice-totals-heading"
           data-testid="practice-totals"
-          className="bg-[#FFFDF7] border-2 border-black rounded-2xl shadow-[3px_3px_0px_0px_#000] px-5 py-5 sm:px-6"
+          className="bg-[#FFFDF7] border border-black/20 rounded-2xl shadow-xs px-4 py-4 sm:px-5 sm:py-5"
         >
-          <h2 id="practice-totals-heading" className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight mb-4">
+          <h2 id="practice-totals-heading" className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight mb-3 sm:mb-4">
             All-time practice
           </h2>
           {/* Label above value, content-width columns split by short rules. Phones and small tablets: 2 x 2. md and up: one row. */}

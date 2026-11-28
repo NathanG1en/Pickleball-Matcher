@@ -106,12 +106,12 @@ export function PersonalTrainingPlanCard({
     return (
       <section
         data-testid="personal-training-plan-card"
-        className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-4 sm:p-6 shadow-[4px_4px_0px_0px_#000]"
+        className="bg-[#FFFDF7] border border-black/20 rounded-2xl p-4 sm:p-5 shadow-xs"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
-              <ZapIcon className="w-4 h-4 text-black" />
+          <div className="flex items-center gap-2">
+            <span className="w-6 h-6 rounded-md bg-[#ccff00] border border-black flex items-center justify-center shrink-0">
+              <ZapIcon className="w-3.5 h-3.5 text-black" />
             </span>
             <div>
               <span className="text-xs font-bold text-neutral-600 block">
@@ -131,7 +131,7 @@ export function PersonalTrainingPlanCard({
         <div>
           <Link
             href="/player-login?returnTo=/training"
-            className="inline-flex items-center justify-center text-center w-full min-h-[44px] py-3 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation select-none"
+            className="inline-flex items-center justify-center text-center w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation select-none"
           >
             Sign In to Track Plan →
           </Link>
@@ -213,14 +213,14 @@ export function PersonalTrainingPlanCard({
   return (
     <section
       data-testid="personal-training-plan-card"
-      className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-4 sm:p-6 shadow-[4px_4px_0px_0px_#000]"
+      className="bg-[#FFFDF7] border border-black/20 rounded-2xl p-4 sm:p-5 shadow-xs"
     >
-      <div className="flex flex-col gap-2.5 sm:gap-3 mb-4">
+      <div className="flex flex-col gap-2.5 mb-3.5">
         {/* Main Title Row: Icon + Title on left, Past Plans button on right */}
         <div className="flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
-              <TargetIcon className="w-4 h-4 text-black" />
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-6 h-6 rounded-md bg-[#ccff00] border border-black flex items-center justify-center shrink-0">
+              <TargetIcon className="w-3.5 h-3.5 text-black" />
             </span>
             <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight truncate">
               {planTitle}
@@ -232,12 +232,13 @@ export function PersonalTrainingPlanCard({
               type="button"
               data-testid="past-plans-btn"
               onClick={() => setIsPastPlansModalOpen(true)}
-              className="inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation select-none"
+              aria-label="Past Plans"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-neutral-50 text-black border border-black/20 text-xs font-bold transition-colors select-none cursor-pointer"
             >
-              <CalendarIcon className="w-3.5 h-3.5" />
+              <CalendarIcon className="w-3.5 h-3.5 text-black" />
               <span>Past Plans</span>
               {pastPlans.length > 0 && (
-                <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#ccff00] border border-black text-[10px] font-black leading-none">
+                <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#ccff00] border border-black/30 text-[10px] font-black leading-none">
                   {pastPlans.length}
                 </span>
               )}
@@ -246,16 +247,16 @@ export function PersonalTrainingPlanCard({
         </div>
 
         {/* Sub-row: Week Date & Week Stepper / Current Week */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-black/10">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-black/10">
           <div className="flex items-center gap-2">
-            <span className="text-xs sm:text-sm font-bold text-neutral-600 block">
+            <span className="text-xs font-bold text-neutral-600 block">
               Week of {weekDateStr}
             </span>
-            <div className="flex items-center bg-white border border-black rounded-lg overflow-hidden shadow-[1px_1px_0px_0px_#000]">
+            <div className="flex items-center bg-white border border-black/25 rounded-lg overflow-hidden shadow-xs">
               <Link
                 href={`/training?year=${prevYear}&week=${prevWeek}`}
                 aria-label="Previous week's plan"
-                className="px-2 py-1 hover:bg-neutral-100 text-black border-r border-black/20 flex items-center justify-center transition-colors"
+                className="px-2 py-1 hover:bg-neutral-100 text-black border-r border-black/15 flex items-center justify-center transition-colors"
               >
                 <ChevronLeftIcon className="w-3.5 h-3.5" />
               </Link>
@@ -271,7 +272,7 @@ export function PersonalTrainingPlanCard({
           {isViewingPastPlan && (
             <Link
               href="/training"
-              className="inline-flex items-center px-2.5 py-1 rounded-xl bg-white hover:bg-neutral-100 text-black text-xs font-bold border-2 border-black shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-transform"
+              className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white hover:bg-neutral-100 text-black text-xs font-bold border border-black/20 shadow-xs active:translate-x-0.5 active:translate-y-0.5 transition-transform"
             >
               ← Current Week
             </Link>
@@ -286,74 +287,84 @@ export function PersonalTrainingPlanCard({
       )}
 
       {items.length > 0 ? (
-        <div className="mb-4">
+        <div className="mb-3.5">
           <PlanProgress completed={completedCount} total={items.length} />
         </div>
       ) : (
-        <div className="p-4 sm:p-5 rounded-2xl bg-neutral-50 border-2 border-dashed border-black/20 text-center space-y-1.5 mb-4">
-          <p className="text-sm font-bold text-neutral-800">No drills yet</p>
-          <p className="text-xs font-medium text-neutral-600 max-w-md mx-auto">
+        <div className="p-4 rounded-xl bg-neutral-50/80 border border-dashed border-black/20 text-center space-y-1 mb-3.5">
+          <p className="text-sm font-bold text-neutral-800">No drills planned</p>
+          <p className="text-xs font-medium text-neutral-500 max-w-sm mx-auto">
             Add up to 6 drills to practice this week.
           </p>
         </div>
       )}
 
-      {/* Challenge List Items with direct record ability */}
+      {/* Challenge List Items: clean list separated by subtle dividers */}
       {items.length > 0 && (
-        <div className="space-y-2.5 mb-4">
+        <div className="rounded-xl border border-black/15 bg-white divide-y divide-black/10 overflow-hidden mb-3.5">
           {items.map((item) => {
             const isDone = completedSet.has(item.challengeId);
             const isExpanded = expandedItemId === item.id;
+            const targetText =
+              item.customGoalDescription ??
+              (item.targetBenchmark != null
+                ? `Target: ${item.targetBenchmark} ${item.challenge?.scoreUnit ?? ""}`
+                : item.challenge?.defaultTargetGoal != null
+                ? `Target: ${item.challenge.defaultTargetGoal} ${item.challenge.scoreUnit}`
+                : item.challenge?.scoreUnit ?? "");
 
             return (
               <div
                 key={item.id}
-                className={`rounded-2xl border-2 transition-all p-3 sm:p-3.5 ${
-                  isDone
-                    ? "bg-lime-50/80 border-lime-600 text-lime-900"
-                    : "bg-white border-black text-black"
+                className={`p-3 sm:p-3.5 transition-colors ${
+                  isDone ? "bg-neutral-50/70" : "bg-white"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <span
                       className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
                         isDone
-                          ? "bg-[#ccff00] border-black text-black"
-                          : "border-neutral-400 bg-neutral-50"
+                          ? "bg-[#ccff00] border-black/50 text-black"
+                          : "border-black/20 bg-neutral-100 text-transparent"
                       }`}
+                      aria-label={isDone ? "Completed" : "Incomplete"}
                     >
                       {isDone && <CheckIcon className="w-3.5 h-3.5 stroke-3" />}
                     </span>
-                    <span
-                      className={`text-sm font-bold truncate ${
-                        isDone ? "line-through opacity-80" : ""
-                      }`}
-                    >
-                      {item.challenge?.title ?? "Drill"}
-                    </span>
+                    <div className="min-w-0">
+                      <span
+                        className={`text-sm font-semibold truncate block ${
+                          isDone ? "text-neutral-500 line-through" : "text-black"
+                        }`}
+                      >
+                        {item.challenge?.title ?? "Drill"}
+                      </span>
+                      {targetText && (
+                        <span className="text-[11px] text-neutral-500 block truncate sm:hidden">
+                          {targetText}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs font-bold text-neutral-600 hidden sm:inline-block max-w-[140px] text-right truncate">
-                      {item.customGoalDescription ??
-                        (item.targetBenchmark != null
-                          ? `Target: ${item.targetBenchmark} ${item.challenge?.scoreUnit ?? ""}`
-                          : item.challenge?.defaultTargetGoal != null
-                          ? `Target: ${item.challenge.defaultTargetGoal} ${item.challenge.scoreUnit}`
-                          : item.challenge?.scoreUnit ?? "")}
-                    </span>
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    {targetText && (
+                      <span className="text-xs text-neutral-500 hidden sm:inline-block max-w-[150px] text-right truncate">
+                        {targetText}
+                      </span>
+                    )}
 
                     {item.challenge && (
                       <button
                         type="button"
                         onClick={() => setExpandedItemId(isExpanded ? null : item.id)}
-                        className={`px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none transition-colors ${
+                        className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg border text-xs sm:text-sm font-bold transition-all cursor-pointer touch-manipulation select-none ${
                           isExpanded
-                            ? "bg-black text-[#ccff00]"
+                            ? "bg-black text-[#ccff00] border-black"
                             : isDone
-                            ? "bg-white text-black hover:bg-neutral-100"
-                            : "bg-[#ccff00] text-black hover:bg-[#b8e600]"
+                            ? "bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border-black/20"
+                            : "bg-[#ccff00] hover:bg-[#b8e600] text-black border-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5"
                         }`}
                       >
                         {isExpanded ? "Close" : isDone ? "Log Again" : "+ Record"}
@@ -361,12 +372,6 @@ export function PersonalTrainingPlanCard({
                     )}
                   </div>
                 </div>
-
-                {item.customGoalDescription && (
-                  <div className="sm:hidden mt-1.5 text-xs font-bold text-neutral-600">
-                    Goal: {item.customGoalDescription}
-                  </div>
-                )}
 
                 {/* Inline Logger directly in plan */}
                 {isExpanded && item.challenge && (
@@ -503,7 +508,7 @@ export function PersonalTrainingPlanCard({
         </div>
       )}
 
-      {/* Action buttons: one way to add drills, one way to edit */}
+      {/* Action buttons: one way to add drills, subtle edit action when plan exists */}
       <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {items.length < 6 && (
@@ -512,8 +517,10 @@ export function PersonalTrainingPlanCard({
               data-testid="expand-plan-picker-btn"
               aria-expanded={isPickerExpanded}
               onClick={() => setIsPickerExpanded((prev) => !prev)}
-              className={`min-h-11 px-3.5 py-2 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer select-none ${
-                items.length === 0 ? "bg-[#ccff00] hover:bg-[#b8e600] text-black" : "bg-white hover:bg-neutral-100 text-black"
+              className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none ${
+                items.length === 0
+                  ? "bg-[#ccff00] hover:bg-[#b8e600] text-black border border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5"
+                  : "bg-white hover:bg-neutral-50 text-black border border-black/20 shadow-none"
               }`}
             >
               {isPickerExpanded ? "Done Adding" : "+ Add Drills"}
@@ -527,12 +534,14 @@ export function PersonalTrainingPlanCard({
           )}
         </div>
 
-        <Link
-          href="/training/plan/new"
-          className="ml-auto inline-flex items-center min-h-11 px-3.5 py-2 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors touch-manipulation select-none"
-        >
-          Edit Plan
-        </Link>
+        {items.length > 0 && (
+          <Link
+            href="/training/plan/new"
+            className="ml-auto inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-lg bg-white hover:bg-neutral-50 text-neutral-700 hover:text-black border border-black/20 text-xs font-bold transition-colors select-none"
+          >
+            Edit Plan
+          </Link>
+        )}
       </div>
 
       <PastPlansModal

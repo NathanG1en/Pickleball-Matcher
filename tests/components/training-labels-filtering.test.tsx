@@ -564,7 +564,7 @@ describe("Training Labels and Filtering", () => {
 
       expect(html).toContain("Week of");
       expect(html).toContain("My Weekly Plan");
-      expect(html).toContain("No drills yet");
+      expect(html).toContain("No drills planned");
       expect(html).toContain("+ Add Drills");
       expect(html).not.toContain("drills practiced");
       expect(html).not.toContain("+ Build My Weekly Plan →");

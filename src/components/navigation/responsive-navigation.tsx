@@ -292,10 +292,10 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
       {!isSessionCourtView && Boolean(playerAccount) && (
         <nav
           aria-label="Mobile bottom navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FFFDF7]/95 backdrop-blur-md border-t-2 border-black shadow-[0_-2px_10px_rgba(0,0,0,0.05)]"
-          style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom, 0px))" }}
+          className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FFFDF7]/95 backdrop-blur-md border-t border-black/15 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]"
+          style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom, 0px))" }}
         >
-          <div className="grid grid-cols-5 items-center px-1 pt-1.5 max-w-md mx-auto">
+          <div className="grid grid-cols-5 items-center px-1.5 pt-1 max-w-md mx-auto">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -304,14 +304,26 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   href={item.href}
                   aria-label={item.label}
                   aria-current={item.active ? "page" : undefined}
-                  className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-xl transition-all min-h-[48px] select-none ${
+                  className={`flex flex-col items-center justify-center py-1 px-1 rounded-xl transition-colors select-none ${
                     item.active
-                      ? "bg-black text-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-                      : "text-neutral-600 hover:text-black border-2 border-transparent"
+                      ? "text-black"
+                      : "text-neutral-500 hover:text-black"
                   }`}
                 >
-                  <Icon className="w-5 h-5 stroke-[2.2]" />
-                  <span className="text-xs font-bold mt-0.5 leading-none">
+                  <span
+                    className={`w-9 h-7 rounded-lg flex items-center justify-center transition-all ${
+                      item.active
+                        ? "bg-[#ccff00] text-black border border-black shadow-[1px_1px_0px_0px_#000]"
+                        : "text-neutral-500"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 stroke-[2.2]" />
+                  </span>
+                  <span
+                    className={`text-[11px] mt-0.5 leading-tight ${
+                      item.active ? "font-bold text-black" : "font-medium text-neutral-500"
+                    }`}
+                  >
                     {item.label}
                   </span>
                 </Link>

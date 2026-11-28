@@ -299,97 +299,96 @@ export function TrainingCalendar({
   return (
     <section
       data-testid="training-calendar-card"
-      className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 lg:p-7 shadow-[4px_4px_0px_0px_#000] space-y-5"
+      className="bg-[#FFFDF7] border border-black/20 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4"
     >
       {/* Calendar Header with Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-black pb-4">
-        <div className="flex items-center gap-2.5">
-          <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[2px_2px_0px_0px_#000] shrink-0">
-            <CalendarIcon className="w-5 h-5 text-black" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-black/10">
+        <div className="flex items-center gap-2">
+          <span className="w-6 h-6 rounded-md bg-[#ccff00] border border-black flex items-center justify-center shrink-0">
+            <CalendarIcon className="w-3.5 h-3.5 text-black" />
           </span>
           <div>
-            <h2 className="font-display text-lg sm:text-xl md:text-2xl font-black uppercase text-black leading-tight">
-              Training Calendar
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-tight">
+              Training
             </h2>
-            <span className="text-xs font-bold text-neutral-600 block">
-              Daily practice log & activity consistency
+            <span className="text-xs font-medium text-neutral-500 block leading-tight">
+              Your practice activity
             </span>
           </div>
         </div>
 
-        {/* Month Stepper Controls */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        {/* Compact Month Stepper Controls */}
+        <div className="flex items-center gap-1.5 self-start sm:self-auto">
           <button
             type="button"
             onClick={goToToday}
-            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-xs font-bold shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation"
+            className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white hover:bg-neutral-50 text-black border border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation cursor-pointer"
           >
             Today
           </button>
-          <div className="flex items-center bg-white border-2 border-black rounded-xl shadow-[1.5px_1.5px_0px_0px_#000] overflow-hidden">
+          <div className="flex items-center bg-white border border-black rounded-lg shadow-[1px_1px_0px_0px_#000] overflow-hidden">
             <button
               type="button"
               onClick={prevMonth}
               aria-label="Previous month"
-              className="min-h-[40px] w-10 flex items-center justify-center hover:bg-neutral-100 border-r border-black/20 text-black transition-colors"
+              className="min-h-[34px] w-8 flex items-center justify-center hover:bg-neutral-50 border-r border-black/15 text-black transition-colors cursor-pointer"
             >
-              <ChevronLeftIcon className="w-4 h-4" />
+              <ChevronLeftIcon className="w-3.5 h-3.5" />
             </button>
-            <span className="px-3.5 text-xs sm:text-sm font-black uppercase text-black min-w-[120px] text-center select-none">
+            <span className="px-2.5 text-xs font-bold text-black min-w-[100px] text-center select-none">
               {monthName} {viewYear}
             </span>
             <button
               type="button"
               onClick={nextMonth}
               aria-label="Next month"
-              className="min-h-[40px] w-10 flex items-center justify-center hover:bg-neutral-100 border-l border-black/20 text-black transition-colors"
+              className="min-h-[34px] w-8 flex items-center justify-center hover:bg-neutral-50 border-l border-black/15 text-black transition-colors cursor-pointer"
             >
-              <ChevronRightIcon className="w-4 h-4" />
+              <ChevronRightIcon className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Strava Monthly Summary Highlights */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="bg-white border-2 border-black rounded-2xl p-3 shadow-[2px_2px_0px_0px_#000]">
-          <span className="text-[11px] font-bold text-neutral-500 uppercase block">Active Days</span>
-          <span className="font-display text-xl sm:text-2xl font-black text-black">
-            {monthStats.activeDays} <span className="text-xs font-bold text-neutral-400">days</span>
+      {/* Compact 2x2 Stats Grid (4 cols on sm+) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="bg-white border border-black/15 rounded-xl p-2.5 sm:p-3 text-center">
+          <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none block">
+            {monthStats.activeDays}
           </span>
+          <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Active Days</span>
         </div>
 
-        <div className="bg-white border-2 border-black rounded-2xl p-3 shadow-[2px_2px_0px_0px_#000]">
-          <span className="text-[11px] font-bold text-neutral-500 uppercase block">Drills Logged</span>
-          <span className="font-display text-xl sm:text-2xl font-black text-black">
-            {monthStats.attemptsCount} <span className="text-xs font-bold text-neutral-400">attempts</span>
+        <div className="bg-white border border-black/15 rounded-xl p-2.5 sm:p-3 text-center">
+          <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none block">
+            {monthStats.attemptsCount}
           </span>
+          <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Drills Logged</span>
         </div>
 
-        <div className="bg-white border-2 border-black rounded-2xl p-3 shadow-[2px_2px_0px_0px_#000]">
-          <span className="text-[11px] font-bold text-neutral-500 uppercase block">Personal Bests</span>
-          <span className="font-display text-xl sm:text-2xl font-black text-black">
-            {monthStats.pbCount} <span className="text-xs font-bold text-neutral-400">PBs</span>
+        <div className="bg-white border border-black/15 rounded-xl p-2.5 sm:p-3 text-center">
+          <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none block">
+            {monthStats.pbCount}
           </span>
+          <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Personal Bests</span>
         </div>
 
-        <div className="bg-white border-2 border-black rounded-2xl p-3 shadow-[2px_2px_0px_0px_#000]">
-          <span className="text-[11px] font-bold text-neutral-500 uppercase block">Current Streak</span>
-          <span className="font-display text-xl sm:text-2xl font-black text-black flex items-center gap-1">
-            {currentStreakDays} <span className="text-xs font-bold text-neutral-400">days</span>
-            {currentStreakDays > 0 && <span aria-hidden="true">🔥</span>}
+        <div className="bg-white border border-black/15 rounded-xl p-2.5 sm:p-3 text-center">
+          <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none flex items-center justify-center gap-1">
+            {currentStreakDays} <span className="text-xs text-neutral-400 font-normal">days</span> {currentStreakDays > 0 && <span aria-hidden="true" className="text-base">🔥</span>}
           </span>
+          <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Current Streak</span>
         </div>
       </div>
 
       {/* Calendar Grid Matrix */}
-      <div className="bg-white border-2 border-black rounded-2xl p-3 sm:p-4 shadow-[3px_3px_0px_0px_#000] overflow-hidden">
+      <div className="bg-white border border-black/15 rounded-xl p-2.5 sm:p-3 overflow-hidden">
         {/* Days of Week Header */}
-        <div className="grid grid-cols-7 gap-1 text-center border-b border-black/10 pb-2 mb-1.5">
+        <div className="grid grid-cols-7 gap-1 text-center border-b border-black/10 pb-1.5 mb-1">
           {DAYS_OF_WEEK.map((day) => (
             <span
               key={day}
-              className="text-[11px] sm:text-xs font-black uppercase text-neutral-500 tracking-wider"
+              className="text-[10px] sm:text-[11px] font-bold uppercase text-neutral-400"
             >
               {day}
             </span>
@@ -397,7 +396,7 @@ export function TrainingCalendar({
         </div>
 
         {/* Date Cells */}
-        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+        <div className="grid grid-cols-7 gap-1">
           {calendarCells.map((cell) => {
             const hasActivity = Boolean(cell.activity && cell.activity.attempts.length > 0);
             const isSelected = selectedDateStr === cell.dateStr;
@@ -411,23 +410,23 @@ export function TrainingCalendar({
                 onClick={() => setSelectedDateStr(cell.dateStr)}
                 aria-label={`${cell.dateStr}: ${attemptCount} attempts`}
                 aria-pressed={isSelected}
-                className={`relative min-h-[50px] sm:min-h-[58px] p-1 sm:p-1.5 rounded-xl border flex flex-col justify-between transition-all touch-manipulation text-left ${
+                className={`relative min-h-[44px] sm:min-h-[50px] p-1 rounded-lg flex flex-col items-center justify-between transition-colors touch-manipulation cursor-pointer ${
                   isSelected
-                    ? "border-black ring-2 ring-black bg-[#f4ffaa]/50 z-10 shadow-[2px_2px_0px_0px_#000]"
+                    ? "bg-[#ccff00] text-black font-black border border-black shadow-[1px_1px_0px_0px_#000]"
                     : cell.isCurrentMonth
-                    ? "border-black/15 bg-white hover:border-black hover:bg-neutral-50"
-                    : "border-transparent bg-neutral-50/60 text-neutral-400"
+                    ? "border border-black/10 bg-white hover:bg-neutral-50 text-neutral-800"
+                    : "border-transparent bg-transparent text-neutral-300"
                 }`}
               >
-                {/* Date Number & Today marker */}
-                <div className="flex items-center justify-between w-full">
+                {/* Date Number & Today indicator */}
+                <div className="flex items-center justify-center w-full relative">
                   <span
-                    className={`text-xs sm:text-sm font-bold ${
-                      cell.isToday
-                        ? "w-6 h-6 rounded-full bg-black text-white flex items-center justify-center font-black text-xs"
+                    className={`text-xs font-bold leading-tight ${
+                      cell.isToday && !isSelected
+                        ? "w-5 h-5 rounded-full bg-black text-white flex items-center justify-center text-[11px] font-bold"
                         : cell.isCurrentMonth
                         ? "text-black"
-                        : "text-neutral-400"
+                        : "text-neutral-300"
                     }`}
                   >
                     {cell.dayNumber}
@@ -436,23 +435,25 @@ export function TrainingCalendar({
                   {hasPb && (
                     <span
                       title="Personal Best achieved"
-                      className="w-2.5 h-2.5 rounded-full bg-amber-400 border border-black shrink-0"
+                      className="w-1.5 h-1.5 rounded-full bg-amber-500 absolute top-0 right-0 shrink-0"
                     />
                   )}
                 </div>
 
-                {/* Strava Workout Indicator Bubble */}
+                {/* Logged Practice Indicator */}
                 {hasActivity ? (
-                  <div className="self-end mt-1">
-                    <span
-                      data-testid={`activity-bubble-${cell.dateStr}`}
-                      className="inline-flex items-center justify-center min-w-[22px] h-[20px] px-1.5 rounded-full bg-[#ccff00] border border-black text-[11px] font-black text-black shadow-[1px_1px_0px_0px_#000]"
-                    >
-                      {attemptCount}
-                    </span>
-                  </div>
+                  <span
+                    data-testid={`activity-bubble-${cell.dateStr}`}
+                    className={`inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-black leading-none ${
+                      isSelected
+                        ? "bg-black text-[#ccff00]"
+                        : "bg-[#ccff00] text-black border border-black/40"
+                    }`}
+                  >
+                    {attemptCount}
+                  </span>
                 ) : (
-                  <div className="h-[20px]" />
+                  <span className="h-[16px]" />
                 )}
               </button>
             );
@@ -460,14 +461,14 @@ export function TrainingCalendar({
         </div>
       </div>
 
-      {/* Selected Day Training Feed (Strava Inspector) */}
+      {/* Selected Day Training Feed */}
       <div
         data-testid="calendar-day-inspector"
-        className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[3px_3px_0px_0px_#000] space-y-3"
+        className="bg-white border border-black/15 rounded-xl p-3.5 sm:p-4 space-y-3"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 pb-2.5">
           <div>
-            <span className="text-[11px] font-bold uppercase text-neutral-500 block">
+            <span className="text-[11px] font-medium text-neutral-500 block leading-tight">
               Activity Details
             </span>
             <h3 className="font-display text-base sm:text-lg font-black uppercase text-black leading-tight">
@@ -485,7 +486,7 @@ export function TrainingCalendar({
               </Link>
             )}
             {selectedActivity && selectedActivity.attempts.length > 0 && (
-              <span className="text-xs font-black uppercase px-2.5 py-1 rounded-full bg-[#ccff00] border-2 border-black text-black shadow-[1px_1px_0px_0px_#000]">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-[#ccff00] border border-black/40 text-black">
                 {selectedActivity.attempts.length} {selectedActivity.attempts.length === 1 ? "attempt" : "attempts"} logged
               </span>
             )}
@@ -493,7 +494,7 @@ export function TrainingCalendar({
         </div>
 
         {selectedActivity && selectedActivity.attempts.length > 0 ? (
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {selectedActivity.attempts.map(({ result, challenge, isPersonalBest, scoreFormatted }) => {
               const categoryLabel = challenge?.skillCategory
                 ? categoryLabels[challenge.skillCategory] ?? challenge.skillCategory
@@ -507,11 +508,11 @@ export function TrainingCalendar({
               return (
                 <div
                   key={result.id}
-                  className="p-3 sm:p-3.5 rounded-xl border-2 border-black bg-[#FFFDF7] shadow-[2px_2px_0px_0px_#000] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  className="p-2.5 sm:p-3 rounded-lg border border-black/15 bg-[#FFFDF7] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
-                  <div className="space-y-1 min-w-0 flex-1">
+                  <div className="space-y-0.5 min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-neutral-100 border border-black/20 text-black">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-100 border border-black/15 text-neutral-700">
                         {categoryLabel}
                       </span>
                       {challenge ? (
@@ -525,8 +526,8 @@ export function TrainingCalendar({
                         <span className="text-sm font-bold text-black">Practice Drill</span>
                       )}
                       {isPersonalBest && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-300 border border-black text-black">
-                          <TrophyIcon className="w-3 h-3" /> PB
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 border border-amber-500/40 text-amber-900">
+                          <TrophyIcon className="w-3 h-3 text-amber-700" /> PB
                         </span>
                       )}
                     </div>
@@ -539,10 +540,10 @@ export function TrainingCalendar({
                   </div>
 
                   <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-black/10">
-                    <span className="text-xs font-bold text-neutral-500 tabular-nums">
+                    <span className="text-xs font-medium text-neutral-500 tabular-nums">
                       {timeStr}
                     </span>
-                    <span className="font-display text-base sm:text-lg font-black text-black tabular-nums bg-white px-2.5 py-1 rounded-lg border border-black">
+                    <span className="font-display text-sm sm:text-base font-black text-black tabular-nums bg-white px-2 py-0.5 rounded border border-black/20">
                       {scoreFormatted}
                     </span>
                   </div>
@@ -551,7 +552,7 @@ export function TrainingCalendar({
             })}
           </div>
         ) : (
-          <div className="text-center py-6 px-4 space-y-2 bg-neutral-50 rounded-xl border border-dashed border-black/20">
+          <div className="text-center py-5 px-3 space-y-1.5 bg-neutral-50/70 rounded-lg border border-dashed border-black/15">
             <p className="text-xs sm:text-sm font-medium text-neutral-600">
               No training drills logged on {selectedDateLabel}.
             </p>
