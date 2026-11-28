@@ -121,6 +121,17 @@ describe("Training Labels and Filtering", () => {
 
       expect(html).toContain('href="/training?group=grp_test_abc&amp;category=dinking"');
     });
+
+    it("omits the record attempt button from library drill cards", () => {
+      const html = renderToStaticMarkup(
+        <ChallengeCard
+          challenge={mockChallenges[0]}
+          personalBest={45}
+        />
+      );
+
+      expect(html).not.toContain("+ Record Attempt");
+    });
   });
 
   describe("PersonalPlanForm", () => {

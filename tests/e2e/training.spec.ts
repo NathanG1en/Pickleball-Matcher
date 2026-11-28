@@ -14,36 +14,38 @@ test("records solo and group challenge attempts and displays personal bests", as
   const wallCard = page.getByTestId("challenge-card-ch_wall_streak_100");
   await expect(wallCard).toBeVisible();
 
-  // Record an attempt directly from the card
-  await wallCard.getByRole("button", { name: "+ Record Attempt" }).click();
-  await wallCard.locator("input[type='number']").fill("42");
-  await wallCard.getByRole("button", { name: "Save Attempt" }).click();
+  // Verify that the drill card in the library does not have a record attempt button
+  await expect(wallCard.getByRole("button", { name: "+ Record Attempt" })).toHaveCount(0);
 
-  // Verify personal best badge updates
-  await expect(wallCard.getByText("42 dinks").first()).toBeVisible();
-  await expect(wallCard.getByText("✓ Done")).toBeVisible();
-
-  // Undo the attempt: the personal best and Done badge roll back
-  await wallCard.getByRole("button", { name: "Undo" }).click();
-  await expect(wallCard.getByText("Attempt removed.")).toBeVisible();
-  await expect(wallCard.getByText("No attempts yet")).toBeVisible();
-  await expect(wallCard.getByText("✓ Done")).toHaveCount(0);
-
-  // Save it again (the form keeps the entered values)
-  await wallCard.getByRole("button", { name: "Save Attempt" }).click();
-  await expect(wallCard.getByText("42 dinks").first()).toBeVisible();
-  await expect(wallCard.getByText("✓ Done")).toBeVisible();
-  await expect(wallCard.getByTestId("last-result-ch_wall_streak_100")).toContainText("Last time");
-
-  // Open the drill history: one attempt is shown as the starting point
-  await wallCard.getByRole("link", { name: /history$/i }).first().click();
+  // Navigate to drill page via drill title link to record an attempt
+  await wallCard.getByRole("link", { name: "Wall Dink Rally Streak" }).click();
   await expect(page).toHaveURL(/\/training\/drills\/ch_wall_streak_100/);
+
+  // Record an attempt directly from the drill page
+  await page.getByRole("button", { name: "+ Record Attempt" }).click();
+  await page.locator("input[type='number']").fill("42");
+  await page.getByRole("button", { name: "Save Attempt" }).click();
+
+  // Verify personal best updates on drill page
+  await expect(page.getByTestId("drill-trend-headline")).toContainText("Starting point: 42 dinks");
+  await expect(page.getByTestId("personal-best-1")).toContainText("42");
+
+  // Undo the attempt
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Attempt removed.")).toBeVisible();
+
+  // Save it again
+  await page.getByRole("button", { name: "Save Attempt" }).click();
   await expect(page.getByTestId("drill-trend-headline")).toContainText("Starting point: 42 dinks");
   await expect(page.getByTestId("personal-best-1")).toContainText("42");
   await expect(page.getByTestId("personal-best-1").getByRole("img", { name: "Personal best" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Attempts" })).toBeVisible();
+
+  // Return to training hub: drill card now shows PB and History link
   await page.getByRole("link", { name: "← Training" }).click();
   await expect(page).toHaveURL(/\/training$/);
+  await expect(wallCard.getByText("42 dinks").first()).toBeVisible();
+  await expect(wallCard.getByRole("link", { name: /history$/i }).first()).toBeVisible();
 
   // Category filters apply in place: the URL updates and other drills are hidden
   const filters = page.getByTestId("drill-filters");

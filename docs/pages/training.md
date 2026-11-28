@@ -99,21 +99,17 @@ The drill library contains 30 standardized drills spanning 6 core skill categori
 - **Serving & Returning (4 drills):** Deep Serve Challenge, Serve Placement Challenge, Deep Return Challenge, Return Placement Challenge.
 - **Doubles Strategy & Point Construction (4 drills):** Seven-Shot Patience, Skinny Singles, Attack vs. Defense, Situational Doubles.
 
-## Challenge Cards & Reusable Result Logger
+## Challenge Cards in Drill Library
 
-Each drill is presented in an editorial neobrutalist card with:
+Each drill in the library is presented in an editorial neobrutalist card focused on browsing, personal best tracking, and weekly plan integration:
 - **Filterable Category Badge:** Tapping filters the browser to that category.
 - **Done Badge:** Highlights drills with completed attempts in the current calendar week.
-- **Compact layout:** each card is a short, scannable list item: category (and **✓ Done** / plan status) on top, the drill name, one personal-best line, then **About this drill** and **+ Record Attempt** side by side. The description, setup and target are folded away until opened, which keeps the 30-drill library about a third shorter on phones.
+- **Add to Plan Action:** One-click **+ Add to Plan** button (updating to **In Plan ✓** with a black border and black text) to append drills to the current weekly plan, or a dedicated **Group Drill** tag for group drills.
+- **Drill Title Link:** The title links directly to the drill's dedicated history and practice page (`/training/drills/[challengeId]`).
+- **Compact layout:** Each card is a short, scannable list item: category (and **✓ Done** / plan status) on top, the drill name, one personal-best line, and the **About this drill** disclosure toggle. The description, setup and target are folded away until opened, keeping the 30-drill library compact and fast to browse on phones.
 - **Personal Best line:** A small pickleball medal marked **PB** (the same medal as the drill history podium; greyed out until the drill has a result), then the player's lifetime highest score or best time for that drill, or "No attempts yet". Once the drill has attempts, a 44px **History** link opens the drill history page.
-- **About this drill:** a 44px toggle (**About this drill** / **Hide details**) that reveals the drill description, **How to practice** (court setup, target cones, rules) and the **Target Benchmark**.
-- **Inline Multi-Attempt Logger (`+ Record Attempt`):**
-  - Allows logging multiple attempts in one practice session directly on the card without page reloads.
-  - **Last time:** Above the inputs, a muted line shows the player's most recent result for that drill (e.g. "Last time · 16/20 (80%) · Yesterday") with a **History** link to the drill's history page. Inputs are pre-filled from that result. Before the first attempt it reads "First attempt. This will be your starting point." After a save the line shows the new result ("Just now"); **Undo** restores the previous one.
-  - Tailors inputs to the tracking format (e.g. Shots In vs Total Attempts for accuracy with live percentage preview; duration in seconds for timed sprints; +/- steppers with 16px numeric inputs).
-  - **Partner Selector:** In a group context, partner and group drills allow selecting a partner from the active group roster. A single shared result is written with participant links, avoiding duplicate entries.
-  - **Instant Feedback:** Celebratory banner on save highlighting practice points earned and whether a new personal best was achieved.
-  - **Undo:** The save confirmation includes an **Undo** button that deletes that attempt. The card's personal best, **✓ Done** badge, and plan checkmarks/progress roll back to their state before the attempt (a drill stays done if it already had another attempt that week). The banner then reads "Attempt removed." If undo fails, the error is shown and **Undo** stays available to retry. Signed-in players and roster guests (in a group context) can undo their own attempts.
+- **About this drill:** A 44px toggle (**About this drill** / **Hide details**) that reveals the drill description, **How to practice** (court setup, target cones, rules) and the **Target Benchmark**.
+- **Result Recording Locations:** In-line attempt logging is omitted from the browsing library to prevent clutter and distraction. Players record attempts either directly on their assigned drills in their weekly training plan (`PersonalTrainingPlanCard` and `GroupWeeklyPlanCard`) or via the dedicated **Drill History** page (`/training/drills/[challengeId]`).
 
 ## Drill History — `/training/drills/[challengeId]`
 

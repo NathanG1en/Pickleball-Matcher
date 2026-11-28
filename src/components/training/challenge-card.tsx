@@ -6,7 +6,7 @@ import { addDrillToPersonalPlanAction } from "@/app/actions/training";
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
 import { formatMetricDisplay } from "@/lib/domain/training-calculator";
 import type { LastResultSummary } from "@/lib/domain/training-history";
-import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
+import type { RosterPlayerOption } from "@/components/training/inline-result-logger";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
 
@@ -27,53 +27,34 @@ export interface ChallengeCardProps {
   readonly onCategorySelect?: (category: string) => void;
 }
 
+const categoryLabels: Record<string, string> = {
+  dinking: "Dinking",
+  third_shot: "Third Shot Drop",
+  serving: "Serving",
+  volleys: "Volleys",
+  resets: "Resets",
+  conditioning: "Conditioning",
+  strategy: "Strategy",
+};
+
 export function ChallengeCard({
   challenge,
   personalBest,
   groupId,
-  planItemId,
   targetBenchmark,
   customGoalDescription,
-  rosterPlayers = [],
   currentUserId,
   isCompletedThisWeek = false,
   activeCategory,
   isInPersonalPlan = false,
-  lastResult = null,
   onCategorySelect,
 }: ChallengeCardProps) {
   const [instructionsOpen, setInstructionsOpen] = useState(false);
-  const [loggerOpen, setLoggerOpen] = useState(false);
-  const [currentPB, setCurrentPB] = useState<number | null | undefined>(personalBest);
-  // Attempts saved from this card that haven't been undone; the drill stays
-  // "Done" if it was already done this week or any of these remain.
-  const [sessionSaveCount, setSessionSaveCount] = useState(0);
-  const completed = isCompletedThisWeek || sessionSaveCount > 0;
+  const currentPB = personalBest;
+  const completed = isCompletedThisWeek;
   const [inPersonalPlan, setInPersonalPlan] = useState(isInPersonalPlan);
   const [isAdding, startAddTransition] = useTransition();
   const [planFeedback, setPlanFeedback] = useState<string | null>(null);
-
-  const categoryLabels: Record<string, string> = {
-    dinking: "Dinking",
-    third_shot: "Third Shot Drop",
-    serving: "Serving",
-    volleys: "Volleys",
-    resets: "Resets",
-    conditioning: "Conditioning",
-    strategy: "Strategy",
-  };
-
-  const handleSaved = (metricValue: number, isPB: boolean) => {
-    setSessionSaveCount((count) => count + 1);
-    if (isPB) {
-      setCurrentPB(metricValue);
-    }
-  };
-
-  const handleUndone = (personalBest: number | null) => {
-    setSessionSaveCount((count) => Math.max(0, count - 1));
-    setCurrentPB(personalBest);
-  };
 
   const categoryLabel = categoryLabels[challenge.skillCategory] ?? challenge.skillCategory;
   const badgeTitle =
@@ -191,7 +172,12 @@ export function ChallengeCard({
 
         {/* Challenge title & summary */}
         <h3 className="font-display text-lg sm:text-xl font-black uppercase tracking-tight text-black mb-2.5 leading-snug">
-          {challenge.title}
+          <Link
+            href={`/training/drills/${challenge.id}${groupId ? `?group=${groupId}` : ""}`}
+            className="hover:underline focus:underline"
+          >
+            {challenge.title}
+          </Link>
         </h3>
 
         {(customGoalDescription || targetBenchmark != null) && (
@@ -253,15 +239,6 @@ export function ChallengeCard({
                 className={`w-3.5 h-3.5 transition-transform ${instructionsOpen ? "rotate-180" : ""}`}
               />
             </button>
-            {!loggerOpen && (
-              <button
-                type="button"
-                onClick={() => setLoggerOpen(true)}
-                className="min-h-11 shrink-0 px-3.5 rounded-xl bg-white hover:bg-[#ccff00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer touch-manipulation select-none"
-              >
-                + Record Attempt
-              </button>
-            )}
           </div>
           {instructionsOpen && (
             <div className="mt-1 p-3 bg-neutral-50 rounded-xl border border-black/10 text-xs text-neutral-700 space-y-2">
@@ -282,25 +259,6 @@ export function ChallengeCard({
           )}
         </div>
       </div>
-
-      {/* Embedded inline logger for rapid entry, opened from + Record Attempt */}
-      {loggerOpen && (
-        <div className="mt-3">
-          <InlineResultLogger
-            initialOpen
-            hideToggleButton
-            onClose={() => setLoggerOpen(false)}
-            challenge={challenge}
-            groupId={groupId}
-            planItemId={planItemId}
-            rosterPlayers={rosterPlayers}
-            currentUserId={currentUserId}
-            onResultSaved={handleSaved}
-            onResultUndone={handleUndone}
-            lastResult={lastResult}
-          />
-        </div>
-      )}
     </div>
   );
 }
