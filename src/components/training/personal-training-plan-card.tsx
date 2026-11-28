@@ -106,7 +106,7 @@ export function PersonalTrainingPlanCard({
     return (
       <section
         data-testid="personal-training-plan-card"
-        className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[4px_4px_0px_0px_#000]"
+        className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-4 sm:p-6 shadow-[4px_4px_0px_0px_#000]"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2.5">
@@ -213,65 +213,69 @@ export function PersonalTrainingPlanCard({
   return (
     <section
       data-testid="personal-training-plan-card"
-      className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[4px_4px_0px_0px_#000]"
+      className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-4 sm:p-6 shadow-[4px_4px_0px_0px_#000]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div className="flex items-center gap-2.5">
-          <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
-            <TargetIcon className="w-4 h-4 text-black" />
-          </span>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-neutral-600 block">
-                Week of {weekDateStr}
-              </span>
-              <div className="flex items-center bg-white border border-black rounded-md overflow-hidden">
-                <Link
-                  href={`/training?year=${prevYear}&week=${prevWeek}`}
-                  aria-label="Previous week's plan"
-                  className="px-1.5 py-0.5 hover:bg-neutral-100 text-black border-r border-black/20"
-                >
-                  <ChevronLeftIcon className="w-3 h-3" />
-                </Link>
-                <Link
-                  href={`/training?year=${nextYear}&week=${nextWeek}`}
-                  aria-label="Next week's plan"
-                  className="px-1.5 py-0.5 hover:bg-neutral-100 text-black"
-                >
-                  <ChevronRightIcon className="w-3 h-3" />
-                </Link>
-              </div>
-              {isViewingPastPlan && (
-                <Link
-                  href="/training"
-                  className="inline-flex items-center px-2 py-0.5 rounded-md bg-neutral-100 hover:bg-neutral-200 text-black text-xs font-bold border border-black/30"
-                >
-                  ← Current Week
-                </Link>
-              )}
-            </div>
-            <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight">
+      <div className="flex flex-col gap-2.5 sm:gap-3 mb-4">
+        {/* Main Title Row: Icon + Title on left, Past Plans button on right */}
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
+              <TargetIcon className="w-4 h-4 text-black" />
+            </span>
+            <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight truncate">
               {planTitle}
             </h2>
           </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="past-plans-btn"
+              onClick={() => setIsPastPlansModalOpen(true)}
+              className="inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation select-none"
+            >
+              <CalendarIcon className="w-3.5 h-3.5" />
+              <span>Past Plans</span>
+              {pastPlans.length > 0 && (
+                <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#ccff00] border border-black text-[10px] font-black leading-none">
+                  {pastPlans.length}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
 
-        {/* Past plans button */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            data-testid="past-plans-btn"
-            onClick={() => setIsPastPlansModalOpen(true)}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation select-none"
-          >
-            <CalendarIcon className="w-3.5 h-3.5" />
-            <span>Past Plans</span>
-            {pastPlans.length > 0 && (
-              <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#ccff00] border border-black text-[10px] font-black leading-none">
-                {pastPlans.length}
-              </span>
-            )}
-          </button>
+        {/* Sub-row: Week Date & Week Stepper / Current Week */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-black/10">
+          <div className="flex items-center gap-2">
+            <span className="text-xs sm:text-sm font-bold text-neutral-600 block">
+              Week of {weekDateStr}
+            </span>
+            <div className="flex items-center bg-white border border-black rounded-lg overflow-hidden shadow-[1px_1px_0px_0px_#000]">
+              <Link
+                href={`/training?year=${prevYear}&week=${prevWeek}`}
+                aria-label="Previous week's plan"
+                className="px-2 py-1 hover:bg-neutral-100 text-black border-r border-black/20 flex items-center justify-center transition-colors"
+              >
+                <ChevronLeftIcon className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                href={`/training?year=${nextYear}&week=${nextWeek}`}
+                aria-label="Next week's plan"
+                className="px-2 py-1 hover:bg-neutral-100 text-black flex items-center justify-center transition-colors"
+              >
+                <ChevronRightIcon className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+          {isViewingPastPlan && (
+            <Link
+              href="/training"
+              className="inline-flex items-center px-2.5 py-1 rounded-xl bg-white hover:bg-neutral-100 text-black text-xs font-bold border-2 border-black shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-transform"
+            >
+              ← Current Week
+            </Link>
+          )}
         </div>
       </div>
 

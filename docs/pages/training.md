@@ -39,9 +39,7 @@ Signed-in players have a Strava-inspired Training Activity Calendar directly on 
 ## Personal Weekly Training Plan & Past Plans — `/training` and `/training/plan/new`
 
 Signed-in players always have a default weekly training plan ready on `/training` for the current week, eliminating any requirement to "create plan" to get started:
-- **Header:** "Week of [Sunday Date]" above the heading **My Weekly Plan**. A custom plan title replaces the heading; auto-generated "Week of … Plan" titles are not shown because they repeat the week.
-- **Past Plans Button:** In the header, a **Past Plans** button (with count badge) opens the **Past Training Plans** modal to view all historical weekly training plans.
-- **Archived Week Navigation:** When navigating to an archived week (`/training?year=[year]&week=[week]`), the card heading updates to "Past Weekly Plan" (or the custom title), and an inline **← Current Week** link is displayed next to the week stepper to easily return to the active week without redundant notice banners.
+- **Header:** Responsive mobile-friendly header featuring the plan title (**My Weekly Plan** or **Past Weekly Plan**, or custom title) and **Past Plans** modal button on the top row, with a dedicated sub-row for the week date ("Week of [Sunday Date]"), previous/next stepper buttons, and an inline **← Current Week** return link when viewing an archived week.
 - **Past Training Plans Modal:**
   - Accessible dialog displaying all historical plans in reverse chronological order.
   - Each card shows: "Week of [Date]", custom or default plan title, focus notes, and a progress bar ("X of Y drills practiced · Z% Completed").
