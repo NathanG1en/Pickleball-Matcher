@@ -174,7 +174,7 @@ export function PlayerRoster({
     <div className="player-roster space-y-6">
       {/* Add Player Form */}
       {showAddForm && (
-        <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] text-black">
+        <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 text-black">
           <h2 className="font-display text-2xl font-black uppercase text-black mb-1">Add Player</h2>
           <p className="text-xs font-bold text-neutral-600 mb-4">
             Add a regular player to your group&apos;s roster.
@@ -277,7 +277,7 @@ export function PlayerRoster({
       )}
 
       {/* Roster List */}
-      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] text-black space-y-4">
+      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 text-black space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-2xl font-black uppercase text-black">Group Roster ({players.length})</h2>
         </div>
@@ -408,7 +408,7 @@ export function PlayerRoster({
             </button>
           </div>
         ) : (
-          <div className="rounded-xl border-2 border-black bg-[#FFFDF7] divide-y-2 divide-neutral-200 px-3.5 shadow-[4px_4px_0px_0px_#171717]">
+          <div className="rounded-xl border-2 border-black bg-[#FFFDF7] divide-y-2 divide-neutral-200 px-3.5">
             {filteredAndSortedPlayers.map((player) => {
               const isPinned = pinnedPlayerIds.has(player.id);
               return (

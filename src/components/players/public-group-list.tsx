@@ -88,7 +88,7 @@ export function PublicGroupList({
           {groups.map((group) => (
             <article
               key={group.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 shadow-[3px_3px_0px_0px_#000]"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 rounded-2xl border-2 border-black bg-[#FFFDF7] p-4"
             >
               <div className="min-w-0 w-full sm:w-auto sm:flex-1">
                 <div className="flex items-center gap-2 flex-wrap">

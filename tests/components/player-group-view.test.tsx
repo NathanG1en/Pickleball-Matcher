@@ -384,6 +384,7 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).not.toContain("shadow-[6px_6px_0px_0px_#000]");
       expect(html).not.toMatch(/<header[^>]*shadow-/);
       expect(html).not.toMatch(/<section[^>]*data-testid="active-session-card"[^>]*shadow-/);
+      expect(html).not.toMatch(/<section[^>]*data-testid="weekly-training-card"[^>]*shadow-/);
       expect(html).not.toMatch(/<section[^>]*aria-label="Group roster"[^>]*shadow-/);
       expect(html).toContain("shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)]"); // buttons keep shadow
     });

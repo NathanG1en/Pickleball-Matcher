@@ -844,6 +844,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
     // Header and sections should NOT have shadow
     expect(html).not.toContain("shadow-[6px_6px_0px_0px_#000]");
     expect(html).not.toContain("shadow-[5px_5px_0px_0px_#000]");
+    expect(html).not.toContain("shadow-[4px_4px_0px_0px_#000]");
     expect(html).not.toMatch(/(?<!hover:)shadow-\[3px_3px_0px_0px_#000\]/);
     // Buttons (like Create / Find groups / BackButton) SHOULD have shadow
     expect(html).toContain("shadow-[2px_2px_0px_0px_#000]");

@@ -49,7 +49,7 @@ function Strip({
     <section
       aria-labelledby="recovery-email-heading"
       data-testid="recovery-email-banner"
-      className={`rounded-2xl border-[3px] border-black p-3 text-left shadow-[4px_4px_0px_0px_#000] sm:p-4 ${
+      className={`rounded-2xl border-[3px] border-black p-3 text-left sm:p-4 ${
         tone === "attention" ? "bg-[#FFF9E6]" : "bg-[#FFFDF7]"
       } ${className}`}
     >

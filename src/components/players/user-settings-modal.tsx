@@ -516,7 +516,7 @@ export function UserSettingsModal({
             className={activeTab === "account" ? "space-y-6" : "hidden"}
           >
           {/* Email Section */}
-          <section className="space-y-4 rounded-2xl border-2 border-black bg-white p-4 shadow-[3px_3px_0px_0px_#000]">
+          <section className="space-y-4 rounded-2xl border-2 border-black bg-white p-4">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-black uppercase tracking-wider text-black">Email</h3>
@@ -676,7 +676,7 @@ export function UserSettingsModal({
           </section>
 
           {/* Password Section */}
-          <section className="space-y-3 rounded-2xl border-2 border-black bg-white p-4 shadow-[3px_3px_0px_0px_#000]">
+          <section className="space-y-3 rounded-2xl border-2 border-black bg-white p-4">
             <div>
               <h3 className="text-sm font-black uppercase tracking-wider text-black">
                 {accountHasPassword ? "Change Password" : "Set Password"}

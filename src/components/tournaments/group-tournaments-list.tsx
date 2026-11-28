@@ -52,14 +52,14 @@ export function GroupTournamentsList({
 
           <div className="flex flex-wrap gap-1.5">
             {tourney.format === "team_dual" ? (
-              <span className="text-xs font-bold px-2 py-0.5 rounded-md border border-black bg-[#ccff00] text-black shadow-[1px_1px_0px_0px_#000]">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-md border border-black bg-[#ccff00] text-black">
                 Team Tournament
               </span>
             ) : (
               tourney.divisions.map((div) => (
                 <span
                   key={div}
-                  className="text-xs font-bold px-2 py-0.5 rounded-md border border-black bg-neutral-100 text-black shadow-[1px_1px_0px_0px_#000]"
+                  className="text-xs font-bold px-2 py-0.5 rounded-md border border-black bg-neutral-100 text-black"
                 >
                   {TOURNAMENT_DIVISION_LABELS[div] ?? div}
                 </span>

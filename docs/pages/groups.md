@@ -81,3 +81,7 @@ Displays the regular players and skill ratings for the group.
 
 - A yellow tip card ("Save 1-Tap App to Your Phone") explains installing the app; it offers **Install App to Home Screen →** where the browser supports it, or plain-text install steps (step-by-step on iPhone). It never shows when the app is already installed, and a 44px **×** dismisses it for good on this device.
 - On desktop it sits at the bottom of the right-hand column; on phones it appears at the very end of the group dashboard, after Past Sessions, so it never comes between the roster and the group's main features.
+
+## Visual Styling & Design System
+- **Crisp Neo-brutalist Borders**: Page headers, public group cards, weekly training cards, roster containers, and search drawers use crisp black borders (`border-2` or `border-[3px] border-black`) without drop shadows.
+- **Interactive Element Shadows**: Offset drop shadows are reserved exclusively for interactive elements like action buttons ("+ Create Group", "View Group", "Join", "+ Record", "Resume Session").

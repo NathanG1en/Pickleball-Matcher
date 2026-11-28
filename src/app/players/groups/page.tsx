@@ -13,7 +13,7 @@ export default async function PublicGroupsPage({ searchParams }: { searchParams:
   return (
     <main className="min-h-screen p-4 sm:p-6 lg:p-8">
       <section className="mx-auto max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl space-y-5">
-        <header className="flex items-center justify-between gap-3 sm:gap-4 rounded-3xl border-2 border-black bg-[#FFFDF7] p-4 sm:p-6 shadow-[3px_3px_0px_0px_#000] sm:shadow-[4px_4px_0px_0px_#000]">
+        <header className="flex items-center justify-between gap-3 sm:gap-4 rounded-3xl border-2 border-black bg-[#FFFDF7] p-4 sm:p-6">
           <div className="min-w-0">
             <p className="text-xs sm:text-xs font-bold text-neutral-600">Player groups</p>
             <h1 className="font-display text-2xl sm:text-3xl font-black uppercase leading-tight">Find a group</h1>

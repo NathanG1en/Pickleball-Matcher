@@ -795,7 +795,7 @@ export function GroupOrganizersPanel({
                   </button>
                 </div>
               </div>
-              <div className="bg-white border-2 border-black rounded-xl p-3 shadow-[2px_2px_0px_0px_#000]">
+              <div className="bg-white border-2 border-black rounded-xl p-3">
                 <RatingSlider
                   id="guest-player-rating"
                   label="Guest Rating"

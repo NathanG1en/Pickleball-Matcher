@@ -76,7 +76,7 @@ export function VerifyEmailView({
       <div className="space-y-4">
         <div
           aria-hidden="true"
-          className="verify-success-badge mx-auto flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-black bg-[#ccff00] text-3xl font-black text-black shadow-[3px_3px_0px_0px_#000]"
+          className="verify-success-badge mx-auto flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-black bg-[#ccff00] text-3xl font-black text-black"
         >
           ✓
         </div>
