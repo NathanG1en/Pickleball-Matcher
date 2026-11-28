@@ -8,6 +8,7 @@ import {
 import { DrillLibrary, type DrillLibraryItem } from "@/components/training/drill-library";
 import { PersonalTrainingPlanCard } from "@/components/training/personal-training-plan-card";
 import { GroupWeeklyPlanCard } from "@/components/training/group-weekly-plan-card";
+import { TrainingCalendar } from "@/components/training/training-calendar";
 import { TargetIcon } from "@/components/ui/icons";
 import { PlanProgress, isGeneratedPlanTitle } from "@/components/training/plan-progress";
 import type {
@@ -24,13 +25,19 @@ export default async function TrainingHubPage({
   searchParams,
 }: {
   // `category` is also read from the URL, but only by the client-side DrillLibrary.
-  searchParams: Promise<{ group?: string }>;
+  searchParams: Promise<{ group?: string; year?: string; week?: string }>;
 }) {
-  const { group: selectedGroupId } = await searchParams;
+  const { group: selectedGroupId, year: queryYear, week: queryWeek } = await searchParams;
   const repo = getActionRepository();
 
   const accountId = await getActivePlayerAccountId();
   const { year: currentYear, weekNumber: currentWeekNumber } = getWeekNumberFromDate();
+
+  const targetYear = queryYear ? parseInt(queryYear, 10) : currentYear;
+  const targetWeekNumber = queryWeek ? parseInt(queryWeek, 10) : currentWeekNumber;
+  const isViewingPastPlan =
+    Boolean(queryYear || queryWeek) &&
+    (targetYear < currentYear || (targetYear === currentYear && targetWeekNumber < currentWeekNumber));
 
   let group: GroupRecord | null = null;
   let isGroupOrganizer = false;
@@ -63,13 +70,19 @@ export default async function TrainingHubPage({
     guestPlayerId = await getActiveGuestPlayerId(selectedGroupId);
   }
 
-  const [personalBests, latestResults, progressSummary, currentPersonalPlan] = await Promise.all([
+  const [personalBests, latestResults, progressSummary, currentPersonalPlan, allPersonalPlans, allAccountResults] = await Promise.all([
     repo.getPlayerPersonalBests(accountId ?? undefined, guestPlayerId ?? undefined),
     repo.getPlayerLatestTrainingResults(accountId ?? undefined, guestPlayerId ?? undefined),
     repo.getPlayerTrainingProgress(accountId ?? undefined, guestPlayerId ?? undefined),
     accountId && !selectedGroupId
-      ? repo.getPersonalWeeklyTrainingPlan(accountId, currentYear, currentWeekNumber)
+      ? repo.getPersonalWeeklyTrainingPlan(accountId, targetYear, targetWeekNumber)
       : Promise.resolve(null),
+    accountId && !selectedGroupId
+      ? repo.listPersonalTrainingPlans(accountId)
+      : Promise.resolve([]),
+    accountId && !selectedGroupId
+      ? repo.listAccountTrainingResults(accountId)
+      : Promise.resolve([]),
   ]);
 
   const lastResults = toLastResultRecord(latestResults);
@@ -319,9 +332,15 @@ export default async function TrainingHubPage({
             completedChallengeIds={personalCompletedChallengeIds}
             isSignedIn={Boolean(accountId)}
             availableChallenges={challenges.filter((c) => c.participantFormat !== "group")}
-            currentYear={currentYear}
-            currentWeekNumber={currentWeekNumber}
+            currentYear={targetYear}
+            currentWeekNumber={targetWeekNumber}
             lastResults={lastResults}
+            pastPlans={allPersonalPlans.filter(
+              (p) =>
+                p.plan.year < currentYear ||
+                (p.plan.year === currentYear && p.plan.weekNumber < currentWeekNumber),
+            )}
+            isViewingPastPlan={isViewingPastPlan}
           />
 
           {/* Group Weekly Training Plans for groups user is a member of */}
@@ -338,6 +357,16 @@ export default async function TrainingHubPage({
               lastResults={lastResults}
             />
           ))}
+
+          {/* Training Activity Calendar (inspired by Strava) */}
+          <TrainingCalendar
+            trainingResults={allAccountResults}
+            challenges={challenges}
+            personalBests={personalBests}
+            currentStreakDays={progressSummary.currentStreakDays}
+            isSignedIn={Boolean(accountId)}
+            pastPlans={allPersonalPlans}
+          />
         </>
       )}
 

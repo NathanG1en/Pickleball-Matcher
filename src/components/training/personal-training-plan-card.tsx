@@ -8,10 +8,20 @@ import type {
   PersonalTrainingPlanItemRecord,
   ChallengeTemplateRecord,
 } from "@/lib/domain/types";
-import { formatWeekOf, getWeekNumberFromDate } from "@/lib/domain/training-calculator";
-import { TargetIcon, CheckIcon, ZapIcon, SearchIcon, XIcon } from "@/components/ui/icons";
+import { formatWeekOf, getWeekNumberFromDate, getSundayFromYearWeek } from "@/lib/domain/training-calculator";
+import {
+  TargetIcon,
+  CheckIcon,
+  ZapIcon,
+  SearchIcon,
+  XIcon,
+  CalendarIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from "@/components/ui/icons";
 import { InlineResultLogger } from "@/components/training/inline-result-logger";
 import { PlanProgress, isGeneratedPlanTitle } from "@/components/training/plan-progress";
+import { PastPlansModal, type PastPlanSummary } from "@/components/training/past-plans-modal";
 import type { LastResultSummary } from "@/lib/domain/training-history";
 
 export interface PersonalTrainingPlanCardProps {
@@ -26,6 +36,10 @@ export interface PersonalTrainingPlanCardProps {
   readonly currentWeekNumber?: number;
   /** Most recent result per drill id, shown as "Last time" in the logger. */
   readonly lastResults?: Readonly<Record<string, LastResultSummary>>;
+  /** All personal plans for this account to browse past plans. */
+  readonly pastPlans?: readonly PastPlanSummary[];
+  /** Whether the card is currently displaying a past plan (not current week). */
+  readonly isViewingPastPlan?: boolean;
 }
 
 const categoryLabels: Record<string, string> = {
@@ -57,11 +71,22 @@ export function PersonalTrainingPlanCard({
   currentYear,
   currentWeekNumber,
   lastResults = {},
+  pastPlans = [],
+  isViewingPastPlan = false,
 }: PersonalTrainingPlanCardProps) {
   const { year: fallbackYear, weekNumber: fallbackWeek } = getWeekNumberFromDate();
   const planYear = currentPlan?.plan.year ?? currentYear ?? fallbackYear;
   const planWeekNumber = currentPlan?.plan.weekNumber ?? currentWeekNumber ?? fallbackWeek;
   const weekDateStr = formatWeekOf(planYear, planWeekNumber);
+
+  const currentSunday = getSundayFromYearWeek(planYear, planWeekNumber);
+  const prevDate = new Date(currentSunday);
+  prevDate.setDate(prevDate.getDate() - 7);
+  const { year: prevYear, weekNumber: prevWeek } = getWeekNumberFromDate(prevDate);
+
+  const nextDate = new Date(currentSunday);
+  nextDate.setDate(nextDate.getDate() + 7);
+  const { year: nextYear, weekNumber: nextWeek } = getWeekNumberFromDate(nextDate);
 
   const [items, setItems] = useState<readonly PersonalTrainingPlanItemRecord[]>(
     () => currentPlan?.items ?? [],
@@ -70,6 +95,7 @@ export function PersonalTrainingPlanCard({
   const [sessionSaveCounts, setSessionSaveCounts] = useState<Record<string, number>>({});
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
   const [isPickerExpanded, setIsPickerExpanded] = useState(false);
+  const [isPastPlansModalOpen, setIsPastPlansModalOpen] = useState(false);
   const [pickerSearchQuery, setPickerSearchQuery] = useState("");
   const [pickerCategory, setPickerCategory] = useState("all");
   const [isAddingId, setIsAddingId] = useState<string | null>(null);
@@ -125,7 +151,13 @@ export function PersonalTrainingPlanCard({
     }));
   };
   const completedCount = items.filter((i) => completedSet.has(i.challengeId)).length;
-  const planTitle = isGeneratedPlanTitle(currentPlan?.plan.title) ? "My Weekly Plan" : currentPlan!.plan.title;
+  const planTitle = isViewingPastPlan
+    ? currentPlan?.plan.title && !isGeneratedPlanTitle(currentPlan.plan.title)
+      ? currentPlan.plan.title
+      : "Past Weekly Plan"
+    : isGeneratedPlanTitle(currentPlan?.plan.title)
+    ? "My Weekly Plan"
+    : currentPlan?.plan.title ?? "My Weekly Plan";
   const focusNotes = currentPlan?.plan.focusNotes ?? null;
 
   const visibleAvailableChallenges = availableChallenges.filter((c) => {
@@ -183,21 +215,79 @@ export function PersonalTrainingPlanCard({
       data-testid="personal-training-plan-card"
       className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[4px_4px_0px_0px_#000]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+      {/* Past Plan View Notice Banner */}
+      {isViewingPastPlan && (
+        <div
+          data-testid="viewing-past-plan-banner"
+          className="bg-amber-50 border-2 border-black rounded-2xl p-3 sm:p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-[2px_2px_0px_0px_#000]"
+        >
+          <div className="flex items-center gap-2">
+            <span className="w-6 h-6 rounded-lg bg-amber-200 border border-black flex items-center justify-center shrink-0">
+              <CalendarIcon className="w-3.5 h-3.5 text-black" />
+            </span>
+            <span className="text-xs sm:text-sm font-bold text-amber-950">
+              Viewing Past Plan: Week of {weekDateStr}
+            </span>
+          </div>
+          <Link
+            href="/training"
+            className="inline-flex items-center self-start sm:self-auto px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-xs font-bold shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-transform"
+          >
+            ← Current Week
+          </Link>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5">
           <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
             <TargetIcon className="w-4 h-4 text-black" />
           </span>
           <div>
-            <span className="text-xs font-bold text-neutral-600 block">
-              Week of {weekDateStr}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-neutral-600 block">
+                Week of {weekDateStr}
+              </span>
+              <div className="flex items-center bg-white border border-black rounded-md overflow-hidden">
+                <Link
+                  href={`/training?year=${prevYear}&week=${prevWeek}`}
+                  aria-label="Previous week's plan"
+                  className="px-1.5 py-0.5 hover:bg-neutral-100 text-black border-r border-black/20"
+                >
+                  <ChevronLeftIcon className="w-3 h-3" />
+                </Link>
+                <Link
+                  href={`/training?year=${nextYear}&week=${nextWeek}`}
+                  aria-label="Next week's plan"
+                  className="px-1.5 py-0.5 hover:bg-neutral-100 text-black"
+                >
+                  <ChevronRightIcon className="w-3 h-3" />
+                </Link>
+              </div>
+            </div>
             <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight">
               {planTitle}
             </h2>
           </div>
         </div>
 
+        {/* Past plans button */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="past-plans-btn"
+            onClick={() => setIsPastPlansModalOpen(true)}
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation select-none"
+          >
+            <CalendarIcon className="w-3.5 h-3.5" />
+            <span>Past Plans</span>
+            {pastPlans.length > 0 && (
+              <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#ccff00] border border-black text-[10px] font-black leading-none">
+                {pastPlans.length}
+              </span>
+            )}
+          </button>
+        </div>
       </div>
 
       {focusNotes && (
@@ -455,6 +545,12 @@ export function PersonalTrainingPlanCard({
           Edit Plan
         </Link>
       </div>
+
+      <PastPlansModal
+        isOpen={isPastPlansModalOpen}
+        onClose={() => setIsPastPlansModalOpen(false)}
+        pastPlans={pastPlans}
+      />
     </section>
   );
 }

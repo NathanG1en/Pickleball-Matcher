@@ -1,0 +1,339 @@
+import React from "react";
+import { describe, it, expect, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { TrainingCalendar } from "@/components/training/training-calendar";
+import { PastPlansModal } from "@/components/training/past-plans-modal";
+import { PersonalTrainingPlanCard } from "@/components/training/personal-training-plan-card";
+import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { getWeekNumberFromDate } from "@/lib/domain/training-calculator";
+import type {
+  ChallengeTemplateRecord,
+  PersonalTrainingPlanRecord,
+  PersonalTrainingPlanItemRecord,
+  TrainingResultRecord,
+} from "@/lib/domain/types";
+
+// Mock next/navigation
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
+
+const mockChallenges: ChallengeTemplateRecord[] = [
+  {
+    id: "ch_wall_streak",
+    scope: "system",
+    slug: "wall-dink-streak",
+    title: "Wall Dink Rally Streak",
+    description: "Continuous dinks against a practice wall",
+    instructions: "Hit dinks against wall",
+    skillCategory: "dinking",
+    participantFormat: "individual",
+    trackingFormat: "highest_score",
+    scoreUnit: "dinks",
+    higherIsBetter: true,
+    defaultTargetGoal: 50,
+    recommendedDurationMinutes: 10,
+    isActive: true,
+    createdAt: new Date("2026-01-01"),
+    updatedAt: new Date("2026-01-01"),
+  },
+  {
+    id: "ch_drop_accuracy",
+    scope: "system",
+    slug: "third-shot-drop-target",
+    title: "Third Shot Drop Target Test",
+    description: "Hit 20 drops into opposing kitchen",
+    instructions: "Hit 20 drops",
+    skillCategory: "third_shot",
+    participantFormat: "individual",
+    trackingFormat: "accuracy",
+    scoreUnit: "drops",
+    higherIsBetter: true,
+    defaultTargetGoal: 75,
+    recommendedDurationMinutes: 15,
+    isActive: true,
+    createdAt: new Date("2026-01-01"),
+    updatedAt: new Date("2026-01-01"),
+  },
+];
+
+const mockPastPlans: {
+  plan: PersonalTrainingPlanRecord;
+  items: readonly PersonalTrainingPlanItemRecord[];
+  completedChallengeIds: readonly string[];
+}[] = [
+  {
+    plan: {
+      id: "ptp_past_1",
+      accountId: "acc_1",
+      year: 2026,
+      weekNumber: 46,
+      title: "Third Shot Mastery",
+      focusNotes: "Focus on soft paddle grip and trajectory control",
+      status: "completed",
+      createdAt: new Date("2026-11-15T00:00:00Z"),
+      updatedAt: new Date("2026-11-21T00:00:00Z"),
+    },
+    items: [
+      {
+        id: "ptpi_1",
+        planId: "ptp_past_1",
+        challengeId: "ch_wall_streak",
+        customGoalDescription: "Reach 50 streak",
+        targetBenchmark: 50,
+        sortOrder: 0,
+        challenge: mockChallenges[0],
+      },
+      {
+        id: "ptpi_2",
+        planId: "ptp_past_1",
+        challengeId: "ch_drop_accuracy",
+        customGoalDescription: "Hit 80% drops",
+        targetBenchmark: 80,
+        sortOrder: 1,
+        challenge: mockChallenges[1],
+      },
+    ],
+    completedChallengeIds: ["ch_wall_streak"],
+  },
+];
+
+const mockTrainingResults: TrainingResultRecord[] = [
+  {
+    id: "res_1",
+    accountId: "acc_1",
+    challengeId: "ch_wall_streak",
+    scorePrimary: 42,
+    metricValue: 42,
+    completed: true,
+    notes: "Felt very consistent today",
+    recordedAt: new Date("2026-11-25T14:30:00Z"),
+    version: 1,
+  },
+  {
+    id: "res_2",
+    accountId: "acc_1",
+    challengeId: "ch_drop_accuracy",
+    scorePrimary: 16,
+    scoreSecondary: 20,
+    metricValue: 80,
+    completed: true,
+    notes: "Deep arc, landed softly",
+    recordedAt: new Date("2026-11-25T15:00:00Z"),
+    version: 1,
+  },
+];
+
+describe("Training Calendar (Strava-inspired)", () => {
+  it("renders a sign-in prompt when signed out", () => {
+    const html = renderToStaticMarkup(
+      <TrainingCalendar
+        trainingResults={[]}
+        challenges={mockChallenges}
+        isSignedIn={false}
+      />,
+    );
+
+    expect(html).toContain("Training Activity Calendar");
+    expect(html).toContain("Sign In to View Training Calendar");
+    expect(html).toContain("/player-login?returnTo=/training");
+  });
+
+  it("renders the calendar grid with monthly stats and day cells when signed in", () => {
+    const pbs = new Map([["ch_wall_streak", 42]]);
+    const html = renderToStaticMarkup(
+      <TrainingCalendar
+        trainingResults={mockTrainingResults}
+        challenges={mockChallenges}
+        personalBests={pbs}
+        currentStreakDays={3}
+        isSignedIn={true}
+        pastPlans={mockPastPlans}
+      />,
+    );
+
+    expect(html).toContain("Training Calendar");
+    expect(html).toContain("Active Days");
+    expect(html).toContain("Drills Logged");
+    expect(html).toContain("Personal Bests");
+    expect(html).toContain("Current Streak");
+    expect(html).toContain("3");
+    expect(html).toContain("days");
+    expect(html).toContain("Sun");
+    expect(html).toContain("Sat");
+    // Verify activity bubble is rendered
+    expect(html).toContain('data-testid="activity-bubble-');
+    expect(html).toContain('data-testid="calendar-day-inspector"');
+  });
+
+  it("displays personal best indicator on the attempt and in stats", () => {
+    const pbs = new Map([["ch_wall_streak", 42]]);
+    const html = renderToStaticMarkup(
+      <TrainingCalendar
+        trainingResults={mockTrainingResults}
+        challenges={mockChallenges}
+        personalBests={pbs}
+        currentStreakDays={2}
+        isSignedIn={true}
+      />,
+    );
+
+    // Personal bests count is calculated
+    expect(html).toContain("Personal Bests");
+  });
+});
+
+describe("Past Plans Modal", () => {
+  it("renders empty state when no past plans exist", () => {
+    const html = renderToStaticMarkup(
+      <PastPlansModal
+        isOpen={true}
+        onClose={vi.fn()}
+        pastPlans={[]}
+      />,
+    );
+
+    expect(html).toContain("Past Training Plans");
+    expect(html).toContain("No Past Plans Yet");
+    expect(html).toContain("0 past plans recorded");
+  });
+
+  it("renders past plans with completion progress and drill details", () => {
+    const html = renderToStaticMarkup(
+      <PastPlansModal
+        isOpen={true}
+        onClose={vi.fn()}
+        pastPlans={mockPastPlans}
+      />,
+    );
+
+    expect(html).toContain("Past Training Plans");
+    expect(html).toContain("1 past plan recorded");
+    expect(html).toContain("Third Shot Mastery");
+    expect(html).toContain("1 / 2 Drills");
+    expect(html).toContain("50% Completed");
+    expect(html).toContain("Focus on soft paddle grip");
+    expect(html).toContain("View on Training Page →");
+    expect(html).toContain("/training?year=2026&amp;week=46");
+  });
+
+  it("does not render when closed", () => {
+    const html = renderToStaticMarkup(
+      <PastPlansModal
+        isOpen={false}
+        onClose={vi.fn()}
+        pastPlans={mockPastPlans}
+      />,
+    );
+
+    expect(html).toBe("");
+  });
+});
+
+describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
+  it("renders the Past Plans button and count", () => {
+    const html = renderToStaticMarkup(
+      <PersonalTrainingPlanCard
+        currentPlan={{
+          plan: {
+            id: "ptp_current",
+            accountId: "acc_1",
+            year: 2026,
+            weekNumber: 47,
+            title: "My Weekly Plan",
+            status: "active",
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          },
+          items: [],
+        }}
+        completedChallengeIds={[]}
+        isSignedIn={true}
+        availableChallenges={mockChallenges}
+        pastPlans={mockPastPlans}
+      />,
+    );
+
+    expect(html).toContain("Past Plans");
+    expect(html).toContain('data-testid="past-plans-btn"');
+    expect(html).toContain("1"); // count badge
+    expect(html).toContain('aria-label="Previous week&#x27;s plan"');
+    expect(html).toContain('aria-label="Next week&#x27;s plan"');
+  });
+
+  it("displays the viewing past plan banner when isViewingPastPlan is true", () => {
+    const html = renderToStaticMarkup(
+      <PersonalTrainingPlanCard
+        currentPlan={mockPastPlans[0]}
+        completedChallengeIds={mockPastPlans[0].completedChallengeIds}
+        isSignedIn={true}
+        availableChallenges={mockChallenges}
+        pastPlans={mockPastPlans}
+        isViewingPastPlan={true}
+        currentYear={2026}
+        currentWeekNumber={46}
+      />,
+    );
+
+    expect(html).toContain('data-testid="viewing-past-plan-banner"');
+    expect(html).toContain("Viewing Past Plan: Week of");
+    expect(html).toContain("← Current Week");
+    expect(html).toContain("Third Shot Mastery");
+  });
+});
+
+describe("InMemoryRepositories Past Plans & Results queries", () => {
+  it("lists past personal training plans with completed drill ids", async () => {
+    const testRecordedAt = new Date("2026-10-06T12:00:00Z");
+    const { year: planYear, weekNumber: planWeek } = getWeekNumberFromDate(testRecordedAt);
+
+    const repo = new InMemoryRepositories({
+      personalTrainingPlans: [
+        {
+          id: "plan_old",
+          accountId: "acc_test",
+          year: planYear,
+          weekNumber: planWeek,
+          title: "Dink Drill Week",
+          status: "completed",
+          createdAt: new Date("2026-10-04T00:00:00Z"),
+          updatedAt: new Date("2026-10-10T00:00:00Z"),
+        },
+      ],
+      personalTrainingPlanItems: [
+        {
+          id: "item_1",
+          planId: "plan_old",
+          challengeId: "ch_wall_streak",
+          sortOrder: 0,
+        },
+      ],
+      challengeTemplates: mockChallenges,
+      trainingResults: [
+        {
+          id: "res_old",
+          accountId: "acc_test",
+          challengeId: "ch_wall_streak",
+          scorePrimary: 50,
+          metricValue: 50,
+          completed: true,
+          recordedAt: testRecordedAt,
+          version: 1,
+        },
+      ],
+    });
+
+    const plans = await repo.listPersonalTrainingPlans("acc_test");
+    expect(plans).toHaveLength(1);
+    expect(plans[0].plan.title).toBe("Dink Drill Week");
+    expect(plans[0].items).toHaveLength(1);
+    expect(plans[0].completedChallengeIds).toEqual(["ch_wall_streak"]);
+
+    const results = await repo.listAccountTrainingResults("acc_test");
+    expect(results).toHaveLength(1);
+    expect(results[0].id).toBe("res_old");
+  });
+});

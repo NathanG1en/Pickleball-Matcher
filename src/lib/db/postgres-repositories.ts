@@ -2811,5 +2811,76 @@ export class PostgresRepositories implements DomainRepository {
     `;
     return rows.map(mapTrainingResult);
   }
+
+  async listPersonalTrainingPlans(
+    accountId: string,
+  ): Promise<readonly { plan: PersonalTrainingPlanRecord; items: readonly PersonalTrainingPlanItemRecord[]; completedChallengeIds: readonly string[] }[]> {
+    const planRows = await this.query<PersonalTrainingPlanRow[]>`
+      select * from personal_training_plans
+      where account_id = ${accountId}
+      order by year desc, week_number desc
+    `;
+    if (planRows.length === 0) return [];
+
+    const planIds = planRows.map((r) => r.id);
+    const itemRows = await this.query<PersonalTrainingPlanItemRow[]>`
+      select
+        i.id, i.plan_id, i.challenge_id, i.custom_goal_description, i.target_benchmark, i.sort_order,
+        c.scope as challenge_scope, c.group_id as challenge_group_id, c.title as challenge_title,
+        c.slug as challenge_slug, c.description as challenge_description, c.instructions as challenge_instructions,
+        c.skill_category as challenge_skill_category, c.participant_format as challenge_participant_format,
+        c.tracking_format as challenge_tracking_format, c.score_unit as challenge_score_unit,
+        c.higher_is_better as challenge_higher_is_better, c.default_target_goal as challenge_default_target_goal,
+        c.recommended_duration_minutes as challenge_recommended_duration_minutes,
+        c.is_active as challenge_is_active, c.created_at as challenge_created_at, c.updated_at as challenge_updated_at
+      from personal_training_plan_items i
+      left join challenge_templates c on c.id = i.challenge_id
+      where i.plan_id = any(${planIds})
+      order by i.sort_order asc
+    `;
+
+    const results = await this.listAccountTrainingResults(accountId);
+
+    const itemsByPlanId = new Map<string, PersonalTrainingPlanItemRecord[]>();
+    for (const row of itemRows) {
+      const item = mapPersonalTrainingPlanItem(row);
+      const list = itemsByPlanId.get(item.planId) ?? [];
+      list.push(item);
+      itemsByPlanId.set(item.planId, list);
+    }
+
+    return planRows.map((row) => {
+      const plan = mapPersonalTrainingPlan(row);
+      const items = itemsByPlanId.get(plan.id) ?? [];
+      const { start, end } = getWeekRange(plan.year, plan.weekNumber);
+      const completedChallengeIds = Array.from(
+        new Set(
+          results
+            .filter(
+              (r) =>
+                r.recordedAt >= start &&
+                r.recordedAt < end &&
+                items.some((i) => i.challengeId === r.challengeId),
+            )
+            .map((r) => r.challengeId),
+        ),
+      );
+      return { plan, items, completedChallengeIds };
+    });
+  }
+
+  async listAccountTrainingResults(
+    accountId: string,
+    limit: number = 1000,
+  ): Promise<readonly TrainingResultRecord[]> {
+    const rows = await this.query<TrainingResultRow[]>`
+      select distinct r.* from training_results r
+      left join training_result_participants p on p.result_id = r.id
+      where (r.account_id = ${accountId} or p.account_id = ${accountId})
+      order by r.recorded_at desc
+      limit ${limit}
+    `;
+    return rows.map(mapTrainingResult);
+  }
 }
 

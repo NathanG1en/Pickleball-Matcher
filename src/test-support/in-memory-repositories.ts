@@ -1537,5 +1537,67 @@ export class InMemoryRepositories implements DomainRepository {
 
     return structuredClone(results);
   }
+
+  async listPersonalTrainingPlans(
+    accountId: string,
+  ): Promise<readonly { plan: PersonalTrainingPlanRecord; items: readonly PersonalTrainingPlanItemRecord[]; completedChallengeIds: readonly string[] }[]> {
+    const plans = this.state.personalTrainingPlans
+      .filter((p) => p.accountId === accountId)
+      .sort((a, b) => b.year - a.year || b.weekNumber - a.weekNumber);
+
+    const challengeMap = new Map(this.state.challengeTemplates.map((c) => [c.id, c]));
+
+    return plans.map((plan) => {
+      const items = this.state.personalTrainingPlanItems
+        .filter((i) => i.planId === plan.id)
+        .map((item) => ({
+          ...item,
+          challenge: challengeMap.get(item.challengeId),
+        }))
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+
+      const { start, end } = getWeekRange(plan.year, plan.weekNumber);
+      const results = this.state.trainingResults.filter((r) => {
+        const isParticipant =
+          r.accountId === accountId ||
+          this.state.trainingParticipants.some(
+            (p: TrainingResultParticipantRecord) => p.resultId === r.id && p.accountId === accountId,
+          );
+        if (!isParticipant) return false;
+        const recordedAt = new Date(r.recordedAt).getTime();
+        return (
+          recordedAt >= start.getTime() &&
+          recordedAt < end.getTime() &&
+          items.some((i) => i.challengeId === r.challengeId)
+        );
+      });
+
+      const completedChallengeIds = Array.from(new Set(results.map((r) => r.challengeId)));
+      return {
+        plan: structuredClone(plan),
+        items: structuredClone(items),
+        completedChallengeIds,
+      };
+    });
+  }
+
+  async listAccountTrainingResults(
+    accountId: string,
+    limit: number = 1000,
+  ): Promise<readonly TrainingResultRecord[]> {
+    const results = this.state.trainingResults
+      .filter((r) => {
+        return (
+          r.accountId === accountId ||
+          this.state.trainingParticipants.some(
+            (p: TrainingResultParticipantRecord) => p.resultId === r.id && p.accountId === accountId,
+          )
+        );
+      })
+      .sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime())
+      .slice(0, limit);
+
+    return structuredClone(results);
+  }
 }
 

@@ -1954,4 +1954,20 @@ export class SqliteDomainRepository implements DomainRepository {
     void planId;
     return [];
   }
+
+  async listPersonalTrainingPlans(
+    accountId: string,
+  ): Promise<readonly { plan: PersonalTrainingPlanRecord; items: readonly PersonalTrainingPlanItemRecord[]; completedChallengeIds: readonly string[] }[]> {
+    void accountId;
+    return [];
+  }
+
+  async listAccountTrainingResults(
+    accountId: string,
+    limit?: number,
+  ): Promise<readonly TrainingResultRecord[]> {
+    void accountId;
+    void limit;
+    return [];
+  }
 }

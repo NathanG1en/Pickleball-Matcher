@@ -150,8 +150,11 @@ export interface DomainRepository {
   getPlayerLatestTrainingResults(accountId?: string, playerId?: string): Promise<ReadonlyMap<string, TrainingResultRecord>>;
   getPlayerTrainingProgress(accountId?: string, playerId?: string): Promise<TrainingProgressSummary>;
   getPersonalWeeklyTrainingPlan(accountId: string, year: number, weekNumber: number): Promise<{ plan: PersonalTrainingPlanRecord; items: readonly PersonalTrainingPlanItemRecord[] } | null>;
+  listPersonalTrainingPlans(accountId: string): Promise<readonly { plan: PersonalTrainingPlanRecord; items: readonly PersonalTrainingPlanItemRecord[]; completedChallengeIds: readonly string[] }[]>;
   savePersonalWeeklyTrainingPlan(plan: PersonalTrainingPlanRecord, items: readonly PersonalTrainingPlanItemRecord[]): Promise<void>;
   listTrainingResultsForPersonalPlan(planId: string): Promise<readonly TrainingResultRecord[]>;
+  /** All training results for an account, newest first. */
+  listAccountTrainingResults(accountId: string, limit?: number): Promise<readonly TrainingResultRecord[]>;
   deleteTrainingResult(resultId: string, actorId: string): Promise<boolean>;
 }
 
