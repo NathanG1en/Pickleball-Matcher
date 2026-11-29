@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { GroupOrganizerRecord, PlayerRecord } from "@/lib/domain/types";
 import { formatDupr } from "@/lib/domain/rating-display";
 import { TrophyIcon, UserRoundIcon } from "@/components/ui/icons";
+import { usePlayerPreview } from "./player-preview-provider";
 
 export function GroupLeaderboard({
   players,
@@ -13,6 +14,7 @@ export function GroupLeaderboard({
   players: readonly PlayerRecord[];
   organizers: readonly GroupOrganizerRecord[];
 }) {
+  const playerPreview = usePlayerPreview();
   const sortedPlayers = useMemo(() => {
     return [...players].sort((a, b) => {
       if (b.rating !== a.rating) return b.rating - a.rating;
@@ -58,7 +60,12 @@ export function GroupLeaderboard({
             .toUpperCase();
 
           return (
-            <li key={player.id} className="flex items-center justify-between gap-3 py-3" data-testid={`leaderboard-row-${player.name}`}>
+            <li
+              key={player.id}
+              onClick={() => playerPreview?.openPlayerPreview(player)}
+              className="flex items-center justify-between gap-3 py-3 cursor-pointer hover:bg-neutral-100/60 transition-colors"
+              data-testid={`leaderboard-row-${player.name}`}
+            >
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 {/* Rank Badge */}
                 <div
@@ -89,6 +96,7 @@ export function GroupLeaderboard({
                     {playerUsername && (
                       <Link
                         href={`/players/${encodeURIComponent(playerUsername)}`}
+                        onClick={(e) => e.stopPropagation()}
                         className="truncate text-xs font-bold text-neutral-600 hover:text-black hover:underline cursor-pointer shrink"
                       >
                         @{playerUsername}

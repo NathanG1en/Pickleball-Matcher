@@ -24,6 +24,7 @@ import { PaddleIcon } from "@/components/ui/icons";
 import { StartSessionModal } from "@/components/groups/start-session-modal";
 import { GroupTabs } from "@/components/groups/group-tabs";
 import { GroupLeaderboard } from "@/components/groups/group-leaderboard";
+import { PlayerPreviewProvider } from "@/components/groups/player-preview-provider";
 import { getGuestPlayerIdForGroup } from "@/lib/auth/guest-session";
 import type { MatchRecord } from "@/lib/domain/types";
 import { getWeekNumberFromDate } from "@/lib/domain/training-calculator";
@@ -141,17 +142,17 @@ export default async function GroupDashboardPage({
         const roundMatches = sr.matches
           .filter((m) => m.status !== "cancelled")
           .map((m) => {
-          const t1 = sr.matchPlayers
-            .filter((mp) => mp.matchId === m.id && mp.team === 1)
-            .map((mp) => playerNameMap[mp.playerId] ?? mp.playerId);
-          const t2 = sr.matchPlayers
-            .filter((mp) => mp.matchId === m.id && mp.team === 2)
-            .map((mp) => playerNameMap[mp.playerId] ?? mp.playerId);
+          const t1Players = sr.matchPlayers.filter((mp) => mp.matchId === m.id && mp.team === 1);
+          const t2Players = sr.matchPlayers.filter((mp) => mp.matchId === m.id && mp.team === 2);
+          const t1 = t1Players.map((mp) => playerNameMap[mp.playerId] ?? mp.playerId);
+          const t2 = t2Players.map((mp) => playerNameMap[mp.playerId] ?? mp.playerId);
           return {
             id: m.id,
             courtNumber: m.courtNumber,
             team1Names: t1,
             team2Names: t2,
+            team1PlayerIds: t1Players.map((mp) => mp.playerId),
+            team2PlayerIds: t2Players.map((mp) => mp.playerId),
             team1Score: m.team1Score,
             team2Score: m.team2Score,
             status: m.status,
@@ -161,6 +162,7 @@ export default async function GroupDashboardPage({
         totalGames += roundMatches.length;
 
         const sittingNames = sr.sits.map((sit) => playerNameMap[sit.playerId] ?? sit.playerId);
+        const sittingPlayerIds = sr.sits.map((sit) => sit.playerId);
 
         return {
           id: sr.round.id,
@@ -170,6 +172,7 @@ export default async function GroupDashboardPage({
           completedAt: sr.round.completedAt ? sr.round.completedAt.toISOString() : null,
           matches: roundMatches,
           sittingNames,
+          sittingPlayerIds,
         };
       });
 
@@ -477,63 +480,74 @@ export default async function GroupDashboardPage({
       )}
 
       {/* Main Content Tabs (Roster, Leaderboard, Activity) */}
-      <GroupTabs
-        playerCount={players.length}
-        rosterContent={
-          <GroupOrganizersPanel
-            groupId={groupId}
-            groupName={group.name}
-            players={players}
-            organizers={organizers}
-            isHost={isHost}
-            isOrganizer={isOrganizer}
-            currentAccountId={accountId}
-            isGroupMember={isPartOfGroup}
-          />
-        }
-        leaderboardContent={
-          <GroupLeaderboard players={players} organizers={organizers} />
-        }
-        activityContent={
-          isPartOfGroup ? (
-            <div className="space-y-6">
-              <WeeklyTrainingCard
-                groupId={groupId}
-                isOrganizer={isOrganizer}
-                currentPlan={currentTrainingPlan}
-                completedChallengeIds={completedChallengeIds}
-                lastResults={trainingLastResults}
-              />
-              <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="font-display text-xl font-black uppercase text-black">Tournaments</h2>
-                  {isOrganizer && (
-                    <Link
-                      href={`/g/${groupId}/tournaments/new`}
-                      className="px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
-                    >
-                      + Create Tournament
-                    </Link>
-                  )}
-                </div>
-                <GroupTournamentsList
+      <PlayerPreviewProvider
+        groupId={groupId}
+        players={players}
+        organizers={organizers}
+        isHost={isHost}
+        isOrganizer={isOrganizer}
+        currentAccountId={accountId}
+        isGroupMember={isPartOfGroup}
+      >
+        <GroupTabs
+          playerCount={players.length}
+          rosterContent={
+            <GroupOrganizersPanel
+              groupId={groupId}
+              groupName={group.name}
+              players={players}
+              organizers={organizers}
+              isHost={isHost}
+              isOrganizer={isOrganizer}
+              currentAccountId={accountId}
+              isGroupMember={isPartOfGroup}
+            />
+          }
+          leaderboardContent={
+            <GroupLeaderboard players={players} organizers={organizers} />
+          }
+          activityContent={
+            isPartOfGroup ? (
+              <div className="space-y-6">
+                <WeeklyTrainingCard
                   groupId={groupId}
-                  tournaments={tournaments}
                   isOrganizer={isOrganizer}
+                  currentPlan={currentTrainingPlan}
+                  completedChallengeIds={completedChallengeIds}
+                  lastResults={trainingLastResults}
                 />
-              </section>
-              <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
-                <h2 className="font-display text-xl font-black uppercase text-black mb-4">Past Sessions</h2>
-                <PastSessionsList
-                  groupId={groupId}
-                  sessions={pastSessionsData}
-                  isOrganizer={Boolean(isOrganizer || isHost)}
-                />
-              </section>
-            </div>
-          ) : undefined
-        }
-      />
+                <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="font-display text-xl font-black uppercase text-black">Tournaments</h2>
+                    {isOrganizer && (
+                      <Link
+                        href={`/g/${groupId}/tournaments/new`}
+                        className="px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+                      >
+                        + Create Tournament
+                      </Link>
+                    )}
+                  </div>
+                  <GroupTournamentsList
+                    groupId={groupId}
+                    tournaments={tournaments}
+                    isOrganizer={isOrganizer}
+                  />
+                </section>
+                <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
+                  <h2 className="font-display text-xl font-black uppercase text-black mb-4">Past Sessions</h2>
+                  <PastSessionsList
+                    groupId={groupId}
+                    sessions={pastSessionsData}
+                    players={players}
+                    isOrganizer={Boolean(isOrganizer || isHost)}
+                  />
+                </section>
+              </div>
+            ) : undefined
+          }
+        />
+      </PlayerPreviewProvider>
 
       <HomeScreenTip />
     </main>

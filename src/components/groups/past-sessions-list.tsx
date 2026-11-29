@@ -8,11 +8,16 @@ import { formatSessionDate } from "@/lib/utils/date";
 import { useHydrated } from "@/lib/utils/hydration";
 import { ClientTime } from "@/components/ui/client-date-time";
 
+import type { PlayerRecord } from "@/lib/domain/types";
+import { usePlayerPreview } from "./player-preview-provider";
+
 export interface PastSessionMatchData {
   readonly id: string;
   readonly courtNumber: number;
   readonly team1Names: readonly string[];
   readonly team2Names: readonly string[];
+  readonly team1PlayerIds?: readonly string[];
+  readonly team2PlayerIds?: readonly string[];
   readonly team1Score: number | null;
   readonly team2Score: number | null;
   readonly status: "pending" | "completed" | "cancelled";
@@ -25,6 +30,7 @@ export interface PastSessionRoundData {
   readonly status: "started" | "completed" | "cancelled";
   readonly matches: readonly PastSessionMatchData[];
   readonly sittingNames: readonly string[];
+  readonly sittingPlayerIds?: readonly string[];
   readonly startedAt?: string | null;
   readonly completedAt?: string | null;
 }
@@ -45,6 +51,7 @@ export interface PastSessionData {
 export interface PastSessionsListProps {
   readonly groupId: string;
   readonly sessions: readonly PastSessionData[];
+  readonly players?: readonly PlayerRecord[];
   readonly isOrganizer?: boolean;
   readonly initialExpandedSessionIds?: Record<string, boolean>;
 }
@@ -52,14 +59,66 @@ export interface PastSessionsListProps {
 export function PastSessionsList({
   groupId,
   sessions,
+  players = [],
   isOrganizer = false,
   initialExpandedSessionIds,
 }: PastSessionsListProps) {
   const isHydrated = useHydrated();
+  const playerPreview = usePlayerPreview();
   const [expandedSessionIds, setExpandedSessionIds] = useState<Record<string, boolean>>(
     initialExpandedSessionIds ?? {},
   );
   const [renamedSessionNames, setRenamedSessionNames] = useState<Record<string, string>>({});
+
+  const playerById = React.useMemo(() => {
+    const map = new Map<string, PlayerRecord>();
+    for (const p of players) {
+      map.set(p.id, p);
+    }
+    return map;
+  }, [players]);
+
+  const playerByName = React.useMemo(() => {
+    const map = new Map<string, PlayerRecord>();
+    for (const p of players) {
+      if (!map.has(p.name)) {
+        map.set(p.name, p);
+      }
+    }
+    return map;
+  }, [players]);
+
+  const renderTappablePlayers = (
+    names: readonly string[],
+    playerIds: readonly string[] | undefined,
+    separator: string,
+    fallback: string,
+  ) => {
+    if (names.length === 0) return fallback;
+    return names.map((name, idx) => {
+      const pId = playerIds?.[idx];
+      const matchedPlayer = (pId ? playerById.get(pId) : undefined) ?? playerByName.get(name);
+      return (
+        <React.Fragment key={`${name}-${idx}`}>
+          {idx > 0 && separator}
+          {matchedPlayer && playerPreview ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                playerPreview.openPlayerPreview(matchedPlayer);
+              }}
+              className="hover:underline cursor-pointer text-left"
+            >
+              {name}
+            </button>
+          ) : (
+            name
+          )}
+        </React.Fragment>
+      );
+    });
+  };
 
   const toggleExpand = (sessionId: string) => {
     setExpandedSessionIds((prev) => ({
@@ -213,7 +272,7 @@ export function PastSessionsList({
                                       isT1Winner ? "font-black text-black" : "text-neutral-800"
                                     }`}
                                   >
-                                    {m.team1Names.join(" & ") || "Team 1"}
+                                    {renderTappablePlayers(m.team1Names, m.team1PlayerIds, " & ", "Team 1")}
                                   </span>
                                   <span
                                     className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black flex-shrink-0 ${
@@ -232,7 +291,7 @@ export function PastSessionsList({
                                       isT2Winner ? "font-black text-black" : "text-neutral-800"
                                     }`}
                                   >
-                                    {m.team2Names.join(" & ") || "Team 2"}
+                                    {renderTappablePlayers(m.team2Names, m.team2PlayerIds, " & ", "Team 2")}
                                   </span>
                                   <span
                                     className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black flex-shrink-0 ${
@@ -261,7 +320,7 @@ export function PastSessionsList({
 
                           {round.sittingNames.length > 0 && (
                             <p className="text-xs font-bold text-neutral-600 pl-1">
-                              Sitting out: {round.sittingNames.join(", ")}
+                              Sitting out: {renderTappablePlayers(round.sittingNames, round.sittingPlayerIds, ", ", "")}
                             </p>
                           )}
 
@@ -307,7 +366,7 @@ export function PastSessionsList({
                                           isT1Winner ? "font-black text-black" : "text-neutral-800"
                                         }`}
                                       >
-                                        {m.team1Names.join(" & ") || "Team 1"}
+                                        {renderTappablePlayers(m.team1Names, m.team1PlayerIds, " & ", "Team 1")}
                                       </span>
                                       <span
                                         className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black flex-shrink-0 ${
@@ -326,7 +385,7 @@ export function PastSessionsList({
                                           isT2Winner ? "font-black text-black" : "text-neutral-800"
                                         }`}
                                       >
-                                        {m.team2Names.join(" & ") || "Team 2"}
+                                        {renderTappablePlayers(m.team2Names, m.team2PlayerIds, " & ", "Team 2")}
                                       </span>
                                       <span
                                         className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black flex-shrink-0 ${

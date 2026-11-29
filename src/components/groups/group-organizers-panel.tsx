@@ -23,6 +23,7 @@ import { LinkGuestModal } from "./link-guest-modal";
 import { EditGuestModal } from "./edit-guest-modal";
 import { MergeGuestModal } from "./merge-guest-modal";
 import { ConfirmGroupNameModal } from "./confirm-group-name-modal";
+import { usePlayerPreview } from "./player-preview-provider";
 import { ConfirmDialog, RatingSlider, Toast, CustomDropdown } from "@/components/ui";
 import { formatDupr } from "@/lib/domain/rating-display";
 import {
@@ -105,6 +106,7 @@ export function GroupOrganizersPanel({
   isGroupMember?: boolean;
 }) {
   const router = useRouter();
+  const playerPreview = usePlayerPreview();
   const [pendingPlayerId, setPendingPlayerId] = useState<string | null>(null);
   const [linkingPlayer, setLinkingPlayer] = useState<PlayerRecord | null>(null);
   const [editingGuest, setEditingGuest] = useState<PlayerRecord | null>(null);
@@ -1025,7 +1027,12 @@ export function GroupOrganizersPanel({
               .join("")
               .toUpperCase();
             return (
-              <li key={player.id} className="flex items-center justify-between gap-3 py-3" data-testid={`roster-player-row-${player.name}`}>
+              <li
+                key={player.id}
+                onClick={() => playerPreview?.openPlayerPreview(player)}
+                className="flex items-center justify-between gap-3 py-3 cursor-pointer hover:bg-neutral-100/60 transition-colors"
+                data-testid={`roster-player-row-${player.name}`}
+              >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="w-8 h-8 rounded-full border-2 border-black bg-white flex items-center justify-center font-black text-xs text-black shrink-0 select-none">
                     {initials || <UserRoundIcon className="w-4 h-4 text-black" />}
@@ -1039,6 +1046,7 @@ export function GroupOrganizersPanel({
                       {playerUsername && (
                         <Link
                           href={`/players/${encodeURIComponent(playerUsername)}`}
+                          onClick={(e) => e.stopPropagation()}
                           className="truncate text-xs font-bold text-neutral-600 hover:text-black hover:underline cursor-pointer shrink"
                         >
                           @{playerUsername}
@@ -1092,7 +1100,10 @@ export function GroupOrganizersPanel({
                     <>
                       <button
                         type="button"
-                        onClick={() => togglePinnedPlayer(groupId, player.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          togglePinnedPlayer(groupId, player.id);
+                        }}
                         aria-label={isPinned ? `Unpin ${player.name}` : `Pin ${player.name} to top`}
                         title={isPinned ? "Unpin player" : "Pin player to top"}
                         data-testid={`pin-player-${player.name}`}
@@ -1108,6 +1119,7 @@ export function GroupOrganizersPanel({
                         className="relative open:z-40"
                         data-player-menu
                         onToggle={handlePlayerMenuToggle}
+                        onClick={(e) => e.stopPropagation()}
                       >
                         <summary
                           aria-label={`Options for ${player.name}`}
@@ -1268,6 +1280,7 @@ export function GroupOrganizersPanel({
                     playerUsername && (
                       <Link
                         href={`/players/${encodeURIComponent(playerUsername)}`}
+                        onClick={(e) => e.stopPropagation()}
                         aria-label="View profile"
                         title="View profile"
                         className="p-1.5 text-black hover:translate-x-0.5 transition-transform cursor-pointer shrink-0"

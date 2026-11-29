@@ -87,6 +87,13 @@ Displays the regular players and skill ratings for the group.
     - If a player sets their profile or rating stats visibility to **Only You** (or private), their rating and gender are masked from all other viewers. Only the number of games they have played in that group (e.g. "X games") is shown. They are also sorted to the bottom when sorting by rating or games played to prevent rank inference.
     - If a player sets their visibility to **Group Members**, fellow group members can view their details, while non-members/public visitors only see their games played with rating and gender hidden.
     - Linked player usernames provide clickable links to their profile page (`/players/[username]`). For non-organizers, a right chevron or dropdown item also links to the profile.
+- **Player Account Preview Bottom Sheet:**
+  - Tapping a player across **Roster**, **Leaderboard**, or **Activity** (past session matches and sitting-out lists) opens a slide-up **Player Account Preview** bottom sheet without losing scroll position or active search/filter state.
+  - Inner row controls (`Pin`, `...` menu, `@username` link, and `View profile` link) perform their action directly without triggering the preview sheet.
+  - Displays the player's avatar, display name (promoting `@username` if display name is absent), `@username`, role badge (Host/Organizer), and 3 quick stat tiles (Rating, Games, and Group Rank, masked to `—` when profile/rating privacy restricts visibility).
+  - For linked accounts, provides a full-width `View Full Profile →` primary CTA plus secondary group management actions (`Pin / Unpin`, `Remove from Group` for authorized organizers).
+  - For unlinked guests, omits `View Full Profile` and provides organizer actions to `Link to Existing Account` or `Edit Player Details`, alongside `Pin / Unpin` and `Remove from Group`.
+  - Supports mobile dismissal via dimmed backdrop tap, swiping down on the drag handle, the top-right `×` button, or `Escape`.
 
 ## Add to Home Screen tip
 
