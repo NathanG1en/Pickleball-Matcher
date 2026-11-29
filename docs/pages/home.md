@@ -44,11 +44,10 @@ The hero section introduces the application's core identity with balanced, refin
 
 ## Main Actions
 
-A cohesive 3-card layout provides unified access to primary features across both mobile and desktop (available to signed-in users):
+A unified search and group creation layout provides fast, direct access to primary features across both mobile and desktop (available to signed-in users):
 
-1. **Find Groups:** Browse public pickleball groups, check skill levels, and join rosters.
-2. **Find Players:** Discover players across groups, inspect chemistry rankings, and view match history.
-3. **Create A Group:** Set up new groups, configure courts, and run automated round-robins.
+1. **Cohesive Search Bar (Find Groups & Players):** A single integrated search interface with a scope toggle (**Groups** vs **Players**). Allows immediate searching of public groups by name or community players by name or @username, along with direct browse links.
+2. **Create A Group:** Set up new groups, configure courts, and run automated round-robins.
 
 ## User States & Actions
 
@@ -57,7 +56,7 @@ A cohesive 3-card layout provides unified access to primary features across both
   - **Recovery email banner**: not shown on the home page; it lives on the player's own profile (see [profile.md](profile.md)), so the home page stays focused on playing. On the profile it appears while the player has no verified recovery email. It's one compact strip. With an unverified email it shows a yellow envelope tile, **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →** on the right (on a phone, the links and button share a row). With no email it reads **Add a recovery email** with **Add email →** and **Not now**. See [auth.md](auth.md).
   - Refined hero section containing "FAIR ROUNDS. FRESH PARTNERS.", subtitle, pickleball divider, and the compact profile footer row (**Playing as @username** and **View Profile →**).
   - **Your groups** listing showing all active groups.
-  - Cohesive 3-card action grid (**Find Groups**, **Find Players**, **Create A Group**).
+  - Cohesive search bar (**Find Groups & Players**) with scope toggle and the **Create A Group** action card.
   - Account logout is available via the Profile page and the desktop top navigation account dropdown.
 - **Signed Out:**
   - Visitors see a single unified welcome hero section with "FAIR ROUNDS. FRESH PARTNERS." and integrated sign-in / registration options (**Sign In to Play →**, **Create an Account**, and **Start a Quick Session**).
