@@ -134,10 +134,10 @@ export function WeeklyTrainingCard({
                   : "bg-white border-black text-black"
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0 flex-1">
                   <span
-                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
+                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
                       isDone
                         ? "bg-[#ccff00] border-black text-black"
                         : "border-neutral-400 bg-neutral-50"
@@ -145,17 +145,29 @@ export function WeeklyTrainingCard({
                   >
                     {isDone && <CheckIcon className="w-3.5 h-3.5 stroke-3" />}
                   </span>
-                  <span
-                    className={`text-sm font-bold truncate ${
-                      isDone ? "line-through opacity-80" : ""
-                    }`}
-                  >
-                    {item.challenge?.title ?? "Drill"}
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <span
+                      className={`text-sm font-bold break-words leading-snug block ${
+                        isDone ? "line-through opacity-80" : ""
+                      }`}
+                    >
+                      {item.challenge?.title ?? "Drill"}
+                    </span>
+                    {(item.customGoalDescription || item.targetBenchmark != null || item.challenge?.defaultTargetGoal != null) && (
+                      <span className="text-[11px] font-medium text-neutral-500 block mt-0.5 md:hidden">
+                        {item.customGoalDescription ??
+                          (item.targetBenchmark != null
+                            ? `Target: ${item.targetBenchmark} ${item.challenge?.scoreUnit ?? ""}`
+                            : item.challenge?.defaultTargetGoal != null
+                            ? `Target: ${item.challenge.defaultTargetGoal} ${item.challenge.scoreUnit}`
+                            : item.challenge?.scoreUnit ?? "")}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-xs font-bold text-neutral-600 hidden sm:inline-block max-w-[140px] text-right truncate">
+                <div className="flex items-center gap-2 shrink-0 mt-0.5">
+                  <span className="text-xs font-bold text-neutral-600 hidden md:inline-block max-w-[150px] text-right truncate">
                     {item.customGoalDescription ??
                       (item.targetBenchmark != null
                         ? `Target: ${item.targetBenchmark} ${item.challenge?.scoreUnit ?? ""}`

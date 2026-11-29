@@ -222,10 +222,10 @@ export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalPro
                               </span>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-neutral-100 border border-neutral-300 text-neutral-700">
+                                  <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-neutral-100 border border-neutral-300 text-neutral-700 shrink-0">
                                     {categoryLabel}
                                   </span>
-                                  <span className="text-xs font-bold truncate">
+                                  <span className="text-xs font-bold break-words leading-tight">
                                     {challenge?.title ?? "Practice Drill"}
                                   </span>
                                 </div>

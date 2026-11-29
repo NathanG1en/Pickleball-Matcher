@@ -431,7 +431,7 @@ export function PersonalTrainingPlanCard({
                   aria-label={`Edit target benchmark for ${item.challenge?.title ?? "drill"}`}
                   className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-dashed border-black/25 hover:border-black hover:bg-neutral-100 text-xs font-medium text-neutral-600 hover:text-black transition-colors cursor-pointer text-left"
                 >
-                  <span className="truncate max-w-[130px] sm:max-w-[150px]">{targetText}</span>
+                  <span className="truncate max-w-[180px] sm:max-w-[220px]">{targetText}</span>
                   <span className="text-[10px] text-neutral-400">✎</span>
                 </button>
               );
@@ -444,10 +444,10 @@ export function PersonalTrainingPlanCard({
                   isDone ? "bg-neutral-50/70" : "bg-white"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
                     <span
-                      className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
+                      className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
                         isDone
                           ? "bg-[#ccff00] border-black/50 text-black"
                           : "border-black/20 bg-neutral-100 text-transparent"
@@ -458,20 +458,20 @@ export function PersonalTrainingPlanCard({
                     </span>
                     <div className="min-w-0 flex-1">
                       <span
-                        className={`text-sm font-semibold truncate block ${
+                        className={`text-sm font-semibold break-words leading-snug block ${
                           isDone ? "text-neutral-500 line-through" : "text-black"
                         }`}
                       >
                         {item.challenge?.title ?? "Drill"}
                       </span>
-                      <div className="sm:hidden mt-0.5">
+                      <div className="mt-1 md:hidden">
                         {renderBenchmarkEditor()}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-                    <div className="hidden sm:inline-block">
+                  <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 mt-0.5">
+                    <div className="hidden md:inline-block">
                       {renderBenchmarkEditor()}
                     </div>
 
@@ -609,10 +609,10 @@ export function PersonalTrainingPlanCard({
                     className="bg-white p-2.5 rounded-xl border border-black flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0 flex-1">
-                      <span className="text-xs font-bold text-neutral-600 block truncate">
+                      <span className="text-xs font-bold text-neutral-600 block">
                         {categoryLabels[challenge.skillCategory] ?? challenge.skillCategory}
                       </span>
-                      <h4 className="font-display text-xs font-black uppercase text-black truncate">
+                      <h4 className="font-display text-xs font-black uppercase text-black break-words leading-tight">
                         {challenge.title}
                       </h4>
                     </div>

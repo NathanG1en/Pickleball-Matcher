@@ -100,10 +100,10 @@ export function GroupWeeklyPlanCard({
                 isDone ? "bg-neutral-50/70" : "bg-white"
               }`}
             >
-              <div className="flex items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-start gap-2.5 min-w-0 flex-1">
                   <span
-                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
+                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
                       isDone
                         ? "bg-[#ccff00] border-black/50 text-black"
                         : "border-black/20 bg-neutral-100 text-transparent"
@@ -112,25 +112,25 @@ export function GroupWeeklyPlanCard({
                   >
                     {isDone && <CheckIcon className="w-3.5 h-3.5 stroke-3" />}
                   </span>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <span
-                      className={`text-sm font-semibold truncate block ${
+                      className={`text-sm font-semibold break-words leading-snug block ${
                         isDone ? "text-neutral-500 line-through" : "text-black"
                       }`}
                     >
                       {item.challenge?.title ?? "Drill"}
                     </span>
                     {targetText && (
-                      <span className="text-[11px] text-neutral-500 block truncate sm:hidden">
+                      <span className="text-[11px] text-neutral-500 block mt-0.5 md:hidden">
                         {targetText}
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 shrink-0">
+                <div className="flex items-center gap-2.5 shrink-0 mt-0.5">
                   {targetText && (
-                    <span className="text-xs text-neutral-500 hidden sm:inline-block max-w-[150px] text-right truncate">
+                    <span className="text-xs text-neutral-500 hidden md:inline-block max-w-[180px] text-right truncate">
                       {targetText}
                     </span>
                   )}
