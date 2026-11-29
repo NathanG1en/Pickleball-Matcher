@@ -258,7 +258,7 @@ export function PracticeProfileCard({ profile }: { readonly profile: PracticePro
   return (
     <PracticeProfileDisclosure
       data-testid="practice-profile"
-      className="practice-profile group/practice rounded-3xl border-[3px] border-black bg-[#FFFDF7]"
+      className="practice-profile group/practice rounded-3xl border-2 border-black bg-[#FFFDF7]"
     >
       <summary data-testid="practice-profile-toggle" className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-3xl p-5 select-none [&::-webkit-details-marker]:hidden">
         <div className="min-w-0">

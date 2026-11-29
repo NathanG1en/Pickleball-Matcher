@@ -106,11 +106,11 @@ export function PersonalTrainingPlanCard({
     return (
       <section
         data-testid="personal-training-plan-card"
-        className="bg-[#FFFDF7] border border-black rounded-2xl p-4 sm:p-5"
+        className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-md bg-[#ccff00] border border-black flex items-center justify-center shrink-0">
+            <span className="w-6 h-6 rounded-md bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
               <ZapIcon className="w-3.5 h-3.5 text-black" />
             </span>
             <div>
@@ -131,7 +131,7 @@ export function PersonalTrainingPlanCard({
         <div>
           <Link
             href="/player-login?returnTo=/training"
-            className="inline-flex items-center justify-center text-center w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation select-none"
+            className="inline-flex items-center justify-center text-center w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation select-none"
           >
             Sign In to Track Plan →
           </Link>
@@ -213,13 +213,13 @@ export function PersonalTrainingPlanCard({
   return (
     <section
       data-testid="personal-training-plan-card"
-      className="bg-[#FFFDF7] border border-black rounded-2xl p-4 sm:p-5"
+      className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5"
     >
       <div className="flex flex-col gap-2.5 mb-3.5">
         {/* Main Title Row: Icon + Title on left, Past Plans button on right */}
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-6 h-6 rounded-md bg-[#ccff00] border border-black flex items-center justify-center shrink-0">
+            <span className="w-6 h-6 rounded-md bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
               <TargetIcon className="w-3.5 h-3.5 text-black" />
             </span>
             <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight truncate">
@@ -301,7 +301,7 @@ export function PersonalTrainingPlanCard({
 
       {/* Challenge List Items: clean list separated by subtle dividers */}
       {items.length > 0 && (
-        <div className="rounded-xl border border-black bg-white divide-y divide-black/15 overflow-hidden mb-3.5">
+        <div className="rounded-xl border-2 border-black bg-white divide-y divide-black/15 overflow-hidden mb-3.5">
           {items.map((item) => {
             const isDone = completedSet.has(item.challengeId);
             const isExpanded = expandedItemId === item.id;

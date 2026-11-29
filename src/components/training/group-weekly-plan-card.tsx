@@ -49,11 +49,11 @@ export function GroupWeeklyPlanCard({
   return (
     <section
       data-testid={`group-training-plan-${group.id}`}
-      className="bg-[#FFFDF7] border border-black rounded-2xl p-4 sm:p-5 space-y-3.5 sm:space-y-4"
+      className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5 space-y-3.5 sm:space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-md bg-[#ccff00] border border-black flex items-center justify-center shrink-0">
+          <span className="w-6 h-6 rounded-md bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
             <TargetIcon className="w-3.5 h-3.5 text-black" />
           </span>
           <div>
@@ -81,7 +81,7 @@ export function GroupWeeklyPlanCard({
       <PlanProgress completed={completedCount} total={items.length} />
 
       {/* Drill List Items: simple vertical list separated by subtle dividers */}
-      <div className="rounded-xl border border-black bg-white divide-y divide-black/15 overflow-hidden">
+      <div className="rounded-xl border-2 border-black bg-white divide-y divide-black/15 overflow-hidden">
         {items.map((item) => {
           const isDone = completedSet.has(item.challengeId);
           const isExpanded = expandedItemId === item.id;

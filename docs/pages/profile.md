@@ -117,6 +117,6 @@ In the community player directory (`/players/find`):
 - Athletes with viewable profiles display their username, gender, and current rating.
 
 ## Visual Styling & Design System
-- **Crisp Neo-brutalist Borders**: Page headers, stat boxes, recovery banners, and player card containers utilize crisp solid borders (`border-2` or `border-[3px] border-black`) without drop shadows.
+- **Crisp Neo-brutalist Borders**: Page headers, stat boxes, recovery banners, and player card containers utilize crisp solid 2px borders (`border-2 border-black`) without drop shadows.
 - **Interactive Element Shadows**: Offset drop shadows (`shadow-[2px_2px_0px_0px_#000]`) are reserved exclusively for interactive elements like action buttons, links ("View Profile", "Edit Profile", "Create"), and active controls.
 

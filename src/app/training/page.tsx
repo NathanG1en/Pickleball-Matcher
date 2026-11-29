@@ -211,7 +211,7 @@ export default async function TrainingHubPage({
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5">
-          <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#ccff00] border border-black flex items-center justify-center shadow-[1px_1px_0px_0px_#000] shrink-0">
+          <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1px_1px_0px_0px_#000] shrink-0">
             <TargetIcon className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-black" />
           </span>
           <div>
@@ -249,11 +249,11 @@ export default async function TrainingHubPage({
       {selectedGroupId && selectedGroupPlan && (
         <section
           data-testid="group-training-header"
-          className="bg-[#FFFDF7] border border-black rounded-2xl p-4 sm:p-5 space-y-3.5 sm:space-y-4"
+          className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5 space-y-3.5 sm:space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#ccff00] border border-black flex items-center justify-center shadow-[1px_1px_0px_0px_#000] shrink-0">
+              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1px_1px_0px_0px_#000] shrink-0">
                 <TargetIcon className="w-4 h-4 text-black" />
               </span>
               <div>
@@ -292,7 +292,7 @@ export default async function TrainingHubPage({
       {selectedGroupId && !selectedGroupPlan && (
         <section
           data-testid="group-training-empty"
-          className="bg-[#FFFDF7] border border-black rounded-2xl p-5 sm:p-6 text-center space-y-3.5"
+          className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6 text-center space-y-3.5"
         >
           <div className="w-10 h-10 rounded-xl bg-neutral-100 border border-black/30 flex items-center justify-center mx-auto">
             <TargetIcon className="w-5 h-5 text-neutral-600" />
@@ -309,7 +309,7 @@ export default async function TrainingHubPage({
             {isGroupOrganizer && (
               <Link
                 href={`/g/${selectedGroupId}/training/plan/new?returnTo=${encodeURIComponent(`/training?group=${selectedGroupId}`)}`}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8e600] text-black border border-black text-xs sm:text-sm font-bold shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-colors text-center"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs sm:text-sm font-bold shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-colors text-center"
               >
                 Create Weekly Plan →
               </Link>

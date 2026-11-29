@@ -139,3 +139,7 @@ Accessible to group hosts and organizers from the group dashboard:
 - **Unified Desktop Max Width:** The training hub aligns with `max-w-4xl mx-auto` and a 2-column drill grid (`sm:grid-cols-2`), matching the layout proportions and container widths of the Home and Groups tabs without over-stretching on wide monitors.
 - **Safe Area Bottom Navigation Clearance:** The page maintains ample bottom padding (`pb-28`) ensuring all cards and action buttons remain fully visible above the fixed mobile bottom navigation bar and home indicator.
 
+## Visual Styling & Design System
+- **Unified Neo-brutalist Border Weights**: Outer cards, calendar stat cards, drill containers, and buttons utilize standardized 2px borders (`border-2 border-black`), with subtle 1px internal dividers or grid lines.
+- **Interactive Element Shadows**: Offset drop shadows (`shadow-[2px_2px_0px_0px_#000]` or `shadow-[3px_3px_0px_0px_#000]`) are reserved exclusively for interactive elements like action buttons, active navigation toggles, and clickable links. Non-clickable containers and cards omit drop shadows.
+

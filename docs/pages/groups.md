@@ -83,5 +83,5 @@ Displays the regular players and skill ratings for the group.
 - On desktop it sits at the bottom of the right-hand column; on phones it appears at the very end of the group dashboard, after Past Sessions, so it never comes between the roster and the group's main features.
 
 ## Visual Styling & Design System
-- **Crisp Neo-brutalist Borders**: Page headers, public group cards, weekly training cards, roster containers, and search drawers use crisp black borders (`border-2` or `border-[3px] border-black`) without drop shadows.
+- **Crisp Neo-brutalist Borders**: Page headers, public group cards, weekly training cards, roster containers, and search drawers use crisp black borders (`border-2 border-black`) without drop shadows.
 - **Interactive Element Shadows**: Offset drop shadows are reserved exclusively for interactive elements like action buttons ("+ Create Group", "View Group", "Join", "+ Record", "Resume Session").

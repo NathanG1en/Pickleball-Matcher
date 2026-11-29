@@ -46,7 +46,7 @@ export function WeeklyTrainingCard({
     return (
       <section
         data-testid="weekly-training-card"
-        className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 lg:p-7"
+        className="bg-[#FFFDF7] border-2 border-black rounded-3xl p-5 sm:p-6 lg:p-7"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2">
@@ -84,7 +84,7 @@ export function WeeklyTrainingCard({
   return (
     <section
       data-testid="weekly-training-card"
-      className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 lg:p-7"
+      className="bg-[#FFFDF7] border-2 border-black rounded-3xl p-5 sm:p-6 lg:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2">

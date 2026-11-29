@@ -27,7 +27,7 @@ export default async function PlayerProfilePage() {
 
   return <main className="min-h-screen p-4 sm:p-6 lg:p-8">
     <section className="mx-auto max-w-2xl lg:max-w-6xl xl:max-w-7xl space-y-5">
-      <header className="rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5 lg:p-7">
+      <header className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 lg:p-7">
         <PlayerProfileHeader
           initialName={account.name}
           initialUsername={account.username}
@@ -50,7 +50,7 @@ export default async function PlayerProfilePage() {
         {/* Chemistry Spotlight (Best Partner) */}
         <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-center">
           {bestPartner ? (
-            <section className="h-full rounded-3xl border-[3px] border-black bg-gradient-to-br from-[#ccff00] to-[#fde047] p-5 flex flex-col justify-center">
+            <section className="h-full rounded-3xl border-2 border-black bg-gradient-to-br from-[#ccff00] to-[#fde047] p-5 flex flex-col justify-center">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-1.5">
@@ -84,7 +84,7 @@ export default async function PlayerProfilePage() {
               </div>
             </section>
           ) : (
-            <section className="h-full rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5 flex flex-col justify-center">
+            <section className="h-full rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 flex flex-col justify-center">
               <div>
                 <div className="flex items-center gap-1.5">
                   <p className="text-xs font-bold text-neutral-600">Chemistry Spotlight</p>
@@ -113,7 +113,7 @@ export default async function PlayerProfilePage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* My Groups: 1st on mobile, right column (4-5 cols) on desktop */}
         <div className="space-y-5 lg:col-span-5 xl:col-span-4 order-1 lg:order-2">
-          <section className="rounded-3xl border-[3px] border-black bg-[#ccff00] p-5">
+          <section className="rounded-3xl border-2 border-black bg-[#ccff00] p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="font-display text-2xl font-black uppercase">My Groups</h2>
               <div className="flex gap-2">
@@ -152,11 +152,11 @@ export default async function PlayerProfilePage() {
 
         {/* Everything Else (Score History Chart & Past Sessions): 2nd on mobile, left column (7-8 cols) on desktop */}
         <div className="space-y-5 lg:col-span-7 xl:col-span-8 order-2 lg:order-1">
-          <section className="rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5">
+          <section className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
             <ScoreHistoryChart history={history} startingRating={account.initialRating} />
           </section>
 
-          <section className="space-y-3 rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5">
+          <section className="space-y-3 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
             <h2 className="font-display text-2xl font-black uppercase">Past Sessions</h2>
             {history.length === 0 ? (
               <p className="text-sm font-bold text-neutral-600">Sessions you attend will show up here.</p>
