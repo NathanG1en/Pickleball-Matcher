@@ -2,7 +2,11 @@
 
 import React, { useState, useTransition } from "react";
 import Link from "next/link";
-import { addDrillToPersonalPlanAction } from "@/app/actions/training";
+import {
+  addDrillToPersonalPlanAction,
+  removeDrillFromPersonalPlanAction,
+  updatePersonalPlanItemBenchmarkAction,
+} from "@/app/actions/training";
 import type {
   PersonalTrainingPlanRecord,
   PersonalTrainingPlanItemRecord,
@@ -99,6 +103,10 @@ export function PersonalTrainingPlanCard({
   const [pickerSearchQuery, setPickerSearchQuery] = useState("");
   const [pickerCategory, setPickerCategory] = useState("all");
   const [isAddingId, setIsAddingId] = useState<string | null>(null);
+  const [isRemovingId, setIsRemovingId] = useState<string | null>(null);
+  const [editingBenchmarkItemId, setEditingBenchmarkItemId] = useState<string | null>(null);
+  const [benchmarkInputValue, setBenchmarkInputValue] = useState<string>("");
+  const [isSavingBenchmark, setIsSavingBenchmark] = useState<boolean>(false);
   const [pickerFeedback, setPickerFeedback] = useState<string | null>(null);
   const [isPending, startAddTransition] = useTransition();
 
@@ -210,6 +218,54 @@ export function PersonalTrainingPlanCard({
     });
   };
 
+  const handleRemoveDrill = (challengeId: string) => {
+    startAddTransition(async () => {
+      setIsRemovingId(challengeId);
+      const res = await removeDrillFromPersonalPlanAction(challengeId);
+      setIsRemovingId(null);
+
+      if (res.ok) {
+        setItems((prev) => prev.filter((i) => i.challengeId !== challengeId));
+        setPickerFeedback("Drill removed ✕");
+        setTimeout(() => setPickerFeedback(null), 3000);
+      } else {
+        setPickerFeedback(res.error);
+        setTimeout(() => setPickerFeedback(null), 3500);
+      }
+    });
+  };
+
+  const handleSaveBenchmark = (challengeId: string, valueStr: string) => {
+    const trimmed = valueStr.trim();
+    const parsed = trimmed === "" ? null : Number(trimmed);
+    if (parsed !== null && (isNaN(parsed) || parsed < 0)) {
+      setPickerFeedback("Target benchmark must be a positive number.");
+      setTimeout(() => setPickerFeedback(null), 3500);
+      return;
+    }
+
+    startAddTransition(async () => {
+      setIsSavingBenchmark(true);
+      const res = await updatePersonalPlanItemBenchmarkAction({
+        challengeId,
+        targetBenchmark: parsed,
+      });
+      setIsSavingBenchmark(false);
+
+      if (res.ok) {
+        setItems((prev) =>
+          prev.map((i) => (i.challengeId === challengeId ? { ...i, targetBenchmark: parsed } : i)),
+        );
+        setEditingBenchmarkItemId(null);
+        setPickerFeedback("Target saved! ✓");
+        setTimeout(() => setPickerFeedback(null), 3000);
+      } else {
+        setPickerFeedback(res.error);
+        setTimeout(() => setPickerFeedback(null), 3500);
+      }
+    });
+  };
+
   return (
     <section
       data-testid="personal-training-plan-card"
@@ -305,13 +361,81 @@ export function PersonalTrainingPlanCard({
           {items.map((item) => {
             const isDone = completedSet.has(item.challengeId);
             const isExpanded = expandedItemId === item.id;
+            const isEditingBenchmark = editingBenchmarkItemId === item.id;
+            const isRemovingThis = isRemovingId === item.challengeId;
             const targetText =
               item.customGoalDescription ??
               (item.targetBenchmark != null
                 ? `Target: ${item.targetBenchmark} ${item.challenge?.scoreUnit ?? ""}`
                 : item.challenge?.defaultTargetGoal != null
                 ? `Target: ${item.challenge.defaultTargetGoal} ${item.challenge.scoreUnit}`
-                : item.challenge?.scoreUnit ?? "");
+                : item.challenge?.scoreUnit ? `Target: ${item.challenge.scoreUnit}` : "Set target");
+
+            const renderBenchmarkEditor = () => {
+              if (isEditingBenchmark) {
+                return (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleSaveBenchmark(item.challengeId, benchmarkInputValue);
+                    }}
+                    className="inline-flex items-center gap-1 my-0.5"
+                  >
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      autoFocus
+                      value={benchmarkInputValue}
+                      onChange={(e) => setBenchmarkInputValue(e.target.value)}
+                      placeholder={item.challenge?.scoreUnit ?? "Target"}
+                      aria-label={`Target benchmark for ${item.challenge?.title ?? "drill"}`}
+                      className="w-16 h-7 px-1.5 text-xs font-bold border-2 border-black rounded-lg bg-white focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isSavingBenchmark}
+                      title="Save target"
+                      aria-label="Save target"
+                      className="w-7 h-7 flex items-center justify-center rounded-lg bg-[#ccff00] hover:bg-[#b8e600] border border-black text-black text-xs font-bold cursor-pointer transition-colors"
+                    >
+                      <CheckIcon className="w-3.5 h-3.5 stroke-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingBenchmarkItemId(null)}
+                      title="Cancel"
+                      aria-label="Cancel"
+                      className="w-7 h-7 flex items-center justify-center rounded-lg bg-white hover:bg-neutral-100 border border-black/30 text-neutral-600 hover:text-black text-xs font-bold cursor-pointer transition-colors"
+                    >
+                      <XIcon className="w-3 h-3" />
+                    </button>
+                  </form>
+                );
+              }
+
+              return (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingBenchmarkItemId(item.id);
+                    setBenchmarkInputValue(
+                      item.targetBenchmark != null
+                        ? String(item.targetBenchmark)
+                        : item.challenge?.defaultTargetGoal != null
+                        ? String(item.challenge.defaultTargetGoal)
+                        : "",
+                    );
+                  }}
+                  title="Click to edit target benchmark"
+                  aria-label={`Edit target benchmark for ${item.challenge?.title ?? "drill"}`}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-dashed border-black/25 hover:border-black hover:bg-neutral-100 text-xs font-medium text-neutral-600 hover:text-black transition-colors cursor-pointer text-left"
+                >
+                  <span className="truncate max-w-[130px] sm:max-w-[150px]">{targetText}</span>
+                  <span className="text-[10px] text-neutral-400">✎</span>
+                </button>
+              );
+            };
 
             return (
               <div
@@ -332,7 +456,7 @@ export function PersonalTrainingPlanCard({
                     >
                       {isDone && <CheckIcon className="w-3.5 h-3.5 stroke-3" />}
                     </span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <span
                         className={`text-sm font-semibold truncate block ${
                           isDone ? "text-neutral-500 line-through" : "text-black"
@@ -340,20 +464,16 @@ export function PersonalTrainingPlanCard({
                       >
                         {item.challenge?.title ?? "Drill"}
                       </span>
-                      {targetText && (
-                        <span className="text-[11px] text-neutral-500 block truncate sm:hidden">
-                          {targetText}
-                        </span>
-                      )}
+                      <div className="sm:hidden mt-0.5">
+                        {renderBenchmarkEditor()}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    {targetText && (
-                      <span className="text-xs text-neutral-500 hidden sm:inline-block max-w-[150px] text-right truncate">
-                        {targetText}
-                      </span>
-                    )}
+                  <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                    <div className="hidden sm:inline-block">
+                      {renderBenchmarkEditor()}
+                    </div>
 
                     {item.challenge && (
                       <button
@@ -370,6 +490,17 @@ export function PersonalTrainingPlanCard({
                         {isExpanded ? "Close" : isDone ? "Log Again" : "+ Record"}
                       </button>
                     )}
+
+                    <button
+                      type="button"
+                      disabled={isPending || isRemovingThis}
+                      onClick={() => handleRemoveDrill(item.challengeId)}
+                      aria-label={`Remove ${item.challenge?.title ?? "drill"} from plan`}
+                      title="Remove drill from weekly plan"
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border border-black/20 hover:border-black hover:bg-rose-50 text-neutral-400 hover:text-rose-700 flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-40"
+                    >
+                      <XIcon className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
 
@@ -488,17 +619,34 @@ export function PersonalTrainingPlanCard({
 
                     <button
                       type="button"
-                      disabled={inPlan || isAddingThis || (items.length >= 6 && !inPlan) || isPending}
-                      onClick={() => handleAddDrill(challenge)}
+                      disabled={isAddingThis || isRemovingId === challenge.id || isPending || (items.length >= 6 && !inPlan)}
+                      onClick={() => {
+                        if (inPlan) {
+                          handleRemoveDrill(challenge.id);
+                        } else {
+                          handleAddDrill(challenge);
+                        }
+                      }}
                       className={`px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] transition-colors shrink-0 ${
                         inPlan
-                          ? "bg-neutral-100 text-black cursor-default"
+                          ? "bg-white hover:bg-neutral-100 text-black cursor-pointer active:translate-x-[1px] active:translate-y-[1px]"
                           : items.length >= 6
                           ? "bg-neutral-100 text-neutral-600 border-neutral-300 cursor-not-allowed shadow-none"
                           : "bg-[#ccff00] text-black hover:bg-[#b8e600] cursor-pointer active:translate-x-[1px] active:translate-y-[1px]"
                       }`}
+                      title={
+                        inPlan
+                          ? "In weekly plan — click to remove"
+                          : "Add this drill to your weekly plan"
+                      }
                     >
-                      {inPlan ? "In Plan ✓" : isAddingThis ? "..." : "+ Add"}
+                      {inPlan
+                        ? isRemovingId === challenge.id
+                          ? "..."
+                          : "In Plan ✓"
+                        : isAddingThis
+                        ? "..."
+                        : "+ Add"}
                     </button>
                   </div>
                 );

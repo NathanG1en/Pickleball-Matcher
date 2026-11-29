@@ -13,6 +13,7 @@ vi.mock("@/app/actions/training", () => ({
   recordTrainingResultAction: vi.fn(),
   deleteTrainingResultAction: vi.fn(),
   addDrillToPersonalPlanAction: vi.fn(),
+  removeDrillFromPersonalPlanAction: vi.fn(),
 }));
 
 function drill(id: string, skillCategory: ChallengeTemplateRecord["skillCategory"]): ChallengeTemplateRecord {

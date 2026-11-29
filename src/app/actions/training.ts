@@ -435,6 +435,77 @@ export async function addDrillToPersonalPlanAction(
   return { ok: true, data: { planId, alreadyPresent: false } };
 }
 
+export async function removeDrillFromPersonalPlanAction(
+  challengeId: string,
+): Promise<ActionResult<{ planId: string; removed: boolean }>> {
+  const accountId = await getActivePlayerAccountId();
+  if (!accountId) {
+    return { ok: false, error: "You must be signed in to modify your personal plan." };
+  }
+
+  const repo = getActionRepository();
+  const { year, weekNumber } = getWeekNumberFromDate();
+  const existingPlan = await repo.getPersonalWeeklyTrainingPlan(accountId, year, weekNumber);
+
+  if (!existingPlan || !existingPlan.items.some((i) => i.challengeId === challengeId)) {
+    return { ok: true, data: { planId: existingPlan?.plan.id ?? "", removed: false } };
+  }
+
+  const remainingItems = existingPlan.items
+    .filter((i) => i.challengeId !== challengeId)
+    .map((item, idx) => ({
+      ...item,
+      sortOrder: idx,
+    }));
+
+  await repo.savePersonalWeeklyTrainingPlan(existingPlan.plan, remainingItems);
+  revalidatePath("/training");
+  return { ok: true, data: { planId: existingPlan.plan.id, removed: true } };
+}
+
+export async function updatePersonalPlanItemBenchmarkAction(input: {
+  readonly challengeId: string;
+  readonly targetBenchmark: number | null;
+}): Promise<ActionResult<{ planId: string }>> {
+  const accountId = await getActivePlayerAccountId();
+  if (!accountId) {
+    return { ok: false, error: "You must be signed in to update drill targets." };
+  }
+
+  const { challengeId, targetBenchmark } = input ?? {};
+  if (!challengeId) {
+    return { ok: false, error: "Challenge ID is required." };
+  }
+
+  if (
+    targetBenchmark != null &&
+    (typeof targetBenchmark !== "number" || !Number.isFinite(targetBenchmark) || targetBenchmark < 0)
+  ) {
+    return { ok: false, error: "Target benchmark must be a positive number." };
+  }
+
+  const repo = getActionRepository();
+  const { year, weekNumber } = getWeekNumberFromDate();
+  const existingPlan = await repo.getPersonalWeeklyTrainingPlan(accountId, year, weekNumber);
+
+  if (!existingPlan) {
+    return { ok: false, error: "No training plan found for the current week." };
+  }
+
+  const itemIndex = existingPlan.items.findIndex((i) => i.challengeId === challengeId);
+  if (itemIndex === -1) {
+    return { ok: false, error: "Drill is not in your current weekly plan." };
+  }
+
+  const updatedItems = existingPlan.items.map((item, idx) =>
+    idx === itemIndex ? { ...item, targetBenchmark } : item,
+  );
+
+  await repo.savePersonalWeeklyTrainingPlan(existingPlan.plan, updatedItems);
+  revalidatePath("/training");
+  return { ok: true, data: { planId: existingPlan.plan.id } };
+}
+
 export async function addDrillToGroupPlanAction(
   groupId: string,
   challengeId: string,

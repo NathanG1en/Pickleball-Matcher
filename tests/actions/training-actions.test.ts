@@ -5,6 +5,8 @@ import {
   publishWeeklyPlanAction,
   savePersonalWeeklyPlanAction,
   addDrillToPersonalPlanAction,
+  removeDrillFromPersonalPlanAction,
+  updatePersonalPlanItemBenchmarkAction,
   addDrillToGroupPlanAction,
   deleteTrainingResultAction,
 } from "@/app/actions/training";
@@ -443,6 +445,69 @@ describe("Training Server Actions", () => {
     if (res2.ok) {
       expect(res2.data.alreadyPresent).toBe(false);
     }
+  });
+
+  it("allows removing a drill from a personal plan and re-indexes remaining items", async () => {
+    // Add two drills to plan
+    await addDrillToPersonalPlanAction("ch_wall_streak");
+    await addDrillToPersonalPlanAction("ch_drop_accuracy");
+
+    const now = new Date();
+    const { weekNumber } = getWeekNumberFromDate(now);
+    const beforePlan = await repository.getPersonalWeeklyTrainingPlan("acc-1", now.getFullYear(), weekNumber);
+    expect(beforePlan?.items.length).toBe(2);
+
+    // Remove first drill
+    const removeRes = await removeDrillFromPersonalPlanAction("ch_wall_streak");
+    expect(removeRes.ok).toBe(true);
+    if (removeRes.ok) {
+      expect(removeRes.data.removed).toBe(true);
+    }
+
+    const afterPlan = await repository.getPersonalWeeklyTrainingPlan("acc-1", now.getFullYear(), weekNumber);
+    expect(afterPlan?.items.length).toBe(1);
+    expect(afterPlan?.items[0].challengeId).toBe("ch_drop_accuracy");
+    expect(afterPlan?.items[0].sortOrder).toBe(0);
+
+    // Removing a drill not in plan returns removed: false
+    const notFoundRes = await removeDrillFromPersonalPlanAction("ch_non_existent");
+    expect(notFoundRes.ok).toBe(true);
+    if (notFoundRes.ok) {
+      expect(notFoundRes.data.removed).toBe(false);
+    }
+  });
+
+  it("allows updating target benchmarks on personal weekly plan drills", async () => {
+    // Add a drill to personal plan
+    await addDrillToPersonalPlanAction("ch_wall_streak");
+
+    // Update target benchmark to 25
+    const updateRes = await updatePersonalPlanItemBenchmarkAction({
+      challengeId: "ch_wall_streak",
+      targetBenchmark: 25,
+    });
+    expect(updateRes.ok).toBe(true);
+
+    const now = new Date();
+    const { weekNumber } = getWeekNumberFromDate(now);
+    const planData = await repository.getPersonalWeeklyTrainingPlan("acc-1", now.getFullYear(), weekNumber);
+    expect(planData?.items[0].targetBenchmark).toBe(25);
+
+    // Clear target benchmark by setting to null
+    const clearRes = await updatePersonalPlanItemBenchmarkAction({
+      challengeId: "ch_wall_streak",
+      targetBenchmark: null,
+    });
+    expect(clearRes.ok).toBe(true);
+    const updatedPlan = await repository.getPersonalWeeklyTrainingPlan("acc-1", now.getFullYear(), weekNumber);
+    expect(updatedPlan?.items[0].targetBenchmark).toBeNull();
+
+    // Reject negative target benchmark
+    const invalidRes = await updatePersonalPlanItemBenchmarkAction({
+      challengeId: "ch_wall_streak",
+      targetBenchmark: -5,
+    });
+    expect(invalidRes.ok).toBe(false);
   });
 });
 

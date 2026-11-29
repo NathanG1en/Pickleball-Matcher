@@ -22,6 +22,9 @@ vi.mock("@/app/actions/training", () => ({
   recordChallengeAttemptAction: vi.fn(),
   savePersonalWeeklyPlanAction: vi.fn().mockResolvedValue({ ok: true }),
   publishWeeklyPlanAction: vi.fn().mockResolvedValue({ ok: true }),
+  addDrillToPersonalPlanAction: vi.fn().mockResolvedValue({ ok: true, data: { planId: "p1", alreadyPresent: false } }),
+  removeDrillFromPersonalPlanAction: vi.fn().mockResolvedValue({ ok: true, data: { planId: "p1", removed: true } }),
+  updatePersonalPlanItemBenchmarkAction: vi.fn().mockResolvedValue({ ok: true, data: { planId: "p1" } }),
 }));
 
 const mockChallenges: ChallengeTemplateRecord[] = [
@@ -531,6 +534,46 @@ describe("Training Labels and Filtering", () => {
         />
       );
       expect(cardInPlan).toContain("In Plan ✓");
+      expect(cardInPlan).toContain('title="In your weekly plan — click to remove"');
+    });
+
+    it("renders editable target benchmark and remove button on PersonalTrainingPlanCard drill items", () => {
+      const html = renderToStaticMarkup(
+        <PersonalTrainingPlanCard
+          isSignedIn={true}
+          currentPlan={{
+            plan: {
+              id: "p1",
+              accountId: "acc_1",
+              year: 2026,
+              weekNumber: 48,
+              title: "My Weekly Plan",
+              focusNotes: null,
+              status: "active",
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            },
+            items: [
+              {
+                id: "i1",
+                planId: "p1",
+                challengeId: mockChallenges[0].id,
+                customGoalDescription: null,
+                targetBenchmark: 20,
+                sortOrder: 0,
+                challenge: mockChallenges[0],
+              },
+            ],
+          }}
+          availableChallenges={mockChallenges}
+          currentYear={2026}
+          currentWeekNumber={48}
+        />
+      );
+
+      expect(html).toContain('aria-label="Remove Kitchen Dink 50 from plan"');
+      expect(html).toContain('aria-label="Edit target benchmark for Kitchen Dink 50"');
+      expect(html).toContain("Target: 20");
     });
 
     it("renders Group Drill badge for group format drills and excludes them from personal add button", () => {

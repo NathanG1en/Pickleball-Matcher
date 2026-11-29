@@ -2,7 +2,7 @@
 
 import React, { useState, useTransition } from "react";
 import Link from "next/link";
-import { addDrillToPersonalPlanAction } from "@/app/actions/training";
+import { addDrillToPersonalPlanAction, removeDrillFromPersonalPlanAction } from "@/app/actions/training";
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
 import { formatMetricDisplay } from "@/lib/domain/training-calculator";
 import type { LastResultSummary } from "@/lib/domain/training-history";
@@ -131,32 +131,50 @@ export function ChallengeCard({
             ) : currentUserId ? (
               <button
                 type="button"
-                disabled={inPersonalPlan || isAdding}
+                disabled={isAdding}
                 onClick={() => {
                   startAddTransition(async () => {
-                    const res = await addDrillToPersonalPlanAction(challenge.id);
-                    if (res.ok) {
-                      setInPersonalPlan(true);
-                      setPlanFeedback(res.data.alreadyPresent ? "In plan" : "Added! ✓");
-                      setTimeout(() => setPlanFeedback(null), 3000);
+                    if (inPersonalPlan) {
+                      const res = await removeDrillFromPersonalPlanAction(challenge.id);
+                      if (res.ok) {
+                        setInPersonalPlan(false);
+                        setPlanFeedback("Removed ✕");
+                        setTimeout(() => setPlanFeedback(null), 3000);
+                      } else {
+                        setPlanFeedback(res.error);
+                        setTimeout(() => setPlanFeedback(null), 3500);
+                      }
                     } else {
-                      setPlanFeedback(res.error);
-                      setTimeout(() => setPlanFeedback(null), 3500);
+                      const res = await addDrillToPersonalPlanAction(challenge.id);
+                      if (res.ok) {
+                        setInPersonalPlan(true);
+                        setPlanFeedback(res.data.alreadyPresent ? "In plan" : "Added! ✓");
+                        setTimeout(() => setPlanFeedback(null), 3000);
+                      } else {
+                        setPlanFeedback(res.error);
+                        setTimeout(() => setPlanFeedback(null), 3500);
+                      }
                     }
                   });
                 }}
-                className={`px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] select-none touch-manipulation transition-colors ${
+                className={`px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] select-none touch-manipulation transition-colors cursor-pointer active:translate-x-[1px] active:translate-y-[1px] ${
                   inPersonalPlan
-                    ? "bg-neutral-100 text-black cursor-default"
-                    : "bg-[#ccff00] hover:bg-[#b8e600] text-black cursor-pointer active:translate-x-[1px] active:translate-y-[1px]"
+                    ? "bg-white hover:bg-neutral-100 text-black"
+                    : "bg-[#ccff00] hover:bg-[#b8e600] text-black"
                 }`}
                 title={
                   inPersonalPlan
-                    ? "This drill is in your weekly plan"
+                    ? "In your weekly plan — click to remove"
                     : "Add this drill to your weekly training plan"
                 }
               >
-                {isAdding ? "Adding..." : inPersonalPlan ? "In Plan ✓" : "+ Add to Plan"}
+                {isAdding
+                  ? inPersonalPlan
+                    ? "Removing..."
+                    : "Adding..."
+                  : inPersonalPlan
+                  ? "In Plan ✓"
+                  : "+ Add to Plan"}
               </button>
             ) : (
               <Link
