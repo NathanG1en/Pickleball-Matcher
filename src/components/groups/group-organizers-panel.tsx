@@ -261,7 +261,19 @@ export function GroupOrganizersPanel({
 
   // Mode switch: "search" | "guest"
   const [addMode, setAddMode] = useState<"search" | "guest">(initialAddMode);
-  const [isAddOpen, setIsAddOpen] = useState(true);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isRosterCollapsed, setIsRosterCollapsed] = useState(false);
+
+  useEffect(() => {
+    if (!isAddModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsAddModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isAddModalOpen]);
 
   // Search mode state
   const [username, setUsername] = useState(initialSearchUsername);
@@ -560,272 +572,310 @@ export function GroupOrganizersPanel({
         </Toast>
       )}
 
-      {/* Add Player / Guest Section */}
+      {/* Add Player / Guest Modal */}
       {(isHost || isOrganizer) && (
-        <section
+        <div
+          role="dialog"
+          aria-modal="true"
           aria-label="Add player or guest"
-          className="space-y-3 rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 min-w-0"
+          className={
+            isAddModalOpen
+              ? "fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs"
+              : "hidden"
+          }
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsAddModalOpen(false);
+          }}
         >
-          <div>
-            <div className="flex items-center justify-between gap-2">
+          <div
+            className="w-full sm:max-w-lg bg-[#FFFDF7] border-t-2 sm:border-2 border-black rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,0.4)] space-y-4 max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <div className="hidden sm:flex h-7 w-7 items-center justify-center rounded-lg border-2 border-black bg-[#ccff00] shrink-0">
+                <div className="h-7 w-7 items-center justify-center rounded-lg border-2 border-black bg-[#ccff00] flex shrink-0">
                   <UserPlusIcon className="h-4 w-4 text-black" />
                 </div>
-                <h2
-                  onClick={() => setIsAddOpen((prev) => !prev)}
-                  className="font-display text-lg font-black uppercase text-black cursor-pointer select-none hover:text-neutral-700 transition-colors"
-                >
+                <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black">
                   Add Player or Guest
                 </h2>
               </div>
               <button
                 type="button"
-                onClick={() => setIsAddOpen((prev) => !prev)}
-                aria-expanded={isAddOpen}
-                aria-label={isAddOpen ? "Collapse add player or guest form" : "Expand add player or guest form"}
-                className="p-1 text-black hover:text-neutral-600 hover:scale-110 active:scale-95 active:translate-y-0.5 transition-all cursor-pointer shrink-0"
+                onClick={() => setIsAddModalOpen(false)}
+                aria-label="Close add player dialog"
+                className="p-1 rounded-lg text-neutral-600 hover:text-black hover:bg-neutral-100 transition-colors cursor-pointer"
               >
-                <ChevronDownIcon
-                  className={`h-5 w-5 text-black transform transition-transform duration-300 ease-in-out ${
-                    isAddOpen ? "rotate-180" : "rotate-0"
-                  }`}
-                />
+                <XIcon className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-xs font-semibold text-neutral-600 mt-0.5 sm:ml-9">
+            <p className="text-xs font-semibold text-neutral-600">
               Find players by username or add guest players.
             </p>
-          </div>
 
-          {isAddOpen && (
-            <div className="space-y-3 pt-1 border-t-2 border-neutral-100">
-              {/* Mode Switch Tabs */}
-              <div className="flex items-center gap-1.5 p-1 bg-neutral-100 border border-neutral-200 rounded-xl w-fit">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAddMode("search");
-                    setAddError(null);
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 text-sm font-bold rounded-lg transition-all cursor-pointer ${
-                    addMode === "search"
-                      ? "bg-black text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]"
-                      : "text-neutral-800 hover:bg-black/10"
-                  }`}
-                >
-                  <SearchIcon className="h-3.5 w-3.5 shrink-0" />
-                  <span>Find Player</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAddMode("guest");
-                    setAddError(null);
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 text-sm font-bold rounded-lg transition-all cursor-pointer ${
-                    addMode === "guest"
-                      ? "bg-black text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]"
-                      : "text-neutral-800 hover:bg-black/10"
-                  }`}
-                >
-                  <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
-                  <span>Add Guest</span>
-                </button>
-              </div>
+            {/* Mode Switch Tabs */}
+            <div className="flex items-center gap-1.5 p-1 bg-neutral-100 border border-neutral-200 rounded-xl w-fit">
+              <button
+                type="button"
+                onClick={() => {
+                  setAddMode("search");
+                  setAddError(null);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 text-sm font-bold rounded-lg transition-all cursor-pointer ${
+                  addMode === "search"
+                    ? "bg-black text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]"
+                    : "text-neutral-800 hover:bg-black/10"
+                }`}
+              >
+                <SearchIcon className="h-3.5 w-3.5 shrink-0" />
+                <span>Find Player</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAddMode("guest");
+                  setAddError(null);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 text-sm font-bold rounded-lg transition-all cursor-pointer ${
+                  addMode === "guest"
+                    ? "bg-black text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]"
+                    : "text-neutral-800 hover:bg-black/10"
+                }`}
+              >
+                <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
+                <span>Add Guest</span>
+              </button>
+            </div>
 
-          {addMode === "search" ? (
-            <div className="relative">
-              <form onSubmit={addPlayerByUsername} className="relative">
-                <label htmlFor="roster-player-username" className="sr-only">Look up player by username</label>
-                <div className="relative">
-                  <input
-                    id="roster-player-username"
-                    required
-                    minLength={2}
-                    maxLength={24}
-                    value={username}
-                    onChange={(event) => {
-                      const val = event.target.value;
-                      setUsername(val);
-                      if (addError) setAddError(null);
-                      if (val.replace(/^@/, "").trim().length < 2) {
-                        setSearchResults([]);
-                        setSearchHasRun(false);
-                        setIsSearching(false);
-                      }
-                    }}
-                    placeholder="Find player by username"
-                    autoComplete="off"
-                    disabled={lookupPending}
-                    className="w-full rounded-lg border-2 border-black bg-white px-3 py-2 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none"
-                  />
-                  {isSearching && (
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-600 motion-safe:animate-pulse">
-                      Searching…
-                    </span>
-                  )}
-                </div>
-              </form>
-
-              {/* Live Search Results Dropdown */}
-              {username.replace(/^@/, "").trim().length >= 2 && searchHasRun && (
-                <div className="mt-2 rounded-xl border-2 border-black bg-[#FFFDF7] p-2 space-y-2">
-                  <div className="px-1">
-                    <span className="text-xs font-bold text-neutral-600">
-                      Public Accounts ({searchResults.length})
-                    </span>
+            {addMode === "search" ? (
+              <div className="relative">
+                <form onSubmit={addPlayerByUsername} className="relative">
+                  <label htmlFor="roster-player-username" className="sr-only">Look up player by username</label>
+                  <div className="relative">
+                    <input
+                      id="roster-player-username"
+                      required
+                      minLength={2}
+                      maxLength={24}
+                      value={username}
+                      onChange={(event) => {
+                        const val = event.target.value;
+                        setUsername(val);
+                        if (addError) setAddError(null);
+                        if (val.replace(/^@/, "").trim().length < 2) {
+                          setSearchResults([]);
+                          setSearchHasRun(false);
+                          setIsSearching(false);
+                        }
+                      }}
+                      placeholder="Find player by username"
+                      autoComplete="off"
+                      disabled={lookupPending}
+                      className="w-full rounded-lg border-2 border-black bg-white px-3 py-2 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none"
+                    />
+                    {isSearching && (
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-600 motion-safe:animate-pulse">
+                        Searching…
+                      </span>
+                    )}
                   </div>
-                  {searchResults.length === 0 ? (
-                    <p className="px-2 py-1 text-xs font-bold text-neutral-600">
-                      No registered players found matching &ldquo;{username}&rdquo;.
-                    </p>
-                  ) : (
-                    <ul className="divide-y divide-neutral-100 max-h-56 overflow-y-auto overflow-x-hidden">
-                      {searchResults.map((result) => (
-                        <li key={result.accountId} className="flex items-center justify-between gap-2 py-2 px-1">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-sm font-black truncate">{result.name}</span>
-                              <span className="text-xs font-semibold text-neutral-600 truncate max-w-[140px] sm:max-w-none">
-                                (@{result.username})
-                              </span>
-                              {result.isRestricted && (
-                                <span className="inline-flex items-center gap-1 text-xs font-bold text-neutral-600">
-                                  <LockIcon className="h-3 w-3 shrink-0" />
-                                  <span>Private</span>
+                </form>
+
+                {/* Live Search Results Dropdown */}
+                {username.replace(/^@/, "").trim().length >= 2 && searchHasRun && (
+                  <div className="mt-2 rounded-xl border-2 border-black bg-[#FFFDF7] p-2 space-y-2">
+                    <div className="px-1">
+                      <span className="text-xs font-bold text-neutral-600">
+                        Public Accounts ({searchResults.length})
+                      </span>
+                    </div>
+                    {searchResults.length === 0 ? (
+                      <p className="px-2 py-1 text-xs font-bold text-neutral-600">
+                        No registered players found matching &ldquo;{username}&rdquo;.
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-neutral-100 max-h-56 overflow-y-auto overflow-x-hidden">
+                        {searchResults.map((result) => (
+                          <li key={result.accountId} className="flex items-center justify-between gap-2 py-2 px-1">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-sm font-black truncate">{result.name}</span>
+                                <span className="text-xs font-semibold text-neutral-600 truncate max-w-[140px] sm:max-w-none">
+                                  (@{result.username})
                                 </span>
-                              )}
-                            </div>
-                            {!result.isRestricted && (
-                              <div className="flex items-center gap-2 text-xs font-bold text-neutral-600 mt-0.5 flex-wrap">
-                                {result.rating !== undefined && (
-                                  <span>Rating: {formatDupr(result.rating)}</span>
-                                )}
-                                {result.bestPartner && (
-                                  <span className="inline-flex items-center gap-1 text-amber-700 truncate max-w-[200px] sm:max-w-none">
-                                    <span>·</span>
-                                    <HandshakeIcon className="h-3 w-3 shrink-0" />
-                                    <span>Best: @{result.bestPartner.username} ({result.bestPartner.synergyScore > 0 ? `+${result.bestPartner.synergyScore}%` : `${result.bestPartner.synergyScore}%`})</span>
+                                {result.isRestricted && (
+                                  <span className="inline-flex items-center gap-1 text-xs font-bold text-neutral-600">
+                                    <LockIcon className="h-3 w-3 shrink-0" />
+                                    <span>Private</span>
                                   </span>
                                 )}
                               </div>
-                            )}
-                          </div>
-                          <button
-                            type="button"
-                            disabled={result.alreadyInGroup || addingAccountId === result.accountId}
-                            onClick={() => handleAddSearchedPlayer(result.accountId)}
-                            className={`shrink-0 rounded-lg border-2 border-black px-2.5 py-1 text-xs font-bold shadow-[1px_1px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:shadow-none ${
-                              result.alreadyInGroup
-                                ? "bg-neutral-200 text-neutral-600 cursor-default"
-                                : "bg-[#ccff00] text-black hover:bg-[#b8e600] cursor-pointer"
-                            }`}
-                          >
-                            {result.alreadyInGroup ? (
-                              <span className="inline-flex items-center gap-1">
-                                <span>In Roster</span>
-                                <CheckIcon className="h-3 w-3 shrink-0" />
-                              </span>
-                            ) : addingAccountId === result.accountId ? (
-                              "Adding…"
-                            ) : (
-                              "Add"
-                            )}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
-            </div>
-          ) : (
-            <form onSubmit={handleAddGuest} className="space-y-3 rounded-xl border-2 border-black bg-[#FFFDF7]/70 p-3">
-              {!isGuestDescDismissed && (
-                <div
-                  data-testid="guest-description-banner"
-                  className="flex items-center justify-between gap-2 p-2 bg-neutral-100/90 rounded-lg border border-neutral-300 text-neutral-700"
-                >
-                  <p className="text-xs font-bold text-neutral-600 leading-tight">
-                    Guests don&apos;t need an account to play, but their sessions won&apos;t be saved.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleDismissGuestDesc}
-                    aria-label="Dismiss guest description"
-                    title="Dismiss"
-                    data-testid="dismiss-guest-desc-button"
-                    className="p-1 text-neutral-600 hover:text-black rounded hover:bg-neutral-200 transition-colors cursor-pointer shrink-0"
+                              {!result.isRestricted && (
+                                <div className="flex items-center gap-2 text-xs font-bold text-neutral-600 mt-0.5 flex-wrap">
+                                  {result.rating !== undefined && (
+                                    <span>Rating: {formatDupr(result.rating)}</span>
+                                  )}
+                                  {result.bestPartner && (
+                                    <span className="inline-flex items-center gap-1 text-amber-700 truncate max-w-[200px] sm:max-w-none">
+                                      <span>·</span>
+                                      <HandshakeIcon className="h-3 w-3 shrink-0" />
+                                      <span>Best: @{result.bestPartner.username} ({result.bestPartner.synergyScore > 0 ? `+${result.bestPartner.synergyScore}%` : `${result.bestPartner.synergyScore}%`})</span>
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              disabled={result.alreadyInGroup || addingAccountId === result.accountId}
+                              onClick={() => handleAddSearchedPlayer(result.accountId)}
+                              className={`shrink-0 rounded-lg border-2 border-black px-2.5 py-1 text-xs font-bold shadow-[1px_1px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:shadow-none ${
+                                result.alreadyInGroup
+                                  ? "bg-neutral-200 text-neutral-600 cursor-default"
+                                  : "bg-[#ccff00] text-black hover:bg-[#b8e600] cursor-pointer"
+                              }`}
+                            >
+                              {result.alreadyInGroup ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <span>In Roster</span>
+                                  <CheckIcon className="h-3 w-3 shrink-0" />
+                                </span>
+                              ) : addingAccountId === result.accountId ? (
+                                "Adding…"
+                              ) : (
+                                "Add"
+                              )}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <form onSubmit={handleAddGuest} className="space-y-3 rounded-xl border-2 border-black bg-[#FFFDF7]/70 p-3">
+                {!isGuestDescDismissed && (
+                  <div
+                    data-testid="guest-description-banner"
+                    className="flex items-center justify-between gap-2 p-2 bg-neutral-100/90 rounded-lg border border-neutral-300 text-neutral-700"
                   >
-                    <XIcon className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  id="guest-player-name"
-                  aria-label="Guest player name"
-                  required
-                  maxLength={60}
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  placeholder="Guest player name"
-                  className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-400 text-base shadow-[2px_2px_0px_0px_#000] focus:shadow-[4px_4px_0px_0px_#000] focus:outline-none transition-shadow"
-                />
-                <div className="flex items-center gap-2 shrink-0">
-                  <CustomDropdown
-                    id="guest-player-gender"
-                    ariaLabel="Guest Gender"
-                    value={guestGender}
-                    onChange={(val) => setGuestGender(val as "male" | "female")}
-                    options={[
-                      { value: "male", label: "Male" },
-                      { value: "female", label: "Female" },
-                    ]}
-                    sizeVariant="sm"
-                    className="flex-1 sm:flex-initial shrink-0"
+                    <p className="text-xs font-bold text-neutral-600 leading-tight">
+                      Guests don&apos;t need an account to play, but their sessions won&apos;t be saved.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleDismissGuestDesc}
+                      aria-label="Dismiss guest description"
+                      title="Dismiss"
+                      data-testid="dismiss-guest-desc-button"
+                      className="p-1 text-neutral-600 hover:text-black rounded hover:bg-neutral-200 transition-colors cursor-pointer shrink-0"
+                    >
+                      <XIcon className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    id="guest-player-name"
+                    aria-label="Guest player name"
+                    required
+                    maxLength={60}
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    placeholder="Guest player name"
+                    className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-400 text-base shadow-[2px_2px_0px_0px_#000] focus:shadow-[4px_4px_0px_0px_#000] focus:outline-none transition-shadow"
                   />
-                  <button
-                    type="submit"
-                    disabled={guestSaving || !guestName.trim()}
-                    className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
-                  >
-                    {guestSaving ? "Adding..." : "Add"}
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <CustomDropdown
+                      id="guest-player-gender"
+                      ariaLabel="Guest Gender"
+                      value={guestGender}
+                      onChange={(val) => setGuestGender(val as "male" | "female")}
+                      options={[
+                        { value: "male", label: "Male" },
+                        { value: "female", label: "Female" },
+                      ]}
+                      sizeVariant="sm"
+                      className="flex-1 sm:flex-initial shrink-0"
+                    />
+                    <button
+                      type="submit"
+                      disabled={guestSaving || !guestName.trim()}
+                      className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
+                    >
+                      {guestSaving ? "Adding..." : "Add"}
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <div className="bg-white border-2 border-black rounded-xl p-3">
-                <RatingSlider
-                  id="guest-player-rating"
-                  label="Guest Rating"
-                  value={guestRating}
-                  onChange={setGuestRating}
-                  dataTestId="guest-player-rating"
-                  showDescription={true}
-                />
-              </div>
-            </form>
-          )}
+                <div className="bg-white border-2 border-black rounded-xl p-3">
+                  <RatingSlider
+                    id="guest-player-rating"
+                    label="Guest Rating"
+                    value={guestRating}
+                    onChange={setGuestRating}
+                    dataTestId="guest-player-rating"
+                    showDescription={true}
+                  />
+                </div>
+              </form>
+            )}
 
-          {addError && (
-            <p role="alert" className="text-xs font-bold text-red-600">
-              {addError}
-            </p>
-          )}
+            {addError && (
+              <p role="alert" className="text-xs font-bold text-red-600">
+                {addError}
+              </p>
+            )}
+
+            <div className="pt-2 border-t border-neutral-200">
+              <button
+                type="button"
+                onClick={() => setIsAddModalOpen(false)}
+                className="w-full py-2.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
         </div>
       )}
-    </section>
-  )}
 
       {/* Roster Directory Section */}
       <section
         aria-label="Group roster"
         className="space-y-3 rounded-2xl border-2 border-black bg-[#fef08a] p-4 min-w-0"
       >
-        <div>
-          <h2 className="font-display text-xl font-black uppercase">Roster ({players.length})</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-black uppercase text-black">Roster ({players.length})</h2>
+          <div className="flex items-center gap-2">
+            {(isHost || isOrganizer) && (
+              <button
+                type="button"
+                onClick={() => setIsAddModalOpen(true)}
+                data-testid="open-add-player-modal-button"
+                aria-label="Add player or guest"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              >
+                <UserPlusIcon className="w-3.5 h-3.5" />
+                <span>+ Add</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsRosterCollapsed((prev) => !prev)}
+              aria-expanded={!isRosterCollapsed}
+              aria-label={isRosterCollapsed ? "Expand roster" : "Collapse roster"}
+              className="p-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            >
+              <ChevronDownIcon
+                className={`w-4 h-4 text-black transform transition-transform duration-200 ${
+                  isRosterCollapsed ? "-rotate-90" : "rotate-0"
+                }`}
+              />
+            </button>
+          </div>
         </div>
+
+        <div className={isRosterCollapsed ? "hidden" : "space-y-3"}>
 
         {players.length > 0 && (
           <div className="space-y-2 pt-1">
@@ -967,62 +1017,74 @@ export function GroupOrganizersPanel({
             const organizer = player.accountId ? organizers.find(({ accountId }) => accountId === player.accountId) : undefined;
             const playerUsername = player.username || organizer?.username;
             const isPinned = pinnedPlayerIds.has(player.id);
+            const initials = player.name
+              .split(" ")
+              .map((n) => n[0])
+              .filter(Boolean)
+              .slice(0, 2)
+              .join("")
+              .toUpperCase();
             return (
               <li key={player.id} className="flex items-center justify-between gap-3 py-3" data-testid={`roster-player-row-${player.name}`}>
-                <div className="min-w-0 flex-1">
-                  {/* Line 1: Name and Username */}
-                  <div className="flex items-baseline gap-1.5 min-w-0">
-                    <span className="truncate text-base font-black text-black">
-                      {player.name}
-                    </span>
-                    {playerUsername && (
-                      <Link
-                        href={`/players/${encodeURIComponent(playerUsername)}`}
-                        className="truncate text-xs font-bold text-neutral-600 hover:text-black hover:underline cursor-pointer shrink"
-                      >
-                        @{playerUsername}
-                      </Link>
-                    )}
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-8 h-8 rounded-full border-2 border-black bg-white flex items-center justify-center font-black text-xs text-black shrink-0 select-none">
+                    {initials || <UserRoundIcon className="w-4 h-4 text-black" />}
                   </div>
+                  <div className="min-w-0 flex-1">
+                    {/* Line 1: Name and Username */}
+                    <div className="flex items-baseline gap-1.5 min-w-0">
+                      <span className="truncate text-base font-black text-black">
+                        {player.name}
+                      </span>
+                      {playerUsername && (
+                        <Link
+                          href={`/players/${encodeURIComponent(playerUsername)}`}
+                          className="truncate text-xs font-bold text-neutral-600 hover:text-black hover:underline cursor-pointer shrink"
+                        >
+                          @{playerUsername}
+                        </Link>
+                      )}
+                    </div>
 
-                  {/* Line 2: Stats and Role Badge */}
-                  <div className="flex items-center gap-2 text-xs font-bold text-neutral-600 flex-wrap mt-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {canViewPlayerDetails(player) ? (
-                        <>
-                          <span>
-                            <span className="hidden sm:inline">Rating: </span>
-                            {formatDupr(player.rating)}
-                          </span>
-                          {player.gender && (
-                            <>
-                              <span aria-hidden="true" className="text-neutral-600">·</span>
-                              <span className="text-xs font-bold text-neutral-600">
-                                <span className="sm:hidden">{player.gender === "male" ? "M" : player.gender === "female" ? "F" : player.gender}</span>
-                                <span className="hidden sm:inline">{player.gender === "male" ? "Male" : player.gender === "female" ? "Female" : player.gender}</span>
-                              </span>
-                            </>
-                          )}
-                          <span aria-hidden="true" className="text-neutral-600">·</span>
+                    {/* Line 2: Stats and Role Badge */}
+                    <div className="flex items-center gap-2 text-xs font-bold text-neutral-600 flex-wrap mt-0.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {canViewPlayerDetails(player) ? (
+                          <>
+                            <span>
+                              <span className="hidden sm:inline">Rating: </span>
+                              {formatDupr(player.rating)}
+                            </span>
+                            {player.gender && (
+                              <>
+                                <span aria-hidden="true" className="text-neutral-600">·</span>
+                                <span className="text-xs font-bold text-neutral-600">
+                                  <span className="sm:hidden">{player.gender === "male" ? "M" : player.gender === "female" ? "F" : player.gender}</span>
+                                  <span className="hidden sm:inline">{player.gender === "male" ? "Male" : player.gender === "female" ? "Female" : player.gender}</span>
+                                </span>
+                              </>
+                            )}
+                            <span aria-hidden="true" className="text-neutral-600">·</span>
+                            <span>
+                              {player.ratedGamesPlayed} {player.ratedGamesPlayed === 1 ? "game" : "games"}
+                            </span>
+                          </>
+                        ) : (
                           <span>
                             {player.ratedGamesPlayed} {player.ratedGamesPlayed === 1 ? "game" : "games"}
                           </span>
-                        </>
-                      ) : (
-                        <span>
-                          {player.ratedGamesPlayed} {player.ratedGamesPlayed === 1 ? "game" : "games"}
+                        )}
+                      </div>
+                      {organizer && (
+                        <span
+                          className={`rounded-md border-2 border-black px-1.5 py-0.5 text-xs font-bold whitespace-nowrap shrink-0 ${
+                            organizer.isHost ? "bg-[#fde047]" : "bg-[#bae6fd]"
+                          }`}
+                        >
+                          {organizer.isHost ? "Host" : "Organizer"}
                         </span>
                       )}
                     </div>
-                    {organizer && (
-                      <span
-                        className={`rounded-md border-2 border-black px-1.5 py-0.5 text-xs font-bold whitespace-nowrap shrink-0 ${
-                          organizer.isHost ? "bg-[#fde047]" : "bg-[#bae6fd]"
-                        }`}
-                      >
-                        {organizer.isHost ? "Host" : "Organizer"}
-                      </span>
-                    )}
                   </div>
                 </div>
                 <div className="w-[70px] shrink-0 flex items-center justify-end gap-1.5">
@@ -1222,6 +1284,7 @@ export function GroupOrganizersPanel({
         </ul>
       )}
       {rosterMessage && <p role="status" data-testid="roster-status-message" className="text-xs font-bold">{rosterMessage}</p>}
+        </div>
       {linkingPlayer && (
         <LinkGuestModal
           key={linkingPlayer.id}

@@ -492,7 +492,7 @@ test.describe("Permissions and Security Workflow", () => {
 
     // Redirected to group dashboard and session is deleted
     await page.waitForURL(/\/g\/[^/]+$/);
-    await expect(page.locator("h2:has-text('Ready to Play?')")).toBeVisible();
+    await expect(page.getByTestId("start-new-session-button")).toBeVisible();
   });
 
   test("allows players to view public profiles fully and restricts private profiles to display name and username", async ({

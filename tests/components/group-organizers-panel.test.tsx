@@ -669,7 +669,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       localStorage.removeItem("pickleball_pinned_players_g1");
     });
 
-    it("clearly separates the adding player/guest section from the roster directory", () => {
+    it("clearly separates the adding player/guest modal from the roster directory with collapsible roster", () => {
       const html = renderToStaticMarkup(
         <GroupOrganizersPanel
           groupId="g1"
@@ -679,18 +679,19 @@ describe("GroupOrganizersPanel and Actions", () => {
         />
       );
 
-      // Verify Add Player or Guest section header and description
+      // Verify Add Player or Guest modal dialog exists
       expect(html).toContain("Add Player or Guest");
       expect(html).toContain('aria-label="Add player or guest"');
-      expect(html).toContain('aria-label="Collapse add player or guest form"');
-      expect(html).not.toContain(">Collapse<");
-      expect(html).not.toContain(">Expand<");
-      expect(html).toContain("rotate-180");
+      expect(html).toContain('aria-label="Close add player dialog"');
 
-      // Verify Roster Directory section header
+      // Verify Roster Directory section header has + Add button and collapse toggle
       expect(html).toContain("Roster (4)");
       expect(html).not.toContain("Players and group organizers.");
       expect(html).toContain('aria-label="Group roster"');
+      expect(html).toContain("+ Add");
+      expect(html).toContain('data-testid="open-add-player-modal-button"');
+      expect(html).toContain('aria-label="Collapse roster"');
+      expect(html).toContain("rotate-0");
 
       // Verify Add section appears before Roster section
       const addSectionIdx = html.indexOf('aria-label="Add player or guest"');

@@ -23,23 +23,19 @@ test.describe("Open Play Workflow", () => {
     await expect(page.locator("p[role='status']")).toContainText('Guest player "Bob" added to the roster.', { timeout: 10000 });
     await expect(page.locator("#guest-player-name")).toHaveValue("");
 
-    // 3. Verify group dashboard ready to play
-    await expect(page.locator("h2:has-text('Ready to Play?')")).toBeVisible();
-
-    // 4. Verify Start New Session button on group dashboard (and no separate Open Play button on dashboard)
-    const startNewSessionBtn = page.locator("a[data-testid='start-new-session-button']");
+    // 3. Verify group dashboard ready to play with Start New Session button
+    const startNewSessionBtn = page.getByTestId("start-new-session-button");
     await expect(startNewSessionBtn).toBeVisible();
     await expect(page.locator("button[data-testid='start-open-play-button']")).toHaveCount(0);
 
-    // 5. Host clicks Start New Session to go to format selection screen
+    // 4. Host clicks Start New Session to open format selection modal
     await startNewSessionBtn.click();
-    await expect(page).toHaveURL(new RegExp(`/g/${groupId}/sessions/new`));
-    await expect(page.locator("h1")).toContainText("Choose Session Format");
-    await expect(page.getByRole("heading", { name: "Normal Session" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Start New Session" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Predetermined Matchmaking" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Open Play" })).toBeVisible();
 
     // Select Open Play format
-    await page.click("button[data-testid='select-open-play-button']");
+    await page.click("[data-testid='select-open-play-button']");
     await expect(page.locator("h1")).toContainText("Open Play Setup");
 
     // Start Open Play session
@@ -459,9 +455,8 @@ test.describe("Open Play Workflow", () => {
     await expect(page.locator("p[role='status']")).toContainText('Guest player "Bob" added to the roster.', { timeout: 10000 });
 
     // Host starts Open Play via Start New Session -> Open Play
-    await page.click("a[data-testid='start-new-session-button']");
-    await expect(page).toHaveURL(new RegExp(`/g/${groupId}/sessions/new`));
-    await page.click("button[data-testid='select-open-play-button']");
+    await page.click("[data-testid='start-new-session-button']");
+    await page.click("[data-testid='select-open-play-button']");
     const startOpenPlayBtn = page.locator("button[data-testid='start-open-play-button']");
     await expect(startOpenPlayBtn).toBeVisible();
     await startOpenPlayBtn.click();
@@ -611,9 +606,8 @@ test.describe("Open Play Workflow", () => {
     const { groupId } = await createTestGroup(page, groupName);
 
     // Host starts open play session via Start New Session -> Open Play
-    await page.click("a[data-testid='start-new-session-button']");
-    await expect(page).toHaveURL(new RegExp(`/g/${groupId}/sessions/new`));
-    await page.click("button[data-testid='select-open-play-button']");
+    await page.click("[data-testid='start-new-session-button']");
+    await page.click("[data-testid='select-open-play-button']");
     const startOpenPlayBtn = page.locator("button[data-testid='start-open-play-button']");
     await expect(startOpenPlayBtn).toBeVisible();
     await startOpenPlayBtn.click();

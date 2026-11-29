@@ -342,6 +342,7 @@ test("tournament final waits for both semifinal qualifiers", async ({ page }) =>
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.locator("#guest-player-name")).toHaveValue("");
   }
+  await page.getByRole("tab", { name: "Activity" }).click();
   await page.getByRole("link", { name: "+ Create Tournament", exact: true }).click();
   await page.getByRole("button", { name: "Select Division Brackets →", exact: true }).click();
   await page.getByRole("button", { name: "Clear", exact: true }).first().click();

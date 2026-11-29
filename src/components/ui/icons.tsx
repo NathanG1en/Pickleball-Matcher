@@ -499,3 +499,12 @@ export function FilterIcon({ className = "h-4 w-4", ...props }: IconProps) {
     </svg>
   );
 }
+
+export function PaddleIcon({ className = "h-4 w-4", ...props }: IconProps) {
+  return (
+    <svg {...defaultProps} className={className} {...props}>
+      <path d="M7 3h10a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4h-3v5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-5H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Z" />
+      <circle cx="12" cy="9.5" r="1.5" />
+    </svg>
+  );
+}

@@ -30,18 +30,27 @@ Requires a signed-in player account. The creator becomes the host and is added t
 
 ## Group dashboard — `/g/[groupId]`
 
-- **Header:** **Share**, and a **Group options** menu (integrated with the shared responsive navigation). The options menu is shown to organizers and to signed-in members who aren't the host. Below these sit the group name, a Public/Private badge, and the roster count, which includes the host. After a session ends, organizers also see the session sign-off control here.
-
+- **Top App Bar:** positioned directly above the header card with a **← Groups** navigation button and action controls (**Share** and **Group options** menu). The options menu is shown to organizers and to signed-in members who aren't the host.
+- **Group Header Card:** styled with a `16px–20px` border radius (`rounded-2xl`) and crisp black border.
+  - A small rounded-square avatar badge with a paddle icon sits directly to the left of the uppercase group name.
+  - Directly under the title sits static metadata: a soft mint privacy pill (`Public Group` / `Private Group`) with no heavy button-like border, and the active roster count (`X players on roster`).
+  - After a session ends (for 12 hours), a demoted secondary **See the session summary →** strip (white fill with border and subtle shadow) is displayed across the bottom of the card, alongside the session sign-off animation for organizers.
+  - Decorative streak, active, or status tags are omitted to keep the header uncluttered.
+- **Primary Session CTA / Active Session Card:**
+  - When a session is active, the **Active Session** card is shown with round status, start date, court count, and current matchups. Organizers get **Resume Session** (or **Manage Open Play**) and **End Session**; players get **View Live Session** (or **View Open Play**).
+  - When no session is active and the viewer is an organizer, a single full-width bright lime-green button (**Start New Session**, ~48px–52px height) sits directly below the header card. Tapping it opens a modal/bottom sheet offering session format choices:
+    - **Predetermined Matchmaking:** algorithmic pairings balanced by skill rating and fair sit-outs.
+    - **Open Play:** drop-in format where players self-organize games.
+  - When no session is active and the viewer is not an organizer, a clean "No Active Session" card explains that games will appear when an organizer starts play.
+  - When the viewer is not a group member, the **Join Group** card is shown.
+- **Tabbed Sections (`Roster`, `Leaderboard`, `Activity`):** organizes main content beneath the CTA into a clean segmented tab control, avoiding endless vertical card stacking:
+  - **Roster:** the butter-yellow roster container with roster search, filter dropdowns (All, Pinned, Organizers, Members, Guests), gender filter, and sort options.
+    - The roster section is **collapsible** via an expand/collapse chevron toggle in the header.
+    - Adding players is streamlined into a compact **+ Add** button in the roster header that triggers an accessible modal with **Find Player** (live username search) and **Add Guest** (guest name, rating slider, gender) tabs.
+    - Each player row features a compact circular avatar with initials, display name, `@username` link, and the metadata line (`rating · gender · X games`). No guest badges or active indicators are shown.
+  - **Leaderboard:** ranks all group roster players by DUPR skill rating and games played, highlighting top 3 ranks with gold, silver, and bronze podium badges.
+  - **Activity:** groups member activities including **Weekly Training** plans & challenges, **Tournaments** (`+ Create Tournament` and brackets), and **Past Sessions** lists.
 - **Feedback toasts:** Success feedback (e.g. adding a player or guest) uses a compact toast placed at the bottom of the screen on mobile devices so header navigation and group title remain clear and accessible. On larger screens it stays in the top-right corner. It includes an accessible announcement, a dismiss control, and a visual loader progress bar running along the bottom indicating how long the notification will remain visible before auto-dismissing.
-- **Primary session card:** this comes first on phones, right under the header. On desktop it sits at the top of the left column. What it shows depends on the viewer:
-  - **Not part of the group:** the join card.
-  - **A session is running:** a card with a warm neutral surface (`#FFFDF7`), a status badge ("Round N" once a round has started, or "Lineup being set" before the first round), start date, and court count, plus current matchups (or recent games for open play). Every court is listed; the list doesn't scroll inside the card. Matchup rows are plain white rows without their own border. If the viewer is playing this round, their court is listed first, outlined, and tagged with a bright lime **You're here** badge. The primary action is a prominent bright lime button: **Resume Session** (or **Manage Open Play**) for organizers, and **View Live Session** (or **View Open Play**) for players. Organizers also get **End Session** (shortened to “End” on phones). **End** first opens an "End this session?" confirmation. For a normal session it says how many games are still in progress and won't be recorded; for open play it says players won't be able to log more games. It also warns that a session can't be reopened. **Keep playing** closes the dialog and leaves the session running.
-  - **No session, organizer:** “Ready to Play?” with **Start New Session**, which opens `/g/[groupId]/sessions/new`.
-  - **No session, player:** “No Active Session” with an explanation.
-- **Organizers and roster:** on phones this follows the session card. On desktop it fills the right-hand column. Organizers can find players by username or add guests here. The roster supports search, filter, and sort. On desktop the player list scrolls inside the panel once it's about seven players long, so a big roster doesn't stretch the column far past the rest of the page; on phones the whole list shows.
-- **After a session ends:** for 12 hours, the header shows a **See the session summary** link to that session. Organizers also see the sign-off animation.
-- **Weekly Training:** shown to members in the left column. Displays the current week's published training plan, drill completion checkmarks, direct in-plan result recording via **+ Record** on each drill, and a link to practice weekly drills (`/training?group=[groupId]`), which takes the user directly to a focused view of just that week's drills. Group organizers can create, edit, and publish weekly plans via the primary **Create Weekly Plan →** or **Edit** action button (`/g/[groupId]/training/plan/new`), which safely returns back to the group dashboard upon cancellation or completion.
-- **Tournaments and Past Sessions:** shown only to members. On phones they follow training; on desktop they sit in the left column below the session card. Organizers get **+ Create Tournament** in the section header. With no tournaments, the section shows a single "No tournaments yet." line instead of a second create button.
 
 ## Join a group — `/g/[groupId]/join`
 

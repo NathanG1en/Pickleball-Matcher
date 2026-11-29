@@ -285,9 +285,10 @@ test.describe("Corrections and Replay Workflow", () => {
     // Verify session is ended on group page - does NOT say "Resume Session"
     await expect(page.locator("text=Resume Session")).not.toBeVisible();
     await expect(page.locator("text=Session In Progress")).not.toBeVisible();
-    await expect(page.locator("h2:has-text('Ready to Play?')")).toBeVisible();
+    await expect(page.getByTestId("start-new-session-button")).toBeVisible();
 
-    // Verify session appears in past sessions
+    // Switch to Activity tab to verify session appears in past sessions
+    await page.getByRole("tab", { name: "Activity" }).click();
     const expandArrow = page.locator("[data-testid^='expand-session-arrow-']").first();
     const pastSessionOptions = page.locator("[data-testid^='session-options-menu-button-']").first();
     await expect(expandArrow).toBeVisible();
@@ -666,11 +667,11 @@ test("organizer can end an active session (normal or open play) directly from gr
   await expect(page.locator("text=Session In Progress")).not.toBeVisible();
   await expect(page.locator("text=Resume Session →")).not.toBeVisible();
   await expect(endNowBtn).not.toBeVisible();
-  await expect(page.locator("h2:has-text('Ready to Play?')")).toBeVisible();
+  await expect(page.getByTestId("start-new-session-button")).toBeVisible();
 
   // 2. Open Play Session: Start open play
-  await page.click("a[data-testid='start-new-session-button']");
-  await page.click("button[data-testid='select-open-play-button']");
+  await page.click("[data-testid='start-new-session-button']");
+  await page.click("[data-testid='select-open-play-button']");
   await page.click("button[data-testid='start-open-play-button']");
   await expect(page).toHaveURL(/\/sessions\/session_/);
 
@@ -703,7 +704,7 @@ test("organizer can end an active session (normal or open play) directly from gr
   await expect(page.locator("text=Open Play In Progress")).not.toBeVisible();
   await expect(page.locator("text=Manage Open Play →")).not.toBeVisible();
   await expect(openPlayEndNowBtn).not.toBeVisible();
-  await expect(page.locator("h2:has-text('Ready to Play?')")).toBeVisible();
+  await expect(page.getByTestId("start-new-session-button")).toBeVisible();
 });
 
 
