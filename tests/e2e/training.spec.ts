@@ -48,6 +48,7 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(wallCard.getByRole("link", { name: /history$/i }).first()).toBeVisible();
 
   // Category filters apply in place: the URL updates and other drills are hidden
+  await page.getByTestId("drill-filter-btn").click();
   const filters = page.getByTestId("drill-filters");
   await filters.getByRole("button", { name: "Serving", exact: true }).click();
   await expect(page).toHaveURL(/\/training\?category=serving$/);

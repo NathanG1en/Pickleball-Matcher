@@ -83,11 +83,12 @@ When navigating to a group's plan (via "Practice Weekly Drills →" on the group
 ## Drill Library Search & Filters
 
 The drill library features powerful client-side search and multi-dimensional filtering applied in place without server re-renders:
-- **Live Search Input:** A full-width search input with a magnifying glass icon and clear (`✕`) button allows instantly filtering drills across title, description, instructions, and skill category.
-- **Interactive Category Badges:** Tapping the Category badge on any drill card filters the list directly to that category (and toggles back to All Drills if tapped again).
+- **Live Search Input & Filter Button:** A full-width search input with a magnifying glass icon and clear (`✕`) button sits alongside a compact neo-brutalist Filter icon button. The filter button displays an active filter count badge and toggles the collapsible filter panel so filters do not clutter the default view.
+- **Collapsible Filter Section:** Tapping the filter icon button reveals the expandable filter panel, housing both Skill Category and Participant Format filter controls, along with a "Reset filters" shortcut. When landing on a pre-filtered view (e.g. from the Practice Profile), the filter panel automatically opens.
+- **Interactive Category Badges:** Tapping the Category badge on any drill card filters the list directly to that category, opening the filter panel if collapsed (and toggles back to All Drills if tapped again).
 - **Skill Category Filter Pills:** Category pill controls allow quick filtering across **All Drills** and each category that has drills (**Dinking**, **Third Shot**, **Serving**, **Volleys**, **Resets**, **Strategy**; **Conditioning** appears only once it has drills).
 - **Participant Format Filters:** Format pill buttons allow filtering by drill structure: **All Formats**, **Solo** (individual), **Partner**, and **Group**.
-- **Active Filter Counter & Clear All:** Displays live result counts (e.g. "Showing X of Y drills") alongside a single-click **Clear all filters** shortcut whenever search terms or non-default category/format filters are active.
+- **Active Filter Counter & Clear All:** Displays live result counts (e.g. "Showing X of Y drills") alongside a single-click **Clear all** shortcut whenever search terms or non-default category/format filters are active.
 - **Instant Filtering with URL Preservation:** Filter and search state is synchronized to the URL (`?q=`, `?category=`, `?format=`) using `history.replaceState`, allowing filtered drill views to be bookmarked or shared while keeping open result loggers intact.
 - **Empty State:** When no drills match the active search or filter combination, a helpful message explains the missing match with a one-click button to reset all filters.
 

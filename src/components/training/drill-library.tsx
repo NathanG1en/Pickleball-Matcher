@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChallengeCard, type ChallengeCardProps } from "@/components/training/challenge-card";
-import { SearchIcon, XIcon } from "@/components/ui/icons";
+import { FilterIcon, SearchIcon, XIcon } from "@/components/ui/icons";
 
 export interface DrillLibraryCategory {
   readonly key: string;
@@ -18,6 +18,8 @@ export interface DrillLibraryProps {
   readonly items: readonly DrillLibraryItem[];
   /** Label used in the empty state, e.g. "this week's plan" or "the drill library". */
   readonly scopeLabel: string;
+  /** Whether the collapsible filter panel starts open. */
+  readonly initialOpenFilters?: boolean;
 }
 
 const FORMAT_OPTIONS = [
@@ -28,18 +30,36 @@ const FORMAT_OPTIONS = [
 ] as const;
 
 /**
- * Drill cards with live search and category/format filters applied in the browser.
+ * Drill cards with live search and collapsible category/format filters applied in the browser.
  * Filter state lives in URL params (?q=, ?category=, ?format=) updated via history.replaceState,
  * so filtering never re-renders the page on the server and open loggers keep their state.
  */
-export function DrillLibrary({ categories, items, scopeLabel }: DrillLibraryProps) {
+export function DrillLibrary({
+  categories,
+  items,
+  scopeLabel,
+  initialOpenFilters = false,
+}: DrillLibraryProps) {
   const searchParams = useSearchParams();
+  const initialCategory = searchParams.get("category");
+  const initialFormat = searchParams.get("format");
+
   const [activeCategoryState, setActiveCategoryState] = useState<string | null>(null);
   const [activeFormatState, setActiveFormatState] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") ?? "");
+  const [isFilterOpen, setIsFilterOpen] = useState(
+    () =>
+      initialOpenFilters ||
+      (Boolean(initialCategory) && initialCategory !== "all") ||
+      (Boolean(initialFormat) && initialFormat !== "all")
+  );
 
-  const activeCategory = activeCategoryState ?? (searchParams.get("category") ?? "all");
-  const activeFormat = activeFormatState ?? (searchParams.get("format") ?? "all");
+  const activeCategory = activeCategoryState ?? (initialCategory ?? "all");
+  const activeFormat = activeFormatState ?? (initialFormat ?? "all");
+
+  const activeFilterCount =
+    (activeCategory !== "all" ? 1 : 0) + (activeFormat !== "all" ? 1 : 0);
+  const hasActiveFilters = activeFilterCount > 0 || Boolean(searchQuery.trim());
 
   const updateUrlParams = (updates: { category?: string; format?: string; q?: string }) => {
     if (typeof window === "undefined") return;
@@ -69,7 +89,10 @@ export function DrillLibrary({ categories, items, scopeLabel }: DrillLibraryProp
     updateUrlParams({ category: key });
   };
 
-  const toggleCategory = (key: string) => selectCategory(activeCategory === key ? "all" : key);
+  const toggleCategory = (key: string) => {
+    setIsFilterOpen(true);
+    selectCategory(activeCategory === key ? "all" : key);
+  };
 
   const selectFormat = (key: string) => {
     setActiveFormatState(key);
@@ -81,15 +104,18 @@ export function DrillLibrary({ categories, items, scopeLabel }: DrillLibraryProp
     updateUrlParams({ q: query });
   };
 
+  const resetFilters = () => {
+    setActiveCategoryState("all");
+    setActiveFormatState("all");
+    updateUrlParams({ category: "all", format: "all" });
+  };
+
   const clearAllFilters = () => {
     setSearchQuery("");
     setActiveCategoryState("all");
     setActiveFormatState("all");
     updateUrlParams({ category: "all", format: "all", q: "" });
   };
-
-  const hasActiveFilters =
-    activeCategory !== "all" || activeFormat !== "all" || Boolean(searchQuery.trim());
 
   const matchesCategory = (item: DrillLibraryItem) =>
     activeCategory === "all" || item.challenge.skillCategory === activeCategory;
@@ -126,93 +152,149 @@ export function DrillLibrary({ categories, items, scopeLabel }: DrillLibraryProp
       {/* Search Bar & Filter Controls */}
       {items.length > 0 && (
         <div className="space-y-3">
-          {/* Live Search Input */}
-          <div className="relative">
-            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-500">
-              <SearchIcon className="w-4 h-4" />
-            </span>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Search drills by name or skill..."
-              aria-label="Search drills"
-              data-testid="drill-search-input"
-              className="w-full pl-10 pr-9 py-2.5 bg-white border-2 border-black rounded-xl text-sm font-bold text-black placeholder-neutral-400 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:shadow-[4px_4px_0px_0px_#000] transition-shadow"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => handleSearchChange("")}
-                aria-label="Clear drill search"
-                data-testid="clear-drill-search"
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-black cursor-pointer"
-              >
-                <XIcon className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Filter Controls Row */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            {/* Category Filter Pills */}
-            {categories.length > 1 && (
-              <div
-                data-testid="drill-filters"
-                role="group"
-                aria-label="Filter drills by category"
-                className="flex flex-wrap items-center gap-1.5 sm:gap-2"
-              >
-                {categories.map((cat) => {
-                  const isActive = activeCategory === cat.key;
-                  return (
-                    <button
-                      key={cat.key}
-                      type="button"
-                      aria-pressed={isActive}
-                      data-active={isActive ? "true" : "false"}
-                      onClick={() => selectCategory(cat.key)}
-                      className={`px-3 py-1.5 rounded-xl min-h-[38px] flex items-center justify-center text-sm font-bold transition-all border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
-                        isActive
-                          ? "bg-black text-[#ccff00] border-black shadow-[2px_2px_0px_0px_#000]"
-                          : "bg-white hover:bg-neutral-100 text-neutral-800 border-black shadow-[2px_2px_0px_0px_#000]"
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Format Filter Pills */}
-            <div
-              data-testid="drill-format-filters"
-              role="group"
-              aria-label="Filter drills by format"
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              {FORMAT_OPTIONS.map((fmt) => {
-                const isActive = activeFormat === fmt.key;
-                return (
-                  <button
-                    key={fmt.key}
-                    type="button"
-                    aria-pressed={isActive}
-                    data-active={isActive ? "true" : "false"}
-                    onClick={() => selectFormat(fmt.key)}
-                    className={`px-2.5 py-1 rounded-xl text-xs sm:text-xs font-bold transition-all border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
-                      isActive
-                        ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
-                        : "bg-[#FFFDF7] hover:bg-neutral-100 text-neutral-700 border-black/30 hover:border-black"
-                    }`}
-                  >
-                    {fmt.label}
-                  </button>
-                );
-              })}
+          {/* Live Search Input with Filter Button */}
+          <div className="flex items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-neutral-500">
+                <SearchIcon className="h-4 w-4" />
+              </span>
+              <input
+                id="drill-search"
+                name="q"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                placeholder="Search drills by name or skill..."
+                aria-label="Search drills"
+                data-testid="drill-search-input"
+                className="w-full pl-10 pr-9 py-2.5 bg-white border-2 border-black rounded-xl text-sm font-bold text-black placeholder:text-neutral-400 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:shadow-[4px_4px_0px_0px_#000] transition-shadow"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => handleSearchChange("")}
+                  aria-label="Clear drill search"
+                  data-testid="clear-drill-search"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-black cursor-pointer"
+                >
+                  <XIcon className="h-4 w-4" />
+                </button>
+              )}
             </div>
+
+            {/* Compact Filter icon button */}
+            <button
+              type="button"
+              data-testid="drill-filter-btn"
+              onClick={() => setIsFilterOpen((prev) => !prev)}
+              aria-expanded={isFilterOpen}
+              aria-label="Filter drills"
+              title="Filter drills by category and format"
+              className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-black shadow-[2px_2px_0px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ${
+                activeFilterCount > 0 || isFilterOpen
+                  ? "bg-[#ccff00] text-black"
+                  : "bg-white text-black hover:bg-neutral-50"
+              }`}
+            >
+              <FilterIcon className="h-4 w-4" />
+              {activeFilterCount > 0 && (
+                <span
+                  data-testid="active-filter-indicator"
+                  className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border border-black bg-black text-[10px] font-black text-[#ccff00]"
+                >
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
           </div>
+
+          {/* Expandable Collapsible Filter Section */}
+          {isFilterOpen && (
+            <section
+              data-testid="drill-filter-panel"
+              className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-3.5 sm:p-4 shadow-[2px_2px_0px_0px_#000] space-y-3.5"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-black/10 pb-2">
+                <span className="text-xs font-black uppercase tracking-wider text-black">
+                  Filters
+                </span>
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    data-testid="reset-drill-filters"
+                    className="text-xs font-bold text-neutral-600 hover:text-black underline cursor-pointer"
+                  >
+                    Reset filters
+                  </button>
+                )}
+              </div>
+
+              {/* Skill Category Filter */}
+              {categories.length > 1 && (
+                <div className="space-y-1.5">
+                  <span className="block text-xs font-bold text-neutral-600">Skill Category</span>
+                  <div
+                    data-testid="drill-filters"
+                    role="group"
+                    aria-label="Filter drills by category"
+                    className="flex flex-wrap items-center gap-1.5 sm:gap-2"
+                  >
+                    {categories.map((cat) => {
+                      const isActive = activeCategory === cat.key;
+                      return (
+                        <button
+                          key={cat.key}
+                          type="button"
+                          aria-pressed={isActive}
+                          data-active={isActive ? "true" : "false"}
+                          onClick={() => selectCategory(cat.key)}
+                          className={`px-3 py-1.5 rounded-xl min-h-[36px] flex items-center justify-center text-xs sm:text-sm font-bold transition-all border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
+                            isActive
+                              ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
+                              : "bg-white hover:bg-neutral-100 text-neutral-800 border-black shadow-[1.5px_1.5px_0px_0px_#000]"
+                          }`}
+                        >
+                          {cat.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Participant Format Filter */}
+              <div className="space-y-1.5">
+                <span className="block text-xs font-bold text-neutral-600">Format</span>
+                <div
+                  data-testid="drill-format-filters"
+                  role="group"
+                  aria-label="Filter drills by format"
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  {FORMAT_OPTIONS.map((fmt) => {
+                    const isActive = activeFormat === fmt.key;
+                    return (
+                      <button
+                        key={fmt.key}
+                        type="button"
+                        aria-pressed={isActive}
+                        data-active={isActive ? "true" : "false"}
+                        onClick={() => selectFormat(fmt.key)}
+                        className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
+                          isActive
+                            ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
+                            : "bg-[#FFFDF7] hover:bg-neutral-100 text-neutral-700 border-black/30 hover:border-black"
+                        }`}
+                      >
+                        {fmt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+          )}
 
           {/* Active Results Count & Clear Action */}
           <div className="flex items-center justify-between text-xs font-bold text-neutral-600 px-0.5">
@@ -227,7 +309,7 @@ export function DrillLibrary({ categories, items, scopeLabel }: DrillLibraryProp
                 data-testid="clear-all-drill-filters"
                 className="text-xs font-bold text-neutral-600 hover:text-black underline cursor-pointer"
               >
-                Clear all filters
+                Clear all
               </button>
             )}
           </div>
