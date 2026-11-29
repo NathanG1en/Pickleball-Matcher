@@ -38,18 +38,19 @@ Requires a signed-in player account. The creator becomes the host and is added t
   - Decorative streak, active, or status tags are omitted to keep the header uncluttered.
 - **Primary Session CTA / Active Session Card:**
   - When a session is active, the **Active Session** card is shown with round status, start date, court count, and current matchups. Organizers get **Resume Session** (or **Manage Open Play**) and **End Session**; players get **View Live Session** (or **View Open Play**).
-  - When no session is active and the viewer is an organizer, a single full-width bright lime-green button (**Start New Session**, ~48px–52px height) sits directly below the header card. Tapping it opens a modal/bottom sheet offering session format choices:
+  - When no session is active and the viewer is an organizer, a single full-width bright lime-green button (**Start New Session** with a circular play icon) sits directly below the header card. Tapping it opens an animated slide-up bottom sheet offering session format choices:
     - **Predetermined Matchmaking:** algorithmic pairings balanced by skill rating and fair sit-outs.
     - **Open Play:** drop-in format where players self-organize games.
+  - When a recent completed session exists, a subtle footer strip inside the header card (`Last session · [Date]` / `See summary →`) opens the animated **Session Summary** bottom sheet showing Players, Games, Court Time, Top Duo, Closest Matches, and a link to the full session page.
   - When no session is active and the viewer is not an organizer, a clean "No Active Session" card explains that games will appear when an organizer starts play.
   - When the viewer is not a group member, the **Join Group** card is shown.
-- **Tabbed Sections (`Roster`, `Leaderboard`, `Activity`):** organizes main content beneath the CTA into a clean segmented tab control, avoiding endless vertical card stacking:
+- **Pill Tabs (`Roster`, `Leaderboard`, `Activity`):** organizes main content beneath the CTA into standalone rounded-full pill tabs (`Roster (N)`, `Leaderboard`, `Activity`):
   - **Roster:** the butter-yellow roster container with roster search, filter dropdowns (All, Pinned, Organizers, Members, Guests), gender filter, and sort options.
     - The roster section is **collapsible** via an expand/collapse chevron toggle in the header.
     - Adding players is streamlined into a compact **+ Add** button in the roster header that triggers an accessible modal with **Find Player** (live username search) and **Add Guest** (guest name, rating slider, gender) tabs.
     - Each player row features a compact circular avatar with initials, display name, `@username` link, and the metadata line (`rating · gender · X games`). No guest badges or active indicators are shown.
-  - **Leaderboard:** ranks all group roster players by DUPR skill rating and games played, highlighting top 3 ranks with gold, silver, and bronze podium badges.
-  - **Activity:** groups member activities including **Weekly Training** plans & challenges, **Tournaments** (`+ Create Tournament` and brackets), and **Past Sessions** lists.
+  - **Leaderboard:** crisp white bordered list ranking all group roster players by DUPR skill rating and games played, highlighting `#1` with a lime badge and soft lime row fill.
+  - **Activity:** groups member activities including **Weekly Training** plans & challenges, **Tournaments** (`+ Create Tournament` and brackets), and **Past Sessions** with `Summary →` buttons opening the animated **Session Summary** bottom sheet as well as inline round/match expansion.
 - **Feedback toasts:** Success feedback (e.g. adding a player or guest) uses a compact toast placed at the bottom of the screen on mobile devices so header navigation and group title remain clear and accessible. On larger screens it stays in the top-right corner. It includes an accessible announcement, a dismiss control, and a visual loader progress bar running along the bottom indicating how long the notification will remain visible before auto-dismissing.
 
 ## Join a group — `/g/[groupId]/join`

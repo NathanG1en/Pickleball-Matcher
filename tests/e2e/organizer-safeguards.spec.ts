@@ -114,5 +114,6 @@ test("attendance rows stay put, typed scores survive a reload, and the tally and
   await page.getByTestId("confirm-end-session-button").click();
   await expect(page.getByTestId("completed-session-badge")).toBeVisible();
   await page.goto(`/g/${groupId}`);
+  await page.getByTestId("open-recent-session-summary-button").click();
   await expect(page.getByTestId("session-summary-link")).toHaveAttribute("href", sessionPath);
 });

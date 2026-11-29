@@ -25,6 +25,7 @@ import { StartSessionModal } from "@/components/groups/start-session-modal";
 import { GroupTabs } from "@/components/groups/group-tabs";
 import { GroupLeaderboard } from "@/components/groups/group-leaderboard";
 import { PlayerPreviewProvider } from "@/components/groups/player-preview-provider";
+import { RecentSessionSummaryStrip } from "@/components/groups/recent-session-summary-strip";
 import { getGuestPlayerIdForGroup } from "@/lib/auth/guest-session";
 import type { MatchRecord } from "@/lib/domain/types";
 import { getWeekNumberFromDate } from "@/lib/domain/training-calculator";
@@ -223,10 +224,10 @@ export default async function GroupDashboardPage({
       </div>
 
       {/* Group Header */}
-      <header className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 min-w-0 max-w-full overflow-hidden space-y-4">
-        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border-2 border-black bg-[#ccff00] flex items-center justify-center shrink-0">
-            <PaddleIcon className="w-6 h-6 text-black" />
+      <header className="bg-white border-[3px] border-black rounded-2xl p-5 sm:p-6 min-w-0 max-w-full overflow-hidden space-y-4">
+        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 border-black bg-[#ecfdf5] flex items-center justify-center shrink-0">
+            <PaddleIcon className="w-7 h-7 text-black" />
           </div>
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-black uppercase text-black tracking-tight truncate min-w-0">
@@ -243,7 +244,7 @@ export default async function GroupDashboardPage({
               </span>
               <span aria-hidden="true" className="text-xs font-bold text-neutral-600">·</span>
               <span className="text-xs font-bold text-neutral-600">
-                {players.length} {players.length === 1 ? "player" : "players"} on roster
+                {players.length} {players.length === 1 ? "player" : "players"}
               </span>
             </div>
           </div>
@@ -255,18 +256,16 @@ export default async function GroupDashboardPage({
           </div>
         )}
 
-        {showRecentSummaryLink && latestCompletedSession && (
-          <div className="pt-1">
-            <Link
-              href={`/g/${groupId}/sessions/${latestCompletedSession.id}`}
-              data-testid="session-summary-link"
-              className="inline-flex w-full items-center justify-between rounded-xl border-2 border-black bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform"
-            >
-              <span>See the session summary</span>
-              <span>→</span>
-            </Link>
-          </div>
-        )}
+        {showRecentSummaryLink && latestCompletedSession && (() => {
+          const latestSummaryData = pastSessionsData.find((s) => s.id === latestCompletedSession.id);
+          if (!latestSummaryData) return null;
+          return (
+            <RecentSessionSummaryStrip
+              groupId={groupId}
+              session={latestSummaryData}
+            />
+          );
+        })()}
       </header>
 
       {/* Primary Action / Active Session */}
@@ -534,8 +533,8 @@ export default async function GroupDashboardPage({
                     isOrganizer={isOrganizer}
                   />
                 </section>
-                <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
-                  <h2 className="font-display text-xl font-black uppercase text-black mb-4">Past Sessions</h2>
+                <section className="bg-white border-[3px] border-black rounded-2xl p-4 sm:p-5">
+                  <h2 className="font-display text-xl font-black uppercase text-black mb-2">Past Sessions</h2>
                   <PastSessionsList
                     groupId={groupId}
                     sessions={pastSessionsData}

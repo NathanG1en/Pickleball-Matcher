@@ -10,6 +10,7 @@ import { ClientTime } from "@/components/ui/client-date-time";
 
 import type { PlayerRecord } from "@/lib/domain/types";
 import { usePlayerPreview } from "./player-preview-provider";
+import { SessionSummarySheet } from "./session-summary-sheet";
 
 export interface PastSessionMatchData {
   readonly id: string;
@@ -69,6 +70,7 @@ export function PastSessionsList({
     initialExpandedSessionIds ?? {},
   );
   const [renamedSessionNames, setRenamedSessionNames] = useState<Record<string, string>>({});
+  const [summarySession, setSummarySession] = useState<PastSessionData | null>(null);
 
   const playerById = React.useMemo(() => {
     const map = new Map<string, PlayerRecord>();
@@ -132,7 +134,8 @@ export function PastSessionsList({
   }
 
   return (
-    <div className="divide-y-2 divide-neutral-100" data-testid="past-sessions-list">
+    <>
+    <div className="divide-y divide-neutral-200" data-testid="past-sessions-list">
       {sessions.map((session) => {
         const isExpanded = Boolean(expandedSessionIds[session.id]);
         const currentName = renamedSessionNames[session.id] ?? session.name;
@@ -143,7 +146,7 @@ export function PastSessionsList({
             {/* Session Header Row */}
             <div className="flex items-center justify-between gap-3">
               <div
-                className="flex-1 cursor-pointer select-none"
+                className="flex-1 cursor-pointer select-none min-w-0"
                 onClick={() => toggleExpand(session.id)}
                 role="button"
                 tabIndex={0}
@@ -156,17 +159,25 @@ export function PastSessionsList({
                 aria-expanded={isExpanded}
                 aria-label={currentName ? `${currentName} · ${formattedDate}` : `Session from ${formattedDate}`}
               >
-                <span suppressHydrationWarning className="font-bold text-black text-sm block">
+                <span suppressHydrationWarning className="font-black text-black text-sm sm:text-base block truncate">
                   {currentName ? `${currentName} · ${formattedDate}` : formattedDate}
                 </span>
-                <span className="text-xs font-bold text-neutral-600">
+                <span className="text-xs font-bold text-neutral-600 block mt-0.5">
                   {session.type === "open_play"
                     ? `${session.totalGames} game${session.totalGames !== 1 ? "s" : ""}`
                     : `${session.courtCount} court${session.courtCount > 1 ? "s" : ""} · ${session.rounds.length} round${session.rounds.length !== 1 ? "s" : ""} · ${session.totalGames} game${session.totalGames !== 1 ? "s" : ""}`}
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSummarySession(session)}
+                  data-testid={`open-session-summary-${session.id}`}
+                  className="px-2.5 py-1 rounded-lg text-xs sm:text-sm font-black text-black hover:bg-neutral-100 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Summary →
+                </button>
                 {/* Downward Arrow to expand */}
                 <button
                   type="button"
@@ -445,5 +456,13 @@ export function PastSessionsList({
         );
       })}
     </div>
+
+    <SessionSummarySheet
+      isOpen={Boolean(summarySession)}
+      onClose={() => setSummarySession(null)}
+      groupId={groupId}
+      session={summarySession}
+    />
+    </>
   );
 }
