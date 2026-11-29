@@ -97,32 +97,40 @@ describe("PublicGroupList group card responsive layout", () => {
     expect(badgeIndex).toBeLessThan(countIndex);
   });
 
-  it("renders mobile-responsive separate action row where View Group expands and secondary actions stay compact", () => {
+  it("renders tappable group card with right chevron for members and removes View Group button", () => {
     const html = renderToStaticMarkup(<PublicGroupList groups={[sampleGroups[0]!]} isSignedIn />);
-    // Card container uses responsive column layout on mobile and row on desktop
-    expect(html).toContain("flex flex-col sm:flex-row sm:items-center justify-between");
-    // Action row is full width on mobile, auto on desktop
-    expect(html).toContain("w-full sm:w-auto sm:shrink-0");
-    // View Group takes available space on mobile (flex-1) and resets on desktop (sm:flex-initial)
-    expect(html).toContain("flex-1 sm:flex-initial sm:w-auto");
-    expect(html).toContain("View Group");
-    // Leave action is secondary and compact
-    expect(html).toContain("shrink-0");
-    expect(html).toContain("Leave");
+    // Entire card links to group
+    expect(html).toContain('href="/g/grp-1"');
+    // View Group button is removed
+    expect(html).not.toContain("View Group");
+    // Leave button on card is removed in favor of group options menu
+    expect(html).not.toContain(">Leave<");
   });
 
-  it("preserves Host badge and View Group full width row when no leave action is available", () => {
+  it("preserves Host badge on tappable card without View Group button", () => {
     const html = renderToStaticMarkup(<PublicGroupList groups={[sampleGroups[1]!]} isSignedIn />);
     expect(html).toContain("Host");
-    expect(html).not.toContain("Leave");
-    expect(html).toContain("View Group");
-    expect(html).toContain("flex-1 sm:flex-initial");
+    expect(html).toContain('href="/g/grp-2"');
+    expect(html).not.toContain("View Group");
   });
 
-  it("renders Join button as compact secondary action for non-members", () => {
+  it("renders inline high-contrast black Join button for non-members on tappable card", () => {
     const html = renderToStaticMarkup(<PublicGroupList groups={[sampleGroups[2]!]} isSignedIn />);
-    expect(html).toContain("View Group");
+    expect(html).toContain('href="/g/grp-3"');
     expect(html).toContain("Join");
+    expect(html).not.toContain("View Group");
     expect(html).toContain("1 active player");
+    // Styled with high-contrast black fill and white text
+    expect(html).toContain("bg-black text-white");
+  });
+
+  it("renders live search input and segmented toggle with All and My Groups tabs", () => {
+    const html = renderToStaticMarkup(<PublicGroupList groups={sampleGroups} isSignedIn />);
+    expect(html).toContain('id="group-search"');
+    expect(html).toContain('placeholder="Search by group name"');
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain("All");
+    expect(html).toContain("My Groups");
+    expect(html).not.toContain(">Search<");
   });
 });

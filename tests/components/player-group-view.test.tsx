@@ -716,7 +716,7 @@ describe("Player View for Groups and Sessions", () => {
   });
 
   describe("PublicGroupList", () => {
-    it("renders View Group link and Join button with cursor-pointer", () => {
+    it("renders tappable group card link and Join button with cursor-pointer", () => {
       const groups = [
         {
           id: "grp_1",
@@ -736,10 +736,10 @@ describe("Player View for Groups and Sessions", () => {
         <PublicGroupList groups={groups} isSignedIn={true} />
       );
 
-      // View Group buttons exist and link to group page
+      // Cards link to group page directly without View Group button
       expect(html).toContain('href="/g/grp_1"');
       expect(html).toContain('href="/g/grp_2"');
-      expect(html).toContain("View Group");
+      expect(html).not.toContain("View Group");
 
       // Join button rendered for non-members and contains cursor-pointer
       expect(html).toContain("Join");
@@ -747,12 +747,9 @@ describe("Player View for Groups and Sessions", () => {
 
       // Member badge rendered next to group name for non-organizer members
       expect(html).toContain("Member");
-
-      // Leave button rendered where Joined was for non-host members
-      expect(html).toContain(">Leave<");
     });
 
-    it("renders Host badge and does not render Leave group button for hosts", () => {
+    it("renders Host badge on group card for hosts", () => {
       const groups = [
         {
           id: "grp_host",
@@ -768,7 +765,7 @@ describe("Player View for Groups and Sessions", () => {
       );
 
       expect(html).toContain("Host");
-      expect(html).not.toContain(">Leave<");
+      expect(html).not.toContain("View Group");
     });
 
     it("renders Organizer badge for organizers", () => {
@@ -788,7 +785,7 @@ describe("Player View for Groups and Sessions", () => {
       );
 
       expect(html).toContain("Organizer");
-      expect(html).toContain(">Leave<");
+      expect(html).not.toContain("View Group");
     });
   });
 });

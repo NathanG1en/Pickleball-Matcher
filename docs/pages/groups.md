@@ -6,13 +6,15 @@ For a deeper look at roles and visibility, see [synergy-and-privacy-system.md](.
 
 Shows public groups and lets players search them. Requires a signed-in player account; unauthenticated visitors are automatically redirected to `/player-login?next=%2Fplayers%2Fgroups`.
 
-- **Header:** clean header with category eyebrow, page title ("Find a group"), and a responsive **+ Create Group** button (`/setup`) aligned horizontally for easy access across mobile and desktop.
-- **Search:** searches public groups by name. The query is in the URL (`?q=`), so a search can be shared and survives a reload. Private groups never appear here.
-- **Group cards:** each card shows the group name, a role badge (Host, Organizer, or Member) when the viewer belongs to the group, and the number of active players. Long group names wrap naturally onto up to two lines (with a 2-line clamp and ellipsis for exceptionally long names) without dynamically shrinking the font size. The role badge sits alongside the title when space permits and wraps below when needed, with the active player count directly beneath. On mobile, the action buttons sit in a separate row beneath the group details, where **View Group** expands to fill available width while **Leave** or **Join** serves as a smaller secondary action. On larger screens, the side-by-side horizontal layout is preserved. Every card has a **View Group** link. The second button depends on the viewer:
-  - **Join** for signed-in non-members. The card refreshes to show the Member badge after joining.
-  - **Leave** for members who aren't the host. It asks for confirmation first.
+- **Header:** unboxed header sitting directly on the canvas with category eyebrow ("Player groups"), page title ("Find a group"), and a responsive **+ Create Group** lime primary CTA (`/setup`) aligned horizontally for easy access across mobile and desktop.
+- **Search:** full-width live search input with an embedded magnifying glass icon and clear button (`×`). Filters matching public groups in real time as the user types without a separate search button. The query is kept in sync with the URL (`?q=`) so searches can be shared or reloaded. Private groups never appear here.
+- **Filter toggle:** a compact segmented toggle directly below the search bar allowing users to switch between **All** public groups and **My Groups** (groups the player has joined or hosts).
+- **Group cards:** entire cards are tappable links directly opening the group's dashboard (`/g/[groupId]`). Redundant full-width "View Group" buttons are eliminated. Each card shows the group name (with a 2-line clamp and ellipsis for exceptionally long names), role badge (Host, Organizer, or Member) when the viewer belongs to the group, and the number of active players:
+  - **Groups the user is in:** displays a subtle right chevron (`>`) on the right side of the card, with role pills (yellow Host, blue Organizer, lime Member) alongside the title. Members leave from the group dashboard's options menu rather than a card button.
+  - **Groups the user hasn't joined:** features an inline **Join** pill on the right side of the card, styled with a high-contrast black fill and white text so it does not compete with the top lime CTA.
 - **Empty states:**
   - *A search with no results* names the query (“No groups match “…””), notes that private groups never appear in search, suggests checking spelling or trying another name, and offers **Clear search**; signed-out visitors also get **Create an account** (signed-in players use the header's **+ Create Group**).
+  - *No groups in My Groups* informs the user they haven't joined or hosted any groups yet, with a button to discover groups under **All**.
   - *No public groups at all* (no search entered) shows “No public groups yet”, suggests asking an organizer for an invite link, with no extra button for signed-in players (the page header's **+ Create Group** already covers it). Signed-out visitors get **Create an account**, which leads to signup and then on to `/setup`.
 
 ## Create group — `/setup`

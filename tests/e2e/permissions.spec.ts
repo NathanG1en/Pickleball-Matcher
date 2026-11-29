@@ -728,7 +728,7 @@ test("non-host member can leave a group from group dashboard via three dots menu
   await playerContext.close();
 });
 
-test("non-host member can leave a group from find groups page with confirmation modal", async ({
+test("non-host member navigates to group from find groups page and can leave via options menu", async ({
   page,
   browser,
 }) => {
@@ -756,8 +756,8 @@ test("non-host member can leave a group from find groups page with confirmation 
   await playerPage.goto(`/players/groups?q=${encodeURIComponent(groupName)}`);
   await expect(playerPage.getByRole("heading", { name: "Find a group" })).toBeVisible();
 
+  // Live search for group name
   await playerPage.fill("input[placeholder*='Search by group name']", groupName);
-  await playerPage.click("button:has-text('Search')");
 
   // Find the group card
   const groupArticle = playerPage.locator("article", { hasText: groupName });
@@ -765,35 +765,29 @@ test("non-host member can leave a group from find groups page with confirmation 
   // Member badge should be visible next to group name
   await expect(groupArticle.getByText("Member")).toBeVisible();
 
-  // Leave button should be where joined was
-  const leaveBtn = groupArticle.getByRole("button", { name: "Leave", exact: true });
-  await expect(leaveBtn).toBeVisible();
+  // Clicking the card opens the group dashboard
+  await groupArticle.click();
+  await expect(playerPage).toHaveURL(`/g/${groupId}`);
 
-  // Clicking "Leave" opens confirmation modal (same as in group options menu)
-  await leaveBtn.click();
-  await expect(playerPage.getByRole("alertdialog")).toBeVisible();
-  await expect(playerPage.getByText(`Are you sure you want to leave "${groupName}"?`)).toBeVisible();
-
-  // Cancel closes the dialog without leaving
-  await playerPage.getByRole("button", { name: "Cancel" }).click();
-  await expect(playerPage.getByRole("alertdialog")).not.toBeVisible();
-  await expect(leaveBtn).toBeVisible();
-
-  // Click again and confirm leaving
-  await leaveBtn.click();
+  // Member leaves from group dashboard options menu
+  const optionsBtn = playerPage.getByRole("button", { name: "Group options" });
+  await expect(optionsBtn).toBeVisible();
+  await optionsBtn.click();
+  await playerPage.getByTestId("leave-group-menu-item").click();
   await expect(playerPage.getByRole("alertdialog")).toBeVisible();
   await playerPage.getByTestId("confirm-leave-group-button").click();
 
-  // After leaving and refreshing, it now shows "Join" instead of "Member" / "Leave"
-  await expect(groupArticle.getByRole("button", { name: "Join" })).toBeVisible();
-  await expect(groupArticle.getByText("Member")).not.toBeVisible();
-  await expect(groupArticle.getByRole("button", { name: "Leave", exact: true })).not.toBeVisible();
+  // Navigate back to Find Groups and verify it now shows inline Join button
+  await playerPage.goto(`/players/groups?q=${encodeURIComponent(groupName)}`);
+  const updatedGroupArticle = playerPage.locator("article", { hasText: groupName });
+  await expect(updatedGroupArticle.getByRole("button", { name: "Join" })).toBeVisible();
+  await expect(updatedGroupArticle.getByText("Member")).not.toBeVisible();
 
-  // Verify host sees Host badge and no leave button on find groups page
+  // Verify host sees Host badge and no join button on find groups page
   await page.goto(`/players/groups?q=${encodeURIComponent(groupName)}`);
   const hostGroupArticle = page.locator("article", { hasText: groupName });
   await expect(hostGroupArticle.getByText("Host")).toBeVisible({ timeout: 10000 });
-  await expect(hostGroupArticle.getByRole("button", { name: "Leave", exact: true })).not.toBeVisible();
+  await expect(hostGroupArticle.getByRole("button", { name: "Join" })).not.toBeVisible();
 
   await playerContext.close();
 });
