@@ -1016,6 +1016,16 @@ export function GroupOrganizersPanel({
               .join("")
               .toUpperCase();
             const showRating = canViewPlayerDetails(player);
+            const avatarColors = [
+              "bg-[#fde047]",
+              "bg-[#bae6fd]",
+              "bg-[#fecdd3]",
+              "bg-[#e9d5ff]",
+              "bg-[#bbf7d0]",
+            ];
+            const avatarColor = avatarColors[
+              player.name.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % avatarColors.length
+            ];
             return (
               <li
                 key={player.id}
@@ -1024,7 +1034,7 @@ export function GroupOrganizersPanel({
                 data-testid={`roster-player-row-${player.name}`}
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="w-8 h-8 rounded-full border-2 border-black bg-white flex items-center justify-center font-black text-xs text-black shrink-0 select-none">
+                  <div className={`w-9 h-9 rounded-full border-2 border-black ${avatarColor} flex items-center justify-center font-black text-xs text-black shrink-0 select-none`}>
                     {initials || <UserRoundIcon className="w-4 h-4 text-black" />}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -1276,7 +1286,7 @@ export function GroupOrganizersPanel({
             <span>
               {isRosterExpanded
                 ? "Show fewer"
-                : `Show all (${filteredAndSortedPlayers.length})`}
+                : `View all ${filteredAndSortedPlayers.length} players`}
             </span>
             <ChevronDownIcon
               className={`w-4 h-4 text-black transition-transform duration-200 ${
