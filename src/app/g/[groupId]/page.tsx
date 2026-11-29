@@ -20,6 +20,7 @@ import { PastSessionsList } from "@/components/groups/past-sessions-list";
 import { EndSessionNowButton } from "@/components/groups/end-session-now-button";
 import { GroupTournamentsList } from "@/components/tournaments/group-tournaments-list";
 import { WeeklyTrainingCard } from "@/components/training/weekly-training-card";
+import { ChevronLeftIcon } from "@/components/ui/icons";
 import { StartSessionModal } from "@/components/groups/start-session-modal";
 import { GroupTabs } from "@/components/groups/group-tabs";
 import { GroupLeaderboard } from "@/components/groups/group-leaderboard";
@@ -199,10 +200,12 @@ export default async function GroupDashboardPage({
       {/* Top App Bar */}
       <div className="flex items-center justify-between gap-3 min-w-0 w-full">
         <Link
-          href="/g"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform"
+          href="/players/groups"
+          aria-label="Back to find groups"
+          title="Back to find groups"
+          className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white border-2 border-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform"
         >
-          ← Groups
+          <ChevronLeftIcon className="w-5 h-5" />
         </Link>
         <div className="flex items-center gap-2">
           <ShareGroupButton groupId={groupId} groupName={group.name} />
