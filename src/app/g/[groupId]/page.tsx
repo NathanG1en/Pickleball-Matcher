@@ -20,12 +20,12 @@ import { PastSessionsList } from "@/components/groups/past-sessions-list";
 import { EndSessionNowButton } from "@/components/groups/end-session-now-button";
 import { GroupTournamentsList } from "@/components/tournaments/group-tournaments-list";
 import { WeeklyTrainingCard } from "@/components/training/weekly-training-card";
-import { PaddleIcon } from "@/components/ui/icons";
 import { StartSessionModal } from "@/components/groups/start-session-modal";
 import { GroupTabs } from "@/components/groups/group-tabs";
 import { GroupLeaderboard } from "@/components/groups/group-leaderboard";
 import { PlayerPreviewProvider } from "@/components/groups/player-preview-provider";
 import { RecentSessionSummaryStrip } from "@/components/groups/recent-session-summary-strip";
+import { GroupHeaderTitle } from "@/components/groups/group-header-title";
 import { getGuestPlayerIdForGroup } from "@/lib/auth/guest-session";
 import type { MatchRecord } from "@/lib/domain/types";
 import { getWeekNumberFromDate } from "@/lib/domain/training-calculator";
@@ -225,30 +225,11 @@ export default async function GroupDashboardPage({
 
       {/* Group Header */}
       <header className="bg-white border-[3px] border-black rounded-2xl p-5 sm:p-6 min-w-0 max-w-full overflow-hidden space-y-4">
-        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 border-black bg-[#ecfdf5] flex items-center justify-center shrink-0">
-            <PaddleIcon className="w-7 h-7 text-black" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-black uppercase text-black tracking-tight truncate min-w-0">
-              {group.name}
-            </h1>
-            <div className="flex items-center gap-2 flex-wrap mt-1">
-              <span
-                data-testid="group-privacy-badge"
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                  group.isPublic ? "bg-emerald-100 text-emerald-900" : "bg-neutral-100 text-neutral-800"
-                }`}
-              >
-                {group.isPublic ? "Public Group" : "Private Group"}
-              </span>
-              <span aria-hidden="true" className="text-xs font-bold text-neutral-600">·</span>
-              <span className="text-xs font-bold text-neutral-600">
-                {players.length} {players.length === 1 ? "player" : "players"}
-              </span>
-            </div>
-          </div>
-        </div>
+        <GroupHeaderTitle
+          groupName={group.name}
+          isPublic={group.isPublic === true}
+          playerCount={players.length}
+        />
 
         {!activeSession && isOrganizer && latestCompletedSession && (
           <div className="pt-1">
