@@ -12,23 +12,22 @@ The player profile page is where athletes can review their rating, track their g
 ## Profile Sections
 
 1. **Header & Identity**:
-   - **Display Name & Username**: Prominently displayed at the top.
-   - **Gender**: Displayed if configured (`Male` or `Female`).
-   - **Rating & Skill Tier**: Displays current DUPR rating (e.g., `3.75`) and skill tier (e.g., `Advanced Intermediate`). Hidden if the player has made their rating private.
-   - **Visibility Badge**: Indicates the active account visibility tier (`Everyone`, `Group Members Only`, or `Only You`). Tooltip explains the three tiers: Everyone, Group Members, and Only You.
+   - **Initials Badge & Display Name**: A black square badge with lime initials sits in the top-left of the personal profile header above the uppercase display name.
+   - **Metadata Row**: Displays `@username`, gender (`Male` or `Female`), and the account visibility pill (`Everyone`, `Group Members Only`, or `Only You`) with its info tooltip trigger inline.
+   - **Skill Tier & Rating Footer**: Separated by a thin divider at the bottom of the header card, showing `Skill Tier` on the left and a lime-filled `Rating` pill on the right (hidden if rating is private).
    - **Recovery email banner:** on one's own profile, while no recovery email is on file or it isn't verified yet. The unverified version is one compact strip: a yellow envelope tile, **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →**. Hidden once verified. See [auth.md](auth.md).
    - **Owner Controls**: "Edit Profile" button to enter edit mode, and three-dot options menu (`···`) with "Settings" and "Log Out".
-2. **Chemistry Spotlight & Mutual Chemistry**:
-   - **Best Partner**: Highlights the partner with whom the player shares the highest synergy score, along with matches played together and percentage synergy boost. Placed in the top row alongside Performance Stats to maintain balanced card proportions.
+2. **Overall Stats** (above Partner Chemistry):
+   - Unified 3-column stat bar showing total **Sessions**, **Wins**, and **Losses** across all groups, paired with a bottom **Win Rate** percentage and lime progress bar.
+   - **Privacy fallback**: Displays a locked notice ("Stats Private") if the player has hidden rating & stats.
+3. **Chemistry Spotlight & Mutual Chemistry**:
+   - **Best Partner**: Placed below Overall Stats, retaining the lime-to-yellow gradient card highlighting the partner with whom the player shares the highest synergy score, along with matches played together and percentage synergy boost.
    - **Mutual Chemistry**: When another signed-in player views the profile, displays mutual partner chemistry between the viewer and the profile owner in the main content stream.
    - **No partner yet**: With no chemistry yet, the card explains that chemistry only tracks doubles partners who have player accounts, so games with guest partners don't unlock it.
    - **Privacy fallback**: Displays a locked notice ("Chemistry Private") if the player has hidden partner chemistry.
-3. **Performance Stats**:
-   - Stat cards showing total attended sessions, match wins, and match losses across all groups.
-   - **Privacy fallback**: Displays a locked notice ("Stats Private") if the player has hidden rating & stats.
 4. **My Groups / Groups**:
-   - Lists all groups where the player is an active member or organizer, showing member count and quick links.
-   - When viewing one's own profile, provides "Create" and "Find groups" shortcut buttons.
+   - Clean white bordered card listing all groups where the player is an active member or organizer, showing member count and quick links.
+   - When viewing one's own profile, provides lime "Create" and white "Find groups" shortcut buttons.
    - **Privacy fallback**: Displays a locked notice ("Groups Private") if the player has hidden group memberships.
 5. **Practice Profile** (owner only):
    - Shown only to the profile owner (on `/players` and on their own `/players/[username]`), under My Groups. Other viewers never see it.

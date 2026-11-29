@@ -260,11 +260,29 @@ export function PlayerProfileHeader({
     }
   };
 
+  const headerInitials = name
+    .trim()
+    .split(" ")
+    .map((n) => n[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
   return (
     <div className="min-w-0 flex-1 space-y-3">
-      {/* Top Header Bar: Back Button & Actions */}
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="min-w-0">{backButton}</div>
+      {/* Top Header Bar: Avatar/Back Button & Actions */}
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          {backButton ?? (
+            <div
+              aria-hidden="true"
+              className="w-11 h-11 rounded-xl bg-black text-[#ccff00] font-display text-lg font-black flex items-center justify-center shrink-0 select-none"
+            >
+              {headerInitials || "P"}
+            </div>
+          )}
+        </div>
         <div className="flex items-center gap-2 shrink-0">
           {isEditing ? (
             <>
@@ -410,110 +428,124 @@ export function PlayerProfileHeader({
         </form>
       ) : (
         /* View Mode */
-        <div className="space-y-2">
-          <div className="space-y-0.5">
-            <h1 className="font-display text-3xl font-black uppercase truncate text-black">
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <h1 className="font-display text-3xl sm:text-4xl font-black uppercase truncate text-black leading-none">
               {name}
             </h1>
-            <p className="text-sm font-bold text-neutral-600">@{username}</p>
-          </div>
 
-          {gender && (
-            <p className="text-xs font-bold text-neutral-600">
-              {gender === "male" ? "Male" : "Female"}
-            </p>
-          )}
-
-          {/* Visibility indicator */}
-          <div className="flex items-center gap-2 pt-0.5">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border-2 border-black ${
-                visibilitySettings.profile === "everyone"
-                  ? "bg-[#ccff00]"
-                  : visibilitySettings.profile === "group_members"
-                  ? "bg-[#e0e7ff]"
-                  : "bg-neutral-200"
-              } px-2.5 py-0.5 text-xs font-bold text-black`}
-            >
-              {visibilitySettings.profile === "everyone" ? (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-bold text-neutral-700">@{username}</span>
+              {gender && (
                 <>
-                  <GlobeIcon className="h-2.5 w-2.5 shrink-0" />
-                  <span>Everyone</span>
-                </>
-              ) : visibilitySettings.profile === "group_members" ? (
-                <>
-                  <UsersIcon className="h-2.5 w-2.5 shrink-0" />
-                  <span>Group Members Only</span>
-                </>
-              ) : (
-                <>
-                  <LockIcon className="h-2.5 w-2.5 shrink-0" />
-                  <span>Only You</span>
+                  <span aria-hidden="true" className="text-neutral-500 font-bold">·</span>
+                  <span className="text-sm font-bold text-neutral-700">
+                    {gender === "male" ? "Male" : "Female"}
+                  </span>
                 </>
               )}
-            </span>
-
-            <div
-              className="relative inline-flex items-center"
-              onMouseEnter={() => setShowPrivacyTooltip(true)}
-              onMouseLeave={() => setShowPrivacyTooltip(false)}
-            >
-              <button
-                ref={privacyTriggerRef}
-                type="button"
-                onClick={() => setShowPrivacyTooltip((prev) => !prev)}
-                onFocus={() => setShowPrivacyTooltip(true)}
-                onBlur={() => setShowPrivacyTooltip(false)}
-                aria-label="Account visibility details"
-                title="Account visibility details"
-                className="relative inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/40 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 hover:text-black transition-all cursor-pointer before:absolute before:-inset-3.5 before:content-['']"
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-black ${
+                  visibilitySettings.profile === "everyone"
+                    ? "bg-white"
+                    : visibilitySettings.profile === "group_members"
+                    ? "bg-[#e0e7ff]"
+                    : "bg-neutral-200"
+                } px-2.5 py-0.5 text-xs font-bold text-black`}
               >
-                <InfoIcon className="h-2.5 w-2.5" />
-              </button>
+                {visibilitySettings.profile === "everyone" ? (
+                  <>
+                    <GlobeIcon className="h-3 w-3 shrink-0" />
+                    <span>Everyone</span>
+                  </>
+                ) : visibilitySettings.profile === "group_members" ? (
+                  <>
+                    <UsersIcon className="h-3 w-3 shrink-0" />
+                    <span>Group Members Only</span>
+                  </>
+                ) : (
+                  <>
+                    <LockIcon className="h-3 w-3 shrink-0" />
+                    <span>Only You</span>
+                  </>
+                )}
+              </span>
 
-              {showPrivacyTooltip && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40 sm:hidden"
-                    onClick={() => setShowPrivacyTooltip(false)}
-                    aria-hidden="true"
-                  />
-                  <div
-                    ref={privacyTooltipRef}
-                    role="tooltip"
-                    style={privacyTooltipStyle}
-                    className="absolute left-0 sm:left-7 top-7 sm:top-1/2 sm:-translate-y-1/2 z-50 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border-2 border-black bg-white p-3 text-left text-black tooltip-animate"
-                  >
-                    <div className="space-y-1.5 text-xs">
-                      <p className="font-bold leading-snug">
-                        <span className="font-bold text-black">Everyone:</span>{" "}
-                        <span className="text-neutral-700">
-                          Your profile is discoverable in player search and viewable by everyone.
-                        </span>
-                      </p>
-                      <p className="font-bold leading-snug">
-                        <span className="font-bold text-black">Group Members:</span>{" "}
-                        <span className="text-neutral-700">
-                          Your profile is only viewable by athletes who share a group with you.
-                        </span>
-                      </p>
-                      <p className="font-bold leading-snug">
-                        <span className="font-bold text-black">Only You:</span>{" "}
-                        <span className="text-neutral-700">
-                          Your profile is private; stats are hidden from public search.
-                        </span>
-                      </p>
+              <div
+                className="relative inline-flex items-center"
+                onMouseEnter={() => setShowPrivacyTooltip(true)}
+                onMouseLeave={() => setShowPrivacyTooltip(false)}
+              >
+                <button
+                  ref={privacyTriggerRef}
+                  type="button"
+                  onClick={() => setShowPrivacyTooltip((prev) => !prev)}
+                  onFocus={() => setShowPrivacyTooltip(true)}
+                  onBlur={() => setShowPrivacyTooltip(false)}
+                  aria-label="Account visibility details"
+                  title="Account visibility details"
+                  className="relative inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/40 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 hover:text-black transition-all cursor-pointer before:absolute before:-inset-3.5 before:content-['']"
+                >
+                  <InfoIcon className="h-2.5 w-2.5" />
+                </button>
+
+                {showPrivacyTooltip && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40 sm:hidden"
+                      onClick={() => setShowPrivacyTooltip(false)}
+                      aria-hidden="true"
+                    />
+                    <div
+                      ref={privacyTooltipRef}
+                      role="tooltip"
+                      style={privacyTooltipStyle}
+                      className="absolute left-0 sm:left-7 top-7 sm:top-1/2 sm:-translate-y-1/2 z-50 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border-2 border-black bg-white p-3 text-left text-black tooltip-animate"
+                    >
+                      <div className="space-y-1.5 text-xs">
+                        <p className="font-bold leading-snug">
+                          <span className="font-bold text-black">Everyone:</span>{" "}
+                          <span className="text-neutral-700">
+                            Your profile is discoverable in player search and viewable by everyone.
+                          </span>
+                        </p>
+                        <p className="font-bold leading-snug">
+                          <span className="font-bold text-black">Group Members:</span>{" "}
+                          <span className="text-neutral-700">
+                            Your profile is only viewable by athletes who share a group with you.
+                          </span>
+                        </p>
+                        <p className="font-bold leading-snug">
+                          <span className="font-bold text-black">Only You:</span>{" "}
+                          <span className="text-neutral-700">
+                            Your profile is private; stats are hidden from public search.
+                          </span>
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                </>
-              )}
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="pt-2 border-t-2 border-neutral-100">
-            <p className="text-xs font-bold text-neutral-600">
-              {getSkillTier(eloToDupr(displayRating)).name} · current rating {formatDupr(displayRating)}
-            </p>
+          <div className="pt-3 border-t-2 border-black/15 flex items-center justify-between gap-3">
+            <div>
+              <span className="block text-[11px] font-bold uppercase tracking-wide text-neutral-600">
+                Skill Tier
+              </span>
+              <span className="text-sm sm:text-base font-black text-black">
+                {getSkillTier(eloToDupr(displayRating)).name}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-neutral-600">
+                Rating
+              </span>
+              <span className="rounded-full border-2 border-black bg-[#ccff00] px-3 py-0.5 font-mono text-sm sm:text-base font-black text-black">
+                {formatDupr(displayRating)}
+              </span>
+            </div>
           </div>
         </div>
       )}
