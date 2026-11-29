@@ -46,10 +46,10 @@ Requires a signed-in player account. The creator becomes the host and is added t
   - When the viewer is not a group member, the **Join Group** card is shown.
 - **Pill Tabs (`Roster`, `Leaderboard`, `Activity`):** organizes main content beneath the CTA into standalone rounded-full pill tabs (`Roster (N)`, `Leaderboard`, `Activity`):
   - **Roster:** the butter-yellow roster container with roster search, filter dropdowns (All, Pinned, Organizers, Members, Guests), gender filter, and sort options.
-    - The roster section is **collapsible** via an expand/collapse chevron toggle in the header.
-    - Adding players is streamlined into a compact **+ Add** button in the roster header that triggers an accessible modal with **Find Player** (live username search) and **Add Guest** (guest name, rating slider, gender) tabs.
-    - Each player row features a compact circular avatar with initials, display name, `@username` link, and the metadata line (`rating · gender · X games`). No guest badges or active indicators are shown.
-  - **Leaderboard:** crisp white bordered list ranking all group roster players by DUPR skill rating and games played, highlighting `#1` with a lime badge and soft lime row fill.
+    - By default, the roster displays the first 5 players with a **Show all (N)** / **Show fewer** toggle button at the bottom of the list when more than 5 players are present (searching or filtering automatically displays all matching players).
+    - Adding players is streamlined into a compact **Add** button (with icon) in the roster header that triggers an accessible modal with **Find Player** (live username search) and **Add Guest** (guest name, rating slider, gender) tabs.
+    - Each player row features a compact circular avatar with initials, display name, `@username` link, rating, and organizer role badge (games played and gender are shown in the Player Account Preview sheet on tap). No guest badges or active indicators are shown.
+  - **Leaderboard:** crisp white bordered list ranking all group roster players by skill rating and games played (labeled `Rating`), highlighting `#1` with a lime badge and soft lime row fill.
   - **Activity:** groups member activities including **Weekly Training** plans & challenges, **Tournaments** (`+ Create Tournament` and brackets), and **Past Sessions** with `Summary →` buttons opening the animated **Session Summary** bottom sheet as well as inline round/match expansion.
 - **Feedback toasts:** Success feedback (e.g. adding a player or guest) uses a compact toast placed at the bottom of the screen on mobile devices so header navigation and group title remain clear and accessible. On larger screens it stays in the top-right corner. It includes an accessible announcement, a dismiss control, and a visual loader progress bar running along the bottom indicating how long the notification will remain visible before auto-dismissing.
 

@@ -242,7 +242,6 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain("3.5");
       expect(html).not.toContain("DUPR");
       expect(html).not.toContain("Advanced Intermediate");
-      expect(html).toContain("0 games");
       expect(html).not.toContain("Rating: 1000");
 
       // Verify "Remove organizer" button exists for delegated organizer
@@ -308,7 +307,6 @@ describe("GroupOrganizersPanel and Actions", () => {
 
       expect(html).toContain("Private Member");
       expect(html).toContain("@priv_user");
-      expect(html).toContain("7 games");
       expect(html).not.toContain("Rating:");
       expect(html).not.toContain("female");
     });
@@ -348,8 +346,6 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain("Private Member");
       expect(html).toContain("@priv_user");
       expect(html).toContain("Rating:");
-      expect(html).toContain("female");
-      expect(html).toContain("7 games");
     });
 
     it("renders add player/guest, link guest, and remove player options for group organizers, but not make organizer", () => {
@@ -684,14 +680,14 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain('aria-label="Add player or guest"');
       expect(html).toContain('aria-label="Close add player dialog"');
 
-      // Verify Roster Directory section header has + Add button and collapse toggle
+      // Verify Roster Directory section header has Add button (without +)
       expect(html).toContain("Roster (4)");
       expect(html).not.toContain("Players and group organizers.");
       expect(html).toContain('aria-label="Group roster"');
-      expect(html).toContain("+ Add");
+      expect(html).toContain("<span>Add</span>");
+      expect(html).not.toContain("+ Add");
       expect(html).toContain('data-testid="open-add-player-modal-button"');
-      expect(html).toContain('aria-label="Collapse roster"');
-      expect(html).toContain("rotate-0");
+      expect(html).not.toContain('aria-label="Collapse roster"');
 
       // Verify Add section appears before Roster section
       const addSectionIdx = html.indexOf('aria-label="Add player or guest"');
@@ -702,6 +698,33 @@ describe("GroupOrganizersPanel and Actions", () => {
       // Verify search input is inside the Roster section
       const searchInputIdx = html.indexOf('data-testid="roster-search-input"');
       expect(searchInputIdx).toBeGreaterThan(rosterSectionIdx);
+    });
+
+    it("limits default roster display to 5 players and shows Show all toggle at the bottom when > 5 players exist", () => {
+      const sixPlayers: PlayerRecord[] = Array.from({ length: 6 }, (_, i) => ({
+        id: `p_${i + 1}`,
+        groupId: "g1",
+        name: `Player ${i + 1}`,
+        initialRating: 1000,
+        rating: 1000,
+        ratedGamesPlayed: i,
+        active: true,
+      }));
+
+      const html = renderToStaticMarkup(
+        <GroupOrganizersPanel
+          groupId="g1"
+          players={sixPlayers}
+          organizers={[]}
+          isHost={true}
+        />
+      );
+
+      expect(html).toContain("Player 1");
+      expect(html).toContain("Player 5");
+      expect(html).not.toContain('data-testid="roster-player-row-Player 6"');
+      expect(html).toContain('data-testid="toggle-roster-expand-button"');
+      expect(html).toContain("Show all (6)");
     });
   });
 

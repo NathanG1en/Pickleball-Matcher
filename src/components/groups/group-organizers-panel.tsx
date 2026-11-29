@@ -264,7 +264,7 @@ export function GroupOrganizersPanel({
   // Mode switch: "search" | "guest"
   const [addMode, setAddMode] = useState<"search" | "guest">(initialAddMode);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isRosterCollapsed, setIsRosterCollapsed] = useState(false);
+  const [isRosterExpanded, setIsRosterExpanded] = useState(false);
 
   useEffect(() => {
     if (!isAddModalOpen) return;
@@ -848,36 +848,21 @@ export function GroupOrganizersPanel({
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-xl font-black uppercase text-black">Roster ({players.length})</h2>
-          <div className="flex items-center gap-2">
-            {(isHost || isOrganizer) && (
-              <button
-                type="button"
-                onClick={() => setIsAddModalOpen(true)}
-                data-testid="open-add-player-modal-button"
-                aria-label="Add player or guest"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
-              >
-                <UserPlusIcon className="w-3.5 h-3.5" />
-                <span>+ Add</span>
-              </button>
-            )}
+          {(isHost || isOrganizer) && (
             <button
               type="button"
-              onClick={() => setIsRosterCollapsed((prev) => !prev)}
-              aria-expanded={!isRosterCollapsed}
-              aria-label={isRosterCollapsed ? "Expand roster" : "Collapse roster"}
-              className="p-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              onClick={() => setIsAddModalOpen(true)}
+              data-testid="open-add-player-modal-button"
+              aria-label="Add player or guest"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
             >
-              <ChevronDownIcon
-                className={`w-4 h-4 text-black transform transition-transform duration-200 ${
-                  isRosterCollapsed ? "-rotate-90" : "rotate-0"
-                }`}
-              />
+              <UserPlusIcon className="w-3.5 h-3.5" />
+              <span>Add</span>
             </button>
-          </div>
+          )}
         </div>
 
-        <div className={isRosterCollapsed ? "hidden" : "space-y-3"}>
+        <div className="space-y-3">
 
         {players.length > 0 && (
           <div className="space-y-2 pt-1">
@@ -1014,8 +999,12 @@ export function GroupOrganizersPanel({
           </button>
         </div>
       ) : (
+        <>
         <ul className="divide-y-2 divide-neutral-200 rounded-xl bg-[#FFFDF7] px-3.5 lg:max-h-[30rem] lg:overflow-y-auto" data-testid="roster-players-list" aria-label="Roster players">
-          {filteredAndSortedPlayers.map((player) => {
+          {(isRosterExpanded || searchQuery || filterType !== "all" || filterGender !== "all"
+            ? filteredAndSortedPlayers
+            : filteredAndSortedPlayers.slice(0, 5)
+          ).map((player) => {
             const organizer = player.accountId ? organizers.find(({ accountId }) => accountId === player.accountId) : undefined;
             const playerUsername = player.username || organizer?.username;
             const isPinned = pinnedPlayerIds.has(player.id);
@@ -1026,6 +1015,7 @@ export function GroupOrganizersPanel({
               .slice(0, 2)
               .join("")
               .toUpperCase();
+            const showRating = canViewPlayerDetails(player);
             return (
               <li
                 key={player.id}
@@ -1054,45 +1044,26 @@ export function GroupOrganizersPanel({
                       )}
                     </div>
 
-                    {/* Line 2: Stats and Role Badge */}
-                    <div className="flex items-center gap-2 text-xs font-bold text-neutral-600 flex-wrap mt-0.5">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {canViewPlayerDetails(player) ? (
-                          <>
-                            <span>
-                              <span className="hidden sm:inline">Rating: </span>
-                              {formatDupr(player.rating)}
-                            </span>
-                            {player.gender && (
-                              <>
-                                <span aria-hidden="true" className="text-neutral-600">·</span>
-                                <span className="text-xs font-bold text-neutral-600">
-                                  <span className="sm:hidden">{player.gender === "male" ? "M" : player.gender === "female" ? "F" : player.gender}</span>
-                                  <span className="hidden sm:inline">{player.gender === "male" ? "Male" : player.gender === "female" ? "Female" : player.gender}</span>
-                                </span>
-                              </>
-                            )}
-                            <span aria-hidden="true" className="text-neutral-600">·</span>
-                            <span>
-                              {player.ratedGamesPlayed} {player.ratedGamesPlayed === 1 ? "game" : "games"}
-                            </span>
-                          </>
-                        ) : (
+                    {/* Line 2: Rating and Role Badge */}
+                    {(showRating || organizer) && (
+                      <div className="flex items-center gap-2 text-xs font-bold text-neutral-600 flex-wrap mt-0.5">
+                        {showRating && (
                           <span>
-                            {player.ratedGamesPlayed} {player.ratedGamesPlayed === 1 ? "game" : "games"}
+                            <span className="hidden sm:inline">Rating: </span>
+                            {formatDupr(player.rating)}
+                          </span>
+                        )}
+                        {organizer && (
+                          <span
+                            className={`rounded-md border-2 border-black px-1.5 py-0.5 text-xs font-bold whitespace-nowrap shrink-0 ${
+                              organizer.isHost ? "bg-[#fde047]" : "bg-[#bae6fd]"
+                            }`}
+                          >
+                            {organizer.isHost ? "Host" : "Organizer"}
                           </span>
                         )}
                       </div>
-                      {organizer && (
-                        <span
-                          className={`rounded-md border-2 border-black px-1.5 py-0.5 text-xs font-bold whitespace-nowrap shrink-0 ${
-                            organizer.isHost ? "bg-[#fde047]" : "bg-[#bae6fd]"
-                          }`}
-                        >
-                          {organizer.isHost ? "Host" : "Organizer"}
-                        </span>
-                      )}
-                    </div>
+                    )}
                   </div>
                 </div>
                 <div className="w-[70px] shrink-0 flex items-center justify-end gap-1.5">
@@ -1295,6 +1266,26 @@ export function GroupOrganizersPanel({
             );
           })}
         </ul>
+        {!searchQuery && filterType === "all" && filterGender === "all" && filteredAndSortedPlayers.length > 5 && (
+          <button
+            type="button"
+            onClick={() => setIsRosterExpanded((prev) => !prev)}
+            data-testid="toggle-roster-expand-button"
+            className="w-full flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-xs sm:text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+          >
+            <span>
+              {isRosterExpanded
+                ? "Show fewer"
+                : `Show all (${filteredAndSortedPlayers.length})`}
+            </span>
+            <ChevronDownIcon
+              className={`w-4 h-4 text-black transition-transform duration-200 ${
+                isRosterExpanded ? "rotate-180" : "rotate-0"
+              }`}
+            />
+          </button>
+        )}
+        </>
       )}
       {rosterMessage && <p role="status" data-testid="roster-status-message" className="text-xs font-bold">{rosterMessage}</p>}
         </div>

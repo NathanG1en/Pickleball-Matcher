@@ -93,13 +93,13 @@ export function GroupLeaderboard({
                 </div>
               </div>
 
-              {/* DUPR Rating */}
+              {/* Rating */}
               <div className="shrink-0 text-right">
                 <div className="text-sm sm:text-base font-black text-black font-mono">
                   {formatDupr(player.rating)}
                 </div>
                 <div className="text-[11px] font-bold text-neutral-500">
-                  DUPR
+                  Rating
                 </div>
               </div>
             </li>
