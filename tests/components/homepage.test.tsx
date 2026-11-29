@@ -86,7 +86,8 @@ describe("HomePage authentication states", () => {
     expect(html).not.toContain("Sunset Pickleballers");
     expect(html).not.toContain("Your Group on this Device");
     expect(html).not.toContain("Your groups");
-    expect(html).not.toContain("Find Groups and Players");
+    expect(html).not.toContain("Find Groups");
+    expect(html).not.toContain("Find Players");
     expect(html).not.toContain("Create A Group");
 
     // Sign in and temporary group options should be visible
@@ -146,7 +147,8 @@ describe("HomePage authentication states", () => {
 
     // Action buttons when logged in
     expect(html).toContain("Create A Group");
-    expect(html).toContain("Find Groups and Players");
+    expect(html).toContain("Find Groups");
+    expect(html).toContain("Find Players");
     expect(html).toContain("View Profile");
     expect(html).toContain("Playing as");
     expect(html).toContain("@player1");
@@ -155,19 +157,21 @@ describe("HomePage authentication states", () => {
     // Standalone greeting between hero and your groups is removed
     expect(html).not.toContain("WELCOME BACK, Player One");
 
-    // Order: View Profile (in hero footer) -> Your groups -> Find Groups and Players -> Create A Group
+    // Order: View Profile (in hero footer) -> Your groups -> Find Groups/Players -> Create A Group
     const viewProfileIdx = html.indexOf("View Profile");
     const yourGroupsIdx = html.indexOf("Your groups");
-    const searchBarIdx = html.indexOf("Find Groups and Players");
+    const findGroupsIdx = html.indexOf("Find Groups");
+    const findPlayersIdx = html.indexOf("Find Players");
     const createGroupIdx = html.indexOf("Create A Group");
 
     expect(viewProfileIdx).toBeLessThan(yourGroupsIdx);
-    expect(yourGroupsIdx).toBeLessThan(searchBarIdx);
-    expect(searchBarIdx).toBeLessThan(createGroupIdx);
+    expect(yourGroupsIdx).toBeLessThan(findGroupsIdx);
+    expect(findGroupsIdx).toBeLessThan(createGroupIdx);
+    expect(findPlayersIdx).toBeLessThan(createGroupIdx);
 
-    // Cohesive search bar contains action and browse links
-    expect(html).toMatch(/action="\/players\/groups"/);
-    expect(html).toMatch(/href="\/players\/groups"/);
+    // Font weight: Find Groups and Find Players share the same font-bold weight
+    expect(html).toMatch(/class="[^"]*font-bold[^"]*"[^>]*href="\/players\/groups"/);
+    expect(html).toMatch(/class="[^"]*font-bold[^"]*"[^>]*href="\/players\/find"/);
 
 
     // Sign In button, Make Temporary Group, legacy PIN link, and yellow matchmaker eyebrow badge should be GONE

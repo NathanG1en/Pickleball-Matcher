@@ -12,8 +12,7 @@ import {
 } from "@/components/home/your-groups-home";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { GroupRecord, PlayerAccountRecord } from "@/lib/domain/types";
-import { ZapIcon } from "@/components/ui/icons";
-import { HomeSearchBar } from "@/components/home/home-search-bar";
+import { UsersIcon, SearchIcon, ZapIcon } from "@/components/ui/icons";
 
 
 async function getGuestGroups(): Promise<Record<string, string>> {
@@ -255,15 +254,62 @@ export default async function HomePage() {
       {/* 4. Your Groups Section */}
       <YourGroupsHome groups={homeGroups} />
 
-      {/* 6. Cohesive Search & Group Creation */}
-      <section aria-label="Find and create groups" className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
-          {/* Cohesive Search Bar (Find Groups & Players) */}
-          <div className="md:col-span-2">
-            <HomeSearchBar />
-          </div>
+      {/* 6. Main Action Cards: Cohesive, Refined 3-Card Layout */}
+      <section aria-label="Main actions" className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Action 1: Find Groups */}
+          <Link
+            href="/players/groups"
+            className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="w-10 h-10 rounded-xl bg-[#fde047] border-2 border-black flex items-center justify-center text-black shadow-[2px_2px_0px_0px_#000]">
+                  <UsersIcon className="w-5 h-5 stroke-[2.5]" />
+                </span>
+                <span className="text-neutral-600 group-hover:text-black group-hover:translate-x-0.5 transition-all font-black text-lg">
+                  →
+                </span>
+              </div>
+              <h3 className="font-display text-2xl font-black uppercase text-black mt-4">
+                Find Groups
+              </h3>
+              <p className="text-xs text-neutral-600 font-medium mt-1 leading-relaxed">
+                Discover recurring pickleball groups, check skill levels, and join rosters.
+              </p>
+            </div>
+            <span className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-black group-hover:underline">
+              Browse groups →
+            </span>
+          </Link>
 
-          {/* Action 2: Create A Group */}
+          {/* Action 2: Find Players */}
+          <Link
+            href="/players/find"
+            className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="w-10 h-10 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center text-black shadow-[2px_2px_0px_0px_#000]">
+                  <SearchIcon className="w-5 h-5 stroke-[2.5]" />
+                </span>
+                <span className="text-neutral-600 group-hover:text-black group-hover:translate-x-0.5 transition-all font-black text-lg">
+                  →
+                </span>
+              </div>
+              <h3 className="font-display text-2xl font-black uppercase text-black mt-4">
+                Find Players
+              </h3>
+              <p className="text-xs text-neutral-600 font-medium mt-1 leading-relaxed">
+                Look up players across groups, inspect chemistry rankings, and match history.
+              </p>
+            </div>
+            <span className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-black group-hover:underline">
+              Search roster →
+            </span>
+          </Link>
+
+          {/* Action 3: Create A Group */}
           <Link
             href="/setup"
             className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#e0f2fe] hover:bg-sky-100 shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"

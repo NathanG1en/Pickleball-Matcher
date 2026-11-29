@@ -867,14 +867,14 @@ test("find players workflow from homepage shows public and private players with 
 
   // 3. User A goes to home page
   await page.goto("/");
-  const homeSearchBar = page.getByTestId("home-search-bar");
-  await expect(homeSearchBar).toBeVisible();
+  const findGroupsBtn = page.getByRole("link", { name: "Find Groups" });
+  const findPlayersBtn = page.getByRole("link", { name: "Find Players" });
 
-  // 4. Switch scope to Players and navigate to Find Players
-  await homeSearchBar.getByRole("tab", { name: "Players" }).click();
-  const browsePlayersLink = homeSearchBar.getByRole("link", { name: "Browse all players →" });
-  await expect(browsePlayersLink).toBeVisible();
-  await browsePlayersLink.click();
+  await expect(findGroupsBtn).toBeVisible();
+  await expect(findPlayersBtn).toBeVisible();
+
+  // 4. Click Find Players
+  await findPlayersBtn.click();
   await expect(page).toHaveURL("/players/find");
   await expect(page.getByRole("heading", { name: "Find Players" })).toBeVisible();
 
@@ -913,10 +913,7 @@ test("find players workflow from homepage shows public and private players with 
   await expect(page).toHaveURL("/");
 
   // 9. Test navigation to Find Groups returns to Home
-  const homeSearchBarAfter = page.getByTestId("home-search-bar");
-  await expect(homeSearchBarAfter).toBeVisible();
-  const browseGroupsLink = homeSearchBarAfter.getByRole("link", { name: "Browse all groups →" });
-  await browseGroupsLink.click();
+  await findGroupsBtn.click();
   await expect(page).toHaveURL("/players/groups");
   const homeFromGroups = page.getByRole("link", { name: "Home" }).first();
   await expect(homeFromGroups).toBeVisible();
