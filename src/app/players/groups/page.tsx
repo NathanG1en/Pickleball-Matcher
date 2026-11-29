@@ -16,7 +16,6 @@ export default async function PublicGroupsPage({ searchParams }: { searchParams:
         {/* Unboxed Header */}
         <header className="flex items-center justify-between gap-3 sm:gap-4">
           <div className="min-w-0">
-            <p className="text-xs font-bold text-neutral-600">Player groups</p>
             <h1 className="font-display text-2xl sm:text-3xl font-black uppercase leading-tight text-black">
               Find a group
             </h1>

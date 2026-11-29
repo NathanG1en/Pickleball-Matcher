@@ -11,7 +11,7 @@ The Find Players directory allows registered players to discover other members a
 ## Page Structure & Controls
 
 ### 1. Unboxed Header
-- The header typography ("Pickleball Community" eyebrow in uppercase tracking and "FIND PLAYERS" title) sits directly on the dot-grid canvas without a surrounding border or card fill.
+- The "FIND PLAYERS" header sits directly on the dot-grid canvas without a surrounding border or card fill.
 - Vertical spacing between the header and search input is tightly tuned to bring player cards above the fold on mobile viewports.
 
 ### 2. Search & Filter Bar

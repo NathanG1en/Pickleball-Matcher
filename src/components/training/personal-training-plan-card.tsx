@@ -125,7 +125,7 @@ export function PersonalTrainingPlanCard({
               <span className="text-xs font-bold text-neutral-600 block">
                 Week of {weekDateStr}
               </span>
-              <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight">
+              <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight">
                 My Weekly Plan
               </h2>
             </div>
@@ -278,7 +278,7 @@ export function PersonalTrainingPlanCard({
             <span className="w-6 h-6 rounded-md bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
               <TargetIcon className="w-3.5 h-3.5 text-black" />
             </span>
-            <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight truncate">
+            <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight truncate">
               {planTitle}
             </h2>
           </div>

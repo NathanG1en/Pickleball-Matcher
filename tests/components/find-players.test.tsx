@@ -142,7 +142,7 @@ describe("Find Players", () => {
     const jsxAll = await FindPlayersPage({ searchParams: Promise.resolve({}) });
     const htmlAll = renderToStaticMarkup(jsxAll);
     expect(htmlAll).toContain("Find Players");
-    expect(htmlAll).toContain("Pickleball Community");
+    expect(htmlAll).not.toContain("Pickleball Community");
     // Verify unboxed header (no card box around header)
     expect(htmlAll).not.toContain("rounded-3xl border-2 border-black bg-[#FFFDF7] p-5");
     expect(htmlAll).toContain("Alex Champion");

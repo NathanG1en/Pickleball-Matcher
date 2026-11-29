@@ -54,7 +54,7 @@ export function YourGroupsHome({ groups }: { groups: readonly HomeGroupSummary[]
   return (
     <section aria-labelledby="your-groups-heading" className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 text-left shadow-[3px_3px_0px_0px_#000]">
       <div className="flex items-center justify-between gap-3 mb-3">
-        <h2 id="your-groups-heading" className="font-display text-2xl font-black uppercase text-black">
+        <h2 id="your-groups-heading" className="font-subtitle text-sm sm:text-base font-extrabold text-black">
           Your groups
         </h2>
         <span className="text-xs font-bold text-neutral-600">

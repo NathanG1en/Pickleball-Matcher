@@ -310,12 +310,9 @@ export function TrainingCalendar({
             <CalendarIcon className="w-3.5 h-3.5 text-black" />
           </span>
           <div>
-            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-tight">
-              Training
+            <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight">
+              Training Activity
             </h2>
-            <span className="text-xs font-medium text-neutral-500 block leading-tight">
-              Your practice activity
-            </span>
           </div>
         </div>
 
