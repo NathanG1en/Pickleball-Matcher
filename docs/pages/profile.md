@@ -113,10 +113,12 @@ When a player visits another athlete's profile:
 
 ### Find Players & Search Privacy
 In the community player directory (`/players/find`):
-- For private players (`Only You`), their gender and current rating are hidden from other viewers to respect their privacy settings.
-- Athletes with viewable profiles display their username, gender, and current rating.
+- **Unboxed Header**: The header sits directly on the dot-grid canvas without a surrounding card border or fill, pulling content higher above the fold.
+- **Live Search & Filters**: Features live filtering as the user types (with internal magnifying glass icon) and a compact Filter button to filter by gender and minimum DUPR rating.
+- **Tappable Player Cards**: Player cards are directly tappable links with a subtle right chevron (`>`) to open the player's profile, eliminating separate "View Profile" buttons. Usernames are displayed in full without truncation.
+- **Privacy Controls**: For private players (`Only You`), their gender and current rating are hidden from other viewers to respect their privacy settings. Athletes with viewable profiles display their username, gender, and current rating.
 
 ## Visual Styling & Design System
-- **Crisp Neo-brutalist Borders**: Page headers, stat boxes, recovery banners, and player card containers utilize crisp solid 2px borders (`border-2 border-black`) without drop shadows.
-- **Interactive Element Shadows**: Offset drop shadows (`shadow-[2px_2px_0px_0px_#000]`) are reserved exclusively for interactive elements like action buttons, links ("View Profile", "Edit Profile", "Create"), and active controls.
+- **Crisp Neo-brutalist Borders**: Page headers, stat boxes, recovery banners, and static containers utilize crisp solid 2px borders (`border-2 border-black`) without drop shadows.
+- **Interactive Element Shadows**: Offset drop shadows (`shadow-[2px_2px_0px_0px_#000]` or `shadow-[3px_3px_0px_0px_#000]`) are reserved exclusively for interactive elements like action buttons, tappable cards, and active controls.
 

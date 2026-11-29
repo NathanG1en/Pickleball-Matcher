@@ -878,9 +878,8 @@ test("find players workflow from homepage shows public and private players with 
   await expect(page).toHaveURL("/players/find");
   await expect(page.getByRole("heading", { name: "Find Players" })).toBeVisible();
 
-  // 5. Search for User B (private)
+  // 5. Search for User B (private) via live search
   await page.fill("#player-search", userB.username);
-  await page.click("button:has-text('Search')");
 
   const userBCard = page.locator(`[data-testid='player-card-${userB.username}']`);
   await expect(userBCard).toBeVisible();
@@ -889,17 +888,16 @@ test("find players workflow from homepage shows public and private players with 
   await expect(userBCard).not.toContainText("Private");
   await expect(userBCard).not.toContainText("Rating:");
 
-  // 6. View User B's private profile
-  await userBCard.getByRole("link", { name: "View Profile" }).click();
+  // 6. View User B's private profile by tapping the card
+  await userBCard.click();
   await expect(page).toHaveURL(`/players/${userB.username}`);
   await expect(page.getByText("This Profile is Private")).toBeVisible();
   await expect(page.getByText("Rating over time")).not.toBeVisible();
   await expect(page.getByText("Past Sessions")).not.toBeVisible();
 
-  // 7. Go back to Find Players and search for User A (public)
+  // 7. Go back to Find Players and search for User A (public) via live search
   await page.goto("/players/find");
   await page.fill("#player-search", userA.username);
-  await page.click("button:has-text('Search')");
 
   const userACard = page.locator(`[data-testid='player-card-${userA.username}']`);
   await expect(userACard).toBeVisible();
