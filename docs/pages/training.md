@@ -80,13 +80,16 @@ When navigating to a group's plan (via "Practice Weekly Drills →" on the group
 - **Navigation:** Header includes quick links to return to the group dashboard (`← Back to Group`) and, when a plan is published, to the general drill library (`Browse All Drills`). Organizers have a direct `Edit Plan` shortcut.
 - **Empty State:** If no weekly plan has been published for the target week, a helpful empty state explains this and gives organizers a single-click action to create one, plus **Browse All Drills →**. The category filters are hidden because there are no plan drills to filter.
 
-## Category Filters & Filterable Labels
+## Drill Library Search & Filters
 
-All visible drill labels across the drill browser, individual plan builder, and group plan builder are directly filterable:
-- **Interactive Category Badges:** Tapping the Category badge on any drill card or item filters the list directly to that category (and toggles back to All Drills if tapped again).
-- **Filter Pills:** Category pill controls allow quick filtering across **All Drills** and each category that has drills (**Dinking**, **Third Shot**, **Serving**, **Volleys**, **Resets**, **Strategy**; **Conditioning** appears only once it has drills). In plan builders, pills indicate how many focus drills are currently selected within each category.
-- **Instant Filtering on `/training`:** On the Training Hub and group drills view, filter pills are toggle buttons (the active one is marked pressed) that filter the already-loaded drill cards in the browser without reloading the page. The active category is kept in the URL (`?category=[key]`, replaced in place rather than adding history entries), so a filtered view can be shared or reloaded. Hidden cards stay mounted, so an open result logger keeps its entries when switching filters. If no drills match (for example from a shared URL), an empty state offers a button to show all drills.
-- **Removed Unfilterable Labels:** Metadata that cannot be cleanly filtered (such as participant format and tracking format) is omitted from drill cards and selection lists to eliminate clutter and keep filtering fast and intuitive.
+The drill library features powerful client-side search and multi-dimensional filtering applied in place without server re-renders:
+- **Live Search Input:** A full-width search input with a magnifying glass icon and clear (`✕`) button allows instantly filtering drills across title, description, instructions, and skill category.
+- **Interactive Category Badges:** Tapping the Category badge on any drill card filters the list directly to that category (and toggles back to All Drills if tapped again).
+- **Skill Category Filter Pills:** Category pill controls allow quick filtering across **All Drills** and each category that has drills (**Dinking**, **Third Shot**, **Serving**, **Volleys**, **Resets**, **Strategy**; **Conditioning** appears only once it has drills).
+- **Participant Format Filters:** Format pill buttons allow filtering by drill structure: **All Formats**, **Solo** (individual), **Partner**, and **Group**.
+- **Active Filter Counter & Clear All:** Displays live result counts (e.g. "Showing X of Y drills") alongside a single-click **Clear all filters** shortcut whenever search terms or non-default category/format filters are active.
+- **Instant Filtering with URL Preservation:** Filter and search state is synchronized to the URL (`?q=`, `?category=`, `?format=`) using `history.replaceState`, allowing filtered drill views to be bookmarked or shared while keeping open result loggers intact.
+- **Empty State:** When no drills match the active search or filter combination, a helpful message explains the missing match with a one-click button to reset all filters.
 
 ## Standardized Drill Library (30 Drills)
 

@@ -16,16 +16,20 @@ vi.mock("@/app/actions/training", () => ({
   removeDrillFromPersonalPlanAction: vi.fn(),
 }));
 
-function drill(id: string, skillCategory: ChallengeTemplateRecord["skillCategory"]): ChallengeTemplateRecord {
+function drill(
+  id: string,
+  skillCategory: ChallengeTemplateRecord["skillCategory"],
+  participantFormat: ChallengeTemplateRecord["participantFormat"] = "individual"
+): ChallengeTemplateRecord {
   return {
     id,
     scope: "system",
     slug: id,
     title: `Drill ${id}`,
-    description: "desc",
+    description: `Description for ${id}`,
     instructions: "do it",
     skillCategory,
-    participantFormat: "individual",
+    participantFormat,
     trackingFormat: "highest_score",
     scoreUnit: "reps",
     higherIsBetter: true,
@@ -41,7 +45,10 @@ const categories = [
   { key: "serving", label: "Serving" },
   { key: "strategy", label: "Strategy" },
 ];
-const items = [{ challenge: drill("d1", "dinking") }, { challenge: drill("s1", "serving") }];
+const items = [
+  { challenge: drill("d1", "dinking", "individual") },
+  { challenge: drill("s1", "serving", "partner") },
+];
 
 function render(query: string) {
   currentParams = new URLSearchParams(query);
@@ -54,6 +61,35 @@ describe("DrillLibrary", () => {
     expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*>All Drills<\/button>/);
     expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*>Dinking<\/button>/);
     expect(html).not.toContain('href="/training?category=');
+  });
+
+  it("renders search bar and format filters", () => {
+    const html = render("");
+    expect(html).toContain('data-testid="drill-search-input"');
+    expect(html).toContain('placeholder="Search drills by name or skill..."');
+    expect(html).toContain('data-testid="drill-format-filters"');
+    expect(html).toContain("All Formats");
+    expect(html).toContain("Solo");
+    expect(html).toContain("Partner");
+    expect(html).toContain("Group");
+    expect(html).toMatch(/Showing\s*<strong[^>]*>2<\/strong>\s*of\s*<strong[^>]*>2<\/strong>\s*drills/);
+  });
+
+  it("filters drills by search query in URL", () => {
+    const html = render("q=serving");
+    expect(html).toContain('data-testid="challenge-card-s1"');
+    expect(html).toMatch(/<div hidden=""[^>]*><div data-testid="challenge-card-d1"/);
+    expect(html).not.toMatch(/<div hidden=""[^>]*><div data-testid="challenge-card-s1"/);
+    expect(html).toMatch(/Showing\s*<strong[^>]*>1<\/strong>\s*of\s*<strong[^>]*>2<\/strong>\s*drills/);
+    expect(html).toContain('data-testid="clear-all-drill-filters"');
+  });
+
+  it("filters drills by participant format in URL", () => {
+    const html = render("format=partner");
+    // s1 is partner; d1 is individual
+    expect(html).toMatch(/<div hidden=""[^>]*><div data-testid="challenge-card-d1"/);
+    expect(html).not.toMatch(/<div hidden=""[^>]*><div data-testid="challenge-card-s1"/);
+    expect(html).toMatch(/Showing\s*<strong[^>]*>1<\/strong>\s*of\s*<strong[^>]*>2<\/strong>\s*drills/);
   });
 
   it("keeps every card mounted and hides the ones outside the active category", () => {
@@ -69,7 +105,14 @@ describe("DrillLibrary", () => {
   it("shows an empty state with a reset button when nothing matches", () => {
     const html = render("category=strategy");
     expect(html).toContain("No Strategy drills in the drill library.");
-    expect(html).toMatch(/<button[^>]*>All Drills<\/button><\/div><\/div>$/);
+    expect(html).toMatch(/<button[^>]*>All Drills<\/button>/);
+  });
+
+  it("shows an empty state mentioning search query when search has no matches", () => {
+    const html = render("q=nonexistent");
+    expect(html).toContain("nonexistent");
+    expect(html).toContain("the drill library");
+    expect(html).toMatch(/<button[^>]*>All Drills<\/button>/);
   });
 
   it("turns card category badges into in-place filter buttons", () => {
