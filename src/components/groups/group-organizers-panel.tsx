@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -12,6 +12,7 @@ import {
 } from "@/app/actions/group-organizers";
 import {
   searchPlayersByUsernameAction,
+  listSuggestedPlayersForGroupAction,
   addPlayerByAccountIdAction,
   createPlayerAction,
   type SearchPlayerResult,
@@ -45,7 +46,6 @@ import {
   LinkIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  XIcon,
 } from "@/components/ui/icons";
 import {
   usePinnedPlayerIds,
@@ -126,22 +126,6 @@ export function GroupOrganizersPanel({
   const [sortOption, setSortOption] = useState<RosterSortOption>("name_asc");
   const [filterType, setFilterType] = useState<RosterFilterType>("all");
   const [filterGender, setFilterGender] = useState<RosterFilterGender>("all");
-  const isGuestDescDismissed = useSyncExternalStore(
-    subscribeGuestDescDismissed,
-    getGuestDescDismissedSnapshot,
-    getGuestDescDismissedSnapshot
-  );
-
-  const handleDismissGuestDesc = () => {
-    try {
-      if (typeof window !== "undefined") {
-        window.sessionStorage.setItem(DISMISS_GUEST_DESC_STORAGE_KEY, "true");
-        window.dispatchEvent(new Event("pickleball_guest_desc_dismissed"));
-      }
-    } catch {
-      // sessionStorage unavailable
-    }
-  };
 
   const pinnedCount = useMemo(
     () => players.filter((p) => pinnedPlayerIds.has(p.id)).length,
@@ -272,10 +256,33 @@ export function GroupOrganizersPanel({
   // Search mode state
   const [username, setUsername] = useState(initialSearchUsername);
   const [searchResults, setSearchResults] = useState<readonly SearchPlayerResult[]>(initialSearchResults);
+  const [suggestedPlayers, setSuggestedPlayers] = useState<readonly SearchPlayerResult[]>([]);
+  const [loadingSuggested, setLoadingSuggested] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [searchHasRun, setSearchHasRun] = useState(initialSearchResults.length > 0);
   const [addingAccountId, setAddingAccountId] = useState<string | null>(null);
   const [lookupPending, setLookupPending] = useState(false);
+
+  useEffect(() => {
+    if (!isAddModalOpen || (!isHost && !isOrganizer)) return;
+    let active = true;
+    void (async () => {
+      setLoadingSuggested(true);
+      try {
+        const res = await listSuggestedPlayersForGroupAction(groupId);
+        if (active && res.ok) {
+          setSuggestedPlayers(res.data);
+        }
+      } catch {
+        // Ignore network errors for optional suggestions
+      } finally {
+        if (active) setLoadingSuggested(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [isAddModalOpen, isHost, isOrganizer, groupId]);
 
   // Guest mode state
   const [guestName, setGuestName] = useState("");
@@ -418,6 +425,7 @@ export function GroupOrganizersPanel({
         showToast(res.data?.name ? `Added ${res.data.name} to the roster.` : "Player added to the roster.");
         setUsername("");
         setSearchResults([]);
+        setSuggestedPlayers((prev) => prev.filter((p) => p.accountId !== accountId));
         router.refresh();
       } else {
         setAddError(res.error ?? "Failed to add player.");
@@ -575,30 +583,27 @@ export function GroupOrganizersPanel({
           closeButtonAriaLabel="Close add player dialog"
           dataTestId="add-player-sheet"
         >
-            <div className="flex items-center gap-2">
-              <div className="h-7 w-7 items-center justify-center rounded-lg border-2 border-black bg-[#ccff00] flex shrink-0">
-                <UserPlusIcon className="h-4 w-4 text-black" />
-              </div>
-              <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black">
+            <div>
+              <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
                 Add Player or Guest
               </h2>
+              <p className="text-xs font-bold text-neutral-600 mt-1">
+                Find registered accounts or add a quick guest.
+              </p>
             </div>
-            <p className="text-xs font-semibold text-neutral-600">
-              Find players by username or add guest players.
-            </p>
 
             {/* Mode Switch Tabs */}
-            <div className="flex items-center gap-1.5 p-1 bg-neutral-100 border border-neutral-200 rounded-xl w-fit">
+            <div className="grid grid-cols-2 gap-1 p-1 bg-white border-2 border-black rounded-xl">
               <button
                 type="button"
                 onClick={() => {
                   setAddMode("search");
                   setAddError(null);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 text-sm font-bold rounded-lg transition-all cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-black rounded-lg transition-all cursor-pointer ${
                   addMode === "search"
-                    ? "bg-black text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]"
-                    : "text-neutral-800 hover:bg-black/10"
+                    ? "bg-black text-white"
+                    : "text-neutral-700 hover:bg-neutral-100"
                 }`}
               >
                 <SearchIcon className="h-3.5 w-3.5 shrink-0" />
@@ -610,10 +615,10 @@ export function GroupOrganizersPanel({
                   setAddMode("guest");
                   setAddError(null);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 text-sm font-bold rounded-lg transition-all cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-black rounded-lg transition-all cursor-pointer ${
                   addMode === "guest"
-                    ? "bg-black text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]"
-                    : "text-neutral-800 hover:bg-black/10"
+                    ? "bg-black text-white"
+                    : "text-neutral-700 hover:bg-neutral-100"
                 }`}
               >
                 <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
@@ -622,7 +627,7 @@ export function GroupOrganizersPanel({
             </div>
 
             {addMode === "search" ? (
-              <div className="relative">
+              <div className="space-y-3">
                 <form onSubmit={addPlayerByUsername} className="relative">
                   <label htmlFor="roster-player-username" className="sr-only">Look up player by username</label>
                   <div className="relative">
@@ -645,7 +650,7 @@ export function GroupOrganizersPanel({
                       placeholder="Find player by username"
                       autoComplete="off"
                       disabled={lookupPending}
-                      className="w-full rounded-lg border-2 border-black bg-white px-3 py-2 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none"
+                      className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none placeholder:text-neutral-500"
                     />
                     {isSearching && (
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-600 motion-safe:animate-pulse">
@@ -655,55 +660,101 @@ export function GroupOrganizersPanel({
                   </div>
                 </form>
 
-                {/* Live Search Results Dropdown */}
-                {username.replace(/^@/, "").trim().length >= 2 && searchHasRun && (
-                  <div className="mt-2 rounded-xl border-2 border-black bg-[#FFFDF7] p-2 space-y-2">
-                    <div className="px-1">
-                      <span className="text-xs font-bold text-neutral-600">
-                        Public Accounts ({searchResults.length})
-                      </span>
-                    </div>
-                    {searchResults.length === 0 ? (
-                      <p className="px-2 py-1 text-xs font-bold text-neutral-600">
-                        No registered players found matching &ldquo;{username}&rdquo;.
-                      </p>
-                    ) : (
-                      <ul className="divide-y divide-neutral-100 max-h-56 overflow-y-auto overflow-x-hidden">
-                        {searchResults.map((result) => (
-                          <li key={result.accountId} className="flex items-center justify-between gap-2 py-2 px-1">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-sm font-black truncate">{result.name}</span>
-                                <span className="text-xs font-semibold text-neutral-600 truncate max-w-[140px] sm:max-w-none">
-                                  (@{result.username})
-                                </span>
-                                {result.isRestricted && (
-                                  <span className="inline-flex items-center gap-1 text-xs font-bold text-neutral-600">
-                                    <LockIcon className="h-3 w-3 shrink-0" />
-                                    <span>Private</span>
-                                  </span>
-                                )}
+                {(() => {
+                  const isSearchActive = username.replace(/^@/, "").trim().length >= 2 && searchHasRun;
+                  const displayedAccounts = isSearchActive ? searchResults : suggestedPlayers;
+                  const avatarPalette = [
+                    "bg-[#bae6fd]",
+                    "bg-[#fecdd3]",
+                    "bg-[#fde047]",
+                    "bg-[#e9d5ff]",
+                    "bg-[#bbf7d0]",
+                    "bg-[#fed7aa]",
+                  ];
+
+                  if (!isSearchActive && loadingSuggested && suggestedPlayers.length === 0) {
+                    return (
+                      <div className="rounded-2xl border-2 border-black bg-white p-4 text-center">
+                        <p className="text-xs font-bold text-neutral-600">Loading players…</p>
+                      </div>
+                    );
+                  }
+
+                  if (isSearchActive && searchResults.length === 0) {
+                    return (
+                      <div className="rounded-2xl border-2 border-black bg-white p-4 text-center">
+                        <p className="text-xs font-bold text-neutral-600">
+                          No registered players found matching &ldquo;{username}&rdquo;.
+                        </p>
+                      </div>
+                    );
+                  }
+
+                  if (!isSearchActive && suggestedPlayers.length === 0) {
+                    return (
+                      <div className="rounded-2xl border-2 border-black bg-white p-4 text-center">
+                        <p className="text-xs font-bold text-neutral-600">
+                          Type a name or @username to find players.
+                        </p>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <ul
+                      data-testid="suggested-players-list"
+                      className="rounded-2xl border-2 border-black bg-white divide-y divide-neutral-200 max-h-64 overflow-y-auto overflow-x-hidden"
+                    >
+                      {displayedAccounts.map((result, idx) => {
+                        const primaryLabel = result.name.trim() || `@${result.username}`;
+                        const initials = (result.name.trim() || result.username)
+                          .split(" ")
+                          .map((n) => n[0])
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .join("")
+                          .toUpperCase();
+                        const avatarColor = avatarPalette[idx % avatarPalette.length];
+
+                        return (
+                          <li key={result.accountId} className="flex items-center justify-between gap-2.5 px-3.5 py-2.5">
+                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                              <div className={`w-9 h-9 rounded-full border-2 border-black ${avatarColor} flex items-center justify-center font-black text-xs text-black shrink-0 select-none`}>
+                                {initials || <UserRoundIcon className="w-4 h-4 text-black" />}
                               </div>
-                              {!result.isRestricted && (
-                                <div className="flex items-center gap-2 text-xs font-bold text-neutral-600 mt-0.5 flex-wrap">
-                                  {result.rating !== undefined && (
-                                    <span>Rating: {formatDupr(result.rating)}</span>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span className="text-sm font-black text-black truncate">{primaryLabel}</span>
+                                  {result.isRestricted && (
+                                    <span className="inline-flex items-center gap-1 text-xs font-bold text-neutral-600 shrink-0">
+                                      <LockIcon className="h-3 w-3 shrink-0" />
+                                      <span>Private</span>
+                                    </span>
                                   )}
-                                  {result.bestPartner && (
-                                    <span className="inline-flex items-center gap-1 text-amber-700 truncate max-w-[200px] sm:max-w-none">
+                                </div>
+                                <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-600 truncate">
+                                  <span className="truncate">@{result.username}</span>
+                                  {!result.isRestricted && result.rating !== undefined && (
+                                    <>
+                                      <span aria-hidden="true">·</span>
+                                      <span>{formatDupr(result.rating)}</span>
+                                    </>
+                                  )}
+                                  {!result.isRestricted && result.bestPartner && (
+                                    <span className="hidden sm:inline-flex items-center gap-1 text-amber-700 truncate">
                                       <span>·</span>
                                       <HandshakeIcon className="h-3 w-3 shrink-0" />
                                       <span>Best: @{result.bestPartner.username} ({result.bestPartner.synergyScore > 0 ? `+${result.bestPartner.synergyScore}%` : `${result.bestPartner.synergyScore}%`})</span>
                                     </span>
                                   )}
                                 </div>
-                              )}
+                              </div>
                             </div>
                             <button
                               type="button"
                               disabled={result.alreadyInGroup || addingAccountId === result.accountId}
                               onClick={() => handleAddSearchedPlayer(result.accountId)}
-                              className={`shrink-0 rounded-lg border-2 border-black px-2.5 py-1 text-xs font-bold shadow-[1px_1px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:shadow-none ${
+                              className={`shrink-0 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 ${
                                 result.alreadyInGroup
                                   ? "bg-neutral-200 text-neutral-600 cursor-default"
                                   : "bg-[#ccff00] text-black hover:bg-[#b8e600] cursor-pointer"
@@ -717,39 +768,22 @@ export function GroupOrganizersPanel({
                               ) : addingAccountId === result.accountId ? (
                                 "Adding…"
                               ) : (
-                                "Add"
+                                "+ Add"
                               )}
                             </button>
                           </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
+                        );
+                      })}
+                    </ul>
+                  );
+                })()}
               </div>
             ) : (
-              <form onSubmit={handleAddGuest} className="space-y-3 rounded-xl border-2 border-black bg-[#FFFDF7]/70 p-3">
-                {!isGuestDescDismissed && (
-                  <div
-                    data-testid="guest-description-banner"
-                    className="flex items-center justify-between gap-2 p-2 bg-neutral-100/90 rounded-lg border border-neutral-300 text-neutral-700"
-                  >
-                    <p className="text-xs font-bold text-neutral-600 leading-tight">
-                      Guests don&apos;t need an account to play, but their sessions won&apos;t be saved.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={handleDismissGuestDesc}
-                      aria-label="Dismiss guest description"
-                      title="Dismiss"
-                      data-testid="dismiss-guest-desc-button"
-                      className="p-1 text-neutral-600 hover:text-black rounded hover:bg-neutral-200 transition-colors cursor-pointer shrink-0"
-                    >
-                      <XIcon className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )}
-                <div className="flex flex-col sm:flex-row gap-2">
+              <form onSubmit={handleAddGuest} className="space-y-3.5">
+                <div className="space-y-1">
+                  <label htmlFor="guest-player-name" className="block text-[11px] font-black uppercase tracking-wide text-neutral-700">
+                    Guest Name *
+                  </label>
                   <input
                     id="guest-player-name"
                     aria-label="Guest player name"
@@ -757,32 +791,30 @@ export function GroupOrganizersPanel({
                     maxLength={60}
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
-                    placeholder="Guest player name"
-                    className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-400 text-base shadow-[2px_2px_0px_0px_#000] focus:shadow-[4px_4px_0px_0px_#000] focus:outline-none transition-shadow"
+                    placeholder="e.g., Sam (Wed night)"
+                    className="w-full bg-white border-2 border-black rounded-xl px-3.5 py-2.5 text-black font-bold placeholder-neutral-400 text-base focus:outline-none focus:ring-2 focus:ring-black"
                   />
-                  <div className="flex items-center gap-2 shrink-0">
-                    <CustomDropdown
-                      id="guest-player-gender"
-                      ariaLabel="Guest Gender"
-                      value={guestGender}
-                      onChange={(val) => setGuestGender(val as "male" | "female")}
-                      options={[
-                        { value: "male", label: "Male" },
-                        { value: "female", label: "Female" },
-                      ]}
-                      sizeVariant="sm"
-                      className="flex-1 sm:flex-initial shrink-0"
-                    />
-                    <button
-                      type="submit"
-                      disabled={guestSaving || !guestName.trim()}
-                      className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
-                    >
-                      {guestSaving ? "Adding..." : "Add"}
-                    </button>
-                  </div>
                 </div>
-                <div className="bg-white border-2 border-black rounded-xl p-3">
+
+                <div className="space-y-1">
+                  <label htmlFor="guest-player-gender" className="block text-[11px] font-black uppercase tracking-wide text-neutral-700">
+                    Gender
+                  </label>
+                  <CustomDropdown
+                    id="guest-player-gender"
+                    ariaLabel="Guest Gender"
+                    value={guestGender}
+                    onChange={(val) => setGuestGender(val as "male" | "female")}
+                    options={[
+                      { value: "male", label: "Male" },
+                      { value: "female", label: "Female" },
+                    ]}
+                    sizeVariant="sm"
+                    className="w-full"
+                  />
+                </div>
+
+                <div className="bg-white border-2 border-black rounded-xl p-3.5">
                   <RatingSlider
                     id="guest-player-rating"
                     label="Guest Rating"
@@ -792,6 +824,14 @@ export function GroupOrganizersPanel({
                     showDescription={true}
                   />
                 </div>
+
+                <button
+                  type="submit"
+                  disabled={guestSaving || !guestName.trim()}
+                  className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer transition-colors"
+                >
+                  {guestSaving ? "Adding..." : "Add Guest to Roster"}
+                </button>
               </form>
             )}
 
@@ -800,16 +840,6 @@ export function GroupOrganizersPanel({
                 {addError}
               </p>
             )}
-
-            <div className="pt-2 border-t border-neutral-200">
-              <button
-                type="button"
-                onClick={() => setIsAddModalOpen(false)}
-                className="w-full py-2.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
-              >
-                Done
-              </button>
-            </div>
         </BottomSheet>
       )}
 

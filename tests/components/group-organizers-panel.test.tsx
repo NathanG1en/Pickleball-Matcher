@@ -414,7 +414,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       );
     });
 
-    it("renders dismissable guest description banner with dismiss button in guest add mode", () => {
+    it("renders simplified Add Guest form with RatingSlider, Add Guest to Roster CTA, and no Done button", () => {
       const html = renderToStaticMarkup(
         <GroupOrganizersPanel
           groupId="g1"
@@ -425,46 +425,13 @@ describe("GroupOrganizersPanel and Actions", () => {
         />
       );
 
-      expect(html).toContain('data-testid="guest-description-banner"');
-      expect(html).toContain("Guests don&#x27;t need an account to play, but their sessions won&#x27;t be saved.");
-      expect(html).toContain('data-testid="dismiss-guest-desc-button"');
-      expect(html).toContain('aria-label="Dismiss guest description"');
-    });
-
-    it("hides guest description banner when dismissed in sessionStorage", () => {
-      const originalSessionStorage = globalThis.sessionStorage;
-      const storageMap = new Map<string, string>();
-      storageMap.set("pickleball_dismiss_guest_desc", "true");
-
-      Object.defineProperty(globalThis, "sessionStorage", {
-        value: {
-          getItem: (key: string) => storageMap.get(key) ?? null,
-          setItem: (key: string, val: string) => storageMap.set(key, val),
-          removeItem: (key: string) => storageMap.delete(key),
-        },
-        writable: true,
-        configurable: true,
-      });
-
-      try {
-        const html = renderToStaticMarkup(
-          <GroupOrganizersPanel
-            groupId="g1"
-            players={samplePlayers}
-            organizers={sampleOrganizers}
-            isHost={true}
-            initialAddMode="guest"
-          />
-        );
-
-        expect(html).not.toContain('data-testid="guest-description-banner"');
-      } finally {
-        Object.defineProperty(globalThis, "sessionStorage", {
-          value: originalSessionStorage,
-          writable: true,
-          configurable: true,
-        });
-      }
+      expect(html).toContain("Guest Name *");
+      expect(html).toContain('id="guest-player-name"');
+      expect(html).toContain('id="guest-player-gender"');
+      expect(html).toContain('data-testid="guest-player-rating"');
+      expect(html).toContain("Add Guest to Roster");
+      expect(html).not.toContain(">Done<");
+      expect(html).not.toContain('data-testid="guest-description-banner"');
     });
 
     it("does not render the legacy alert box inside add player container", () => {
@@ -514,15 +481,15 @@ describe("GroupOrganizersPanel and Actions", () => {
       // No Dismiss button in the search results header
       expect(html).not.toContain("Dismiss");
 
-      // Public Accounts header is rendered
-      expect(html).toContain("Public Accounts (1)");
+      // Search results list is rendered
+      expect(html).toContain('data-testid="suggested-players-list"');
 
-      // Search result item displays name and (@username)
+      // Search result item displays name and @username
       expect(html).toContain("Alice Smith");
-      expect(html).toContain("(@alice)");
+      expect(html).toContain("@alice");
 
-      // Search result item has its own Add button
-      expect(html).toContain(">Add</button>");
+      // Search result item has its own + Add button
+      expect(html).toContain(">+ Add</button>");
     });
 
     it("does not render Link to public player for players who already have an account", () => {

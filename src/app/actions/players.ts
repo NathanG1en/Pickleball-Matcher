@@ -189,6 +189,65 @@ export async function deletePlayerAction(input: unknown): Promise<ActionResult> 
   }
 }
 
+async function buildSearchPlayerResults(
+  repository: ReturnType<typeof getActionRepository>,
+  accounts: readonly import("@/lib/domain/types").PlayerAccountRecord[],
+  groupId: string,
+  viewerAccountId: string | null,
+): Promise<SearchPlayerResult[]> {
+  const groupPlayers = await repository.listPlayers(groupId);
+  const groupAccountIds = new Set(
+    groupPlayers.map((p) => p.accountId).filter(Boolean) as string[],
+  );
+
+  return Promise.all(
+    accounts.map(async (account) => {
+      const [bestPartner, pairSynergy] = await Promise.all([
+        repository.getBestPartner(account.id),
+        viewerAccountId && viewerAccountId !== account.id
+          ? repository.getPairSynergy(viewerAccountId, account.id)
+          : Promise.resolve(null),
+      ]);
+
+      const inGroup = groupAccountIds.has(account.id);
+      const sanitized = resolveProfileVisibility(
+        viewerAccountId,
+        account,
+        {
+          bestPartner,
+          viewerSynergyScore: pairSynergy?.synergyScore ?? null,
+        },
+        {
+          isGroupMember: inGroup,
+        },
+      );
+
+      return {
+        ...sanitized,
+        alreadyInGroup: inGroup,
+      };
+    }),
+  );
+}
+
+export async function listSuggestedPlayersForGroupAction(
+  groupId: string,
+): Promise<ActionResult<readonly SearchPlayerResult[]>> {
+  try {
+    const repository = getActionRepository();
+    const viewerAccountId = await getActivePlayerAccountId();
+    const accounts = await repository.listPlayerAccounts("", 30);
+    const results = await buildSearchPlayerResults(repository, accounts, groupId, viewerAccountId);
+    const available = results
+      .filter((r) => !r.alreadyInGroup && !r.isRestricted)
+      .slice(0, 15);
+    return { ok: true, data: available };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to load suggested players";
+    return { ok: false, error: message };
+  }
+}
+
 export async function searchPlayersByUsernameAction(
   input: unknown,
 ): Promise<ActionResult<readonly SearchPlayerResult[]>> {
@@ -204,44 +263,13 @@ export async function searchPlayersByUsernameAction(
   try {
     const repository = getActionRepository();
     const viewerAccountId = await getActivePlayerAccountId();
-    const [matchingAccounts, groupPlayers] = await Promise.all([
-      repository.searchPlayerAccounts(parsed.data.query, 10),
-      repository.listPlayers(parsed.data.groupId),
-    ]);
-
-    const groupAccountIds = new Set(
-      groupPlayers.map((p) => p.accountId).filter(Boolean) as string[],
+    const matchingAccounts = await repository.searchPlayerAccounts(parsed.data.query, 10);
+    const results = await buildSearchPlayerResults(
+      repository,
+      matchingAccounts,
+      parsed.data.groupId,
+      viewerAccountId,
     );
-
-    const results: SearchPlayerResult[] = await Promise.all(
-      matchingAccounts.map(async (account) => {
-        const [bestPartner, pairSynergy] = await Promise.all([
-          repository.getBestPartner(account.id),
-          viewerAccountId && viewerAccountId !== account.id
-            ? repository.getPairSynergy(viewerAccountId, account.id)
-            : Promise.resolve(null),
-        ]);
-
-        const inGroup = groupAccountIds.has(account.id);
-        const sanitized = resolveProfileVisibility(
-          viewerAccountId,
-          account,
-          {
-            bestPartner,
-            viewerSynergyScore: pairSynergy?.synergyScore ?? null,
-          },
-          {
-            isGroupMember: inGroup,
-          },
-        );
-
-        return {
-          ...sanitized,
-          alreadyInGroup: inGroup,
-        };
-      }),
-    );
-
     return { ok: true, data: results };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to search players";
