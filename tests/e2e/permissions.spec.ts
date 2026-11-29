@@ -237,7 +237,7 @@ test.describe("Permissions and Security Workflow", () => {
     // Before becoming an organizer, "Transfer host" should NOT be visible
     await expect(coHostItem.locator("button:has-text('Transfer host')")).not.toBeVisible();
     await coHostItem.locator("button:has-text('Make a group organizer')").click();
-    await expect(coHostItem.getByText("Organizer", { exact: true })).toBeVisible();
+    await expect(coHostItem).toHaveAttribute("data-role", "organizer");
 
     // 5. Open dropdown again: "Transfer host" should now be present in the same menu as "Remove player"
     await coHostItem.locator("summary").click();
@@ -276,13 +276,12 @@ test.describe("Permissions and Security Workflow", () => {
     // Modal should close
     await expect(modal).not.toBeVisible();
 
-    // 9. CoHost now has the Host badge!
-    await expect(coHostItem.getByText("Host", { exact: true })).toBeVisible();
+    // 9. CoHost now has the Host row styling!
+    await expect(coHostItem).toHaveAttribute("data-role", "host");
 
-    // 10. Original host now has Organizer badge and lost host privileges
+    // 10. Original host now has Organizer row styling and lost host privileges
     const originalHostItem = page.locator("li").filter({ hasText: hostUser.name });
-    await expect(originalHostItem.getByText("Organizer", { exact: true })).toBeVisible();
-    await expect(originalHostItem.getByText("Host", { exact: true })).not.toBeVisible();
+    await expect(originalHostItem).toHaveAttribute("data-role", "organizer");
 
     // Original host no longer has "Transfer host" in dropdown
     await coHostItem.locator("summary").click();

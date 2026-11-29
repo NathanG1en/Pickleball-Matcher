@@ -233,10 +233,11 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).not.toContain("· Active");
       expect(html).not.toContain("· Inactive");
 
-      // Verify labels are rendered with player profile styling
-      expect(html).toContain("Host");
-      expect(html).toContain("Organizer");
-      expect(html).toContain("rounded-md border-2 border-black px-1.5 py-0.5 text-xs font-bold whitespace-nowrap shrink-0 bg-[#fde047]");
+      // Verify host and organizer rows use yellow and blue background colors instead of inline badges
+      expect(html).toContain('data-role="host"');
+      expect(html).toContain("bg-[#fef9c3]");
+      expect(html).toContain('data-role="organizer"');
+      expect(html).toContain("bg-[#e0f2fe]");
 
       // Verify player ratings are displayed on decimal scale rather than raw 1000s Elo
       expect(html).toContain("3.5");
@@ -264,13 +265,10 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain("Link to public player");
       expect(html).toContain("Edit guest");
 
-      // Verify Find Player, Add Guest, and separate Add Player or Guest section exist for host
-      expect(html).toContain("Add Player or Guest");
+      // Verify Add button trigger and Group roster section exist for host
+      expect(html).toContain('data-testid="open-add-player-modal-button"');
       expect(html).toContain('aria-label="Add player or guest"');
       expect(html).toContain('aria-label="Group roster"');
-      expect(html).toContain("Find Player");
-      expect(html).toContain("Add Guest");
-      expect(html).toContain("Find player by username");
     });
 
     it("masks rating and gender for a private player on group roster and only shows games played when viewed by another user", () => {
@@ -363,7 +361,6 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain('href="/players/member_user"');
       expect(html).toContain("@member_user");
       expect(html).toContain("···");
-      expect(html).toContain("h-7 w-7");
       expect(html).toContain("Remove player");
       expect(html).toContain("Link to public player");
       expect(html).toContain("Edit guest");
@@ -371,13 +368,10 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).not.toContain("Remove organizer");
       expect(html).not.toContain("Transfer host");
 
-      // Verify Find Player, Add Guest, and separate Add Player or Guest section exist for organizers
-      expect(html).toContain("Add Player or Guest");
+      // Verify Add button trigger and Group roster section exist for organizers
+      expect(html).toContain('data-testid="open-add-player-modal-button"');
       expect(html).toContain('aria-label="Add player or guest"');
       expect(html).toContain('aria-label="Group roster"');
-      expect(html).toContain("Find Player");
-      expect(html).toContain("Add Guest");
-      expect(html).toContain("Find player by username");
     });
 
     it("renders Link to public player for guest players, and omits make organizer for guests", () => {
@@ -675,11 +669,6 @@ describe("GroupOrganizersPanel and Actions", () => {
         />
       );
 
-      // Verify Add Player or Guest modal dialog exists
-      expect(html).toContain("Add Player or Guest");
-      expect(html).toContain('aria-label="Add player or guest"');
-      expect(html).toContain('aria-label="Close add player dialog"');
-
       // Verify Roster Directory section header has Add button (without +)
       expect(html).toContain("Roster (4)");
       expect(html).not.toContain("Players and group organizers.");
@@ -689,13 +678,8 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain('data-testid="open-add-player-modal-button"');
       expect(html).not.toContain('aria-label="Collapse roster"');
 
-      // Verify Add section appears before Roster section
-      const addSectionIdx = html.indexOf('aria-label="Add player or guest"');
-      const rosterSectionIdx = html.indexOf('aria-label="Group roster"');
-      expect(addSectionIdx).toBeGreaterThan(-1);
-      expect(rosterSectionIdx).toBeGreaterThan(addSectionIdx);
-
       // Verify search input is inside the Roster section
+      const rosterSectionIdx = html.indexOf('aria-label="Group roster"');
       const searchInputIdx = html.indexOf('data-testid="roster-search-input"');
       expect(searchInputIdx).toBeGreaterThan(rosterSectionIdx);
     });

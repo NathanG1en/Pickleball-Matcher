@@ -65,15 +65,6 @@ export function GroupLeaderboard({
                     <span className="truncate text-sm sm:text-base font-black text-black">
                       {player.name}
                     </span>
-                    {organizer && (
-                      <span
-                        className={`rounded-md border-2 border-black px-1.5 py-0.2 text-[10px] font-bold whitespace-nowrap shrink-0 ${
-                          organizer.isHost ? "bg-[#fde047]" : "bg-[#bae6fd]"
-                        }`}
-                      >
-                        {organizer.isHost ? "Host" : "Org"}
-                      </span>
-                    )}
                   </div>
                   <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-600 flex-wrap mt-0.5">
                     <span>{gamesCount} {gamesCount === 1 ? "game" : "games"}</span>

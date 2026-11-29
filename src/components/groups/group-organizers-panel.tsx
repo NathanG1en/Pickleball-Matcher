@@ -25,6 +25,7 @@ import { MergeGuestModal } from "./merge-guest-modal";
 import { ConfirmGroupNameModal } from "./confirm-group-name-modal";
 import { usePlayerPreview } from "./player-preview-provider";
 import { ConfirmDialog, RatingSlider, Toast, CustomDropdown } from "@/components/ui";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { formatDupr } from "@/lib/domain/rating-display";
 import {
   SearchIcon,
@@ -263,19 +264,10 @@ export function GroupOrganizersPanel({
 
   // Mode switch: "search" | "guest"
   const [addMode, setAddMode] = useState<"search" | "guest">(initialAddMode);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(
+    Boolean(initialAddMode === "guest" || initialSearchUsername || initialSearchResults.length > 0),
+  );
   const [isRosterExpanded, setIsRosterExpanded] = useState(false);
-
-  useEffect(() => {
-    if (!isAddModalOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsAddModalOpen(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isAddModalOpen]);
 
   // Search mode state
   const [username, setUsername] = useState(initialSearchUsername);
@@ -574,41 +566,22 @@ export function GroupOrganizersPanel({
         </Toast>
       )}
 
-      {/* Add Player / Guest Modal */}
+      {/* Add Player / Guest Bottom Sheet */}
       {(isHost || isOrganizer) && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Add player or guest"
-          className={
-            isAddModalOpen
-              ? "fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs"
-              : "hidden"
-          }
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsAddModalOpen(false);
-          }}
+        <BottomSheet
+          isOpen={isAddModalOpen}
+          onClose={() => setIsAddModalOpen(false)}
+          ariaLabel="Add player or guest"
+          closeButtonAriaLabel="Close add player dialog"
+          dataTestId="add-player-sheet"
         >
-          <div
-            className="w-full sm:max-w-lg bg-[#FFFDF7] border-t-2 sm:border-2 border-black rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,0.4)] space-y-4 max-h-[90vh] overflow-y-auto"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <div className="h-7 w-7 items-center justify-center rounded-lg border-2 border-black bg-[#ccff00] flex shrink-0">
-                  <UserPlusIcon className="h-4 w-4 text-black" />
-                </div>
-                <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black">
-                  Add Player or Guest
-                </h2>
+            <div className="flex items-center gap-2">
+              <div className="h-7 w-7 items-center justify-center rounded-lg border-2 border-black bg-[#ccff00] flex shrink-0">
+                <UserPlusIcon className="h-4 w-4 text-black" />
               </div>
-              <button
-                type="button"
-                onClick={() => setIsAddModalOpen(false)}
-                aria-label="Close add player dialog"
-                className="p-1 rounded-lg text-neutral-600 hover:text-black hover:bg-neutral-100 transition-colors cursor-pointer"
-              >
-                <XIcon className="w-5 h-5" />
-              </button>
+              <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black">
+                Add Player or Guest
+              </h2>
             </div>
             <p className="text-xs font-semibold text-neutral-600">
               Find players by username or add guest players.
@@ -837,8 +810,7 @@ export function GroupOrganizersPanel({
                 Done
               </button>
             </div>
-          </div>
-        </div>
+        </BottomSheet>
       )}
 
       {/* Roster Directory Section */}
@@ -1000,7 +972,7 @@ export function GroupOrganizersPanel({
         </div>
       ) : (
         <>
-        <ul className="divide-y-2 divide-neutral-200 rounded-xl bg-[#FFFDF7] px-3.5 lg:max-h-[30rem] lg:overflow-y-auto" data-testid="roster-players-list" aria-label="Roster players">
+        <ul className="divide-y-2 divide-neutral-200 rounded-xl bg-[#FFFDF7] overflow-hidden lg:max-h-[30rem] lg:overflow-y-auto" data-testid="roster-players-list" aria-label="Roster players">
           {(isRosterExpanded || searchQuery || filterType !== "all" || filterGender !== "all"
             ? filteredAndSortedPlayers
             : filteredAndSortedPlayers.slice(0, 5)
@@ -1026,11 +998,17 @@ export function GroupOrganizersPanel({
             const avatarColor = avatarColors[
               player.name.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % avatarColors.length
             ];
+            const rowBgClass = organizer
+              ? organizer.isHost
+                ? "bg-[#fef9c3] hover:bg-[#fef08a]/80"
+                : "bg-[#e0f2fe] hover:bg-[#bae6fd]/70"
+              : "hover:bg-neutral-100/60";
             return (
               <li
                 key={player.id}
                 onClick={() => playerPreview?.openPlayerPreview(player)}
-                className="flex items-center justify-between gap-3 py-3 cursor-pointer hover:bg-neutral-100/60 transition-colors"
+                data-role={organizer ? (organizer.isHost ? "host" : "organizer") : undefined}
+                className={`flex items-center justify-between gap-3 px-3.5 py-3 cursor-pointer transition-colors ${rowBgClass}`}
                 data-testid={`roster-player-row-${player.name}`}
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -1054,24 +1032,13 @@ export function GroupOrganizersPanel({
                       )}
                     </div>
 
-                    {/* Line 2: Rating and Role Badge */}
-                    {(showRating || organizer) && (
+                    {/* Line 2: Rating */}
+                    {showRating && (
                       <div className="flex items-center gap-2 text-xs font-bold text-neutral-600 flex-wrap mt-0.5">
-                        {showRating && (
-                          <span>
-                            <span className="hidden sm:inline">Rating: </span>
-                            {formatDupr(player.rating)}
-                          </span>
-                        )}
-                        {organizer && (
-                          <span
-                            className={`rounded-md border-2 border-black px-1.5 py-0.5 text-xs font-bold whitespace-nowrap shrink-0 ${
-                              organizer.isHost ? "bg-[#fde047]" : "bg-[#bae6fd]"
-                            }`}
-                          >
-                            {organizer.isHost ? "Host" : "Organizer"}
-                          </span>
-                        )}
+                        <span>
+                          <span className="hidden sm:inline">Rating: </span>
+                          {formatDupr(player.rating)}
+                        </span>
                       </div>
                     )}
                   </div>
