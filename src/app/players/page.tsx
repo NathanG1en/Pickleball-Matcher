@@ -107,7 +107,7 @@ export default async function PlayerProfilePage() {
                   const score = Math.round(raw > -1 && raw < 1 && raw !== 0 ? raw * 100 : raw);
                   const sign = score > 0 ? `+${score}%` : `${score}%`;
                   return (
-                    <span className={`inline-block rounded-full border-2 border-black px-3 py-1 font-display text-lg sm:text-xl font-black ${
+                    <span className={`inline-block rounded-full border-2 border-black px-3 py-1 font-mono text-lg sm:text-xl font-black ${
                       score > 0
                         ? "bg-emerald-100 text-emerald-950"
                         : score < 0

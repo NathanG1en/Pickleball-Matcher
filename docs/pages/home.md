@@ -35,7 +35,7 @@ When any group the viewer belongs to has a session in progress, a compact, infor
 
 The hero section introduces the application's core identity with balanced, refined proportions that do not dominate the initial viewport:
 
-- **Headlines:** "FAIR ROUNDS. FRESH PARTNERS." rendered in bold Barlow Condensed display typography, scaled to `text-[2.5rem]` on mobile and `text-6xl` on desktop, accented with a selective neon lime badge highlight.
+- **Headlines:** "FAIR ROUNDS. FRESH PARTNERS." rendered in bold Anton display typography, scaled to `text-[2.5rem]` on mobile and `text-6xl` on desktop, accented with a selective neon lime badge highlight.
 - **Tagline:** "Fair sit-outs, varied partners, balanced games.", styled at `text-base` font size.
 - **Interactive Court Divider:** The centered decorative bouncing pickleball divider (horizontal lines with the interactive pickleball button) sits below the subtitle, extending wider across desktop viewports (`max-w-xl`).
 - **Hero Footer / Contextual Actions:**
