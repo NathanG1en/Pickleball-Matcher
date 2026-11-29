@@ -289,16 +289,15 @@ test.describe("Corrections and Replay Workflow", () => {
 
     // Switch to Activity tab to verify session appears in past sessions
     await page.getByRole("tab", { name: "Activity" }).click();
-    const expandArrow = page.locator("[data-testid^='expand-session-arrow-']").first();
+    const summaryButton = page.locator("[data-testid^='open-session-summary-']").first();
     const pastSessionOptions = page.locator("[data-testid^='session-options-menu-button-']").first();
-    await expect(expandArrow).toBeVisible();
+    await expect(summaryButton).toBeVisible();
     await expect(pastSessionOptions).toBeVisible();
-    const arrowBox = await expandArrow.boundingBox();
+    const summaryBox = await summaryButton.boundingBox();
     const optionsBox = await pastSessionOptions.boundingBox();
-    expect(arrowBox && optionsBox && optionsBox.x > arrowBox.x).toBe(true);
-    await expandArrow.click();
-    const viewFullLink = page.locator("[data-testid^='view-full-session-link-']").first();
-    await expect(viewFullLink).toBeVisible();
+    expect(summaryBox && optionsBox && optionsBox.x > summaryBox.x).toBe(true);
+    await summaryButton.click();
+    await expect(page.getByTestId("session-summary-link")).toBeVisible();
   });
 });
 

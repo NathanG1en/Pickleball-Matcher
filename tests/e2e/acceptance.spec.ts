@@ -164,14 +164,14 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
     const groupUrl = sessionUrl.replace(/\/sessions\/[^/]+$/, "");
     await page.goto(groupUrl);
 
-    // Expand past sessions list and navigate to full session summary
-    const expandArrow = page.locator("[data-testid^='expand-session-arrow-']").first();
+    // Verify past sessions list summary trigger and options menu
+    const summaryButton = page.locator("[data-testid^='open-session-summary-']").first();
     const pastSessionOptions = page.locator("[data-testid^='session-options-menu-button-']").first();
-    await expect(expandArrow).toBeVisible();
+    await expect(summaryButton).toBeVisible();
     await expect(pastSessionOptions).toBeVisible();
-    const arrowBox = await expandArrow.boundingBox();
+    const summaryBox = await summaryButton.boundingBox();
     const optionsBox = await pastSessionOptions.boundingBox();
-    expect(arrowBox && optionsBox && optionsBox.x > arrowBox.x).toBe(true);
+    expect(summaryBox && optionsBox && optionsBox.x > summaryBox.x).toBe(true);
 
     // Test canceling rename session from past sessions options menu
     await pastSessionOptions.click();
@@ -206,9 +206,9 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
     // Verify session row updates with new name
     await expect(pastSessionRow).toContainText("Championship Night");
 
-    await expandArrow.click();
+    await summaryButton.click();
 
-    const viewFullLink = page.locator("[data-testid^='view-full-session-link-']").first();
+    const viewFullLink = page.getByTestId("session-summary-link");
     await expect(viewFullLink).toBeVisible();
     await viewFullLink.click();
 

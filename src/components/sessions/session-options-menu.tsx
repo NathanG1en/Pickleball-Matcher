@@ -33,6 +33,7 @@ export interface SessionOptionsMenuProps {
   readonly onEditLineup?: () => void;
   readonly latestRoundNumber?: number;
   readonly dataTestId?: string;
+  readonly variant?: "default" | "compact";
   readonly initialDeleteModalOpen?: boolean;
   readonly initialMenuOpen?: boolean;
 }
@@ -50,6 +51,7 @@ export function SessionOptionsMenu({
   onEditLineup,
   latestRoundNumber,
   dataTestId = "session-options-menu-button",
+  variant = "default",
   initialDeleteModalOpen = false,
   initialMenuOpen = false,
 }: SessionOptionsMenuProps) {
@@ -224,7 +226,11 @@ export function SessionOptionsMenu({
         aria-label="Session options"
         aria-expanded={menuOpen}
         data-testid={dataTestId}
-        className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 select-none transition-colors"
+        className={
+          variant === "compact"
+            ? "flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-black text-base font-black leading-none select-none transition-colors"
+            : "flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 select-none transition-colors"
+        }
       >
         ···
       </button>

@@ -677,13 +677,13 @@ test.describe("Open Play Workflow", () => {
     await expect(pastSessionItem).toContainText("Friday Night Open Play");
     await expect(pastSessionItem).toContainText(new RegExp(possibleDates.join("|")));
 
-    const expandArrow = page.locator(`[data-testid='expand-session-arrow-${sessionId}']`);
+    const summaryButton = page.locator(`[data-testid='open-session-summary-${sessionId}']`);
     const pastSessionOptions = page.locator(`[data-testid='session-options-menu-button-${sessionId}']`);
-    await expect(expandArrow).toBeVisible();
+    await expect(summaryButton).toBeVisible();
     await expect(pastSessionOptions).toBeVisible();
-    const arrowBox = await expandArrow.boundingBox();
+    const summaryBox = await summaryButton.boundingBox();
     const optionsBox = await pastSessionOptions.boundingBox();
-    expect(arrowBox && optionsBox && optionsBox.x > arrowBox.x).toBe(true);
+    expect(summaryBox && optionsBox && optionsBox.x > summaryBox.x).toBe(true);
 
     // Check player profile displays renamed session with date
     await page.goto("/players");
