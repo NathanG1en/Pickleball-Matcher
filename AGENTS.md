@@ -61,7 +61,11 @@ Key E2E specs for reference:
 - **Limit Primary CTAs**: Use at most one primary action button per view. Demote secondary actions to a single overflow (...) menu.
 - **No Dropshadows on Non-Clickable Elements**: Maintain the neobrutalist aesthetic with crisp black borders, but do not apply dropshadows (such as offset box-shadows) to static containers, cards, sections, or badges if the element is not clickable. Reserve dropshadows exclusively for interactive/clickable elements (such as buttons, clickable cards, or active controls). Static boxes should rely on crisp black borders without dropshadows.
 
-## 4. Git & Commit Guidelines
+## 4. GitHub Issues, Branching & Git Commit Guidelines
+- **Create Issue for Major Requests**: Create a GitHub issue for each major user request before starting work. Keep track of the issue number for all subsequent work.
+- **Branch for Iterative Work**: If an issue or request may require multiple iterations, experimentation, or extensive changes, create and move the work to a dedicated feature branch (e.g. `issue-<number>-<description>`).
+- **Tag Issue in Every Commit**: On each commit, tag the relevant issue number along with a clear, detailed description of the changes (e.g. `Implement court rotation algorithm (#42): Add round-robin scheduling and balance court rest periods`).
+- **Update Issues with Conversation Discussions**: Keep the GitHub issue updated with decisions, architectural choices, and context discussed during the conversation (via issue description updates or issue comments).
 - **Commit Per User Request**: Make a separate Git commit each time the user asks to make a change.
 - **Commit Page Documentation with Behavior**: Every commit that changes a user-facing page or flow must include the updated or newly created documentation for each affected page in `docs/pages/`, along with all affected E2E updates.
-- **Commit Message Style**: Do not add prefixes like `bug(...)`, `fix(...)`, `feat(...)`, etc. Simply explain the change made in plain, descriptive language.
+- **Commit Message Style**: Do not add prefixes like `bug(...)`, `fix(...)`, `feat(...)`, etc. Explain the change made in plain, descriptive language alongside the issue tag.
