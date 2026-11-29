@@ -472,8 +472,7 @@ describe("Training Labels and Filtering", () => {
 
       expect(personalHtml).toContain("+ Record");
       expect(personalHtml).toContain("+ Add Drills");
-      expect(personalHtml).toContain("Edit Plan");
-      expect(personalHtml).toContain("ml-auto");
+      expect(personalHtml).not.toContain("Edit Plan");
       expect(personalHtml).not.toContain("+ Add Drill from Library");
       expect(personalHtml).toContain("0 of 1 drill practiced");
       expect(personalHtml).not.toContain("Goals Met");

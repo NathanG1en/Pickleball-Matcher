@@ -681,15 +681,6 @@ export function PersonalTrainingPlanCard({
             </span>
           )}
         </div>
-
-        {items.length > 0 && (
-          <Link
-            href="/training/plan/new"
-            className="ml-auto inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-lg bg-white hover:bg-neutral-50 text-neutral-700 hover:text-black border border-black/20 text-xs font-bold transition-colors select-none"
-          >
-            Edit Plan
-          </Link>
-        )}
       </div>
 
       <PastPlansModal

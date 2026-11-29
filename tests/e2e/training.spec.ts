@@ -97,16 +97,13 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(page).toHaveURL(new RegExp(`/training\\?group=${groupId}`));
   await expect(page.getByTestId("group-training-header")).toBeVisible();
 
-  // Test Personal Weekly Training Plan creation
+  // Test Personal Weekly Training Plan creation directly in place
   await page.goto("/training");
   const personalCard = page.getByTestId("personal-training-plan-card");
   await expect(personalCard).toBeVisible();
   await personalCard.getByRole("button", { name: "+ Add Drills" }).click();
   await personalCard.getByRole("button", { name: "+ Add" }).first().click();
-  await personalCard.getByRole("link", { name: "Edit Plan" }).click();
-  await expect(page).toHaveURL(/\/training\/plan\/new/);
-  await page.getByRole("button", { name: "Save Weekly Training Plan →" }).click();
-  await expect(page).toHaveURL(/\/training$/);
+  await expect(personalCard.getByRole("link", { name: "Edit Plan" })).toHaveCount(0);
   await expect(personalCard.getByText(/^Week of .+/)).toBeVisible();
   await expect(personalCard.getByRole("heading", { name: "My Weekly Plan" })).toBeVisible();
 });
