@@ -73,7 +73,13 @@ body {
 
 .font-display {
   font-family: "Anton", ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.font-subtitle {
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 

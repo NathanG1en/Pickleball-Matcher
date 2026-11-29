@@ -446,7 +446,7 @@ export function ScoreHistoryChart({
     <div ref={containerRef} className="relative space-y-4">
       <div className="flex items-center justify-between gap-3">
         {title ? (
-          <h2 className="font-display text-2xl font-black uppercase">{title}</h2>
+          <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">{title}</h2>
         ) : (
           <div />
         )}

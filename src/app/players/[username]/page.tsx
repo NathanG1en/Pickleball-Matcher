@@ -234,10 +234,10 @@ export default async function PlayerPublicProfilePage({
               <section className="h-full rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 flex flex-col justify-center">
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <p className="text-xs font-bold text-neutral-600">Chemistry Spotlight</p>
+                    <p className="font-subtitle text-xs font-extrabold text-neutral-600">Chemistry Spotlight</p>
                     <LockIcon className="h-3 w-3 text-neutral-600" />
                   </div>
-                  <h2 className="font-display text-xl font-black uppercase text-neutral-800">Chemistry Private</h2>
+                  <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">Chemistry Private</h2>
                   <p className="mt-1 text-xs font-bold text-neutral-600">
                     @{targetAccount.username} has chosen to keep their partner chemistry private.
                   </p>
@@ -245,29 +245,19 @@ export default async function PlayerPublicProfilePage({
               </section>
             ) : bestPartner ? (
               <section className="h-full rounded-3xl border-2 border-black bg-gradient-to-br from-[#ccff00] to-[#fde047] p-5 flex flex-col justify-center">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-bold text-neutral-800">Chemistry Spotlight</p>
-                      <SynergyExplainerButton />
-                    </div>
-                    <h2 className="font-display text-2xl font-black uppercase">Best Partner</h2>
-                    <p className="text-sm font-bold text-neutral-800">
-                      <Link
-                        href={`/players/${encodeURIComponent(bestPartner.username)}`}
-                        className="underline hover:text-black"
-                      >
-                        @{bestPartner.username}
-                      </Link>
-                    </p>
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <p className="font-subtitle text-xs font-extrabold text-neutral-900">Chemistry Spotlight</p>
+                    <SynergyExplainerButton />
                   </div>
-                  <div className="text-right">
+                  <div className="mt-1.5 flex items-center justify-between gap-3">
+                    <h2 className="font-display text-2xl sm:text-3xl font-black uppercase leading-none text-black">Best Partner</h2>
                     {(() => {
                       const raw = bestPartner.synergyScore;
                       const score = Math.round(raw > -1 && raw < 1 && raw !== 0 ? raw * 100 : raw);
                       const sign = score > 0 ? `+${score}%` : `${score}%`;
                       return (
-                        <span className={`inline-block rounded-xl border-2 border-black px-3 py-1 font-mono text-xl font-black ${
+                        <span className={`inline-block shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-sm sm:text-base font-extrabold uppercase ${
                           score > 0
                             ? "bg-emerald-100 text-emerald-950"
                             : score < 0
@@ -278,7 +268,17 @@ export default async function PlayerPublicProfilePage({
                         </span>
                       );
                     })()}
-                    <p className="mt-1 text-xs font-bold text-neutral-800">
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-3">
+                    <p className="font-mono text-sm font-bold text-neutral-900">
+                      <Link
+                        href={`/players/${encodeURIComponent(bestPartner.username)}`}
+                        className="underline hover:text-black"
+                      >
+                        @{bestPartner.username}
+                      </Link>
+                    </p>
+                    <p className="text-xs font-bold text-neutral-800">
                       {bestPartner.matchesPlayed} {bestPartner.matchesPlayed === 1 ? "match" : "matches"} together
                     </p>
                   </div>
@@ -288,10 +288,10 @@ export default async function PlayerPublicProfilePage({
               <section className="h-full rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 flex flex-col justify-center">
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <p className="text-xs font-bold text-neutral-600">Chemistry Spotlight</p>
+                    <p className="font-subtitle text-xs font-extrabold text-neutral-600">Chemistry Spotlight</p>
                     <SynergyExplainerButton />
                   </div>
-                  <h2 className="font-display text-xl font-black uppercase text-neutral-800">No Partner Yet</h2>
+                  <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">No Partner Yet</h2>
                   <p className="mt-1 text-xs font-bold text-neutral-600">
                     {isOwner
                       ? "Chemistry tracks partners who have player accounts. Play doubles with them to see who you click with."
@@ -328,7 +328,7 @@ export default async function PlayerPublicProfilePage({
               <section className="rounded-3xl border-2 border-black bg-neutral-100 p-5">
                 <div className="mb-2 flex items-center gap-2">
                   <LockIcon className="h-4 w-4 text-neutral-600" />
-                  <h2 className="font-display text-2xl font-black uppercase text-neutral-800">Groups</h2>
+                  <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-neutral-800">Groups</h2>
                 </div>
                 <p className="text-sm font-bold text-neutral-600">
                   @{targetAccount.username} has chosen to keep their group memberships private.
@@ -337,7 +337,7 @@ export default async function PlayerPublicProfilePage({
             ) : (
               <section className="rounded-3xl border-2 border-black bg-[#ccff00] p-5">
                 <div className="mb-3 flex items-center justify-between gap-3">
-                  <h2 className="font-display text-2xl font-black uppercase">
+                  <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
                     {isOwner ? "My Groups" : "Groups"}
                   </h2>
                   {isOwner && (
@@ -414,7 +414,7 @@ export default async function PlayerPublicProfilePage({
               <section className="space-y-3 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
                 <div className="flex items-center gap-2">
                   <LockIcon className="h-4 w-4 text-neutral-600" />
-                  <h2 className="font-display text-2xl font-black uppercase text-neutral-800">Past Sessions</h2>
+                  <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-neutral-800">Past Sessions</h2>
                 </div>
                 <p className="text-sm font-bold text-neutral-600">
                   @{targetAccount.username} has chosen to keep their session history private.
@@ -422,7 +422,7 @@ export default async function PlayerPublicProfilePage({
               </section>
             ) : (
               <section className="space-y-3 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
-                <h2 className="font-display text-2xl font-black uppercase">Past Sessions</h2>
+                <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">Past Sessions</h2>
                 {history.length === 0 ? (
                   <p className="text-sm font-bold text-neutral-600">No sessions played yet.</p>
                 ) : (

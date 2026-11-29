@@ -262,7 +262,7 @@ export function PracticeProfileCard({ profile }: { readonly profile: PracticePro
     >
       <summary data-testid="practice-profile-toggle" className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-3xl p-5 select-none [&::-webkit-details-marker]:hidden">
         <div className="min-w-0">
-          <h2 className="font-display text-xl font-black uppercase leading-tight text-black">Practice Profile</h2>
+          <h2 className="font-subtitle text-sm sm:text-base font-extrabold leading-tight text-black">Practice Profile</h2>
           <p data-testid="practice-profile-summary" className="mt-0.5 truncate text-xs font-bold text-neutral-600">
             {collapsedSummary(profile)}
           </p>

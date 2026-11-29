@@ -92,22 +92,19 @@ export default async function PlayerProfilePage() {
       <div>
         {bestPartner ? (
           <section className="rounded-2xl border-2 border-black bg-gradient-to-br from-[#ccff00] to-[#fde047] p-5 flex flex-col justify-center">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <p className="text-xs font-bold text-neutral-800">Chemistry Spotlight</p>
-                  <SynergyExplainerButton />
-                </div>
-                <h2 className="font-display text-2xl font-black uppercase">Best Partner</h2>
-                <p className="text-sm font-bold text-neutral-800">@{bestPartner.username}</p>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <p className="font-subtitle text-xs font-extrabold text-neutral-900">Chemistry Spotlight</p>
+                <SynergyExplainerButton />
               </div>
-              <div className="text-right">
+              <div className="mt-1.5 flex items-center justify-between gap-3">
+                <h2 className="font-display text-2xl sm:text-3xl font-black uppercase leading-none text-black">Best Partner</h2>
                 {(() => {
                   const raw = bestPartner.synergyScore;
                   const score = Math.round(raw > -1 && raw < 1 && raw !== 0 ? raw * 100 : raw);
                   const sign = score > 0 ? `+${score}%` : `${score}%`;
                   return (
-                    <span className={`inline-block rounded-full border-2 border-black px-3 py-1 font-mono text-lg sm:text-xl font-black ${
+                    <span className={`inline-block shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-sm sm:text-base font-extrabold uppercase ${
                       score > 0
                         ? "bg-emerald-100 text-emerald-950"
                         : score < 0
@@ -118,7 +115,10 @@ export default async function PlayerProfilePage() {
                     </span>
                   );
                 })()}
-                <p className="mt-1 text-xs font-bold text-neutral-800">
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <p className="font-mono text-sm font-bold text-neutral-900">@{bestPartner.username}</p>
+                <p className="text-xs font-bold text-neutral-800">
                   {bestPartner.matchesPlayed} {bestPartner.matchesPlayed === 1 ? "match" : "matches"} together
                 </p>
               </div>
@@ -128,10 +128,10 @@ export default async function PlayerProfilePage() {
           <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 flex flex-col justify-center">
             <div>
               <div className="flex items-center gap-1.5">
-                <p className="text-xs font-bold text-neutral-600">Chemistry Spotlight</p>
+                <p className="font-subtitle text-xs font-extrabold text-neutral-600">Chemistry Spotlight</p>
                 <SynergyExplainerButton />
               </div>
-              <h2 className="font-display text-xl font-black uppercase text-neutral-800">No Partner Yet</h2>
+              <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">No Partner Yet</h2>
               <p className="mt-1 text-xs font-bold text-neutral-600">
                 Chemistry tracks partners who have player accounts. Play doubles with them to see who you click with.
               </p>
@@ -146,7 +146,7 @@ export default async function PlayerProfilePage() {
         <div className="space-y-5 lg:col-span-5 xl:col-span-4 order-1 lg:order-2">
           <section className="rounded-2xl border-2 border-black bg-white p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="font-display text-xl sm:text-2xl font-black uppercase">My Groups</h2>
+              <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">My Groups</h2>
               <div className="flex gap-2">
                 <Link href="/setup" className="rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Create</Link>
                 <Link href="/players/groups" className="rounded-xl border-2 border-black bg-white px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Find groups</Link>
@@ -188,7 +188,7 @@ export default async function PlayerProfilePage() {
           </section>
 
           <section className="space-y-3 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
-            <h2 className="font-display text-2xl font-black uppercase">Past Sessions</h2>
+            <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">Past Sessions</h2>
             {history.length === 0 ? (
               <p className="text-sm font-bold text-neutral-600">Sessions you attend will show up here.</p>
             ) : (
