@@ -513,6 +513,10 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-badge")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
+    await expect(page.getByTestId("session-signoff")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Session Settings" })).toHaveCount(0);
+    await page.goto(`/g/${groupId}`);
     const art = page.getByTestId("session-signoff");
     await expect(art).toBeInViewport();
     await expect(art).toHaveAttribute("aria-hidden", "true");
@@ -524,11 +528,6 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     expect(await page.evaluate(() => document.documentElement.dataset.sessionRolls)).toBe(reducedMotion === "reduce" ? undefined : "1");
     await art.screenshot({ path: testInfo.outputPath("session-signoff.png") });
     await page.reload();
-    await expect(art).toHaveAttribute("data-motion", "still");
-    expect(await page.evaluate(() => document.documentElement.dataset.sessionRolls)).toBeUndefined();
-    await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.dataset.sessionRolls)).toBeUndefined();
-    await page.goto(`/g/${groupId}`);
     await expect(art).toHaveAttribute("data-motion", "still");
     expect(await page.evaluate(() => document.documentElement.dataset.sessionRolls)).toBeUndefined();
     if (reducedMotion === "no-preference") {

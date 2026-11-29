@@ -709,7 +709,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
         if (event.animationName === "session-signoff-roll") document.documentElement.dataset.sessionRolls = String(Number(document.documentElement.dataset.sessionRolls ?? "0") + 1);
       });
     });
-    await createTestGroup(page, `Open Play sign-off ${Date.now()}`);
+    const { groupId } = await createTestGroup(page, `Open Play sign-off ${Date.now()}`);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-open-play-button").click();
     await page.getByTestId("start-open-play-button").click();
@@ -729,6 +729,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-badge")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("session-signoff")).toHaveCount(0);
+    await page.goto(`/g/${groupId}`);
     const art = page.getByTestId("session-signoff");
     await expect(art).toBeInViewport();
     await expect(art).toHaveAttribute("aria-hidden", "true");

@@ -8,7 +8,6 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import { PickleCelebration, isPickleScore } from "@/components/results/pickle-celebration";
-import { SessionSignOff } from "@/components/sessions/session-signoff";
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
 import { FilterablePlayerSelect } from "@/components/groups/filterable-player-select";
@@ -1556,13 +1555,6 @@ export function OpenPlayManagerClient({
           </div>
         )}
       </header>
-
-      {!isSessionActive && (
-        <div role={justEndedSession ? "status" : undefined} className="flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-2 text-sm font-bold">
-          <span>Session complete</span>
-          <SessionSignOff play={justEndedSession} />
-        </div>
-      )}
 
       {session.status === "completed" && (
         <SessionHighlights rounds={localStartedRounds} players={players} excludedMatchIds={deletedMatchIds} />
