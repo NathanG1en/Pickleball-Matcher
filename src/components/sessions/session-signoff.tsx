@@ -43,12 +43,16 @@ export function SessionSignOffSvg({
 }
 
 export function AnimatedSessionSignOffIcon({
+  groupId,
+  sessionId,
   onReplay,
   className = "w-full h-full",
   svgClassName = "w-11 h-7 sm:w-12 sm:h-8",
-  ariaLabel = "Replay paddle and ball animation",
-  dataTestId = "group-header-icon",
+  ariaLabel = "Replay session sign-off",
+  dataTestId = "session-signoff",
 }: {
+  readonly groupId?: string;
+  readonly sessionId?: string | null;
   readonly onReplay?: () => void;
   readonly className?: string;
   readonly svgClassName?: string;
@@ -56,6 +60,18 @@ export function AnimatedSessionSignOffIcon({
   readonly dataTestId?: string;
 }) {
   const artRef = useRef<SVGSVGElement>(null);
+  const played = useRef(false);
+
+  useEffect(() => {
+    const art = artRef.current;
+    if (!art || played.current) return;
+    const justEnded = Boolean(groupId && sessionId && consumeSessionEnded(groupId, sessionId));
+    if (!justEnded) return;
+    played.current = true;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      art.dataset.motion = "roll";
+    }
+  }, [groupId, sessionId]);
 
   const replay = () => {
     const art = artRef.current;

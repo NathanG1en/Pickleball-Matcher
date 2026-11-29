@@ -4,10 +4,14 @@ import { useRef } from "react";
 import { AnimatedSessionSignOffIcon } from "@/components/sessions/session-signoff";
 
 export function GroupHeaderTitle({
+  groupId,
+  latestCompletedSessionId = null,
   groupName,
   isPublic,
   playerCount,
 }: {
+  groupId?: string;
+  latestCompletedSessionId?: string | null;
   groupName: string;
   isPublic: boolean;
   playerCount: number;
@@ -27,6 +31,8 @@ export function GroupHeaderTitle({
     <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
       <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 border-black bg-[#ecfdf5] flex items-center justify-center shrink-0 overflow-hidden">
         <AnimatedSessionSignOffIcon
+          groupId={groupId}
+          sessionId={latestCompletedSessionId}
           onReplay={triggerNameNudge}
           className="w-full h-full rounded-2xl"
         />

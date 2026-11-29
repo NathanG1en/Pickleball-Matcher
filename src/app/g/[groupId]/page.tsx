@@ -7,7 +7,6 @@ import {
   getActiveOrganizerSession,
   getActivePlayerAccountId,
 } from "@/app/actions/action-context";
-import { SessionSignOff } from "@/components/sessions/session-signoff";
 import { Badge } from "@/components/ui/badge";
 import { ClientDate } from "@/components/ui/client-date-time";
 import { RecentGroupTracker } from "@/components/groups/recent-group-tracker";
@@ -229,16 +228,12 @@ export default async function GroupDashboardPage({
       {/* Group Header */}
       <header className="bg-white border-[3px] border-black rounded-2xl p-5 sm:p-6 min-w-0 max-w-full overflow-hidden space-y-4">
         <GroupHeaderTitle
+          groupId={groupId}
+          latestCompletedSessionId={!activeSession && isOrganizer && latestCompletedSession ? latestCompletedSession.id : null}
           groupName={group.name}
           isPublic={group.isPublic === true}
           playerCount={players.length}
         />
-
-        {!activeSession && isOrganizer && latestCompletedSession && (
-          <div className="pt-1">
-            <SessionSignOff key={latestCompletedSession.id} groupId={groupId} sessionId={latestCompletedSession.id} />
-          </div>
-        )}
 
         {showRecentSummaryLink && latestCompletedSession && (() => {
           const latestSummaryData = pastSessionsData.find((s) => s.id === latestCompletedSession.id);
