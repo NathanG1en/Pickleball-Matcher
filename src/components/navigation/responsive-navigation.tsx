@@ -60,7 +60,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
   const isGroupsActive =
     pathname.startsWith("/players/groups") ||
     pathname === "/setup" ||
-    (pathname.startsWith("/g/") && !pathname.includes("/sessions/"));
+    pathname.startsWith("/g/");
   const isTrainingActive = pathname.startsWith("/training");
   const isPlayersActive = pathname.startsWith("/players/find");
   const isProfileActive =
@@ -68,9 +68,6 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
     (pathname.startsWith("/players/") &&
       !pathname.startsWith("/players/groups") &&
       !pathname.startsWith("/players/find"));
-
-  // Hide mobile bottom nav during live match court sessions so it doesn't overlap the match action bar
-  const isSessionCourtView = pathname.includes("/sessions/");
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -287,9 +284,9 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
           MOBILE FIXED BOTTOM NAVIGATION BAR (md:hidden)
           Instagram-inspired persistent bottom bar with 5 destinations:
           Home, Groups, Training, Players, Profile
-          Only rendered for signed-in players outside active session court view.
+          Rendered for signed-in players.
          ========================================================================= */}
-      {!isSessionCourtView && Boolean(playerAccount) && (
+      {Boolean(playerAccount) && (
         <nav
           aria-label="Mobile bottom navigation"
           className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FFFDF7]/95 backdrop-blur-md border-t border-black/15 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]"

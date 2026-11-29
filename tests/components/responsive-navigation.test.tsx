@@ -140,12 +140,13 @@ describe("ResponsiveNavigation Component", () => {
     expect(html).toContain('aria-label="Account options menu"');
   });
 
-  it("hides mobile bottom navigation during live court sessions (/sessions/)", () => {
+  it("shows mobile bottom navigation with Groups active on session pages (/sessions/)", () => {
     currentPathname = "/g/grp-123/sessions/ses-456";
     const html = renderToStaticMarkup(<ResponsiveNavigation playerAccount={mockAccount} />);
 
-    // Desktop header still renders for navigation, but mobile bottom nav is suppressed
-    expect(html).not.toContain('aria-label="Mobile bottom navigation"');
+    expect(html).toContain('aria-label="Mobile bottom navigation"');
+    expect(html).toContain('aria-label="Groups" aria-current="page"');
+    expect(html).toContain('href="/players/groups"');
   });
 
   it("hides navigation entirely on /player-login to center the card without header scroll", () => {

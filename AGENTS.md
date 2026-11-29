@@ -63,8 +63,8 @@ Key E2E specs for reference:
 
 ## 4. GitHub Issues, Branching & Git Commit Guidelines
 - **Create Issue for Major Requests**: Create a GitHub issue for each major user request before starting work. Keep track of the issue number for all subsequent work.
-- **Branch for Iterative Work**: If an issue or request may require multiple iterations, experimentation, or extensive changes, create and move the work to a dedicated feature branch (e.g. `issue-<number>-<description>`).
-- **Tag Issue in Every Commit**: On each commit, tag the relevant issue number along with a clear, detailed description of the changes (e.g. `Implement court rotation algorithm (#42): Add round-robin scheduling and balance court rest periods`).
+- **Branch for Iterative Work**: If an issue or request may require multiple iterations, experimentation, or extensive changes, create and move the work to a dedicated feature branch (e.g. `<issue-number>-<description>`).
+- **Tag Issue in Every Commit**: On each commit, tag the relevant issue number along with a clear, detailed description of the changes (e.g. `#42: Add round-robin scheduling and balance court rest periods`).
 - **Update Issues with Conversation Discussions**: Keep the GitHub issue updated with decisions, architectural choices, and context discussed during the conversation (via issue description updates or issue comments).
 - **Commit Per User Request**: Make a separate Git commit each time the user asks to make a change.
 - **Commit Page Documentation with Behavior**: Every commit that changes a user-facing page or flow must include the updated or newly created documentation for each affected page in `docs/pages/`, along with all affected E2E updates.

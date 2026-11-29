@@ -34,7 +34,7 @@ import { endSessionWarning } from "@/components/groups/end-session-now-button";
 import { Button, Badge, CustomDropdown, RatingSlider, Toast } from "@/components/ui";
 import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { BackButton } from "@/components/groups/back-button";
-import { formatDupr, formatDuprDelta } from "@/lib/domain/rating-display";
+import { eloToDupr, ELO_PER_DUPR, formatDupr } from "@/lib/domain/rating-display";
 import { ChevronDownIcon, GearIcon, PinIcon, SearchIcon, XIcon } from "@/components/ui/icons";
 import {
   sortPlayersWithPinned,
@@ -2098,125 +2098,155 @@ export function SessionManagerClient({
       {/* Main Mode: Completed Session Full View OR Active Round Flow */}
       {isCompletedSession ? (
         <div className="space-y-6" data-testid="completed-session-full-view">
-          {/* Completed Session Overview Card */}
-          <section className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-6 shadow-[6px_6px_0px_0px_#000] space-y-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                {groupName && (
-                  <span className="text-xs font-bold text-neutral-600 block mb-1">
-                    {groupName}
-                  </span>
+          {/* Unboxed Header */}
+          <header className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              {groupName && (
+                <span className="text-xs font-bold text-neutral-600 block uppercase tracking-wider mb-1">
+                  {groupName}
+                </span>
+              )}
+              <SessionNameEditor
+                groupId={groupId}
+                sessionId={session.id}
+                initialName={initialSessionName}
+                canEdit={canEditSessionName}
+                headingTag="h1"
+                className="font-display text-2xl sm:text-3xl font-black uppercase text-black tracking-tight"
+                onRenamed={(newName) => setSessionName(newName)}
+              />
+              {sessionName && (
+                <p className="text-sm font-bold text-neutral-600 mt-1">
+                  <ClientDate
+                    date={session.startedAt}
+                    options={{
+                      weekday: "long",
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    }}
+                  />
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-neutral-600 mt-1">
+                <ClientTime date={session.startedAt} />
+                {session.endedAt && (
+                  <>
+                    <span aria-hidden="true">–</span>
+                    <ClientTime date={session.endedAt} />
+                  </>
                 )}
-                <SessionNameEditor
+                {durationFormatted && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{durationFormatted}</span>
+                  </>
+                )}
+              </div>
+            </div>
+            {canManage && (
+              <div className="shrink-0">
+                <SessionOptionsMenu
                   groupId={groupId}
                   sessionId={session.id}
-                  initialName={initialSessionName}
-                  canEdit={canEditSessionName}
-                  headingTag="h1"
-                  className="font-display text-2xl font-black uppercase text-black"
+                  sessionName={sessionName}
+                  sessionDate={session.startedAt}
+                  redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
                   onRenamed={(newName) => setSessionName(newName)}
                 />
-                {sessionName && (
-                  <p className="text-sm font-bold text-neutral-600 mt-1">
-                    <ClientDate
-                      date={session.startedAt}
-                      options={{
-                        weekday: "long",
-                        year: "numeric",
-                        month: "long",
-                        day: "numeric",
-                      }}
-                    />
-                  </p>
-                )}
-              </div>
-              {canManage && (
-                <div className="shrink-0">
-                  <SessionOptionsMenu
-                    groupId={groupId}
-                    sessionId={session.id}
-                    sessionName={sessionName}
-                    sessionDate={session.startedAt}
-                    redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
-                    onRenamed={(newName) => setSessionName(newName)}
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Quick Stats Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3 bg-neutral-50 border-2 border-black rounded-2xl shadow-[2px_2px_0px_0px_#000]">
-                <span className="text-xs font-bold text-neutral-600 block">Courts</span>
-                <span className="font-display text-xl font-black text-black">{session.courtCount}</span>
-              </div>
-              <div className="p-3 bg-neutral-50 border-2 border-black rounded-2xl shadow-[2px_2px_0px_0px_#000]">
-                <span className="text-xs font-bold text-neutral-600 block">Rounds</span>
-                <span className="font-display text-xl font-black text-black">{allSessionRounds.length}</span>
-              </div>
-              <div className="p-3 bg-neutral-50 border-2 border-black rounded-2xl shadow-[2px_2px_0px_0px_#000]">
-                <span className="text-xs font-bold text-neutral-600 block">Total Games</span>
-                <span className="font-display text-xl font-black text-black">{totalSessionMatches}</span>
-              </div>
-              <div className="p-3 bg-neutral-50 border-2 border-black rounded-2xl shadow-[2px_2px_0px_0px_#000]">
-                <span className="text-xs font-bold text-neutral-600 block">Players</span>
-                <span className="font-display text-xl font-black text-black">{sessionPlayerStats.length}</span>
-              </div>
-            </div>
-
-            {/* Personal Session View (when a player is signed in) */}
-            {viewerSessionStats && (
-              <div
-                data-testid="personal-session-summary"
-                className="p-4 rounded-2xl border-2 border-black bg-[#ccff00]/25 shadow-[2px_2px_0px_0px_#000] space-y-2"
-              >
-                <span className="text-xs font-bold text-neutral-800 block">
-                  Your Session
-                </span>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  <div className="p-2.5 bg-white border-2 border-black rounded-xl shadow-[1px_1px_0px_0px_#000]">
-                    <span className="text-xs font-bold text-neutral-600 block">Games Won</span>
-                    <span className="font-display text-lg font-black text-black">{viewerSessionStats.wins}</span>
-                  </div>
-                  <div className="p-2.5 bg-white border-2 border-black rounded-xl shadow-[1px_1px_0px_0px_#000]">
-                    <span className="text-xs font-bold text-neutral-600 block">Games Lost</span>
-                    <span className="font-display text-lg font-black text-black">{viewerSessionStats.losses}</span>
-                  </div>
-                  <div className="p-2.5 bg-white border-2 border-black rounded-xl shadow-[1px_1px_0px_0px_#000] col-span-2 sm:col-span-1">
-                    <span className="text-xs font-bold text-neutral-600 block">Games Played</span>
-                    <span className="font-display text-lg font-black text-black">{viewerSessionStats.gamesPlayed}</span>
-                  </div>
-                </div>
-                <p className="text-xs font-bold text-neutral-700">
-                  You won {viewerSessionStats.wins} {viewerSessionStats.wins === 1 ? "game" : "games"} and lost {viewerSessionStats.losses} {viewerSessionStats.losses === 1 ? "game" : "games"}.
-                </p>
-                <p data-testid="personal-rating-change" className="text-sm font-black text-black">
-                  {viewerRatingChange
-                    ? `Rating ${formatDupr(viewerRatingChange.before)} → ${formatDupr(viewerRatingChange.after)} (${formatDuprDelta(viewerRatingChange.after - viewerRatingChange.before)})`
-                    : "No rated doubles games this session, so your rating didn't change."}
-                </p>
               </div>
             )}
+          </header>
 
-            {/* Time / Duration info */}
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-neutral-600 pt-1 border-t-2 border-neutral-100">
-              <ClientTime
-                date={session.startedAt}
-                prefix={<strong className="text-black">Started: </strong>}
-              />
-              {session.endedAt && (
-                <ClientTime
-                  date={session.endedAt}
-                  prefix={<strong className="text-black">Ended: </strong>}
-                />
-              )}
-              {durationFormatted && (
-                <span>
-                  <strong className="text-black">Duration:</strong> {durationFormatted}
+          {/* Compact Stat Bar */}
+          <div className="grid grid-cols-4 rounded-2xl border-2 border-black bg-[#FFFDF7] divide-x-2 divide-black/10 overflow-hidden text-center py-3">
+            <div className="px-2">
+              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
+                {session.courtCount}
+              </span>
+              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
+                Courts
+              </span>
+            </div>
+            <div className="px-2">
+              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
+                {allSessionRounds.length}
+              </span>
+              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
+                Rounds
+              </span>
+            </div>
+            <div className="px-2">
+              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
+                {totalSessionMatches}
+              </span>
+              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
+                Total Games
+              </span>
+            </div>
+            <div className="px-2">
+              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
+                {sessionPlayerStats.length}
+              </span>
+              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
+                Players
+              </span>
+            </div>
+          </div>
+
+          {/* Personal Session View (when a player is signed in) */}
+          {viewerSessionStats && (
+            <div
+              data-testid="personal-session-summary"
+              className="p-4 rounded-2xl border-2 border-black bg-[#ccff00]/20 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-xs font-black uppercase tracking-wider text-neutral-800">
+                  Your Session
                 </span>
+                <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-neutral-700">
+                  <span><strong className="font-black text-black">{viewerSessionStats.wins}</strong> Won</span>
+                  <span aria-hidden="true" className="text-neutral-400">·</span>
+                  <span><strong className="font-black text-black">{viewerSessionStats.losses}</strong> Lost</span>
+                  <span aria-hidden="true" className="text-neutral-400">·</span>
+                  <span><strong className="font-black text-black">{viewerSessionStats.gamesPlayed}</strong> Played</span>
+                </div>
+              </div>
+              {viewerRatingChange ? (() => {
+                const deltaDupr = (viewerRatingChange.after - viewerRatingChange.before) / ELO_PER_DUPR;
+                const deltaFormatted = (deltaDupr >= 0 ? "+" : "") + deltaDupr.toFixed(3);
+                const isPositive = deltaDupr > 0;
+                const isNegative = deltaDupr < 0;
+                return (
+                  <div data-testid="personal-rating-change" className="flex items-baseline gap-2 flex-wrap pt-1 border-t border-black/10">
+                    <span className="text-xs font-black uppercase tracking-wider text-neutral-600">
+                      Rating
+                    </span>
+                    <span className="font-display text-2xl sm:text-3xl font-black text-black">
+                      {eloToDupr(viewerRatingChange.before).toFixed(3)}
+                      <span className="text-neutral-400 mx-1.5 font-normal">→</span>
+                      {eloToDupr(viewerRatingChange.after).toFixed(3)}
+                    </span>
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black border ${
+                        isPositive
+                          ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                          : isNegative
+                          ? "bg-red-100 text-red-700 border-red-300"
+                          : "bg-neutral-100 text-neutral-700 border-neutral-300"
+                      }`}
+                    >
+                      {deltaFormatted}
+                    </span>
+                  </div>
+                );
+              })() : (
+                <p data-testid="personal-rating-change" className="text-xs sm:text-sm font-bold text-neutral-600 pt-1 border-t border-black/10">
+                  No rated doubles games this session, so your rating didn&apos;t change.
+                </p>
               )}
             </div>
-          </section>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
             {/* Sidebar Column (Right on desktop, first in mobile flow: Highlights & Standings) */}

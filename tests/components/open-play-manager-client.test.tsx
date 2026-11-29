@@ -360,10 +360,11 @@ describe("OpenPlayManagerClient Component", () => {
     // Personal session view on completed session
     expect(completedHtml).toContain('data-testid="personal-session-summary"');
     expect(completedHtml).toContain("Your Session");
-    expect(completedHtml).toContain("Games Won");
-    expect(completedHtml).toContain("Games Lost");
-    expect(completedHtml).toContain("Games Played");
-    expect(completedHtml).toContain("You won 1 game and lost 0 games.");
+    expect(completedHtml).toContain("Won");
+    expect(completedHtml).toContain("Lost");
+    expect(completedHtml).toContain("Played");
+    expect(completedHtml).not.toContain("Games Won");
+    expect(completedHtml).not.toContain("You won 1 game and lost 0 games.");
   });
 
   it("renders Player Summary leaderboard when open play session is completed", () => {
@@ -427,8 +428,8 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain("Player Summary");
     expect(html).toContain("1W – 0L");
     expect(html).toContain("0W – 1L");
-    expect(html).toContain("Ended:");
-    expect(html).toContain("Duration:");
+    expect(html).toContain("1h 30m");
+    expect(html).toContain('dateTime="2026-10-10T15:30:00.000Z"');
   });
 
   it("pins players for check in (roster dropdown) but does not pin for in-game selection", () => {

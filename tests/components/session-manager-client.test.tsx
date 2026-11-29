@@ -183,10 +183,11 @@ describe("SessionManagerClient Component", () => {
     expect(html).not.toContain("Session Settings");
     expect(html).toContain('data-testid="personal-session-summary"');
     expect(html).toContain("Your Session");
-    expect(html).toContain("Games Won");
-    expect(html).toContain("Games Lost");
-    expect(html).toContain("Games Played");
-    expect(html).toContain("You won 1 game and lost 0 games.");
+    expect(html).toContain("Won");
+    expect(html).toContain("Lost");
+    expect(html).toContain("Played");
+    expect(html).not.toContain("Games Won");
+    expect(html).not.toContain("You won 1 game and lost 0 games.");
   });
 
   it.each(["active", "empty"] as const)("does not show recap highlights for an %s session", (scenario) => {

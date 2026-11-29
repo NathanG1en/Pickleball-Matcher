@@ -22,7 +22,7 @@ The application features an Instagram-inspired responsive navigation system shar
   - Supports mobile safe-area insets (`env(safe-area-inset-bottom)`).
   - Page layouts reserve bottom padding (`pb-20 md:pb-0`) when signed in to prevent content from being obscured.
   - Omitted entirely for signed-out visitors.
-  - Suppressed during live court match scoring sessions (`/sessions/`) to keep in-game scoring controls (`.mobile-action-bar`) unobstructed.
+  - Persists across group and session pages (`/sessions/`), keeping the **Groups** tab highlighted as active, with bottom padding (`pb-24 md:pb-8`) on session views to avoid covering controls.
 
 ## Live Now
 
