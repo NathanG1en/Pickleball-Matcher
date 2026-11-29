@@ -868,8 +868,9 @@ export function GroupOrganizersPanel({
 
         {players.length > 0 && (
           <div className="space-y-2 pt-1">
+          <div className="flex flex-col lg:flex-row lg:items-center gap-2">
           {/* Search bar */}
-          <div className="relative">
+          <div className="relative flex-1 min-w-0">
             <input
               type="text"
               id="roster-search-input"
@@ -893,7 +894,7 @@ export function GroupOrganizersPanel({
           </div>
 
           {/* Filter & Sort controls row */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <div className="flex items-center gap-1.5">
               <label htmlFor="roster-filter" className="sr-only sm:not-sr-only text-xs font-bold text-neutral-800 shrink-0">
                 Filter:
@@ -958,6 +959,7 @@ export function GroupOrganizersPanel({
                 align="right"
               />
             </div>
+          </div>
           </div>
 
           {(searchQuery || filterType !== "all" || filterGender !== "all") && (

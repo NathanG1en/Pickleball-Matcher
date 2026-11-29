@@ -29,7 +29,6 @@ export function BottomSheet({
   const [shouldRender, setShouldRender] = useState(isOpen);
   const [entered, setEntered] = useState(false);
   const [dragOffsetY, setDragOffsetY] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const touchStartYRef = useRef<number | null>(null);
 
@@ -38,7 +37,6 @@ export function BottomSheet({
     if (isOpen) {
       setShouldRender(true);
       setDragOffsetY(0);
-      setIsDragging(false);
     } else {
       setEntered(false);
     }
@@ -61,7 +59,6 @@ export function BottomSheet({
     const timer = setTimeout(() => {
       setShouldRender(false);
       setDragOffsetY(0);
-      setIsDragging(false);
     }, TRANSITION_DURATION_MS);
 
     return () => clearTimeout(timer);
@@ -92,7 +89,6 @@ export function BottomSheet({
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length !== 1) return;
     touchStartYRef.current = e.touches[0].clientY;
-    setIsDragging(true);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
@@ -107,7 +103,6 @@ export function BottomSheet({
     if (touchStartYRef.current === null) return;
     const shouldClose = dragOffsetY > 80;
     touchStartYRef.current = null;
-    setIsDragging(false);
     if (shouldClose) {
       onClose();
     } else {
@@ -115,19 +110,13 @@ export function BottomSheet({
     }
   };
 
-  const sheetTransform = !entered
-    ? "translateY(100%)"
-    : dragOffsetY > 0
-      ? `translateY(${dragOffsetY}px)`
-      : "translateY(0)";
-
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}
       data-testid={dataTestId}
-      className={`fixed inset-0 z-50 flex items-end justify-center transition-opacity duration-200 ease-out ${
+      className={`fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4 transition-opacity duration-200 ease-out ${
         entered ? "bg-black/60 opacity-100" : "bg-black/0 opacity-0"
       } ${!isOpen ? "pointer-events-none" : ""}`}
       onClick={(e) => {
@@ -137,21 +126,24 @@ export function BottomSheet({
       }}
     >
       <div
-        style={{
-          transform: sheetTransform,
-          transition: isDragging
-            ? "none"
-            : `transform ${TRANSITION_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
-        }}
-        className={`w-full sm:max-w-lg bg-[#FFFDF7] border-t-[3px] border-x-[3px] border-b-0 border-black rounded-t-[24px] max-h-[85dvh] overflow-y-auto overscroll-contain px-5 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 will-change-transform ${className}`}
+        style={
+          dragOffsetY > 0
+            ? { transform: `translateY(${dragOffsetY}px)`, transition: "none" }
+            : undefined
+        }
+        className={`w-full md:max-w-lg bg-[#FFFDF7] border-t-[3px] border-x-[3px] border-b-0 md:border-[3px] border-black rounded-t-[24px] md:rounded-2xl max-h-[85dvh] md:max-h-[85vh] overflow-y-auto overscroll-contain px-5 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:p-6 space-y-4 will-change-transform transition-[transform,opacity] duration-200 ease-out ${
+          entered
+            ? "translate-y-0 md:scale-100 opacity-100"
+            : "translate-y-full md:translate-y-0 md:scale-95 opacity-0"
+        } ${className}`}
       >
         <div
-          className="relative flex items-center justify-center pt-1 pb-2 touch-none select-none cursor-grab active:cursor-grabbing"
+          className="relative flex items-center justify-center pt-1 pb-2 md:pt-0 md:pb-1 touch-none select-none cursor-grab active:cursor-grabbing md:cursor-default"
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
         >
-          <div aria-hidden="true" className="w-12 h-1.5 rounded-full bg-neutral-300" />
+          <div aria-hidden="true" className="w-12 h-1.5 rounded-full bg-neutral-300 md:hidden" />
           <button
             type="button"
             onClick={onClose}

@@ -21,11 +21,11 @@ export function GroupTabs({
 
   return (
     <div className="space-y-4 min-w-0 w-full">
-      {/* Pill Tab Switcher */}
+      {/* Pill Tabs on Mobile / Full-Width Segmented Tabs on Desktop */}
       <div
         role="tablist"
         aria-label="Group sections"
-        className="flex items-center gap-2 overflow-x-auto pb-0.5"
+        className="flex items-center gap-2 overflow-x-auto pb-0.5 lg:grid lg:grid-flow-col lg:auto-cols-fr lg:w-full lg:gap-1.5 lg:p-1.5 lg:rounded-2xl lg:border-[3px] lg:border-black lg:bg-white lg:overflow-visible"
       >
         <button
           type="button"
@@ -34,10 +34,10 @@ export function GroupTabs({
           aria-selected={activeTab === "roster"}
           aria-controls="panel-roster"
           onClick={() => setActiveTab("roster")}
-          className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 transition-all cursor-pointer whitespace-nowrap ${
+          className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 lg:rounded-xl lg:py-2.5 transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "roster"
               ? "bg-black text-white border-black"
-              : "bg-white text-neutral-800 border-neutral-300 hover:border-black hover:text-black"
+              : "bg-white text-neutral-800 border-neutral-300 hover:border-black hover:text-black lg:border-transparent lg:bg-transparent lg:hover:border-transparent lg:hover:bg-neutral-100"
           }`}
         >
           <span>Roster ({playerCount})</span>
@@ -50,10 +50,10 @@ export function GroupTabs({
           aria-selected={activeTab === "leaderboard"}
           aria-controls="panel-leaderboard"
           onClick={() => setActiveTab("leaderboard")}
-          className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 transition-all cursor-pointer whitespace-nowrap ${
+          className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 lg:rounded-xl lg:py-2.5 transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "leaderboard"
               ? "bg-black text-white border-black"
-              : "bg-white text-neutral-800 border-neutral-300 hover:border-black hover:text-black"
+              : "bg-white text-neutral-800 border-neutral-300 hover:border-black hover:text-black lg:border-transparent lg:bg-transparent lg:hover:border-transparent lg:hover:bg-neutral-100"
           }`}
         >
           Leaderboard
@@ -67,10 +67,10 @@ export function GroupTabs({
             aria-selected={activeTab === "activity"}
             aria-controls="panel-activity"
             onClick={() => setActiveTab("activity")}
-            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 transition-all cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 lg:rounded-xl lg:py-2.5 transition-all cursor-pointer whitespace-nowrap ${
               activeTab === "activity"
                 ? "bg-black text-white border-black"
-                : "bg-white text-neutral-800 border-neutral-300 hover:border-black hover:text-black"
+                : "bg-white text-neutral-800 border-neutral-300 hover:border-black hover:text-black lg:border-transparent lg:bg-transparent lg:hover:border-transparent lg:hover:bg-neutral-100"
             }`}
           >
             Activity

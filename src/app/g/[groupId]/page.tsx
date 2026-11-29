@@ -193,7 +193,7 @@ export default async function GroupDashboardPage({
   );
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-2xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-24 text-black min-w-0 w-full max-w-full">
+    <main className="min-h-screen p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-2xl lg:max-w-[1200px] mx-auto space-y-4 sm:space-y-6 pb-24 text-black min-w-0 w-full">
       <RecentGroupTracker groupId={groupId} groupName={group.name} isPartOfGroup={isPartOfGroup} />
 
       {/* Top App Bar */}
@@ -225,8 +225,12 @@ export default async function GroupDashboardPage({
         </div>
       </div>
 
-      {/* Group Header */}
-      <header className="bg-white border-[3px] border-black rounded-2xl p-5 sm:p-6 min-w-0 max-w-full overflow-hidden space-y-4">
+      {/* Responsive 2-Column Desktop Grid */}
+      <div className="space-y-4 sm:space-y-6 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-6 lg:items-start lg:space-y-0">
+        {/* Left Sticky Column on Desktop */}
+        <div className="space-y-4 lg:sticky lg:top-6 min-w-0">
+          {/* Group Header */}
+          <header className="bg-white border-[3px] border-black rounded-2xl p-5 sm:p-6 min-w-0 max-w-full overflow-hidden space-y-4">
         <GroupHeaderTitle
           groupId={groupId}
           latestCompletedSessionId={!activeSession && isOrganizer && latestCompletedSession ? latestCompletedSession.id : null}
@@ -457,8 +461,12 @@ export default async function GroupDashboardPage({
         </section>
       )}
 
-      {/* Main Content Tabs (Roster, Leaderboard, Activity) */}
-      <PlayerPreviewProvider
+        </div>
+
+        {/* Right Main Column on Desktop */}
+        <div className="min-w-0 space-y-4">
+          {/* Main Content Tabs (Roster, Leaderboard, Activity) */}
+          <PlayerPreviewProvider
         groupId={groupId}
         players={players}
         organizers={organizers}
@@ -527,7 +535,9 @@ export default async function GroupDashboardPage({
         />
       </PlayerPreviewProvider>
 
-      <HomeScreenTip />
+          <HomeScreenTip />
+        </div>
+      </div>
     </main>
   );
 }
