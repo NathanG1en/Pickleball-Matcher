@@ -676,6 +676,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).not.toContain('data-testid="roster-player-row-Player 6"');
       expect(html).toContain('data-testid="toggle-roster-expand-button"');
       expect(html).toContain("View all 6 players");
+      expect(html).toMatch(/<ul class="divide-y-2 divide-neutral-200 rounded-xl bg-\[#FFFDF7\]"/);
     });
   });
 

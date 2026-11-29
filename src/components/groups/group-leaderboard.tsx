@@ -42,8 +42,10 @@ export function GroupLeaderboard({
             <li
               key={player.id}
               onClick={() => playerPreview?.openPlayerPreview(player)}
-              className={`flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer transition-colors ${
-                rank === 1 ? "bg-[#f7fee7] hover:bg-[#ecfccb]" : "bg-white hover:bg-neutral-50"
+              className={`flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer touch-manipulation transition-colors ${
+                rank === 1
+                  ? "bg-[#f7fee7] [@media(hover:hover)]:hover:bg-[#ecfccb] active:bg-[#ecfccb]"
+                  : "bg-white [@media(hover:hover)]:hover:bg-neutral-50 active:bg-neutral-100"
               }`}
               data-testid={`leaderboard-row-${player.name}`}
             >

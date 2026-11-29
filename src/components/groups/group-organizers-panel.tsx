@@ -1002,7 +1002,7 @@ export function GroupOrganizersPanel({
         </div>
       ) : (
         <>
-        <ul className="divide-y-2 divide-neutral-200 rounded-xl bg-[#FFFDF7] overflow-hidden lg:max-h-[30rem] lg:overflow-y-auto" data-testid="roster-players-list" aria-label="Roster players">
+        <ul className="divide-y-2 divide-neutral-200 rounded-xl bg-[#FFFDF7]" data-testid="roster-players-list" aria-label="Roster players">
           {(isRosterExpanded || searchQuery || filterType !== "all" || filterGender !== "all"
             ? filteredAndSortedPlayers
             : filteredAndSortedPlayers.slice(0, 5)
@@ -1030,15 +1030,15 @@ export function GroupOrganizersPanel({
             ];
             const rowBgClass = organizer
               ? organizer.isHost
-                ? "bg-[#fef9c3] hover:bg-[#fef08a]/80"
-                : "bg-[#e0f2fe] hover:bg-[#bae6fd]/70"
-              : "hover:bg-neutral-100/60";
+                ? "bg-[#fef9c3] [@media(hover:hover)]:hover:bg-[#fef08a]/80 active:bg-[#fef08a]/80"
+                : "bg-[#e0f2fe] [@media(hover:hover)]:hover:bg-[#bae6fd]/70 active:bg-[#bae6fd]/70"
+              : "[@media(hover:hover)]:hover:bg-neutral-100/60 active:bg-neutral-100/80";
             return (
               <li
                 key={player.id}
                 onClick={() => playerPreview?.openPlayerPreview(player)}
                 data-role={organizer ? (organizer.isHost ? "host" : "organizer") : undefined}
-                className={`flex items-center justify-between gap-3 px-3.5 py-3 cursor-pointer transition-colors ${rowBgClass}`}
+                className={`flex items-center justify-between gap-3 px-3.5 py-3 first:rounded-t-xl last:rounded-b-xl cursor-pointer touch-manipulation transition-colors ${rowBgClass}`}
                 data-testid={`roster-player-row-${player.name}`}
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">

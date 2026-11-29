@@ -93,10 +93,16 @@ export function PlayerPreviewSheet({
 
   useEffect(() => {
     if (isOpen && player) {
-      const raf = requestAnimationFrame(() => {
-        setEntered(true);
+      let raf2: number | null = null;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          setEntered(true);
+        });
       });
-      return () => cancelAnimationFrame(raf);
+      return () => {
+        cancelAnimationFrame(raf1);
+        if (raf2 !== null) cancelAnimationFrame(raf2);
+      };
     }
 
     const timer = setTimeout(() => {
@@ -195,8 +201,8 @@ export function PlayerPreviewSheet({
       aria-label={`Player preview for ${primaryTitle}`}
       data-testid="player-preview-sheet"
       className={`fixed inset-0 z-50 flex items-end justify-center transition-opacity duration-200 ease-out ${
-        entered ? "bg-black/60 opacity-100" : "bg-black/0 opacity-0 pointer-events-none"
-      }`}
+        entered ? "bg-black/60 opacity-100" : "bg-black/0 opacity-0"
+      } ${!isOpen ? "pointer-events-none" : ""}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -208,7 +214,7 @@ export function PlayerPreviewSheet({
           transform: sheetTransform,
           transition: isDragging ? "none" : `transform ${TRANSITION_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
         }}
-        className="w-full sm:max-w-lg bg-[#FFFDF7] border-t-[3px] border-x-[3px] border-b-0 border-black rounded-t-[22px] max-h-[85dvh] overflow-y-auto px-5 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-5 will-change-transform"
+        className="w-full sm:max-w-lg bg-[#FFFDF7] border-t-[3px] border-x-[3px] border-b-0 border-black rounded-t-[24px] max-h-[85dvh] overflow-y-auto overscroll-contain px-5 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-5 will-change-transform"
       >
         {/* Drag Handle & Close Header */}
         <div
