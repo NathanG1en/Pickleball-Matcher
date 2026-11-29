@@ -140,4 +140,16 @@ describe("PlayerPreviewSheet", () => {
     expect(html).toContain("—");
     expect(html).toContain("12");
   });
+
+  it("validates removeGroupPlayerSchema accepts only groupId and playerId", async () => {
+    const { removeGroupPlayerSchema } = await import("@/lib/validation/group");
+    expect(removeGroupPlayerSchema.safeParse({ groupId: "grp_1", playerId: "ply_1" }).success).toBe(true);
+    expect(
+      removeGroupPlayerSchema.safeParse({
+        groupId: "grp_1",
+        playerId: "ply_1",
+        idempotencyKey: "extra",
+      }).success,
+    ).toBe(false);
+  });
 });

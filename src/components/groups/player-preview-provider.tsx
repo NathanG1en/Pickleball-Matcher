@@ -4,7 +4,6 @@ import React, { createContext, useCallback, useContext, useMemo, useState } from
 import { useRouter } from "next/navigation";
 import type { GroupOrganizerRecord, PlayerRecord } from "@/lib/domain/types";
 import { removeGroupPlayerAction } from "@/app/actions/group-organizers";
-import { createIdempotencyKey } from "@/lib/utils/idempotency";
 import { usePinnedPlayerIds, togglePinnedPlayer } from "@/lib/storage/pinned-players";
 import { ConfirmDialog, Toast } from "@/components/ui";
 import { LinkGuestModal } from "./link-guest-modal";
@@ -81,7 +80,6 @@ export function PlayerPreviewProvider({
         const result = await removeGroupPlayerAction({
           groupId,
           playerId,
-          idempotencyKey: createIdempotencyKey("remove-player"),
         });
         if (!result.ok) {
           setStatusMessage(result.error ?? "Could not remove player right now.");
