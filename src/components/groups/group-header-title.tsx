@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { HomePickleball } from "@/components/home/home-pickleball";
+import { AnimatedSessionSignOffIcon } from "@/components/sessions/session-signoff";
 
 export function GroupHeaderTitle({
   groupName,
@@ -25,10 +25,9 @@ export function GroupHeaderTitle({
 
   return (
     <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 border-black bg-[#ecfdf5] flex items-center justify-center shrink-0 overflow-visible">
-        <HomePickleball
-          playOnMount={false}
-          onBounce={triggerNameNudge}
+      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 border-black bg-[#ecfdf5] flex items-center justify-center shrink-0 overflow-hidden">
+        <AnimatedSessionSignOffIcon
+          onReplay={triggerNameNudge}
           className="w-full h-full rounded-2xl"
         />
       </div>

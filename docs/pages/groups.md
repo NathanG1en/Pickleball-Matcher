@@ -32,7 +32,7 @@ Requires a signed-in player account. The creator becomes the host and is added t
 
 - **Top App Bar:** positioned directly above the header card with a chevron back button (`←` / `ChevronLeftIcon`) linking to `/players/groups` (Find Groups) and action controls (**Share** and **Group options** menu). The options menu is shown to organizers and to signed-in members who aren't the host.
 - **Group Header Card:** styled with a `16px–20px` border radius (`rounded-2xl`) and crisp black border.
-  - A small rounded-square green badge containing the interactive bouncing pickleball icon (`HomePickleball`) sits directly to the left of the uppercase group name; clicking it bounces the pickleball and nudges the group name sideways.
+  - A small rounded-square green badge containing the reusable animated paddle-and-ball icon (`AnimatedSessionSignOffIcon`) sits directly to the left of the uppercase group name; clicking it replays the ball roll animation and nudges the group name sideways.
   - Directly under the title sits static metadata: a soft mint privacy pill (`Public Group` / `Private Group`) with no heavy button-like border, and the active roster count (`X players on roster`).
   - After a session ends (for 12 hours), a demoted secondary **See the session summary →** strip (white fill with border and subtle shadow) is displayed across the bottom of the card, alongside the session sign-off animation for organizers.
   - Decorative streak, active, or status tags are omitted to keep the header uncluttered.
