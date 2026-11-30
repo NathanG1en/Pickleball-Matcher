@@ -15,12 +15,16 @@ import { useState, useRef, useEffect } from "react";
 import { playerLogoutAction } from "@/app/actions/player-account";
 import { clearRecentGroups } from "@/lib/storage/recent-groups";
 import { useRouter } from "next/navigation";
+import { AvatarContent } from "@/components/players/avatar-content";
+import { getAvatarBgClass } from "@/lib/domain/avatar";
 
 export interface ResponsiveNavigationProps {
   playerAccount?: {
     id?: string;
     username: string;
     name?: string;
+    avatarColor?: string | null;
+    avatarIcon?: string | null;
   } | null;
 }
 
@@ -224,8 +228,22 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                       : "bg-white hover:bg-neutral-50 text-black border-black shadow-[2px_2px_0px_0px_#000]"
                   }`}
                 >
-                  <span className="w-6 h-6 rounded-full bg-[#fde047] border border-black flex items-center justify-center font-bold text-xs text-black">
-                    {playerAccount.username ? playerAccount.username.charAt(0).toUpperCase() : <UserIcon className="w-3.5 h-3.5" />}
+                  <span
+                    className={`w-6 h-6 rounded-full ${getAvatarBgClass(
+                      playerAccount.name || playerAccount.username,
+                      playerAccount.avatarColor,
+                    )} border border-black flex items-center justify-center font-bold text-xs text-black shrink-0`}
+                  >
+                    <AvatarContent
+                      name={playerAccount.name || playerAccount.username}
+                      avatarIcon={playerAccount.avatarIcon}
+                      iconClassName="w-3.5 h-3.5 text-black"
+                      fallbackText={
+                        playerAccount.username
+                          ? playerAccount.username.charAt(0).toUpperCase()
+                          : undefined
+                      }
+                    />
                   </span>
                   <span className="text-sm font-bold max-w-[120px] truncate">
                     @{playerAccount.username}
