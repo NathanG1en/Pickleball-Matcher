@@ -66,6 +66,8 @@ export interface PlayerAccountRecord {
   ratedGamesPlayed?: number;
   email?: string | null;
   emailVerified?: boolean;
+  avatarColor?: string | null;
+  avatarIcon?: string | null;
   readonly createdAt: Date;
 }
 
@@ -145,6 +147,8 @@ export interface PlayerRecord {
   gender?: PlayerGender | null;
   readonly isPublic?: boolean;
   readonly visibilitySettings?: ProfileVisibilitySettings;
+  readonly avatarColor?: string | null;
+  readonly avatarIcon?: string | null;
 }
 
 export type SessionType = "regular" | "open_play";

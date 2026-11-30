@@ -1,17 +1,19 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import type { GroupOrganizerRecord, PlayerRecord } from "@/lib/domain/types";
 import { formatDupr } from "@/lib/domain/rating-display";
 import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
+import { AvatarContent } from "@/components/players/avatar-content";
+import { getAvatarBgClass } from "@/lib/domain/avatar";
 import {
   LinkIcon,
   PencilIcon,
   PinIcon,
   PinOffIcon,
   Trash2Icon,
-  UserRoundIcon,
   XIcon,
 } from "@/components/ui/icons";
 
@@ -53,7 +55,7 @@ export interface PlayerPreviewSheetProps {
   onRemovePlayer?: (player: PlayerRecord) => void;
 }
 
-const TRANSITION_DURATION_MS = 220;
+const EXIT_DURATION_MS = 260;
 
 export function PlayerPreviewSheet({
   isOpen,
@@ -72,44 +74,42 @@ export function PlayerPreviewSheet({
   onRemovePlayer,
 }: PlayerPreviewSheetProps) {
   const [renderedPlayer, setRenderedPlayer] = useState<PlayerRecord | null>(player);
-  const [entered, setEntered] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
   const [dragOffsetY, setDragOffsetY] = useState(0);
+  const [dragState, setDragState] = useState<"idle" | "dragging" | "snapping">("idle");
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const [prevPlayer, setPrevPlayer] = useState<PlayerRecord | null>(player);
   const touchStartYRef = useRef<number | null>(null);
+  const lastTouchYRef = useRef<number>(0);
+  const lastTouchTimeRef = useRef<number>(0);
+  const velocityRef = useRef<number>(0);
 
   if (isOpen !== prevIsOpen || player !== prevPlayer) {
     setPrevIsOpen(isOpen);
     setPrevPlayer(player);
     if (isOpen && player) {
       setRenderedPlayer(player);
+      setIsClosing(false);
       setDragOffsetY(0);
-    } else if (!isOpen) {
-      setEntered(false);
+      setDragState("idle");
+    } else if (!isOpen && renderedPlayer) {
+      setIsClosing(true);
+      setDragState("idle");
     }
   }
 
   useEffect(() => {
-    if (isOpen && player) {
-      let raf2: number | null = null;
-      const raf1 = requestAnimationFrame(() => {
-        raf2 = requestAnimationFrame(() => {
-          setEntered(true);
-        });
-      });
-      return () => {
-        cancelAnimationFrame(raf1);
-        if (raf2 !== null) cancelAnimationFrame(raf2);
-      };
-    }
+    if (isOpen || !isClosing) return;
 
     const timer = setTimeout(() => {
+      setIsClosing(false);
       setRenderedPlayer(null);
       setDragOffsetY(0);
-    }, TRANSITION_DURATION_MS);
+      setDragState("idle");
+    }, EXIT_DURATION_MS);
 
     return () => clearTimeout(timer);
-  }, [isOpen, player]);
+  }, [isOpen, isClosing]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -129,11 +129,10 @@ export function PlayerPreviewSheet({
     };
   }, [isOpen, onClose]);
 
-  if (!renderedPlayer) {
+  const activePlayer = isOpen && player ? player : renderedPlayer;
+  if (!activePlayer || (!isOpen && !isClosing)) {
     return null;
   }
-
-  const activePlayer = player && isOpen ? player : renderedPlayer;
   const playerUsername = activePlayer.username || organizer?.username || null;
   const trimmedName = activePlayer.name.trim();
   const hasDisplayName = Boolean(trimmedName);
@@ -144,14 +143,6 @@ export function PlayerPreviewSheet({
       : "Player";
   const secondaryHandle = hasDisplayName && playerUsername ? `@${playerUsername}` : null;
 
-  const initials = trimmedName
-    .split(" ")
-    .map((n) => n[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-
   const hasLinkedAccount = Boolean(activePlayer.accountId && playerUsername);
   const gamesPlayed = activePlayer.ratedGamesPlayed ?? 0;
   const ratingDisplay = canViewDetails && Number.isFinite(activePlayer.rating)
@@ -161,37 +152,68 @@ export function PlayerPreviewSheet({
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length !== 1) return;
-    touchStartYRef.current = e.touches[0].clientY;
+    const y = e.touches[0].clientY;
+    touchStartYRef.current = y;
+    lastTouchYRef.current = y;
+    lastTouchTimeRef.current = performance.now();
+    velocityRef.current = 0;
+    setDragState("dragging");
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (touchStartYRef.current === null || e.touches.length !== 1) return;
-    const delta = e.touches[0].clientY - touchStartYRef.current;
+    const y = e.touches[0].clientY;
+    const now = performance.now();
+    const dt = now - lastTouchTimeRef.current;
+    if (dt > 0) {
+      velocityRef.current = (y - lastTouchYRef.current) / dt;
+    }
+    lastTouchYRef.current = y;
+    lastTouchTimeRef.current = now;
+
+    const delta = y - touchStartYRef.current;
     if (delta > 0) {
       setDragOffsetY(delta);
+    } else {
+      setDragOffsetY(delta * 0.15);
     }
   };
 
   const handleTouchEnd = () => {
     if (touchStartYRef.current === null) return;
-    const shouldClose = dragOffsetY > 80;
+    const isFlickDown = velocityRef.current > 0.45 && dragOffsetY > 24;
+    const shouldClose = dragOffsetY > 80 || isFlickDown;
     touchStartYRef.current = null;
     if (shouldClose) {
-      onClose();
-    } else {
       setDragOffsetY(0);
+      setDragState("idle");
+      onClose();
+    } else if (dragOffsetY !== 0) {
+      setDragOffsetY(0);
+      setDragState("snapping");
+    } else {
+      setDragState("idle");
     }
   };
 
-  return (
+  const dataState = isOpen ? "open" : "closing";
+  const dragClass =
+    dragState === "dragging"
+      ? "sheet-panel-dragging"
+      : dragState === "snapping"
+        ? "sheet-panel-snap-back"
+        : "";
+
+  const sheet = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`Player preview for ${primaryTitle}`}
       data-testid="player-preview-sheet"
-      className={`fixed inset-0 z-50 flex items-end md:items-stretch md:justify-end transition-opacity duration-200 ease-out ${
-        entered ? "bg-black/60 opacity-100" : "bg-black/0 opacity-0"
-      } ${!isOpen ? "pointer-events-none" : ""}`}
+      data-state={dataState}
+      className={`sheet-backdrop fixed inset-0 z-50 flex items-end md:items-stretch md:justify-end bg-black/55 backdrop-blur-[2px] ${
+        !isOpen ? "pointer-events-none" : ""
+      }`}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -199,16 +221,20 @@ export function PlayerPreviewSheet({
       }}
     >
       <div
+        data-state={dataState}
         style={
-          dragOffsetY > 0
-            ? { transform: `translateY(${dragOffsetY}px)`, transition: "none" }
-            : undefined
+          dragState === "dragging"
+            ? { transform: `translate3d(0, ${dragOffsetY}px, 0)` }
+            : dragState === "snapping"
+              ? { transform: "translate3d(0, 0, 0)" }
+              : undefined
         }
-        className={`w-full md:max-w-[420px] bg-[#FFFDF7] border-t-[3px] border-x-[3px] border-b-0 md:border-l-[3px] md:border-y-0 md:border-r-0 border-black rounded-t-[24px] md:rounded-none md:rounded-l-[24px] max-h-[85dvh] md:max-h-none md:h-full overflow-y-auto overscroll-contain px-5 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:p-6 space-y-5 will-change-transform transition-transform duration-200 ease-out ${
-          entered
-            ? "translate-y-0 md:translate-x-0"
-            : "translate-y-full md:translate-y-0 md:translate-x-full"
-        }`}
+        onTransitionEnd={(e) => {
+          if (dragState === "snapping" && e.target === e.currentTarget && e.propertyName === "transform") {
+            setDragState("idle");
+          }
+        }}
+        className={`side-sheet-panel ${dragClass} w-full md:max-w-[420px] bg-[#FFFDF7] border-t-[3px] border-x-[3px] border-b-0 md:border-l-[3px] md:border-y-0 md:border-r-0 border-black rounded-t-[24px] md:rounded-none md:rounded-l-[24px] max-h-[85dvh] md:max-h-none md:h-full overflow-y-auto overscroll-contain px-5 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:p-6 space-y-5`}
       >
         {/* Drag Handle & Close Header */}
         <div
@@ -216,6 +242,7 @@ export function PlayerPreviewSheet({
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchEnd}
         >
           <div
             aria-hidden="true"
@@ -226,7 +253,7 @@ export function PlayerPreviewSheet({
             onClick={onClose}
             aria-label="Close player preview"
             data-testid="close-player-preview-button"
-            className="absolute right-0 top-0 p-1.5 rounded-xl border-2 border-black bg-white text-black hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            className="absolute right-0 top-0 p-1.5 rounded-xl border-2 border-black bg-white text-black hover:bg-neutral-100 active:scale-95 transition-transform duration-100 cursor-pointer touch-manipulation"
           >
             <XIcon className="w-4 h-4" />
           </button>
@@ -234,8 +261,12 @@ export function PlayerPreviewSheet({
 
         {/* Identity Header */}
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-14 h-14 rounded-full border-2 border-black bg-[#ccff00] flex items-center justify-center font-black text-lg text-black shrink-0 select-none">
-            {initials || <UserRoundIcon className="w-6 h-6 text-black" />}
+          <div className={`w-14 h-14 rounded-full border-2 border-black ${getAvatarBgClass(activePlayer.name, activePlayer.avatarColor)} flex items-center justify-center font-black text-lg text-black shrink-0 select-none`}>
+            <AvatarContent
+              name={activePlayer.name}
+              avatarIcon={activePlayer.avatarIcon}
+              iconClassName="w-6 h-6 text-black"
+            />
           </div>
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="flex items-center gap-2 flex-wrap">
@@ -384,5 +415,7 @@ export function PlayerPreviewSheet({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(sheet, document.body) : sheet;
 }
 

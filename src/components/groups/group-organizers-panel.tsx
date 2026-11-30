@@ -27,6 +27,8 @@ import { ConfirmGroupNameModal } from "./confirm-group-name-modal";
 import { usePlayerPreview } from "./player-preview-provider";
 import { ConfirmDialog, RatingSlider, Toast, CustomDropdown } from "@/components/ui";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { AvatarContent } from "@/components/players/avatar-content";
+import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { formatDupr } from "@/lib/domain/rating-display";
 import {
   SearchIcon,
@@ -40,6 +42,7 @@ import {
   ShieldMinusIcon,
   ShieldPlusIcon,
   CrownIcon,
+  StarIcon,
   Trash2Icon,
   PencilIcon,
   ArrowLeftRightIcon,
@@ -879,7 +882,7 @@ export function GroupOrganizersPanel({
               id="roster-search-input"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search roster by name or @username..."
+              placeholder="Search name or @username"
               aria-label="Search roster"
               data-testid="roster-search-input"
               className="w-full rounded-lg border-2 border-black bg-white px-3 py-1.5 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none placeholder:text-neutral-500"
@@ -1007,6 +1010,29 @@ export function GroupOrganizersPanel({
         </div>
       ) : (
         <>
+        <div
+          className="flex items-center gap-3.5 px-1 text-xs font-bold text-neutral-800"
+          data-testid="roster-role-legend"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="w-[15px] h-[15px] rounded-full border-[1.5px] border-black bg-[#FACC15] flex items-center justify-center shrink-0"
+            >
+              <CrownIcon className="w-2.5 h-2.5 text-black" />
+            </span>
+            <span>Host</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="w-[15px] h-[15px] rounded-full border-[1.5px] border-black bg-[#3B82F6] flex items-center justify-center shrink-0"
+            >
+              <StarIcon className="w-2.5 h-2.5 text-white" filled />
+            </span>
+            <span>Organizer</span>
+          </span>
+        </div>
         <ul className="divide-y-2 divide-neutral-200 rounded-xl bg-[#FFFDF7]" data-testid="roster-players-list" aria-label="Roster players">
           {(isRosterExpanded || searchQuery || filterType !== "all" || filterGender !== "all"
             ? filteredAndSortedPlayers
@@ -1015,24 +1041,10 @@ export function GroupOrganizersPanel({
             const organizer = player.accountId ? organizers.find(({ accountId }) => accountId === player.accountId) : undefined;
             const playerUsername = player.username || organizer?.username;
             const isPinned = pinnedPlayerIds.has(player.id);
-            const initials = player.name
-              .split(" ")
-              .map((n) => n[0])
-              .filter(Boolean)
-              .slice(0, 2)
-              .join("")
-              .toUpperCase();
+            const displayName = player.name.trim();
+            const hasDisplayName = Boolean(displayName);
             const showRating = canViewPlayerDetails(player);
-            const avatarColors = [
-              "bg-[#fde047]",
-              "bg-[#bae6fd]",
-              "bg-[#fecdd3]",
-              "bg-[#e9d5ff]",
-              "bg-[#bbf7d0]",
-            ];
-            const avatarColor = avatarColors[
-              player.name.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % avatarColors.length
-            ];
+            const avatarColor = getAvatarBgClass(player.name, player.avatarColor);
             const rowBgClass = organizer
               ? organizer.isHost
                 ? "bg-[#fef9c3] [@media(hover:hover)]:hover:bg-[#fef08a]/80 active:bg-[#fef08a]/80"
@@ -1047,57 +1059,81 @@ export function GroupOrganizersPanel({
                 data-testid={`roster-player-row-${player.name}`}
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className={`w-9 h-9 rounded-full border-2 border-black ${avatarColor} flex items-center justify-center font-black text-xs text-black shrink-0 select-none`}>
-                    {initials || <UserRoundIcon className="w-4 h-4 text-black" />}
+                  <div className={`relative w-9 h-9 rounded-full border-2 border-black ${avatarColor} flex items-center justify-center font-black text-xs text-black shrink-0 select-none`}>
+                    <AvatarContent
+                      name={displayName}
+                      avatarIcon={player.avatarIcon}
+                      iconClassName="w-4 h-4 text-black"
+                    />
+                    {isPinned && (
+                      <span
+                        role="img"
+                        title="Pinned"
+                        aria-label="Pinned"
+                        data-testid={`pinned-badge-${player.name}`}
+                        className="absolute -top-[3px] -right-[3px] w-[15px] h-[15px] rounded-full border-[1.5px] border-black bg-[#C6F600] flex items-center justify-center"
+                      >
+                        <PinIcon className="w-2.5 h-2.5 text-black" filled />
+                      </span>
+                    )}
+                    {organizer && (
+                      <span
+                        role="img"
+                        title={organizer.isHost ? "Host" : "Organizer"}
+                        aria-label={organizer.isHost ? "Host" : "Organizer"}
+                        data-testid={`role-badge-${player.name}`}
+                        className={`absolute -bottom-[3px] -right-[3px] w-[15px] h-[15px] rounded-full border-[1.5px] border-black flex items-center justify-center ${
+                          organizer.isHost ? "bg-[#FACC15]" : "bg-[#3B82F6]"
+                        }`}
+                      >
+                        {organizer.isHost ? (
+                          <CrownIcon className="w-2.5 h-2.5 text-black" />
+                        ) : (
+                          <StarIcon className="w-2.5 h-2.5 text-white" filled />
+                        )}
+                      </span>
+                    )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    {/* Line 1: Name and Username */}
-                    <div className="flex items-baseline gap-1.5 min-w-0">
-                      <span className="truncate text-base font-black text-black">
-                        {player.name}
-                      </span>
-                      {playerUsername && (
+                    {/* Line 1: Primary Name (or @username in bold if no display name) */}
+                    <div className="truncate text-base font-black text-black">
+                      {hasDisplayName ? (
+                        displayName
+                      ) : playerUsername ? (
                         <Link
                           href={`/players/${encodeURIComponent(playerUsername)}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="truncate text-xs font-bold text-neutral-600 hover:text-black hover:underline cursor-pointer shrink"
+                          className="hover:underline cursor-pointer"
                         >
                           @{playerUsername}
                         </Link>
-                      )}
+                      ) : null}
                     </div>
 
-                    {/* Line 2: Rating */}
-                    {showRating && (
-                      <div className="flex items-center gap-2 text-xs font-bold text-neutral-600 flex-wrap mt-0.5">
-                        <span>
-                          <span className="hidden sm:inline">Rating: </span>
-                          {formatDupr(player.rating)}
-                        </span>
+                    {/* Line 2: @username · rating (or just rating, or just @username if rating is hidden) */}
+                    {((hasDisplayName && playerUsername) || showRating) && (
+                      <div className="truncate text-xs font-bold text-neutral-600 mt-0.5">
+                        {hasDisplayName && playerUsername ? (
+                          <>
+                            <Link
+                              href={`/players/${encodeURIComponent(playerUsername)}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="hover:text-black hover:underline cursor-pointer"
+                            >
+                              @{playerUsername}
+                            </Link>
+                            {showRating && ` · ${formatDupr(player.rating)}`}
+                          </>
+                        ) : (
+                          showRating && formatDupr(player.rating)
+                        )}
                       </div>
                     )}
                   </div>
                 </div>
-                <div className="w-[70px] shrink-0 flex items-center justify-end gap-1.5">
+                <div className="shrink-0 flex items-center justify-end">
                   {(isHost || isOrganizer) ? (
                     <>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          togglePinnedPlayer(groupId, player.id);
-                        }}
-                        aria-label={isPinned ? `Unpin ${player.name}` : `Pin ${player.name} to top`}
-                        title={isPinned ? "Unpin player" : "Pin player to top"}
-                        data-testid={`pin-player-${player.name}`}
-                        className={`w-8 h-8 rounded-lg border-2 border-black flex items-center justify-center transition-all cursor-pointer shadow-[1.5px_1.5px_0px_0px_#171717] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none shrink-0 ${
-                          isPinned
-                            ? "bg-black text-[#ccff00] hover:bg-neutral-800"
-                            : "bg-[#FFFDF7] text-neutral-600 hover:text-black hover:bg-[#ccff00]"
-                        }`}
-                      >
-                        <PinIcon className="w-3.5 h-3.5" filled={isPinned} />
-                      </button>
                       <details
                         className="relative open:z-40"
                         data-player-menu

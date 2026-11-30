@@ -62,12 +62,26 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
     pathname === "/setup" ||
     pathname.startsWith("/g/");
   const isTrainingActive = pathname.startsWith("/training");
-  const isPlayersActive = pathname.startsWith("/players/find");
-  const isProfileActive =
+  const isPlayersFind = pathname.startsWith("/players/find");
+  const isPlayerProfileRoute =
+    pathname.startsWith("/players/") &&
+    !pathname.startsWith("/players/groups") &&
+    !isPlayersFind;
+  const viewedUsername = isPlayerProfileRoute
+    ? decodeURIComponent(pathname.slice("/players/".length).split("/")[0] ?? "")
+        .replace(/^@/, "")
+        .trim()
+        .toLowerCase()
+    : null;
+  const isViewingOwnProfile =
     pathname === "/players" ||
-    (pathname.startsWith("/players/") &&
-      !pathname.startsWith("/players/groups") &&
-      !pathname.startsWith("/players/find"));
+    (Boolean(viewedUsername) &&
+      Boolean(playerAccount?.username) &&
+      viewedUsername === playerAccount!.username.trim().toLowerCase());
+  const isViewingOtherPlayer = Boolean(viewedUsername) && !isViewingOwnProfile;
+
+  const isPlayersActive = isPlayersFind || isViewingOtherPlayer;
+  const isProfileActive = isViewingOwnProfile;
 
   const handleLogout = async () => {
     setIsLoggingOut(true);

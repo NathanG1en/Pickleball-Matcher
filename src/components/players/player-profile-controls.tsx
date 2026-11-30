@@ -16,9 +16,12 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Toast } from "@/components/ui/toast";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
-import { LockIcon, GlobeIcon, InfoIcon, UsersIcon } from "@/components/ui/icons";
+import { LockIcon, GlobeIcon, InfoIcon, UsersIcon, PencilIcon } from "@/components/ui/icons";
 import { useTooltipPosition } from "@/components/ui/use-tooltip-position";
 import { AccountOptionsMenu } from "@/components/players/account-options-menu";
+import { AvatarContent } from "@/components/players/avatar-content";
+import { AvatarPickerSheet } from "@/components/players/avatar-picker-sheet";
+import { getAvatarBgClass } from "@/lib/domain/avatar";
 import {
   PORTION_CONFIGS,
   UserSettingsModal,
@@ -43,6 +46,8 @@ export function PlayerProfileHeader({
   rating,
   initialIsPublic = true,
   initialVisibilitySettings,
+  initialAvatarColor = null,
+  initialAvatarIcon = null,
   initialEditing = false,
   initialSettingsModalOpen = false,
   initialSettingsTab = "account",
@@ -61,6 +66,8 @@ export function PlayerProfileHeader({
   rating?: number;
   initialIsPublic?: boolean;
   initialVisibilitySettings?: ProfileVisibilitySettings;
+  initialAvatarColor?: string | null;
+  initialAvatarIcon?: string | null;
   initialEditing?: boolean;
   initialPrivacySectionOpen?: boolean;
   initialSettingsModalOpen?: boolean;
@@ -72,9 +79,12 @@ export function PlayerProfileHeader({
 
   const [isEditing, setIsEditing] = useState(initialEditing);
   const [isSettingsOpen, setIsSettingsOpen] = useState(initialSettingsModalOpen);
+  const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
   const [name, setName] = useState(initialName);
   const [username, setUsername] = useState(initialUsername);
   const [gender, setGender] = useState<"male" | "female" | null | undefined>(initialGender);
+  const [avatarColor, setAvatarColor] = useState<string | null>(initialAvatarColor);
+  const [avatarIcon, setAvatarIcon] = useState<string | null>(initialAvatarIcon);
   const [email, setEmail] = useState(initialEmail ?? "");
   const [emailVerified, setEmailVerified] = useState(initialEmailVerified ?? false);
   const [isPublic, setIsPublic] = useState(initialIsPublic);
@@ -260,14 +270,7 @@ export function PlayerProfileHeader({
     }
   };
 
-  const headerInitials = name
-    .trim()
-    .split(" ")
-    .map((n) => n[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  const avatarBgClass = getAvatarBgClass(name, avatarColor);
 
   return (
     <div className="min-w-0 flex-1 space-y-3">
@@ -275,11 +278,28 @@ export function PlayerProfileHeader({
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="min-w-0">
           {backButton ?? (
-            <div
-              aria-hidden="true"
-              className="w-11 h-11 rounded-xl bg-black text-[#ccff00] font-display text-lg font-black flex items-center justify-center shrink-0 select-none"
-            >
-              {headerInitials || "P"}
+            <div className="relative inline-block shrink-0">
+              <div
+                aria-hidden="true"
+                data-testid="profile-avatar"
+                className={`w-14 h-14 rounded-full border-2 border-black ${avatarBgClass} text-black font-display text-xl font-black flex items-center justify-center select-none`}
+              >
+                <AvatarContent
+                  name={name}
+                  avatarIcon={avatarIcon}
+                  iconClassName="w-6 h-6 text-black"
+                  fallbackText="P"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAvatarPickerOpen(true)}
+                aria-label="Customize avatar"
+                data-testid="edit-avatar-button"
+                className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full border-2 border-black bg-white text-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+              >
+                <PencilIcon className="w-3 h-3 text-black" />
+              </button>
             </div>
           )}
         </div>
@@ -584,6 +604,27 @@ export function PlayerProfileHeader({
         }}
         onEmailVerified={() => setEmailVerified(true)}
       />
+
+      {isAvatarPickerOpen && (
+        <AvatarPickerSheet
+          isOpen={true}
+          onClose={() => setIsAvatarPickerOpen(false)}
+          name={name}
+          currentAvatarColor={avatarColor}
+          currentAvatarIcon={avatarIcon}
+          onSaved={(newColor, newIcon) => {
+            setAvatarColor(newColor);
+            setAvatarIcon(newIcon);
+            setToastMessage("Avatar updated");
+            if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
+            toastTimeoutRef.current = setTimeout(() => {
+              setToastMessage(null);
+              toastTimeoutRef.current = null;
+            }, 3000);
+            router.refresh();
+          }}
+        />
+      )}
 
       {/* Success Toast */}
       {toastMessage && (

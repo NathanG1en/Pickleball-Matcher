@@ -129,6 +129,24 @@ describe("ResponsiveNavigation Component", () => {
     expect(html).not.toMatch(/aria-current="page"[^>]*href="\/"/);
   });
 
+  it("highlights Players (not Profile) when viewing another player's profile", () => {
+    currentPathname = "/players/other_player";
+    const html = renderToStaticMarkup(<ResponsiveNavigation playerAccount={mockAccount} />);
+    expect(html).toMatch(/aria-current="page"[^>]*href="\/players\/find"/);
+    expect(html).not.toMatch(/aria-current="page"[^>]*href="\/players"/);
+    expect(html).toContain('aria-label="Players" aria-current="page"');
+    expect(html).not.toContain('aria-label="Profile" aria-current="page"');
+  });
+
+  it("highlights Profile (not Players) when viewing own profile at /players/[username]", () => {
+    currentPathname = "/players/dinkmaster";
+    const html = renderToStaticMarkup(<ResponsiveNavigation playerAccount={mockAccount} />);
+    expect(html).toMatch(/aria-current="page"[^>]*href="\/players"/);
+    expect(html).not.toMatch(/aria-current="page"[^>]*href="\/players\/find"/);
+    expect(html).toContain('aria-label="Profile" aria-current="page"');
+    expect(html).not.toContain('aria-label="Players" aria-current="page"');
+  });
+
   it("displays player account avatar and username when signed in", () => {
     currentPathname = "/";
     const html = renderToStaticMarkup(
