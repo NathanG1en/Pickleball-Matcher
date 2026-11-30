@@ -169,10 +169,8 @@ function FocusSuggestion({ profile }: { readonly profile: PracticeProfile }) {
   return (
     <div
       data-testid="practice-focus"
-      className={`practice-profile-focus flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-black px-4 py-3 ${
-        // Getting-started prompts use the cream card so the lime pickleball stands out beside the button.
-        href === "/training" ? "bg-white" : "bg-[#ccff00]"
-      }`}
+      // Cream, not lime, so the lime pickleball stands out beside the button.
+      className="practice-profile-focus flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-black bg-white px-4 py-3"
     >
       <div className="min-w-0">
         <p className="text-base font-bold leading-tight text-black">{title}</p>
@@ -186,18 +184,16 @@ function FocusSuggestion({ profile }: { readonly profile: PracticeProfile }) {
           {cta}
           <ArrowRightIcon className="h-3.5 w-3.5" />
         </Link>
-        {href === "/training" && (
-          // The home screen's pickleball drops in and settles beside "Go to Training".
-          // Layers: hop (vertical fall/bounces) > roll (sideways slide) > spin (rotation only),
-          // so rotation never bends the fall.
-          <span className="practice-profile-ball-hop inline-flex" data-testid="practice-profile-ball">
-            <span className="practice-profile-ball-roll inline-flex">
-              <span className="practice-profile-ball-spin inline-flex">
-                <HomePickleball playOnMount={false} />
-              </span>
+        {/* The home screen's pickleball drops in and settles beside the training button.
+            Layers: hop (vertical fall/bounces) > roll (sideways slide) > spin (rotation only),
+            so rotation never bends the fall. */}
+        <span className="practice-profile-ball-hop inline-flex" data-testid="practice-profile-ball">
+          <span className="practice-profile-ball-roll inline-flex">
+            <span className="practice-profile-ball-spin inline-flex">
+              <HomePickleball playOnMount={false} />
             </span>
           </span>
-        )}
+        </span>
       </div>
     </div>
   );

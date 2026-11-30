@@ -96,7 +96,7 @@ describe("PracticeProfileCard", () => {
     expect(html).toContain("Win-based games aren&#x27;t scored. Log a drill with a target to score your skills.");
   });
 
-  it("drops the home screen pickleball beside Go to Training on getting-started prompts only", () => {
+  it("drops the home screen pickleball beside the training button, before and after practice starts", () => {
     for (const days of [null, 74, 1]) {
       const html = renderToStaticMarkup(<PracticeProfileCard profile={profileWith({}, { daysSinceLastPractice: days })} />);
       expect(html).toContain("Go to Training");
@@ -107,7 +107,8 @@ describe("PracticeProfileCard", () => {
     const focusHtml = renderToStaticMarkup(
       <PracticeProfileCard profile={profileWith({ dinking: 0.82, resets: 0.48 })} />,
     );
-    expect(focusHtml).not.toContain('data-testid="practice-profile-ball"');
-    expect(focusHtml).toMatch(/data-testid="practice-focus" class="[^"]*bg-\[#ccff00\]/);
+    expect(focusHtml).toContain("Practice Resets");
+    expect(focusHtml).toContain('data-testid="practice-profile-ball"');
+    expect(focusHtml).toMatch(/data-testid="practice-focus" class="[^"]*bg-white/);
   });
 });
