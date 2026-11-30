@@ -42,14 +42,24 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  let playerAccount: { username: string; name?: string } | null = null;
+  let playerAccount: {
+    username: string;
+    name?: string;
+    avatarColor?: string | null;
+    avatarIcon?: string | null;
+  } | null = null;
   try {
     const accountId = await getActivePlayerAccountId();
     if (accountId) {
       const repo = getActionRepository();
       const account = await repo.getPlayerAccount(accountId);
       if (account) {
-        playerAccount = { username: account.username, name: account.name };
+        playerAccount = {
+          username: account.username,
+          name: account.name,
+          avatarColor: account.avatarColor ?? null,
+          avatarIcon: account.avatarIcon ?? null,
+        };
       }
     }
   } catch {

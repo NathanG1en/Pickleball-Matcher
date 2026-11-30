@@ -158,6 +158,23 @@ describe("ResponsiveNavigation Component", () => {
     expect(html).toContain('aria-label="Account options menu"');
   });
 
+  it("renders customized avatarColor and avatarIcon in the navbar profile badge", () => {
+    currentPathname = "/";
+    const html = renderToStaticMarkup(
+      <ResponsiveNavigation
+        playerAccount={{
+          username: "dinkmaster",
+          name: "Dink Master",
+          avatarColor: "lavender",
+          avatarIcon: "paddle",
+        }}
+      />,
+    );
+
+    expect(html).toContain("bg-[#e9d5ff]");
+    expect(html).toContain("<svg");
+  });
+
   it("shows mobile bottom navigation with Groups active on session pages (/sessions/)", () => {
     currentPathname = "/g/grp-123/sessions/ses-456";
     const html = renderToStaticMarkup(<ResponsiveNavigation playerAccount={mockAccount} />);
