@@ -124,6 +124,35 @@ function SkillHexagon({ skills }: { readonly skills: readonly PracticeSkillScore
   );
 }
 
+/**
+ * The home screen's pickleball, dropping in beside the focus card's message once the card lands.
+ * Layers: hop (vertical fall/bounces) > roll (sideways slide) > spin (rotation only), so rotation
+ * never bends the fall. `celebrate` adds two victory hops with a flip and a burst of sparks.
+ */
+function PracticeBall({ celebrate = false }: { readonly celebrate?: boolean }) {
+  const ball = (
+    <span className="practice-profile-ball-hop inline-flex" data-testid="practice-profile-ball">
+      <span className="practice-profile-ball-roll inline-flex">
+        <span className="practice-profile-ball-spin inline-flex">
+          <HomePickleball playOnMount={false} />
+        </span>
+      </span>
+    </span>
+  );
+  if (!celebrate) return ball;
+  return (
+    <span className="relative inline-flex" data-testid="practice-profile-ball-celebrate">
+      <span className="practice-profile-ball-celebrate inline-flex">{ball}</span>
+      {/* Sparks are decorative and only appear during the motion; reduced motion shows the ball alone. */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <span key={i} className="practice-profile-spark" style={{ "--spark-angle": `${i * 60 - 90}deg` } as React.CSSProperties} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
 function FocusSuggestion({ profile }: { readonly profile: PracticeProfile }) {
   const untested = profile.skills.find((s) => s.score === null);
   let title: string;
@@ -160,9 +189,16 @@ function FocusSuggestion({ profile }: { readonly profile: PracticeProfile }) {
     cta = `Practice ${untested.label}`;
   } else {
     return (
-      <p className="practice-profile-focus rounded-2xl border-2 border-black bg-[#ccff00] px-4 py-3 text-sm font-bold text-black">
-        Every skill is at target. Raise the bar with harder goals in your weekly plan.
-      </p>
+      <div
+        data-testid="practice-focus"
+        className="practice-profile-focus flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-white px-4 py-3"
+      >
+        <div className="min-w-0">
+          <p className="text-base font-bold leading-tight text-black">Every skill is at target</p>
+          <p className="text-xs font-bold text-neutral-800">Raise the bar with harder goals in your weekly plan.</p>
+        </div>
+        <PracticeBall celebrate />
+      </div>
     );
   }
 
@@ -184,16 +220,7 @@ function FocusSuggestion({ profile }: { readonly profile: PracticeProfile }) {
           {cta}
           <ArrowRightIcon className="h-3.5 w-3.5" />
         </Link>
-        {/* The home screen's pickleball drops in and settles beside the training button.
-            Layers: hop (vertical fall/bounces) > roll (sideways slide) > spin (rotation only),
-            so rotation never bends the fall. */}
-        <span className="practice-profile-ball-hop inline-flex" data-testid="practice-profile-ball">
-          <span className="practice-profile-ball-roll inline-flex">
-            <span className="practice-profile-ball-spin inline-flex">
-              <HomePickleball playOnMount={false} />
-            </span>
-          </span>
-        </span>
+        <PracticeBall />
       </div>
     </div>
   );
