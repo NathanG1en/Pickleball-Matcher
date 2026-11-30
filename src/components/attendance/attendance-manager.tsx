@@ -286,7 +286,7 @@ export function AttendanceManager({
                 >
                   {courts}
                 </span>
-                <span className="block text-xs uppercase font-black tracking-wider text-neutral-500 mt-0.5">
+                <span className="block text-xs font-bold text-neutral-600 mt-0.5">
                   {courts === 1 ? "Court" : "Courts"}
                 </span>
               </div>
@@ -304,7 +304,7 @@ export function AttendanceManager({
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {courtPlayerCounts.slice(0, courts).map((size, index) => (
                 <div key={index} className="flex items-center justify-between gap-1.5 rounded-xl border-2 border-black p-2 sm:p-2.5 font-bold bg-[#FFFDF7] shadow-[2px_2px_0px_0px_#000]">
-                  <span className="text-xs font-black uppercase tracking-wide text-neutral-900 shrink-0">Court {index + 1}</span>
+                  <span className="text-xs font-bold text-neutral-900 shrink-0">Court {index + 1}</span>
                   <CustomDropdown
                     ariaLabel={`Players on court ${index + 1}`}
                     value={String(size)}
@@ -324,7 +324,7 @@ export function AttendanceManager({
             </div>
             {rebalanceChoices.length > 1 && (
               <div className="mt-4 p-3 bg-neutral-100 rounded-xl border-2 border-black space-y-2">
-                <span className="text-xs font-black uppercase text-neutral-700 block">
+                <span className="text-xs font-bold text-neutral-700 block">
                   Quick Presets ({count} Players):
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -339,15 +339,15 @@ export function AttendanceManager({
                       data-testid={`setup-preset-${choice.id}`}
                       className={`px-3 py-2 rounded-lg border-2 border-black text-left cursor-pointer transition-all ${
                         isChoiceCurrent(choice)
-                          ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
+                          ? "bg-white text-black shadow-[2px_2px_0px_0px_#000] ring-2 ring-black"
                           : "bg-white text-neutral-800 hover:bg-neutral-50 shadow-[1px_1px_0px_0px_#000]"
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-display text-xs font-black uppercase">{choice.title}</span>
-                        <span className="text-[10px] font-black">{choice.badge}</span>
+                        <span className="text-xs font-bold">{choice.title}</span>
+                        <span className="text-xs font-black">{choice.badge}</span>
                       </div>
-                      <span className="text-[11px] font-bold text-neutral-600 block">{choice.summary}</span>
+                      <span className="text-xs font-bold text-neutral-600 block">{choice.summary}</span>
                     </button>
                   ))}
                 </div>
@@ -364,7 +364,7 @@ export function AttendanceManager({
               <div>
                 <h2 className="font-display text-xl sm:text-2xl font-black text-black">Who is Playing Today?</h2>
             <p className="text-sm font-black text-black mt-1">
-              <span className="bg-[#ccff00] px-2.5 py-0.5 border border-black rounded-md shadow-[1px_1px_0px_0px_#000]">
+              <span className="bg-white px-2.5 py-0.5 border border-black rounded-md shadow-[1px_1px_0px_0px_#000]">
                 {count} players selected
               </span>
             </p>
@@ -373,7 +373,7 @@ export function AttendanceManager({
             <button
               type="button"
               onClick={selectAll}
-              className="text-xs font-black uppercase text-black hover:underline p-1 cursor-pointer"
+              className="text-sm font-bold text-black hover:underline p-1 cursor-pointer"
             >
               Select All
             </button>
@@ -381,7 +381,7 @@ export function AttendanceManager({
             <button
               type="button"
               onClick={clearAll}
-              className="text-xs font-black uppercase text-neutral-500 hover:text-black hover:underline p-1 cursor-pointer"
+              className="text-sm font-bold text-neutral-600 hover:text-black hover:underline p-1 cursor-pointer"
             >
               Clear
             </button>
@@ -391,7 +391,7 @@ export function AttendanceManager({
         {/* Search & Filter Bar */}
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="relative flex-1">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
+            <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-600">
               <SearchIcon className="w-4 h-4" />
             </span>
             <input
@@ -408,7 +408,7 @@ export function AttendanceManager({
                 type="button"
                 onClick={() => setSearchQuery("")}
                 aria-label="Clear player search"
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-black text-neutral-500 hover:text-black cursor-pointer"
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-black text-neutral-600 hover:text-black cursor-pointer"
               >
                 ✕
               </button>
@@ -428,13 +428,13 @@ export function AttendanceManager({
         {/* Player Roster Grid */}
         {displayedPlayers.length === 0 ? (
           <div className="p-6 text-center rounded-xl border-2 border-dashed border-neutral-300">
-            <p className="text-sm font-bold text-neutral-500">
+            <p className="text-sm font-bold text-neutral-600">
               No players match &ldquo;{searchQuery}&rdquo;
             </p>
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="mt-2 text-xs font-black uppercase text-black underline cursor-pointer"
+              className="mt-2 text-sm font-bold text-black underline cursor-pointer"
             >
               Clear search
             </button>
@@ -451,7 +451,7 @@ export function AttendanceManager({
                   data-testid={`player-card-${player.name}`}
                   className={`flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all cursor-pointer select-none ${
                     isSelected
-                      ? "bg-[#ccff00] border-black text-black shadow-[3px_3px_0px_0px_#000]"
+                      ? "bg-white border-black text-black shadow-[3px_3px_0px_0px_#000]"
                       : "bg-[#FFFDF7] border-neutral-300 text-neutral-700 hover:border-black"
                   }`}
                 >
@@ -483,7 +483,7 @@ export function AttendanceManager({
                     className={`p-1.5 rounded-lg border-2 border-black transition-all cursor-pointer shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 shrink-0 ${
                       isPinned
                         ? "bg-black text-[#ccff00] hover:bg-neutral-800"
-                        : "bg-white text-neutral-400 hover:text-black hover:bg-neutral-100"
+                        : "bg-white text-neutral-600 hover:text-black hover:bg-neutral-100"
                     }`}
                   >
                     <PinIcon className="w-3.5 h-3.5" filled={isPinned} />
@@ -505,7 +505,7 @@ export function AttendanceManager({
               data-testid="toggle-add-guest"
               className="w-full flex items-center justify-between text-left cursor-pointer p-3.5 group hover:bg-neutral-100 transition-colors"
             >
-              <span className="block text-xs font-black uppercase tracking-wider text-black">
+              <span className="block text-xs font-bold text-black">
                 Add Guest Player
               </span>
               <ChevronDownIcon
@@ -541,7 +541,7 @@ export function AttendanceManager({
                   <button
                     type="submit"
                     disabled={!guestName.trim()}
-                    className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-xs font-black uppercase shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer shrink-0 transition-colors"
+                    className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
                   >
                     Add
                   </button>
@@ -569,8 +569,8 @@ export function AttendanceManager({
       <div className="mobile-action-bar sticky bottom-0 left-0 right-0 p-4 bg-[#FFFDF7]/95 backdrop-blur-md border-t-[3px] border-black z-40 shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
         <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex items-center justify-between gap-4">
           <div className="text-left">
-            <p className="text-xs uppercase font-black tracking-wider text-neutral-500">Ready</p>
-            <p className="font-display text-base font-black uppercase text-black tracking-tight">
+            <p className="text-xs font-bold text-neutral-600">Ready</p>
+            <p className="text-base font-bold text-black tracking-tight">
               {count} players · {courts} court{courts > 1 ? "s" : ""}
             </p>
           </div>
@@ -581,7 +581,7 @@ export function AttendanceManager({
             disabled={count < 2 || capacity > count || isPending}
             onClick={handleSubmit}
             data-testid="continue-to-pairings-button"
-            className="flex-1 max-w-xs font-display text-lg tracking-wide uppercase"
+            className="flex-1 max-w-xs text-lg"
           >
             {isPending
               ? "Saving..."

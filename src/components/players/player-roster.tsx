@@ -174,7 +174,7 @@ export function PlayerRoster({
     <div className="player-roster space-y-6">
       {/* Add Player Form */}
       {showAddForm && (
-        <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] text-black">
+        <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 text-black">
           <h2 className="font-display text-2xl font-black uppercase text-black mb-1">Add Player</h2>
           <p className="text-xs font-bold text-neutral-600 mb-4">
             Add a regular player to your group&apos;s roster.
@@ -196,7 +196,7 @@ export function PlayerRoster({
           </div>
 
           <div>
-            <label htmlFor="player-gender-select" className="block text-xs uppercase font-black tracking-wider text-black mb-1.5">
+            <label htmlFor="player-gender-select" className="block text-xs font-bold text-black mb-1.5">
               Gender
             </label>
             <CustomDropdown
@@ -215,7 +215,7 @@ export function PlayerRoster({
           </div>
 
           <div>
-            <label htmlFor="player-rating-select" className="block text-xs uppercase font-black tracking-wider text-black mb-1.5">
+            <label htmlFor="player-rating-select" className="block text-xs font-bold text-black mb-1.5">
               Initial Skill Level
             </label>
             <CustomDropdown
@@ -269,7 +269,7 @@ export function PlayerRoster({
             )}
           </div>
 
-          <Button type="submit" variant="primary" disabled={!name.trim() || isPending} className="font-display text-base uppercase tracking-wider">
+          <Button type="submit" variant="primary" disabled={!name.trim() || isPending} className="text-base">
             Add Player
           </Button>
         </form>
@@ -277,7 +277,7 @@ export function PlayerRoster({
       )}
 
       {/* Roster List */}
-      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] text-black space-y-4">
+      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 text-black space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-2xl font-black uppercase text-black">Group Roster ({players.length})</h2>
         </div>
@@ -299,7 +299,7 @@ export function PlayerRoster({
                   type="button"
                   onClick={() => setSearchQuery("")}
                   aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-black font-black text-sm cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-600 hover:text-black font-black text-sm cursor-pointer"
                 >
                   ×
                 </button>
@@ -308,7 +308,7 @@ export function PlayerRoster({
 
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-1.5">
-                <label htmlFor="player-roster-filter" className="sr-only sm:not-sr-only text-[10px] font-black uppercase text-neutral-800 shrink-0">
+                <label htmlFor="player-roster-filter" className="sr-only sm:not-sr-only text-xs font-bold text-neutral-800 shrink-0">
                   Filter:
                 </label>
                 <CustomDropdown
@@ -328,7 +328,7 @@ export function PlayerRoster({
 
               {hasGenderData && (
                 <div className="flex items-center gap-1.5">
-                  <label htmlFor="player-roster-gender-filter" className="sr-only sm:not-sr-only text-[10px] font-black uppercase text-neutral-800 shrink-0">
+                  <label htmlFor="player-roster-gender-filter" className="sr-only sm:not-sr-only text-xs font-bold text-neutral-800 shrink-0">
                     Gender:
                   </label>
                   <CustomDropdown
@@ -347,7 +347,7 @@ export function PlayerRoster({
               )}
 
               <div className="flex items-center gap-1.5">
-                <label htmlFor="player-roster-sort" className="sr-only sm:not-sr-only text-[10px] font-black uppercase text-neutral-800 shrink-0">
+                <label htmlFor="player-roster-sort" className="sr-only sm:not-sr-only text-xs font-bold text-neutral-800 shrink-0">
                   Sort:
                 </label>
                 <CustomDropdown
@@ -370,7 +370,7 @@ export function PlayerRoster({
             </div>
 
             {(searchQuery || filterType !== "all" || filterGender !== "all") && (
-              <div className="flex items-center justify-between text-[11px] font-bold text-neutral-700 px-1 pt-0.5">
+              <div className="flex items-center justify-between text-xs font-bold text-neutral-700 px-1 pt-0.5">
                 <span>
                   Showing {filteredAndSortedPlayers.length} of {players.length} players
                 </span>
@@ -381,7 +381,7 @@ export function PlayerRoster({
                     setFilterType("all");
                     setFilterGender("all");
                   }}
-                  className="font-black uppercase text-neutral-900 underline hover:text-black cursor-pointer"
+                  className="font-bold text-neutral-900 underline hover:text-black cursor-pointer"
                 >
                   Reset
                 </button>
@@ -402,13 +402,13 @@ export function PlayerRoster({
                 setFilterType("all");
                 setFilterGender("all");
               }}
-              className="text-xs font-black uppercase underline hover:text-black cursor-pointer"
+              className="text-sm font-bold underline hover:text-black cursor-pointer"
             >
               Reset Filters
             </button>
           </div>
         ) : (
-          <div className="rounded-xl border-2 border-black bg-[#FFFDF7] divide-y-2 divide-neutral-200 px-3.5 shadow-[4px_4px_0px_0px_#171717]">
+          <div className="rounded-xl border-2 border-black bg-[#FFFDF7] divide-y-2 divide-neutral-200 px-3.5">
             {filteredAndSortedPlayers.map((player) => {
               const isPinned = pinnedPlayerIds.has(player.id);
               return (
@@ -422,7 +422,7 @@ export function PlayerRoster({
                       {player.username && (
                         <Link
                           href={`/players/${encodeURIComponent(player.username)}`}
-                          className="truncate text-xs font-bold text-neutral-500 hover:text-black hover:underline cursor-pointer shrink"
+                          className="truncate text-xs font-bold text-neutral-600 hover:text-black hover:underline cursor-pointer shrink"
                         >
                           @{player.username}
                         </Link>
@@ -438,14 +438,14 @@ export function PlayerRoster({
                         </span>
                         {player.gender && (
                           <>
-                            <span aria-hidden="true" className="text-neutral-400">·</span>
-                            <span className="uppercase text-[11px] font-bold text-neutral-600">
+                            <span aria-hidden="true" className="text-neutral-600">·</span>
+                            <span className="text-xs font-bold text-neutral-600">
                               <span className="sm:hidden">{player.gender === "male" ? "M" : player.gender === "female" ? "F" : player.gender}</span>
-                              <span className="hidden sm:inline">{player.gender}</span>
+                              <span className="hidden sm:inline">{player.gender === "male" ? "Male" : player.gender === "female" ? "Female" : player.gender}</span>
                             </span>
                           </>
                         )}
-                        <span aria-hidden="true" className="text-neutral-400">·</span>
+                        <span aria-hidden="true" className="text-neutral-600">·</span>
                         <span>
                           {player.ratedGamesPlayed} {player.ratedGamesPlayed === 1 ? "game" : "games"}
                         </span>
@@ -469,7 +469,7 @@ export function PlayerRoster({
                         className={`w-8 h-8 rounded-lg border-2 border-black flex items-center justify-center transition-all cursor-pointer shadow-[1.5px_1.5px_0px_0px_#171717] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none shrink-0 ${
                           isPinned
                             ? "bg-black text-[#ccff00] hover:bg-neutral-800"
-                            : "bg-[#FFFDF7] text-neutral-400 hover:text-black hover:bg-[#ccff00]"
+                            : "bg-[#FFFDF7] text-neutral-600 hover:text-black hover:bg-[#ccff00]"
                         }`}
                       >
                         <PinIcon className="w-3.5 h-3.5" filled={isPinned} />
@@ -491,7 +491,7 @@ export function PlayerRoster({
                         type="button"
                         onClick={() => setPlayerToDelete(player)}
                         disabled={isPending}
-                        className="text-xs font-black uppercase text-rose-600 hover:text-rose-800 hover:underline cursor-pointer ml-1"
+                        className="text-sm font-bold text-rose-600 hover:text-rose-800 hover:underline cursor-pointer ml-1"
                       >
                         Delete
                       </button>

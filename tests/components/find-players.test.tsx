@@ -111,11 +111,17 @@ describe("Find Players", () => {
     expect(html).not.toContain("Only You");
     expect(html).toContain("You");
 
-    // Links to profiles
+    // Links to profiles on tappable cards with chevrons, without separate View Profile button
     expect(html).toContain('href="/players/pickle_ace"');
     expect(html).toContain('href="/players/club_regular"');
     expect(html).toContain('href="/players/stealth_drop"');
-    expect(html).toContain("View Profile");
+    expect(html).not.toContain("View Profile");
+
+    // Search bar and compact filter button
+    expect(html).toContain('id="player-search"');
+    expect(html).toContain('placeholder="Search by name or @username"');
+    expect(html).toContain('data-testid="find-players-filter-btn"');
+    expect(html).not.toContain(">Search<");
   });
 
   it("renders empty state when no players match search", () => {
@@ -125,7 +131,7 @@ describe("Find Players", () => {
     expect(html).toContain("No players match that search.");
   });
 
-  it("renders FindPlayersPage and searches correctly when signed in", async () => {
+  it("renders FindPlayersPage with unboxed header and searches correctly when signed in", async () => {
     const repo = new InMemoryRepositories({
       playerAccounts: [publicPlayer, privatePlayer],
     });
@@ -136,6 +142,9 @@ describe("Find Players", () => {
     const jsxAll = await FindPlayersPage({ searchParams: Promise.resolve({}) });
     const htmlAll = renderToStaticMarkup(jsxAll);
     expect(htmlAll).toContain("Find Players");
+    expect(htmlAll).not.toContain("Pickleball Community");
+    // Verify unboxed header (no card box around header)
+    expect(htmlAll).not.toContain("rounded-3xl border-2 border-black bg-[#FFFDF7] p-5");
     expect(htmlAll).toContain("Alex Champion");
     expect(htmlAll).toContain("Sam Secret");
 

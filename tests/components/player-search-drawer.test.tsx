@@ -24,5 +24,6 @@ describe("PlayerSearchDrawer", () => {
     const html = renderToStaticMarkup(<PlayerSearchDrawer groupId="test_grp" onPlayerAdded={() => {}} />);
     expect(html).toContain("Search by @username or name...");
     expect(html).toContain("Find &amp; Add Players");
+    expect(html).not.toMatch(/<section[^>]*shadow-/);
   });
 });

@@ -55,7 +55,17 @@ Key E2E specs for reference:
   - `npm run test:simulation` (When rating or matchmaking algorithms are modified)
   - `npm run test:e2e` (Optional / on-demand only; update relevant tests before running, and do not run automatically every time)
 
-## 3. Git & Commit Guidelines
+## 3. UI, Copy & Design Guidelines
+- **No Unnecessary or Redundant Labels / Badges**: Do not add useless eyebrow pills, redundant category badges, or decorative status tags in modals, cards, or dialogs (e.g. adding a "Possible Duplicate" badge right above a clear title like "Same game?"). Keep dialogs, headers, and UI copy clean, direct, and uncluttered.
+- **Enforce Single Entry Points**: Each user action must have exactly one trigger per screen. Never duplicate actions across top bars, cards, and context menus.
+- **Limit Primary CTAs**: Use at most one primary action button per view. Demote secondary actions to a single overflow (...) menu.
+- **No Dropshadows on Non-Clickable Elements**: Maintain the neobrutalist aesthetic with crisp black borders, but do not apply dropshadows (such as offset box-shadows) to static containers, cards, sections, or badges if the element is not clickable. Reserve dropshadows exclusively for interactive/clickable elements (such as buttons, clickable cards, or active controls). Static boxes should rely on crisp black borders without dropshadows.
+
+## 4. GitHub Issues, Branching & Git Commit Guidelines
+- **Create Issue for Major Requests**: Create a GitHub issue for each major user request before starting work. Keep track of the issue number for all subsequent work.
+- **Branch for Iterative Work**: If an issue or request may require multiple iterations, experimentation, or extensive changes, create and move the work to a dedicated feature branch (e.g. `<issue-number>-<description>`).
+- **Tag Issue in Every Commit**: On each commit, tag the relevant issue number along with a clear, detailed description of the changes (e.g. `#42: Add round-robin scheduling and balance court rest periods`).
+- **Update Issues with Conversation Discussions**: Keep the GitHub issue updated with decisions, architectural choices, and context discussed during the conversation (via issue description updates or issue comments).
 - **Commit Per User Request**: Make a separate Git commit each time the user asks to make a change.
 - **Commit Page Documentation with Behavior**: Every commit that changes a user-facing page or flow must include the updated or newly created documentation for each affected page in `docs/pages/`, along with all affected E2E updates.
-- **Commit Message Style**: Do not add prefixes like `bug(...)`, `fix(...)`, `feat(...)`, etc. Simply explain the change made in plain, descriptive language.
+- **Commit Message Style**: Do not add prefixes like `bug(...)`, `fix(...)`, `feat(...)`, etc. Explain the change made in plain, descriptive language alongside the issue tag.

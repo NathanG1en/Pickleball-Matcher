@@ -103,26 +103,23 @@ export function HomeScreenTip() {
       aria-label="Add to home screen tip"
       className="p-4 rounded-2xl bg-[#fef08a] border-[3px] border-black text-black space-y-2.5 relative min-w-0 overflow-hidden"
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider text-black bg-white border border-black">
-          <SmartphoneIcon className="h-3.5 w-3.5 shrink-0" />
-          <span>Courtside Pro Tip</span>
-        </span>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="flex items-center gap-2 font-display text-lg font-black uppercase text-black leading-tight">
+          <SmartphoneIcon className="h-4 w-4 shrink-0" />
+          Save 1-Tap App to Your Phone
+        </h3>
         <button
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss tip"
-          className="w-7 h-7 flex items-center justify-center rounded-lg border border-black bg-white hover:bg-neutral-100 text-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+          className="w-11 h-11 shrink-0 flex items-center justify-center rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
         >
           <XIcon className="h-3.5 w-3.5" />
         </button>
       </div>
 
       <div>
-        <h3 className="font-display text-lg font-black uppercase text-black leading-tight">
-          Save 1-Tap App to Your Phone
-        </h3>
-        <p className="text-xs font-bold text-neutral-800 mt-1 leading-snug">
+        <p className="text-xs font-bold text-neutral-800 leading-snug">
           Open your group straight from your home screen during match days—no links or bookmarks needed.
         </p>
       </div>
@@ -131,12 +128,12 @@ export function HomeScreenTip() {
         <button
           type="button"
           onClick={handleInstallClick}
-          className="w-full py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-900 text-[#ccff00] font-black text-xs uppercase tracking-wide border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer font-display"
+          className="w-full py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-900 text-[#ccff00] font-bold text-sm border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
         >
           Install App to Home Screen →
         </button>
       ) : isIOS ? (
-        <div className="p-2.5 rounded-xl bg-white/90 border border-black text-xs font-bold text-neutral-900 space-y-1">
+        <div className="text-xs font-bold text-neutral-900 space-y-1">
           <p>
             1. Tap the <strong className="font-black">Share</strong> icon (square with arrow ↑) in Safari.
           </p>
@@ -145,7 +142,7 @@ export function HomeScreenTip() {
           </p>
         </div>
       ) : (
-        <div className="p-2.5 rounded-xl bg-white/90 border border-black text-xs font-bold text-neutral-900 space-y-1">
+        <div className="text-xs font-bold text-neutral-900 space-y-1">
           <p>
             Tap browser menu (<strong className="font-black">⋮</strong>), then tap <strong className="font-black">&quot;Add to Home screen&quot;</strong> or <strong className="font-black">&quot;Install App&quot;</strong>.
           </p>

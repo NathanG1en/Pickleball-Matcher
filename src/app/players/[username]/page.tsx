@@ -7,6 +7,7 @@ import {
 import {
   PlayerProfileHeader,
 } from "@/components/players/player-profile-controls";
+import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
 import { ScoreHistoryChart } from "@/components/players/score-history-chart";
 import { SynergyExplainerButton } from "@/components/players/synergy-explainer";
 import { StatCard } from "@/components/ui";
@@ -48,7 +49,7 @@ export default async function PlayerPublicProfilePage({
   }
   const isOwner = Boolean(viewerAccountId === targetAccount.id);
 
-  const [history, groups, bestPartner, viewerSynergy, viewerGroups] = await Promise.all([
+  const [history, groups, bestPartner, viewerSynergy, viewerGroups, practiceProfile] = await Promise.all([
     repository.listPlayerSessionHistory(targetAccount.id),
     repository.listAccountGroups(targetAccount.id),
     repository.getBestPartner(targetAccount.id),
@@ -58,6 +59,8 @@ export default async function PlayerPublicProfilePage({
     viewerAccountId && viewerAccountId !== targetAccount.id
       ? repository.listAccountGroups(viewerAccountId)
       : Promise.resolve([]),
+    // Practice profile is private to the owner, so it's only loaded for them.
+    isOwner ? loadPracticeProfile(targetAccount.id) : Promise.resolve(null),
   ]);
 
   const targetGroupIds = new Set(groups.map((g) => g.id));
@@ -80,7 +83,7 @@ export default async function PlayerPublicProfilePage({
     return (
       <main className="min-h-screen p-4 sm:p-6 lg:p-8">
         <section className="mx-auto max-w-xl md:max-w-2xl space-y-5">
-          <header className="rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5 lg:p-6">
+          <header className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 lg:p-6">
             <div className="space-y-1">
               <h1 className="font-display text-3xl font-black uppercase truncate text-black">
                 {targetAccount.name}
@@ -90,14 +93,14 @@ export default async function PlayerPublicProfilePage({
               </p>
             </div>
             <div className="mt-3 flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-neutral-200 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black">
+              <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-neutral-200 px-2.5 py-0.5 text-xs font-bold text-black">
                 <LockIcon className="h-2.5 w-2.5 shrink-0" />
                 <span>{isRestrictedByGroup ? "Restricted" : "Private"}</span>
               </span>
             </div>
           </header>
 
-          <section className="rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-center">
+          <section className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-6 text-center">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-black bg-neutral-100">
               <LockIcon className="h-6 w-6 text-neutral-700" />
             </div>
@@ -150,7 +153,7 @@ export default async function PlayerPublicProfilePage({
   return (
     <main className="min-h-screen p-4 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-xl md:max-w-2xl lg:max-w-6xl xl:max-w-7xl space-y-5">
-        <header className="rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5 lg:p-6">
+        <header className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 lg:p-6">
           {isOwner ? (
             <PlayerProfileHeader
               initialName={targetAccount.name}
@@ -174,7 +177,7 @@ export default async function PlayerPublicProfilePage({
                 @{targetAccount.username}
               </p>
               {targetAccount.gender && (
-                <p className="text-xs font-bold uppercase text-neutral-600">
+                <p className="text-xs font-bold text-neutral-600">
                   {targetAccount.gender === "male" ? "Male" : "Female"}
                 </p>
               )}
@@ -186,7 +189,7 @@ export default async function PlayerPublicProfilePage({
                       : visibilitySettings.profile === "group_members"
                       ? "bg-[#e0e7ff]"
                       : "bg-neutral-200"
-                  } px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black`}
+                  } px-2.5 py-0.5 text-xs font-bold text-black`}
                 >
                   {visibilitySettings.profile === "everyone" ? (
                     <>
@@ -208,11 +211,11 @@ export default async function PlayerPublicProfilePage({
               </div>
               <div className="pt-2 border-t-2 border-neutral-100">
                 {canViewRatingStats ? (
-                  <p className="text-xs font-bold uppercase text-neutral-600">
+                  <p className="text-xs font-bold text-neutral-600">
                     {getSkillTier(eloToDupr(currentRating)).name} · current rating {formatDupr(currentRating)}
                   </p>
                 ) : (
-                  <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-neutral-500">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-600">
                     <LockIcon className="h-3 w-3" />
                     <span>Rating &amp; stats are private</span>
                   </p>
@@ -228,43 +231,33 @@ export default async function PlayerPublicProfilePage({
           {/* Chemistry Spotlight */}
           <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-center">
             {!canViewChemistry ? (
-              <section className="h-full rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5 flex flex-col justify-center">
+              <section className="h-full rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 flex flex-col justify-center">
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-neutral-500">Chemistry Spotlight</p>
-                    <LockIcon className="h-3 w-3 text-neutral-500" />
+                    <p className="font-subtitle text-xs font-extrabold text-neutral-600">Chemistry Spotlight</p>
+                    <LockIcon className="h-3 w-3 text-neutral-600" />
                   </div>
-                  <h2 className="font-display text-xl font-black uppercase text-neutral-800">Chemistry Private</h2>
+                  <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">Chemistry Private</h2>
                   <p className="mt-1 text-xs font-bold text-neutral-600">
                     @{targetAccount.username} has chosen to keep their partner chemistry private.
                   </p>
                 </div>
               </section>
             ) : bestPartner ? (
-              <section className="h-full rounded-3xl border-[3px] border-black bg-gradient-to-br from-[#ccff00] to-[#fde047] p-5 flex flex-col justify-center">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-[10px] font-black uppercase tracking-wider text-neutral-800">Chemistry Spotlight</p>
-                      <SynergyExplainerButton />
-                    </div>
-                    <h2 className="font-display text-2xl font-black uppercase">Best Partner</h2>
-                    <p className="text-sm font-bold text-neutral-800">
-                      <Link
-                        href={`/players/${encodeURIComponent(bestPartner.username)}`}
-                        className="underline hover:text-black"
-                      >
-                        @{bestPartner.username}
-                      </Link>
-                    </p>
+              <section className="h-full rounded-3xl border-2 border-black bg-gradient-to-br from-[#ccff00] to-[#fde047] p-5 flex flex-col justify-center">
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <p className="font-subtitle text-xs font-extrabold text-neutral-900">Chemistry Spotlight</p>
+                    <SynergyExplainerButton />
                   </div>
-                  <div className="text-right">
+                  <div className="mt-1.5 flex items-center justify-between gap-3">
+                    <h2 className="font-display text-2xl sm:text-3xl font-black uppercase leading-none text-black">Best Partner</h2>
                     {(() => {
                       const raw = bestPartner.synergyScore;
                       const score = Math.round(raw > -1 && raw < 1 && raw !== 0 ? raw * 100 : raw);
                       const sign = score > 0 ? `+${score}%` : `${score}%`;
                       return (
-                        <span className={`inline-block rounded-xl border-2 border-black px-3 py-1 font-display text-xl font-black ${
+                        <span className={`inline-block shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-sm sm:text-base font-extrabold uppercase ${
                           score > 0
                             ? "bg-emerald-100 text-emerald-950"
                             : score < 0
@@ -275,20 +268,30 @@ export default async function PlayerPublicProfilePage({
                         </span>
                       );
                     })()}
-                    <p className="mt-1 text-[11px] font-bold text-neutral-800">
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-3">
+                    <p className="font-mono text-sm font-bold text-neutral-900">
+                      <Link
+                        href={`/players/${encodeURIComponent(bestPartner.username)}`}
+                        className="underline hover:text-black"
+                      >
+                        @{bestPartner.username}
+                      </Link>
+                    </p>
+                    <p className="text-xs font-bold text-neutral-800">
                       {bestPartner.matchesPlayed} {bestPartner.matchesPlayed === 1 ? "match" : "matches"} together
                     </p>
                   </div>
                 </div>
               </section>
             ) : (
-              <section className="h-full rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5 flex flex-col justify-center">
+              <section className="h-full rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 flex flex-col justify-center">
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-neutral-500">Chemistry Spotlight</p>
+                    <p className="font-subtitle text-xs font-extrabold text-neutral-600">Chemistry Spotlight</p>
                     <SynergyExplainerButton />
                   </div>
-                  <h2 className="font-display text-xl font-black uppercase text-neutral-800">No Partner Yet</h2>
+                  <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">No Partner Yet</h2>
                   <p className="mt-1 text-xs font-bold text-neutral-600">
                     {isOwner
                       ? "Chemistry tracks partners who have player accounts. Play doubles with them to see who you click with."
@@ -308,8 +311,8 @@ export default async function PlayerPublicProfilePage({
                 <StatCard label="Losses" value={losses} className="flex flex-col justify-center" />
               </section>
             ) : (
-              <section className="rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5 text-center flex flex-col justify-center h-full items-center">
-                <LockIcon className="h-5 w-5 text-neutral-500 mb-1" />
+              <section className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 text-center flex flex-col justify-center h-full items-center">
+                <LockIcon className="h-5 w-5 text-neutral-600 mb-1" />
                 <h2 className="font-display text-lg font-black uppercase text-neutral-800">Stats Private</h2>
                 <p className="text-xs font-bold text-neutral-600">Performance stats are hidden by player.</p>
               </section>
@@ -322,25 +325,25 @@ export default async function PlayerPublicProfilePage({
           {/* Groups: 1st on mobile, right column (4-5 cols) on desktop */}
           <div className="space-y-5 lg:col-span-5 xl:col-span-4 order-1 lg:order-2">
             {!canViewGroupMemberships ? (
-              <section className="rounded-3xl border-[3px] border-black bg-neutral-100 p-5">
+              <section className="rounded-3xl border-2 border-black bg-neutral-100 p-5">
                 <div className="mb-2 flex items-center gap-2">
-                  <LockIcon className="h-4 w-4 text-neutral-500" />
-                  <h2 className="font-display text-2xl font-black uppercase text-neutral-800">Groups</h2>
+                  <LockIcon className="h-4 w-4 text-neutral-600" />
+                  <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-neutral-800">Groups</h2>
                 </div>
                 <p className="text-sm font-bold text-neutral-600">
                   @{targetAccount.username} has chosen to keep their group memberships private.
                 </p>
               </section>
             ) : (
-              <section className="rounded-3xl border-[3px] border-black bg-[#ccff00] p-5">
+              <section className="rounded-3xl border-2 border-black bg-[#ccff00] p-5">
                 <div className="mb-3 flex items-center justify-between gap-3">
-                  <h2 className="font-display text-2xl font-black uppercase">
+                  <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
                     {isOwner ? "My Groups" : "Groups"}
                   </h2>
                   {isOwner && (
                     <div className="flex gap-2">
-                      <Link href="/setup" className="rounded-xl border-2 border-black bg-[#fde047] px-3 py-2 text-xs font-black uppercase shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Create</Link>
-                      <Link href="/players/groups" className="rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-2 text-xs font-black uppercase shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Find groups</Link>
+                      <Link href="/setup" className="rounded-xl border-2 border-black bg-[#fde047] px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Create</Link>
+                      <Link href="/players/groups" className="rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Find groups</Link>
                     </div>
                   )}
                 </div>
@@ -372,22 +375,24 @@ export default async function PlayerPublicProfilePage({
                 )}
               </section>
             )}
+
+            {isOwner && practiceProfile && <PracticeProfileCard profile={practiceProfile} />}
           </div>
 
           {/* Everything Else (Mutual Chemistry, Score History Chart & Past Sessions): 2nd on mobile, left column (7-8 cols) on desktop */}
           <div className="space-y-5 lg:col-span-7 xl:col-span-8 order-2 lg:order-1">
             {canViewChemistry && viewerSynergy && viewerSynergy.matchesPlayed > 0 && (
-              <section className="rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5">
+              <section className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-wider text-neutral-500">Mutual Chemistry</p>
+                    <p className="text-xs font-bold text-neutral-600">Mutual Chemistry</p>
                     <h2 className="font-display text-xl font-black uppercase text-neutral-800">Partner Chemistry With You</h2>
                     <p className="mt-1 text-xs font-bold text-neutral-600">
                       {viewerSynergy.wins} wins in {viewerSynergy.matchesPlayed} matches together
                     </p>
                   </div>
                   <div className="text-right">
-                    <span className="inline-block rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1 font-display text-xl font-black">
+                    <span className="inline-block rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1 font-mono text-xl font-black">
                       {(() => {
                         const raw = viewerSynergy.synergyScore;
                         const score = Math.round(raw > -1 && raw < 1 && raw !== 0 ? raw * 100 : raw);
@@ -400,24 +405,24 @@ export default async function PlayerPublicProfilePage({
             )}
 
             {canViewRatingStats && (
-              <section className="rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5">
+              <section className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
                 <ScoreHistoryChart history={history} startingRating={targetAccount.initialRating} />
               </section>
             )}
 
             {!canViewActivities ? (
-              <section className="space-y-3 rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5">
+              <section className="space-y-3 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
                 <div className="flex items-center gap-2">
-                  <LockIcon className="h-4 w-4 text-neutral-500" />
-                  <h2 className="font-display text-2xl font-black uppercase text-neutral-800">Past Sessions</h2>
+                  <LockIcon className="h-4 w-4 text-neutral-600" />
+                  <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-neutral-800">Past Sessions</h2>
                 </div>
                 <p className="text-sm font-bold text-neutral-600">
                   @{targetAccount.username} has chosen to keep their session history private.
                 </p>
               </section>
             ) : (
-              <section className="space-y-3 rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5">
-                <h2 className="font-display text-2xl font-black uppercase">Past Sessions</h2>
+              <section className="space-y-3 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
+                <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">Past Sessions</h2>
                 {history.length === 0 ? (
                   <p className="text-sm font-bold text-neutral-600">No sessions played yet.</p>
                 ) : (

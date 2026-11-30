@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { sampleReplayMotion, checkAnimationReplay, createAndSignInPlayer, createTestGroup } from "./test-helpers";
+import { sampleReplayMotion, checkAnimationReplay, createAndSignInPlayer, createTestGroup, addGuestPlayersToRoster } from "./test-helpers";
 
 test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
   test("creates group, manages attendance, generates fair rounds, and records scores", async ({ page }, testInfo) => {
@@ -26,34 +26,18 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
 
     // 3. Add players to roster until we have 14 players
     await expect(page.locator("h2:has-text('Roster')")).toBeVisible();
-    await expect(page.locator("button:has-text('Find Player')")).toBeVisible();
-    const addGuestButton = page.locator("button:has-text('Add Guest')");
-    await expect(addGuestButton).toBeVisible();
-    await addGuestButton.click();
-
     const playerNames = [
       "Alex", "Blake", "Casey", "Drew", "Ellis", "Finley", "Glenn",
       "Harper", "Jamie", "Kendall", "Logan", "Morgan", "Peyton"
     ];
-
-    for (const name of playerNames) {
-      await page.fill("#guest-player-name", name);
-      await page.locator("button:text-is('Add')").click();
-      await expect(page.locator("p[role='status']")).toContainText(`Guest player "${name}" added to the roster.`, { timeout: 10000 });
-      await expect(page.locator("#guest-player-name")).toHaveValue("");
-    }
+    await addGuestPlayersToRoster(page, playerNames);
 
     await expect(page.getByRole("heading", { name: /Roster \(/ })).toContainText("Roster (14)", { timeout: 15000 });
 
     // 4. Start new session
-    await page.click("a[href*='/sessions/new']");
+    await page.getByTestId("start-new-session-button").click();
+    await page.getByTestId("select-normal-session-button").click();
     await expect(page).toHaveURL(/\/sessions\/new/);
-    // The total is unknown until a format is chosen, so step 1 must not promise one.
-    await expect(page.getByText("Step 1 · Format", { exact: true })).toBeVisible();
-    await expect(page.getByText(/Step 1 of \d/)).toHaveCount(0);
-
-    // Select Normal Session format
-    await page.click("button[data-testid='select-normal-session-button']");
     await expect(page.getByText("Step 2 of 3", { exact: true })).toBeVisible();
 
     // Adjust courts to 3
@@ -153,7 +137,7 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
     // 8. End the session and verify completed session summary remains visible without returning to group
     const sessionUrl = page.url();
     await page.getByTestId("end-session-button").click();
-    await expect(page.getByTestId("in-progress-warning-modal")).toBeVisible();
+    await expect(page.getByTestId("end-session-dialog")).toBeVisible();
     await page.getByTestId("confirm-end-session-button").click();
 
     // After ending session, user remains on the session page and sees the completed session summary
@@ -163,15 +147,16 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
     // Navigate to group dashboard to verify past sessions
     const groupUrl = sessionUrl.replace(/\/sessions\/[^/]+$/, "");
     await page.goto(groupUrl);
+    await page.getByRole("tab", { name: "Activity" }).click();
 
-    // Expand past sessions list and navigate to full session summary
-    const expandArrow = page.locator("[data-testid^='expand-session-arrow-']").first();
+    // Verify past sessions list summary trigger and options menu
+    const summaryButton = page.locator("[data-testid^='open-session-summary-']").first();
     const pastSessionOptions = page.locator("[data-testid^='session-options-menu-button-']").first();
-    await expect(expandArrow).toBeVisible();
+    await expect(summaryButton).toBeVisible();
     await expect(pastSessionOptions).toBeVisible();
-    const arrowBox = await expandArrow.boundingBox();
+    const summaryBox = await summaryButton.boundingBox();
     const optionsBox = await pastSessionOptions.boundingBox();
-    expect(arrowBox && optionsBox && optionsBox.x > arrowBox.x).toBe(true);
+    expect(summaryBox && optionsBox && optionsBox.x > summaryBox.x).toBe(true);
 
     // Test canceling rename session from past sessions options menu
     await pastSessionOptions.click();
@@ -206,9 +191,9 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
     // Verify session row updates with new name
     await expect(pastSessionRow).toContainText("Championship Night");
 
-    await expandArrow.click();
+    await summaryButton.click();
 
-    const viewFullLink = page.locator("[data-testid^='view-full-session-link-']").first();
+    const viewFullLink = page.getByTestId("session-summary-link");
     await expect(viewFullLink).toBeVisible();
     await viewFullLink.click();
 
@@ -336,12 +321,8 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
 test("tournament final waits for both semifinal qualifiers", async ({ page }) => {
   test.setTimeout(45_000);
   await createTestGroup(page, `Tournament readiness ${Date.now()}`);
-  await page.getByRole("button", { name: "Add Guest", exact: true }).click();
-  for (const name of ["Qualifier A", "Qualifier B"]) {
-    await page.fill("#guest-player-name", name);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.locator("#guest-player-name")).toHaveValue("");
-  }
+  await addGuestPlayersToRoster(page, ["Qualifier A", "Qualifier B"]);
+  await page.getByRole("tab", { name: "Activity" }).click();
   await page.getByRole("link", { name: "+ Create Tournament", exact: true }).click();
   await page.getByRole("button", { name: "Select Division Brackets →", exact: true }).click();
   await page.getByRole("button", { name: "Clear", exact: true }).first().click();
@@ -407,13 +388,8 @@ test("round generation indicator follows pending requests and clears on success 
   test.setTimeout(45_000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await createTestGroup(page, `Generation feedback ${Date.now()}`);
-  await page.getByRole("button", { name: "Add Guest", exact: true }).click();
-  for (const name of ["Generation Blake", "Generation Casey", "Generation Drew"]) {
-    await page.locator("#guest-player-name").fill(name);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.locator("#guest-player-name")).toHaveValue("");
-  }
-  await page.getByRole("link", { name: "Start New Session", exact: true }).click();
+  await addGuestPlayersToRoster(page, ["Generation Blake", "Generation Casey", "Generation Drew"]);
+  await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
@@ -495,14 +471,8 @@ test("session setup court settles once without replaying during attendance or co
     });
   });
   await createTestGroup(page, `Court illustration ${Date.now()}`);
-  await page.getByRole("button", { name: "Add Guest", exact: true }).click();
-  for (const name of ["Court Canvas Blake", "Court Canvas Casey", "Court Canvas Drew"]) {
-    await page.locator("#guest-player-name").fill(name);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.locator("p[role='status']")).toContainText(`Guest player "${name}" added to the roster.`, { timeout: 10000 });
-    await expect(page.locator("#guest-player-name")).toHaveValue("");
-  }
-  await page.getByRole("link", { name: "Start New Session", exact: true }).click();
+  await addGuestPlayersToRoster(page, ["Court Canvas Blake", "Court Canvas Casey", "Court Canvas Drew"]);
+  await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
   const court = page.getByTestId("setup-court");
   await expect(court).toBeVisible();
@@ -548,7 +518,7 @@ test("session setup court respects reduced motion and allows manual replay with 
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await createTestGroup(page, `Static court ${Date.now()}`);
-  await page.getByRole("link", { name: "Start New Session", exact: true }).click();
+  await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
   const court = page.getByTestId("setup-court");
   await expect(court).toBeVisible();

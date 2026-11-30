@@ -26,10 +26,20 @@ import type {
   SessionRecord,
   StartedRoundRecord,
   TournamentRecord,
+  ChallengeTemplateRecord,
+  GroupTrainingPlanRecord,
+  GroupTrainingPlanItemRecord,
+  PersonalTrainingPlanRecord,
+  PersonalTrainingPlanItemRecord,
+  TrainingResultRecord,
+  TrainingResultParticipantRecord,
+  TrainingProgressSummary,
 } from "@/lib/domain/types";
 import { updateSynergyState } from "@/lib/synergy/calculator";
 import { replayRatings } from "@/lib/domain/rating-replay";
+import { getWeekRange } from "@/lib/domain/training-calculator";
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
+import { SYSTEM_CHALLENGE_TEMPLATES } from "@/lib/domain/default-challenges";
 
 interface InMemoryState {
   groups: GroupRecord[];
@@ -50,6 +60,13 @@ interface InMemoryState {
   ratingSnapshots: Map<string, readonly RatingSnapshot[]>;
   synergies: PlayerSynergyRecord[];
   tournaments: TournamentRecord[];
+  challengeTemplates: ChallengeTemplateRecord[];
+  trainingPlans: GroupTrainingPlanRecord[];
+  trainingPlanItems: GroupTrainingPlanItemRecord[];
+  personalTrainingPlans: PersonalTrainingPlanRecord[];
+  personalTrainingPlanItems: PersonalTrainingPlanItemRecord[];
+  trainingResults: TrainingResultRecord[];
+  trainingParticipants: TrainingResultParticipantRecord[];
 }
 
 type InMemorySeed = Partial<Omit<InMemoryState, "ratingSnapshots">> & {
@@ -81,6 +98,19 @@ export class InMemoryRepositories implements DomainRepository {
       ratingSnapshots: new Map(seed.ratingSnapshots ?? []),
       synergies: structuredClone(seed.synergies ?? []),
       tournaments: structuredClone(seed.tournaments ?? []),
+      challengeTemplates: seed.challengeTemplates
+        ? structuredClone(seed.challengeTemplates)
+        : SYSTEM_CHALLENGE_TEMPLATES.map((c) => ({
+            ...c,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          })),
+      trainingPlans: structuredClone(seed.trainingPlans ?? []),
+      trainingPlanItems: structuredClone(seed.trainingPlanItems ?? []),
+      personalTrainingPlans: structuredClone(seed.personalTrainingPlans ?? []),
+      personalTrainingPlanItems: structuredClone(seed.personalTrainingPlanItems ?? []),
+      trainingResults: structuredClone(seed.trainingResults ?? []),
+      trainingParticipants: structuredClone(seed.trainingParticipants ?? []),
     };
   }
 
@@ -1224,6 +1254,350 @@ export class InMemoryRepositories implements DomainRepository {
       this.state.tournaments.splice(idx, 1);
       this.writeCount += 1;
     }
+  }
+
+  async listChallengeTemplates(groupId?: string): Promise<readonly ChallengeTemplateRecord[]> {
+    return structuredClone(
+      this.state.challengeTemplates.filter(
+        (c) => c.isActive && (c.scope === "system" || c.groupId === groupId),
+      ),
+    );
+  }
+
+  async getChallengeTemplate(id: string): Promise<ChallengeTemplateRecord | null> {
+    const item = this.state.challengeTemplates.find((c) => c.id === id);
+    return item ? structuredClone(item) : null;
+  }
+
+  async getWeeklyTrainingPlan(
+    groupId: string,
+    year: number,
+    weekNumber: number,
+  ): Promise<{ plan: GroupTrainingPlanRecord; items: readonly GroupTrainingPlanItemRecord[] } | null> {
+    const plan = this.state.trainingPlans.find(
+      (p) => p.groupId === groupId && p.year === year && p.weekNumber === weekNumber,
+    );
+    if (!plan) return null;
+    const items = this.state.trainingPlanItems
+      .filter((i) => i.planId === plan.id)
+      .map((i) => ({
+        ...i,
+        challenge: this.state.challengeTemplates.find((c) => c.id === i.challengeId),
+      }))
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+
+    return {
+      plan: structuredClone(plan),
+      items: structuredClone(items),
+    };
+  }
+
+  async listActiveGroupTrainingPlans(
+    groupIds: readonly string[],
+  ): Promise<readonly { plan: GroupTrainingPlanRecord; groupName: string; challengeCount: number; completedCount: number }[]> {
+    const plans = this.state.trainingPlans.filter(
+      (p) => groupIds.includes(p.groupId) && p.status === "published",
+    );
+    return plans.map((p) => {
+      const group = this.state.groups.find((g) => g.id === p.groupId);
+      const items = this.state.trainingPlanItems.filter((i) => i.planId === p.id);
+      return {
+        plan: structuredClone(p),
+        groupName: group?.name ?? "Group",
+        challengeCount: items.length,
+        completedCount: 0,
+      };
+    });
+  }
+
+  async createWeeklyTrainingPlan(
+    plan: GroupTrainingPlanRecord,
+    items: readonly GroupTrainingPlanItemRecord[],
+  ): Promise<void> {
+    const existingIdx = this.state.trainingPlans.findIndex(
+      (p) => p.groupId === plan.groupId && p.year === plan.year && p.weekNumber === plan.weekNumber,
+    );
+    if (existingIdx !== -1) {
+      this.state.trainingPlans[existingIdx] = structuredClone(plan);
+    } else {
+      this.state.trainingPlans.push(structuredClone(plan));
+    }
+    this.state.trainingPlanItems = this.state.trainingPlanItems.filter((i) => i.planId !== plan.id);
+    for (const item of items) {
+      this.state.trainingPlanItems.push(structuredClone(item));
+    }
+    this.writeCount += 1;
+  }
+
+  async recordTrainingResult(
+    result: TrainingResultRecord,
+    participants: readonly TrainingResultParticipantRecord[],
+  ): Promise<void> {
+    this.state.trainingResults.push(structuredClone(result));
+    for (const p of participants) {
+      this.state.trainingParticipants.push(structuredClone(p));
+    }
+    this.writeCount += 1;
+  }
+
+  async listTrainingResultsForChallenge(
+    challengeId: string,
+    options?: { accountId?: string; playerId?: string; groupId?: string; limit?: number },
+  ): Promise<readonly TrainingResultRecord[]> {
+    let results = this.state.trainingResults.filter((r) => r.challengeId === challengeId);
+    if (options?.groupId) {
+      results = results.filter((r) => r.groupId === options.groupId);
+    }
+    if (options?.accountId) {
+      results = results.filter((r) => {
+        if (r.accountId === options.accountId) return true;
+        return this.state.trainingParticipants.some(
+          (p) => p.resultId === r.id && p.accountId === options.accountId,
+        );
+      });
+    } else if (options?.playerId) {
+      results = results.filter((r) => {
+        if (r.loggedByPlayerId === options.playerId) return true;
+        return this.state.trainingParticipants.some(
+          (p) => p.resultId === r.id && p.playerId === options.playerId,
+        );
+      });
+    }
+    results.sort((a, b) => b.recordedAt.getTime() - a.recordedAt.getTime());
+    if (options?.limit) {
+      results = results.slice(0, options.limit);
+    }
+
+    return results.map((r) => {
+      const parts = this.state.trainingParticipants.filter((p) => p.resultId === r.id);
+      return {
+        ...structuredClone(r),
+        participants: structuredClone(parts),
+      };
+    });
+  }
+
+  async listTrainingResultsForPlan(planId: string): Promise<readonly TrainingResultRecord[]> {
+    const planItemIds = new Set(
+      this.state.trainingPlanItems.filter((i) => i.planId === planId).map((i) => i.id),
+    );
+    return structuredClone(
+      this.state.trainingResults.filter((r) => r.planItemId && planItemIds.has(r.planItemId)),
+    );
+  }
+
+  async getPlayerPersonalBests(
+    accountId?: string,
+    playerId?: string,
+  ): Promise<ReadonlyMap<string, number>> {
+    const map = new Map<string, number>();
+    const results = this.state.trainingResults.filter((r) => {
+      if (accountId && (r.accountId === accountId || this.state.trainingParticipants.some((p) => p.resultId === r.id && p.accountId === accountId))) return true;
+      if (playerId && (r.loggedByPlayerId === playerId || this.state.trainingParticipants.some((p) => p.resultId === r.id && p.playerId === playerId))) return true;
+      return false;
+    });
+
+    for (const r of results) {
+      const challenge = this.state.challengeTemplates.find((c) => c.id === r.challengeId);
+      const higherIsBetter = challenge?.higherIsBetter ?? true;
+      const currentBest = map.get(r.challengeId);
+      if (currentBest === undefined) {
+        map.set(r.challengeId, r.metricValue);
+      } else if (higherIsBetter && r.metricValue > currentBest) {
+        map.set(r.challengeId, r.metricValue);
+      } else if (!higherIsBetter && r.metricValue < currentBest) {
+        map.set(r.challengeId, r.metricValue);
+      }
+    }
+    return map;
+  }
+
+  async listAccountTrainingResultsSince(accountId: string, since: Date): Promise<readonly TrainingResultRecord[]> {
+    return structuredClone(
+      this.state.trainingResults
+        .filter((r) =>
+          (r.accountId === accountId ||
+            this.state.trainingParticipants.some((p) => p.resultId === r.id && p.accountId === accountId)) &&
+          r.recordedAt.getTime() >= since.getTime(),
+        )
+        .sort((a, b) => b.recordedAt.getTime() - a.recordedAt.getTime()),
+    );
+  }
+
+  async getPlayerLatestTrainingResults(
+    accountId?: string,
+    playerId?: string,
+  ): Promise<ReadonlyMap<string, TrainingResultRecord>> {
+    const latest = new Map<string, TrainingResultRecord>();
+    if (!accountId && !playerId) return latest;
+
+    for (const r of this.state.trainingResults) {
+      const mine =
+        (accountId && (r.accountId === accountId || this.state.trainingParticipants.some((p) => p.resultId === r.id && p.accountId === accountId))) ||
+        (!accountId && playerId && (r.loggedByPlayerId === playerId || this.state.trainingParticipants.some((p) => p.resultId === r.id && p.playerId === playerId)));
+      if (!mine) continue;
+      const current = latest.get(r.challengeId);
+      // Results are stored in insertion order, so ">=" keeps the later of two same-instant results.
+      if (!current || r.recordedAt.getTime() >= current.recordedAt.getTime()) {
+        latest.set(r.challengeId, r);
+      }
+    }
+    return new Map([...latest].map(([id, r]) => [id, structuredClone(r)]));
+  }
+
+  async getPlayerTrainingProgress(
+    accountId?: string,
+    playerId?: string,
+  ): Promise<TrainingProgressSummary> {
+    const pbs = await this.getPlayerPersonalBests(accountId, playerId);
+    const results = this.state.trainingResults.filter((r) => {
+      if (accountId && (r.accountId === accountId || this.state.trainingParticipants.some((p) => p.resultId === r.id && p.accountId === accountId))) return true;
+      if (playerId && (r.loggedByPlayerId === playerId || this.state.trainingParticipants.some((p) => p.resultId === r.id && p.playerId === playerId))) return true;
+      return false;
+    });
+
+    return {
+      totalCompleted: results.length,
+      personalBestsCount: pbs.size,
+      totalImprovementPoints: results.length * 10 + pbs.size * 25,
+      currentStreakDays: new Set(results.map((r) => r.recordedAt.toISOString().slice(0, 10))).size,
+    };
+  }
+
+  async deleteTrainingResult(resultId: string, actorId: string): Promise<boolean> {
+    const idx = this.state.trainingResults.findIndex((r) => r.id === resultId);
+    if (idx === -1) return false;
+    const r = this.state.trainingResults[idx];
+    const isOwner = r.accountId === actorId || r.loggedByPlayerId === actorId;
+    const isOrg = r.groupId ? this.state.groupOrganizers.some((o) => o.groupId === r.groupId && o.accountId === actorId) : false;
+    if (!isOwner && !isOrg) return false;
+
+    this.state.trainingResults.splice(idx, 1);
+    this.state.trainingParticipants = this.state.trainingParticipants.filter((p) => p.resultId !== resultId);
+    this.writeCount += 1;
+    return true;
+  }
+
+  async getPersonalWeeklyTrainingPlan(
+    accountId: string,
+    year: number,
+    weekNumber: number,
+  ): Promise<{ plan: PersonalTrainingPlanRecord; items: readonly PersonalTrainingPlanItemRecord[] } | null> {
+    const plan = this.state.personalTrainingPlans.find(
+      (p) => p.accountId === accountId && p.year === year && p.weekNumber === weekNumber,
+    );
+    if (!plan) return null;
+    const items = this.state.personalTrainingPlanItems
+      .filter((i) => i.planId === plan.id)
+      .map((i) => ({
+        ...i,
+        challenge: this.state.challengeTemplates.find((c) => c.id === i.challengeId),
+      }))
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+
+    return {
+      plan: structuredClone(plan),
+      items: structuredClone(items),
+    };
+  }
+
+  async savePersonalWeeklyTrainingPlan(
+    plan: PersonalTrainingPlanRecord,
+    items: readonly PersonalTrainingPlanItemRecord[],
+  ): Promise<void> {
+    const existingIdx = this.state.personalTrainingPlans.findIndex(
+      (p) => p.accountId === plan.accountId && p.year === plan.year && p.weekNumber === plan.weekNumber,
+    );
+    if (existingIdx !== -1) {
+      this.state.personalTrainingPlans[existingIdx] = structuredClone(plan);
+    } else {
+      this.state.personalTrainingPlans.push(structuredClone(plan));
+    }
+    this.state.personalTrainingPlanItems = this.state.personalTrainingPlanItems.filter((i) => i.planId !== plan.id);
+    for (const item of items) {
+      this.state.personalTrainingPlanItems.push(structuredClone(item));
+    }
+    this.writeCount += 1;
+  }
+
+  async listTrainingResultsForPersonalPlan(planId: string): Promise<readonly TrainingResultRecord[]> {
+    const plan = this.state.personalTrainingPlans.find((p) => p.id === planId);
+    if (!plan) return [];
+    const planChallengeIds = new Set(
+      this.state.personalTrainingPlanItems.filter((i) => i.planId === planId).map((i) => i.challengeId),
+    );
+
+    const { start, end } = getWeekRange(plan.year, plan.weekNumber);
+    const results = this.state.trainingResults.filter((r) => {
+      if (r.accountId !== plan.accountId) return false;
+      if (!planChallengeIds.has(r.challengeId)) return false;
+      const recordedAt = new Date(r.recordedAt).getTime();
+      return recordedAt >= start.getTime() && recordedAt < end.getTime();
+    });
+
+    return structuredClone(results);
+  }
+
+  async listPersonalTrainingPlans(
+    accountId: string,
+  ): Promise<readonly { plan: PersonalTrainingPlanRecord; items: readonly PersonalTrainingPlanItemRecord[]; completedChallengeIds: readonly string[] }[]> {
+    const plans = this.state.personalTrainingPlans
+      .filter((p) => p.accountId === accountId)
+      .sort((a, b) => b.year - a.year || b.weekNumber - a.weekNumber);
+
+    const challengeMap = new Map(this.state.challengeTemplates.map((c) => [c.id, c]));
+
+    return plans.map((plan) => {
+      const items = this.state.personalTrainingPlanItems
+        .filter((i) => i.planId === plan.id)
+        .map((item) => ({
+          ...item,
+          challenge: challengeMap.get(item.challengeId),
+        }))
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+
+      const { start, end } = getWeekRange(plan.year, plan.weekNumber);
+      const results = this.state.trainingResults.filter((r) => {
+        const isParticipant =
+          r.accountId === accountId ||
+          this.state.trainingParticipants.some(
+            (p: TrainingResultParticipantRecord) => p.resultId === r.id && p.accountId === accountId,
+          );
+        if (!isParticipant) return false;
+        const recordedAt = new Date(r.recordedAt).getTime();
+        return (
+          recordedAt >= start.getTime() &&
+          recordedAt < end.getTime() &&
+          items.some((i) => i.challengeId === r.challengeId)
+        );
+      });
+
+      const completedChallengeIds = Array.from(new Set(results.map((r) => r.challengeId)));
+      return {
+        plan: structuredClone(plan),
+        items: structuredClone(items),
+        completedChallengeIds,
+      };
+    });
+  }
+
+  async listAccountTrainingResults(
+    accountId: string,
+    limit: number = 1000,
+  ): Promise<readonly TrainingResultRecord[]> {
+    const results = this.state.trainingResults
+      .filter((r) => {
+        return (
+          r.accountId === accountId ||
+          this.state.trainingParticipants.some(
+            (p: TrainingResultParticipantRecord) => p.resultId === r.id && p.accountId === accountId,
+          )
+        );
+      })
+      .sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime())
+      .slice(0, limit);
+
+    return structuredClone(results);
   }
 }
 

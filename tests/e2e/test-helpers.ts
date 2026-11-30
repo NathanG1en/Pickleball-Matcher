@@ -161,3 +161,38 @@ export async function sampleReplayMotion(art: Locator, movingSelector?: string) 
   await expect(art).toHaveAttribute("data-motion", "still");
   return motion;
 }
+
+export async function openAddPlayerModal(page: Page) {
+  const trigger = page.locator("[data-testid='open-add-player-modal-button'][data-hydrated='true']");
+  await expect(trigger).toBeVisible({ timeout: 15000 });
+  await trigger.click();
+  const sheet = page.getByTestId("add-player-sheet");
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+export async function closeAddPlayerModal(page: Page) {
+  const sheet = page.getByTestId("add-player-sheet");
+  await sheet.getByRole("button", { name: "Close add player dialog", exact: true }).click();
+  await expect(sheet).toBeHidden();
+}
+
+export async function addRegisteredPlayerToRoster(sheet: Locator, username: string) {
+  const input = sheet.locator("#roster-player-username");
+  await input.fill(username);
+  await input.press("Enter");
+  await expect(input).toHaveValue("");
+}
+
+export async function addGuestPlayersToRoster(page: Page, names: string[]) {
+  const sheet = await openAddPlayerModal(page);
+  await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
+  for (const name of names) {
+    await sheet.locator("#guest-player-name").fill(name);
+    await sheet.getByRole("button", { name: "Add Guest to Roster", exact: true }).click();
+    await expect(page.getByRole("status")).toContainText(`Guest player "${name}" added to the roster.`, { timeout: 10000 });
+    await expect(sheet.locator("#guest-player-name")).toHaveValue("");
+  }
+  await closeAddPlayerModal(page);
+}
+

@@ -1,16 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { createTestGroup } from "./test-helpers";
+import { createTestGroup, addGuestPlayersToRoster } from "./test-helpers";
 
 test("Save All persists every court and rejects a stale tab without replacing newer scores", async ({ page }) => {
   test.setTimeout(45_000);
   await createTestGroup(page, `Bulk scoring ${Date.now()}`);
-  await page.getByRole("button", { name: "Add Guest", exact: true }).click();
-  for (let i = 1; i <= 7; i++) {
-    await page.locator("#guest-player-name").fill(`Batch Guest ${i}`);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.locator("p[role='status']")).toContainText(`Guest player "Batch Guest ${i}" added to the roster.`);
-    await expect(page.locator("#guest-player-name")).toHaveValue("");
-  }
+  await addGuestPlayersToRoster(page, Array.from({ length: 7 }, (_, i) => `Batch Guest ${i + 1}`));
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
   await page.getByTestId("continue-to-pairings-button").click();

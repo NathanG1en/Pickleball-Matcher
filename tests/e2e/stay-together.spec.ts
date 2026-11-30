@@ -1,15 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { createTestGroup } from "./test-helpers";
+import { createTestGroup, addGuestPlayersToRoster } from "./test-helpers";
 
 test("organizer saves and refreshes session partners before starting a paired round", async ({ page }, testInfo) => {
   test.setTimeout(45_000);
   await createTestGroup(page, `Stay Together ${Date.now()}`);
-  await page.getByRole("button", { name: "Add Guest", exact: true }).click();
-  for (const name of ["Alex Friend", "Sam Friend", "Casey Friend", "Drew Friend"]) {
-    await page.locator("#guest-player-name").fill(name);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.locator("#guest-player-name")).toHaveValue("");
-  }
+  await addGuestPlayersToRoster(page, ["Alex Friend", "Sam Friend", "Casey Friend", "Drew Friend"]);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
   await page.getByTestId("continue-to-pairings-button").click();
@@ -51,8 +46,8 @@ test("organizer saves and refreshes session partners before starting a paired ro
   await page.getByRole("button", { name: "Save Result", exact: true }).click();
   await page.getByTestId("save-and-start-next-round-button").click();
   await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible();
-  page.once("dialog", dialog => dialog.accept());
   await page.getByTestId("reshuffle-matchups-button").click();
+  await page.getByTestId("confirm-reshuffle-round-button").click();
   await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible();
   if (!showedSoloNotice) await expect(soloNotice).toBeVisible();
 });

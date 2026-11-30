@@ -7,21 +7,22 @@ The home page provides a modern, editorial neo-brutalist entry point to the Pick
 The application features an Instagram-inspired responsive navigation system shared across the platform:
 
 - **Top Navigation Bar:**
-  - **Desktop (`md` and up):** Compact editorial neo-brutalist header (`h-16`) with branding on the left, quick navigation pill links (**Home**, **Groups**, **Players**) in the center when signed in, and player profile avatar with account dropdown (or **Sign In**) on the right.
+  - **Desktop (`md` and up):** Compact editorial neo-brutalist header (`h-16`) with branding on the left, quick navigation pill links (**Home**, **Groups**, **Players**, **Training**) in the center when signed in, and player profile avatar with account dropdown (or **Sign In**) on the right.
   - **Mobile (`md:hidden`):** Sticky compact branding header (`h-13`) displaying the Pickleball Matchmaker branding. It contains **no profile option** in the header, keeping the mobile top clean; profile access is instead handled directly via the persistent mobile bottom navigation bar.
 - **Mobile (Fixed Bottom Navigation Bar):**
-  - Persistent bottom bar with four core destinations for signed-in players:
+  - Persistent bottom bar with five core destinations for signed-in players:
     1. **Home** (`/`)
     2. **Groups** (`/players/groups`)
     3. **Players** (`/players/find`)
-    4. **Profile** (`/players`)
-  - Features recognizable icons with uppercase text labels underneath.
-  - Active destinations are highlighted with the neon lime accent (`#ccff00`), black border, and subtle neo-brutalist offset drop shadow.
+    4. **Training** (`/training`)
+    5. **Profile** (`/players`)
+  - Features recognizable icons with short normal-case text labels underneath.
+  - The active destination is black with lime text, a black border, and a subtle neo-brutalist offset drop shadow (selection is shown in black across the app; solid lime is reserved for the main action on each screen).
   - Subdued inactive states.
   - Supports mobile safe-area insets (`env(safe-area-inset-bottom)`).
   - Page layouts reserve bottom padding (`pb-20 md:pb-0`) when signed in to prevent content from being obscured.
   - Omitted entirely for signed-out visitors.
-  - Suppressed during live court match scoring sessions (`/sessions/`) to keep in-game scoring controls (`.mobile-action-bar`) unobstructed.
+  - Persists across group and session pages (`/sessions/`), keeping the **Groups** tab highlighted as active, with bottom padding (`pb-24 md:pb-8`) on session views to avoid covering controls.
 
 ## Live Now
 
@@ -35,7 +36,7 @@ When any group the viewer belongs to has a session in progress, a compact, infor
 The hero section introduces the application's core identity with balanced, refined proportions that do not dominate the initial viewport:
 
 - **Headlines:** "FAIR ROUNDS. FRESH PARTNERS." rendered in bold Barlow Condensed display typography, scaled to `text-[2.5rem]` on mobile and `text-6xl` on desktop, accented with a selective neon lime badge highlight.
-- **Tagline:** "An elevated pickleball experience.", styled at `text-base` font size.
+- **Tagline:** "Fair sit-outs, varied partners, balanced games.", styled at `text-base` font size.
 - **Interactive Court Divider:** The centered decorative bouncing pickleball divider (horizontal lines with the interactive pickleball button) sits below the subtitle, extending wider across desktop viewports (`max-w-xl`).
 - **Hero Footer / Contextual Actions:**
   - **Signed In:** Features a horizontally spread profile footer row beneath the divider spanning across the card with a neon-lime initial avatar and "PLAYING AS" @username on the left, and a distinct neon-lime "View Profile →" button on the right.
@@ -43,20 +44,20 @@ The hero section introduces the application's core identity with balanced, refin
 
 ## Main Actions
 
-A cohesive 3-card layout provides unified access to primary features across both mobile and desktop (available to signed-in users):
+Three primary action cards provide fast, direct access to core features across both mobile and desktop (available to signed-in users):
 
-1. **Find Groups:** Browse public pickleball groups, check skill levels, and join rosters.
-2. **Find Players:** Discover players across groups, inspect chemistry rankings, and view match history.
+1. **Find Groups:** Discover recurring pickleball groups, check skill levels, and join rosters.
+2. **Find Players:** Look up players across groups, inspect chemistry rankings, and match history.
 3. **Create A Group:** Set up new groups, configure courts, and run automated round-robins.
 
 ## User States & Actions
 
 - **Signed In:**
   - Active live session status cards and organizer session indicators (if in progress).
-  - **Recovery email banner**: above the hero while the player has no verified recovery email. It's one compact strip. With an unverified email it shows a yellow envelope tile, **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →** on the right (on a phone, the links and button share a row). With no email it reads **Add a recovery email** with **Add email →** and **Not now**. See [auth.md](auth.md).
+  - **Recovery email banner**: not shown on the home page; it lives on the player's own profile (see [profile.md](profile.md)), so the home page stays focused on playing. On the profile it appears while the player has no verified recovery email. It's one compact strip. With an unverified email it shows a yellow envelope tile, **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →** on the right (on a phone, the links and button share a row). With no email it reads **Add a recovery email** with **Add email →** and **Not now**. See [auth.md](auth.md).
   - Refined hero section containing "FAIR ROUNDS. FRESH PARTNERS.", subtitle, pickleball divider, and the compact profile footer row (**Playing as @username** and **View Profile →**).
   - **Your groups** listing showing all active groups.
-  - Cohesive 3-card action grid (**Find Groups**, **Find Players**, **Create A Group**).
+  - Three main action cards (**Find Groups**, **Find Players**, and **Create A Group**).
   - Account logout is available via the Profile page and the desktop top navigation account dropdown.
 - **Signed Out:**
   - Visitors see a single unified welcome hero section with "FAIR ROUNDS. FRESH PARTNERS." and integrated sign-in / registration options (**Sign In to Play →**, **Create an Account**, and **Start a Quick Session**).

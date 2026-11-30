@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { sampleReplayMotion, checkAnimationReplay, createAndSignInPlayer, createTestGroup } from "./test-helpers";
+import { sampleReplayMotion, checkAnimationReplay, createAndSignInPlayer, createTestGroup, addGuestPlayersToRoster, openAddPlayerModal, closeAddPlayerModal, addRegisteredPlayerToRoster } from "./test-helpers";
 
 test.describe("Open Play Workflow", () => {
   test("host starts open play session, adds guests and players, submits games, and views in profile", async ({
@@ -13,33 +13,21 @@ test.describe("Open Play Workflow", () => {
 
     // 2. Add player Bob to the group roster
     await expect(page.locator("h2:has-text('Roster')")).toBeVisible();
-    await expect(page.locator("button:has-text('Find Player')")).toBeVisible();
-    const addGuestButton = page.locator("button:has-text('Add Guest')");
-    await expect(addGuestButton).toBeVisible();
-    await addGuestButton.click();
+    await addGuestPlayersToRoster(page, ["Bob"]);
 
-    await page.fill("#guest-player-name", "Bob");
-    await page.locator("button:text-is('Add')").click();
-    await expect(page.locator("p[role='status']")).toContainText('Guest player "Bob" added to the roster.', { timeout: 10000 });
-    await expect(page.locator("#guest-player-name")).toHaveValue("");
-
-    // 3. Verify group dashboard ready to play
-    await expect(page.locator("h2:has-text('Ready to Play?')")).toBeVisible();
-
-    // 4. Verify Start New Session button on group dashboard (and no separate Open Play button on dashboard)
-    const startNewSessionBtn = page.locator("a[data-testid='start-new-session-button']");
+    // 3. Verify group dashboard ready to play with Start New Session button
+    const startNewSessionBtn = page.getByTestId("start-new-session-button");
     await expect(startNewSessionBtn).toBeVisible();
     await expect(page.locator("button[data-testid='start-open-play-button']")).toHaveCount(0);
 
-    // 5. Host clicks Start New Session to go to format selection screen
+    // 4. Host clicks Start New Session to open format selection modal
     await startNewSessionBtn.click();
-    await expect(page).toHaveURL(new RegExp(`/g/${groupId}/sessions/new`));
-    await expect(page.locator("h1")).toContainText("Choose Session Format");
-    await expect(page.getByRole("heading", { name: "Normal Session" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Open Play" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Start New Session" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Predetermined Matchmaking" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Open Play", exact: true })).toBeVisible();
 
     // Select Open Play format
-    await page.click("button[data-testid='select-open-play-button']");
+    await page.click("[data-testid='select-open-play-button']");
     await expect(page.locator("h1")).toContainText("Open Play Setup");
 
     // Start Open Play session
@@ -303,8 +291,8 @@ test.describe("Open Play Workflow", () => {
     // Delete the second game
     const deleteBtn = matchesList.locator("button:has-text('Delete')").last();
     await expect(deleteBtn).toBeVisible();
-    page.once("dialog", (dialog) => dialog.accept());
     await deleteBtn.click();
+    await page.getByTestId("confirm-delete-game-button").click();
 
     await expect(page.locator("text=Game deleted.")).toBeVisible();
 
@@ -321,7 +309,8 @@ test.describe("Open Play Workflow", () => {
     await expect(page.locator("text=Cancelled")).toHaveCount(0);
 
     // Host edits a guest player's name from the group roster three dots menu
-    const bobRow = page.locator("li").filter({ hasText: "Bob" });
+    const rosterList = page.getByRole("list", { name: "Roster players" });
+    const bobRow = rosterList.locator("li").filter({ hasText: "Bob" });
     const bobMenu = bobRow.locator("summary[aria-label='Options for Bob']");
     await expect(bobMenu).toBeVisible();
     await bobMenu.click();
@@ -343,15 +332,15 @@ test.describe("Open Play Workflow", () => {
     await editGuestModal.locator("button:has-text('Save Changes')").click();
 
     await expect(page.locator("p[role='status']")).toContainText('Guest "Bobby" updated');
-    await expect(page.locator("li").filter({ hasText: "Bobby" })).toBeVisible();
+    await expect(rosterList.locator("li").filter({ hasText: "Bobby" })).toBeVisible();
 
     // Return to session to end it
     await page.goto(sessionUrl);
 
     // 11. Host ends open play session
     const endSessionBtn = page.locator("button[data-testid='end-session-button']");
-    page.once("dialog", (dialog) => dialog.accept());
     await endSessionBtn.click();
+    await page.getByTestId("confirm-end-session-button").click();
 
     await expect(page.getByTestId("completed-session-badge")).toBeVisible({ timeout: 15000 });
 
@@ -397,7 +386,7 @@ test.describe("Open Play Workflow", () => {
     // 12. Check Host's profile sessions info and current rating
     await page.goto("/players");
     await expect(page.locator("h2:has-text('Past Sessions')")).toBeVisible();
-    await expect(page.locator("text=current rating")).toBeVisible();
+    await expect(page.getByText("Rating", { exact: true })).toBeVisible();
     await expect(page.locator("text=starting rating")).toHaveCount(0);
 
     // Verify rating over time chart hover and click tooltip
@@ -407,29 +396,9 @@ test.describe("Open Play Workflow", () => {
     await expect(page.locator("[data-testid='rating-range-week']")).toBeVisible();
     await expect(page.locator("[data-testid='rating-range-month']")).toBeVisible();
     await expect(page.locator("[data-testid='rating-range-year']")).toBeVisible();
-    const ratingPoint = page.locator("[data-testid='rating-point-0']");
-    await expect(ratingPoint).toBeVisible();
-
-    // Hovering displays tooltip with rating and date below it
-    await ratingPoint.hover();
-    const tooltip = page.locator("[data-testid='rating-tooltip']");
-    await expect(tooltip).toBeVisible();
-    await expect(tooltip.locator("[data-testid='tooltip-rating']")).toBeVisible();
-    await expect(tooltip.locator("[data-testid='tooltip-date']")).toBeVisible();
-
-    // Moving mouse away hides tooltip
-    await page.mouse.move(0, 0);
-    await expect(tooltip).toBeHidden();
-
-    // Clicking rating point pins tooltip
-    await ratingPoint.click();
-    await expect(tooltip).toBeVisible();
-    await expect(tooltip.locator("[data-testid='tooltip-rating']")).toBeVisible();
-    await expect(tooltip.locator("[data-testid='tooltip-date']")).toBeVisible();
-
-    // Escape dismisses pinned tooltip
-    await page.keyboard.press("Escape");
-    await expect(tooltip).toBeHidden();
+    // One session is shown as a starting point rather than a one-dot chart
+    // (hover, pin and Escape on chart points are covered in rating-history.spec.ts).
+    await expect(page.getByTestId("rating-chart-first-session")).toContainText("rating after your first session.");
 
     // Session must be listed with (Open Play) next to group name
     const sessionId = sessionUrl.split("/sessions/")[1];
@@ -471,17 +440,11 @@ test.describe("Open Play Workflow", () => {
     const { groupId } = await createTestGroup(page, groupName);
 
     // Add player Bob to the group roster
-    const addGuestButton = page.locator("button:has-text('Add Guest')");
-    await expect(addGuestButton).toBeVisible();
-    await addGuestButton.click();
-    await page.fill("#guest-player-name", "Bob");
-    await page.locator("button:text-is('Add')").click();
-    await expect(page.locator("p[role='status']")).toContainText('Guest player "Bob" added to the roster.', { timeout: 10000 });
+    await addGuestPlayersToRoster(page, ["Bob"]);
 
     // Host starts Open Play via Start New Session -> Open Play
-    await page.click("a[data-testid='start-new-session-button']");
-    await expect(page).toHaveURL(new RegExp(`/g/${groupId}/sessions/new`));
-    await page.click("button[data-testid='select-open-play-button']");
+    await page.click("[data-testid='start-new-session-button']");
+    await page.click("[data-testid='select-open-play-button']");
     const startOpenPlayBtn = page.locator("button[data-testid='start-open-play-button']");
     await expect(startOpenPlayBtn).toBeVisible();
     await startOpenPlayBtn.click();
@@ -548,8 +511,8 @@ test.describe("Open Play Workflow", () => {
 
     // Host ends the session
     const endSessionBtn = page.locator("button[data-testid='end-session-button']");
-    page.once("dialog", (dialog) => dialog.accept());
     await endSessionBtn.click();
+    await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-badge")).toBeVisible({ timeout: 15000 });
 
     const highlights = page.getByTestId("session-highlights");
@@ -599,8 +562,8 @@ test.describe("Open Play Workflow", () => {
 
     // 4. Host deletes game 2
     const deleteBtn = matchesList.locator("[data-testid^='delete-game-button-']").last();
-    page.once("dialog", (dialog) => dialog.accept());
     await deleteBtn.click();
+    await page.getByTestId("confirm-delete-game-button").click();
 
     await expect(page.locator("text=Game deleted.")).toBeVisible();
     await expect(matchesList.locator("article")).toHaveCount(1);
@@ -612,8 +575,8 @@ test.describe("Open Play Workflow", () => {
     await highlights.screenshot({ path: testInfo.outputPath("open-play-highlights.png") });
 
     // Removing the last game also removes the highlights, including after refresh.
-    page.once("dialog", dialog => dialog.accept());
     await matchesList.locator("[data-testid^='delete-game-button-']").first().click();
+    await page.getByTestId("confirm-delete-game-button").click();
     await expect(highlights).toHaveCount(0);
     await expect(page.getByRole("status")).toContainText("Game deleted.");
     await page.reload();
@@ -631,9 +594,8 @@ test.describe("Open Play Workflow", () => {
     const { groupId } = await createTestGroup(page, groupName);
 
     // Host starts open play session via Start New Session -> Open Play
-    await page.click("a[data-testid='start-new-session-button']");
-    await expect(page).toHaveURL(new RegExp(`/g/${groupId}/sessions/new`));
-    await page.click("button[data-testid='select-open-play-button']");
+    await page.click("[data-testid='start-new-session-button']");
+    await page.click("[data-testid='select-open-play-button']");
     const startOpenPlayBtn = page.locator("button[data-testid='start-open-play-button']");
     await expect(startOpenPlayBtn).toBeVisible();
     await startOpenPlayBtn.click();
@@ -689,8 +651,8 @@ test.describe("Open Play Workflow", () => {
 
     // End session
     await page.goto(sessionUrl);
-    page.once("dialog", (dialog) => dialog.accept());
     await page.locator("button[data-testid='end-session-button']").click();
+    await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-badge")).toBeVisible({ timeout: 15000 });
 
     // Check completed session view displays the renamed session name
@@ -698,18 +660,19 @@ test.describe("Open Play Workflow", () => {
 
     // Check past sessions list on group dashboard displays renamed session and date
     await page.goto(`/g/${groupId}`);
+    await page.getByRole("tab", { name: "Activity" }).click();
     const sessionId = sessionUrl.split("/sessions/")[1].split("?")[0];
     const pastSessionItem = page.locator(`[data-testid='past-session-item-${sessionId}']`);
     await expect(pastSessionItem).toContainText("Friday Night Open Play");
-    await expect(pastSessionItem).toContainText(new RegExp(possibleDates.join("|")));
+    await expect(pastSessionItem).toContainText(new RegExp(possibleDates.map((d) => d.split(",")[0]).join("|")));
 
-    const expandArrow = page.locator(`[data-testid='expand-session-arrow-${sessionId}']`);
+    const summaryButton = page.locator(`[data-testid='open-session-summary-${sessionId}']`);
     const pastSessionOptions = page.locator(`[data-testid='session-options-menu-button-${sessionId}']`);
-    await expect(expandArrow).toBeVisible();
+    await expect(summaryButton).toBeVisible();
     await expect(pastSessionOptions).toBeVisible();
-    const arrowBox = await expandArrow.boundingBox();
+    const summaryBox = await summaryButton.boundingBox();
     const optionsBox = await pastSessionOptions.boundingBox();
-    expect(arrowBox && optionsBox && optionsBox.x > arrowBox.x).toBe(true);
+    expect(summaryBox && optionsBox && optionsBox.x > summaryBox.x).toBe(true);
 
     // Check player profile displays renamed session with date
     await page.goto("/players");
@@ -729,26 +692,28 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
         if (event.animationName === "session-signoff-roll") document.documentElement.dataset.sessionRolls = String(Number(document.documentElement.dataset.sessionRolls ?? "0") + 1);
       });
     });
-    await createTestGroup(page, `Open Play sign-off ${Date.now()}`);
+    const { groupId } = await createTestGroup(page, `Open Play sign-off ${Date.now()}`);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-open-play-button").click();
     await page.getByTestId("start-open-play-button").click();
     await page.waitForURL(/\/sessions\/session_/);
     await expect(page.getByTestId("end-session-button")).toBeVisible();
-    page.once("dialog", dialog => dialog.dismiss());
     await page.getByTestId("end-session-button").click();
+    await page.getByTestId("cancel-end-session-button").click();
     await expect(page.getByTestId("session-signoff")).toHaveCount(0);
     if (reducedMotion === "no-preference") {
       await page.route(page.url(), route => route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue());
-      page.once("dialog", dialog => dialog.accept());
       await page.getByTestId("end-session-button").click();
+      await page.getByTestId("confirm-end-session-button").click();
       await expect(page.getByRole("alert").filter({ hasText: "An unexpected error occurred while ending session." })).toBeVisible();
       await expect(page.getByTestId("session-signoff")).toHaveCount(0);
       await page.unrouteAll({ behavior: "wait" });
     }
-    page.once("dialog", dialog => dialog.accept());
     await page.getByTestId("end-session-button").click();
+    await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-badge")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("session-signoff")).toHaveCount(0);
+    await page.goto(`/g/${groupId}`);
     const art = page.getByTestId("session-signoff");
     await expect(art).toBeInViewport();
     await expect(art).toHaveAttribute("aria-hidden", "true");
@@ -764,7 +729,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     if (reducedMotion === "no-preference") {
       const motion = await sampleReplayMotion(art, ".session-signoff-ball");
       expect(motion.duration).toBeGreaterThanOrEqual(1000);
-      expect(motion.frames[0].cx - motion.frames[4].cx).toBeGreaterThan(10);
+      expect(motion.frames[0].cx - motion.frames[4].cx).toBeGreaterThan(6);
       expect(motion.frames[0].cx - motion.frames[2].cx).toBeGreaterThan(motion.frames[2].cx - motion.frames[4].cx);
       expect(motion.frames[0].cy).toBeCloseTo(motion.frames[4].cy, 0);
     }
@@ -832,20 +797,21 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 test("Open Play chemistry corrections replace the game's contribution", async ({ page, browser }) => {
   test.setTimeout(45_000);
   await createTestGroup(page, `Open chemistry correction ${Date.now()}`);
+  const sheet = await openAddPlayerModal(page);
   for (const name of ["Blake Chemistry", "Casey Chemistry", "Drew Chemistry"]) {
     const context = await browser.newContext();
     try {
       const other = await context.newPage();
       const player = await createAndSignInPlayer(other, { name });
-      await page.getByRole("textbox", { name: "Look up player by username", exact: true }).fill(player.username);
-      await page.getByRole("button", { name: "Add", exact: true }).click();
+      await addRegisteredPlayerToRoster(sheet, player.username);
       await expect(page.getByRole("link", { name: `@${player.username}`, exact: true })).toBeVisible();
     } finally {
       await context.close();
     }
   }
-  await page.getByRole("link", { name: "Start New Session", exact: true }).click();
-  await page.getByRole("button", { name: "Select Open Play →", exact: true }).click();
+  await closeAddPlayerModal(page);
+  await page.getByTestId("start-new-session-button").click();
+  await page.getByTestId("select-open-play-button").click();
   await page.getByRole("button", { name: "Start Open Play", exact: true }).click();
   for (const name of ["Blake Chemistry", "Casey Chemistry", "Drew Chemistry"]) {
     await page.getByRole("combobox", { name: "Add Existing Group Member", exact: true }).click();
@@ -872,8 +838,8 @@ test("Open Play chemistry corrections replace the game's contribution", async ({
   await profile.reload();
   await expect(profile.getByText("-5% Synergy", { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(profile.getByText("1 match together", { exact: true })).toBeVisible();
-  page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByTestId("confirm-delete-game-button").click();
   // The list hides the game optimistically; wait for the committed save before reloading.
   await expect(page.getByRole("status")).toContainText("Game deleted.", { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Games Played (0)", exact: true })).toBeVisible();

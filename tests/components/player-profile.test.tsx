@@ -308,7 +308,9 @@ describe("PlayerProfilePage and Group Leaving", () => {
     expect(html).not.toContain('aria-label="Edit gender"');
     expect(html).toContain("Edit Profile");
     expect(html).toContain('aria-label="Account options"');
-    expect(html).toContain("Advanced Intermediate · current rating 3.75");
+    expect(html).toContain("Skill Tier");
+    expect(html).toContain("Advanced Intermediate");
+    expect(html).toContain("3.75");
   });
 
   it("AccountOptionsMenu renders three-dot button and dropdown with Settings and Log Out when open", () => {
@@ -349,8 +351,9 @@ describe("PlayerProfilePage and Group Leaving", () => {
     const html = renderToStaticMarkup(pageElement);
 
     expect(html).toContain("Ranked Player");
-    expect(html).toContain("Advanced Intermediate · current rating 3.75");
-    expect(html).not.toContain("current rating 3.5");
+    expect(html).toContain("Advanced Intermediate");
+    expect(html).toContain(">3.75</span>");
+    expect(html).not.toContain(">3.5</span>");
     expect(html).not.toContain("starting rating");
   });
 
@@ -377,7 +380,8 @@ describe("PlayerProfilePage and Group Leaving", () => {
     const pageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(pageElement);
 
-    expect(html).toContain("Intermediate · current rating 3");
+    expect(html).toContain("Intermediate");
+    expect(html).toContain(">3</span>");
     expect(html).not.toContain("Advanced Intermediate");
   });
 
@@ -844,6 +848,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
     // Header and sections should NOT have shadow
     expect(html).not.toContain("shadow-[6px_6px_0px_0px_#000]");
     expect(html).not.toContain("shadow-[5px_5px_0px_0px_#000]");
+    expect(html).not.toContain("shadow-[4px_4px_0px_0px_#000]");
     expect(html).not.toMatch(/(?<!hover:)shadow-\[3px_3px_0px_0px_#000\]/);
     // Buttons (like Create / Find groups / BackButton) SHOULD have shadow
     expect(html).toContain("shadow-[2px_2px_0px_0px_#000]");
@@ -883,14 +888,14 @@ describe("PlayerProfilePage and Group Leaving", () => {
     const pageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(pageElement);
 
-    const chemistryIndex = html.indexOf("Chemistry Spotlight");
     const sessionsIndex = html.indexOf(">Sessions<");
+    const chemistryIndex = html.indexOf("Chemistry Spotlight");
     const groupsIndex = html.indexOf("My Groups");
     const pastSessionsIndex = html.indexOf("Past Sessions");
 
-    expect(chemistryIndex).toBeGreaterThan(-1);
-    expect(sessionsIndex).toBeGreaterThan(chemistryIndex);
-    expect(groupsIndex).toBeGreaterThan(sessionsIndex);
+    expect(sessionsIndex).toBeGreaterThan(-1);
+    expect(chemistryIndex).toBeGreaterThan(sessionsIndex);
+    expect(groupsIndex).toBeGreaterThan(chemistryIndex);
     expect(pastSessionsIndex).toBeGreaterThan(groupsIndex);
   });
 

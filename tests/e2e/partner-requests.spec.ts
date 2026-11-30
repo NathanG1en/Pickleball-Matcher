@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createTestGroup, createAndSignInPlayer } from "./test-helpers";
+import { createTestGroup, createAndSignInPlayer, openAddPlayerModal, closeAddPlayerModal, addRegisteredPlayerToRoster } from "./test-helpers";
 
 test("a member requests a friend and an organizer approves it for future rounds", async ({ page, browser }, testInfo) => {
   test.setTimeout(45_000);
@@ -8,15 +8,16 @@ test("a member requests a friend and an organizer approves it for future rounds"
   try {
     const memberPage = await memberContext.newPage();
     const member = await createAndSignInPlayer(memberPage, { name: "Alex Requester" });
-    await page.getByRole("textbox", { name: "Look up player by username", exact: true }).fill(member.username);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
+    const sheet = await openAddPlayerModal(page);
+    await addRegisteredPlayerToRoster(sheet, member.username);
     await expect(page.getByRole("link", { name: `@${member.username}`, exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Add Guest", exact: true }).click();
+    await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
     for (const name of ["Sam Requested", "Casey Guest"]) {
-      await page.locator("#guest-player-name").fill(name);
-      await page.getByRole("button", { name: "Add", exact: true }).click();
-      await expect(page.locator("#guest-player-name")).toHaveValue("");
+      await sheet.locator("#guest-player-name").fill(name);
+      await sheet.getByRole("button", { name: "Add Guest to Roster", exact: true }).click();
+      await expect(sheet.locator("#guest-player-name")).toHaveValue("");
     }
+    await closeAddPlayerModal(page);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
     await page.getByTestId("continue-to-pairings-button").click();

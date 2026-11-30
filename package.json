@@ -21,6 +21,7 @@
     "preview:worker": "opennextjs-cloudflare build && wrangler dev",
     "deploy:worker": "opennextjs-cloudflare build && wrangler deploy",
     "maintenance:correct-rating": "tsx scripts/maintenance/correct-rating.ts",
+    "maintenance:replay": "tsx scripts/maintenance/run-global-replay.ts",
     "test:maintenance": "node scripts/test-maintenance.mjs"
   },
   "keywords": [],
@@ -30,8 +31,12 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
+    "@fontsource/anton": "^5.3.0",
     "@fontsource/atkinson-hyperlegible": "^5.2.8",
     "@fontsource/barlow-condensed": "^5.2.8",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
+    "@fontsource/space-grotesk": "^5.3.0",
     "@neon/auth": "^0.8.2",
     "@neon/config": "^1.8.4",
     "@neon/env": "^1.5.1",

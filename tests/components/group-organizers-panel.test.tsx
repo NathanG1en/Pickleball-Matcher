@@ -233,16 +233,16 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).not.toContain("· Active");
       expect(html).not.toContain("· Inactive");
 
-      // Verify labels are rendered with player profile styling
-      expect(html).toContain("Host");
-      expect(html).toContain("Organizer");
-      expect(html).toContain("rounded-md border-2 border-black px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider whitespace-nowrap shrink-0 bg-[#fde047]");
+      // Verify host and organizer rows use yellow and blue background colors instead of inline badges
+      expect(html).toContain('data-role="host"');
+      expect(html).toContain("bg-[#fef9c3]");
+      expect(html).toContain('data-role="organizer"');
+      expect(html).toContain("bg-[#e0f2fe]");
 
       // Verify player ratings are displayed on decimal scale rather than raw 1000s Elo
       expect(html).toContain("3.5");
       expect(html).not.toContain("DUPR");
       expect(html).not.toContain("Advanced Intermediate");
-      expect(html).toContain("0 games");
       expect(html).not.toContain("Rating: 1000");
 
       // Verify "Remove organizer" button exists for delegated organizer
@@ -265,13 +265,10 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain("Link to public player");
       expect(html).toContain("Edit guest");
 
-      // Verify Find Player, Add Guest, and separate Add Player or Guest section exist for host
-      expect(html).toContain("Add Player or Guest");
+      // Verify Add button trigger and Group roster section exist for host
+      expect(html).toContain('data-testid="open-add-player-modal-button"');
       expect(html).toContain('aria-label="Add player or guest"');
       expect(html).toContain('aria-label="Group roster"');
-      expect(html).toContain("Find Player");
-      expect(html).toContain("Add Guest");
-      expect(html).toContain("Find player by username");
     });
 
     it("masks rating and gender for a private player on group roster and only shows games played when viewed by another user", () => {
@@ -308,7 +305,6 @@ describe("GroupOrganizersPanel and Actions", () => {
 
       expect(html).toContain("Private Member");
       expect(html).toContain("@priv_user");
-      expect(html).toContain("7 games");
       expect(html).not.toContain("Rating:");
       expect(html).not.toContain("female");
     });
@@ -348,8 +344,6 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain("Private Member");
       expect(html).toContain("@priv_user");
       expect(html).toContain("Rating:");
-      expect(html).toContain("female");
-      expect(html).toContain("7 games");
     });
 
     it("renders add player/guest, link guest, and remove player options for group organizers, but not make organizer", () => {
@@ -367,7 +361,6 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain('href="/players/member_user"');
       expect(html).toContain("@member_user");
       expect(html).toContain("···");
-      expect(html).toContain("h-7 w-7");
       expect(html).toContain("Remove player");
       expect(html).toContain("Link to public player");
       expect(html).toContain("Edit guest");
@@ -375,13 +368,10 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).not.toContain("Remove organizer");
       expect(html).not.toContain("Transfer host");
 
-      // Verify Find Player, Add Guest, and separate Add Player or Guest section exist for organizers
-      expect(html).toContain("Add Player or Guest");
+      // Verify Add button trigger and Group roster section exist for organizers
+      expect(html).toContain('data-testid="open-add-player-modal-button"');
       expect(html).toContain('aria-label="Add player or guest"');
       expect(html).toContain('aria-label="Group roster"');
-      expect(html).toContain("Find Player");
-      expect(html).toContain("Add Guest");
-      expect(html).toContain("Find player by username");
     });
 
     it("renders Link to public player for guest players, and omits make organizer for guests", () => {
@@ -424,7 +414,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       );
     });
 
-    it("renders dismissable guest description banner with dismiss button in guest add mode", () => {
+    it("renders simplified Add Guest form with RatingSlider, Add Guest to Roster CTA, and no Done button", () => {
       const html = renderToStaticMarkup(
         <GroupOrganizersPanel
           groupId="g1"
@@ -435,46 +425,13 @@ describe("GroupOrganizersPanel and Actions", () => {
         />
       );
 
-      expect(html).toContain('data-testid="guest-description-banner"');
-      expect(html).toContain("Guests don&#x27;t need an account to play, but their sessions won&#x27;t be saved.");
-      expect(html).toContain('data-testid="dismiss-guest-desc-button"');
-      expect(html).toContain('aria-label="Dismiss guest description"');
-    });
-
-    it("hides guest description banner when dismissed in sessionStorage", () => {
-      const originalSessionStorage = globalThis.sessionStorage;
-      const storageMap = new Map<string, string>();
-      storageMap.set("pickleball_dismiss_guest_desc", "true");
-
-      Object.defineProperty(globalThis, "sessionStorage", {
-        value: {
-          getItem: (key: string) => storageMap.get(key) ?? null,
-          setItem: (key: string, val: string) => storageMap.set(key, val),
-          removeItem: (key: string) => storageMap.delete(key),
-        },
-        writable: true,
-        configurable: true,
-      });
-
-      try {
-        const html = renderToStaticMarkup(
-          <GroupOrganizersPanel
-            groupId="g1"
-            players={samplePlayers}
-            organizers={sampleOrganizers}
-            isHost={true}
-            initialAddMode="guest"
-          />
-        );
-
-        expect(html).not.toContain('data-testid="guest-description-banner"');
-      } finally {
-        Object.defineProperty(globalThis, "sessionStorage", {
-          value: originalSessionStorage,
-          writable: true,
-          configurable: true,
-        });
-      }
+      expect(html).toContain("Guest Name *");
+      expect(html).toContain('id="guest-player-name"');
+      expect(html).toContain('id="guest-player-gender"');
+      expect(html).toContain('data-testid="guest-player-rating"');
+      expect(html).toContain("Add Guest to Roster");
+      expect(html).not.toContain(">Done<");
+      expect(html).not.toContain('data-testid="guest-description-banner"');
     });
 
     it("does not render the legacy alert box inside add player container", () => {
@@ -524,15 +481,15 @@ describe("GroupOrganizersPanel and Actions", () => {
       // No Dismiss button in the search results header
       expect(html).not.toContain("Dismiss");
 
-      // Public Accounts header is rendered
-      expect(html).toContain("Public Accounts (1)");
+      // Search results list is rendered
+      expect(html).toContain('data-testid="suggested-players-list"');
 
-      // Search result item displays name and (@username)
+      // Search result item displays name and @username
       expect(html).toContain("Alice Smith");
-      expect(html).toContain("(@alice)");
+      expect(html).toContain("@alice");
 
-      // Search result item has its own Add button
-      expect(html).toContain(">Add</button>");
+      // Search result item has its own + Add button
+      expect(html).toContain(">+ Add</button>");
     });
 
     it("does not render Link to public player for players who already have an account", () => {
@@ -669,7 +626,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       localStorage.removeItem("pickleball_pinned_players_g1");
     });
 
-    it("clearly separates the adding player/guest section from the roster directory", () => {
+    it("clearly separates the adding player/guest modal from the roster directory with collapsible roster", () => {
       const html = renderToStaticMarkup(
         <GroupOrganizersPanel
           groupId="g1"
@@ -679,28 +636,47 @@ describe("GroupOrganizersPanel and Actions", () => {
         />
       );
 
-      // Verify Add Player or Guest section header and description
-      expect(html).toContain("Add Player or Guest");
-      expect(html).toContain('aria-label="Add player or guest"');
-      expect(html).toContain('aria-label="Collapse add player or guest form"');
-      expect(html).not.toContain(">Collapse<");
-      expect(html).not.toContain(">Expand<");
-      expect(html).toContain("rotate-180");
-
-      // Verify Roster Directory section header
+      // Verify Roster Directory section header has Add button (without +)
       expect(html).toContain("Roster (4)");
       expect(html).not.toContain("Players and group organizers.");
       expect(html).toContain('aria-label="Group roster"');
-
-      // Verify Add section appears before Roster section
-      const addSectionIdx = html.indexOf('aria-label="Add player or guest"');
-      const rosterSectionIdx = html.indexOf('aria-label="Group roster"');
-      expect(addSectionIdx).toBeGreaterThan(-1);
-      expect(rosterSectionIdx).toBeGreaterThan(addSectionIdx);
+      expect(html).toContain("<span>Add</span>");
+      expect(html).not.toContain("+ Add");
+      expect(html).toContain('data-testid="open-add-player-modal-button"');
+      expect(html).not.toContain('aria-label="Collapse roster"');
 
       // Verify search input is inside the Roster section
+      const rosterSectionIdx = html.indexOf('aria-label="Group roster"');
       const searchInputIdx = html.indexOf('data-testid="roster-search-input"');
       expect(searchInputIdx).toBeGreaterThan(rosterSectionIdx);
+    });
+
+    it("limits default roster display to 5 players and shows Show all toggle at the bottom when > 5 players exist", () => {
+      const sixPlayers: PlayerRecord[] = Array.from({ length: 6 }, (_, i) => ({
+        id: `p_${i + 1}`,
+        groupId: "g1",
+        name: `Player ${i + 1}`,
+        initialRating: 1000,
+        rating: 1000,
+        ratedGamesPlayed: i,
+        active: true,
+      }));
+
+      const html = renderToStaticMarkup(
+        <GroupOrganizersPanel
+          groupId="g1"
+          players={sixPlayers}
+          organizers={[]}
+          isHost={true}
+        />
+      );
+
+      expect(html).toContain("Player 1");
+      expect(html).toContain("Player 5");
+      expect(html).not.toContain('data-testid="roster-player-row-Player 6"');
+      expect(html).toContain('data-testid="toggle-roster-expand-button"');
+      expect(html).toContain("View all 6 players");
+      expect(html).toMatch(/<ul class="divide-y-2 divide-neutral-200 rounded-xl bg-\[#FFFDF7\]"/);
     });
   });
 

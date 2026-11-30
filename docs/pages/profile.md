@@ -12,28 +12,42 @@ The player profile page is where athletes can review their rating, track their g
 ## Profile Sections
 
 1. **Header & Identity**:
-   - **Display Name & Username**: Prominently displayed at the top.
-   - **Gender**: Displayed if configured (`Male` or `Female`).
-   - **Rating & Skill Tier**: Displays current DUPR rating (e.g., `3.75`) and skill tier (e.g., `Advanced Intermediate`). Hidden if the player has made their rating private.
-   - **Visibility Badge**: Indicates the active account visibility tier (`Everyone`, `Group Members Only`, or `Only You`). Tooltip explains the three tiers: Everyone, Group Members, and Only You.
+   - **Initials Badge & Display Name**: A black square badge with lime initials sits in the top-left of the personal profile header above the uppercase display name.
+   - **Metadata Row**: Displays `@username`, gender (`Male` or `Female`), and the account visibility pill (`Everyone`, `Group Members Only`, or `Only You`) with its info tooltip trigger inline.
+   - **Skill Tier & Rating Footer**: Separated by a thin divider at the bottom of the header card, showing `Skill Tier` on the left and a lime-filled `Rating` pill on the right (hidden if rating is private).
    - **Recovery email banner:** on one's own profile, while no recovery email is on file or it isn't verified yet. The unverified version is one compact strip: a yellow envelope tile, **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →**. Hidden once verified. See [auth.md](auth.md).
    - **Owner Controls**: "Edit Profile" button to enter edit mode, and three-dot options menu (`···`) with "Settings" and "Log Out".
-2. **Chemistry Spotlight & Mutual Chemistry**:
-   - **Best Partner**: Highlights the partner with whom the player shares the highest synergy score, along with matches played together and percentage synergy boost. Placed in the top row alongside Performance Stats to maintain balanced card proportions.
+2. **Overall Stats** (above Partner Chemistry):
+   - Unified 3-column stat bar showing total **Sessions**, **Wins**, and **Losses** across all groups, paired with a bottom **Win Rate** percentage and lime progress bar.
+   - **Privacy fallback**: Displays a locked notice ("Stats Private") if the player has hidden rating & stats.
+3. **Chemistry Spotlight & Mutual Chemistry**:
+   - **Best Partner**: Placed below Overall Stats, retaining the lime-to-yellow gradient card highlighting the partner with whom the player shares the highest synergy score, along with matches played together and percentage synergy boost.
    - **Mutual Chemistry**: When another signed-in player views the profile, displays mutual partner chemistry between the viewer and the profile owner in the main content stream.
    - **No partner yet**: With no chemistry yet, the card explains that chemistry only tracks doubles partners who have player accounts, so games with guest partners don't unlock it.
    - **Privacy fallback**: Displays a locked notice ("Chemistry Private") if the player has hidden partner chemistry.
-3. **Performance Stats**:
-   - Stat cards showing total attended sessions, match wins, and match losses across all groups.
-   - **Privacy fallback**: Displays a locked notice ("Stats Private") if the player has hidden rating & stats.
 4. **My Groups / Groups**:
-   - Lists all groups where the player is an active member or organizer, showing member count and quick links.
-   - When viewing one's own profile, provides "Create" and "Find groups" shortcut buttons.
+   - Clean white bordered card listing all groups where the player is an active member or organizer, showing member count and quick links.
+   - When viewing one's own profile, provides lime "Create" and white "Find groups" shortcut buttons.
    - **Privacy fallback**: Displays a locked notice ("Groups Private") if the player has hidden group memberships.
-5. **Score History Chart**:
+5. **Practice Profile** (owner only):
+   - Shown only to the profile owner (on `/players` and on their own `/players/[username]`), under My Groups. Other viewers never see it.
+   - **Collapsed by default:** the card is a disclosure. Closed, it shows the title, a one-line summary ("3 of 6 skills tested · Focus: Resets 48%"; with no scored skills it matches the cases below: "No skills tested yet", "Nothing scored in the last 60 days", or "No scored drills yet"), and a chevron button. Tapping anywhere on the header opens the full card below. Each time it opens, the card plays a short reveal (about 1.3s): the body unfolds, the hexagon outline draws itself, axis labels fade in around it, the skill shape springs out from the centre, each skill dot drops in with a pickleball-style bounce in turn, the skill bars fill left to right, and the focus suggestion pops in last. Content stays usable throughout, and there is no motion when the device asks for reduced motion.
+   - A hexagon with six skills — Dinking, Third Shot, Resets, Volleys, Serving, Strategy — scored as the average, across drills tried in that skill, of the player's best result in the last 60 days divided by the drill's target (capped at 100%). The outer ring is 100% of target; the inner ring is 50%.
+   - Skills with no scorable attempts are drawn as dashed spokes labelled **Not tested** (never zero). The filled shape connects tested skills once at least three are tested; a hollow point marks a score based on a single attempt.
+   - Win-based drills are excluded (results depend on the opponent), as are completion drills and drills without a target.
+   - **Focus suggestion:** the lowest tested skill below target ("Focus next: Resets · 48% of target") with a **Practice [Skill]** button; once every tested skill is at target it suggests an untested skill; with no scored skills the copy depends on why, and each case links to `/training`:
+     - Never logged a drill: "Start your practice profile" ("Log any drill with a target to see where each skill stands.").
+     - Practiced, but nothing in the last 60 days: "Nothing scored in the last 60 days" ("Log a drill to refresh your profile.").
+     - Practiced recently, but only unscored drills (win-based, completion, or no target): "No scored drills yet" ("Win-based games aren't scored. Log a drill with a target to score your skills.").
+     - These three getting-started prompts use a white card, and the home screen's pickleball sits beside **Go to Training**. When the card opens, the ball drops in from above (from a slightly different spot each time: up to about 50px left or 65px right, and from a varying height), bounces a few times, spinning in the direction it travels, and always settles in the same place next to the button (after the reveal, about 2.5s in total). Once settled it behaves like the home screen ball: tap or hover to make it bounce. The profile never plays or uses up the home page's once-per-session bounce.
+   - **Skill list:** each skill shows its % of target with a bar and "N drills · N attempts" (plus "early estimate" for a single attempt) or "Not tested yet". Every row and hexagon label links to `/training?category=[skill]`, which opens the drill library filtered to that skill.
+   - Footer: "Last practiced N days ago" (or "No drills logged yet.").
+6. **Score History Chart**:
    - Visual trend of rating progression over time across completed sessions. Hidden if rating & stats are private.
    - Week, Month, Year and All filters. Under the chart, a line reads "from → to rating" for the selected range. For **All**, "from" is the player's starting rating, so the line shows a change even after the first session.
-6. **Past Sessions**:
+   - **First session:** with exactly one session in range, there's no one-dot chart. A short note reads "[starting] → [current] rating after your first session." with "Play another session to see your rating trend over time." The chart appears from the second session.
+   - **Interactive Swiping & Scrubbing**: Athletes can swipe across the rating timeline on touch devices or hover/drag on desktop to scrub through ratings over time without needing to tap individual dots. As you swipe across the chart, a vertical dashed guide line follows the gesture, highlighting the nearest session dot with an active ring, displaying a floating tooltip with the exact DUPR rating and session date, and updating active details under the chart. Tapping or releasing a swipe keeps the session pinned; clicking outside or pressing Escape dismisses the detail.
+7. **Past Sessions**:
    - Chronological list of completed sessions with date, group name, session type (e.g. Regular or Open Play), and win/loss match records.
    - When viewed by the owner, includes direct links (`?from=profile`) to inspect session round results.
    - **Privacy fallback**: Displays a locked notice ("Past Sessions Private") if the player has hidden activity history.
@@ -98,6 +112,12 @@ When a player visits another athlete's profile:
 
 ### Find Players & Search Privacy
 In the community player directory (`/players/find`):
-- For private players (`Only You`), their gender and current rating are hidden from other viewers to respect their privacy settings.
-- Athletes with viewable profiles display their username, gender, and current rating.
+- **Unboxed Header**: The header sits directly on the dot-grid canvas without a surrounding card border or fill, pulling content higher above the fold.
+- **Live Search & Filters**: Features live filtering as the user types (with internal magnifying glass icon) and a compact Filter button to filter by gender and minimum DUPR rating.
+- **Tappable Player Cards**: Player cards are directly tappable links with a subtle right chevron (`>`) to open the player's profile, eliminating separate "View Profile" buttons. Usernames are displayed in full without truncation.
+- **Privacy Controls**: For private players (`Only You`), their gender and current rating are hidden from other viewers to respect their privacy settings. Athletes with viewable profiles display their username, gender, and current rating.
+
+## Visual Styling & Design System
+- **Crisp Neo-brutalist Borders**: Page headers, stat boxes, recovery banners, and static containers utilize crisp solid 2px borders (`border-2 border-black`) without drop shadows.
+- **Interactive Element Shadows**: Offset drop shadows (`shadow-[2px_2px_0px_0px_#000]` or `shadow-[3px_3px_0px_0px_#000]`) are reserved exclusively for interactive elements like action buttons, tappable cards, and active controls.
 

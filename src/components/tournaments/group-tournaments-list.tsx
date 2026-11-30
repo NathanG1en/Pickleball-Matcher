@@ -20,19 +20,11 @@ export function GroupTournamentsList({
 }: GroupTournamentsListProps) {
   if (tournaments.length === 0) {
     return (
-      <div className="text-center py-6 px-4 rounded-2xl bg-neutral-50 border-2 border-dashed border-neutral-300 space-y-3">
-        <TrophyIcon className="h-8 w-8 mx-auto text-neutral-400" />
-        <p className="text-sm font-bold text-neutral-600">
-          No tournaments created yet.
+      <div className="flex items-center gap-3 py-2">
+        <TrophyIcon className="h-6 w-6 shrink-0 text-neutral-600" />
+        <p className="text-sm font-bold text-neutral-700">
+          No tournaments yet.
         </p>
-        {isOrganizer && (
-          <Link
-            href={`/g/${groupId}/tournaments/new`}
-            className="inline-block px-4 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black font-display text-sm font-black uppercase tracking-wider shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
-          >
-            Create First Tournament →
-          </Link>
-        )}
       </div>
     );
   }
@@ -49,7 +41,7 @@ export function GroupTournamentsList({
               <h3 className="font-display text-lg font-black uppercase text-black leading-tight">
                 {tourney.name}
               </h3>
-              <p className="text-xs font-bold text-neutral-500">
+              <p className="text-xs font-bold text-neutral-600">
                 Created <span suppressHydrationWarning>{new Date(tourney.createdAt).toLocaleDateString()}</span>
               </p>
             </div>
@@ -60,14 +52,14 @@ export function GroupTournamentsList({
 
           <div className="flex flex-wrap gap-1.5">
             {tourney.format === "team_dual" ? (
-              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border border-black bg-[#ccff00] text-black shadow-[1px_1px_0px_0px_#000]">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-md border border-black bg-[#ccff00] text-black">
                 Team Tournament
               </span>
             ) : (
               tourney.divisions.map((div) => (
                 <span
                   key={div}
-                  className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border border-black bg-neutral-100 text-black shadow-[1px_1px_0px_0px_#000]"
+                  className="text-xs font-bold px-2 py-0.5 rounded-md border border-black bg-neutral-100 text-black"
                 >
                   {TOURNAMENT_DIVISION_LABELS[div] ?? div}
                 </span>
@@ -77,7 +69,7 @@ export function GroupTournamentsList({
 
           <Link
             href={`/g/${groupId}/tournaments/${tourney.id}`}
-            className="block text-center w-full py-2 px-3 rounded-xl bg-black hover:bg-neutral-800 text-white font-display text-sm font-black uppercase tracking-wider shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)]"
+            className="block text-center w-full py-2 px-3 rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)]"
           >
             {isOrganizer ? "Manage Bracket →" : "View Bracket →"}
           </Link>

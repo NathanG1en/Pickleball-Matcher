@@ -7,6 +7,7 @@ import {
   UsersIcon,
   SearchIcon,
   UserIcon,
+  TargetIcon,
   PickleballIcon,
   LogOutIcon,
 } from "@/components/ui/icons";
@@ -59,16 +60,14 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
   const isGroupsActive =
     pathname.startsWith("/players/groups") ||
     pathname === "/setup" ||
-    (pathname.startsWith("/g/") && !pathname.includes("/sessions/"));
+    pathname.startsWith("/g/");
+  const isTrainingActive = pathname.startsWith("/training");
   const isPlayersActive = pathname.startsWith("/players/find");
   const isProfileActive =
     pathname === "/players" ||
     (pathname.startsWith("/players/") &&
       !pathname.startsWith("/players/groups") &&
       !pathname.startsWith("/players/find"));
-
-  // Hide mobile bottom nav during live match court sessions so it doesn't overlap the match action bar
-  const isSessionCourtView = pathname.includes("/sessions/");
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -100,6 +99,13 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
       href: "/players/find",
       icon: SearchIcon,
       active: isPlayersActive,
+    },
+    {
+      id: "training",
+      label: "Training",
+      href: "/training",
+      icon: TargetIcon,
+      active: isTrainingActive,
     },
     {
       id: "profile",
@@ -146,9 +152,9 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
               <Link
                 href="/"
                 aria-current={isHomeActive ? "page" : undefined}
-                className={`px-4 py-1.5 rounded-xl font-display text-sm font-black uppercase tracking-wider transition-all cursor-pointer ${
+                className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
                   isHomeActive
-                    ? "bg-[#ccff00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
+                    ? "bg-black text-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]"
                     : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
                 }`}
               >
@@ -157,9 +163,9 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
               <Link
                 href="/players/groups"
                 aria-current={isGroupsActive ? "page" : undefined}
-                className={`px-4 py-1.5 rounded-xl font-display text-sm font-black uppercase tracking-wider transition-all cursor-pointer ${
+                className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
                   isGroupsActive
-                    ? "bg-[#ccff00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
+                    ? "bg-black text-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]"
                     : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
                 }`}
               >
@@ -168,13 +174,24 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
               <Link
                 href="/players/find"
                 aria-current={isPlayersActive ? "page" : undefined}
-                className={`px-4 py-1.5 rounded-xl font-display text-sm font-black uppercase tracking-wider transition-all cursor-pointer ${
+                className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
                   isPlayersActive
-                    ? "bg-[#ccff00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
+                    ? "bg-black text-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]"
                     : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
                 }`}
               >
                 Players
+              </Link>
+              <Link
+                href="/training"
+                aria-current={isTrainingActive ? "page" : undefined}
+                className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                  isTrainingActive
+                    ? "bg-black text-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]"
+                    : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
+                }`}
+              >
+                Training
               </Link>
             </div>
           )}
@@ -189,14 +206,14 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   aria-label={`Profile for @${playerAccount.username}`}
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 transition-all cursor-pointer ${
                     isProfileActive
-                      ? "bg-[#ccff00] text-black border-black shadow-[2px_2px_0px_0px_#000]"
+                      ? "bg-black text-[#ccff00] border-black shadow-[2px_2px_0px_0px_#000]"
                       : "bg-white hover:bg-neutral-50 text-black border-black shadow-[2px_2px_0px_0px_#000]"
                   }`}
                 >
-                  <span className="w-6 h-6 rounded-full bg-[#fde047] border border-black flex items-center justify-center font-display font-black text-xs uppercase text-black">
+                  <span className="w-6 h-6 rounded-full bg-[#fde047] border border-black flex items-center justify-center font-bold text-xs text-black">
                     {playerAccount.username ? playerAccount.username.charAt(0).toUpperCase() : <UserIcon className="w-3.5 h-3.5" />}
                   </span>
-                  <span className="font-display text-sm font-black uppercase tracking-wider max-w-[120px] truncate">
+                  <span className="text-sm font-bold max-w-[120px] truncate">
                     @{playerAccount.username}
                   </span>
                 </Link>
@@ -222,7 +239,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                         href="/players"
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-xs font-black uppercase text-black hover:bg-neutral-100 transition-colors"
+                        className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-sm font-bold text-black hover:bg-neutral-100 transition-colors"
                       >
                         <UserIcon className="w-4 h-4" />
                         <span>My Profile</span>
@@ -231,7 +248,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                         href="/setup"
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-xs font-black uppercase text-black hover:bg-neutral-100 transition-colors"
+                        className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-sm font-bold text-black hover:bg-neutral-100 transition-colors"
                       >
                         <UsersIcon className="w-4 h-4" />
                         <span>Create A Group</span>
@@ -242,7 +259,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                         role="menuitem"
                         disabled={isLoggingOut}
                         onClick={handleLogout}
-                        className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-xs font-black uppercase text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer disabled:opacity-50"
+                        className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-sm font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <LogOutIcon className="w-4 h-4 stroke-2" />
                         <span>{isLoggingOut ? "Signing out…" : "Log Out"}</span>
@@ -254,7 +271,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
             ) : (
               <Link
                 href="/player-login"
-                className="inline-flex items-center justify-center px-4 py-1.5 rounded-xl font-display text-sm font-black uppercase tracking-wider bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                className="inline-flex items-center justify-center px-4 py-1.5 rounded-xl text-sm font-bold bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
               >
                 Sign In
               </Link>
@@ -265,17 +282,17 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
 
       {/* =========================================================================
           MOBILE FIXED BOTTOM NAVIGATION BAR (md:hidden)
-          Instagram-inspired persistent bottom bar with 4 destinations:
-          Home, Groups, Players, Profile
-          Only rendered for signed-in players outside active session court view.
+          Instagram-inspired persistent bottom bar with 5 destinations:
+          Home, Groups, Training, Players, Profile
+          Rendered for signed-in players.
          ========================================================================= */}
-      {!isSessionCourtView && Boolean(playerAccount) && (
+      {Boolean(playerAccount) && (
         <nav
           aria-label="Mobile bottom navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FFFDF7]/95 backdrop-blur-md border-t-2 border-black shadow-[0_-2px_10px_rgba(0,0,0,0.05)]"
-          style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom, 0px))" }}
+          className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FFFDF7]/95 backdrop-blur-md border-t border-black/15 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]"
+          style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom, 0px))" }}
         >
-          <div className="grid grid-cols-4 items-center px-2 pt-1.5 max-w-md mx-auto">
+          <div className="grid grid-cols-5 items-center px-1.5 pt-1 max-w-md mx-auto">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -284,14 +301,26 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   href={item.href}
                   aria-label={item.label}
                   aria-current={item.active ? "page" : undefined}
-                  className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-xl transition-all min-h-[48px] select-none ${
+                  className={`flex flex-col items-center justify-center py-1 px-1 rounded-xl transition-colors select-none ${
                     item.active
-                      ? "bg-[#ccff00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-                      : "text-neutral-600 hover:text-black border-2 border-transparent"
+                      ? "text-black"
+                      : "text-neutral-500 hover:text-black"
                   }`}
                 >
-                  <Icon className="w-5 h-5 stroke-[2.2]" />
-                  <span className="font-display text-[10px] font-black uppercase tracking-wider mt-0.5 leading-none">
+                  <span
+                    className={`w-9 h-7 rounded-lg flex items-center justify-center transition-all ${
+                      item.active
+                        ? "bg-[#ccff00] text-black border border-black shadow-[1px_1px_0px_0px_#000]"
+                        : "text-neutral-500"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 stroke-[2.2]" />
+                  </span>
+                  <span
+                    className={`text-[11px] mt-0.5 leading-tight ${
+                      item.active ? "font-bold text-black" : "font-medium text-neutral-500"
+                    }`}
+                  >
                     {item.label}
                   </span>
                 </Link>

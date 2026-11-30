@@ -1,7 +1,10 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { OpenPlayManagerClient } from "@/app/g/[groupId]/sessions/[sessionId]/open-play-manager-client";
+import {
+  DuplicateWarningModal,
+  OpenPlayManagerClient,
+} from "@/app/g/[groupId]/sessions/[sessionId]/open-play-manager-client";
 import type { AttendanceRecord, PlayerRecord, SessionRecord, StartedRoundRecord } from "@/lib/domain/types";
 
 const mockStorage: Record<string, string> = {};
@@ -102,8 +105,9 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain("Singles (1v1)");
 
     // Verify smaller text and shrink-0 classes are applied for mobile fit
-    expect(html).toContain("text-[10px]");
-    expect(html).toContain("sm:text-xs");
+    // 12px minimum text; verified in a browser that "Singles (1v1)" fits at 320px wide
+    expect(html).toContain("text-xs sm:text-sm");
+    expect(html).not.toContain("text-[10px]");
     expect(html).toContain("shrink-0");
     expect(html).toContain("whitespace-nowrap");
     expect(html).not.toContain("Record a match played between session players.");
@@ -138,14 +142,14 @@ describe("OpenPlayManagerClient Component", () => {
     expect(sessionNameIndex).toBeGreaterThan(-1);
     expect(endSessionIndex).toBeGreaterThan(-1);
 
-    // End session is in the top header controls before the session card
-    expect(endSessionIndex).toBeLessThan(sessionNameIndex);
+    // End session sits at the bottom of the page, after the session card, away from the header controls
+    expect(endSessionIndex).toBeGreaterThan(sessionNameIndex);
     // Three dots menu is in the session card alongside/after the session title
     expect(sessionNameIndex).toBeLessThan(optionsIndex);
 
     // End session button matches normal session styling
     expect(html).toContain("bg-[#ff6b6b]");
-    expect(html).toContain("border-2 border-black font-black uppercase text-[10px] sm:text-xs text-black");
+    expect(html).toContain("h-11 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ff6b6b] px-4 text-sm font-bold text-black");
     expect(html).not.toContain("bg-red-500 hover:bg-red-600 text-white");
 
     // "In Progress" badge is removed
@@ -356,10 +360,11 @@ describe("OpenPlayManagerClient Component", () => {
     // Personal session view on completed session
     expect(completedHtml).toContain('data-testid="personal-session-summary"');
     expect(completedHtml).toContain("Your Session");
-    expect(completedHtml).toContain("Games Won");
-    expect(completedHtml).toContain("Games Lost");
-    expect(completedHtml).toContain("Games Played");
-    expect(completedHtml).toContain("You won 1 game and lost 0 games.");
+    expect(completedHtml).toContain("Won");
+    expect(completedHtml).toContain("Lost");
+    expect(completedHtml).toContain("Played");
+    expect(completedHtml).not.toContain("Games Won");
+    expect(completedHtml).not.toContain("You won 1 game and lost 0 games.");
   });
 
   it("renders Player Summary leaderboard when open play session is completed", () => {
@@ -423,8 +428,8 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain("Player Summary");
     expect(html).toContain("1W – 0L");
     expect(html).toContain("0W – 1L");
-    expect(html).toContain("Ended:");
-    expect(html).toContain("Duration:");
+    expect(html).toContain("1h 30m");
+    expect(html).toContain('dateTime="2026-10-10T15:30:00.000Z"');
   });
 
   it("pins players for check in (roster dropdown) but does not pin for in-game selection", () => {
@@ -862,6 +867,174 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain("Game 1");
     expect(html).not.toContain("Input:");
     expect(html).toContain(`dateTime="${inputTime.toISOString()}"`);
+  });
+
+  it("renders potential duplicate alert with dismiss button for organizers on matching games", () => {
+    const startedRoundsWithDuplicates: StartedRoundRecord[] = [
+      {
+        round: {
+          id: "rnd_1",
+          sessionId,
+          roundNumber: 1,
+          status: "started",
+          seed: 1,
+          scoreBreakdown: { playingTime: 0, consecutiveSit: 0, partnerRepeat: 0, skillBalance: 0, opponentRepeat: 0, tieBreak: 0, total: 0 },
+          createdAt: new Date("2026-10-10T14:00:00.000Z"),
+          startedAt: new Date("2026-10-10T14:00:00.000Z"),
+          completedAt: null,
+          version: 1,
+        },
+        matches: [
+          {
+            id: "m_dup_1",
+            roundId: "rnd_1",
+            courtNumber: 1,
+            team1Score: 11,
+            team2Score: 9,
+            status: "completed",
+            completedAt: new Date("2026-10-10T14:15:00.000Z"),
+            version: 1,
+          },
+          {
+            id: "m_dup_2",
+            roundId: "rnd_1",
+            courtNumber: 1,
+            team1Score: 9,
+            team2Score: 11,
+            status: "completed",
+            completedAt: new Date("2026-10-10T14:25:00.000Z"),
+            version: 1,
+          },
+        ],
+        matchPlayers: [
+          // m_dup_1: p1 & p2 vs p3 & p4 (11 - 9)
+          { matchId: "m_dup_1", playerId: "p1", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_dup_1", playerId: "p2", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_dup_1", playerId: "p3", team: 2, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_dup_1", playerId: "p4", team: 2, ratingBefore: null, ratingAfter: null },
+          // m_dup_2: p3 & p4 vs p1 & p2 (9 - 11) - inverted teams and score
+          { matchId: "m_dup_2", playerId: "p3", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_dup_2", playerId: "p4", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_dup_2", playerId: "p1", team: 2, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_dup_2", playerId: "p2", team: 2, ratingBefore: null, ratingAfter: null },
+        ],
+        sits: [],
+      },
+    ];
+
+    const html = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={session}
+        players={players}
+        attendance={attendance}
+        startedRounds={startedRoundsWithDuplicates}
+        isOrganizer={true}
+        isHost={true}
+        isMember={true}
+        currentViewerPlayerId="p1"
+      />
+    );
+
+    expect(html).toContain('data-testid="duplicate-warning-m_dup_1"');
+    expect(html).toContain('data-testid="duplicate-warning-m_dup_2"');
+    expect(html).toContain('data-testid="dismiss-duplicate-button-m_dup_1"');
+    expect(html).toContain('data-testid="dismiss-duplicate-button-m_dup_2"');
+    expect(html).toContain("Potential duplicate:");
+    expect(html).toContain("Matches Game 2");
+    expect(html).toContain("Matches Game 1");
+  });
+
+  it("does not render potential duplicate alert for non-organizer members", () => {
+    const startedRoundsWithDuplicates: StartedRoundRecord[] = [
+      {
+        round: {
+          id: "rnd_1",
+          sessionId,
+          roundNumber: 1,
+          status: "started",
+          seed: 1,
+          scoreBreakdown: { playingTime: 0, consecutiveSit: 0, partnerRepeat: 0, skillBalance: 0, opponentRepeat: 0, tieBreak: 0, total: 0 },
+          createdAt: new Date("2026-10-10T14:00:00.000Z"),
+          startedAt: new Date("2026-10-10T14:00:00.000Z"),
+          completedAt: null,
+          version: 1,
+        },
+        matches: [
+          {
+            id: "m_dup_1",
+            roundId: "rnd_1",
+            courtNumber: 1,
+            team1Score: 11,
+            team2Score: 9,
+            status: "completed",
+            completedAt: new Date("2026-10-10T14:15:00.000Z"),
+            version: 1,
+          },
+          {
+            id: "m_dup_2",
+            roundId: "rnd_1",
+            courtNumber: 1,
+            team1Score: 11,
+            team2Score: 9,
+            status: "completed",
+            completedAt: new Date("2026-10-10T14:25:00.000Z"),
+            version: 1,
+          },
+        ],
+        matchPlayers: [
+          { matchId: "m_dup_1", playerId: "p1", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_dup_1", playerId: "p2", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_dup_1", playerId: "p3", team: 2, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_dup_1", playerId: "p4", team: 2, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_dup_2", playerId: "p1", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_dup_2", playerId: "p2", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_dup_2", playerId: "p3", team: 2, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_dup_2", playerId: "p4", team: 2, ratingBefore: null, ratingAfter: null },
+        ],
+        sits: [],
+      },
+    ];
+
+    const html = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={session}
+        players={players}
+        attendance={attendance}
+        startedRounds={startedRoundsWithDuplicates}
+        isOrganizer={false}
+        isHost={false}
+        isMember={true}
+        currentViewerPlayerId="p1"
+      />
+    );
+
+    expect(html).not.toContain('data-testid="duplicate-warning-m_dup_1"');
+    expect(html).not.toContain("Potential duplicate:");
+  });
+
+  it("renders duplicate warning modal with requested copy and actions", () => {
+    const onCancel = vi.fn();
+    const onConfirm = vi.fn();
+    const html = renderToStaticMarkup(
+      <DuplicateWarningModal
+        team1Score={11}
+        team2Score={0}
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+      />
+    );
+
+    expect(html).toContain("Same game?");
+    expect(html).not.toContain("Possible Duplicate");
+    expect(html).toContain("A game with these players and score (11–0) is already in this session.");
+    expect(html).toContain("It&#x27;s a Duplicate");
+    expect(html).toContain("It&#x27;s a New Game");
+    expect(html).toContain('data-testid="duplicate-modal-cancel-button"');
+    expect(html).toContain('data-testid="duplicate-modal-confirm-button"');
   });
 });
 

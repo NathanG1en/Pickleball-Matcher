@@ -251,6 +251,14 @@ export function ChevronDownIcon({ className = "h-4 w-4", ...props }: IconProps) 
   );
 }
 
+export function ChevronLeftIcon({ className = "h-4 w-4", ...props }: IconProps) {
+  return (
+    <svg {...defaultProps} className={className} {...props}>
+      <path d="m15 18-6-6 6-6" />
+    </svg>
+  );
+}
+
 export function ChevronRightIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return (
     <svg {...defaultProps} className={className} {...props}>
@@ -258,6 +266,18 @@ export function ChevronRightIcon({ className = "h-4 w-4", ...props }: IconProps)
     </svg>
   );
 }
+
+export function CalendarIcon({ className = "h-4 w-4", ...props }: IconProps) {
+  return (
+    <svg {...defaultProps} className={className} {...props}>
+      <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+      <line x1="16" x2="16" y1="2" y2="6" />
+      <line x1="8" x2="8" y1="2" y2="6" />
+      <line x1="3" x2="21" y1="10" y2="10" />
+    </svg>
+  );
+}
+
 
 export function ArrowRightIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return (
@@ -468,6 +488,23 @@ export function AlertCircleSolidIcon({ className = "h-4 w-4", ...props }: IconPr
         d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
         clipRule="evenodd"
       />
+    </svg>
+  );
+}
+
+export function FilterIcon({ className = "h-4 w-4", ...props }: IconProps) {
+  return (
+    <svg {...defaultProps} className={className} {...props}>
+      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+    </svg>
+  );
+}
+
+export function PaddleIcon({ className = "h-4 w-4", ...props }: IconProps) {
+  return (
+    <svg {...defaultProps} className={className} {...props}>
+      <path d="M7 3h10a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4h-3v5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-5H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Z" />
+      <circle cx="12" cy="9.5" r="1.5" />
     </svg>
   );
 }

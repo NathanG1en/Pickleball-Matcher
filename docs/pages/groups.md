@@ -6,14 +6,16 @@ For a deeper look at roles and visibility, see [synergy-and-privacy-system.md](.
 
 Shows public groups and lets players search them. Requires a signed-in player account; unauthenticated visitors are automatically redirected to `/player-login?next=%2Fplayers%2Fgroups`.
 
-- **Header:** clean header with category eyebrow, page title ("Find a group"), and a responsive **+ Create Group** button (`/setup`) aligned horizontally for easy access across mobile and desktop.
-- **Search:** searches public groups by name. The query is in the URL (`?q=`), so a search can be shared and survives a reload. Private groups never appear here.
-- **Group cards:** each card shows the group name, a role badge (Host, Organizer, or Member) when the viewer belongs to the group, and the number of active players. Long group names wrap naturally onto up to two lines (with a 2-line clamp and ellipsis for exceptionally long names) without dynamically shrinking the font size. The role badge sits alongside the title when space permits and wraps below when needed, with the active player count directly beneath. On mobile, the action buttons sit in a separate row beneath the group details, where **View Group** expands to fill available width while **Leave** or **Join** serves as a smaller secondary action. On larger screens, the side-by-side horizontal layout is preserved. Every card has a **View Group** link. The second button depends on the viewer:
-  - **Join** for signed-in non-members. The card refreshes to show the Member badge after joining.
-  - **Leave** for members who aren't the host. It asks for confirmation first.
+- **Header:** unboxed header sitting directly on the canvas with category eyebrow ("Player groups"), page title ("Find a group"), and a responsive **+ Create Group** lime primary CTA (`/setup`) aligned horizontally for easy access across mobile and desktop.
+- **Search:** full-width live search input with an embedded magnifying glass icon and clear button (`×`). Filters matching public groups in real time as the user types without a separate search button. The query is kept in sync with the URL (`?q=`) so searches can be shared or reloaded. Private groups never appear here.
+- **Filter toggle:** a compact segmented toggle directly below the search bar allowing users to switch between **All** public groups and **My Groups** (groups the player has joined or hosts).
+- **Group cards:** entire cards are tappable links directly opening the group's dashboard (`/g/[groupId]`). Redundant full-width "View Group" buttons are eliminated. Each card shows the group name (with a 2-line clamp and ellipsis for exceptionally long names), role badge (Host, Organizer, or Member) when the viewer belongs to the group, and the number of active players:
+  - **Groups the user is in:** displays a subtle right chevron (`>`) on the right side of the card, with role pills (yellow Host, blue Organizer, lime Member) alongside the title. Members leave from the group dashboard's options menu rather than a card button.
+  - **Groups the user hasn't joined:** features an inline **Join** pill on the right side of the card, styled with a high-contrast black fill and white text so it does not compete with the top lime CTA.
 - **Empty states:**
-  - *A search with no results* names the query (“No groups match “…””), notes that private groups never appear in search, suggests checking spelling or trying another name, and offers **Clear search** alongside a path to create a group (`/setup`, or create an account for signed-out visitors).
-  - *No public groups at all* (no search entered) shows “No public groups yet”, suggests asking an organizer for an invite link, and offers **Create a group** (`/setup`). Signed-out visitors see **Create an account** instead, which leads to signup and then on to `/setup`.
+  - *A search with no results* names the query (“No groups match “…””), notes that private groups never appear in search, suggests checking spelling or trying another name, and offers **Clear search**; signed-out visitors also get **Create an account** (signed-in players use the header's **+ Create Group**).
+  - *No groups in My Groups* informs the user they haven't joined or hosted any groups yet, with a button to discover groups under **All**.
+  - *No public groups at all* (no search entered) shows “No public groups yet”, suggests asking an organizer for an invite link, with no extra button for signed-in players (the page header's **+ Create Group** already covers it). Signed-out visitors get **Create an account**, which leads to signup and then on to `/setup`.
 
 ## Create group — `/setup`
 
@@ -28,19 +30,32 @@ Requires a signed-in player account. The creator becomes the host and is added t
 
 ## Group dashboard — `/g/[groupId]`
 
-- **Header:** **Share**, and a **Group options** menu (integrated with the shared responsive navigation). The options menu is shown to organizers and to signed-in members who aren't the host. Below these sit the group name, a Public/Private badge, and the roster count, which includes the host. After a session ends, organizers also see the session sign-off control here.
-
+- **Responsive Layout:**
+  - **Mobile:** single-column vertical flow (Top App Bar → Header Card → Primary Session CTA / Active Session → Pill Tabs → Active Tab Content).
+  - **Desktop (`lg:`, `max-w-[1200px]`):** 2-column grid (`360px` sticky left column containing the Group Header Card and Primary Session CTA / Active Session; `1fr` right main column containing the full-width segmented tab bar and active tab content).
+- **Top App Bar:** positioned directly above the header card with a chevron back button (`←` / `ChevronLeftIcon`) linking to `/players/groups` (Find Groups) and action controls (**Share** and **Group options** menu). The options menu is shown to organizers and to signed-in members who aren't the host.
+- **Group Header Card:** styled with a `16px–20px` border radius (`rounded-2xl`) and crisp black border.
+  - A small rounded-square green badge containing the reusable animated paddle-and-ball icon (`AnimatedSessionSignOffIcon`) sits directly to the left of the uppercase group name; clicking it replays the ball roll animation and nudges the group name sideways.
+  - Directly under the title sits static metadata: a soft mint privacy pill (`Public Group` / `Private Group`) with no heavy button-like border, and the active roster count (`X players on roster`).
+  - After a session ends (for 12 hours), a `Last session · [Date]` / `See summary →` footer strip is displayed across the bottom of the card, while the header badge icon replays the post-session sign-off roll animation when returning from ending a session.
+  - Decorative streak, active, or status tags are omitted to keep the header uncluttered.
+- **Primary Session CTA / Active Session Card:**
+  - When a session is active, the **Active Session** card is shown with round status, start date, court count, and current matchups. Organizers get **Resume Session** (or **Manage Open Play**) and **End Session**; players get **View Live Session** (or **View Open Play**).
+  - When no session is active and the viewer is an organizer, a single full-width bright lime-green button (**Start New Session** with a circular play icon) sits directly below the header card. Tapping it opens a slide-up bottom sheet on mobile (or centered modal on desktop) offering session format choices:
+    - **Predetermined Matchmaking:** algorithmic pairings balanced by skill rating and fair sit-outs.
+    - **Open Play:** drop-in format where players self-organize games.
+  - When a recent completed session exists, a subtle footer strip inside the header card (`Last session · [Date]` / `See summary →`) opens the **Session Summary** bottom sheet on mobile (or centered modal on desktop) showing Players, Games, Court Time, Top Duo, Closest Matches, and a link to the full session page.
+  - When no session is active and the viewer is not an organizer, a clean "No Active Session" card explains that games will appear when an organizer starts play.
+  - When the viewer is not a group member, the **Join Group** card is shown.
+- **Tabs (`Roster`, `Leaderboard`, `Activity`):** standalone rounded-full pill tabs on mobile and a full-width 3-column segmented tab bar on desktop (`Roster (N)`, `Leaderboard`, `Activity`):
+  - **Roster:** the butter-yellow roster container with roster search, filter dropdowns (All, Pinned, Organizers, Members, Guests), gender filter, and sort options arranged horizontally inline on desktop.
+    - By default, the roster displays the first 5 players with a **View all N players** / **Show fewer** toggle button at the bottom of the list when more than 5 players are present (searching or filtering automatically displays all matching players).
+    - Adding players is streamlined into a compact **Add** button (with icon) in the roster header that triggers a slide-up bottom sheet on mobile (or centered modal on desktop) with **Find Player** (live username search plus a default list of addable registered accounts) and **Add Guest** (clean guest name, gender, and `RatingSlider` form with an **Add Guest to Roster** CTA) tabs, dismissed via `×`, drag handle, or backdrop tap without a bottom Done button.
+    - Each player row features a pastel circular avatar with initials, display name, `@username` link, and rating. Instead of inline role badges, **Host** rows are highlighted with a soft yellow background and **Organizer** rows with a soft blue background (role badges, games played, and gender are shown in the Player Account Preview sheet/drawer on tap). No guest badges or active indicators are shown.
+  - **Leaderboard:** crisp white bordered list ranking all group roster players by skill rating and games played (labeled `Rating`), highlighting `#1` with a lime badge and soft lime row fill, without inline organizer/host badges (role badges appear in the Player Account Preview sheet/drawer).
+  - **Activity:** groups member activities including **Weekly Training** plans & challenges, **Tournaments** (`+ Create Tournament` and brackets), and **Past Sessions** rows showing the session name (or date), player count, game count, a `Summary →` trigger opening the **Session Summary** bottom sheet/modal, and a compact `···` options menu for organizers.
+  - **Player Account Preview:** tapping any player across Roster, Leaderboard, or Activity opens a slide-up bottom sheet on mobile or a right-side slide-over drawer on desktop (`md:`).
 - **Feedback toasts:** Success feedback (e.g. adding a player or guest) uses a compact toast placed at the bottom of the screen on mobile devices so header navigation and group title remain clear and accessible. On larger screens it stays in the top-right corner. It includes an accessible announcement, a dismiss control, and a visual loader progress bar running along the bottom indicating how long the notification will remain visible before auto-dismissing.
-- **Primary session card:** this comes first on phones, right under the header. On desktop it sits at the top of the left column. What it shows depends on the viewer:
-  - **Not part of the group:** the join card.
-  - **A session is running:** a card with a warm neutral surface (`#FFFDF7`), round number or session format badge, start date, and court count, plus current matchups (or recent games for open play). Every court is listed; the list doesn't scroll inside the card. If the viewer is playing this round, their court is listed first and tagged with a bright lime **You're here** badge. The primary action is a prominent bright lime button: **Resume Session** (or **Manage Open Play**) for organizers, and **View Live Session** (or **View Open Play**) for players. Organizers also get **End Session** (shortened to “End” on phones). **End** first opens an "End this session?" confirmation. For a normal session it says how many games are still in progress and won't be recorded; for open play it says players won't be able to log more games. It also warns that a session can't be reopened. **Keep playing** closes the dialog and leaves the session running.
-  - **No session, organizer:** “Ready to Play?” with **Start New Session**, which opens `/g/[groupId]/sessions/new`.
-  - **No session, player:** “No Active Session” with an explanation.
-- **Organizers and roster:** on phones this follows the session card. On desktop it fills the right-hand column. Organizers can find players by username or add guests here. The roster supports search, filter, and sort.
-- **After a session ends:** for 12 hours, the header shows a **See the session summary** link to that session. Organizers also see the sign-off animation.
-- **Leaving the group:** members open the ⋯ menu and choose **Leave Group**, which asks for confirmation. While a session is running, the dialog warns about it, including the court if they're playing right now. It points them to "I'm leaving after this round" on the session page, since leaving the group takes them off its roster.
-- **Add to Home Screen tip:** a dismissible hint shown below the roster.
-- **Tournaments and Past Sessions:** shown only to members. On phones they come last; on desktop they sit in the left column below the session card. Organizers get **+ Create Tournament**.
 
 ## Join a group — `/g/[groupId]/join`
 
@@ -60,7 +75,7 @@ This is the page the share/invite link opens.
 
 Displays the regular players and skill ratings for the group.
 
-- **Header:** Back button returning to the Group Dashboard, a "Roster" badge, group title, and role-appropriate description.
+- **Header:** a 44px **← Back to Group** button, the group title ("[Group] Roster", which wraps on narrow phones instead of overflowing), and a role-appropriate description.
 - **Organizer controls:**
   - When viewed by an organizer, a player search drawer allows searching registered accounts by name or `@username` to add them to the roster.
   - Initial player addition form for creating local guest players with custom or preset skill ratings.
@@ -77,6 +92,19 @@ Displays the regular players and skill ratings for the group.
     - If a player sets their profile or rating stats visibility to **Only You** (or private), their rating and gender are masked from all other viewers. Only the number of games they have played in that group (e.g. "X games") is shown. They are also sorted to the bottom when sorting by rating or games played to prevent rank inference.
     - If a player sets their visibility to **Group Members**, fellow group members can view their details, while non-members/public visitors only see their games played with rating and gender hidden.
     - Linked player usernames provide clickable links to their profile page (`/players/[username]`). For non-organizers, a right chevron or dropdown item also links to the profile.
+- **Player Account Preview Bottom Sheet:**
+  - Tapping a player across **Roster**, **Leaderboard**, or **Activity** (past session matches and sitting-out lists) opens a slide-up **Player Account Preview** bottom sheet without losing scroll position or active search/filter state.
+  - Inner row controls (`Pin`, `...` menu, `@username` link, and `View profile` link) perform their action directly without triggering the preview sheet.
+  - Displays the player's avatar, display name (promoting `@username` if display name is absent), `@username`, role badge (Host/Organizer), and 3 quick stat tiles (Rating, Games, and Group Rank, masked to `—` when profile/rating privacy restricts visibility).
+  - For linked accounts, provides a full-width `View Full Profile →` primary CTA plus secondary group management actions (`Pin / Unpin`, `Remove from Group` for authorized organizers).
+  - For unlinked guests, omits `View Full Profile` and provides organizer actions to `Link to Existing Account` or `Edit Player Details`, alongside `Pin / Unpin` and `Remove from Group`.
+  - Supports mobile dismissal via dimmed backdrop tap, swiping down on the drag handle, the top-right `×` button, or `Escape`.
 
+## Add to Home Screen tip
 
+- A yellow tip card ("Save 1-Tap App to Your Phone") explains installing the app; it offers **Install App to Home Screen →** where the browser supports it, or plain-text install steps (step-by-step on iPhone). It never shows when the app is already installed, and a 44px **×** dismisses it for good on this device.
+- On desktop it sits at the bottom of the right-hand column; on phones it appears at the very end of the group dashboard, after Past Sessions, so it never comes between the roster and the group's main features.
 
+## Visual Styling & Design System
+- **Crisp Neo-brutalist Borders**: Page headers, public group cards, weekly training cards, roster containers, and search drawers use crisp black borders (`border-2 border-black`) without drop shadows.
+- **Interactive Element Shadows**: Offset drop shadows are reserved exclusively for interactive elements like action buttons ("+ Create Group", "View Group", "Join", "+ Record", "Resume Session").

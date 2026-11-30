@@ -260,11 +260,29 @@ export function PlayerProfileHeader({
     }
   };
 
+  const headerInitials = name
+    .trim()
+    .split(" ")
+    .map((n) => n[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
   return (
     <div className="min-w-0 flex-1 space-y-3">
-      {/* Top Header Bar: Back Button & Actions */}
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="min-w-0">{backButton}</div>
+      {/* Top Header Bar: Avatar/Back Button & Actions */}
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          {backButton ?? (
+            <div
+              aria-hidden="true"
+              className="w-11 h-11 rounded-xl bg-black text-[#ccff00] font-display text-lg font-black flex items-center justify-center shrink-0 select-none"
+            >
+              {headerInitials || "P"}
+            </div>
+          )}
+        </div>
         <div className="flex items-center gap-2 shrink-0">
           {isEditing ? (
             <>
@@ -273,7 +291,7 @@ export function PlayerProfileHeader({
                 onClick={handleCancelClick}
                 disabled={saving}
                 data-testid="cancel-edit-profile-button"
-                className="rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-60"
+                className="rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-60"
               >
                 Cancel
               </button>
@@ -282,7 +300,7 @@ export function PlayerProfileHeader({
                 onClick={handleSave}
                 disabled={saving || !isFormValid || !hasProfileChanges}
                 data-testid="save-profile-button"
-                className="rounded-xl border-2 border-black bg-[#ccff00] px-3 py-2 text-xs font-black uppercase shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:bg-neutral-200 disabled:text-neutral-500 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-neutral-200 disabled:hover:text-neutral-500 disabled:active:translate-x-0 disabled:active:translate-y-0"
+                className="rounded-xl border-2 border-black bg-[#ccff00] px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:bg-neutral-200 disabled:text-neutral-500 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-neutral-200 disabled:hover:text-neutral-500 disabled:active:translate-x-0 disabled:active:translate-y-0"
               >
                 {saving ? "Saving…" : "Save Changes"}
               </button>
@@ -293,7 +311,7 @@ export function PlayerProfileHeader({
                 type="button"
                 onClick={handleEnterEditMode}
                 data-testid="edit-profile-button"
-                className="rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase shadow-[2px_2px_0px_0px_#000] hover:bg-[#fde047] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                className="rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#fde047] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
               >
                 Edit Profile
               </button>
@@ -307,7 +325,7 @@ export function PlayerProfileHeader({
         /* Edit Mode View */
         <form onSubmit={handleSave} className="space-y-4 pt-1">
           <div className="flex items-center justify-between border-b-2 border-neutral-200 pb-2">
-            <span className="text-xs font-black uppercase tracking-wider text-neutral-500">
+            <span className="text-xs font-bold text-neutral-600">
               General Information
             </span>
           </div>
@@ -317,7 +335,7 @@ export function PlayerProfileHeader({
             <div className="space-y-1">
               <label
                 htmlFor="profile-name-input"
-                className="block text-xs font-black uppercase tracking-wider text-neutral-700"
+                className="block text-xs font-bold text-neutral-700"
               >
                 Display Name
               </label>
@@ -337,12 +355,12 @@ export function PlayerProfileHeader({
             <div className="space-y-1">
               <label
                 htmlFor="profile-username-input"
-                className="block text-xs font-black uppercase tracking-wider text-neutral-700"
+                className="block text-xs font-bold text-neutral-700"
               >
                 Username
               </label>
               <div className="relative w-full">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-neutral-500">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-neutral-600">
                   @
                 </span>
                 <input
@@ -375,7 +393,7 @@ export function PlayerProfileHeader({
             <div className="space-y-1 sm:col-span-2 sm:max-w-[calc(50%-0.5rem)]">
               <label
                 htmlFor="profile-gender-input"
-                className="block text-xs font-black uppercase tracking-wider text-neutral-700"
+                className="block text-xs font-bold text-neutral-700"
               >
                 Gender
               </label>
@@ -403,117 +421,131 @@ export function PlayerProfileHeader({
           )}
 
           <div className="pt-2 border-t-2 border-neutral-100">
-            <p className="text-xs font-bold uppercase text-neutral-600">
+            <p className="text-xs font-bold text-neutral-600">
               {getSkillTier(eloToDupr(displayRating)).name} · current rating {formatDupr(displayRating)}
             </p>
           </div>
         </form>
       ) : (
         /* View Mode */
-        <div className="space-y-2">
-          <div className="space-y-0.5">
-            <h1 className="font-display text-3xl font-black uppercase truncate text-black">
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <h1 className="font-display text-3xl sm:text-4xl font-black uppercase truncate text-black leading-none">
               {name}
             </h1>
-            <p className="text-sm font-bold text-neutral-600">@{username}</p>
-          </div>
 
-          {gender && (
-            <p className="text-xs font-bold uppercase text-neutral-600">
-              {gender === "male" ? "Male" : "Female"}
-            </p>
-          )}
-
-          {/* Visibility indicator */}
-          <div className="flex items-center gap-2 pt-0.5">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border-2 border-black ${
-                visibilitySettings.profile === "everyone"
-                  ? "bg-[#ccff00]"
-                  : visibilitySettings.profile === "group_members"
-                  ? "bg-[#e0e7ff]"
-                  : "bg-neutral-200"
-              } px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black`}
-            >
-              {visibilitySettings.profile === "everyone" ? (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-bold text-neutral-700">@{username}</span>
+              {gender && (
                 <>
-                  <GlobeIcon className="h-2.5 w-2.5 shrink-0" />
-                  <span>Everyone</span>
-                </>
-              ) : visibilitySettings.profile === "group_members" ? (
-                <>
-                  <UsersIcon className="h-2.5 w-2.5 shrink-0" />
-                  <span>Group Members Only</span>
-                </>
-              ) : (
-                <>
-                  <LockIcon className="h-2.5 w-2.5 shrink-0" />
-                  <span>Only You</span>
+                  <span aria-hidden="true" className="text-neutral-500 font-bold">·</span>
+                  <span className="text-sm font-bold text-neutral-700">
+                    {gender === "male" ? "Male" : "Female"}
+                  </span>
                 </>
               )}
-            </span>
-
-            <div
-              className="relative inline-flex items-center"
-              onMouseEnter={() => setShowPrivacyTooltip(true)}
-              onMouseLeave={() => setShowPrivacyTooltip(false)}
-            >
-              <button
-                ref={privacyTriggerRef}
-                type="button"
-                onClick={() => setShowPrivacyTooltip((prev) => !prev)}
-                onFocus={() => setShowPrivacyTooltip(true)}
-                onBlur={() => setShowPrivacyTooltip(false)}
-                aria-label="Account visibility details"
-                title="Account visibility details"
-                className="relative inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/40 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 hover:text-black transition-all cursor-pointer before:absolute before:-inset-3.5 before:content-['']"
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-black ${
+                  visibilitySettings.profile === "everyone"
+                    ? "bg-white"
+                    : visibilitySettings.profile === "group_members"
+                    ? "bg-[#e0e7ff]"
+                    : "bg-neutral-200"
+                } px-2.5 py-0.5 text-xs font-bold text-black`}
               >
-                <InfoIcon className="h-2.5 w-2.5" />
-              </button>
+                {visibilitySettings.profile === "everyone" ? (
+                  <>
+                    <GlobeIcon className="h-3 w-3 shrink-0" />
+                    <span>Everyone</span>
+                  </>
+                ) : visibilitySettings.profile === "group_members" ? (
+                  <>
+                    <UsersIcon className="h-3 w-3 shrink-0" />
+                    <span>Group Members Only</span>
+                  </>
+                ) : (
+                  <>
+                    <LockIcon className="h-3 w-3 shrink-0" />
+                    <span>Only You</span>
+                  </>
+                )}
+              </span>
 
-              {showPrivacyTooltip && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40 sm:hidden"
-                    onClick={() => setShowPrivacyTooltip(false)}
-                    aria-hidden="true"
-                  />
-                  <div
-                    ref={privacyTooltipRef}
-                    role="tooltip"
-                    style={privacyTooltipStyle}
-                    className="absolute left-0 sm:left-7 top-7 sm:top-1/2 sm:-translate-y-1/2 z-50 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border-2 border-black bg-white p-3 text-left text-black tooltip-animate"
-                  >
-                    <div className="space-y-1.5 text-xs">
-                      <p className="font-bold leading-snug">
-                        <span className="font-black text-black uppercase">Everyone:</span>{" "}
-                        <span className="text-neutral-700">
-                          Your profile is discoverable in player search and viewable by everyone.
-                        </span>
-                      </p>
-                      <p className="font-bold leading-snug">
-                        <span className="font-black text-black uppercase">Group Members:</span>{" "}
-                        <span className="text-neutral-700">
-                          Your profile is only viewable by athletes who share a group with you.
-                        </span>
-                      </p>
-                      <p className="font-bold leading-snug">
-                        <span className="font-black text-black uppercase">Only You:</span>{" "}
-                        <span className="text-neutral-700">
-                          Your profile is private; stats are hidden from public search.
-                        </span>
-                      </p>
+              <div
+                className="relative inline-flex items-center"
+                onMouseEnter={() => setShowPrivacyTooltip(true)}
+                onMouseLeave={() => setShowPrivacyTooltip(false)}
+              >
+                <button
+                  ref={privacyTriggerRef}
+                  type="button"
+                  onClick={() => setShowPrivacyTooltip((prev) => !prev)}
+                  onFocus={() => setShowPrivacyTooltip(true)}
+                  onBlur={() => setShowPrivacyTooltip(false)}
+                  aria-label="Account visibility details"
+                  title="Account visibility details"
+                  className="relative inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/40 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 hover:text-black transition-all cursor-pointer before:absolute before:-inset-3.5 before:content-['']"
+                >
+                  <InfoIcon className="h-2.5 w-2.5" />
+                </button>
+
+                {showPrivacyTooltip && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40 sm:hidden"
+                      onClick={() => setShowPrivacyTooltip(false)}
+                      aria-hidden="true"
+                    />
+                    <div
+                      ref={privacyTooltipRef}
+                      role="tooltip"
+                      style={privacyTooltipStyle}
+                      className="absolute left-0 sm:left-7 top-7 sm:top-1/2 sm:-translate-y-1/2 z-50 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border-2 border-black bg-white p-3 text-left text-black tooltip-animate"
+                    >
+                      <div className="space-y-1.5 text-xs">
+                        <p className="font-bold leading-snug">
+                          <span className="font-bold text-black">Everyone:</span>{" "}
+                          <span className="text-neutral-700">
+                            Your profile is discoverable in player search and viewable by everyone.
+                          </span>
+                        </p>
+                        <p className="font-bold leading-snug">
+                          <span className="font-bold text-black">Group Members:</span>{" "}
+                          <span className="text-neutral-700">
+                            Your profile is only viewable by athletes who share a group with you.
+                          </span>
+                        </p>
+                        <p className="font-bold leading-snug">
+                          <span className="font-bold text-black">Only You:</span>{" "}
+                          <span className="text-neutral-700">
+                            Your profile is private; stats are hidden from public search.
+                          </span>
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                </>
-              )}
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="pt-2 border-t-2 border-neutral-100">
-            <p className="text-xs font-bold uppercase text-neutral-600">
-              {getSkillTier(eloToDupr(displayRating)).name} · current rating {formatDupr(displayRating)}
-            </p>
+          <div className="pt-3 border-t-2 border-black/15 flex items-center justify-between gap-3">
+            <div>
+              <span className="block text-[11px] font-bold uppercase tracking-wide text-neutral-600">
+                Skill Tier
+              </span>
+              <span className="text-sm sm:text-base font-black text-black">
+                {getSkillTier(eloToDupr(displayRating)).name}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-neutral-600">
+                Rating
+              </span>
+              <span className="rounded-full border-2 border-black bg-[#ccff00] px-3 py-0.5 font-mono text-sm sm:text-base font-black text-black">
+                {formatDupr(displayRating)}
+              </span>
+            </div>
           </div>
         </div>
       )}
@@ -614,7 +646,7 @@ export function PlayerVisibilityControl({
           disabled={pending}
           aria-label={`Account visibility: currently ${isPublic ? "Everyone" : "Only You"}. Click to switch.`}
           title={isPublic ? "Click to switch to Only You" : "Click to switch to Everyone"}
-          className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-[#ccff00] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black shadow-[1.5px_1.5px_0px_0px_#000] transition-all cursor-pointer hover:bg-[#bbf000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-[#ccff00] px-2.5 py-0.5 text-xs font-bold text-black shadow-[1.5px_1.5px_0px_0px_#000] transition-all cursor-pointer hover:bg-[#bbf000] active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200"
         >
           {pending ? (
             <span>Saving…</span>
@@ -664,15 +696,15 @@ export function PlayerVisibilityControl({
               >
                 <div className="space-y-1.5 text-xs">
                   <p className="font-bold leading-snug">
-                    <span className="font-black text-black uppercase">Everyone:</span>{" "}
+                    <span className="font-bold text-black">Everyone:</span>{" "}
                     <span className="text-neutral-700">Your profile is discoverable in player search and viewable by everyone.</span>
                   </p>
                   <p className="font-bold leading-snug">
-                    <span className="font-black text-black uppercase">Group Members:</span>{" "}
+                    <span className="font-bold text-black">Group Members:</span>{" "}
                     <span className="text-neutral-700">Your profile is only viewable by athletes who share a group with you.</span>
                   </p>
                   <p className="font-bold leading-snug">
-                    <span className="font-black text-black uppercase">Only You:</span>{" "}
+                    <span className="font-bold text-black">Only You:</span>{" "}
                     <span className="text-neutral-700">Your profile is private; stats are hidden from public search.</span>
                   </p>
                 </div>
@@ -724,7 +756,7 @@ export function PlayerNameEditor({ initialName }: { initialName: string }) {
   };
   return (
     <form onSubmit={save} className="space-y-2">
-      <label htmlFor="profile-name" className="block text-xs font-black uppercase tracking-wider">
+      <label htmlFor="profile-name" className="block text-xs font-bold">
         Display name
       </label>
       <div className="flex gap-2">
@@ -762,7 +794,7 @@ export function PlayerLogoutButton({ className }: { className?: string } = {}) {
       disabled={pending}
       className={
         className ??
-        "rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase shadow-[2px_2px_0px_0px_#000] hover:bg-[#fde047] disabled:opacity-60 cursor-pointer"
+        "rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#fde047] disabled:opacity-60 cursor-pointer"
       }
     >
       {pending ? "Signing out…" : "Log Out"}
@@ -807,7 +839,7 @@ export function LeaveGroupButton({
           setShowModal(true);
         }}
         disabled={pending}
-        className="rounded-xl border-2 border-black bg-white px-2.5 py-1 text-xs font-black uppercase shadow-[2px_2px_0px_0px_#000] hover:bg-[#ff6b6b] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer"
+        className="rounded-xl border-2 border-black bg-white px-2.5 py-1 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#ff6b6b] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer"
       >
         Leave
       </button>
