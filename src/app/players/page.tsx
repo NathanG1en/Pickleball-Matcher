@@ -41,6 +41,8 @@ export default async function PlayerProfilePage() {
           currentRating={account.rating ?? account.initialRating}
           initialIsPublic={account.isPublic ?? true}
           initialVisibilitySettings={account.visibilitySettings}
+          initialAvatarColor={account.avatarColor}
+          initialAvatarIcon={account.avatarIcon}
         />
       </header>
 

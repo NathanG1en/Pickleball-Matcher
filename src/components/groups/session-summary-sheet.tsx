@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import type { PastSessionData } from "./past-sessions-list";
@@ -22,7 +22,7 @@ export function SessionSummarySheet({
   isOpen,
   onClose,
   groupId,
-  session,
+  session: incomingSession,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -30,6 +30,13 @@ export function SessionSummarySheet({
   session: PastSessionData | null;
 }) {
   const isHydrated = useHydrated();
+  const [retainedSession, setRetainedSession] = useState<PastSessionData | null>(incomingSession);
+
+  if (incomingSession && incomingSession !== retainedSession) {
+    setRetainedSession(incomingSession);
+  }
+
+  const session = incomingSession ?? retainedSession;
 
   const stats = useMemo(() => {
     if (!session) {

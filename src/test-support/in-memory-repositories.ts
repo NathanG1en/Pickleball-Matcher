@@ -278,6 +278,17 @@ export class InMemoryRepositories implements DomainRepository {
     );
   }
 
+  async updatePlayerAccountAvatar(accountId: string, avatarColor: string | null, avatarIcon: string | null) {
+    const account = this.state.playerAccounts.find((item) => item.id === accountId);
+    if (!account) return;
+    account.avatarColor = avatarColor;
+    account.avatarIcon = avatarIcon;
+    this.state.players = this.state.players.map((player) =>
+      player.accountId === accountId ? { ...player, avatarColor, avatarIcon } : player,
+    );
+    this.writeCount += 1;
+  }
+
   async updatePlayerAccountEmail(accountId: string, email: string | null, emailVerified: boolean) {
     const account = this.state.playerAccounts.find((item) => item.id === accountId);
     if (!account) return;

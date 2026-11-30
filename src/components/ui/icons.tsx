@@ -41,12 +41,15 @@ export function ZapIcon({ className, width, height, ...props }: IconProps) {
 export function TrophyIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return (
     <svg {...defaultProps} className={className} {...props}>
-      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-      <path d="M4 22h16" />
-      <path d="M10 14.66V17c0 .55-.45 1-1 1H8c-.55 0-1 .45-1 1v1c0 .55.45 1 1 1h8c.55 0 1-.45 1-1v-1c0-.55-.45-1-1-1h-1c-.55 0-1-.45-1-1v-2.34" />
-      <path d="M6 4h12a2 2 0 0 1 2 2v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6V6a2 2 0 0 1 2-2Z" />
+      <path d="M7 2h10v6a5 5 0 0 1-10 0Z"/>
+      <path d="M7 4H3v1a4 4 0 0 0 4.4 4"/>
+      <path d="M17 4h4v1a4 4 0 0 1-4.4 4"/>
+      <path d="M12 13v4"/>
+      <rect x="7" y="17" width="10" height="5" rx="1"/>
     </svg>
+    
+
+    
   );
 }
 
@@ -329,6 +332,19 @@ export function CrownIcon({ className = "h-4 w-4", ...props }: IconProps) {
   );
 }
 
+export function StarIcon({ className = "h-4 w-4", filled = false, ...props }: IconProps & { filled?: boolean }) {
+  return (
+    <svg
+      {...defaultProps}
+      fill={filled ? "currentColor" : "none"}
+      className={className}
+      {...props}
+    >
+      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+    </svg>
+  );
+}
+
 export function SwordsIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return (
     <svg {...defaultProps} className={className} {...props}>
@@ -503,8 +519,10 @@ export function FilterIcon({ className = "h-4 w-4", ...props }: IconProps) {
 export function PaddleIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return (
     <svg {...defaultProps} className={className} {...props}>
-      <path d="M7 3h10a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4h-3v5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-5H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Z" />
-      <circle cx="12" cy="9.5" r="1.5" />
+      <g transform="rotate(45 12 12)">
+        <rect x="6.5" y="1.5" width="11" height="14.5" rx="4.5"/>
+        <path d="M10.25 16v5.5a1 1 0 0 0 1 1h1.5a1 1 0 0 0 1-1V16"/>
+      </g>
     </svg>
   );
 }

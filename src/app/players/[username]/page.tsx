@@ -10,11 +10,12 @@ import {
 import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
 import { ScoreHistoryChart } from "@/components/players/score-history-chart";
 import { SynergyExplainerButton } from "@/components/players/synergy-explainer";
-import { StatCard } from "@/components/ui";
 import { GlobeIcon, LockIcon, ChevronRightIcon, UsersIcon } from "@/components/ui/icons";
 import { eloToDupr, formatDupr, getSkillTier } from "@/lib/domain/rating-display";
 import { ClientDate } from "@/components/ui/client-date-time";
 import { canViewPortion, parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
+import { AvatarContent } from "@/components/players/avatar-content";
+import { getAvatarBgClass } from "@/lib/domain/avatar";
 
 export async function generateMetadata({
   params,
@@ -148,12 +149,15 @@ export default async function PlayerPublicProfilePage({
 
   const wins = history.reduce((total, session) => total + session.wins, 0);
   const losses = history.reduce((total, session) => total + session.losses, 0);
+  const sessionCount = new Set(history.map((item) => item.sessionId)).size;
+  const totalGames = wins + losses;
+  const winRatePercent = totalGames > 0 ? Number(((wins / totalGames) * 100).toFixed(1)) : 0;
   const currentRating = targetAccount.rating ?? targetAccount.initialRating;
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-xl md:max-w-2xl lg:max-w-6xl xl:max-w-7xl space-y-5">
-        <header className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 lg:p-6">
+    <main className="min-h-screen p-4 sm:p-6 lg:p-8 pb-24">
+      <div className="mx-auto max-w-2xl lg:max-w-6xl xl:max-w-7xl space-y-5">
+        <header className="rounded-2xl border-2 border-black bg-white p-5 lg:p-7">
           {isOwner ? (
             <PlayerProfileHeader
               initialName={targetAccount.name}
@@ -166,158 +170,223 @@ export default async function PlayerPublicProfilePage({
               currentRating={currentRating}
               initialIsPublic={targetAccount.isPublic ?? true}
               initialVisibilitySettings={visibilitySettings}
+              initialAvatarColor={targetAccount.avatarColor}
+              initialAvatarIcon={targetAccount.avatarIcon}
             />
           ) : (
-            <>
-              <div className="min-w-0 flex-1 space-y-2">
-                <h1 className="font-display text-3xl font-black uppercase truncate text-black">
-                  {targetAccount.name}
-                </h1>
-              <p className="text-sm font-bold text-neutral-600">
-                @{targetAccount.username}
-              </p>
-              {targetAccount.gender && (
-                <p className="text-xs font-bold text-neutral-600">
-                  {targetAccount.gender === "male" ? "Male" : "Female"}
-                </p>
-              )}
-              <div className="flex items-center gap-2 pt-0.5">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border-2 border-black ${
-                    visibilitySettings.profile === "everyone"
-                      ? "bg-[#ccff00]"
-                      : visibilitySettings.profile === "group_members"
-                      ? "bg-[#e0e7ff]"
-                      : "bg-neutral-200"
-                  } px-2.5 py-0.5 text-xs font-bold text-black`}
+            <div className="min-w-0 flex-1 space-y-3">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <div
+                  aria-hidden="true"
+                  className={`w-14 h-14 rounded-full border-2 border-black ${getAvatarBgClass(targetAccount.name, targetAccount.avatarColor)} text-black font-display text-xl font-black flex items-center justify-center shrink-0 select-none`}
                 >
-                  {visibilitySettings.profile === "everyone" ? (
+                  <AvatarContent
+                    name={targetAccount.name}
+                    avatarIcon={targetAccount.avatarIcon}
+                    iconClassName="w-6 h-6 text-black"
+                    fallbackText="P"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <h1 className="font-display text-3xl sm:text-4xl font-black uppercase truncate text-black leading-none">
+                    {targetAccount.name}
+                  </h1>
+
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-bold text-neutral-700">@{targetAccount.username}</span>
+                    {targetAccount.gender && (
+                      <>
+                        <span aria-hidden="true" className="text-neutral-500 font-bold">·</span>
+                        <span className="text-sm font-bold text-neutral-700">
+                          {targetAccount.gender === "male" ? "Male" : "Female"}
+                        </span>
+                      </>
+                    )}
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border-2 border-black ${
+                        visibilitySettings.profile === "everyone"
+                          ? "bg-white"
+                          : visibilitySettings.profile === "group_members"
+                          ? "bg-[#e0e7ff]"
+                          : "bg-neutral-200"
+                      } px-2.5 py-0.5 text-xs font-bold text-black`}
+                    >
+                      {visibilitySettings.profile === "everyone" ? (
+                        <>
+                          <GlobeIcon className="h-3 w-3 shrink-0" />
+                          <span>Everyone</span>
+                        </>
+                      ) : visibilitySettings.profile === "group_members" ? (
+                        <>
+                          <UsersIcon className="h-3 w-3 shrink-0" />
+                          <span>Group Members Only</span>
+                        </>
+                      ) : (
+                        <>
+                          <LockIcon className="h-3 w-3 shrink-0" />
+                          <span>Only You</span>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t-2 border-neutral-100 flex items-center justify-between gap-4 flex-wrap">
+                  {canViewRatingStats ? (
                     <>
-                      <GlobeIcon className="h-2.5 w-2.5 shrink-0" />
-                      <span>Everyone</span>
-                    </>
-                  ) : visibilitySettings.profile === "group_members" ? (
-                    <>
-                      <UsersIcon className="h-2.5 w-2.5 shrink-0" />
-                      <span>Group Members Only</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-neutral-600">
+                          Skill Tier
+                        </span>
+                        <span className="text-sm sm:text-base font-black text-black">
+                          {getSkillTier(eloToDupr(currentRating)).name}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-neutral-600">
+                          Rating
+                        </span>
+                        <span className="rounded-full border-2 border-black bg-[#ccff00] px-3 py-0.5 font-mono text-sm sm:text-base font-black text-black">
+                          {formatDupr(currentRating)}
+                        </span>
+                      </div>
                     </>
                   ) : (
-                    <>
-                      <LockIcon className="h-2.5 w-2.5 shrink-0" />
-                      <span>Only You</span>
-                    </>
+                    <p className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-600">
+                      <LockIcon className="h-3 w-3" />
+                      <span>Rating &amp; stats are private</span>
+                    </p>
                   )}
-                </span>
-              </div>
-              <div className="pt-2 border-t-2 border-neutral-100">
-                {canViewRatingStats ? (
-                  <p className="text-xs font-bold text-neutral-600">
-                    {getSkillTier(eloToDupr(currentRating)).name} · current rating {formatDupr(currentRating)}
-                  </p>
-                ) : (
-                  <p className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-600">
-                    <LockIcon className="h-3 w-3" />
-                    <span>Rating &amp; stats are private</span>
-                  </p>
-                )}
+                </div>
               </div>
             </div>
-            </>
           )}
         </header>
 
-        {/* Top Row: Chemistry Spotlight & Stats */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Chemistry Spotlight */}
-          <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-center">
-            {!canViewChemistry ? (
-              <section className="h-full rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 flex flex-col justify-center">
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <p className="font-subtitle text-xs font-extrabold text-neutral-600">Chemistry Spotlight</p>
-                    <LockIcon className="h-3 w-3 text-neutral-600" />
-                  </div>
-                  <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">Chemistry Private</h2>
-                  <p className="mt-1 text-xs font-bold text-neutral-600">
-                    @{targetAccount.username} has chosen to keep their partner chemistry private.
-                  </p>
+        {/* Overall Stats Card (Above Partner Chemistry) */}
+        {canViewRatingStats ? (
+          <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-white overflow-hidden">
+            <div className="grid grid-cols-3 divide-x-2 divide-black/15 text-center">
+              <div className="py-4 px-2">
+                <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
+                  {sessionCount}
                 </div>
-              </section>
-            ) : bestPartner ? (
-              <section className="h-full rounded-3xl border-2 border-black bg-gradient-to-br from-[#ccff00] to-[#fde047] p-5 flex flex-col justify-center">
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <p className="font-subtitle text-xs font-extrabold text-neutral-900">Chemistry Spotlight</p>
-                    <SynergyExplainerButton />
-                  </div>
-                  <div className="mt-1.5 flex items-center justify-between gap-3">
-                    <h2 className="font-display text-2xl sm:text-3xl font-black uppercase leading-none text-black">Best Partner</h2>
-                    {(() => {
-                      const raw = bestPartner.synergyScore;
-                      const score = Math.round(raw > -1 && raw < 1 && raw !== 0 ? raw * 100 : raw);
-                      const sign = score > 0 ? `+${score}%` : `${score}%`;
-                      return (
-                        <span className={`inline-block shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-sm sm:text-base font-extrabold uppercase ${
-                          score > 0
-                            ? "bg-emerald-100 text-emerald-950"
-                            : score < 0
-                            ? "bg-rose-100 text-rose-950"
-                            : "bg-white text-black"
-                        }`}>
-                          {sign} Synergy
-                        </span>
-                      );
-                    })()}
-                  </div>
-                  <div className="mt-2 flex items-center justify-between gap-3">
-                    <p className="font-mono text-sm font-bold text-neutral-900">
-                      <Link
-                        href={`/players/${encodeURIComponent(bestPartner.username)}`}
-                        className="underline hover:text-black"
-                      >
-                        @{bestPartner.username}
-                      </Link>
-                    </p>
-                    <p className="text-xs font-bold text-neutral-800">
-                      {bestPartner.matchesPlayed} {bestPartner.matchesPlayed === 1 ? "match" : "matches"} together
-                    </p>
-                  </div>
+                <div className="text-xs font-bold text-neutral-600 mt-1">
+                  Sessions
                 </div>
-              </section>
-            ) : (
-              <section className="h-full rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 flex flex-col justify-center">
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <p className="font-subtitle text-xs font-extrabold text-neutral-600">Chemistry Spotlight</p>
-                    <SynergyExplainerButton />
-                  </div>
-                  <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">No Partner Yet</h2>
-                  <p className="mt-1 text-xs font-bold text-neutral-600">
-                    {isOwner
-                      ? "Chemistry tracks partners who have player accounts. Play doubles with them to see who you click with."
-                      : "Chemistry shows up after doubles games with partners who have player accounts."}
-                  </p>
+              </div>
+              <div className="py-4 px-2">
+                <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
+                  {wins}
                 </div>
-              </section>
-            )}
-          </div>
+                <div className="text-xs font-bold text-neutral-600 mt-1">
+                  Wins
+                </div>
+              </div>
+              <div className="py-4 px-2">
+                <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
+                  {losses}
+                </div>
+                <div className="text-xs font-bold text-neutral-600 mt-1">
+                  Losses
+                </div>
+              </div>
+            </div>
+            <div className="border-t-2 border-black/15 px-4 py-2.5 flex items-center gap-3">
+              <span className="text-xs font-mono font-black uppercase text-black whitespace-nowrap">
+                {winRatePercent}% Win Rate
+              </span>
+              <div className="flex-1 h-2.5 rounded-full border-2 border-black bg-neutral-100 overflow-hidden">
+                <div
+                  className="h-full bg-[#ccff00] transition-all"
+                  style={{ width: `${Math.min(100, Math.max(0, winRatePercent))}%` }}
+                />
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section className="rounded-2xl border-2 border-black bg-white p-5 text-center flex flex-col justify-center items-center">
+            <LockIcon className="h-5 w-5 text-neutral-600 mb-1" />
+            <h2 className="font-display text-lg font-black uppercase text-neutral-800">Stats Private</h2>
+            <p className="text-xs font-bold text-neutral-600">Performance stats are hidden by player.</p>
+          </section>
+        )}
 
-          {/* Sessions / Wins / Losses */}
-          <div className="lg:col-span-5 xl:col-span-4 flex flex-col justify-center">
-            {canViewRatingStats ? (
-              <section className="grid grid-cols-3 gap-3 text-center h-full items-stretch">
-                <StatCard label="Sessions" value={new Set(history.map((item) => item.sessionId)).size} className="flex flex-col justify-center" />
-                <StatCard label="Wins" value={wins} className="flex flex-col justify-center" />
-                <StatCard label="Losses" value={losses} className="flex flex-col justify-center" />
-              </section>
-            ) : (
-              <section className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 text-center flex flex-col justify-center h-full items-center">
-                <LockIcon className="h-5 w-5 text-neutral-600 mb-1" />
-                <h2 className="font-display text-lg font-black uppercase text-neutral-800">Stats Private</h2>
-                <p className="text-xs font-bold text-neutral-600">Performance stats are hidden by player.</p>
-              </section>
-            )}
-          </div>
+        {/* Partner Chemistry Spotlight */}
+        <div>
+          {!canViewChemistry ? (
+            <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 flex flex-col justify-center">
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <p className="font-subtitle text-xs font-extrabold text-neutral-600">Chemistry Spotlight</p>
+                  <LockIcon className="h-3 w-3 text-neutral-600" />
+                </div>
+                <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">Chemistry Private</h2>
+                <p className="mt-1 text-xs font-bold text-neutral-600">
+                  @{targetAccount.username} has chosen to keep their partner chemistry private.
+                </p>
+              </div>
+            </section>
+          ) : bestPartner ? (
+            <section className="rounded-2xl border-2 border-black bg-gradient-to-br from-[#ccff00] to-[#fde047] p-5 flex flex-col justify-center">
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <p className="font-subtitle text-xs font-extrabold text-neutral-900">Chemistry Spotlight</p>
+                  <SynergyExplainerButton />
+                </div>
+                <div className="mt-1.5 flex items-center justify-between gap-3">
+                  <h2 className="font-display text-2xl sm:text-3xl font-black uppercase leading-none text-black">Best Partner</h2>
+                  {(() => {
+                    const raw = bestPartner.synergyScore;
+                    const score = Math.round(raw > -1 && raw < 1 && raw !== 0 ? raw * 100 : raw);
+                    const sign = score > 0 ? `+${score}%` : `${score}%`;
+                    return (
+                      <span className={`inline-block shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-sm sm:text-base font-extrabold uppercase ${
+                        score > 0
+                          ? "bg-emerald-100 text-emerald-950"
+                          : score < 0
+                          ? "bg-rose-100 text-rose-950"
+                          : "bg-white text-black"
+                      }`}>
+                        {sign} Synergy
+                      </span>
+                    );
+                  })()}
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <p className="font-mono text-sm font-bold text-neutral-900">
+                    <Link
+                      href={`/players/${encodeURIComponent(bestPartner.username)}`}
+                      className="underline hover:text-black"
+                    >
+                      @{bestPartner.username}
+                    </Link>
+                  </p>
+                  <p className="text-xs font-bold text-neutral-800">
+                    {bestPartner.matchesPlayed} {bestPartner.matchesPlayed === 1 ? "match" : "matches"} together
+                  </p>
+                </div>
+              </div>
+            </section>
+          ) : (
+            <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 flex flex-col justify-center">
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <p className="font-subtitle text-xs font-extrabold text-neutral-600">Chemistry Spotlight</p>
+                  <SynergyExplainerButton />
+                </div>
+                <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">No Partner Yet</h2>
+                <p className="mt-1 text-xs font-bold text-neutral-600">
+                  {isOwner
+                    ? "Chemistry tracks partners who have player accounts. Play doubles with them to see who you click with."
+                    : "Chemistry shows up after doubles games with partners who have player accounts."}
+                </p>
+              </div>
+            </section>
+          )}
         </div>
 
         {/* Bottom Row: Groups & Everything Else */}
@@ -325,7 +394,7 @@ export default async function PlayerPublicProfilePage({
           {/* Groups: 1st on mobile, right column (4-5 cols) on desktop */}
           <div className="space-y-5 lg:col-span-5 xl:col-span-4 order-1 lg:order-2">
             {!canViewGroupMemberships ? (
-              <section className="rounded-3xl border-2 border-black bg-neutral-100 p-5">
+              <section className="rounded-2xl border-2 border-black bg-neutral-100 p-5">
                 <div className="mb-2 flex items-center gap-2">
                   <LockIcon className="h-4 w-4 text-neutral-600" />
                   <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-neutral-800">Groups</h2>
@@ -335,37 +404,37 @@ export default async function PlayerPublicProfilePage({
                 </p>
               </section>
             ) : (
-              <section className="rounded-3xl border-2 border-black bg-[#ccff00] p-5">
+              <section className="rounded-2xl border-2 border-black bg-white p-5">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
                     {isOwner ? "My Groups" : "Groups"}
                   </h2>
                   {isOwner && (
                     <div className="flex gap-2">
-                      <Link href="/setup" className="rounded-xl border-2 border-black bg-[#fde047] px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Create</Link>
-                      <Link href="/players/groups" className="rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Find groups</Link>
+                      <Link href="/setup" className="rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Create</Link>
+                      <Link href="/players/groups" className="rounded-xl border-2 border-black bg-white px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Find groups</Link>
                     </div>
                   )}
                 </div>
                 {groups.length === 0 ? (
-                  <p className="text-sm font-bold">
+                  <p className="text-sm font-bold text-neutral-600">
                     {isOwner ? "You haven't joined any groups yet." : "No groups joined yet."}
                   </p>
                 ) : (
-                  <ul className="space-y-2">
+                  <ul className="space-y-2.5">
                     {groups.map((group) => (
                       <li key={group.id}>
                         <Link
                           href={`/g/${group.id}`}
                           aria-label={`Go to ${group.name}`}
                           title={`Go to ${group.name}`}
-                          className="group flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                          className="group flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
                         >
                           <div className="min-w-0 flex-1">
                             <span className="block truncate font-black text-black group-hover:underline">{group.name}</span>
                             <span className="text-xs font-semibold text-neutral-600">{group.playerCount} {group.playerCount === 1 ? "player" : "players"}</span>
                           </div>
-                          <div className="p-1.5 text-black group-hover:translate-x-0.5 transition-transform shrink-0">
+                          <div className="p-1 text-black group-hover:translate-x-0.5 transition-transform shrink-0">
                             <ChevronRightIcon className="w-5 h-5 stroke-[2.5]" />
                           </div>
                         </Link>

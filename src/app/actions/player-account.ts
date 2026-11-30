@@ -8,6 +8,7 @@ import { getActionRepository, getActivePlayerAccountId, requirePlayer } from "@/
 import { createPlayerSession, PLAYER_SESSION_COOKIE, playerSessionCookieOptions } from "@/lib/auth/player-session";
 import { recordGuestPlayer } from "@/lib/auth/guest-session";
 import { clearPendingGoogleSignup, readPendingGoogleSignup } from "@/lib/auth/pending-google-signup";
+import { isValidAvatarColor, isValidAvatarIcon } from "@/lib/domain/avatar";
 import {
   completeGoogleSignupSchema,
   joinAsGuestSchema,
@@ -282,6 +283,34 @@ export async function updatePlayerGenderAction(input: unknown): Promise<PlayerAc
     return { ok: true, data: { gender: parsed.data.gender } };
   } catch {
     return { ok: false, error: "Unable to update your gender." };
+  }
+}
+
+export async function updatePlayerAvatarAction(input: unknown): Promise<
+  PlayerActionResult<{ avatarColor: string | null; avatarIcon: string | null }>
+> {
+  if (!input || typeof input !== "object") {
+    return { ok: false, error: "Invalid avatar selection." };
+  }
+  const rawColor = "avatarColor" in input ? input.avatarColor : null;
+  const rawIcon = "avatarIcon" in input ? input.avatarIcon : null;
+  const avatarColor = rawColor === null || rawColor === undefined || rawColor === "" ? null : String(rawColor);
+  const avatarIcon = rawIcon === null || rawIcon === undefined || rawIcon === "" ? null : String(rawIcon);
+
+  if (avatarColor !== null && !isValidAvatarColor(avatarColor)) {
+    return { ok: false, error: "Select a valid background color." };
+  }
+  if (avatarIcon !== null && !isValidAvatarIcon(avatarIcon)) {
+    return { ok: false, error: "Select a valid avatar icon." };
+  }
+
+  try {
+    const accountId = await requirePlayer();
+    const repository = getActionRepository();
+    await repository.updatePlayerAccountAvatar(accountId, avatarColor, avatarIcon);
+    return { ok: true, data: { avatarColor, avatarIcon } };
+  } catch {
+    return { ok: false, error: "Unable to update your avatar." };
   }
 }
 

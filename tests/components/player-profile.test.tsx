@@ -6,6 +6,7 @@ import {
   checkUsernameAvailabilityAction,
   leavePublicGroupAction,
   resendVerificationEmailAction,
+  updatePlayerAvatarAction,
   updatePlayerEmailAction,
   updatePlayerGenderAction,
   updatePlayerPasswordAction,
@@ -15,6 +16,7 @@ import {
   verifyEmailAction,
 } from "@/app/actions/player-account";
 import { AccountOptionsMenu, LeaveGroupButton, PlayerProfileHeader, UserSettingsModal } from "@/components/players/player-profile-controls";
+import { AvatarPickerSheet } from "@/components/players/avatar-picker-sheet";
 import { validateEmailFormat } from "@/components/players/user-settings-modal";
 import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
@@ -1433,5 +1435,75 @@ describe("PlayerProfilePage and Group Leaving", () => {
     // Once it has a password, changing it needs that password
     const again = await updatePlayerPasswordAction({ newPassword: "second-password-123", confirmPassword: "second-password-123" });
     expect(again).toMatchObject({ ok: false, error: "Current password is required." });
+  });
+
+  it("renders customizable avatar with bottom-right white circle pencil button in PlayerProfileHeader", () => {
+    const html = renderToStaticMarkup(
+      <PlayerProfileHeader
+        initialName="Jordan Smith"
+        initialUsername="jordan_s"
+        initialAvatarColor="lavender"
+        initialAvatarIcon="paddle"
+      />
+    );
+
+    expect(html).toContain('data-testid="profile-avatar"');
+    expect(html).toContain("bg-[#e9d5ff]");
+    expect(html).toContain('data-testid="edit-avatar-button"');
+    expect(html).toContain('aria-label="Customize avatar"');
+    expect(html).toContain("bg-white text-black");
+  });
+
+  it("renders AvatarPickerSheet with initials/icons and pastel color swatches", () => {
+    const html = renderToStaticMarkup(
+      <AvatarPickerSheet
+        isOpen={true}
+        onClose={() => {}}
+        name="Jordan Smith"
+        currentAvatarColor="sky"
+        currentAvatarIcon="initials"
+        onSaved={() => {}}
+      />
+    );
+
+    expect(html).toContain('data-testid="avatar-picker-sheet"');
+    expect(html).toContain("Customize Avatar");
+    expect(html).toContain('data-testid="avatar-picker-preview"');
+    expect(html).toContain('data-testid="avatar-icon-option-initials"');
+    expect(html).toContain('data-testid="avatar-icon-option-paddle"');
+    expect(html).toContain('data-testid="avatar-icon-option-trophy"');
+    expect(html).toContain('data-testid="avatar-color-option-sky"');
+    expect(html).toContain('data-testid="avatar-color-option-lavender"');
+    expect(html).toContain('data-testid="save-avatar-button"');
+  });
+
+  it("updatePlayerAvatarAction validates and persists avatarColor and avatarIcon", async () => {
+    const repository = new InMemoryRepositories({
+      playerAccounts: [
+        {
+          id: testAccountId,
+          username: "avatar_user",
+          name: "Avatar User",
+          passwordHash: "hash",
+          skillLevel: "intermediate",
+          initialRating: 1000,
+          createdAt: new Date(),
+        },
+      ],
+    });
+    setActionRepository(repository);
+
+    const badColor = await updatePlayerAvatarAction({ avatarColor: "neon-red", avatarIcon: "paddle" });
+    expect(badColor).toEqual({ ok: false, error: "Select a valid background color." });
+
+    const badIcon = await updatePlayerAvatarAction({ avatarColor: "mint", avatarIcon: "unicorn" });
+    expect(badIcon).toEqual({ ok: false, error: "Select a valid avatar icon." });
+
+    const okRes = await updatePlayerAvatarAction({ avatarColor: "mint", avatarIcon: "paddle" });
+    expect(okRes).toEqual({ ok: true, data: { avatarColor: "mint", avatarIcon: "paddle" } });
+
+    const updated = await repository.getPlayerAccount(testAccountId);
+    expect(updated?.avatarColor).toBe("mint");
+    expect(updated?.avatarIcon).toBe("paddle");
   });
 });

@@ -305,7 +305,7 @@ describe("GroupOrganizersPanel and Actions", () => {
 
       expect(html).toContain("Private Member");
       expect(html).toContain("@priv_user");
-      expect(html).not.toContain("Rating:");
+      expect(html).not.toContain("@priv_user</a> · ");
       expect(html).not.toContain("female");
     });
 
@@ -343,7 +343,7 @@ describe("GroupOrganizersPanel and Actions", () => {
 
       expect(html).toContain("Private Member");
       expect(html).toContain("@priv_user");
-      expect(html).toContain("Rating:");
+      expect(html).toContain("@priv_user</a> · ");
     });
 
     it("renders add player/guest, link guest, and remove player options for group organizers, but not make organizer", () => {
@@ -563,7 +563,12 @@ describe("GroupOrganizersPanel and Actions", () => {
 
       // Search input
       expect(html).toContain('data-testid="roster-search-input"');
-      expect(html).toContain('placeholder="Search roster by name or @username..."');
+      expect(html).toContain('placeholder="Search name or @username"');
+
+      // Role legend
+      expect(html).toContain('data-testid="roster-role-legend"');
+      expect(html).toContain("Host");
+      expect(html).toContain("Organizer");
 
       // Filter select and options
       expect(html).toContain('data-testid="roster-filter-select"');
@@ -583,7 +588,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain("Least Games");
     });
 
-    it("renders pin buttons for organizers and host, and sorts pinned players to the top", () => {
+    it("renders avatar corner badges for pinned, host, and organizer, removes standalone pin button, and sorts pinned players to the top", () => {
       // Pin Guest Player (p4) via localStorage
       localStorage.setItem("pickleball_pinned_players_g1", JSON.stringify(["p4"]));
 
@@ -596,18 +601,22 @@ describe("GroupOrganizersPanel and Actions", () => {
         />
       );
 
-      // Pin buttons exist for host/organizer
-      expect(html).toContain('data-testid="pin-player-Guest Player"');
-      expect(html).toContain('data-testid="pin-player-Host Player"');
+      // Standalone right-side pin buttons are removed
+      expect(html).not.toContain('data-testid="pin-player-Guest Player"');
+      expect(html).not.toContain('data-testid="pin-player-Host Player"');
 
-      // Guest Player is pinned: button turns black with lime icon
-      expect(html).toContain('aria-label="Unpin Guest Player"');
-      expect(html).toContain('title="Unpin player"');
-      expect(html).toContain("bg-black text-[#ccff00]");
+      // Pinned badge appears on avatar of pinned player only
+      expect(html).toContain('data-testid="pinned-badge-Guest Player"');
+      expect(html).toContain("bg-[#C6F600]");
+      expect(html).not.toContain('data-testid="pinned-badge-Host Player"');
 
-      // Host Player is not pinned: button is white/neutral
-      expect(html).toContain('aria-label="Pin Host Player to top"');
-      expect(html).toContain('title="Pin player to top"');
+      // Host and Organizer corner role badges appear on their avatars, not on regular members/guests
+      expect(html).toContain('data-testid="role-badge-Host Player"');
+      expect(html).toContain("bg-[#FACC15]");
+      expect(html).toContain('data-testid="role-badge-Organizer Player"');
+      expect(html).toContain("bg-[#3B82F6]");
+      expect(html).not.toContain('data-testid="role-badge-Regular Member"');
+      expect(html).not.toContain('data-testid="role-badge-Guest Player"');
 
       // Pinned Guest Player appears before Host Player in the rendered list
       const guestIdx = html.indexOf('data-testid="roster-player-row-Guest Player"');
@@ -624,6 +633,36 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain("Pin player");
 
       localStorage.removeItem("pickleball_pinned_players_g1");
+    });
+
+    it("displays @username in bold on Line 1 when display name is empty and @username · rating on Line 2 otherwise", () => {
+      const usernameOnlyPlayer: PlayerRecord = {
+        id: "p_uname",
+        groupId: "g1",
+        name: "",
+        initialRating: 1100,
+        rating: 1100,
+        ratedGamesPlayed: 2,
+        active: true,
+        accountId: "acc_uname",
+        username: "only_handle",
+      };
+
+      const html = renderToStaticMarkup(
+        <GroupOrganizersPanel
+          groupId="g1"
+          players={[usernameOnlyPlayer, samplePlayers[0], samplePlayers[3]]}
+          organizers={sampleOrganizers}
+          isHost={true}
+        />
+      );
+
+      // Player with display name + username shows @username · 3.5 on Line 2
+      expect(html).toContain("@host_user</a> · 3.5");
+      // Guest without username shows just 3.5 on Line 2
+      expect(html).toContain('class="truncate text-xs font-bold text-neutral-600 mt-0.5">3.5</div>');
+      // Player without display name shows @only_handle in bold Line 1
+      expect(html).toMatch(/class="truncate text-base font-black text-black"><a[^>]*href="\/players\/only_handle"[^>]*>@only_handle<\/a><\/div>/);
     });
 
     it("clearly separates the adding player/guest modal from the roster directory with collapsible roster", () => {

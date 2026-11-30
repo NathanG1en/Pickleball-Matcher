@@ -108,6 +108,8 @@ type PlayerRow = {
   username?: string | null;
   is_public?: boolean | null;
   visibility_settings?: unknown;
+  avatar_color?: string | null;
+  avatar_icon?: string | null;
 };
 
 type PlayerAccountRow = {
@@ -124,6 +126,8 @@ type PlayerAccountRow = {
   rated_games_played?: number;
   email?: string | null;
   email_verified?: boolean;
+  avatar_color?: string | null;
+  avatar_icon?: string | null;
   created_at: Date;
 };
 
@@ -504,6 +508,8 @@ const mapPlayer = (row: PlayerRow): PlayerRecord => ({
   visibilitySettings: row.visibility_settings
     ? parseProfileVisibilitySettings(row.visibility_settings, row.is_public ?? true)
     : undefined,
+  avatarColor: row.avatar_color ?? null,
+  avatarIcon: row.avatar_icon ?? null,
 });
 
 const mapPlayerAccount = (row: PlayerAccountRow): PlayerAccountRecord => ({
@@ -520,6 +526,8 @@ const mapPlayerAccount = (row: PlayerAccountRow): PlayerAccountRecord => ({
   ratedGamesPlayed: row.rated_games_played ?? 0,
   email: row.email ?? null,
   emailVerified: row.email_verified ?? false,
+  avatarColor: row.avatar_color ?? null,
+  avatarIcon: row.avatar_icon ?? null,
   createdAt: row.created_at,
 });
 
@@ -903,6 +911,15 @@ export class PostgresRepositories implements DomainRepository {
       await transactionQuery`update player_accounts set gender = ${gender} where id = ${accountId}`;
       await transactionQuery`update players set gender = ${gender} where account_id = ${accountId}`;
     });
+  }
+
+  async updatePlayerAccountAvatar(accountId: string, avatarColor: string | null, avatarIcon: string | null): Promise<void> {
+    await this.query`
+      update player_accounts
+      set avatar_color = ${avatarColor},
+          avatar_icon = ${avatarIcon}
+      where id = ${accountId}
+    `;
   }
 
   async updatePlayerPrivacy(accountId: string, isPublic: boolean, visibilitySettings?: ProfileVisibilitySettings): Promise<void> {
@@ -1750,7 +1767,9 @@ export class PostgresRepositories implements DomainRepository {
                  p.active, p.account_id,
                  a.username as username,
                  a.is_public as is_public,
-                 a.visibility_settings as visibility_settings
+                 a.visibility_settings as visibility_settings,
+                 a.avatar_color as avatar_color,
+                 a.avatar_icon as avatar_icon
           from players p
           left join player_accounts a on a.id = p.account_id
           where ${groupId ? this.query`p.group_id = ${groupId}` : this.query`1=1`}
@@ -1763,7 +1782,9 @@ export class PostgresRepositories implements DomainRepository {
                  p.active, p.account_id,
                  a.username as username,
                  a.is_public as is_public,
-                 a.visibility_settings as visibility_settings
+                 a.visibility_settings as visibility_settings,
+                 a.avatar_color as avatar_color,
+                 a.avatar_icon as avatar_icon
           from players p
           left join player_accounts a on a.id = p.account_id
           where ${groupId ? this.query`p.group_id = ${groupId}` : this.query`1=1`}
