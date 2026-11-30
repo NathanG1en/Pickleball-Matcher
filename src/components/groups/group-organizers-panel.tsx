@@ -1067,6 +1067,7 @@ export function GroupOrganizersPanel({
                     />
                     {isPinned && (
                       <span
+                        role="img"
                         title="Pinned"
                         aria-label="Pinned"
                         data-testid={`pinned-badge-${player.name}`}
@@ -1077,6 +1078,7 @@ export function GroupOrganizersPanel({
                     )}
                     {organizer && (
                       <span
+                        role="img"
                         title={organizer.isHost ? "Host" : "Organizer"}
                         aria-label={organizer.isHost ? "Host" : "Organizer"}
                         data-testid={`role-badge-${player.name}`}
