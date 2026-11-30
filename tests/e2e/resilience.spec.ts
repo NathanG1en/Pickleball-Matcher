@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { sampleReplayMotion, createTestGroup } from "./test-helpers";
+import { sampleReplayMotion, createTestGroup, openAddPlayerModal, addGuestPlayersToRoster } from "./test-helpers";
 
 test.describe("Resilience and Safe Drafts", () => {
   test("retains unsaved draft scores on validation failure, handles stale versions, and passes a11y audits", async ({
@@ -13,20 +13,11 @@ test.describe("Resilience and Safe Drafts", () => {
 
     // 2. Add 4 players
     await expect(page.locator("h2:has-text('Roster')")).toBeVisible();
-    await expect(page.locator("button:has-text('Find Player')")).toBeVisible();
-    const addGuestButton = page.locator("button:has-text('Add Guest')");
-    await expect(addGuestButton).toBeVisible();
-    await addGuestButton.click();
-    const players = ["Harper", "Riley", "Jordan", "Taylor"];
-    for (const name of players) {
-      await page.fill("#guest-player-name", name);
-      await page.locator("button:text-is('Add')").click();
-      await expect(page.locator("p[role='status']")).toContainText(`Guest player "${name}" added to the roster.`, { timeout: 10000 });
-      await expect(page.locator("#guest-player-name")).toHaveValue("");
-    }
+    await addGuestPlayersToRoster(page, ["Harper", "Riley", "Jordan", "Taylor"]);
 
     // 3. Start a session
-    await page.click("a[href*='/sessions/new']");
+    await page.getByTestId("start-new-session-button").click();
+    await page.getByTestId("select-normal-session-button").click();
     await expect(page).toHaveURL(/\/sessions\/new/);
 
     // Accessibility check on session setup view
@@ -35,7 +26,6 @@ test.describe("Resilience and Safe Drafts", () => {
       .analyze();
     expect(sessionSetupA11y.violations).toEqual([]);
 
-    await page.click("button[data-testid='select-normal-session-button']");
     await page.click("button[data-testid='continue-to-pairings-button']");
     await page.click("button:has-text('Start Session')");
     await expect(page).toHaveURL(/\/sessions\/session_/);
@@ -98,10 +88,11 @@ test.describe("Resilience and Safe Drafts", () => {
 
 test("guest roster form has accessible names and passes an accessibility audit", async ({ page }) => {
   await createTestGroup(page, `Guest accessibility ${Date.now()}`);
-  await expect(page.getByText(/\b1 player on roster\b/)).toBeVisible();
-  await page.getByRole("button", { name: "Add Guest", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "Guest player name", exact: true })).toBeVisible();
-  const skill = page.getByRole("slider", { name: "Guest Rating", exact: true });
+  await expect(page.getByRole("heading", { name: "Roster (1)" })).toBeVisible();
+  const sheet = await openAddPlayerModal(page);
+  await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
+  await expect(sheet.getByRole("textbox", { name: "Guest player name", exact: true })).toBeVisible();
+  const skill = sheet.getByRole("slider", { name: "Guest Rating", exact: true });
   await expect(skill).toHaveValue("3.5");
   const audit = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
   expect(audit.violations).toEqual([]);
@@ -110,10 +101,10 @@ test("guest roster form has accessible names and passes an accessibility audit",
     { name: "Intermediate Guest", tick: "3", rating: /3(\.0)?/ },
     { name: "Competitive Guest", tick: "4", rating: /4(\.0)?/ },
   ].entries()) {
-    await page.locator(`[data-testid='rating-tick-${guest.tick}']`).click();
-    await page.getByRole("textbox", { name: "Guest player name", exact: true }).fill(guest.name);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.getByText(new RegExp(`\\b${index + 2} players on roster\\b`))).toBeVisible();
+    await sheet.locator(`[data-testid='rating-tick-${guest.tick}']`).click();
+    await sheet.getByRole("textbox", { name: "Guest player name", exact: true }).fill(guest.name);
+    await sheet.getByRole("button", { name: "Add Guest to Roster", exact: true }).click();
+    await expect(page.getByRole("heading", { name: `Roster (${index + 2})` })).toBeVisible();
     await expect(page.getByRole("listitem").filter({ hasText: guest.name })).toContainText(guest.rating);
   }
 });

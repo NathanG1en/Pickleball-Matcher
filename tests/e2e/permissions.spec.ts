@@ -1,13 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { createAndSignInPlayer, createTestGroup, setGroupVisibilityViaSettings } from "./test-helpers";
+import { createAndSignInPlayer, createTestGroup, setGroupVisibilityViaSettings, openAddPlayerModal, closeAddPlayerModal, addGuestPlayersToRoster, addRegisteredPlayerToRoster } from "./test-helpers";
 
 test.describe("Permissions and Security Workflow", () => {
   test("organizers can rename guests but cannot inject a starting-rating correction", async ({ page }) => {
     const { groupId } = await createTestGroup(page, `Maintenance boundary ${Date.now()}`);
-    await page.getByRole("button", { name: "Add Guest", exact: true }).click();
-    await page.locator("#guest-player-name").fill("Maintenance Guest");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    const guest = page.locator("li").filter({ hasText: "Maintenance Guest" });
+    await addGuestPlayersToRoster(page, ["Maintenance Guest"]);
+    const guest = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Maintenance Guest" });
     await expect(guest).toBeVisible();
     await expect(guest).toContainText("3.5");
     await guest.locator("summary").click();
@@ -37,7 +35,7 @@ test.describe("Permissions and Security Workflow", () => {
     await modal.getByRole("button", { name: "Save Changes", exact: true }).click();
     await expect(modal).toHaveCount(0);
     await page.reload();
-    const renamed = page.locator("li").filter({ hasText: "Maintained Guest" });
+    const renamed = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Maintained Guest" });
     await expect(renamed).toContainText("3.5");
     await expect(page.getByText("Should not save", { exact: true })).toHaveCount(0);
   });
@@ -87,14 +85,16 @@ test.describe("Permissions and Security Workflow", () => {
     const groupName = `Link Guest Test Group ${Date.now()}`;
     await createTestGroup(page, groupName);
 
-    // 3. Switch to "Add Guest" tab on dashboard
-    await page.click("button[type='button']:has-text('Add Guest')");
-    await page.fill("#guest-player-name", "Guest Taylor");
-    await page.locator("[data-testid='rating-tick-2']").click();
-    await page.click("form button[type='submit']:has-text('Add')");
+    // 3. Switch to "Add Guest" tab in Add Player modal
+    const sheet = await openAddPlayerModal(page);
+    await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
+    await sheet.locator("#guest-player-name").fill("Guest Taylor");
+    await sheet.locator("[data-testid='rating-tick-2']").click();
+    await sheet.getByRole("button", { name: "Add Guest to Roster", exact: true }).click();
+    await closeAddPlayerModal(page);
 
     // Guest Taylor should appear in the roster
-    const guestItem = page.locator("li").filter({ hasText: "Guest Taylor" });
+    const guestItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Taylor" });
     await expect(guestItem).toBeVisible();
     await expect(guestItem).toContainText(/2(\.0)?/);
 
@@ -128,11 +128,11 @@ test.describe("Permissions and Security Workflow", () => {
 
     // Modal should close and player should now be linked with username
     await expect(modal).not.toBeVisible();
-    await expect(page.locator("li").filter({ hasText: publicUser.name })).toContainText(`@${publicUser.username}`);
-    await expect(page.locator("li").filter({ hasText: publicUser.name }).getByRole("link", { name: `@${publicUser.username}` })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: publicUser.name })).toContainText(`@${publicUser.username}`);
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: publicUser.name }).getByRole("link", { name: `@${publicUser.username}` })).toBeVisible();
 
     // Open dropdown for linked player
-    const linkedItem = page.locator("li").filter({ hasText: publicUser.name });
+    const linkedItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: publicUser.name });
     await expect(linkedItem).toContainText("3.5");
     await page.reload();
     await expect(linkedItem).toContainText("3.5");
@@ -166,17 +166,18 @@ test.describe("Permissions and Security Workflow", () => {
     await createTestGroup(page, groupName);
 
     // 3. Add publicUser to the roster
-    await page.fill("#roster-player-username", publicUser.username);
-    await page.click("button:text-is('Add')");
-    const publicUserItem = page.locator("li").filter({ hasText: publicUser.name });
+    const sheet = await openAddPlayerModal(page);
+    await addRegisteredPlayerToRoster(sheet, publicUser.username);
+    const publicUserItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: publicUser.name });
     await expect(publicUserItem).toBeVisible();
 
     // 4. Add a guest player to the roster
-    await page.click("button[type='button']:has-text('Add Guest')");
-    await page.fill("#guest-player-name", "Guest Jordan");
-    await page.click("form button[type='submit']:has-text('Add')");
+    await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
+    await sheet.locator("#guest-player-name").fill("Guest Jordan");
+    await sheet.getByRole("button", { name: "Add Guest to Roster", exact: true }).click();
+    await closeAddPlayerModal(page);
 
-    const guestItem = page.locator("li").filter({ hasText: "Guest Jordan" });
+    const guestItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Jordan" });
     await expect(guestItem).toBeVisible();
 
     // 5. Open options dropdown for Guest Jordan and click "Link to public player"
@@ -204,8 +205,8 @@ test.describe("Permissions and Security Workflow", () => {
 
     // 9. Modal should close, guest should be removed from roster, and publicUser remains
     await expect(modal).not.toBeVisible({ timeout: 15000 });
-    await expect(page.locator("li").filter({ hasText: "Guest Jordan" })).not.toBeVisible();
-    await expect(page.locator("li").filter({ hasText: publicUser.name })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Jordan" })).not.toBeVisible();
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: publicUser.name })).toBeVisible();
   });
 
   test("allows host to transfer host role to another organizer with group name confirmation", async ({
@@ -227,9 +228,10 @@ test.describe("Permissions and Security Workflow", () => {
     await expect(page).toHaveURL(/\/g\/grp_/);
 
     // 3. Find and add coHost to the group roster
-    await page.fill("#roster-player-username", coHost.username);
-    await page.click("button:text-is('Add')");
-    const coHostItem = page.locator("li").filter({ hasText: coHost.name });
+    const sheet = await openAddPlayerModal(page);
+    await addRegisteredPlayerToRoster(sheet, coHost.username);
+    await closeAddPlayerModal(page);
+    const coHostItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: coHost.name });
     await expect(coHostItem).toBeVisible();
 
     // 4. Open dropdown for coHost and make them an organizer
@@ -280,7 +282,7 @@ test.describe("Permissions and Security Workflow", () => {
     await expect(coHostItem).toHaveAttribute("data-role", "host");
 
     // 10. Original host now has Organizer row styling and lost host privileges
-    const originalHostItem = page.locator("li").filter({ hasText: hostUser.name });
+    const originalHostItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: hostUser.name });
     await expect(originalHostItem).toHaveAttribute("data-role", "organizer");
 
     // Original host no longer has "Transfer host" in dropdown
@@ -288,14 +290,9 @@ test.describe("Permissions and Security Workflow", () => {
     await expect(coHostItem.locator("button:has-text('Transfer host')")).not.toBeVisible();
 
     // 11. Add a guest player and verify organizer can edit guest name from three dots
-    const addGuestBtn = page.locator("button:has-text('Add Guest')");
-    await expect(addGuestBtn).toBeVisible();
-    await addGuestBtn.click();
-    await page.fill("#guest-player-name", "Guest Sam");
-    await page.locator("button:text-is('Add')").click();
-    await expect(page.locator("p[role='status']").filter({ hasText: 'Guest player "Guest Sam" added' })).toContainText('Guest player "Guest Sam" added to the roster.', { timeout: 10000 });
+    await addGuestPlayersToRoster(page, ["Guest Sam"]);
 
-    const guestItem = page.locator("li").filter({ hasText: "Guest Sam" });
+    const guestItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Sam" });
     await expect(guestItem).toBeVisible();
 
     // Organizer opens three dots for guest
@@ -314,16 +311,13 @@ test.describe("Permissions and Security Workflow", () => {
     await editModal.locator("button:has-text('Save Changes')").click();
 
     await expect(page.locator("p[role='status']").filter({ hasText: 'Guest "Guest Samantha" updated' })).toContainText('Guest "Guest Samantha" updated');
-    await expect(page.locator("li").filter({ hasText: "Guest Samantha" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Samantha" })).toBeVisible();
 
     // 12. Add a second guest player and verify organizer can merge 2+ guests together
-    await addGuestBtn.click();
-    await page.fill("#guest-player-name", "Guest Samuel");
-    await page.locator("button:text-is('Add')").click();
-    await expect(page.locator("p[role='status']").filter({ hasText: 'Guest player "Guest Samuel" added' })).toContainText('Guest player "Guest Samuel" added to the roster.', { timeout: 10000 });
+    await addGuestPlayersToRoster(page, ["Guest Samuel"]);
 
-    const samanthaItem = page.locator("li").filter({ hasText: "Guest Samantha" });
-    const samuelItem = page.locator("li").filter({ hasText: "Guest Samuel" });
+    const samanthaItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Samantha" });
+    const samuelItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Samuel" });
     await expect(samanthaItem).toBeVisible();
     await expect(samuelItem).toBeVisible();
 
@@ -384,12 +378,12 @@ test.describe("Permissions and Security Workflow", () => {
     await expect(page.locator("p[role='status']").filter({ hasText: 'Merged guest players' })).toContainText('Merged guest players into "Sam Master".');
 
     // Roster should now contain "Sam Master" and neither "Guest Samantha" nor "Guest Samuel"
-    await expect(page.locator("li").filter({ hasText: "Sam Master" })).toBeVisible();
-    await expect(page.locator("li").filter({ hasText: "Guest Samantha" })).not.toBeVisible();
-    await expect(page.locator("li").filter({ hasText: "Guest Samuel" })).not.toBeVisible();
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Sam Master" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Samantha" })).not.toBeVisible();
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Samuel" })).not.toBeVisible();
 
     // 13. Verify confirmation dialog before removing a guest player
-    const samMasterItem = page.locator("li").filter({ hasText: "Sam Master" });
+    const samMasterItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Sam Master" });
     await samMasterItem.locator("summary").click();
     const removeGuestBtn = samMasterItem.locator("button:has-text('Remove player')");
     await expect(removeGuestBtn).toBeVisible();
@@ -403,7 +397,7 @@ test.describe("Permissions and Security Workflow", () => {
     // Cancelling leaves the guest player on the roster
     await removeGuestModal.locator("button:has-text('Cancel')").click();
     await expect(removeGuestModal).not.toBeVisible();
-    await expect(page.locator("li").filter({ hasText: "Sam Master" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Sam Master" })).toBeVisible();
 
     // Confirming removes the guest player from the roster
     await samMasterItem.locator("summary").click();
@@ -413,7 +407,7 @@ test.describe("Permissions and Security Workflow", () => {
 
     await expect(removeGuestModal).not.toBeVisible();
     await expect(page.locator("p[role='status']").filter({ hasText: "Player removed from the group." })).toContainText("Player removed from the group.");
-    await expect(page.locator("li").filter({ hasText: "Sam Master" })).not.toBeVisible();
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Sam Master" })).not.toBeVisible();
   });
 
   test("restricts session deletion to host/organizers and requires confirmation", async ({
@@ -425,18 +419,11 @@ test.describe("Permissions and Security Workflow", () => {
     const { groupId } = await createTestGroup(page, groupName);
 
     // 2. Add players and start a session
-    const addGuestButton = page.locator("button:has-text('Add Guest')");
-    await expect(addGuestButton).toBeVisible();
-    await addGuestButton.click();
-    for (const name of ["P1", "P2", "P3"]) {
-      await page.fill("#guest-player-name", name);
-      await page.locator("button:text-is('Add')").click();
-      await expect(page.locator("#guest-player-name")).toHaveValue("");
-    }
+    await addGuestPlayersToRoster(page, ["P1", "P2", "P3"]);
 
-    await page.click("a[href*='/sessions/new']");
+    await page.getByTestId("start-new-session-button").click();
+    await page.getByTestId("select-normal-session-button").click();
     await expect(page).toHaveURL(/\/sessions\/new/);
-    await page.click("button[data-testid='select-normal-session-button']");
     await page.click("button[data-testid='continue-to-pairings-button']");
     await page.click("button:has-text('Start Session')");
     await page.waitForURL(/\/sessions\/session_/);
@@ -453,9 +440,10 @@ test.describe("Permissions and Security Workflow", () => {
 
     // Host adds member to group
     await page.goto(`/g/${groupId}`);
-    await page.fill("#roster-player-username", memberUser.username);
-    await page.click("button:text-is('Add')");
-    await expect(page.locator("li").filter({ hasText: memberUser.name })).toBeVisible();
+    const sheet = await openAddPlayerModal(page);
+    await addRegisteredPlayerToRoster(sheet, memberUser.username);
+    await closeAddPlayerModal(page);
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: memberUser.name })).toBeVisible();
 
     // Member navigates directly to the session
     await memberPage.goto(sessionUrl);
@@ -530,24 +518,23 @@ test.describe("Permissions and Security Workflow", () => {
     const { groupId } = await createTestGroup(page, groupName);
 
     // 3. Add publicUser and privateUser to the roster
-    await page.fill("#roster-player-username", publicUser.username);
-    await page.click("button:text-is('Add')");
-    await expect(page.locator("li").filter({ hasText: publicUser.name })).toBeVisible({ timeout: 15000 });
-    await expect(page.locator("#roster-player-username")).toHaveValue("");
+    const sheet = await openAddPlayerModal(page);
+    await addRegisteredPlayerToRoster(sheet, publicUser.username);
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: publicUser.name })).toBeVisible({ timeout: 15000 });
 
-    await page.fill("#roster-player-username", privateUser.username);
-    await page.click("button:text-is('Add')");
-    await expect(page.locator("li").filter({ hasText: privateUser.name })).toBeVisible({ timeout: 15000 });
+    await addRegisteredPlayerToRoster(sheet, privateUser.username);
+    await closeAddPlayerModal(page);
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: privateUser.name })).toBeVisible({ timeout: 15000 });
 
     // 4. In the roster, both should have an underlined link for their username
-    await expect(page.locator("li").filter({ hasText: publicUser.name })).toContainText(`@${publicUser.username}`);
-    await expect(page.locator("li").filter({ hasText: privateUser.name })).toContainText(`@${privateUser.username}`);
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: publicUser.name })).toContainText(`@${publicUser.username}`);
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: privateUser.name })).toContainText(`@${privateUser.username}`);
 
-    const publicLink = page.locator("li").filter({ hasText: publicUser.name }).getByRole("link", { name: `@${publicUser.username}` });
+    const publicLink = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: publicUser.name }).getByRole("link", { name: `@${publicUser.username}` });
     await expect(publicLink).toBeVisible();
 
     // Verify organizer sees "View profile" in three dots dropdown
-    const publicItem = page.locator("li").filter({ hasText: publicUser.name });
+    const publicItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: publicUser.name });
     await publicItem.locator("summary").click();
     const publicViewProfileLink = publicItem.locator("a:has-text('View profile')");
     await expect(publicViewProfileLink).toBeVisible();
@@ -571,7 +558,7 @@ test.describe("Permissions and Security Workflow", () => {
     await page.waitForURL(new RegExp(`/g/${groupId}`));
 
     // 6. Click private user link -> leads to /players/[username] and only shows display name and username
-    const privateLink = page.locator("li").filter({ hasText: privateUser.name }).getByRole("link", { name: `@${privateUser.username}` });
+    const privateLink = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: privateUser.name }).getByRole("link", { name: `@${privateUser.username}` });
     await expect(privateLink).toBeVisible();
     await privateLink.click();
     await page.waitForURL(new RegExp(`/players/${privateUser.username}`));
@@ -612,7 +599,7 @@ test.describe("Permissions and Security Workflow", () => {
   await page.getByRole("button", { name: "Sign Up", exact: true }).click();
   await expect(page).toHaveURL(/\/setup/, { timeout: 15000 });
   await page.goto("/players");
-  await expect(page.getByText(/current rating 3.75/)).toBeVisible();
+  await expect(page.getByText("3.75", { exact: true })).toBeVisible();
 });
 
 test("home lists only groups the player has joined, not ones they only looked at", async ({
@@ -775,6 +762,7 @@ test("non-host member navigates to group from find groups page and can leave via
   await playerPage.getByTestId("leave-group-menu-item").click();
   await expect(playerPage.getByRole("alertdialog")).toBeVisible();
   await playerPage.getByTestId("confirm-leave-group-button").click();
+  await expect(playerPage).toHaveURL("/players", { timeout: 15000 });
 
   // Navigate back to Find Groups and verify it now shows inline Join button
   await playerPage.goto(`/players/groups?q=${encodeURIComponent(groupName)}`);
@@ -836,12 +824,12 @@ test("find players workflow from homepage shows public and private players with 
   browser,
 }) => {
   // 1. Create and sign in User A (public)
-  const userA = await createAndSignInPlayer(page);
+  const userA = await createAndSignInPlayer(page, { name: `AA Visible ${Date.now()}` });
 
   // 2. In a separate context, create User B and switch to private
   const contextB = await browser.newContext();
   const pageB = await contextB.newPage();
-  const userB = await createAndSignInPlayer(pageB);
+  const userB = await createAndSignInPlayer(pageB, { name: `AA Hidden ${Date.now()}` });
 
   // Switch User B to private via settings modal
   await pageB.goto("/players");

@@ -1,14 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createTestGroup } from "./test-helpers";
-
-async function addGuests(page: Page, names: string[]) {
-  await page.locator("button:has-text('Add Guest')").click();
-  for (const name of names) {
-    await page.fill("#guest-player-name", name);
-    await page.locator("button:text-is('Add')").click({ force: true });
-    await expect(page.locator("p[role='status']")).toContainText(`Guest player "${name}" added to the roster.`);
-  }
-}
+import { createTestGroup, addGuestPlayersToRoster } from "./test-helpers";
 
 const lineupText = async (page: Page) => {
   await expect(page.locator(".court-card").first()).toBeVisible();
@@ -18,10 +9,10 @@ const lineupText = async (page: Page) => {
 test("the proposed lineup survives reloads, and a reshuffle is remembered until the round starts", async ({ page }) => {
   test.setTimeout(90_000);
   await createTestGroup(page, `Stable Lineup ${Date.now()}`);
-  await addGuests(page, ["Alex", "Blake", "Casey", "Drew", "Ellis", "Finley", "Glenn", "Harper", "Jamie"]);
+  await addGuestPlayersToRoster(page, ["Alex", "Blake", "Casey", "Drew", "Ellis", "Finley", "Glenn", "Harper", "Jamie"]);
 
-  await page.click("a[href*='/sessions/new']");
-  await page.click("button[data-testid='select-normal-session-button']");
+  await page.getByTestId("start-new-session-button").click();
+  await page.getByTestId("select-normal-session-button").click();
   await page.click("button[data-testid='continue-to-pairings-button']");
   await page.click("button:has-text('Start Session')");
   await expect(page).toHaveURL(/\/sessions\/session_/);
@@ -43,8 +34,9 @@ test("the proposed lineup survives reloads, and a reshuffle is remembered until 
 test("tournament setup starts with no divisions and blocks divisions without eligible players", async ({ page }) => {
   test.setTimeout(45_000);
   await createTestGroup(page, `Division Guard ${Date.now()}`);
-  await addGuests(page, ["Blake", "Casey", "Drew"]); // all default to male, like the host
+  await addGuestPlayersToRoster(page, ["Blake", "Casey", "Drew"]); // all default to male, like the host
 
+  await page.getByRole("tab", { name: "Activity" }).click();
   await page.getByRole("link", { name: "+ Create Tournament", exact: true }).click();
   await page.getByRole("button", { name: "Select Division Brackets →", exact: true }).click();
 
@@ -61,10 +53,10 @@ test("tournament setup starts with no divisions and blocks divisions without eli
 test("attendance rows stay put, typed scores survive a reload, and the tally and summary are there", async ({ page }) => {
   test.setTimeout(120_000);
   const { groupId } = await createTestGroup(page, `Courtside Comforts ${Date.now()}`);
-  await addGuests(page, ["Alex", "Blake", "Casey", "Drew", "Ellis", "Finley", "Glenn"]);
+  await addGuestPlayersToRoster(page, ["Alex", "Blake", "Casey", "Drew", "Ellis", "Finley", "Glenn"]);
 
-  await page.click("a[href*='/sessions/new']");
-  await page.click("button[data-testid='select-normal-session-button']");
+  await page.getByTestId("start-new-session-button").click();
+  await page.getByTestId("select-normal-session-button").click();
   await page.click("button[data-testid='continue-to-pairings-button']");
   await page.click("button:has-text('Start Session')");
   await expect(page).toHaveURL(/\/sessions\/session_/);
@@ -114,6 +106,7 @@ test("attendance rows stay put, typed scores survive a reload, and the tally and
   await page.getByTestId("confirm-end-session-button").click();
   await expect(page.getByTestId("completed-session-badge")).toBeVisible();
   await page.goto(`/g/${groupId}`);
+  await page.getByRole("tab", { name: "Activity" }).click();
   await page.getByTestId("open-recent-session-summary-button").click();
   await expect(page.getByTestId("session-summary-link")).toHaveAttribute("href", sessionPath);
 });

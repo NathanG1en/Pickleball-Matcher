@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -245,6 +245,8 @@ export function GroupOrganizersPanel({
 
     return sortPlayersWithPinned(result, pinnedPlayerIds, undefined, compareFn);
   }, [players, organizers, pinnedPlayerIds, searchQuery, filterType, filterGender, sortOption, canViewPlayerDetails]);
+
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
 
   // Mode switch: "search" | "guest"
   const [addMode, setAddMode] = useState<"search" | "guest">(initialAddMode);
@@ -855,6 +857,7 @@ export function GroupOrganizersPanel({
               type="button"
               onClick={() => setIsAddModalOpen(true)}
               data-testid="open-add-player-modal-button"
+              data-hydrated={mounted ? "true" : undefined}
               aria-label="Add player or guest"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
             >

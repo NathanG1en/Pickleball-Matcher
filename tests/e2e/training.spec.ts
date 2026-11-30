@@ -83,6 +83,7 @@ test("records solo and group challenge attempts and displays personal bests", as
 
   // Navigate back to group and publish a weekly training plan
   await page.goto(`/g/${groupId}`);
+  await page.getByRole("tab", { name: "Activity" }).click();
   const trainingCard = page.getByTestId("weekly-training-card");
   await expect(trainingCard).toBeVisible();
   await trainingCard.getByRole("link", { name: "Create Weekly Plan →" }).click();
@@ -93,6 +94,7 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(page).toHaveURL(new RegExp(`/g/${groupId}$`));
 
   // Verify published plan is displayed on dashboard and navigate to group's weekly drills
+  await page.getByRole("tab", { name: "Activity" }).click();
   await expect(trainingCard.getByText(/Week of .+ Training/)).toBeVisible();
   await trainingCard.getByRole("link", { name: "Practice Weekly Drills →" }).click();
   await expect(page).toHaveURL(new RegExp(`/training\\?group=${groupId}`));

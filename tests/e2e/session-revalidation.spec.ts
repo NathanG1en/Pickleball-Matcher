@@ -1,15 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { createTestGroup } from "./test-helpers";
+import { createTestGroup, addGuestPlayersToRoster } from "./test-helpers";
 
 test("session mutations render fresh state in the action response without an extra session GET", async ({ page }, testInfo) => {
   test.setTimeout(45_000);
   await createTestGroup(page, `Action refresh ${Date.now()}-${testInfo.workerIndex}-${testInfo.repeatEachIndex}`);
-  await page.getByRole("button", { name: "Add Guest", exact: true }).click();
-  for (let i = 1; i <= 7; i++) {
-    await page.locator("#guest-player-name").fill(`Refresh Guest ${i}`);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.locator("#guest-player-name")).toHaveValue("");
-  }
+  await addGuestPlayersToRoster(page, Array.from({ length: 7 }, (_, i) => `Refresh Guest ${i + 1}`));
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
   await page.getByTestId("continue-to-pairings-button").click();

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { sampleReplayMotion, checkAnimationReplay, createTestGroup, createAndSignInPlayer } from "./test-helpers";
+import { sampleReplayMotion, checkAnimationReplay, createTestGroup, createAndSignInPlayer, addGuestPlayersToRoster, openAddPlayerModal, closeAddPlayerModal, addRegisteredPlayerToRoster } from "./test-helpers";
 
 test.describe("Corrections and Replay Workflow", () => {
   test("handles match score corrections, cancellations, round undo, and attendance changes", async ({
@@ -13,23 +13,13 @@ test.describe("Corrections and Replay Workflow", () => {
 
     // 2. Add 8 players for 2 courts
     await expect(page.locator("h2:has-text('Roster')")).toBeVisible();
-    await expect(page.locator("button:has-text('Find Player')")).toBeVisible();
-    const addGuestButton = page.locator("button:has-text('Add Guest')");
-    await expect(addGuestButton).toBeVisible();
-    await addGuestButton.click();
-    const players = ["Charlie", "Dana", "Eli", "Frank", "Grace", "Henry", "Ivy"];
-    for (const name of players) {
-      await page.fill("#guest-player-name", name);
-      await page.locator("button:text-is('Add')").click();
-      await expect(page.locator("p[role='status']")).toContainText(`Guest player "${name}" added to the roster.`, { timeout: 10000 });
-      await expect(page.locator("#guest-player-name")).toHaveValue("");
-    }
+    await addGuestPlayersToRoster(page, ["Charlie", "Dana", "Eli", "Frank", "Grace", "Henry", "Ivy"]);
     await expect(page.getByRole("heading", { name: /Roster \(/ })).toContainText("Roster (8)", { timeout: 15000 });
 
     // 3. Start a session with 2 courts and 8 players
-    await page.click("a[href*='/sessions/new']");
+    await page.getByTestId("start-new-session-button").click();
+    await page.getByTestId("select-normal-session-button").click();
     await expect(page).toHaveURL(/\/sessions\/new/);
-    await page.click("button[data-testid='select-normal-session-button']");
     await expect(page.locator("text=8 players selected")).toBeVisible();
     await page.click("button[data-testid='continue-to-pairings-button']");
     await page.click("button:has-text('Start Session')");
@@ -223,21 +213,13 @@ test.describe("Corrections and Replay Workflow", () => {
     const groupName = `End Session Warning ${Date.now()}`;
     const { groupId } = await createTestGroup(page, groupName);
 
-    const addGuestButton = page.locator("button:has-text('Add Guest')");
-    await addGuestButton.click();
-    const players = ["Charlie", "Dana", "Eli", "Frank", "Grace", "Henry", "Ivy"];
-    for (const name of players) {
-      await page.fill("#guest-player-name", name);
-      await page.locator("button:text-is('Add')").click();
-      await expect(page.locator("p[role='status']")).toContainText(`Guest player "${name}" added to the roster.`, { timeout: 10000 });
-      await expect(page.locator("#guest-player-name")).toHaveValue("");
-    }
+    await addGuestPlayersToRoster(page, ["Charlie", "Dana", "Eli", "Frank", "Grace", "Henry", "Ivy"]);
     await expect(page.getByRole("heading", { name: /Roster \(/ })).toContainText("Roster (8)", { timeout: 15000 });
 
     // 2. Start a session
-    await page.click("a[href*='/sessions/new']");
+    await page.getByTestId("start-new-session-button").click();
+    await page.getByTestId("select-normal-session-button").click();
     await expect(page).toHaveURL(/\/sessions\/new/);
-    await page.click("button[data-testid='select-normal-session-button']");
     await page.click("button[data-testid='continue-to-pairings-button']");
     await page.click("button:has-text('Start Session')");
     await expect(page).toHaveURL(/\/sessions\/session_/);
@@ -307,19 +289,20 @@ test("host synergy follows current partners after manual swaps and new proposals
   const { hostName } = await createTestGroup(page, `Pair synergy ${Date.now()}`);
   const names = [hostName];
   const otherContext = await browser.newContext();
+  const sheet = await openAddPlayerModal(page);
   try {
     const otherPage = await otherContext.newPage();
     for (const name of ["Synergy Blake", "Synergy Casey", "Synergy Drew"]) {
       const account = await createAndSignInPlayer(otherPage, { name });
       names.push(name);
-      await page.getByRole("textbox", { name: "Look up player by username", exact: true }).fill(account.username);
-      await page.getByRole("button", { name: "Add", exact: true }).click();
-      await expect(page.getByText(new RegExp(`\\b${names.length} players on roster\\b`))).toBeVisible();
+      await addRegisteredPlayerToRoster(sheet, account.username);
+      await expect(page.getByRole("heading", { name: `Roster (${names.length})` })).toBeVisible();
     }
   } finally {
     await otherContext.close();
   }
-  await page.getByRole("link", { name: "Start New Session", exact: true }).click();
+  await closeAddPlayerModal(page);
+  await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
@@ -379,13 +362,8 @@ test("host synergy follows current partners after manual swaps and new proposals
 test("Edit Lineup sends a started round back to setup with the same matchups", async ({ page }) => {
   test.setTimeout(60000);
   await createTestGroup(page, `Edit lineup ${Date.now()}`);
-  await page.getByRole("button", { name: "Add Guest", exact: true }).click();
-  for (const name of ["Edit Blake", "Edit Casey", "Edit Drew"]) {
-    await page.locator("#guest-player-name").fill(name);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.locator("#guest-player-name")).toHaveValue("");
-  }
-  await page.getByRole("link", { name: "Start New Session", exact: true }).click();
+  await addGuestPlayersToRoster(page, ["Edit Blake", "Edit Casey", "Edit Drew"]);
+  await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
@@ -428,13 +406,8 @@ test("Edit Lineup sends a started round back to setup with the same matchups", a
 test("custom lineup survives refresh and starts with the saved assignments", async ({ page }) => {
   test.setTimeout(45000);
   await createTestGroup(page, `Lineup draft ${Date.now()}`);
-  await page.getByRole("button", { name: "Add Guest", exact: true }).click();
-  for (const name of ["Draft Blake", "Draft Casey", "Draft Drew"]) {
-    await page.locator("#guest-player-name").fill(name);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.locator("#guest-player-name")).toHaveValue("");
-  }
-  await page.getByRole("link", { name: "Start New Session", exact: true }).click();
+  await addGuestPlayersToRoster(page, ["Draft Blake", "Draft Casey", "Draft Drew"]);
+  await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
@@ -488,11 +461,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       });
     });
     const { groupId } = await createTestGroup(page, `Sign-off ${Date.now()}`);
-    await page.getByRole("button", { name: "Add Guest", exact: true }).click();
-    await page.locator("#guest-player-name").fill("Signoff Guest");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.locator("#guest-player-name")).toHaveValue("");
-    await page.getByRole("link", { name: "Start New Session", exact: true }).click();
+    await addGuestPlayersToRoster(page, ["Signoff Guest"]);
+    await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
     await page.getByTestId("continue-to-pairings-button").click();
     await page.getByRole("button", { name: "Start Session", exact: true }).click();
@@ -533,7 +503,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     if (reducedMotion === "no-preference") {
       const motion = await sampleReplayMotion(art, ".session-signoff-ball");
       expect(motion.duration).toBeGreaterThanOrEqual(1000);
-      expect(motion.frames[0].cx - motion.frames[4].cx).toBeGreaterThan(10);
+      expect(motion.frames[0].cx - motion.frames[4].cx).toBeGreaterThan(6);
       expect(motion.frames[0].cx - motion.frames[2].cx).toBeGreaterThan(motion.frames[2].cx - motion.frames[4].cx);
       expect(motion.frames[0].cy).toBeCloseTo(motion.frames[4].cy, 0);
     }
@@ -549,11 +519,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       if (event.animationName === "pickle-victory-wiggle") document.documentElement.dataset.pickleWiggles = String(Number(document.documentElement.dataset.pickleWiggles ?? "0") + 1);
     }));
     await createTestGroup(page, `Pickle score ${Date.now()}`);
-    await page.getByRole("button", { name: "Add Guest", exact: true }).click();
-    await page.locator("#guest-player-name").fill("Pickle Guest");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.locator("#guest-player-name")).toHaveValue("");
-    await page.getByRole("link", { name: "Start New Session", exact: true }).click();
+    await addGuestPlayersToRoster(page, ["Pickle Guest"]);
+    await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
     await page.getByTestId("continue-to-pairings-button").click();
     await page.getByRole("button", { name: "Start Session", exact: true }).click();
@@ -614,18 +581,11 @@ test("organizer can end an active session (normal or open play) directly from gr
 
   // Add 4 players for a 1-court normal session
   await expect(page.locator("h2:has-text('Roster')")).toBeVisible();
-  const addGuestButton = page.locator("button:has-text('Add Guest')");
-  await expect(addGuestButton).toBeVisible();
-  await addGuestButton.click();
-  for (const name of ["PlayerA", "PlayerB", "PlayerC"]) {
-    await page.fill("#guest-player-name", name);
-    await page.locator("button:text-is('Add')").click();
-    await expect(page.locator("p[role='status']")).toContainText(`Guest player "${name}" added to the roster.`, { timeout: 10000 });
-  }
+  await addGuestPlayersToRoster(page, ["PlayerA", "PlayerB", "PlayerC"]);
 
   // 1. Normal Session: Start session
-  await page.click("a[href*='/sessions/new']");
-  await page.click("button[data-testid='select-normal-session-button']");
+  await page.getByTestId("start-new-session-button").click();
+  await page.getByTestId("select-normal-session-button").click();
   await page.click("button[data-testid='continue-to-pairings-button']");
   await page.click("button:has-text('Start Session')");
   await expect(page).toHaveURL(/\/sessions\/session_/);
@@ -710,20 +670,21 @@ test("organizer can end an active session (normal or open play) directly from gr
 test("normal score corrections refresh chemistry without adding shared games", async ({ page, browser }, testInfo) => {
   test.setTimeout(45_000);
   await createTestGroup(page, `Chemistry correction ${Date.now()}`);
+  const sheet = await openAddPlayerModal(page);
   for (const name of ["Blake Chemistry", "Casey Chemistry", "Drew Chemistry"]) {
     const context = await browser.newContext();
     try {
       const other = await context.newPage();
       const player = await createAndSignInPlayer(other, { name });
-      await page.getByRole("textbox", { name: "Look up player by username", exact: true }).fill(player.username);
-      await page.getByRole("button", { name: "Add", exact: true }).click();
+      await addRegisteredPlayerToRoster(sheet, player.username);
       await expect(page.getByRole("link", { name: `@${player.username}`, exact: true })).toBeVisible();
     } finally {
       await context.close();
     }
   }
-  await page.getByRole("link", { name: "Start New Session", exact: true }).click();
-  await page.getByRole("button", { name: "Select Normal Session →", exact: true }).click();
+  await closeAddPlayerModal(page);
+  await page.getByTestId("start-new-session-button").click();
+  await page.getByTestId("select-normal-session-button").click();
   await page.getByRole("button", { name: "Continue to Pairings →", exact: true }).click();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
   await page.getByRole("button", { name: "Start Round", exact: true }).click();

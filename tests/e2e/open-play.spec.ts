@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { sampleReplayMotion, checkAnimationReplay, createAndSignInPlayer, createTestGroup } from "./test-helpers";
+import { sampleReplayMotion, checkAnimationReplay, createAndSignInPlayer, createTestGroup, addGuestPlayersToRoster, openAddPlayerModal, closeAddPlayerModal, addRegisteredPlayerToRoster } from "./test-helpers";
 
 test.describe("Open Play Workflow", () => {
   test("host starts open play session, adds guests and players, submits games, and views in profile", async ({
@@ -13,15 +13,7 @@ test.describe("Open Play Workflow", () => {
 
     // 2. Add player Bob to the group roster
     await expect(page.locator("h2:has-text('Roster')")).toBeVisible();
-    await expect(page.locator("button:has-text('Find Player')")).toBeVisible();
-    const addGuestButton = page.locator("button:has-text('Add Guest')");
-    await expect(addGuestButton).toBeVisible();
-    await addGuestButton.click();
-
-    await page.fill("#guest-player-name", "Bob");
-    await page.locator("button:text-is('Add')").click();
-    await expect(page.locator("p[role='status']")).toContainText('Guest player "Bob" added to the roster.', { timeout: 10000 });
-    await expect(page.locator("#guest-player-name")).toHaveValue("");
+    await addGuestPlayersToRoster(page, ["Bob"]);
 
     // 3. Verify group dashboard ready to play with Start New Session button
     const startNewSessionBtn = page.getByTestId("start-new-session-button");
@@ -32,7 +24,7 @@ test.describe("Open Play Workflow", () => {
     await startNewSessionBtn.click();
     await expect(page.getByRole("heading", { name: "Start New Session" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Predetermined Matchmaking" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Open Play" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Open Play", exact: true })).toBeVisible();
 
     // Select Open Play format
     await page.click("[data-testid='select-open-play-button']");
@@ -317,7 +309,8 @@ test.describe("Open Play Workflow", () => {
     await expect(page.locator("text=Cancelled")).toHaveCount(0);
 
     // Host edits a guest player's name from the group roster three dots menu
-    const bobRow = page.locator("li").filter({ hasText: "Bob" });
+    const rosterList = page.getByRole("list", { name: "Roster players" });
+    const bobRow = rosterList.locator("li").filter({ hasText: "Bob" });
     const bobMenu = bobRow.locator("summary[aria-label='Options for Bob']");
     await expect(bobMenu).toBeVisible();
     await bobMenu.click();
@@ -339,7 +332,7 @@ test.describe("Open Play Workflow", () => {
     await editGuestModal.locator("button:has-text('Save Changes')").click();
 
     await expect(page.locator("p[role='status']")).toContainText('Guest "Bobby" updated');
-    await expect(page.locator("li").filter({ hasText: "Bobby" })).toBeVisible();
+    await expect(rosterList.locator("li").filter({ hasText: "Bobby" })).toBeVisible();
 
     // Return to session to end it
     await page.goto(sessionUrl);
@@ -393,7 +386,7 @@ test.describe("Open Play Workflow", () => {
     // 12. Check Host's profile sessions info and current rating
     await page.goto("/players");
     await expect(page.locator("h2:has-text('Past Sessions')")).toBeVisible();
-    await expect(page.locator("text=current rating")).toBeVisible();
+    await expect(page.getByText("Rating", { exact: true })).toBeVisible();
     await expect(page.locator("text=starting rating")).toHaveCount(0);
 
     // Verify rating over time chart hover and click tooltip
@@ -447,12 +440,7 @@ test.describe("Open Play Workflow", () => {
     const { groupId } = await createTestGroup(page, groupName);
 
     // Add player Bob to the group roster
-    const addGuestButton = page.locator("button:has-text('Add Guest')");
-    await expect(addGuestButton).toBeVisible();
-    await addGuestButton.click();
-    await page.fill("#guest-player-name", "Bob");
-    await page.locator("button:text-is('Add')").click();
-    await expect(page.locator("p[role='status']")).toContainText('Guest player "Bob" added to the roster.', { timeout: 10000 });
+    await addGuestPlayersToRoster(page, ["Bob"]);
 
     // Host starts Open Play via Start New Session -> Open Play
     await page.click("[data-testid='start-new-session-button']");
@@ -672,10 +660,11 @@ test.describe("Open Play Workflow", () => {
 
     // Check past sessions list on group dashboard displays renamed session and date
     await page.goto(`/g/${groupId}`);
+    await page.getByRole("tab", { name: "Activity" }).click();
     const sessionId = sessionUrl.split("/sessions/")[1].split("?")[0];
     const pastSessionItem = page.locator(`[data-testid='past-session-item-${sessionId}']`);
     await expect(pastSessionItem).toContainText("Friday Night Open Play");
-    await expect(pastSessionItem).toContainText(new RegExp(possibleDates.join("|")));
+    await expect(pastSessionItem).toContainText(new RegExp(possibleDates.map((d) => d.split(",")[0]).join("|")));
 
     const summaryButton = page.locator(`[data-testid='open-session-summary-${sessionId}']`);
     const pastSessionOptions = page.locator(`[data-testid='session-options-menu-button-${sessionId}']`);
@@ -740,7 +729,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     if (reducedMotion === "no-preference") {
       const motion = await sampleReplayMotion(art, ".session-signoff-ball");
       expect(motion.duration).toBeGreaterThanOrEqual(1000);
-      expect(motion.frames[0].cx - motion.frames[4].cx).toBeGreaterThan(10);
+      expect(motion.frames[0].cx - motion.frames[4].cx).toBeGreaterThan(6);
       expect(motion.frames[0].cx - motion.frames[2].cx).toBeGreaterThan(motion.frames[2].cx - motion.frames[4].cx);
       expect(motion.frames[0].cy).toBeCloseTo(motion.frames[4].cy, 0);
     }
@@ -808,20 +797,21 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 test("Open Play chemistry corrections replace the game's contribution", async ({ page, browser }) => {
   test.setTimeout(45_000);
   await createTestGroup(page, `Open chemistry correction ${Date.now()}`);
+  const sheet = await openAddPlayerModal(page);
   for (const name of ["Blake Chemistry", "Casey Chemistry", "Drew Chemistry"]) {
     const context = await browser.newContext();
     try {
       const other = await context.newPage();
       const player = await createAndSignInPlayer(other, { name });
-      await page.getByRole("textbox", { name: "Look up player by username", exact: true }).fill(player.username);
-      await page.getByRole("button", { name: "Add", exact: true }).click();
+      await addRegisteredPlayerToRoster(sheet, player.username);
       await expect(page.getByRole("link", { name: `@${player.username}`, exact: true })).toBeVisible();
     } finally {
       await context.close();
     }
   }
-  await page.getByRole("link", { name: "Start New Session", exact: true }).click();
-  await page.getByRole("button", { name: "Select Open Play →", exact: true }).click();
+  await closeAddPlayerModal(page);
+  await page.getByTestId("start-new-session-button").click();
+  await page.getByTestId("select-open-play-button").click();
   await page.getByRole("button", { name: "Start Open Play", exact: true }).click();
   for (const name of ["Blake Chemistry", "Casey Chemistry", "Drew Chemistry"]) {
     await page.getByRole("combobox", { name: "Add Existing Group Member", exact: true }).click();

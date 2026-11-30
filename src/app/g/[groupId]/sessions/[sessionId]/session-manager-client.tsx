@@ -31,6 +31,7 @@ import { CurrentRoundView } from "@/components/rounds/current-round";
 import { ResultsEntryView, cancelMatchWarning, type MatchScoreEntry, type ScoreDrafts } from "@/components/results/results-entry";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
+import { markSessionEnded } from "@/lib/animations/session-signoff";
 import { Button, Badge, CustomDropdown, RatingSlider, Toast } from "@/components/ui";
 import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { BackButton } from "@/components/groups/back-button";
@@ -1467,6 +1468,7 @@ export function SessionManagerClient({
         idempotencyKey: createIdempotencyKey("end"),
       });
       if (res.ok) {
+        markSessionEnded(groupId, currentSession.id);
         setCurrentSession((prev) => ({ ...prev, status: "completed", endedAt: new Date() }));
         setScoreDrafts({});
         setJustEndedSession(true);

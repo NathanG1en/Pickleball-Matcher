@@ -28,7 +28,6 @@ export function CreateGroupForm() {
     }
     saveRecentGroup({ id: result.data.groupId, name: result.data.name });
     router.push(`/g/${result.data.groupId}`);
-    router.refresh();
   };
 
   return (

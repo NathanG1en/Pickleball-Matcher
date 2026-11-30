@@ -16,7 +16,7 @@ export default async function FindPlayersPage({
     redirect("/player-login?next=%2Fplayers%2Ffind");
   }
   const { q = "" } = await searchParams;
-  const players = await getActionRepository().listPlayerAccounts("", 150);
+  const players = await getActionRepository().listPlayerAccounts(q, 150);
 
   return (
     <main className="min-h-screen p-4 sm:p-6 lg:p-8">

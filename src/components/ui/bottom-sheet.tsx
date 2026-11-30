@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { XIcon } from "@/components/ui/icons";
 
 const TRANSITION_DURATION_MS = 230;
@@ -26,7 +27,7 @@ export function BottomSheet({
   children,
   className = "",
 }: BottomSheetProps) {
-  const [shouldRender, setShouldRender] = useState(isOpen);
+  const [isClosing, setIsClosing] = useState(false);
   const [entered, setEntered] = useState(false);
   const [dragOffsetY, setDragOffsetY] = useState(0);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
@@ -35,12 +36,15 @@ export function BottomSheet({
   if (isOpen !== prevIsOpen) {
     setPrevIsOpen(isOpen);
     if (isOpen) {
-      setShouldRender(true);
+      setIsClosing(false);
       setDragOffsetY(0);
     } else {
+      setIsClosing(true);
       setEntered(false);
     }
   }
+
+  const shouldRender = isOpen || isClosing;
 
   useEffect(() => {
     if (isOpen) {
@@ -56,13 +60,15 @@ export function BottomSheet({
       };
     }
 
+    if (!isClosing) return;
+
     const timer = setTimeout(() => {
-      setShouldRender(false);
+      setIsClosing(false);
       setDragOffsetY(0);
     }, TRANSITION_DURATION_MS);
 
     return () => clearTimeout(timer);
-  }, [isOpen]);
+  }, [isOpen, isClosing]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -110,7 +116,7 @@ export function BottomSheet({
     }
   };
 
-  return (
+  const sheet = (
     <div
       role="dialog"
       aria-modal="true"
@@ -159,5 +165,7 @@ export function BottomSheet({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(sheet, document.body) : sheet;
 }
 

@@ -38,6 +38,7 @@ import {
   updateOpenPlayGameAction,
 } from "@/app/actions/open-play";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
+import { markSessionEnded } from "@/lib/animations/session-signoff";
 import type {
   AttendanceRecord,
   MatchPlayerRecord,
@@ -1377,6 +1378,7 @@ export function OpenPlayManagerClient({
     try {
       const res = await endOpenPlaySessionAction({ groupId, sessionId: currentSession.id });
       if (res.ok) {
+        markSessionEnded(groupId, currentSession.id);
         setCurrentSession((prev) => ({ ...prev, status: "completed", endedAt: new Date() }));
         setPickledGameId(null);
         setJustEndedSession(true);

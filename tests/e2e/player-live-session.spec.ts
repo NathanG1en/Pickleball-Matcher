@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createAndSignInPlayer, createTestGroup } from "./test-helpers";
+import { createAndSignInPlayer, createTestGroup, addGuestPlayersToRoster } from "./test-helpers";
 
 test("players follow a live session without reloading and always see where they play", async ({ page, browser }) => {
   test.setTimeout(120_000);
@@ -7,12 +7,7 @@ test("players follow a live session without reloading and always see where they 
   const { groupId } = await createTestGroup(page, groupName);
 
   // Organizer pre-adds regulars as guests, including Alice.
-  await page.locator("button:has-text('Add Guest')").click();
-  for (const name of ["Alice Ace", "Bob", "Cara", "Dan", "Eve", "Finn"]) {
-    await page.fill("#guest-player-name", name);
-    await page.locator("button:text-is('Add')").click();
-    await expect(page.locator("p[role='status']")).toContainText(`Guest player "${name}" added to the roster.`);
-  }
+  await addGuestPlayersToRoster(page, ["Alice Ace", "Bob", "Cara", "Dan", "Eve", "Finn"]);
 
   // A player with an account joins through the invite link.
   const playerContext = await browser.newContext();
@@ -34,11 +29,11 @@ test("players follow a live session without reloading and always see where they 
   // She took her existing spot: still one Alice and 8 players (host + 6 guests + player).
   await page.reload();
   await expect(page.getByRole("heading", { name: /Roster \(/ })).toContainText("Roster (8)");
-  await expect(page.getByText("Alice Ace", { exact: true })).toHaveCount(1);
+  await expect(page.getByRole("list", { name: "Roster players" }).getByText("Alice Ace", { exact: true })).toHaveCount(1);
 
   // Organizer starts a session; the player watches the session page.
-  await page.click("a[href*='/sessions/new']");
-  await page.click("button[data-testid='select-normal-session-button']");
+  await page.getByTestId("start-new-session-button").click();
+  await page.getByTestId("select-normal-session-button").click();
   await expect(page.locator("text=8 players selected")).toBeVisible();
   await page.click("button[data-testid='continue-to-pairings-button']");
   await page.click("button:has-text('Start Session')");
@@ -85,13 +80,8 @@ test("a player can head home early, is warned before leaving the group mid-game,
   test.setTimeout(150_000);
   const groupName = `Head Home ${Date.now()}`;
   const { groupId } = await createTestGroup(page, groupName);
-  await page.locator("button:has-text('Add Guest')").click();
   // Nine players on two courts, so one leaving still fills both courts.
-  for (const name of ["Bea", "Cal", "Dot", "Eli", "Fay", "Gus", "Hal"]) {
-    await page.fill("#guest-player-name", name);
-    await page.locator("button:text-is('Add')").click();
-    await expect(page.locator("p[role='status']")).toContainText(`Guest player "${name}" added to the roster.`);
-  }
+  await addGuestPlayersToRoster(page, ["Bea", "Cal", "Dot", "Eli", "Fay", "Gus", "Hal"]);
   const playerContext = await browser.newContext();
   const player = await playerContext.newPage();
   const jordan = await createAndSignInPlayer(player);
@@ -100,8 +90,8 @@ test("a player can head home early, is warned before leaving the group mid-game,
   await expect(player).toHaveURL(new RegExp(`/g/${groupId}$`));
 
   await page.goto(`/g/${groupId}`);
-  await page.click("a[href*='/sessions/new']");
-  await page.click("button[data-testid='select-normal-session-button']");
+  await page.getByTestId("start-new-session-button").click();
+  await page.getByTestId("select-normal-session-button").click();
   await expect(page.locator("text=9 players selected")).toBeVisible();
   await page.click("button[data-testid='continue-to-pairings-button']");
   await page.click("button:has-text('Start Session')");

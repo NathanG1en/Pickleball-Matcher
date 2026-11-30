@@ -29,6 +29,7 @@ for (const [timezoneId, localDate] of [["America/New_York", "Oct 28, 2026"], ["P
           sessions.push({ id, name });
         }
         await page.goto(`/g/${groupId}`);
+        await page.getByRole("tab", { name: "Activity" }).click();
         for (const session of sessions) {
           const item = page.getByTestId(`past-session-item-${session.id}`);
           await expect(item.getByRole("button", { name: session.name ? `${session.name} · ${localDate}` : `Session from ${localDate}`, exact: true })).toBeVisible();
