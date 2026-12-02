@@ -169,10 +169,10 @@ export function BottomSheet({
             setDragState("idle");
           }
         }}
-        className={`bottom-sheet-panel ${dragClass} w-full md:max-w-lg bg-[#FFFDF7] border-t-[3px] border-x-[3px] border-b-0 md:border-[3px] border-black rounded-t-[24px] md:rounded-2xl max-h-[85dvh] md:max-h-[85vh] overflow-y-auto overscroll-contain px-5 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:p-6 space-y-4 ${className}`}
+        className={`bottom-sheet-panel ${dragClass} w-full md:max-w-lg bg-[#FFFDF7] border-t-[3px] border-x-[3px] border-b-0 md:border-[3px] border-black rounded-t-[24px] md:rounded-2xl max-h-[85dvh] md:max-h-[85vh] flex flex-col overflow-hidden ${className}`}
       >
         <div
-          className="relative flex items-center justify-center pt-1 pb-2 md:pt-0 md:pb-1 touch-none select-none cursor-grab active:cursor-grabbing md:cursor-default"
+          className="relative shrink-0 flex items-center justify-center px-5 pt-3.5 pb-2 md:px-6 md:pt-6 md:pb-2 bg-[#FFFDF7] touch-none select-none cursor-grab active:cursor-grabbing md:cursor-default"
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
@@ -184,13 +184,15 @@ export function BottomSheet({
             onClick={onClose}
             aria-label={closeButtonAriaLabel}
             data-testid={closeButtonTestId}
-            className="absolute right-0 top-0 p-1.5 rounded-xl border-2 border-black bg-white text-black hover:bg-neutral-100 active:scale-95 transition-transform duration-100 cursor-pointer touch-manipulation"
+            className="absolute right-5 top-2.5 md:right-6 md:top-5 p-1.5 rounded-xl border-2 border-black bg-white text-black hover:bg-neutral-100 active:scale-95 transition-transform duration-100 cursor-pointer touch-manipulation"
           >
             <XIcon className="w-4 h-4" />
           </button>
         </div>
 
-        {children}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:px-6 md:pb-6 space-y-4">
+          {children}
+        </div>
       </div>
     </div>
   );
