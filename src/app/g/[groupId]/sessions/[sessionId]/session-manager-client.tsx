@@ -1847,7 +1847,7 @@ export function SessionManagerClient({
   const canEditSessionName = Boolean(canManage || isOrganizer || isHost);
 
   return (
-    <div className="space-y-6 text-black">
+    <div className="space-y-6 text-black min-w-0 w-full">
       {/* Toast Notification */}
       {successToast && (
         <Toast
@@ -2261,7 +2261,7 @@ export function SessionManagerClient({
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
             {/* Sidebar Column (Right on desktop, first in mobile flow: Highlights & Standings) */}
-            <div className="lg:col-span-5 xl:col-span-4 space-y-6 order-1 lg:order-2">
+            <div className="lg:col-span-5 xl:col-span-4 min-w-0 space-y-6 order-1 lg:order-2">
               <SessionHighlights rounds={localStartedRounds} players={sessionPlayers} />
 
               {/* Standings Card */}
@@ -2303,7 +2303,7 @@ export function SessionManagerClient({
             </div>
 
             {/* Primary Column (Left on desktop: Flattened Rounds) */}
-            <div className="lg:col-span-7 xl:col-span-8 space-y-6 order-2 lg:order-1">
+            <div className="lg:col-span-7 xl:col-span-8 min-w-0 space-y-6 order-2 lg:order-1">
               {(() => {
                 const INITIAL_VISIBLE_ROUNDS = 3;
                 const filteredRounds =

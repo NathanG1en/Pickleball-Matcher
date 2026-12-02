@@ -342,7 +342,7 @@ test.describe("Open Play Workflow", () => {
     await endSessionBtn.click();
     await page.getByTestId("confirm-end-session-button").click();
 
-    await expect(page.getByTestId("completed-session-badge")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
 
     // 11b. Host duplicates the open play session via options menu dropdown
     const optionsButton = page.locator("[data-testid='session-options-menu-button']");
@@ -513,22 +513,25 @@ test.describe("Open Play Workflow", () => {
     const endSessionBtn = page.locator("button[data-testid='end-session-button']");
     await endSessionBtn.click();
     await page.getByTestId("confirm-end-session-button").click();
-    await expect(page.getByTestId("completed-session-badge")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
 
     const highlights = page.getByTestId("session-highlights");
     await expect(highlights.getByTestId("highlight-closest-game")).toContainText("11–5");
 
     // In playerPage (regular member), visit the ended session URL
     await playerPage.goto(sessionUrl);
-    await expect(playerPage.getByTestId("completed-session-badge")).toBeVisible();
+    await expect(playerPage.getByTestId("completed-session-full-view")).toBeVisible();
     await expect(playerPage.getByTestId("session-highlights")).toBeVisible();
-    // Regular player should NOT see Submit Game card, and should NOT see Edit or Delete buttons
+    // Regular player should NOT see Revise Session, Submit Game card, and should NOT see Edit or Delete buttons
+    await expect(playerPage.getByTestId("toggle-revise-session")).toHaveCount(0);
     await expect(playerPage.locator("[data-testid='submit-game-card']")).toHaveCount(0);
     await expect(playerPage.locator("[data-testid^='edit-game-button-']")).toHaveCount(0);
     await expect(playerPage.locator("[data-testid^='delete-game-button-']")).toHaveCount(0);
 
     // On host page (ended session):
-    // 1. Submit game card IS visible for host
+    // 1. Revise Session is collapsed by default; expanding reveals Submit game card for host
+    await expect(page.locator("[data-testid='submit-game-card']")).toHaveCount(0);
+    await page.getByTestId("toggle-revise-session").click();
     await expect(page.locator("[data-testid='submit-game-card']")).toBeVisible();
     await expect(page.locator("h2:has-text('Add Game')")).toBeVisible();
 
@@ -540,10 +543,10 @@ test.describe("Open Play Workflow", () => {
     await expect(page.locator("text=Game submitted successfully!")).toBeVisible();
 
     await expect(matchesList.locator("article")).toHaveCount(2);
-    await expect(matchesList).toContainText("11 – 8");
-    await expect(highlights.getByTestId("highlight-closest-game")).toContainText("11 – 8");
+    await expect(matchesList.locator("article").nth(1)).toContainText("8");
+    await expect(highlights.getByTestId("highlight-closest-game")).toContainText("11–8");
     await expect(highlights.getByTestId("highlight-most-wins")).toContainText("2 wins");
-    await expect(highlights.getByTestId("highlight-most-partners")).toContainText("1 partner");
+    await expect(highlights.getByTestId("highlight-most-partners")).toContainText("1 Partner");
 
     // 3. Host edits game 1 (change score from 11 - 5 to 11 - 9)
     const editBtn = matchesList.locator("[data-testid^='edit-game-button-']").first();
@@ -556,9 +559,9 @@ test.describe("Open Play Workflow", () => {
     await editForm.locator("button[type='submit']").click();
 
     await expect(page.locator("text=Game updated successfully!")).toBeVisible();
-    await expect(matchesList).toContainText("11 – 9");
-    await expect(matchesList).not.toContainText("11 – 5");
-    await expect(highlights.getByTestId("highlight-closest-game")).toContainText("11 – 9");
+    await expect(matchesList.locator("article").first().getByText("9", { exact: true })).toBeVisible();
+    await expect(matchesList.locator("article").first().getByText("5", { exact: true })).toHaveCount(0);
+    await expect(highlights.getByTestId("highlight-closest-game")).toContainText("11–9");
 
     // 4. Host deletes game 2
     const deleteBtn = matchesList.locator("[data-testid^='delete-game-button-']").last();
@@ -567,11 +570,11 @@ test.describe("Open Play Workflow", () => {
 
     await expect(page.locator("text=Game deleted.")).toBeVisible();
     await expect(matchesList.locator("article")).toHaveCount(1);
-    await expect(matchesList).not.toContainText("11 – 8");
-    await expect(highlights).toContainText("From 1 completed game");
+    await expect(matchesList.getByText("8", { exact: true })).toHaveCount(0);
+    await expect(highlights).toContainText("Top moments from 1 completed game");
     await expect(highlights.getByTestId("highlight-most-wins")).toContainText("1 win");
     await page.reload();
-    await expect(highlights.getByTestId("highlight-closest-game")).toContainText("11 – 9");
+    await expect(highlights.getByTestId("highlight-closest-game")).toContainText("11–9");
     await highlights.screenshot({ path: testInfo.outputPath("open-play-highlights.png") });
 
     // Removing the last game also removes the highlights, including after refresh.
@@ -653,7 +656,7 @@ test.describe("Open Play Workflow", () => {
     await page.goto(sessionUrl);
     await page.locator("button[data-testid='end-session-button']").click();
     await page.getByTestId("confirm-end-session-button").click();
-    await expect(page.getByTestId("completed-session-badge")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
 
     // Check completed session view displays the renamed session name
     await expect(page.locator("h1")).toContainText("Friday Night Open Play");
@@ -711,7 +714,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     }
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
-    await expect(page.getByTestId("completed-session-badge")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId("session-signoff")).toHaveCount(0);
     await page.goto(`/g/${groupId}`);
     const art = page.getByTestId("session-signoff");
