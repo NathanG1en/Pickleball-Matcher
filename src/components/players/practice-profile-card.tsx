@@ -42,6 +42,10 @@ function SkillHexagon({ skills }: { readonly skills: readonly PracticeSkillScore
     .filter(({ s }) => s.score !== null)
     .map(({ s, i }) => ({ skill: s, index: i, ...axisPoint(i, R * Math.max(0.06, s.score ?? 0)) }));
 
+  const webPoints = skills.map((s, i) =>
+    axisPoint(i, s.score === null ? 0 : R * Math.max(0.06, s.score)),
+  );
+
   const summary = skills
     .map((s) => `${s.label} ${s.score === null ? "not tested" : `${toPercentOfTarget(s.score)}% of target`}`)
     .join(", ");
@@ -69,16 +73,16 @@ function SkillHexagon({ skills }: { readonly skills: readonly PracticeSkillScore
         );
       })}
 
-      {/* Shape through tested skills only (needs three to form an area) */}
-      {tested.length >= 3 && (
+      {/* Neon green web connecting all 6 axes (untested skills sit at 0) */}
+      {tested.length > 0 && (
         <polygon
           className="practice-profile-shape"
           style={{ transformOrigin: `${CX}px ${CY}px` }}
-          points={tested.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}
+          points={webPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}
           fill="#ccff00"
-          fillOpacity="0.75"
-          stroke="#000"
-          strokeWidth="2"
+          fillOpacity="0.55"
+          stroke="#84cc16"
+          strokeWidth="2.5"
           strokeLinejoin="round"
         />
       )}
