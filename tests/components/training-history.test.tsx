@@ -7,6 +7,13 @@ import { DrillPreviewDrawer } from "@/components/training/drill-preview-drawer";
 import { buildDailyBestSeries } from "@/lib/domain/training-history";
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
+
 vi.mock("@/app/actions/training", () => ({
   recordTrainingResultAction: vi.fn(),
   deleteTrainingResultAction: vi.fn(),

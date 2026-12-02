@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { deleteTrainingResultAction, recordTrainingResultAction } from "@/app/actions/training";
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
 import { CheckIcon } from "@/components/ui/icons";
@@ -42,6 +43,7 @@ export function InlineResultLogger({
   hideCloseButton = false,
   onClose,
 }: InlineResultLoggerProps) {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(initialOpen);
   const [isPending, startTransition] = useTransition();
   const [isUndoing, startUndoTransition] = useTransition();
@@ -91,6 +93,7 @@ export function InlineResultLogger({
           message: `Attempt saved! (+${result.data.pointsEarned} pts)`,
           isPersonalBest: result.data.isPersonalBest,
         });
+        router.refresh();
         if (onResultSaved) {
           onResultSaved(result.data.metricValue, result.data.isPersonalBest);
         }
@@ -116,6 +119,7 @@ export function InlineResultLogger({
       if (result.ok) {
         setLastSavedResultId(null);
         setFeedback({ success: true, message: "Attempt removed." });
+        router.refresh();
         if (onResultUndone) {
           onResultUndone(result.data.personalBest);
         }

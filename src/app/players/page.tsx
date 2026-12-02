@@ -9,6 +9,8 @@ import { SynergyExplainerButton } from "@/components/players/synergy-explainer";
 import { ClientDate } from "@/components/ui/client-date-time";
 import { ChevronRightIcon } from "@/components/ui/icons";
 
+export const dynamic = "force-dynamic";
+
 export default async function PlayerProfilePage() {
   const accountId = await getActivePlayerAccountId();
   if (!accountId) redirect("/player-login");

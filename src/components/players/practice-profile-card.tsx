@@ -329,11 +329,20 @@ export async function loadPracticeProfile(accountId: string): Promise<PracticePr
   since.setHours(0, 0, 0, 0);
   since.setDate(since.getDate() - (PRACTICE_PROFILE_WINDOW_DAYS - 1));
 
-  const [results, challenges, latest] = await Promise.all([
+  const [results, systemChallenges, latest] = await Promise.all([
     repo.listAccountTrainingResultsSince(accountId, since),
     repo.listChallengeTemplates(),
     repo.getPlayerLatestTrainingResults(accountId),
   ]);
+  const knownIds = new Set(systemChallenges.map((c) => c.id));
+  const missingIds = [...new Set(results.map((r) => r.challengeId))].filter((id) => !knownIds.has(id));
+  const extraChallenges = missingIds.length > 0
+    ? (await Promise.all(missingIds.map((id) => repo.getChallengeTemplate(id)))).filter(
+        (c): c is NonNullable<typeof c> => c !== null,
+      )
+    : [];
+  const challenges = [...systemChallenges, ...extraChallenges];
+
   const lastPracticedAt = [...latest.values()].reduce<Date | null>(
     (max, r) => (!max || r.recordedAt > max ? r.recordedAt : max),
     null,
