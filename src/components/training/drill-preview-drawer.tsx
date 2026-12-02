@@ -90,15 +90,21 @@ export function DrillPreviewDrawer({
   const activeChallenge = normalizedDrills[safeIndex]?.challenge ?? null;
   const hasMultipleDrills = normalizedDrills.length > 1;
 
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const getSlideLeft = (el: HTMLDivElement, idx: number): number => {
+    const child = el.children[idx] as HTMLElement | undefined;
+    return child ? child.offsetLeft : idx * el.clientWidth;
+  };
+
   // Position the carousel at the clicked drill when the drawer opens.
   useEffect(() => {
     if (!isOpen || !hasMultipleDrills) return;
     const el = carouselRef.current;
     if (!el) return;
-    const width = el.clientWidth;
-    if (width > 0) {
+    if (el.clientWidth > 0) {
       isProgrammaticScrollRef.current = true;
-      el.scrollTo({ left: safeIndex * width, behavior: "instant" });
+      el.scrollTo({ left: getSlideLeft(el, safeIndex), behavior: "instant" });
       requestAnimationFrame(() => {
         isProgrammaticScrollRef.current = false;
       });
@@ -107,13 +113,20 @@ export function DrillPreviewDrawer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
+  useEffect(() => {
+    return () => {
+      if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+    };
+  }, []);
+
   const scrollToDrill = useCallback(
     (idx: number) => {
+      if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
       onSelectIndex?.(idx);
       const el = carouselRef.current;
       if (!el || el.clientWidth <= 0) return;
       isProgrammaticScrollRef.current = true;
-      el.scrollTo({ left: idx * el.clientWidth, behavior: "smooth" });
+      el.scrollTo({ left: getSlideLeft(el, idx), behavior: "smooth" });
       setTimeout(() => {
         isProgrammaticScrollRef.current = false;
       }, 350);
@@ -122,13 +135,36 @@ export function DrillPreviewDrawer({
   );
 
   const handleCarouselScroll = () => {
-    if (isProgrammaticScrollRef.current || !onSelectIndex) return;
+    if (isProgrammaticScrollRef.current) return;
     const el = carouselRef.current;
     if (!el || el.clientWidth <= 0) return;
-    const nextIdx = Math.round(el.scrollLeft / el.clientWidth);
-    if (nextIdx >= 0 && nextIdx < normalizedDrills.length && nextIdx !== safeIndex) {
-      onSelectIndex(nextIdx);
+
+    let nearestIdx = safeIndex;
+    let minDist = Infinity;
+    for (let i = 0; i < normalizedDrills.length; i++) {
+      const dist = Math.abs(el.scrollLeft - getSlideLeft(el, i));
+      if (dist < minDist) {
+        minDist = dist;
+        nearestIdx = i;
+      }
     }
+
+    if (onSelectIndex && nearestIdx !== safeIndex) {
+      onSelectIndex(nearestIdx);
+    }
+
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+    settleTimerRef.current = setTimeout(() => {
+      if (isProgrammaticScrollRef.current) return;
+      const targetLeft = getSlideLeft(el, nearestIdx);
+      if (Math.abs(el.scrollLeft - targetLeft) > 2) {
+        isProgrammaticScrollRef.current = true;
+        el.scrollTo({ left: targetLeft, behavior: "smooth" });
+        setTimeout(() => {
+          isProgrammaticScrollRef.current = false;
+        }, 250);
+      }
+    }, 110);
   };
 
   if (!activeChallenge) return null;
@@ -148,7 +184,7 @@ export function DrillPreviewDrawer({
           onScroll={handleCarouselScroll}
           className={`flex w-full ${
             hasMultipleDrills
-              ? "overflow-x-auto snap-x snap-mandatory overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              ? "gap-4 overflow-x-auto snap-x snap-mandatory overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               : "overflow-hidden"
           }`}
         >
@@ -182,7 +218,7 @@ export function DrillPreviewDrawer({
             return (
               <div
                 key={challenge.id}
-                className="w-full shrink-0 snap-center snap-always space-y-4 px-0.5"
+                className="w-full shrink-0 snap-start snap-always space-y-4"
               >
                 {/* Header */}
                 <div>
