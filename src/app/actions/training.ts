@@ -195,6 +195,8 @@ export async function recordTrainingResultAction(
   await repo.recordTrainingResult(result, participants);
 
   revalidatePath("/training");
+  revalidatePath("/players");
+  revalidatePath("/players/[username]", "page");
   if (groupId) {
     revalidatePath(`/g/${groupId}`);
     revalidatePath(`/g/${groupId}/training`);
@@ -368,6 +370,8 @@ export async function deleteTrainingResultAction(input: {
   );
 
   revalidatePath("/training");
+  revalidatePath("/players");
+  revalidatePath("/players/[username]", "page");
   if (groupId) {
     revalidatePath(`/g/${groupId}`);
   }
