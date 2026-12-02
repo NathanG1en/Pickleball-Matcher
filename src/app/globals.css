@@ -118,6 +118,15 @@ body {
   user-select: none;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .neo-btn:hover:not(:disabled) {
   box-shadow: 5px 5px 0px 0px #000000;
 }

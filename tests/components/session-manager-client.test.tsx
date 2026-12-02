@@ -140,18 +140,18 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain('data-testid="completed-session-full-view"');
     expect(html).toContain("Downtown Club");
     expect(html).toContain("Oct 10, 2026");
-    expect(html).toContain("Completed Session");
-    expect(html).toContain("Rounds");
-    expect(html).toContain("Total Games");
+    expect(html).not.toContain('data-testid="completed-session-badge"');
+    expect(html).toContain("Round");
+    expect(html).toContain("Game");
     expect(html).toContain("Courts");
     expect(html).toContain("Players");
-    expect(html).toContain("Player Summary");
-    expect(html).toContain("Session highlights");
-    expect(html).toContain("Closest game");
-    expect(html).toContain("Most wins");
-    expect(html).toContain("Most different partners");
+    expect(html).toContain("Standings");
+    expect(html).toContain("Highlights");
+    expect(html).toContain("Nail-Biter");
+    expect(html).toContain("Most Wins");
+    expect(html).toContain("Most Partners");
     expect(html).toContain("Alice · Bob");
-    expect(html).toContain("All Rounds &amp; Matchups");
+    expect(html).toContain("Rounds");
     expect(html).toContain("Alice &amp; Bob");
     expect(html).toContain("Charlie &amp; Dave");
     expect(html).toContain("11");
@@ -177,15 +177,17 @@ describe("SessionManagerClient Component", () => {
     );
 
     expect(html).toContain('data-testid="completed-session-full-view"');
-    expect(html).toContain('data-testid="completed-session-badge"');
+    expect(html).not.toContain('data-testid="completed-session-badge"');
     expect(html).not.toContain("Session complete");
     expect(html).not.toContain('data-testid="session-signoff"');
     expect(html).not.toContain("Session Settings");
     expect(html).toContain('data-testid="personal-session-summary"');
     expect(html).toContain("Your Session");
-    expect(html).toContain("Won");
-    expect(html).toContain("Lost");
-    expect(html).toContain("Played");
+    expect(html).toContain("win");
+    expect(html).toContain("losses");
+    expect(html).toContain("game");
+    expect(html).toContain("All (1)");
+    expect(html).toContain("My Games");
     expect(html).not.toContain("Games Won");
     expect(html).not.toContain("You won 1 game and lost 0 games.");
   });
@@ -245,7 +247,7 @@ describe("SessionManagerClient Component", () => {
     );
 
     expect(html).toContain('data-testid="completed-session-full-view"');
-    expect(html).toContain("Completed Session");
+    expect(html).not.toContain('data-testid="completed-session-badge"');
     expect(html).toContain("Oct 10, 2026");
   });
 
@@ -286,7 +288,7 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain('href="/players"');
   });
 
-  it("does not include deleted players with no games played in Player Summary", () => {
+  it("does not include deleted players with no games played in Standings", () => {
     const playersWithDeleted: PlayerRecord[] = [
       ...players,
       { id: "p5", groupId, name: "Deleted Player", active: false, initialRating: 1200, rating: 1200, ratedGamesPlayed: 0 },
@@ -308,6 +310,86 @@ describe("SessionManagerClient Component", () => {
     );
 
     expect(html).not.toContain("Deleted Player");
+  });
+
+  it("collapses cancelled pickup matches into a muted strip, formats names in Title Case, and collapses rounds beyond 3", () => {
+    const mixedCasePlayers: PlayerRecord[] = [
+      { id: "p1", groupId, name: "hayden", active: true, initialRating: 1200, rating: 1200, ratedGamesPlayed: 0 },
+      { id: "p2", groupId, name: "DAN", active: true, initialRating: 1200, rating: 1200, ratedGamesPlayed: 0 },
+      { id: "p3", groupId, name: "nathan", active: true, initialRating: 1200, rating: 1200, ratedGamesPlayed: 0 },
+      { id: "p4", groupId, name: "frank", active: true, initialRating: 1200, rating: 1200, ratedGamesPlayed: 0 },
+    ];
+
+    const fourRounds: StartedRoundRecord[] = [1, 2, 3, 4].map((num) => ({
+      round: {
+        id: `rnd_${num}`,
+        sessionId,
+        roundNumber: num,
+        status: "completed" as const,
+        seed: 100 + num,
+        scoreBreakdown: startedRounds[0]!.round.scoreBreakdown,
+        createdAt: new Date("2026-10-10T14:05:00.000Z"),
+        startedAt: new Date("2026-10-10T14:05:00.000Z"),
+        completedAt: new Date("2026-10-10T14:25:00.000Z"),
+        version: 1,
+      },
+      matches: [
+        {
+          id: `m_${num}`,
+          roundId: `rnd_${num}`,
+          courtNumber: 1,
+          team1Score: 10,
+          team2Score: 12,
+          status: "completed" as const,
+          completedAt: new Date("2026-10-10T14:25:00.000Z"),
+          version: 1,
+        },
+        ...(num === 1
+          ? [
+              {
+                id: "m_pickup_cancel",
+                roundId: "rnd_1",
+                courtNumber: 2,
+                team1Score: null,
+                team2Score: null,
+                status: "cancelled" as const,
+                completedAt: null,
+                version: 1,
+              },
+            ]
+          : []),
+      ],
+      matchPlayers: [
+        { matchId: `m_${num}`, playerId: "p1", team: 1 as const, ratingBefore: null, ratingAfter: null },
+        { matchId: `m_${num}`, playerId: "p4", team: 1 as const, ratingBefore: null, ratingAfter: null },
+        { matchId: `m_${num}`, playerId: "p2", team: 2 as const, ratingBefore: null, ratingAfter: null },
+        { matchId: `m_${num}`, playerId: "p3", team: 2 as const, ratingBefore: null, ratingAfter: null },
+      ],
+      sits: [],
+    }));
+
+    const html = renderToStaticMarkup(
+      <SessionManagerClient
+        groupId={groupId}
+        session={{ ...completedSession, courtCount: 1 }}
+        players={mixedCasePlayers}
+        attendance={attendance}
+        startedRounds={fourRounds}
+        initialProposal={null}
+      />
+    );
+
+    expect(html).toContain("1 cancelled");
+    expect(html).toContain("Court 2 · Pickup — Cancelled");
+    expect(html).toContain("Hayden");
+    expect(html).toContain("Dan");
+    expect(html).toContain("Dan &amp; Nathan def. Frank &amp; Hayden");
+    expect(html).toContain("12–10");
+    expect(html).toContain("+2 pts");
+    expect(html).toContain("+3 tied matches ›");
+    expect(html).toContain("+2 more players ›");
+    expect(html).toContain("Show All 4 Rounds");
+    expect(html).not.toContain("Round 4");
   });
 
   it("blocks starting while a court configuration RSC transition is still committing", () => {
@@ -921,8 +1003,9 @@ describe("SessionManagerClient Component", () => {
       />
     );
 
-    expect(html).toContain("Started:");
-    expect(html).toContain("Finished:");
+    expect(html).not.toContain("Started:");
+    expect(html).not.toContain("Finished:");
+    expect(html).toContain("20m");
     expect(html).toContain('dateTime="2026-10-10T14:05:00.000Z"');
     expect(html).toContain('dateTime="2026-10-10T14:25:00.000Z"');
   });

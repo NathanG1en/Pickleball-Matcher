@@ -634,28 +634,28 @@ describe("Player View for Groups and Sessions", () => {
 
       // Does not redirect, renders completed session view
       expect(html).toContain("Oct 10, 2026");
-      expect(html).toContain("Completed Session");
+      expect(html).not.toContain('data-testid="completed-session-badge"');
 
       // Back button returning to group
       expect(html).toContain("← Back to Group");
       expect(html).toContain('aria-label="Go back"');
 
       // Overview stats
-      expect(html).toContain("Courts");
-      expect(html).toContain("Rounds");
-      expect(html).toContain("Total Games");
+      expect(html).toContain("Court");
+      expect(html).toContain("Round");
+      expect(html).toContain("Game");
       expect(html).toContain("Players");
 
-      // Player summary
-      expect(html).toContain("Player Summary");
+      // Standings
+      expect(html).toContain("Standings");
       expect(html).toContain("Host Pro");
       expect(html).toContain("Member Joe");
 
-      // Rounds & Matchups
-      expect(html).toContain("All Rounds &amp; Matchups");
+      // Rounds
+      expect(html).toContain("Rounds");
       expect(html).toContain("Round 1");
       expect(html).toContain("Court 1");
-      expect(html).toContain("11 – 9");
+      expect(html).toContain("11–9");
     });
   });
 

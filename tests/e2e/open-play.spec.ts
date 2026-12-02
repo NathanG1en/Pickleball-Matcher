@@ -516,7 +516,7 @@ test.describe("Open Play Workflow", () => {
     await expect(page.getByTestId("completed-session-badge")).toBeVisible({ timeout: 15000 });
 
     const highlights = page.getByTestId("session-highlights");
-    await expect(highlights.getByTestId("highlight-closest-game")).toContainText("11 – 5");
+    await expect(highlights.getByTestId("highlight-closest-game")).toContainText("11–5");
 
     // In playerPage (regular member), visit the ended session URL
     await playerPage.goto(sessionUrl);

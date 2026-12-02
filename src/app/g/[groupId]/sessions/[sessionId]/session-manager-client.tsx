@@ -36,7 +36,7 @@ import { Button, Badge, CustomDropdown, RatingSlider, Toast } from "@/components
 import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { BackButton } from "@/components/groups/back-button";
 import { eloToDupr, ELO_PER_DUPR, formatDupr } from "@/lib/domain/rating-display";
-import { ChevronDownIcon, GearIcon, PinIcon, SearchIcon, XIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, GearIcon, PencilIcon, PinIcon, SearchIcon, XIcon } from "@/components/ui/icons";
 import {
   sortPlayersWithPinned,
   togglePinnedPlayer,
@@ -69,6 +69,7 @@ import { editLineupWarning, keptLineupFromRound, proposalFromKeptLineup } from "
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
 import type { PairSynergiesMap } from "@/lib/synergy/lineup";
 import { formatSessionDate } from "@/lib/utils/date";
+import { toTitleCase } from "@/lib/utils/format-name";
 import { useHydrated } from "@/lib/utils/hydration";
 import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
 import { readScoreDrafts, scoreDraftsKey, writeScoreDrafts } from "@/lib/rounds/score-drafts";
@@ -1739,7 +1740,16 @@ export function SessionManagerClient({
 
   const isCompletedSession = currentSession.status === "completed";
   const allSessionRounds = localStartedRounds;
-  const totalSessionMatches = allSessionRounds.reduce((acc, r) => acc + r.matches.length, 0);
+  const completedSessionMatches = allSessionRounds.reduce(
+    (acc, r) => acc + r.matches.filter((m) => m.status === "completed").length,
+    0,
+  );
+  const cancelledSessionMatches = allSessionRounds.reduce(
+    (acc, r) => acc + r.matches.filter((m) => m.status === "cancelled").length,
+    0,
+  );
+  const [roundsFilter, setRoundsFilter] = useState<"all" | "my_games">("all");
+  const [showAllRounds, setShowAllRounds] = useState(false);
 
   // Calculate participating player statistics for the session
   const attendeePlayerIds = new Set<string>();
@@ -1950,16 +1960,18 @@ export function SessionManagerClient({
           className="inline-flex items-center shrink-0 h-11 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
         />
         {isCompletedSession ? (
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            <Badge
-              variant="muted"
-              data-testid="completed-session-badge"
-              className="shrink-0 h-11 px-3 text-sm font-bold flex items-center"
-            >
-              <span className="sm:hidden">Completed</span>
-              <span className="hidden sm:inline">Completed Session</span>
-            </Badge>
-          </div>
+          canManage ? (
+            <div className="shrink-0">
+              <SessionOptionsMenu
+                groupId={groupId}
+                sessionId={session.id}
+                sessionName={sessionName}
+                sessionDate={session.startedAt}
+                redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
+                onRenamed={(newName) => setSessionName(newName)}
+              />
+            </div>
+          ) : null
         ) : (
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <button
@@ -2101,73 +2113,65 @@ export function SessionManagerClient({
       {isCompletedSession ? (
         <div className="space-y-6" data-testid="completed-session-full-view">
           {/* Unboxed Header */}
-          <header className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              {groupName && (
-                <span className="text-xs font-bold text-neutral-600 block uppercase tracking-wider mb-1">
+          <header className="min-w-0 space-y-1.5">
+            {groupName && (
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-block w-2.5 h-2.5 rounded-full bg-[#C6F832] border border-[#111] shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="text-xs font-black text-black/80 uppercase tracking-widest">
                   {groupName}
                 </span>
-              )}
-              <SessionNameEditor
-                groupId={groupId}
-                sessionId={session.id}
-                initialName={initialSessionName}
-                canEdit={canEditSessionName}
-                headingTag="h1"
-                className="font-display text-2xl sm:text-3xl font-black uppercase text-black tracking-tight"
-                onRenamed={(newName) => setSessionName(newName)}
-              />
-              {sessionName && (
-                <p className="text-sm font-bold text-neutral-600 mt-1">
-                  <ClientDate
-                    date={session.startedAt}
-                    options={{
-                      weekday: "long",
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    }}
-                  />
-                </p>
-              )}
-              <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-neutral-600 mt-1">
-                <ClientTime date={session.startedAt} />
-                {session.endedAt && (
-                  <>
-                    <span aria-hidden="true">–</span>
-                    <ClientTime date={session.endedAt} />
-                  </>
-                )}
-                {durationFormatted && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>{durationFormatted}</span>
-                  </>
-                )}
-              </div>
-            </div>
-            {canManage && (
-              <div className="shrink-0">
-                <SessionOptionsMenu
-                  groupId={groupId}
-                  sessionId={session.id}
-                  sessionName={sessionName}
-                  sessionDate={session.startedAt}
-                  redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
-                  onRenamed={(newName) => setSessionName(newName)}
-                />
               </div>
             )}
+            <SessionNameEditor
+              groupId={groupId}
+              sessionId={session.id}
+              initialName={initialSessionName}
+              canEdit={canEditSessionName}
+              headingTag="h1"
+              className="font-display text-3xl sm:text-4xl font-black uppercase text-black tracking-tight leading-none"
+              onRenamed={(newName) => setSessionName(newName)}
+            />
+            {sessionName && (
+              <p className="text-sm font-bold text-neutral-800">
+                <ClientDate
+                  date={session.startedAt}
+                  options={{
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  }}
+                />
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-neutral-700">
+              <ClientTime date={session.startedAt} />
+              {session.endedAt && (
+                <>
+                  <span aria-hidden="true">–</span>
+                  <ClientTime date={session.endedAt} />
+                </>
+              )}
+              {durationFormatted && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{durationFormatted}</span>
+                </>
+              )}
+            </div>
           </header>
 
-          {/* Compact Stat Bar */}
-          <div className="grid grid-cols-4 rounded-2xl border-2 border-black bg-[#FFFDF7] divide-x-2 divide-black/10 overflow-hidden text-center py-3">
+          {/* Compact 4-Column Stat Bar */}
+          <div className="grid grid-cols-4 rounded-2xl border-2 border-[#111] bg-white divide-x-2 divide-black/10 overflow-hidden text-center py-3">
             <div className="px-2">
               <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
                 {session.courtCount}
               </span>
               <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                Courts
+                {session.courtCount === 1 ? "Court" : "Courts"}
               </span>
             </div>
             <div className="px-2">
@@ -2175,23 +2179,28 @@ export function SessionManagerClient({
                 {allSessionRounds.length}
               </span>
               <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                Rounds
+                {allSessionRounds.length === 1 ? "Round" : "Rounds"}
               </span>
             </div>
             <div className="px-2">
               <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                {totalSessionMatches}
+                {completedSessionMatches}
               </span>
               <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                Total Games
+                {completedSessionMatches === 1 ? "Game" : "Games"}
               </span>
+              {cancelledSessionMatches > 0 && (
+                <span className="text-[10px] font-bold text-neutral-500 block mt-0.5">
+                  {cancelledSessionMatches} cancelled
+                </span>
+              )}
             </div>
             <div className="px-2">
               <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
                 {sessionPlayerStats.length}
               </span>
               <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                Players
+                {sessionPlayerStats.length === 1 ? "Player" : "Players"}
               </span>
             </div>
           </div>
@@ -2200,18 +2209,18 @@ export function SessionManagerClient({
           {viewerSessionStats && (
             <div
               data-testid="personal-session-summary"
-              className="p-4 rounded-2xl border-2 border-black bg-[#ccff00]/20 space-y-3"
+              className="p-4 rounded-2xl border-2 border-[#111] bg-[#C6F832]/25 space-y-3"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-black uppercase tracking-wider text-neutral-800">
                   Your Session
                 </span>
                 <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-neutral-700">
-                  <span><strong className="font-black text-black">{viewerSessionStats.wins}</strong> Won</span>
+                  <span><strong className="font-black text-black">{viewerSessionStats.wins}</strong> {viewerSessionStats.wins === 1 ? "win" : "wins"}</span>
                   <span aria-hidden="true" className="text-neutral-400">·</span>
-                  <span><strong className="font-black text-black">{viewerSessionStats.losses}</strong> Lost</span>
+                  <span><strong className="font-black text-black">{viewerSessionStats.losses}</strong> {viewerSessionStats.losses === 1 ? "loss" : "losses"}</span>
                   <span aria-hidden="true" className="text-neutral-400">·</span>
-                  <span><strong className="font-black text-black">{viewerSessionStats.gamesPlayed}</strong> Played</span>
+                  <span><strong className="font-black text-black">{viewerSessionStats.gamesPlayed}</strong> {viewerSessionStats.gamesPlayed === 1 ? "game" : "games"}</span>
                 </div>
               </div>
               {viewerRatingChange ? (() => {
@@ -2255,30 +2264,36 @@ export function SessionManagerClient({
             <div className="lg:col-span-5 xl:col-span-4 space-y-6 order-1 lg:order-2">
               <SessionHighlights rounds={localStartedRounds} players={sessionPlayers} />
 
-              {/* Session Player Leaderboard / Roster */}
+              {/* Standings Card */}
               {sessionPlayerStats.length > 0 && (
-                <section className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-6 shadow-[6px_6px_0px_0px_#000] space-y-4">
-                  <h2 className="font-display text-xl font-black uppercase tracking-wider text-black">
-                    Player Summary
-                  </h2>
+                <section className="bg-white border-2 border-[#111] rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-[4px_4px_0_#111] space-y-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-[#111] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
+                        Standings
+                      </h2>
+                    </div>
+                    <p className="text-xs font-bold text-neutral-700 pl-4">
+                      {sessionPlayerStats.length} player{sessionPlayerStats.length === 1 ? "" : "s"} · Ranked by wins
+                    </p>
+                  </div>
                   <div className="divide-y-2 divide-neutral-100">
                     {sessionPlayerStats.map((stat) => (
-                      <div key={stat.id} className="py-2.5 flex items-center justify-between">
-                        <div>
-                          <span className="font-black text-black text-sm block">{stat.name}</span>
-                          <span className="text-xs font-bold text-neutral-600">
-                            {stat.gamesPlayed} game{stat.gamesPlayed !== 1 ? "s" : ""} played
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-black px-2 py-0.5 rounded-lg border-2 border-black bg-neutral-50 shadow-[1px_1px_0px_0px_#000]">
+                      <div key={stat.id} className="py-2.5 flex items-center justify-between gap-2">
+                        <span className="font-bold text-black text-sm truncate">
+                          {toTitleCase(stat.name)}
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-mono text-xs font-black px-2 py-0.5 rounded-lg border-2 border-[#111] bg-neutral-50">
                             {stat.wins}W – {stat.losses}L
                           </span>
-                          {stat.gamesPlayed > 0 && (
-                            <span className="text-xs font-bold text-neutral-600">
-                              ({stat.winRate}%)
-                            </span>
-                          )}
+                          <span className="text-xs font-bold text-neutral-600 tabular-nums w-9 text-right">
+                            {stat.gamesPlayed > 0 ? `${stat.winRate}%` : "—"}
+                          </span>
                         </div>
                       </div>
                     ))}
@@ -2287,199 +2302,332 @@ export function SessionManagerClient({
               )}
             </div>
 
-            {/* Primary Column (Left on desktop: All Rounds & Matchups) */}
+            {/* Primary Column (Left on desktop: Flattened Rounds) */}
             <div className="lg:col-span-7 xl:col-span-8 space-y-6 order-2 lg:order-1">
-              {/* Categorized Rounds & Games */}
-              <section className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-6 shadow-[6px_6px_0px_0px_#000] space-y-5">
-                <h2 className="font-display text-xl font-black uppercase tracking-wider text-black">
-                  All Rounds & Matchups
-                </h2>
-            {allSessionRounds.length === 0 ? (
-              <p className="text-sm font-bold text-neutral-600">No rounds played in this session.</p>
-            ) : (
-              <div className="space-y-4">
-                {allSessionRounds.map((sr) => (
-                  <div key={sr.round.id} className="border-2 border-black rounded-2xl p-4 bg-neutral-50 shadow-[3px_3px_0px_0px_#000] space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-display text-base font-black text-black">
-                        Round {sr.round.roundNumber}
-                      </span>
-                      <Badge variant={sr.round.status === "completed" ? "muted" : "warning"}>
-                        {sr.round.status === "completed" ? "Completed" : "In Progress"}
-                      </Badge>
+              {(() => {
+                const INITIAL_VISIBLE_ROUNDS = 3;
+                const filteredRounds =
+                  roundsFilter === "my_games" && currentViewerPlayerId
+                    ? allSessionRounds
+                        .map((sr) => ({
+                          ...sr,
+                          matches: sr.matches.filter((m) =>
+                            (sr.matchPlayers ?? []).some(
+                              (mp) => mp.matchId === m.id && mp.playerId === currentViewerPlayerId,
+                            ),
+                          ),
+                        }))
+                        .filter((sr) => sr.matches.length > 0)
+                    : allSessionRounds;
+                const visibleRounds = showAllRounds
+                  ? filteredRounds
+                  : filteredRounds.slice(0, INITIAL_VISIBLE_ROUNDS);
+                const hasMoreRounds = filteredRounds.length > INITIAL_VISIBLE_ROUNDS;
+
+                return (
+                  <section className="space-y-5" data-testid="session-rounds-section">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-[#111] shrink-0"
+                            aria-hidden="true"
+                          />
+                          <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
+                            Rounds
+                          </h2>
+                        </div>
+                        <p className="text-xs font-bold text-neutral-700 pl-4">
+                          {completedSessionMatches} completed game{completedSessionMatches === 1 ? "" : "s"} across {allSessionRounds.length} round{allSessionRounds.length === 1 ? "" : "s"}
+                        </p>
+                      </div>
+                      {allSessionRounds.length > 0 && currentViewerPlayerId && (
+                        <div
+                          className="inline-flex rounded-xl border-2 border-[#111] bg-white p-0.5"
+                          role="group"
+                          aria-label="Filter rounds"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRoundsFilter("all");
+                              setShowAllRounds(false);
+                            }}
+                            aria-pressed={roundsFilter === "all"}
+                            className={`px-3 py-1 rounded-lg text-xs font-black transition-colors cursor-pointer ${
+                              roundsFilter === "all"
+                                ? "bg-[#111] text-white"
+                                : "text-neutral-600 hover:text-black"
+                            }`}
+                          >
+                            All ({allSessionRounds.length})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRoundsFilter("my_games");
+                              setShowAllRounds(false);
+                            }}
+                            aria-pressed={roundsFilter === "my_games"}
+                            className={`px-3 py-1 rounded-lg text-xs font-black transition-colors cursor-pointer ${
+                              roundsFilter === "my_games"
+                                ? "bg-[#111] text-white"
+                                : "text-neutral-600 hover:text-black"
+                            }`}
+                          >
+                            My Games
+                          </button>
+                        </div>
+                      )}
                     </div>
 
-                    {(sr.sits ?? []).length > 0 && (
-                      <p className="text-xs font-bold text-neutral-600">
-                        Sitting out: {(sr.sits ?? []).map((s) => playerNames[s.playerId] ?? s.playerId).join(", ")}
+                    {allSessionRounds.length === 0 ? (
+                      <p className="text-sm font-bold text-neutral-600">No rounds played in this session.</p>
+                    ) : filteredRounds.length === 0 ? (
+                      <p className="text-sm font-bold text-neutral-600">
+                        You didn&apos;t play in any rounds this session.
                       </p>
-                    )}
-
-                    <div className="space-y-2">
-                      {sr.matches.map((m) => {
-                        const t1 = (sr.matchPlayers ?? [])
-                          .filter((mp) => mp.matchId === m.id && mp.team === 1)
-                          .map((mp) => playerNames[mp.playerId] ?? mp.playerId);
-                        const t2 = (sr.matchPlayers ?? [])
-                          .filter((mp) => mp.matchId === m.id && mp.team === 2)
-                          .map((mp) => playerNames[mp.playerId] ?? mp.playerId);
-                        const isEditing = editingHistoricalMatchId === m.id;
-                        const isT1Winner =
-                          m.team1Score !== null &&
-                          m.team2Score !== null &&
-                          m.team1Score > m.team2Score;
-                        const isT2Winner =
-                          m.team1Score !== null &&
-                          m.team2Score !== null &&
-                          m.team2Score > m.team1Score;
-
-                        return (
-                          <div
-                            key={m.id}
-                            className="p-3.5 rounded-xl bg-white border-2 border-black shadow-[2px_2px_0px_0px_#000] text-xs space-y-2"
-                            data-testid={`completed-match-${m.id}`}
-                          >
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-black text-black">Court {m.courtNumber}</span>
-                                {m.courtNumber > session.courtCount && (
-                                  <Badge variant="muted" className="text-xs py-0 px-1.5">
-                                    Pickup
-                                  </Badge>
-                                )}
-                              </div>
-                              <span className="font-display text-sm font-black text-black">
-                                {m.status === "cancelled"
-                                  ? "Cancelled"
-                                  : m.status === "completed"
-                                  ? `${m.team1Score ?? 0} – ${m.team2Score ?? 0}`
-                                  : "In Play"}
+                    ) : (
+                      <div className="space-y-6">
+                        {visibleRounds.map((sr) => (
+                          <div key={sr.round.id} className="space-y-3">
+                            <div className="flex items-center gap-3">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-[#111] text-white font-display text-sm font-black uppercase tracking-wider shrink-0">
+                                Round {sr.round.roundNumber}
                               </span>
+                              <div className="h-[2px] flex-1 bg-[#111]/20" aria-hidden="true" />
+                              {sr.round.status !== "completed" && (
+                                <Badge variant="warning">In Progress</Badge>
+                              )}
                             </div>
 
-                            <div className="space-y-1 pt-1">
-                              <div className="flex items-center justify-between">
-                                <span className={`font-bold ${isT1Winner ? "font-black text-black" : "text-neutral-800"}`}>
-                                  {t1.join(" & ") || "Team 1"}
-                                </span>
-                                <span
-                                  className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black ${
-                                    isT1Winner ? "bg-[#ccff00] text-black shadow-[1px_1px_0px_0px_#000]" : "bg-neutral-100 text-neutral-800"
-                                  }`}
-                                >
-                                  {m.team1Score ?? 0}
-                                </span>
-                              </div>
-                              <div className="flex items-center justify-between">
-                                <span className={`font-bold ${isT2Winner ? "font-black text-black" : "text-neutral-800"}`}>
-                                  {t2.join(" & ") || "Team 2"}
-                                </span>
-                                <span
-                                  className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black ${
-                                    isT2Winner ? "bg-[#ccff00] text-black shadow-[1px_1px_0px_0px_#000]" : "bg-neutral-100 text-neutral-800"
-                                  }`}
-                                >
-                                  {m.team2Score ?? 0}
-                                </span>
-                              </div>
-                            </div>
-
-                            {m.status === "completed" && (sr.round.startedAt || m.completedAt || sr.round.completedAt) && (
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-neutral-600 pt-1 border-t border-neutral-100">
-                                {sr.round.startedAt && (
-                                  <ClientTime
-                                    date={sr.round.startedAt}
-                                    prefix={<span className="text-neutral-700 font-black">Started: </span>}
-                                  />
-                                )}
-                                {(m.completedAt ?? sr.round.completedAt) && (
-                                  <ClientTime
-                                    date={m.completedAt ?? sr.round.completedAt!}
-                                    prefix={<span className="text-neutral-700 font-black">Finished: </span>}
-                                  />
-                                )}
-                              </div>
+                            {roundsFilter === "all" && (sr.sits ?? []).length > 0 && (
+                              <p className="text-xs font-bold text-neutral-600">
+                                Sitting out:{" "}
+                                {(sr.sits ?? [])
+                                  .map((s) => toTitleCase(playerNames[s.playerId] ?? s.playerId))
+                                  .join(", ")}
+                              </p>
                             )}
 
-                            {isEditing ? (
-                              <div className="pt-2 border-t-2 border-neutral-100 flex flex-wrap items-center gap-2">
-                                <input
-                                  type="number"
-                                  inputMode="numeric"
-                                  pattern="[0-9]*"
-                                  min={0}
-                                  value={historicalScores.team1}
-                                  onChange={(e) => setHistoricalScores((prev) => ({ ...prev, team1: e.target.value }))}
-                                  placeholder="T1"
-                                  className="w-16 bg-white border-2 border-black rounded-lg px-2 py-1 text-black font-black text-center text-base shadow-[1px_1px_0px_0px_#000]"
-                                />
-                                <span className="font-black text-black">–</span>
-                                <input
-                                  type="number"
-                                  inputMode="numeric"
-                                  pattern="[0-9]*"
-                                  min={0}
-                                  value={historicalScores.team2}
-                                  onChange={(e) => setHistoricalScores((prev) => ({ ...prev, team2: e.target.value }))}
-                                  placeholder="T2"
-                                  className="w-16 bg-white border-2 border-black rounded-lg px-2 py-1 text-black font-black text-center text-base shadow-[1px_1px_0px_0px_#000]"
-                                />
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="primary"
-                                  onClick={() => handleHistoricalSaveResult(m.id, m.version)}
-                                  disabled={isPending}
-                                  className="text-sm"
-                                >
-                                  Save Score
-                                </Button>
-                                {m.status !== "cancelled" && (
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => handleHistoricalCancelMatch(m.id, m.version)}
-                                    disabled={isPending}
-                                    className="text-sm"
+                            <div className="space-y-2.5">
+                              {sr.matches.map((m) => {
+                                const t1 = (sr.matchPlayers ?? [])
+                                  .filter((mp) => mp.matchId === m.id && mp.team === 1)
+                                  .map((mp) => toTitleCase(playerNames[mp.playerId] ?? mp.playerId));
+                                const t2 = (sr.matchPlayers ?? [])
+                                  .filter((mp) => mp.matchId === m.id && mp.team === 2)
+                                  .map((mp) => toTitleCase(playerNames[mp.playerId] ?? mp.playerId));
+                                const isEditing = editingHistoricalMatchId === m.id;
+                                const isT1Winner =
+                                  m.team1Score !== null &&
+                                  m.team2Score !== null &&
+                                  m.team1Score > m.team2Score;
+                                const isT2Winner =
+                                  m.team1Score !== null &&
+                                  m.team2Score !== null &&
+                                  m.team2Score > m.team1Score;
+
+                                const matchEndAt = m.completedAt ?? sr.round.completedAt;
+                                let matchDurationStr: string | null = null;
+                                if (sr.round.startedAt && matchEndAt) {
+                                  const diffMins = Math.max(
+                                    1,
+                                    Math.round(
+                                      (new Date(matchEndAt).getTime() - new Date(sr.round.startedAt).getTime()) /
+                                        60000,
+                                    ),
+                                  );
+                                  const h = Math.floor(diffMins / 60);
+                                  const mins = diffMins % 60;
+                                  matchDurationStr = h > 0 ? `${h}h ${mins}m` : `${mins}m`;
+                                }
+
+                                if (m.status === "cancelled" && !isEditing) {
+                                  return (
+                                    <div
+                                      key={m.id}
+                                      className="px-3.5 py-2.5 rounded-xl bg-neutral-100 border-2 border-black/20 text-xs font-bold text-neutral-600 flex items-center justify-between gap-2"
+                                      data-testid={`completed-match-${m.id}`}
+                                    >
+                                      <span>
+                                        Court {m.courtNumber}
+                                        {m.courtNumber > session.courtCount ? " · Pickup" : ""}
+                                        {" — Cancelled"}
+                                      </span>
+                                      {canManage && (
+                                        <button
+                                          type="button"
+                                          aria-label="Edit Result"
+                                          title="Edit Result"
+                                          onClick={() => {
+                                            setEditingHistoricalMatchId(m.id);
+                                            setHistoricalScores({
+                                              team1: m.team1Score !== null ? String(m.team1Score) : "",
+                                              team2: m.team2Score !== null ? String(m.team2Score) : "",
+                                            });
+                                          }}
+                                          className="p-1 text-neutral-500 hover:text-black rounded-lg transition-colors cursor-pointer shrink-0"
+                                        >
+                                          <PencilIcon className="h-3.5 w-3.5" />
+                                        </button>
+                                      )}
+                                    </div>
+                                  );
+                                }
+
+                                return (
+                                  <div
+                                    key={m.id}
+                                    className="p-3.5 rounded-2xl bg-white border-2 border-[#111] text-xs space-y-2.5"
+                                    data-testid={`completed-match-${m.id}`}
                                   >
-                                    Cancel Match
-                                  </Button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingHistoricalMatchId(null)}
-                                  className="text-sm font-bold text-neutral-600 hover:text-black underline ml-auto cursor-pointer"
-                                >
-                                  Close
-                                </button>
-                              </div>
-                            ) : canManage ? (
-                              <div className="flex justify-end pt-1">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setEditingHistoricalMatchId(m.id);
-                                    setHistoricalScores({
-                                      team1: m.team1Score !== null ? String(m.team1Score) : "",
-                                      team2: m.team2Score !== null ? String(m.team2Score) : "",
-                                    });
-                                  }}
-                                  className="text-sm font-bold text-black hover:underline cursor-pointer"
-                                >
-                                  Edit Result
-                                </button>
-                              </div>
-                            ) : null}
+                                    <div className="flex items-center justify-between gap-2">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="font-black text-black">Court {m.courtNumber}</span>
+                                        {m.courtNumber > session.courtCount && (
+                                          <Badge variant="muted" className="text-[10px] py-0 px-1.5">
+                                            Pickup
+                                          </Badge>
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-2 shrink-0">
+                                        {m.status === "completed" && (sr.round.startedAt || matchEndAt) ? (
+                                          <span className="text-[11px] font-bold text-neutral-500">
+                                            {sr.round.startedAt && <ClientTime date={sr.round.startedAt} />}
+                                            {sr.round.startedAt && matchEndAt && " – "}
+                                            {matchEndAt && <ClientTime date={matchEndAt} />}
+                                            {matchDurationStr && ` · ${matchDurationStr}`}
+                                          </span>
+                                        ) : m.status !== "completed" ? (
+                                          <span className="text-[11px] font-black text-neutral-600">
+                                            In Play
+                                          </span>
+                                        ) : null}
+                                        {canManage && !isEditing && (
+                                          <button
+                                            type="button"
+                                            aria-label="Edit Result"
+                                            title="Edit Result"
+                                            onClick={() => {
+                                              setEditingHistoricalMatchId(m.id);
+                                              setHistoricalScores({
+                                                team1: m.team1Score !== null ? String(m.team1Score) : "",
+                                                team2: m.team2Score !== null ? String(m.team2Score) : "",
+                                              });
+                                            }}
+                                            className="p-1 text-neutral-400 hover:text-black hover:bg-black/5 rounded-lg transition-colors cursor-pointer"
+                                          >
+                                            <PencilIcon className="h-3.5 w-3.5" />
+                                          </button>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className={isT1Winner ? "font-black text-black" : "font-medium text-neutral-700"}>
+                                          {t1.join(" & ") || "Team 1"}
+                                        </span>
+                                        <span
+                                          className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-[#111] font-black tabular-nums ${
+                                            isT1Winner ? "bg-[#C6F832] text-black" : "bg-neutral-100 text-neutral-800"
+                                          }`}
+                                        >
+                                          {m.team1Score ?? 0}
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className={isT2Winner ? "font-black text-black" : "font-medium text-neutral-700"}>
+                                          {t2.join(" & ") || "Team 2"}
+                                        </span>
+                                        <span
+                                          className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-[#111] font-black tabular-nums ${
+                                            isT2Winner ? "bg-[#C6F832] text-black" : "bg-neutral-100 text-neutral-800"
+                                          }`}
+                                        >
+                                          {m.team2Score ?? 0}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    {isEditing && (
+                                      <div className="pt-2 border-t-2 border-neutral-100 flex flex-wrap items-center gap-2">
+                                        <input
+                                          type="number"
+                                          inputMode="numeric"
+                                          pattern="[0-9]*"
+                                          min={0}
+                                          value={historicalScores.team1}
+                                          onChange={(e) => setHistoricalScores((prev) => ({ ...prev, team1: e.target.value }))}
+                                          placeholder="T1"
+                                          className="w-16 bg-white border-2 border-black rounded-lg px-2 py-1 text-black font-black text-center text-base shadow-[1px_1px_0px_0px_#000]"
+                                        />
+                                        <span className="font-black text-black">–</span>
+                                        <input
+                                          type="number"
+                                          inputMode="numeric"
+                                          pattern="[0-9]*"
+                                          min={0}
+                                          value={historicalScores.team2}
+                                          onChange={(e) => setHistoricalScores((prev) => ({ ...prev, team2: e.target.value }))}
+                                          placeholder="T2"
+                                          className="w-16 bg-white border-2 border-black rounded-lg px-2 py-1 text-black font-black text-center text-base shadow-[1px_1px_0px_0px_#000]"
+                                        />
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="primary"
+                                          onClick={() => handleHistoricalSaveResult(m.id, m.version)}
+                                          disabled={isPending}
+                                          className="text-sm"
+                                        >
+                                          Save Score
+                                        </Button>
+                                        {m.status !== "cancelled" && (
+                                          <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => handleHistoricalCancelMatch(m.id, m.version)}
+                                            disabled={isPending}
+                                            className="text-sm"
+                                          >
+                                            Cancel Match
+                                          </Button>
+                                        )}
+                                        <button
+                                          type="button"
+                                          onClick={() => setEditingHistoricalMatchId(null)}
+                                          className="text-sm font-bold text-neutral-600 hover:text-black underline ml-auto cursor-pointer"
+                                        >
+                                          Close
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+                        ))}
+
+                        {hasMoreRounds && (
+                          <button
+                            type="button"
+                            onClick={() => setShowAllRounds((prev) => !prev)}
+                            className="w-full py-3 px-4 rounded-2xl border-2 border-[#111] bg-white font-display text-sm font-black uppercase tracking-wider text-black shadow-[3px_3px_0_#111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                          >
+                            {showAllRounds
+                              ? "Show Fewer Rounds"
+                              : `Show All ${filteredRounds.length} Rounds`}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </section>
+                );
+              })()}
             </div>
           </div>
         </div>
