@@ -13,7 +13,7 @@ A year-end recap of the player's season, shown as a small book that pops out ont
 - A **Back to profile** text link sits above the book.
 - **Pop-out**: On load the book rises from below, tilted and small, and springs up to full size (about 0.9s).
 - **Page flips**: Each page turns over on its left edge (about 0.7s) and swings away; going back turns it back into place.
-- **Cover**: A lime cover reading "[Name]'s Pickleball Recap 2026", with a looping Lottie animation of a rigid pickleball bouncing (it keeps its round shape, rebounds sharply off the ground, and its shadow grows as it lands).
+- **Cover**: A lime cover reading "[Name]'s Pickleball Recap 2026", with a looping Lottie animation of a rigid pickleball bouncing. It keeps its round shape and rebounds sharply off the ground. Each loop has three bounces of slightly different heights, and the ball drifts a few pixels side to side. Its shadow follows it and grows as it lands.
 - Under reduced motion there is no pop-out, page turns are instant, the page 2 pop-up shows in its finished position, and the Lottie ball shows a still frame.
 
 ## Pages
