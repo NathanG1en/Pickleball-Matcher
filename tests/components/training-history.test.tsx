@@ -30,8 +30,8 @@ const accuracyDrill: ChallengeTemplateRecord = {
   updatedAt: new Date("2026-01-01"),
 };
 
-describe("Last time in the result logger", () => {
-  it("shows the previous result and pre-fills the inputs from it", () => {
+describe("InlineResultLogger inputs and partner selector", () => {
+  it("pre-fills inputs from lastResult without rendering Last time or Record Attempt header", () => {
     const html = renderToStaticMarkup(
       <InlineResultLogger
         challenge={accuracyDrill}
@@ -40,33 +40,49 @@ describe("Last time in the result logger", () => {
         lastResult={{ scorePrimary: 16, scoreSecondary: 25, metricValue: 64, dateLabel: "Nov 18" }}
       />,
     );
-    expect(html).toContain("Last time");
-    expect(html).toContain("16/25 (64%)");
-    expect(html).toContain("Nov 18");
-    expect(html).toContain('href="/training/drills/ch_drop"');
+    expect(html).not.toContain("Last time");
+    expect(html).not.toContain("Record Attempt");
+    expect(html).not.toContain("First attempt. This will be your starting point.");
     expect(html).toMatch(/id="shots-in-ch_drop"[^>]*value="16"/);
     expect(html).toMatch(/id="total-shots-ch_drop"[^>]*value="25"/);
   });
 
-  it("keeps the group in the history link for group context", () => {
+  it("renders Record <units> for highest_score drills and hides partner selector for non-partner drills", () => {
+    const soloDrill: ChallengeTemplateRecord = {
+      ...accuracyDrill,
+      id: "ch_wall",
+      participantFormat: "individual",
+      trackingFormat: "highest_score",
+      scoreUnit: "dinks",
+    };
     const html = renderToStaticMarkup(
       <InlineResultLogger
-        challenge={accuracyDrill}
-        groupId="grp_1"
+        challenge={soloDrill}
+        rosterPlayers={[{ id: "p2", name: "Sally Softgame" }]}
         initialOpen
         hideToggleButton
-        lastResult={{ scorePrimary: 16, scoreSecondary: 25, metricValue: 64, dateLabel: "Today" }}
       />,
     );
-    expect(html).toContain('href="/training/drills/ch_drop?group=grp_1"');
+    expect(html).toContain("Record dinks");
+    expect(html).not.toContain("Streak / Score");
+    expect(html).not.toContain("Partner / Co-Participant");
   });
 
-  it("explains the first attempt becomes the starting point", () => {
+  it("renders partner selector only when participantFormat is partner", () => {
+    const partnerDrill: ChallengeTemplateRecord = {
+      ...accuracyDrill,
+      participantFormat: "partner",
+    };
     const html = renderToStaticMarkup(
-      <InlineResultLogger challenge={accuracyDrill} initialOpen hideToggleButton />,
+      <InlineResultLogger
+        challenge={partnerDrill}
+        rosterPlayers={[{ id: "p2", name: "Sally Softgame" }]}
+        initialOpen
+        hideToggleButton
+      />,
     );
-    expect(html).toContain("First attempt. This will be your starting point.");
-    expect(html).not.toContain("Last time");
+    expect(html).toContain("Partner / Co-Participant");
+    expect(html).toContain("Sally Softgame");
   });
 });
 
@@ -99,7 +115,7 @@ describe("DrillTrendChart", () => {
 });
 
 describe("DrillPreviewDrawer", () => {
-  it("defaults to the Log Attempt tab and supports switching between drills", () => {
+  it("defaults to the Log Attempt tab and renders bottom indicator dots for multiple drills", () => {
     const secondDrill: ChallengeTemplateRecord = {
       ...accuracyDrill,
       id: "ch_dink",
@@ -119,9 +135,9 @@ describe("DrillPreviewDrawer", () => {
     );
 
     expect(html).toContain("Drop Target");
-    expect(html).toContain("1 / 2");
-    expect(html).toContain('aria-label="Previous drill"');
-    expect(html).toContain('aria-label="Next drill"');
+    expect(html).not.toContain("1 / 2");
+    expect(html).toContain('aria-label="Go to Drop Target"');
+    expect(html).toContain('aria-label="Go to Crosscourt Dink"');
     expect(html).toContain("Log Attempt");
     expect(html).toContain("History");
     expect(html).toContain("Save Attempt");

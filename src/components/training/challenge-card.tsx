@@ -2,6 +2,7 @@
 
 import React, { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { addDrillToPersonalPlanAction, removeDrillFromPersonalPlanAction } from "@/app/actions/training";
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
 import { formatMetricDisplay, formatTargetDisplay } from "@/lib/domain/training-calculator";
@@ -49,6 +50,7 @@ export function ChallengeCard({
   isInPersonalPlan = false,
   onCategorySelect,
 }: ChallengeCardProps) {
+  const router = useRouter();
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const currentPB = personalBest;
   const completed = isCompletedThisWeek;
@@ -139,6 +141,7 @@ export function ChallengeCard({
                       if (res.ok) {
                         setInPersonalPlan(false);
                         setPlanFeedback("Removed ✕");
+                        router.refresh();
                         setTimeout(() => setPlanFeedback(null), 3000);
                       } else {
                         setPlanFeedback(res.error);
@@ -149,6 +152,7 @@ export function ChallengeCard({
                       if (res.ok) {
                         setInPersonalPlan(true);
                         setPlanFeedback(res.data.alreadyPresent ? "In plan" : "Added! ✓");
+                        router.refresh();
                         setTimeout(() => setPlanFeedback(null), 3000);
                       } else {
                         setPlanFeedback(res.error);

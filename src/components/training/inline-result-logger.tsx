@@ -1,11 +1,10 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
-import Link from "next/link";
 import { deleteTrainingResultAction, recordTrainingResultAction } from "@/app/actions/training";
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
 import { CheckIcon } from "@/components/ui/icons";
-import { formatLastResultValue, type LastResultSummary } from "@/lib/domain/training-history";
+import type { LastResultSummary } from "@/lib/domain/training-history";
 
 export interface RosterPlayerOption {
   readonly id: string;
@@ -47,9 +46,6 @@ export function InlineResultLogger({
   const [isPending, startTransition] = useTransition();
   const [isUndoing, startUndoTransition] = useTransition();
   const [lastSavedResultId, setLastSavedResultId] = useState<string | null>(null);
-  // "Last time" reference: starts as the stored result, then follows saves made here.
-  const [shownLast, setShownLast] = useState<LastResultSummary | null>(lastResult);
-  const [lastBeforeSave, setLastBeforeSave] = useState<LastResultSummary | null>(lastResult);
   const [scorePrimary, setScorePrimary] = useState<number>(() => {
     if (lastResult) return lastResult.scorePrimary;
     if (challenge.trackingFormat === "accuracy") return 15;
@@ -89,13 +85,6 @@ export function InlineResultLogger({
       const result = await recordTrainingResultAction(payload);
       if (result.ok) {
         setLastSavedResultId(result.data.resultId);
-        setLastBeforeSave(shownLast);
-        setShownLast({
-          scorePrimary: payload.scorePrimary,
-          scoreSecondary: payload.scoreSecondary ?? null,
-          metricValue: result.data.metricValue,
-          dateLabel: "Just now",
-        });
         setNotes("");
         setFeedback({
           success: true,
@@ -126,7 +115,6 @@ export function InlineResultLogger({
       });
       if (result.ok) {
         setLastSavedResultId(null);
-        setShownLast(lastBeforeSave);
         setFeedback({ success: true, message: "Attempt removed." });
         if (onResultUndone) {
           onResultUndone(result.data.personalBest);
@@ -159,11 +147,8 @@ export function InlineResultLogger({
         </button>
       ) : isOpen ? (
         <form onSubmit={handleSubmit} className="p-3.5 sm:p-4 bg-white/95 rounded-2xl border-2 border-black space-y-3.5 overflow-hidden max-w-full">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-neutral-800">
-              Record Attempt · {challenge.trackingFormat === "accuracy" ? "%" : challenge.scoreUnit}
-            </span>
-            {!hideCloseButton && (
+          {!hideCloseButton && (
+            <div className="flex items-center justify-end">
               <button
                 type="button"
                 onClick={() => {
@@ -175,34 +160,8 @@ export function InlineResultLogger({
               >
                 Close
               </button>
-            )}
-          </div>
-
-          {/* Previous result for comparison (kept visually distinct from the new entry) */}
-          <div
-            data-testid={`last-result-${challenge.id}`}
-            className="flex items-center justify-between gap-2 text-xs text-neutral-600"
-          >
-            {shownLast ? (
-              <span className="min-w-0">
-                <span className="font-bold">Last time</span>
-                {" · "}
-                <span className="font-bold text-neutral-700">{formatLastResultValue(challenge, shownLast)}</span>
-                {" · "}
-                {shownLast.dateLabel}
-              </span>
-            ) : (
-              <span className="min-w-0">First attempt. This will be your starting point.</span>
-            )}
-            {shownLast && (
-              <Link
-                href={`/training/drills/${challenge.id}${groupId ? `?group=${groupId}` : ""}`}
-                className="shrink-0 font-bold text-neutral-700 underline underline-offset-2 hover:text-black"
-              >
-                History
-              </Link>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* Stepper Inputs tailored to tracking format */}
           {challenge.trackingFormat === "accuracy" ? (
@@ -308,14 +267,12 @@ export function InlineResultLogger({
                     : challenge.scoreUnit === "games"
                     ? "Games Won"
                     : "Wins"
-                  : challenge.trackingFormat === "highest_score"
-                  ? "Streak / Score"
-                  : "Completed Reps"}
+                  : `Record ${challenge.scoreUnit}`}
               </label>
               <div className="flex items-center">
                 <button
                   type="button"
-                  onClick={() => setScorePrimary((p) => Math.max(0, p - (challenge.trackingFormat === "wins" ? 1 : 5)))}
+                  onClick={() => setScorePrimary((p) => Math.max(0, p - 1))}
                   className="w-12 sm:w-14 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
                 >
                   -
@@ -330,7 +287,7 @@ export function InlineResultLogger({
                 />
                 <button
                   type="button"
-                  onClick={() => setScorePrimary((p) => p + (challenge.trackingFormat === "wins" ? 1 : 5))}
+                  onClick={() => setScorePrimary((p) => p + 1)}
                   className="w-12 sm:w-14 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
                 >
                   +
@@ -346,8 +303,8 @@ export function InlineResultLogger({
             </div>
           )}
 
-          {/* Partner selector for partner or group formats */}
-          {challenge.participantFormat !== "individual" && rosterPlayers.length > 0 && (
+          {/* Partner selector for partner drills only */}
+          {challenge.participantFormat === "partner" && rosterPlayers.length > 0 && (
             <div>
               <label htmlFor={`partner-select-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
                 Partner / Co-Participant (Optional)

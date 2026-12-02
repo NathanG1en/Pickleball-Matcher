@@ -2,6 +2,7 @@
 
 import React, { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   addDrillToPersonalPlanAction,
   removeDrillFromPersonalPlanAction,
@@ -104,9 +105,15 @@ export function PersonalTrainingPlanCard({
   nextDate.setDate(nextDate.getDate() + 7);
   const { year: nextYear, weekNumber: nextWeek } = getWeekNumberFromDate(nextDate);
 
+  const router = useRouter();
+  const [prevPlanItems, setPrevPlanItems] = useState(currentPlan?.items);
   const [items, setItems] = useState<readonly PersonalTrainingPlanItemRecord[]>(
     () => currentPlan?.items ?? [],
   );
+  if (currentPlan?.items !== prevPlanItems) {
+    setPrevPlanItems(currentPlan?.items);
+    setItems(currentPlan?.items ?? []);
+  }
   // Attempts saved in this view (per drill) that haven't been undone.
   const [sessionSaveCounts, setSessionSaveCounts] = useState<Record<string, number>>({});
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
@@ -222,6 +229,7 @@ export function PersonalTrainingPlanCard({
           },
         ]);
         setPickerFeedback("Drill added! ✓");
+        router.refresh();
         setTimeout(() => setPickerFeedback(null), 3000);
       } else {
         setPickerFeedback(res.error);
@@ -239,6 +247,7 @@ export function PersonalTrainingPlanCard({
       if (res.ok) {
         setItems((prev) => prev.filter((i) => i.challengeId !== challengeId));
         setPickerFeedback("Drill removed ✕");
+        router.refresh();
         setTimeout(() => setPickerFeedback(null), 3000);
       } else {
         setPickerFeedback(res.error);
@@ -270,6 +279,7 @@ export function PersonalTrainingPlanCard({
         );
         setEditingBenchmarkItemId(null);
         setPickerFeedback("Target saved! ✓");
+        router.refresh();
         setTimeout(() => setPickerFeedback(null), 3000);
       } else {
         setPickerFeedback(res.error);

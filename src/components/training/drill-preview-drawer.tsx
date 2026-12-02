@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
 import { formatMetricDisplay, formatTargetDisplay } from "@/lib/domain/training-calculator";
@@ -20,7 +19,7 @@ export interface DrawerDrillEntry {
 export interface DrillPreviewDrawerProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
-  /** List of drills in the plan so the user can step between them inside the drawer. */
+  /** List of drills in the plan so the user can swipe or tap dots to switch between them. */
   readonly drills?: readonly DrawerDrillEntry[];
   readonly activeIndex?: number;
   readonly onSelectIndex?: (index: number) => void;
@@ -40,6 +39,8 @@ export interface DrillPreviewDrawerProps {
   readonly onResultSaved?: (challengeId: string, metricValue: number, isPersonalBest: boolean) => void;
   readonly onResultUndone?: (challengeId: string, personalBest: number | null) => void;
 }
+
+const SWIPE_THRESHOLD_PX = 56;
 
 export function DrillPreviewDrawer({
   isOpen,
@@ -64,6 +65,7 @@ export function DrillPreviewDrawer({
 }: DrillPreviewDrawerProps) {
   const [activeTab, setActiveTab] = useState<"log" | "history">(initialTab);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
   if (isOpen !== prevIsOpen) {
     setPrevIsOpen(isOpen);
@@ -117,6 +119,32 @@ export function DrillPreviewDrawer({
   const visibleResults = recentResults.slice(0, 5);
   const hasMultipleDrills = normalizedDrills.length > 1;
 
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!hasMultipleDrills || !onSelectIndex || e.touches.length !== 1) return;
+    swipeStartRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+    };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!swipeStartRef.current || !hasMultipleDrills || !onSelectIndex || e.changedTouches.length !== 1) {
+      swipeStartRef.current = null;
+      return;
+    }
+    const dx = e.changedTouches[0].clientX - swipeStartRef.current.x;
+    const dy = e.changedTouches[0].clientY - swipeStartRef.current.y;
+    swipeStartRef.current = null;
+
+    if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx < 0) {
+        onSelectIndex((safeIndex + 1) % normalizedDrills.length);
+      } else {
+        onSelectIndex((safeIndex - 1 + normalizedDrills.length) % normalizedDrills.length);
+      }
+    }
+  };
+
   return (
     <BottomSheet
       isOpen={isOpen}
@@ -125,40 +153,18 @@ export function DrillPreviewDrawer({
       dataTestId="drill-preview-drawer"
       closeButtonAriaLabel="Close drill drawer"
     >
-      <div className="space-y-4">
-        {/* Drill Switcher + Header */}
-        <div className="pr-8 space-y-1.5">
-          {hasMultipleDrills && onSelectIndex && (
-            <div className="flex items-center gap-2">
-              <div className="inline-flex items-center bg-white border-2 border-black rounded-lg overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => onSelectIndex((safeIndex - 1 + normalizedDrills.length) % normalizedDrills.length)}
-                  aria-label="Previous drill"
-                  className="px-2 py-1 hover:bg-neutral-100 text-black border-r border-black/20 flex items-center justify-center cursor-pointer touch-manipulation"
-                >
-                  <ChevronLeftIcon className="w-3.5 h-3.5" />
-                </button>
-                <span className="px-2.5 text-[11px] font-bold text-neutral-700 select-none tabular-nums">
-                  {safeIndex + 1} / {normalizedDrills.length}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onSelectIndex((safeIndex + 1) % normalizedDrills.length)}
-                  aria-label="Next drill"
-                  className="px-2 py-1 hover:bg-neutral-100 text-black border-l border-black/20 flex items-center justify-center cursor-pointer touch-manipulation"
-                >
-                  <ChevronRightIcon className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
-
+      <div
+        className="space-y-4"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        {/* Header */}
+        <div className="pr-8">
           <h2 className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-black leading-tight">
             {challenge.title}
           </h2>
           {targetText && (
-            <p className="text-xs font-bold text-neutral-600">{targetText}</p>
+            <p className="text-xs font-bold text-neutral-600 mt-1">{targetText}</p>
           )}
         </div>
 
@@ -304,6 +310,33 @@ export function DrillPreviewDrawer({
             >
               View Full History →
             </Link>
+          </div>
+        )}
+
+        {/* Bottom Drill Indicator Dots */}
+        {hasMultipleDrills && (
+          <div
+            className="flex items-center justify-center gap-2 pt-1"
+            role="group"
+            aria-label="Switch drill"
+          >
+            {normalizedDrills.map((entry, idx) => {
+              const isActive = idx === safeIndex;
+              return (
+                <button
+                  key={entry.challenge.id}
+                  type="button"
+                  onClick={() => onSelectIndex?.(idx)}
+                  aria-label={`Go to ${entry.challenge.title}`}
+                  aria-current={isActive ? "true" : undefined}
+                  className={`h-2.5 rounded-full border border-black transition-all cursor-pointer touch-manipulation ${
+                    isActive
+                      ? "w-6 bg-[#ccff00]"
+                      : "w-2.5 bg-neutral-200 hover:bg-neutral-300"
+                  }`}
+                />
+              );
+            })}
           </div>
         )}
       </div>
