@@ -117,71 +117,77 @@ export function GroupWeeklyPlanCard({
             }));
           const drawerIndex = drawerDrills.findIndex((d) => d.challenge.id === item.challengeId);
 
+          const rowContent = (
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                <span
+                  className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
+                    isPracticed
+                      ? "bg-[#ccff00] border-black/50 text-black"
+                      : "border-black/20 bg-neutral-100 text-transparent"
+                  }`}
+                  aria-label={isPracticed ? `${attemptCount} attempts this week` : "No attempts this week"}
+                >
+                  {isPracticed && <CheckIcon className="w-3.5 h-3.5 stroke-3" />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold break-words leading-snug text-black">
+                      {item.challenge?.title ?? "Drill"}
+                    </span>
+                    {isPracticed && (
+                      <span className="text-[11px] font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded border border-black/10">
+                        {attemptCount} {attemptCount === 1 ? "attempt" : "attempts"}
+                      </span>
+                    )}
+                  </div>
+                  {targetText && (
+                    <span className="text-[11px] text-neutral-500 block mt-0.5 md:hidden">
+                      {targetText}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 shrink-0 mt-0.5">
+                {targetText && (
+                  <span className="text-xs text-neutral-500 hidden md:inline-block max-w-[180px] text-right truncate">
+                    {targetText}
+                  </span>
+                )}
+
+                {item.challenge && (
+                  <span
+                    aria-hidden="true"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-neutral-400 flex items-center justify-center shrink-0"
+                  >
+                    <ChevronRightIcon className="w-4 h-4" />
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+
+          if (item.challenge) {
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setPreviewIndex(drawerIndex >= 0 ? drawerIndex : 0)}
+                aria-label={`Open ${item.challenge.title}`}
+                className="w-full text-left p-3 sm:p-3.5 transition-colors bg-white hover:bg-neutral-50 active:bg-neutral-100 cursor-pointer touch-manipulation block"
+              >
+                {rowContent}
+              </button>
+            );
+          }
+
           return (
             <div
               key={item.id}
               className="p-3 sm:p-3.5 transition-colors bg-white"
             >
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                  <span
-                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
-                      isPracticed
-                        ? "bg-[#ccff00] border-black/50 text-black"
-                        : "border-black/20 bg-neutral-100 text-transparent"
-                    }`}
-                    aria-label={isPracticed ? `${attemptCount} attempts this week` : "No attempts this week"}
-                  >
-                    {isPracticed && <CheckIcon className="w-3.5 h-3.5 stroke-3" />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {item.challenge ? (
-                        <button
-                          type="button"
-                          onClick={() => setPreviewIndex(drawerIndex >= 0 ? drawerIndex : 0)}
-                          className="text-sm font-semibold break-words leading-snug text-black hover:underline text-left cursor-pointer touch-manipulation"
-                        >
-                          {item.challenge.title}
-                        </button>
-                      ) : (
-                        <span className="text-sm font-semibold break-words leading-snug text-black">
-                          Drill
-                        </span>
-                      )}
-                      {isPracticed && (
-                        <span className="text-[11px] font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded border border-black/10">
-                          {attemptCount} {attemptCount === 1 ? "attempt" : "attempts"}
-                        </span>
-                      )}
-                    </div>
-                    {targetText && (
-                      <span className="text-[11px] text-neutral-500 block mt-0.5 md:hidden">
-                        {targetText}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2.5 shrink-0 mt-0.5">
-                  {targetText && (
-                    <span className="text-xs text-neutral-500 hidden md:inline-block max-w-[180px] text-right truncate">
-                      {targetText}
-                    </span>
-                  )}
-
-                  {item.challenge && (
-                    <button
-                      type="button"
-                      onClick={() => setPreviewIndex(drawerIndex >= 0 ? drawerIndex : 0)}
-                      aria-label={`Open ${item.challenge.title}`}
-                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg hover:bg-neutral-100 text-neutral-400 hover:text-black flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                    >
-                      <ChevronRightIcon className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
+              {rowContent}
             </div>
           );
         })}
