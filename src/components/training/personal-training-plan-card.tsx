@@ -11,6 +11,7 @@ import type {
   PersonalTrainingPlanRecord,
   PersonalTrainingPlanItemRecord,
   ChallengeTemplateRecord,
+  TrainingResultRecord,
 } from "@/lib/domain/types";
 import { formatTargetDisplay, formatWeekOf, getWeekNumberFromDate, getSundayFromYearWeek } from "@/lib/domain/training-calculator";
 import {
@@ -24,6 +25,7 @@ import {
   ChevronRightIcon,
 } from "@/components/ui/icons";
 import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
+import { DrillPreviewDrawer } from "@/components/training/drill-preview-drawer";
 import { PlanProgress, isGeneratedPlanTitle } from "@/components/training/plan-progress";
 import { PastPlansModal, type PastPlanSummary } from "@/components/training/past-plans-modal";
 import type { LastResultSummary } from "@/lib/domain/training-history";
@@ -42,6 +44,10 @@ export interface PersonalTrainingPlanCardProps {
   readonly currentWeekNumber?: number;
   /** Most recent result per drill id, shown as "Last time" in the logger. */
   readonly lastResults?: Readonly<Record<string, LastResultSummary>>;
+  /** Personal best metric per drill id, shown in the drill preview drawer. */
+  readonly personalBests?: Readonly<Record<string, number>>;
+  /** Recent results per drill id, shown in the drill preview drawer. */
+  readonly recentResultsByChallenge?: Readonly<Record<string, readonly TrainingResultRecord[]>>;
   /** All personal plans for this account to browse past plans. */
   readonly pastPlans?: readonly PastPlanSummary[];
   /** Whether the card is currently displaying a past plan (not current week). */
@@ -79,6 +85,8 @@ export function PersonalTrainingPlanCard({
   currentYear,
   currentWeekNumber,
   lastResults = {},
+  personalBests = {},
+  recentResultsByChallenge = {},
   pastPlans = [],
   isViewingPastPlan = false,
 }: PersonalTrainingPlanCardProps) {
@@ -102,6 +110,7 @@ export function PersonalTrainingPlanCard({
   // Attempts saved in this view (per drill) that haven't been undone.
   const [sessionSaveCounts, setSessionSaveCounts] = useState<Record<string, number>>({});
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
+  const [previewItem, setPreviewItem] = useState<PersonalTrainingPlanItemRecord | null>(null);
   const [isPickerExpanded, setIsPickerExpanded] = useState(false);
   const [isPastPlansModalOpen, setIsPastPlansModalOpen] = useState(false);
   const [pickerSearchQuery, setPickerSearchQuery] = useState("");
@@ -467,9 +476,19 @@ export function PersonalTrainingPlanCard({
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold break-words leading-snug text-black">
-                          {item.challenge?.title ?? "Drill"}
-                        </span>
+                        {item.challenge ? (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewItem(item)}
+                            className="text-sm font-semibold break-words leading-snug text-black hover:underline text-left cursor-pointer touch-manipulation"
+                          >
+                            {item.challenge.title}
+                          </button>
+                        ) : (
+                          <span className="text-sm font-semibold break-words leading-snug text-black">
+                            Drill
+                          </span>
+                        )}
                         {isPracticed && (
                           <span className="text-[11px] font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded border border-black/10">
                             {attemptCount} {attemptCount === 1 ? "attempt" : "attempts"}
@@ -698,6 +717,16 @@ export function PersonalTrainingPlanCard({
         isOpen={isPastPlansModalOpen}
         onClose={() => setIsPastPlansModalOpen(false)}
         pastPlans={pastPlans}
+      />
+
+      <DrillPreviewDrawer
+        isOpen={Boolean(previewItem?.challenge)}
+        onClose={() => setPreviewItem(null)}
+        challenge={previewItem?.challenge ?? null}
+        personalBest={previewItem ? (personalBests[previewItem.challengeId] ?? null) : null}
+        recentResults={previewItem ? (recentResultsByChallenge[previewItem.challengeId] ?? []) : []}
+        targetBenchmark={previewItem?.targetBenchmark ?? null}
+        customGoalDescription={previewItem?.customGoalDescription ?? null}
       />
     </section>
   );

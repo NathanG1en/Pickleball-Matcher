@@ -358,7 +358,18 @@ export default async function TrainingHubPage({
       )}
 
       {/* Personal Weekly Training Plan Card (Main Training Hub only) */}
-      {!selectedGroupId && (
+      {!selectedGroupId && (() => {
+        const personalBestsRecord: Record<string, number> = Object.fromEntries(personalBests);
+        const recentResultsByChallenge: Record<string, typeof allAccountResults[number][]> = {};
+        for (const r of allAccountResults) {
+          const list = recentResultsByChallenge[r.challengeId];
+          if (!list) {
+            recentResultsByChallenge[r.challengeId] = [r];
+          } else if (list.length < 5) {
+            list.push(r);
+          }
+        }
+        return (
         <>
           <PersonalTrainingPlanCard
             currentPlan={currentPersonalPlan}
@@ -370,6 +381,8 @@ export default async function TrainingHubPage({
             currentYear={targetYear}
             currentWeekNumber={targetWeekNumber}
             lastResults={lastResults}
+            personalBests={personalBestsRecord}
+            recentResultsByChallenge={recentResultsByChallenge}
             pastPlans={allPersonalPlans.filter(
               (p) =>
                 p.plan.year < currentYear ||
@@ -391,6 +404,8 @@ export default async function TrainingHubPage({
               rosterPlayers={rPlayers}
               isOrganizer={isOrg}
               lastResults={lastResults}
+              personalBests={personalBestsRecord}
+              recentResultsByChallenge={recentResultsByChallenge}
             />
           ))}
 
@@ -404,7 +419,8 @@ export default async function TrainingHubPage({
             pastPlans={allPersonalPlans}
           />
         </>
-      )}
+        );
+      })()}
 
       {/* Lifetime practice totals (secondary to this week's plans) */}
       {!selectedGroupId && (accountId || guestPlayerId) && (

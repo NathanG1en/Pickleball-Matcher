@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { InlineResultLogger } from "@/components/training/inline-result-logger";
 import { DrillTrendChart } from "@/components/training/drill-trend-chart";
+import { DrillPreviewDrawer } from "@/components/training/drill-preview-drawer";
 import { buildDailyBestSeries } from "@/lib/domain/training-history";
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
 
@@ -94,5 +95,59 @@ describe("DrillTrendChart", () => {
       <DrillTrendChart challenge={accuracyDrill} points={points.slice(0, 1)} />,
     );
     expect(html).toBe("");
+  });
+});
+
+describe("DrillPreviewDrawer", () => {
+  it("renders personal best, recent results, partner, and full history link", () => {
+    const html = renderToStaticMarkup(
+      <DrillPreviewDrawer
+        isOpen={true}
+        onClose={() => {}}
+        challenge={accuracyDrill}
+        personalBest={80}
+        recentResults={[
+          {
+            id: "r1",
+            challengeId: "ch_drop",
+            scorePrimary: 16,
+            scoreSecondary: 20,
+            metricValue: 80,
+            completed: true,
+            notes: "Felt dialed in",
+            recordedAt: new Date(2026, 10, 24, 9),
+            version: 1,
+            participants: [
+              { id: "p1", resultId: "r1", playerId: "pl2", role: "partner", playerName: "Sally Softgame" },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    expect(html).toContain("Drop Target");
+    expect(html).toContain("Personal Best");
+    expect(html).toContain("80%");
+    expect(html).toContain("Recent Results");
+    expect(html).toContain("16/20 (80%)");
+    expect(html).toContain("with Sally Softgame");
+    expect(html).toContain("Felt dialed in");
+    expect(html).toContain("View Full History →");
+    expect(html).toContain("/training/drills/ch_drop");
+  });
+
+  it("renders empty state when no results exist", () => {
+    const html = renderToStaticMarkup(
+      <DrillPreviewDrawer
+        isOpen={true}
+        onClose={() => {}}
+        challenge={accuracyDrill}
+        personalBest={null}
+        recentResults={[]}
+      />,
+    );
+
+    expect(html).toContain("No attempts yet");
+    expect(html).toContain("No attempts recorded yet.");
   });
 });
