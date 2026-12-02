@@ -60,6 +60,7 @@ export function RecapBook({ year, playerName, chemistryPartner }: RecapBookProps
                 aria-hidden={index !== current}
                 inert={index !== current}
                 data-flipped={flipped ? "true" : undefined}
+                data-current={index === current ? "true" : undefined}
                 className="recap-leaf absolute inset-0"
                 style={{ zIndex }}
               >
@@ -131,17 +132,31 @@ function ChemistryPage({ partner }: { partner: RecapChemistryPartner | null }) {
         Your highest chemistry partner
       </h2>
       {partner ? (
-        <div className="mt-6 flex flex-1 flex-col items-center justify-center text-center">
-          <div
-            aria-hidden="true"
-            className={`flex h-20 w-20 items-center justify-center rounded-full border-2 border-black ${getAvatarBgClass(partner.name, partner.avatarColor)} font-display text-2xl font-black text-black`}
-          >
-            <AvatarContent name={partner.name} avatarIcon={partner.avatarIcon} iconClassName="h-9 w-9 text-black" />
+        <div className="recap-popup-scene mt-4 flex flex-1 flex-col items-center justify-center text-center">
+          {/* A pop-up book flap: folds up out of the crease, then the avatar springs up on a paper strip. */}
+          <div className="recap-popup-hinge flex flex-col items-center" data-testid="recap-popup">
+            <div
+              aria-hidden="true"
+              className={`recap-popup-avatar relative z-10 flex h-20 w-20 items-center justify-center rounded-full border-2 border-black ${getAvatarBgClass(partner.name, partner.avatarColor)} font-display text-2xl font-black text-black`}
+            >
+              <AvatarContent name={partner.name} avatarIcon={partner.avatarIcon} iconClassName="h-9 w-9 text-black" />
+            </div>
+            <svg aria-hidden="true" viewBox="0 0 28 36" className="recap-popup-spring -mt-0.5 h-9 w-7" fill="none">
+              <polyline
+                points="14,0 3,4.5 25,9 3,13.5 25,18 3,22.5 25,27 3,31.5 14,36"
+                stroke="#000"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <div className="-mt-0.5 -rotate-2 rounded-xl border-2 border-black bg-white px-6 py-3">
+              <p className="font-display text-3xl font-black uppercase leading-none text-black">{partner.name}</p>
+              <p className="mt-1 font-mono text-sm font-bold text-neutral-700">@{partner.username}</p>
+            </div>
           </div>
-          <p className="mt-4 font-display text-3xl font-black uppercase leading-none text-black">{partner.name}</p>
-          <p className="mt-1 font-mono text-sm font-bold text-neutral-700">@{partner.username}</p>
+          <div aria-hidden="true" className="w-52 border-t-2 border-dashed border-black/40" />
           <p
-            className={`mt-4 rounded-full border-2 border-black px-3.5 py-1 font-mono text-sm font-extrabold uppercase ${
+            className={`recap-popup-tag relative mt-4 rounded-full border-2 border-black px-3.5 py-1 font-mono text-sm font-extrabold uppercase ${
               partner.synergyPercent > 0
                 ? "bg-emerald-100 text-emerald-950"
                 : partner.synergyPercent < 0

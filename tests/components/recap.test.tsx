@@ -85,6 +85,7 @@ describe("Pickleball Recap", () => {
     expect(html).toContain("@lob_wizard");
     expect(html).toContain("+21% Synergy");
     expect(html).toContain("9 matches together");
+    expect(html).toContain('data-testid="recap-popup"');
   });
 
   it("starts on the cover with only the cover readable", () => {
@@ -92,6 +93,8 @@ describe("Pickleball Recap", () => {
     expect(html).toMatch(/<section aria-label="Cover" aria-hidden="false"/);
     expect(html).toMatch(/<section aria-label="Page 1" aria-hidden="true" inert=""/);
     expect(html).toContain(">Open<");
+    expect(html).toMatch(/aria-label="Cover"[^>]*data-current="true"/);
+    expect(html).not.toMatch(/aria-label="Page 2"[^>]*data-current="true"/);
     expect(html).toContain("No chemistry partner yet");
   });
 

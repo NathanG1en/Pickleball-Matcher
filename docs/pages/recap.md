@@ -14,13 +14,13 @@ A year-end recap of the player's season, shown as a small book that pops out ont
 - **Pop-out**: On load the book rises from below, tilted and small, and springs up to full size (about 0.9s).
 - **Page flips**: Each page turns over on its left edge (about 0.7s) and swings away; going back turns it back into place.
 - **Cover**: A lime cover reading "[Name]'s Pickleball Recap 2026", with a looping Lottie animation of a pickleball bouncing (squash on landing, growing shadow).
-- Under reduced motion there is no pop-out, page turns are instant, and the Lottie ball shows a still frame.
+- Under reduced motion there is no pop-out, page turns are instant, the page 2 pop-up shows in its finished position, and the Lottie ball shows a still frame.
 
 ## Pages
 
 1. **Cover** — as above.
 2. **Page 1 — Your 2026 on court**: Placeholder copy for now.
-3. **Page 2 — Your highest chemistry partner**: The partner's avatar, name, `@username`, synergy pill (`+21% Synergy`, green when positive, red when negative) and matches played together. It uses the same partner and score as the profile's Chemistry Spotlight (all-time chemistry, not yet limited to 2026). With no chemistry yet, the page explains that chemistry tracks doubles partners who have player accounts.
+3. **Page 2 — Your highest chemistry partner**: The partner's avatar, name, `@username`, synergy pill (`+21% Synergy`, green when positive, red when negative) and matches played together. It uses the same partner and score as the profile's Chemistry Spotlight (all-time chemistry, not yet limited to 2026). When the page lands it plays a paper pop-up: the partner's name card folds up out of a dashed crease like a pop-up book flap, the avatar springs up from the card on a zig-zag paper strip and wobbles, and the synergy pill swings in from a pink pin. The pop-up replays each time the reader turns back to the page. With no chemistry yet, the page explains that chemistry tracks doubles partners who have player accounts.
 
 ## Navigation
 
