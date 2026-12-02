@@ -99,12 +99,41 @@ describe("DrillTrendChart", () => {
 });
 
 describe("DrillPreviewDrawer", () => {
-  it("renders personal best, recent results, partner, and full history link", () => {
+  it("defaults to the Log Attempt tab and supports switching between drills", () => {
+    const secondDrill: ChallengeTemplateRecord = {
+      ...accuracyDrill,
+      id: "ch_dink",
+      title: "Crosscourt Dink",
+    };
+    const html = renderToStaticMarkup(
+      <DrillPreviewDrawer
+        isOpen={true}
+        onClose={() => {}}
+        drills={[
+          { challenge: accuracyDrill, targetBenchmark: 75 },
+          { challenge: secondDrill, targetBenchmark: 40 },
+        ]}
+        activeIndex={0}
+        onSelectIndex={() => {}}
+      />,
+    );
+
+    expect(html).toContain("Drop Target");
+    expect(html).toContain("1 / 2");
+    expect(html).toContain('aria-label="Previous drill"');
+    expect(html).toContain('aria-label="Next drill"');
+    expect(html).toContain("Log Attempt");
+    expect(html).toContain("History");
+    expect(html).toContain("Save Attempt");
+  });
+
+  it("renders personal best, recent results, partner, and full history link on History tab", () => {
     const html = renderToStaticMarkup(
       <DrillPreviewDrawer
         isOpen={true}
         onClose={() => {}}
         challenge={accuracyDrill}
+        initialTab="history"
         personalBest={80}
         recentResults={[
           {
@@ -136,12 +165,13 @@ describe("DrillPreviewDrawer", () => {
     expect(html).toContain("/training/drills/ch_drop");
   });
 
-  it("renders empty state when no results exist", () => {
+  it("renders empty state on History tab when no results exist", () => {
     const html = renderToStaticMarkup(
       <DrillPreviewDrawer
         isOpen={true}
         onClose={() => {}}
         challenge={accuracyDrill}
+        initialTab="history"
         personalBest={null}
         recentResults={[]}
       />,

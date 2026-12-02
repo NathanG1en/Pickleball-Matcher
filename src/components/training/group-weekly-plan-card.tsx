@@ -2,10 +2,10 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import type { GroupTrainingPlanRecord, GroupTrainingPlanItemRecord, GroupRecord, TrainingResultRecord } from "@/lib/domain/types";
-import { TargetIcon, CheckIcon } from "@/components/ui/icons";
-import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
-import { DrillPreviewDrawer } from "@/components/training/drill-preview-drawer";
+import type { GroupTrainingPlanRecord, GroupTrainingPlanItemRecord, GroupRecord, TrainingResultRecord, ChallengeTemplateRecord } from "@/lib/domain/types";
+import { TargetIcon, CheckIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { type RosterPlayerOption } from "@/components/training/inline-result-logger";
+import { DrillPreviewDrawer, type DrawerDrillEntry } from "@/components/training/drill-preview-drawer";
 import { PlanProgress, isGeneratedPlanTitle } from "@/components/training/plan-progress";
 import { formatTargetDisplay } from "@/lib/domain/training-calculator";
 import type { LastResultSummary } from "@/lib/domain/training-history";
@@ -42,8 +42,7 @@ export function GroupWeeklyPlanCard({
 }: GroupWeeklyPlanCardProps) {
   // Attempts saved in this view (per drill) that haven't been undone.
   const [sessionSaveCounts, setSessionSaveCounts] = useState<Record<string, number>>({});
-  const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
-  const [previewItem, setPreviewItem] = useState<GroupTrainingPlanItemRecord | null>(null);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
 
   const completedSet = new Set([
     ...completedChallengeIds,
@@ -97,7 +96,6 @@ export function GroupWeeklyPlanCard({
           const baseAttempts = weeklyAttemptCounts[item.challengeId] ?? (completedSet.has(item.challengeId) ? 1 : 0);
           const attemptCount = Math.max(0, weeklyAttemptCounts[item.challengeId] !== undefined ? baseAttempts + (sessionSaveCounts[item.challengeId] ?? 0) : completedSet.has(item.challengeId) ? Math.max(1, sessionSaveCounts[item.challengeId] ?? 0) : 0);
           const isPracticed = attemptCount > 0;
-          const isExpanded = expandedItemId === item.id;
           const targetValue = item.targetBenchmark ?? item.challenge?.defaultTargetGoal ?? null;
           const targetText =
             item.customGoalDescription ??
@@ -108,6 +106,16 @@ export function GroupWeeklyPlanCard({
                   scoreUnit: item.challenge.scoreUnit,
                 })}`
               : item.challenge?.scoreUnit ?? "");
+
+          const drawerDrills: DrawerDrillEntry[] = items
+            .filter((i): i is GroupTrainingPlanItemRecord & { challenge: ChallengeTemplateRecord } => Boolean(i.challenge))
+            .map((i) => ({
+              challenge: i.challenge,
+              planItemId: i.id,
+              targetBenchmark: i.targetBenchmark ?? null,
+              customGoalDescription: i.customGoalDescription ?? null,
+            }));
+          const drawerIndex = drawerDrills.findIndex((d) => d.challenge.id === item.challengeId);
 
           return (
             <div
@@ -131,7 +139,7 @@ export function GroupWeeklyPlanCard({
                       {item.challenge ? (
                         <button
                           type="button"
-                          onClick={() => setPreviewItem(item)}
+                          onClick={() => setPreviewIndex(drawerIndex >= 0 ? drawerIndex : 0)}
                           className="text-sm font-semibold break-words leading-snug text-black hover:underline text-left cursor-pointer touch-manipulation"
                         >
                           {item.challenge.title}
@@ -165,37 +173,15 @@ export function GroupWeeklyPlanCard({
                   {item.challenge && (
                     <button
                       type="button"
-                      onClick={() => setExpandedItemId(isExpanded ? null : item.id)}
-                      className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg border text-xs sm:text-sm font-bold transition-all cursor-pointer touch-manipulation select-none ${
-                        isExpanded
-                          ? "bg-black text-[#ccff00] border-black"
-                          : "bg-[#ccff00] hover:bg-[#b8e600] text-black border-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5"
-                      }`}
+                      onClick={() => setPreviewIndex(drawerIndex >= 0 ? drawerIndex : 0)}
+                      aria-label={`Open ${item.challenge.title}`}
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg hover:bg-neutral-100 text-neutral-400 hover:text-black flex items-center justify-center transition-colors cursor-pointer shrink-0"
                     >
-                      {isExpanded ? "Close" : "+ Log Attempt"}
+                      <ChevronRightIcon className="w-4 h-4" />
                     </button>
                   )}
                 </div>
               </div>
-
-              {/* Inline Logger */}
-              {isExpanded && item.challenge && (
-                <div className="mt-3 pt-3 border-t border-black/10">
-                  <InlineResultLogger
-                    challenge={item.challenge}
-                    groupId={group.id}
-                    planItemId={item.id}
-                    rosterPlayers={rosterPlayers}
-                    currentUserId={currentUserId}
-                    initialOpen={true}
-                    hideToggleButton={true}
-                    onClose={() => setExpandedItemId(null)}
-                    onResultSaved={() => adjustSessionSaves(item.challengeId, 1)}
-                    onResultUndone={() => adjustSessionSaves(item.challengeId, -1)}
-                    lastResult={lastResults[item.challengeId] ?? null}
-                  />
-                </div>
-              )}
             </div>
           );
         })}
@@ -219,14 +205,26 @@ export function GroupWeeklyPlanCard({
         )}
       </div>
       <DrillPreviewDrawer
-        isOpen={Boolean(previewItem?.challenge)}
-        onClose={() => setPreviewItem(null)}
-        challenge={previewItem?.challenge ?? null}
-        personalBest={previewItem ? (personalBests[previewItem.challengeId] ?? null) : null}
-        recentResults={previewItem ? (recentResultsByChallenge[previewItem.challengeId] ?? []) : []}
-        targetBenchmark={previewItem?.targetBenchmark ?? null}
-        customGoalDescription={previewItem?.customGoalDescription ?? null}
+        isOpen={previewIndex !== null}
+        onClose={() => setPreviewIndex(null)}
+        drills={items
+          .filter((i): i is GroupTrainingPlanItemRecord & { challenge: ChallengeTemplateRecord } => Boolean(i.challenge))
+          .map((i) => ({
+            challenge: i.challenge,
+            planItemId: i.id,
+            targetBenchmark: i.targetBenchmark ?? null,
+            customGoalDescription: i.customGoalDescription ?? null,
+          }))}
+        activeIndex={previewIndex ?? 0}
+        onSelectIndex={(idx) => setPreviewIndex(idx)}
+        personalBests={personalBests}
+        recentResultsByChallenge={recentResultsByChallenge}
+        lastResults={lastResults}
+        rosterPlayers={rosterPlayers}
+        currentUserId={currentUserId}
         groupId={group.id}
+        onResultSaved={(challengeId) => adjustSessionSaves(challengeId, 1)}
+        onResultUndone={(challengeId) => adjustSessionSaves(challengeId, -1)}
       />
     </section>
   );

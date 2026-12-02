@@ -26,6 +26,7 @@ export interface InlineResultLoggerProps {
   /** The player's most recent result for this drill, shown beside the new entry and used to pre-fill it. */
   readonly lastResult?: LastResultSummary | null;
   readonly hideToggleButton?: boolean;
+  readonly hideCloseButton?: boolean;
   readonly onClose?: () => void;
 }
 
@@ -39,6 +40,7 @@ export function InlineResultLogger({
   lastResult = null,
   initialOpen = false,
   hideToggleButton = false,
+  hideCloseButton = false,
   onClose,
 }: InlineResultLoggerProps) {
   const [isOpen, setIsOpen] = useState(initialOpen);
@@ -161,17 +163,19 @@ export function InlineResultLogger({
             <span className="text-xs font-bold text-neutral-800">
               Record Attempt · {challenge.trackingFormat === "accuracy" ? "%" : challenge.scoreUnit}
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                setIsOpen(false);
-                setFeedback(null);
-                if (onClose) onClose();
-              }}
-              className="text-xs font-bold text-neutral-600 hover:text-black cursor-pointer px-3 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 transition-colors touch-manipulation select-none"
-            >
-              Close
-            </button>
+            {!hideCloseButton && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  setFeedback(null);
+                  if (onClose) onClose();
+                }}
+                className="text-xs font-bold text-neutral-600 hover:text-black cursor-pointer px-3 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 transition-colors touch-manipulation select-none"
+              >
+                Close
+              </button>
+            )}
           </div>
 
           {/* Previous result for comparison (kept visually distinct from the new entry) */}

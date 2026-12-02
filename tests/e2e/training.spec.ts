@@ -104,7 +104,7 @@ test("records solo and group challenge attempts and displays personal bests", as
   await page.goto("/training");
   const personalCard = page.getByTestId("personal-training-plan-card");
   await expect(personalCard).toBeVisible();
-  await personalCard.getByRole("button", { name: "+ Add Drills" }).click();
+  await personalCard.getByRole("button", { name: "Edit Plan" }).click();
   await personalCard.getByRole("button", { name: "+ Add" }).first().click();
   await expect(personalCard.getByRole("link", { name: "Edit Plan" })).toHaveCount(0);
   await expect(personalCard.getByText(/^Week of .+/)).toBeVisible();
