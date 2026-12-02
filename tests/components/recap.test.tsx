@@ -6,6 +6,7 @@ import PlayerProfilePage from "@/app/players/page";
 import { RecapBook } from "@/components/recap/recap-book";
 import * as actionContext from "@/app/actions/action-context";
 import { setActionRepository } from "@/app/actions/action-context";
+import { buildPlayerRecap } from "@/lib/recap/recap-engine";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 
 class NotFoundError extends Error {}
@@ -73,13 +74,13 @@ describe("Pickleball Recap", () => {
     await expect(RecapPage()).rejects.toBeInstanceOf(NotFoundError);
   });
 
-  it("renders the book with the cover, placeholder page and real chemistry partner for an allowed player", async () => {
+  it("renders the book with the cover, year intro and chemistry partner for an allowed player", async () => {
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
     const html = renderToStaticMarkup(await RecapPage());
 
     expect(html).toContain("Robin&#x27;s");
     expect(html).toContain("2026");
-    expect(html).toContain("This page is a placeholder");
+    expect(html).toContain("Ready for 2026 on court");
     expect(html).toContain("Your highest chemistry partner");
     expect(html).toContain("Jordan");
     expect(html).toContain("@lob_wizard");
@@ -89,9 +90,18 @@ describe("Pickleball Recap", () => {
   });
 
   it("starts on the cover with only the cover readable and renders the story progress bar", () => {
-    const html = renderToStaticMarkup(<RecapBook year={2026} playerName="Robin" chemistryPartner={null} />);
+    const emptyRecap = buildPlayerRecap({
+      year: 2026,
+      playerName: "Robin",
+      accountId: "usr_preview",
+      matches: [],
+      chemistryPartner: null,
+    });
+    const html = renderToStaticMarkup(
+      <RecapBook year={2026} playerName="Robin" recapPages={emptyRecap.pages} />,
+    );
     expect(html).toContain('data-testid="recap-progress"');
-    expect(html.match(/scaleX\(0\)/g)?.length).toBe(3);
+    expect(html.match(/scaleX\(0\)/g)?.length).toBe(emptyRecap.pages.length + 1);
     expect(html).toMatch(/<section aria-label="Cover" aria-hidden="false"/);
     expect(html).toMatch(/<section aria-label="Page 1" aria-hidden="true" inert=""/);
     expect(html).toContain(">Open<");

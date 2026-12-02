@@ -1,5 +1,7 @@
 import type { DomainRepository } from "@/lib/domain/repositories";
+import type { PlayerAccountRecord } from "@/lib/domain/types";
 import { toSynergyPercent } from "@/lib/synergy/display";
+import { buildPlayerRecap, type PlayerRecapData } from "./recap-engine";
 
 export interface RecapChemistryPartner {
   readonly name: string;
@@ -29,4 +31,23 @@ export async function loadRecapChemistryPartner(
     synergyPercent: toSynergyPercent(best.synergyScore),
     matchesPlayed: best.matchesPlayed,
   };
+}
+
+export async function loadPlayerRecap(
+  repository: Pick<DomainRepository, "getBestPartner" | "getPlayerAccount" | "listPlayerRecapMatches">,
+  account: Pick<PlayerAccountRecord, "id" | "name">,
+  year: number,
+): Promise<PlayerRecapData> {
+  const [matches, chemistryPartner] = await Promise.all([
+    repository.listPlayerRecapMatches(account.id, year),
+    loadRecapChemistryPartner(repository, account.id),
+  ]);
+
+  return buildPlayerRecap({
+    year,
+    playerName: account.name,
+    accountId: account.id,
+    matches,
+    chemistryPartner,
+  });
 }

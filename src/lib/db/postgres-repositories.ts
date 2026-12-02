@@ -20,6 +20,8 @@ import {
   PlayerAccountRecord,
   PlayerGender,
   ProfileVisibilitySettings,
+  PlayerRecapMatch,
+  PlayerRecapParticipant,
   PlayerSessionHistoryRecord,
   PlayerSynergyRecord,
   PairMatchSynergyResult,
@@ -1429,6 +1431,113 @@ export class PostgresRepositories implements DomainRepository {
       rating: row.rating,
       type: (row.type as SessionType) ?? "regular",
       sessionName: row.session_name ?? null,
+    }));
+  }
+
+  async listPlayerRecapMatches(accountId: string, year: number): Promise<readonly PlayerRecapMatch[]> {
+    const yearStart = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0));
+    const yearEnd = new Date(Date.UTC(year + 1, 0, 1, 0, 0, 0, 0));
+    const matchRows = await this.query<{
+      match_id: string;
+      session_id: string;
+      group_id: string;
+      group_name: string;
+      completed_at: Date;
+      rated: boolean;
+      player_team: number;
+      team1_score: number;
+      team2_score: number;
+      rating_before: number | null;
+      rating_after: number | null;
+    }[]>`
+      select
+        m.id as match_id,
+        s.id as session_id,
+        g.id as group_id,
+        g.name as group_name,
+        coalesce(m.completed_at, s.started_at) as completed_at,
+        coalesce(m.rated, true) as rated,
+        mp_self.team as player_team,
+        m.team1_score,
+        m.team2_score,
+        mp_self.rating_before::float8 as rating_before,
+        mp_self.rating_after::float8 as rating_after
+      from players p
+      join match_players mp_self on mp_self.player_id = p.id
+      join matches m on m.id = mp_self.match_id and m.status = 'completed'
+      join rounds r on r.id = m.round_id
+      join sessions s on s.id = r.session_id
+      join groups g on g.id = s.group_id
+      where p.account_id = ${accountId}
+        and m.team1_score is not null
+        and m.team2_score is not null
+        and coalesce(m.completed_at, s.started_at) >= ${yearStart}
+        and coalesce(m.completed_at, s.started_at) < ${yearEnd}
+      order by coalesce(m.completed_at, s.started_at) asc, m.id asc
+    `;
+    if (matchRows.length === 0) return [];
+
+    const matchIds = matchRows.map((row) => row.match_id);
+    const participantRows = await this.query<{
+      match_id: string;
+      player_id: string;
+      account_id: string | null;
+      name: string;
+      username: string | null;
+      avatar_color: string | null;
+      avatar_icon: string | null;
+      team: number;
+      rating_before: number | null;
+      rating_after: number | null;
+    }[]>`
+      select
+        mp.match_id,
+        mp.player_id,
+        p.account_id,
+        coalesce(pa.name, p.name) as name,
+        pa.username,
+        pa.avatar_color,
+        pa.avatar_icon,
+        mp.team,
+        mp.rating_before::float8 as rating_before,
+        mp.rating_after::float8 as rating_after
+      from match_players mp
+      join players p on p.id = mp.player_id
+      left join player_accounts pa on pa.id = p.account_id
+      where mp.match_id = any(${matchIds})
+      order by mp.team asc, mp.player_id asc
+    `;
+
+    const participantsByMatch = new Map<string, PlayerRecapParticipant[]>();
+    for (const row of participantRows) {
+      const list = participantsByMatch.get(row.match_id) ?? [];
+      list.push({
+        playerId: row.player_id,
+        accountId: row.account_id,
+        name: row.name,
+        username: row.username,
+        avatarColor: row.avatar_color,
+        avatarIcon: row.avatar_icon,
+        team: row.team === 1 ? 1 : 2,
+        ratingBefore: row.rating_before,
+        ratingAfter: row.rating_after,
+      });
+      participantsByMatch.set(row.match_id, list);
+    }
+
+    return matchRows.map((row) => ({
+      matchId: row.match_id,
+      sessionId: row.session_id,
+      groupId: row.group_id,
+      groupName: row.group_name,
+      completedAt: row.completed_at,
+      rated: row.rated,
+      playerTeam: row.player_team === 1 ? 1 : 2,
+      team1Score: row.team1_score,
+      team2Score: row.team2_score,
+      ratingBefore: row.rating_before,
+      ratingAfter: row.rating_after,
+      participants: participantsByMatch.get(row.match_id) ?? [],
     }));
   }
 

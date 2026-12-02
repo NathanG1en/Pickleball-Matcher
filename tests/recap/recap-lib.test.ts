@@ -8,7 +8,9 @@ import {
   RECAP_HOLD_THRESHOLD_MS,
   RECAP_PAGE_DURATION_MS,
 } from "@/lib/recap/book";
-import { loadRecapChemistryPartner } from "@/lib/recap/recap-data";
+import { loadRecapChemistryPartner, loadPlayerRecap } from "@/lib/recap/recap-data";
+import { buildPlayerRecap, classifyRatingArc } from "@/lib/recap/recap-engine";
+import type { PlayerRecapMatch } from "@/lib/domain/types";
 import { formatSynergyPercent, toSynergyPercent } from "@/lib/synergy/display";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 
@@ -110,5 +112,208 @@ describe("loadRecapChemistryPartner", () => {
   it("returns null when the player has no chemistry yet", async () => {
     const repository = new InMemoryRepositories({ playerAccounts: [account("usr_a", "kitchen_queen", "Robin")] });
     await expect(loadRecapChemistryPartner(repository, "usr_a")).resolves.toBeNull();
+  });
+});
+
+describe("classifyRatingArc", () => {
+  it("classifies all six rating storytelling arcs without framing declines as failure", () => {
+    expect(classifyRatingArc(1000, 1080, 1080, 1000).arcTitle).toBe("The Glow-Up");
+    expect(classifyRatingArc(1000, 1025, 1030, 995).arcTitle).toBe("Quiet Progress");
+    expect(classifyRatingArc(1000, 1005, 1015, 990).arcTitle).toBe("Steady as Ever");
+    expect(classifyRatingArc(1000, 975, 1010, 970).arcTitle).toBe("The Plot Twist");
+    expect(classifyRatingArc(1000, 920, 1000, 915).arcTitle).toBe("The Comeback Arc");
+    expect(classifyRatingArc(1000, 1010, 1090, 960).arcTitle).toBe("The Rollercoaster");
+  });
+});
+
+describe("buildPlayerRecap", () => {
+  const makeMatch = (
+    id: string,
+    dateStr: string,
+    team1Score: number,
+    team2Score: number,
+    opts?: {
+      rated?: boolean;
+      ratingBefore?: number | null;
+      ratingAfter?: number | null;
+      oppRating?: number | null;
+      partnerName?: string;
+      partnerAccountId?: string | null;
+      oppName?: string;
+      groupId?: string;
+      groupName?: string;
+    },
+  ): PlayerRecapMatch => ({
+    matchId: id,
+    sessionId: `ses_${dateStr.slice(0, 10)}`,
+    groupId: opts?.groupId ?? "grp_1",
+    groupName: opts?.groupName ?? "Sunday Dinkers",
+    completedAt: new Date(dateStr),
+    rated: opts?.rated ?? true,
+    playerTeam: 1,
+    team1Score,
+    team2Score,
+    ratingBefore: opts?.ratingBefore === undefined ? 1000 : opts.ratingBefore,
+    ratingAfter: opts?.ratingAfter === undefined ? 1020 : opts.ratingAfter,
+    participants: [
+      {
+        playerId: "p_self",
+        accountId: "usr_a",
+        name: "Robin",
+        username: "kitchen_queen",
+        avatarColor: null,
+        avatarIcon: null,
+        team: 1,
+        ratingBefore: opts?.ratingBefore === undefined ? 1000 : opts.ratingBefore,
+        ratingAfter: opts?.ratingAfter === undefined ? 1020 : opts.ratingAfter,
+      },
+      {
+        playerId: "p_partner",
+        accountId: opts?.partnerAccountId === undefined ? "usr_b" : opts.partnerAccountId,
+        name: opts?.partnerName ?? "Jordan",
+        username: opts?.partnerAccountId === null ? null : "lob_wizard",
+        avatarColor: "sky",
+        avatarIcon: "zap",
+        team: 1,
+        ratingBefore: 1000,
+        ratingAfter: 1020,
+      },
+      {
+        playerId: "p_opp1",
+        accountId: "usr_rival",
+        name: opts?.oppName ?? "Taylor",
+        username: "baseline_bandit",
+        avatarColor: "rose",
+        avatarIcon: null,
+        team: 2,
+        ratingBefore: opts?.oppRating === undefined ? 1010 : opts.oppRating,
+        ratingAfter: 990,
+      },
+      {
+        playerId: "p_opp2",
+        accountId: null,
+        name: "Guest Sam",
+        username: null,
+        avatarColor: null,
+        avatarIcon: null,
+        team: 2,
+        ratingBefore: opts?.oppRating === undefined ? 1010 : opts.oppRating,
+        ratingAfter: 990,
+      },
+    ],
+  });
+
+  it("curates personalized chapters from rich match history", () => {
+    const matches: PlayerRecapMatch[] = [
+      makeMatch("m1", "2026-03-05T18:00:00Z", 11, 4, { ratingBefore: 1000, ratingAfter: 1025 }),
+      makeMatch("m2", "2026-07-02T18:00:00Z", 11, 2, { ratingBefore: 1025, ratingAfter: 1055, oppRating: 1120 }),
+      makeMatch("m3", "2026-07-10T18:00:00Z", 11, 8, { ratingBefore: 1055, ratingAfter: 1075 }),
+      makeMatch("m4", "2026-07-18T18:00:00Z", 8, 11, { ratingBefore: 1075, ratingAfter: 1065 }),
+      makeMatch("m5", "2026-08-01T18:00:00Z", 11, 6, { ratingBefore: 1065, ratingAfter: 1085 }),
+    ];
+
+    const recap = buildPlayerRecap({
+      year: 2026,
+      playerName: "Robin",
+      accountId: "usr_a",
+      matches,
+      chemistryPartner: {
+        name: "Jordan",
+        username: "lob_wizard",
+        avatarColor: "sky",
+        avatarIcon: "zap",
+        synergyPercent: 21,
+        matchesPlayed: 5,
+      },
+    });
+
+    const kinds = recap.pages.map((p) => p.kind);
+    expect(kinds[0]).toBe("year-intro");
+    expect(kinds[kinds.length - 1]).toBe("wrap");
+    expect(kinds).toContain("regular");
+    expect(kinds).toContain("winning-numbers");
+    expect(kinds).toContain("partner");
+    expect(kinds).toContain("rivalry");
+    expect(kinds).toContain("giant-slayer");
+    expect(kinds).toContain("rating-journey");
+
+    const regular = recap.pages.find((p) => p.kind === "regular");
+    expect(regular?.kind === "regular" && regular.mostActiveMonthLabel).toBe("July");
+    expect(regular?.kind === "regular" && regular.mostActiveMonthMatches).toBe(3);
+
+    const winning = recap.pages.find((p) => p.kind === "winning-numbers");
+    expect(winning?.kind === "winning-numbers" && winning.longestWinStreak).toBe(3);
+    expect(winning?.kind === "winning-numbers" && winning.mostDominantWin?.scoreLine).toBe("11–2");
+
+    const journey = recap.pages.find((p) => p.kind === "rating-journey");
+    expect(journey?.kind === "rating-journey" && journey.arcTitle).toBe("The Glow-Up");
+  });
+
+  it("omits unreliable chapters for limited or unrated match history and handles ties/guests", () => {
+    const matches: PlayerRecapMatch[] = [
+      makeMatch("m1", "2026-04-01T18:00:00Z", 10, 10, {
+        rated: false,
+        ratingBefore: null,
+        ratingAfter: null,
+        partnerName: "Guest Lee",
+        partnerAccountId: null,
+      }),
+    ];
+
+    const recap = buildPlayerRecap({
+      year: 2026,
+      playerName: "Robin",
+      accountId: "usr_a",
+      matches,
+      chemistryPartner: null,
+    });
+
+    const kinds = recap.pages.map((p) => p.kind);
+    expect(kinds).toEqual(["year-intro", "personality", "wrap"]);
+    expect(recap.pages[0].kind === "year-intro" && recap.pages[0].ties).toBe(1);
+  });
+});
+
+describe("InMemoryRepositories.listPlayerRecapMatches & loadPlayerRecap", () => {
+  it("loads completed matches for the requested year and ignores other years or pending matches", async () => {
+    const repository = new InMemoryRepositories({
+      playerAccounts: [
+        account("usr_a", "kitchen_queen", "Robin"),
+        account("usr_b", "lob_wizard", "Jordan"),
+      ],
+      groups: [
+        { id: "grp_1", name: "Sunday Dinkers", organizerPinHash: "h", createdAt: new Date("2026-01-01T00:00:00Z") },
+      ],
+      players: [
+        { id: "p_a", groupId: "grp_1", name: "Robin", initialRating: 1000, rating: 1020, ratedGamesPlayed: 1, active: true, accountId: "usr_a" },
+        { id: "p_b", groupId: "grp_1", name: "Jordan", initialRating: 1000, rating: 1020, ratedGamesPlayed: 1, active: true, accountId: "usr_b" },
+      ],
+      sessions: [
+        { id: "ses_2026", groupId: "grp_1", courtCount: 1, status: "completed", currentRoundNumber: 1, startedAt: new Date("2026-06-15T18:00:00Z"), endedAt: new Date("2026-06-15T20:00:00Z"), version: 1 },
+        { id: "ses_2025", groupId: "grp_1", courtCount: 1, status: "completed", currentRoundNumber: 1, startedAt: new Date("2025-06-15T18:00:00Z"), endedAt: new Date("2025-06-15T20:00:00Z"), version: 1 },
+      ],
+      rounds: [
+        { id: "rnd_2026", sessionId: "ses_2026", roundNumber: 1, status: "completed", seed: 1, scoreBreakdown: { playingTime: 0, consecutiveSit: 0, partnerRepeat: 0, skillBalance: 0, opponentRepeat: 0, tieBreak: 0, total: 0 }, createdAt: new Date("2026-06-15T18:00:00Z"), startedAt: new Date("2026-06-15T18:00:00Z"), completedAt: new Date("2026-06-15T18:30:00Z"), version: 1 },
+        { id: "rnd_2025", sessionId: "ses_2025", roundNumber: 1, status: "completed", seed: 1, scoreBreakdown: { playingTime: 0, consecutiveSit: 0, partnerRepeat: 0, skillBalance: 0, opponentRepeat: 0, tieBreak: 0, total: 0 }, createdAt: new Date("2025-06-15T18:00:00Z"), startedAt: new Date("2025-06-15T18:00:00Z"), completedAt: new Date("2025-06-15T18:30:00Z"), version: 1 },
+      ],
+      matches: [
+        { id: "m_2026", roundId: "rnd_2026", courtNumber: 1, status: "completed", team1Score: 11, team2Score: 7, completedAt: new Date("2026-06-15T18:30:00Z"), version: 1, rated: true },
+        { id: "m_pending", roundId: "rnd_2026", courtNumber: 2, status: "pending", team1Score: null, team2Score: null, completedAt: null, version: 1, rated: true },
+        { id: "m_2025", roundId: "rnd_2025", courtNumber: 1, status: "completed", team1Score: 11, team2Score: 5, completedAt: new Date("2025-06-15T18:30:00Z"), version: 1, rated: true },
+      ],
+      matchPlayers: [
+        { matchId: "m_2026", playerId: "p_a", team: 1, ratingBefore: 1000, ratingAfter: 1020 },
+        { matchId: "m_2026", playerId: "p_b", team: 2, ratingBefore: 1000, ratingAfter: 980 },
+        { matchId: "m_pending", playerId: "p_a", team: 1, ratingBefore: null, ratingAfter: null },
+        { matchId: "m_2025", playerId: "p_a", team: 1, ratingBefore: 1000, ratingAfter: 1020 },
+      ],
+    });
+
+    const matches = await repository.listPlayerRecapMatches("usr_a", 2026);
+    expect(matches).toHaveLength(1);
+    expect(matches[0]?.matchId).toBe("m_2026");
+
+    const recap = await loadPlayerRecap(repository, { id: "usr_a", name: "Robin" }, 2026);
+    expect(recap.totalMatches).toBe(1);
   });
 });

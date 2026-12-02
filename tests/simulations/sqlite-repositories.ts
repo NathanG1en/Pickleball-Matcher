@@ -9,6 +9,7 @@ import type {
   GroupRecord,
   GroupOrganizerRecord,
   PlayerAccountRecord,
+  PlayerRecapMatch,
   PlayerSessionHistoryRecord,
   PlayerSynergyRecord,
   MatchPlayerRecord,
@@ -909,6 +910,10 @@ export class SqliteDomainRepository implements DomainRepository {
       rating: row.rating,
       type: (row.type as SessionType) ?? "regular",
     }));
+  }
+
+  async listPlayerRecapMatches(_accountId: string, _year: number): Promise<readonly PlayerRecapMatch[]> {
+    return [];
   }
 
   async updateGroupVisibility(groupId: string, isPublic: boolean): Promise<void> {

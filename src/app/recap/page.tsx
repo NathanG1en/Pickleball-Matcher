@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
 import { RecapBook } from "@/components/recap/recap-book";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
-import { loadRecapChemistryPartner } from "@/lib/recap/recap-data";
+import { loadPlayerRecap } from "@/lib/recap/recap-data";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,7 @@ export default async function RecapPage() {
   const account = await repository.getPlayerAccount(accountId);
   if (!account || !canViewRecap(account.username)) notFound();
 
-  const chemistryPartner = await loadRecapChemistryPartner(repository, accountId);
+  const recap = await loadPlayerRecap(repository, account, RECAP_YEAR);
 
   return (
     <main className="min-h-screen overflow-x-hidden p-4 pb-24 sm:p-6">
@@ -25,7 +25,7 @@ export default async function RecapPage() {
         </Link>
       </div>
       <div className="mt-6">
-        <RecapBook year={RECAP_YEAR} playerName={account.name} chemistryPartner={chemistryPartner} />
+        <RecapBook year={recap.year} playerName={recap.playerName} recapPages={recap.pages} />
       </div>
     </main>
   );

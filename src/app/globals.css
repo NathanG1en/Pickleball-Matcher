@@ -859,3 +859,66 @@ summary::-webkit-details-marker {
   78% { transform: rotate(4deg); }
   100% { transform: rotate(0deg); }
 }
+
+/* Chapter page animations: replay when a leaf becomes current; disabled under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .recap-leaf[data-current="true"] .recap-anim-1 {
+    animation: recap-rise 420ms cubic-bezier(0.23, 1, 0.32, 1) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-2 {
+    animation: recap-rise 420ms cubic-bezier(0.23, 1, 0.32, 1) 360ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-3 {
+    animation: recap-rise 420ms cubic-bezier(0.23, 1, 0.32, 1) 480ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-stamp {
+    animation: recap-stamp 480ms cubic-bezier(0.23, 1, 0.32, 1) 280ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-bar {
+    transform-origin: 50% 100%;
+    animation: recap-bar-grow 420ms cubic-bezier(0.23, 1, 0.32, 1) var(--recap-bar-delay, 260ms) both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-vs-left {
+    animation: recap-slide-right 420ms cubic-bezier(0.23, 1, 0.32, 1) 280ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-vs-right {
+    animation: recap-slide-left 420ms cubic-bezier(0.23, 1, 0.32, 1) 280ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-line {
+    stroke-dasharray: 420;
+    stroke-dashoffset: 420;
+    animation: recap-draw-line 750ms cubic-bezier(0.23, 1, 0.32, 1) 300ms forwards;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-dot {
+    animation: recap-rise 320ms cubic-bezier(0.23, 1, 0.32, 1) 820ms both;
+  }
+}
+
+@keyframes recap-rise {
+  0% { opacity: 0; transform: translateY(12px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes recap-stamp {
+  0% { opacity: 0; transform: scale(1.08) rotate(-6deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-2deg); }
+}
+
+@keyframes recap-bar-grow {
+  0% { opacity: 0.25; transform: scaleY(0.15); }
+  100% { opacity: 1; transform: scaleY(1); }
+}
+
+@keyframes recap-slide-right {
+  0% { opacity: 0; transform: translateX(-14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-slide-left {
+  0% { opacity: 0; transform: translateX(14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-draw-line {
+  to { stroke-dashoffset: 0; }
+}
