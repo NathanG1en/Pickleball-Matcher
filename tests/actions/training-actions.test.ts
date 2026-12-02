@@ -509,5 +509,24 @@ describe("Training Server Actions", () => {
     });
     expect(invalidRes.ok).toBe(false);
   });
+
+  it("links a partner on a personal partner drill attempt without groupId", async () => {
+    const res = await recordTrainingResultAction({
+      challengeId: "ch_drop_accuracy",
+      scorePrimary: 16,
+      scoreSecondary: 20,
+      participantPlayerIds: ["p2"],
+    });
+    expect(res.ok).toBe(true);
+
+    const results = await repository.listTrainingResultsForChallenge("ch_drop_accuracy", {
+      accountId: "acc-1",
+    });
+    expect(results).toHaveLength(1);
+    const partner = results[0].participants?.find((p) => p.role === "partner");
+    expect(partner).toBeDefined();
+    expect(partner?.playerId).toBe("p2");
+    expect(partner?.playerName).toBe("Sally Softgame");
+  });
 });
 

@@ -91,13 +91,32 @@ export default async function DrillHistoryPage({
     );
   }
 
-  const [allResults, rosterPlayers] = await Promise.all([
+  const [allResults, rawRosterPlayers] = await Promise.all([
     repo.listTrainingResultsForChallenge(
       challenge.id,
       accountId ? { accountId, limit: 500 } : { playerId: guestPlayerId!, limit: 500 },
     ),
-    groupId ? repo.listPlayers(groupId, { includeInactive: false }) : Promise.resolve([]),
+    groupId
+      ? repo.listPlayers(groupId, { includeInactive: false })
+      : accountId
+      ? repo
+          .listAccountGroups(accountId)
+          .then((groups) =>
+            Promise.all(groups.map((g) => repo.listPlayers(g.id, { includeInactive: false }))),
+          )
+          .then((lists) => lists.flat())
+      : Promise.resolve([]),
   ]);
+
+  const seenPartnerKeys = new Set<string>();
+  const rosterPlayers = rawRosterPlayers.filter((p) => {
+    if (accountId && p.accountId === accountId) return false;
+    if (guestPlayerId && p.id === guestPlayerId) return false;
+    const key = p.accountId ?? p.id;
+    if (seenPartnerKeys.has(key)) return false;
+    seenPartnerKeys.add(key);
+    return true;
+  });
 
   const rangeStart = new Date(now);
   rangeStart.setHours(0, 0, 0, 0);
@@ -225,6 +244,9 @@ export default async function DrillHistoryPage({
                 metricValue: r.metricValue,
               });
               const dateLabel = formatShortDate(r.recordedAt, now);
+              const partners = (r.participants ?? [])
+                .filter((p) => p.role === "partner" && p.playerName)
+                .map((p) => p.playerName!);
               return (
                 <li key={r.id} data-testid={`attempt-row-${r.id}`} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                   <div className="min-w-0">
@@ -234,6 +256,7 @@ export default async function DrillHistoryPage({
                     </div>
                     <span className="text-xs font-medium text-neutral-600 block">
                       {r.recordedAt.toLocaleDateString("en-US", { weekday: "short" })}, {dateLabel}
+                      {partners.length > 0 ? ` · with ${partners.join(", ")}` : ""}
                       {r.notes ? ` · ${r.notes}` : ""}
                     </span>
                   </div>

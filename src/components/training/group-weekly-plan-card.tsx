@@ -2,10 +2,12 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import type { GroupTrainingPlanRecord, GroupTrainingPlanItemRecord, GroupRecord } from "@/lib/domain/types";
-import { TargetIcon, CheckIcon } from "@/components/ui/icons";
-import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
+import type { GroupTrainingPlanRecord, GroupTrainingPlanItemRecord, GroupRecord, TrainingResultRecord, ChallengeTemplateRecord } from "@/lib/domain/types";
+import { TargetIcon, CheckIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { type RosterPlayerOption } from "@/components/training/inline-result-logger";
+import { DrillPreviewDrawer, type DrawerDrillEntry } from "@/components/training/drill-preview-drawer";
 import { PlanProgress, isGeneratedPlanTitle } from "@/components/training/plan-progress";
+import { formatTargetDisplay } from "@/lib/domain/training-calculator";
 import type { LastResultSummary } from "@/lib/domain/training-history";
 
 export interface GroupWeeklyPlanCardProps {
@@ -13,11 +15,16 @@ export interface GroupWeeklyPlanCardProps {
   readonly plan: GroupTrainingPlanRecord;
   readonly items: readonly GroupTrainingPlanItemRecord[];
   readonly completedChallengeIds?: readonly string[];
+  readonly weeklyAttemptCounts?: Readonly<Record<string, number>>;
   readonly currentUserId?: string | null;
   readonly rosterPlayers?: readonly RosterPlayerOption[];
   readonly isOrganizer?: boolean;
   /** Most recent result per drill id, shown as "Last time" in the logger. */
   readonly lastResults?: Readonly<Record<string, LastResultSummary>>;
+  /** Personal best metric per drill id, shown in the drill preview drawer. */
+  readonly personalBests?: Readonly<Record<string, number>>;
+  /** Recent results per drill id, shown in the drill preview drawer. */
+  readonly recentResultsByChallenge?: Readonly<Record<string, readonly TrainingResultRecord[]>>;
 }
 
 export function GroupWeeklyPlanCard({
@@ -25,14 +32,17 @@ export function GroupWeeklyPlanCard({
   plan,
   items,
   completedChallengeIds = [],
+  weeklyAttemptCounts = {},
   currentUserId,
   rosterPlayers = [],
   isOrganizer = false,
   lastResults = {},
+  personalBests = {},
+  recentResultsByChallenge = {},
 }: GroupWeeklyPlanCardProps) {
   // Attempts saved in this view (per drill) that haven't been undone.
   const [sessionSaveCounts, setSessionSaveCounts] = useState<Record<string, number>>({});
-  const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
 
   const completedSet = new Set([
     ...completedChallengeIds,
@@ -83,94 +93,101 @@ export function GroupWeeklyPlanCard({
       {/* Drill List Items: simple vertical list separated by subtle dividers */}
       <div className="rounded-xl border-2 border-black bg-white divide-y divide-black/15 overflow-hidden">
         {items.map((item) => {
-          const isDone = completedSet.has(item.challengeId);
-          const isExpanded = expandedItemId === item.id;
+          const baseAttempts = weeklyAttemptCounts[item.challengeId] ?? (completedSet.has(item.challengeId) ? 1 : 0);
+          const attemptCount = Math.max(0, weeklyAttemptCounts[item.challengeId] !== undefined ? baseAttempts + (sessionSaveCounts[item.challengeId] ?? 0) : completedSet.has(item.challengeId) ? Math.max(1, sessionSaveCounts[item.challengeId] ?? 0) : 0);
+          const isPracticed = attemptCount > 0;
+          const targetValue = item.targetBenchmark ?? item.challenge?.defaultTargetGoal ?? null;
           const targetText =
             item.customGoalDescription ??
-            (item.targetBenchmark != null
-              ? `Target: ${item.targetBenchmark} ${item.challenge?.scoreUnit ?? ""}`
-              : item.challenge?.defaultTargetGoal != null
-              ? `Target: ${item.challenge.defaultTargetGoal} ${item.challenge.scoreUnit}`
+            (targetValue != null && item.challenge
+              ? `Target: ${formatTargetDisplay({
+                  trackingFormat: item.challenge.trackingFormat,
+                  target: targetValue,
+                  scoreUnit: item.challenge.scoreUnit,
+                })}`
               : item.challenge?.scoreUnit ?? "");
 
-          return (
-            <div
-              key={item.id}
-              className={`p-3 sm:p-3.5 transition-colors ${
-                isDone ? "bg-neutral-50/70" : "bg-white"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                  <span
-                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
-                      isDone
-                        ? "bg-[#ccff00] border-black/50 text-black"
-                        : "border-black/20 bg-neutral-100 text-transparent"
-                    }`}
-                    aria-label={isDone ? "Completed" : "Incomplete"}
-                  >
-                    {isDone && <CheckIcon className="w-3.5 h-3.5 stroke-3" />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <span
-                      className={`text-sm font-semibold break-words leading-snug block ${
-                        isDone ? "text-neutral-500 line-through" : "text-black"
-                      }`}
-                    >
+          const drawerDrills: DrawerDrillEntry[] = items
+            .filter((i): i is GroupTrainingPlanItemRecord & { challenge: ChallengeTemplateRecord } => Boolean(i.challenge))
+            .map((i) => ({
+              challenge: i.challenge,
+              planItemId: i.id,
+              targetBenchmark: i.targetBenchmark ?? null,
+              customGoalDescription: i.customGoalDescription ?? null,
+            }));
+          const drawerIndex = drawerDrills.findIndex((d) => d.challenge.id === item.challengeId);
+
+          const rowContent = (
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                <span
+                  className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
+                    isPracticed
+                      ? "bg-[#ccff00] border-black/50 text-black"
+                      : "border-black/20 bg-neutral-100 text-transparent"
+                  }`}
+                  aria-label={isPracticed ? `${attemptCount} attempts this week` : "No attempts this week"}
+                >
+                  {isPracticed && <CheckIcon className="w-3.5 h-3.5 stroke-3" />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold break-words leading-snug text-black">
                       {item.challenge?.title ?? "Drill"}
                     </span>
-                    {targetText && (
-                      <span className="text-[11px] text-neutral-500 block mt-0.5 md:hidden">
-                        {targetText}
+                    {isPracticed && (
+                      <span className="text-[11px] font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded border border-black/10">
+                        {attemptCount} {attemptCount === 1 ? "attempt" : "attempts"}
                       </span>
                     )}
                   </div>
-                </div>
-
-                <div className="flex items-center gap-2.5 shrink-0 mt-0.5">
                   {targetText && (
-                    <span className="text-xs text-neutral-500 hidden md:inline-block max-w-[180px] text-right truncate">
+                    <span className="text-[11px] text-neutral-500 block mt-0.5 md:hidden">
                       {targetText}
                     </span>
-                  )}
-
-                  {item.challenge && (
-                    <button
-                      type="button"
-                      onClick={() => setExpandedItemId(isExpanded ? null : item.id)}
-                      className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg border text-xs sm:text-sm font-bold transition-all cursor-pointer touch-manipulation select-none ${
-                        isExpanded
-                          ? "bg-black text-[#ccff00] border-black"
-                          : isDone
-                          ? "bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border-black/20"
-                          : "bg-[#ccff00] hover:bg-[#b8e600] text-black border-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5"
-                      }`}
-                    >
-                      {isExpanded ? "Close" : isDone ? "Log Again" : "+ Record"}
-                    </button>
                   )}
                 </div>
               </div>
 
-              {/* Inline Logger */}
-              {isExpanded && item.challenge && (
-                <div className="mt-3 pt-3 border-t border-black/10">
-                  <InlineResultLogger
-                    challenge={item.challenge}
-                    groupId={group.id}
-                    planItemId={item.id}
-                    rosterPlayers={rosterPlayers}
-                    currentUserId={currentUserId}
-                    initialOpen={true}
-                    hideToggleButton={true}
-                    onClose={() => setExpandedItemId(null)}
-                    onResultSaved={() => adjustSessionSaves(item.challengeId, 1)}
-                    onResultUndone={() => adjustSessionSaves(item.challengeId, -1)}
-                    lastResult={lastResults[item.challengeId] ?? null}
-                  />
-                </div>
-              )}
+              <div className="flex items-center gap-2.5 shrink-0 mt-0.5">
+                {targetText && (
+                  <span className="text-xs text-neutral-500 hidden md:inline-block max-w-[180px] text-right truncate">
+                    {targetText}
+                  </span>
+                )}
+
+                {item.challenge && (
+                  <span
+                    aria-hidden="true"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-neutral-400 flex items-center justify-center shrink-0"
+                  >
+                    <ChevronRightIcon className="w-4 h-4" />
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+
+          if (item.challenge) {
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setPreviewIndex(drawerIndex >= 0 ? drawerIndex : 0)}
+                aria-label={`Open ${item.challenge.title}`}
+                className="w-full text-left p-3 sm:p-3.5 transition-colors bg-white hover:bg-neutral-50 active:bg-neutral-100 cursor-pointer touch-manipulation block"
+              >
+                {rowContent}
+              </button>
+            );
+          }
+
+          return (
+            <div
+              key={item.id}
+              className="p-3 sm:p-3.5 transition-colors bg-white"
+            >
+              {rowContent}
             </div>
           );
         })}
@@ -193,6 +210,28 @@ export function GroupWeeklyPlanCard({
           </Link>
         )}
       </div>
+      <DrillPreviewDrawer
+        isOpen={previewIndex !== null}
+        onClose={() => setPreviewIndex(null)}
+        drills={items
+          .filter((i): i is GroupTrainingPlanItemRecord & { challenge: ChallengeTemplateRecord } => Boolean(i.challenge))
+          .map((i) => ({
+            challenge: i.challenge,
+            planItemId: i.id,
+            targetBenchmark: i.targetBenchmark ?? null,
+            customGoalDescription: i.customGoalDescription ?? null,
+          }))}
+        activeIndex={previewIndex ?? 0}
+        onSelectIndex={(idx) => setPreviewIndex(idx)}
+        personalBests={personalBests}
+        recentResultsByChallenge={recentResultsByChallenge}
+        lastResults={lastResults}
+        rosterPlayers={rosterPlayers}
+        currentUserId={currentUserId}
+        groupId={group.id}
+        onResultSaved={(challengeId) => adjustSessionSaves(challengeId, 1)}
+        onResultUndone={(challengeId) => adjustSessionSaves(challengeId, -1)}
+      />
     </section>
   );
 }

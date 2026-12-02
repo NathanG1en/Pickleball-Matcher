@@ -10,16 +10,16 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(page).toHaveURL(/\/training/);
   await expect(page.getByRole("heading", { name: "Training & Challenges", exact: true })).toBeVisible();
 
-  // Find the Wall Dink Rally Streak card
-  const wallCard = page.getByTestId("challenge-card-ch_wall_streak_100");
+  // Find the Cross-Court Dinking card (active in both default templates and 202611300002 migration)
+  const wallCard = page.getByTestId("challenge-card-ch_crosscourt_dink_streak");
   await expect(wallCard).toBeVisible();
 
   // Verify that the drill card in the library does not have a record attempt button
   await expect(wallCard.getByRole("button", { name: "+ Record Attempt" })).toHaveCount(0);
 
   // Navigate to drill page via drill title link to record an attempt
-  await wallCard.getByRole("link", { name: "Wall Dink Rally Streak" }).click();
-  await expect(page).toHaveURL(/\/training\/drills\/ch_wall_streak_100/);
+  await wallCard.getByRole("link", { name: /Cross-?Court Dink/i }).click();
+  await expect(page).toHaveURL(/\/training\/drills\/ch_crosscourt_dink_streak/);
 
   // Record an attempt directly from the drill page
   await page.getByRole("button", { name: "+ Record Attempt" }).click();
@@ -104,7 +104,7 @@ test("records solo and group challenge attempts and displays personal bests", as
   await page.goto("/training");
   const personalCard = page.getByTestId("personal-training-plan-card");
   await expect(personalCard).toBeVisible();
-  await personalCard.getByRole("button", { name: "+ Add Drills" }).click();
+  await personalCard.getByRole("button", { name: "Edit Plan" }).click();
   await personalCard.getByRole("button", { name: "+ Add" }).first().click();
   await expect(personalCard.getByRole("link", { name: "Edit Plan" })).toHaveCount(0);
   await expect(personalCard.getByText(/^Week of .+/)).toBeVisible();

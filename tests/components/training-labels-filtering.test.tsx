@@ -470,9 +470,9 @@ describe("Training Labels and Filtering", () => {
         />
       );
 
-      expect(personalHtml).toContain("+ Record");
-      expect(personalHtml).toContain("+ Add Drills");
-      expect(personalHtml).not.toContain("Edit Plan");
+      expect(personalHtml).toContain("Open Kitchen Dink 50");
+      expect(personalHtml).toContain("Edit Plan");
+      expect(personalHtml).not.toContain("+ Log Attempt");
       expect(personalHtml).not.toContain("+ Add Drill from Library");
       expect(personalHtml).toContain("0 of 1 drill practiced");
       expect(personalHtml).not.toContain("Goals Met");
@@ -510,7 +510,7 @@ describe("Training Labels and Filtering", () => {
         />
       );
 
-      expect(groupHtml).toContain("+ Record");
+      expect(groupHtml).toContain("+ Log Attempt");
       expect(groupHtml).toContain('href="/g/grp_1/training/plan/new?returnTo=/g/grp_1"');
       expect(groupHtml).toContain("Edit");
     });
@@ -570,9 +570,10 @@ describe("Training Labels and Filtering", () => {
         />
       );
 
-      expect(html).toContain('aria-label="Remove Kitchen Dink 50 from plan"');
-      expect(html).toContain('aria-label="Edit target benchmark for Kitchen Dink 50"');
-      expect(html).toContain("Target: 20");
+      expect(html).not.toContain('aria-label="Remove Kitchen Dink 50 from plan"');
+      expect(html).not.toContain('aria-label="Edit target benchmark for Kitchen Dink 50"');
+      expect(html).toContain("Target: 20 dinks");
+      expect(html).toContain("Edit Plan");
     });
 
     it("renders Group Drill badge for group format drills and excludes them from personal add button", () => {
@@ -607,7 +608,7 @@ describe("Training Labels and Filtering", () => {
       expect(html).toContain("Week of");
       expect(html).toContain("My Weekly Plan");
       expect(html).toContain("No drills planned");
-      expect(html).toContain("+ Add Drills");
+      expect(html).toContain("Edit Plan");
       expect(html).not.toContain("drills practiced");
       expect(html).not.toContain("+ Build My Weekly Plan →");
     });
@@ -648,7 +649,8 @@ describe("Training Labels and Filtering", () => {
       expect(html).toContain("Tuesday Kitchen Control");
       expect(html).toContain("0 of 1 drill practiced");
       expect(html).toContain("Coach Focus Notes:");
-      expect(html).toContain("+ Record");
+      expect(html).toContain("Open Kitchen Dink 50");
+      expect(html).not.toContain("+ Log Attempt");
       expect(html).toContain("Open Group Drills →");
       expect(html).not.toContain("Leaderboard");
 

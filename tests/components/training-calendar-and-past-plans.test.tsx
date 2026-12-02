@@ -101,6 +101,10 @@ const mockPastPlans: {
   },
 ];
 
+const nowForCalendar = new Date();
+const todayMorning = new Date(nowForCalendar.getFullYear(), nowForCalendar.getMonth(), nowForCalendar.getDate(), 10, 0, 0);
+const todayMidday = new Date(nowForCalendar.getFullYear(), nowForCalendar.getMonth(), nowForCalendar.getDate(), 11, 0, 0);
+
 const mockTrainingResults: TrainingResultRecord[] = [
   {
     id: "res_1",
@@ -110,7 +114,7 @@ const mockTrainingResults: TrainingResultRecord[] = [
     metricValue: 42,
     completed: true,
     notes: "Felt very consistent today",
-    recordedAt: new Date("2026-11-25T14:30:00Z"),
+    recordedAt: todayMorning,
     version: 1,
   },
   {
@@ -122,7 +126,7 @@ const mockTrainingResults: TrainingResultRecord[] = [
     metricValue: 80,
     completed: true,
     notes: "Deep arc, landed softly",
-    recordedAt: new Date("2026-11-25T15:00:00Z"),
+    recordedAt: todayMidday,
     version: 1,
   },
 ];
@@ -149,7 +153,7 @@ describe("Training Calendar (Strava-inspired)", () => {
         trainingResults={mockTrainingResults}
         challenges={mockChallenges}
         personalBests={pbs}
-        currentStreakDays={3}
+        currentStreakWeeks={3}
         isSignedIn={true}
         pastPlans={mockPastPlans}
       />,
@@ -162,7 +166,7 @@ describe("Training Calendar (Strava-inspired)", () => {
     expect(html).toContain("Personal Bests");
     expect(html).toContain("Current Streak");
     expect(html).toContain("3");
-    expect(html).toContain("days");
+    expect(html).toContain("weeks");
     expect(html).toContain("Sun");
     expect(html).toContain("Sat");
     // Verify activity bubble is rendered
@@ -177,13 +181,14 @@ describe("Training Calendar (Strava-inspired)", () => {
         trainingResults={mockTrainingResults}
         challenges={mockChallenges}
         personalBests={pbs}
-        currentStreakDays={2}
+        currentStreakWeeks={1}
         isSignedIn={true}
       />,
     );
 
     // Personal bests count is calculated
     expect(html).toContain("Personal Bests");
+    expect(html).toContain("week");
   });
 });
 

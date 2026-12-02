@@ -143,6 +143,7 @@ describe("training history", () => {
     expect(formatResultHeadline(accuracy, { scorePrimary: 16, scoreSecondary: 20, metricValue: 80 })).toEqual({ value: "80%", detail: "16 of 20 drops" });
     expect(formatResultHeadline(timed, { scorePrimary: 27.8, metricValue: 27.8 })).toEqual({ value: "27.8s", detail: "seconds" });
     expect(formatResultHeadline(streak, { scorePrimary: 42, metricValue: 42 })).toEqual({ value: "42", detail: "dinks" });
-    expect(formatResultHeadline({ trackingFormat: "wins", scoreUnit: "games" }, { scorePrimary: 1, metricValue: 1 })).toEqual({ value: "1", detail: "win" });
+    expect(formatResultHeadline({ trackingFormat: "wins", scoreUnit: "games" }, { scorePrimary: 1, metricValue: 1 })).toEqual({ value: "1", detail: "game" });
+    expect(formatResultHeadline({ trackingFormat: "wins", scoreUnit: "points" }, { scorePrimary: 7, metricValue: 7 })).toEqual({ value: "7", detail: "points" });
   });
 });

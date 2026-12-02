@@ -3,7 +3,9 @@ import {
   calculateMetricValue,
   isBetterMetric,
   formatMetricDisplay,
+  formatTargetDisplay,
   calculateAttemptPoints,
+  calculateWeeklyStreak,
   getSundayFromYearWeek,
   getWeekNumberFromDate,
   formatWeekOf,
@@ -69,21 +71,35 @@ describe("Training Calculator", () => {
       ).toBe("28.5s");
     });
 
-    it("formats wins with proper pluralization", () => {
+    it("formats wins with proper pluralization using scoreUnit", () => {
       expect(
         formatMetricDisplay({
           trackingFormat: "wins",
           metricValue: 1,
           scoreUnit: "games",
         }),
-      ).toBe("1 win");
+      ).toBe("1 game");
       expect(
         formatMetricDisplay({
           trackingFormat: "wins",
           metricValue: 4,
           scoreUnit: "games",
         }),
-      ).toBe("4 wins");
+      ).toBe("4 games");
+      expect(
+        formatMetricDisplay({
+          trackingFormat: "wins",
+          metricValue: 7,
+          scoreUnit: "points",
+        }),
+      ).toBe("7 points");
+      expect(
+        formatMetricDisplay({
+          trackingFormat: "wins",
+          metricValue: 1,
+          scoreUnit: "wins",
+        }),
+      ).toBe("1 win");
     });
 
     it("formats highest score with custom score unit", () => {
@@ -94,6 +110,16 @@ describe("Training Calculator", () => {
           scoreUnit: "dinks",
         }),
       ).toBe("84 dinks");
+    });
+  });
+
+  describe("formatTargetDisplay", () => {
+    it("formats targets congruently with how results are recorded", () => {
+      expect(formatTargetDisplay({ trackingFormat: "accuracy", target: 75, scoreUnit: "drops" })).toBe("75%");
+      expect(formatTargetDisplay({ trackingFormat: "timed", target: 30, scoreUnit: "seconds" })).toBe("30s");
+      expect(formatTargetDisplay({ trackingFormat: "wins", target: 7, scoreUnit: "points" })).toBe("7 points");
+      expect(formatTargetDisplay({ trackingFormat: "wins", target: 1, scoreUnit: "games" })).toBe("1 game");
+      expect(formatTargetDisplay({ trackingFormat: "highest_score", target: 40, scoreUnit: "dinks" })).toBe("40 dinks");
     });
   });
 
@@ -163,6 +189,34 @@ describe("Training Calculator", () => {
     it("formats week for display as Nov 22, 2026", () => {
       const formatted = formatWeekOf(2026, 48);
       expect(formatted).toBe("Nov 22, 2026");
+    });
+  });
+
+  describe("calculateWeeklyStreak", () => {
+    it("counts consecutive Sunday-Saturday weeks including current week", () => {
+      const now = new Date(2026, 11, 1, 12); // Tue Dec 1, 2026 (week of Nov 29)
+      const dates = [
+        new Date(2026, 11, 1), // week of Nov 29
+        new Date(2026, 10, 25), // week of Nov 22
+        new Date(2026, 10, 17), // week of Nov 15
+        new Date(2026, 10, 1), // gap before Nov 15
+      ];
+      expect(calculateWeeklyStreak(dates, now)).toBe(3);
+    });
+
+    it("keeps streak alive if last week had activity and current week has none yet", () => {
+      const now = new Date(2026, 11, 1, 12); // Tue Dec 1, 2026
+      const dates = [
+        new Date(2026, 10, 25), // week of Nov 22
+        new Date(2026, 10, 18), // week of Nov 15
+      ];
+      expect(calculateWeeklyStreak(dates, now)).toBe(2);
+    });
+
+    it("returns 0 when neither this week nor last week has activity", () => {
+      const now = new Date(2026, 11, 1, 12);
+      const dates = [new Date(2026, 10, 10)];
+      expect(calculateWeeklyStreak(dates, now)).toBe(0);
     });
   });
 });

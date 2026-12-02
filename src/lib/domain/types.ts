@@ -562,5 +562,7 @@ export interface TrainingProgressSummary {
   readonly personalBestsCount: number;
   readonly totalImprovementPoints: number;
   readonly currentStreakDays: number;
+  readonly currentStreakWeeks: number;
+  readonly totalDaysPracticed: number;
 }
 

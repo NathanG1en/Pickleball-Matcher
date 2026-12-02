@@ -2,9 +2,10 @@
 
 import React, { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { addDrillToPersonalPlanAction, removeDrillFromPersonalPlanAction } from "@/app/actions/training";
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
-import { formatMetricDisplay } from "@/lib/domain/training-calculator";
+import { formatMetricDisplay, formatTargetDisplay } from "@/lib/domain/training-calculator";
 import type { LastResultSummary } from "@/lib/domain/training-history";
 import type { RosterPlayerOption } from "@/components/training/inline-result-logger";
 import { ChevronDownIcon } from "@/components/ui/icons";
@@ -49,6 +50,7 @@ export function ChallengeCard({
   isInPersonalPlan = false,
   onCategorySelect,
 }: ChallengeCardProps) {
+  const router = useRouter();
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const currentPB = personalBest;
   const completed = isCompletedThisWeek;
@@ -107,8 +109,8 @@ export function ChallengeCard({
             )}
 
             {completed && (
-              <span className="px-2 py-0.5 rounded-lg bg-[#ccff00] text-black text-xs sm:text-xs font-bold border border-black shadow-[1px_1px_0px_0px_#000]">
-                ✓ Done
+              <span className="px-2 py-0.5 rounded-lg bg-[#ccff00] text-black text-xs sm:text-xs font-bold border border-black">
+                Practiced
               </span>
             )}
           </div>
@@ -139,6 +141,7 @@ export function ChallengeCard({
                       if (res.ok) {
                         setInPersonalPlan(false);
                         setPlanFeedback("Removed ✕");
+                        router.refresh();
                         setTimeout(() => setPlanFeedback(null), 3000);
                       } else {
                         setPlanFeedback(res.error);
@@ -149,6 +152,7 @@ export function ChallengeCard({
                       if (res.ok) {
                         setInPersonalPlan(true);
                         setPlanFeedback(res.data.alreadyPresent ? "In plan" : "Added! ✓");
+                        router.refresh();
                         setTimeout(() => setPlanFeedback(null), 3000);
                       } else {
                         setPlanFeedback(res.error);
@@ -205,9 +209,9 @@ export function ChallengeCard({
             </span>
             <span className="truncate">
               {targetBenchmark != null && customGoalDescription
-                ? `${targetBenchmark} ${challenge.scoreUnit} · ${customGoalDescription}`
+                ? `${formatTargetDisplay({ trackingFormat: challenge.trackingFormat, target: targetBenchmark, scoreUnit: challenge.scoreUnit })} · ${customGoalDescription}`
                 : targetBenchmark != null
-                ? `${targetBenchmark} ${challenge.scoreUnit}`
+                ? formatTargetDisplay({ trackingFormat: challenge.trackingFormat, target: targetBenchmark, scoreUnit: challenge.scoreUnit })
                 : customGoalDescription}
             </span>
           </div>
@@ -269,7 +273,11 @@ export function ChallengeCard({
                 <div>
                   <span className="font-bold text-xs text-neutral-600 block mb-0.5">Target Benchmark</span>
                   <p className="font-bold text-black">
-                    {targetBenchmark ?? challenge.defaultTargetGoal} {challenge.scoreUnit}
+                    {formatTargetDisplay({
+                      trackingFormat: challenge.trackingFormat,
+                      target: (targetBenchmark ?? challenge.defaultTargetGoal)!,
+                      scoreUnit: challenge.scoreUnit,
+                    })}
                   </p>
                 </div>
               )}

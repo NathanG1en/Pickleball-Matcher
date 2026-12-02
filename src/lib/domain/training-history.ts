@@ -1,5 +1,5 @@
 import type { ChallengeTemplateRecord, ChallengeTrackingFormat, TrainingResultRecord } from "@/lib/domain/types";
-import { formatMetricDisplay } from "@/lib/domain/training-calculator";
+import { formatMetricDisplay, formatUnitForValue } from "@/lib/domain/training-calculator";
 
 /** Serializable snapshot of a player's most recent result for a drill, shown beside a new entry. */
 export interface LastResultSummary {
@@ -149,7 +149,7 @@ function describeChange(
     const faster = higherIsBetter ? delta > 0 : delta < 0;
     return `${magnitude}s ${higherIsBetter ? (faster ? "longer" : "shorter") : faster ? "faster" : "slower"}`;
   }
-  const unit = trackingFormat === "wins" ? (magnitude === 1 ? "win" : "wins") : scoreUnit;
+  const unit = formatUnitForValue(magnitude, trackingFormat === "wins" ? scoreUnit || "wins" : scoreUnit);
   return `${delta > 0 ? "Up" : "Down"} ${magnitude} ${unit}`;
 }
 
@@ -272,7 +272,10 @@ export function formatResultHeadline(
     case "timed":
       return { value: `${metric}s`, detail: "seconds" };
     case "wins":
-      return { value: `${result.scorePrimary}`, detail: result.scorePrimary === 1 ? "win" : "wins" };
+      return {
+        value: `${result.scorePrimary}`,
+        detail: formatUnitForValue(result.scorePrimary, challenge.scoreUnit || "wins"),
+      };
     default:
       return { value: `${result.scorePrimary}`, detail: challenge.scoreUnit };
   }

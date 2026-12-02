@@ -42,6 +42,10 @@ function SkillHexagon({ skills }: { readonly skills: readonly PracticeSkillScore
     .filter(({ s }) => s.score !== null)
     .map(({ s, i }) => ({ skill: s, index: i, ...axisPoint(i, R * Math.max(0.06, s.score ?? 0)) }));
 
+  const webPoints = skills.map((s, i) =>
+    axisPoint(i, s.score === null ? 0 : R * Math.max(0.06, s.score)),
+  );
+
   const summary = skills
     .map((s) => `${s.label} ${s.score === null ? "not tested" : `${toPercentOfTarget(s.score)}% of target`}`)
     .join(", ");
@@ -69,16 +73,16 @@ function SkillHexagon({ skills }: { readonly skills: readonly PracticeSkillScore
         );
       })}
 
-      {/* Shape through tested skills only (needs three to form an area) */}
-      {tested.length >= 3 && (
+      {/* Neon green web connecting all 6 axes (untested skills sit at 0) */}
+      {tested.length > 0 && (
         <polygon
           className="practice-profile-shape"
           style={{ transformOrigin: `${CX}px ${CY}px` }}
-          points={tested.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}
+          points={webPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}
           fill="#ccff00"
-          fillOpacity="0.75"
-          stroke="#000"
-          strokeWidth="2"
+          fillOpacity="0.55"
+          stroke="#84cc16"
+          strokeWidth="2.5"
           strokeLinejoin="round"
         />
       )}
@@ -124,6 +128,35 @@ function SkillHexagon({ skills }: { readonly skills: readonly PracticeSkillScore
   );
 }
 
+/**
+ * The home screen's pickleball, dropping in beside the focus card's message once the card lands.
+ * Layers: hop (vertical fall/bounces) > roll (sideways slide) > spin (rotation only), so rotation
+ * never bends the fall. `celebrate` adds two victory hops with a flip and a burst of sparks.
+ */
+function PracticeBall({ celebrate = false }: { readonly celebrate?: boolean }) {
+  const ball = (
+    <span className="practice-profile-ball-hop inline-flex" data-testid="practice-profile-ball">
+      <span className="practice-profile-ball-roll inline-flex">
+        <span className="practice-profile-ball-spin inline-flex">
+          <HomePickleball playOnMount={false} />
+        </span>
+      </span>
+    </span>
+  );
+  if (!celebrate) return ball;
+  return (
+    <span className="relative inline-flex" data-testid="practice-profile-ball-celebrate">
+      <span className="practice-profile-ball-celebrate inline-flex">{ball}</span>
+      {/* Sparks are decorative and only appear during the motion; reduced motion shows the ball alone. */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <span key={i} className="practice-profile-spark" style={{ "--spark-angle": `${i * 60 - 90}deg` } as React.CSSProperties} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
 function FocusSuggestion({ profile }: { readonly profile: PracticeProfile }) {
   const untested = profile.skills.find((s) => s.score === null);
   let title: string;
@@ -160,19 +193,24 @@ function FocusSuggestion({ profile }: { readonly profile: PracticeProfile }) {
     cta = `Practice ${untested.label}`;
   } else {
     return (
-      <p className="practice-profile-focus rounded-2xl border-2 border-black bg-[#ccff00] px-4 py-3 text-sm font-bold text-black">
-        Every skill is at target. Raise the bar with harder goals in your weekly plan.
-      </p>
+      <div
+        data-testid="practice-focus"
+        className="practice-profile-focus flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-white px-4 py-3"
+      >
+        <div className="min-w-0">
+          <p className="text-base font-bold leading-tight text-black">Every skill is at target</p>
+          <p className="text-xs font-bold text-neutral-800">Raise the bar with harder goals in your weekly plan.</p>
+        </div>
+        <PracticeBall celebrate />
+      </div>
     );
   }
 
   return (
     <div
       data-testid="practice-focus"
-      className={`practice-profile-focus flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-black px-4 py-3 ${
-        // Getting-started prompts use the cream card so the lime pickleball stands out beside the button.
-        href === "/training" ? "bg-white" : "bg-[#ccff00]"
-      }`}
+      // Cream, not lime, so the lime pickleball stands out beside the button.
+      className="practice-profile-focus flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-black bg-white px-4 py-3"
     >
       <div className="min-w-0">
         <p className="text-base font-bold leading-tight text-black">{title}</p>
@@ -186,18 +224,7 @@ function FocusSuggestion({ profile }: { readonly profile: PracticeProfile }) {
           {cta}
           <ArrowRightIcon className="h-3.5 w-3.5" />
         </Link>
-        {href === "/training" && (
-          // The home screen's pickleball drops in and settles beside "Go to Training".
-          // Layers: hop (vertical fall/bounces) > roll (sideways slide) > spin (rotation only),
-          // so rotation never bends the fall.
-          <span className="practice-profile-ball-hop inline-flex" data-testid="practice-profile-ball">
-            <span className="practice-profile-ball-roll inline-flex">
-              <span className="practice-profile-ball-spin inline-flex">
-                <HomePickleball playOnMount={false} />
-              </span>
-            </span>
-          </span>
-        )}
+        <PracticeBall />
       </div>
     </div>
   );
@@ -306,11 +333,20 @@ export async function loadPracticeProfile(accountId: string): Promise<PracticePr
   since.setHours(0, 0, 0, 0);
   since.setDate(since.getDate() - (PRACTICE_PROFILE_WINDOW_DAYS - 1));
 
-  const [results, challenges, latest] = await Promise.all([
+  const [results, systemChallenges, latest] = await Promise.all([
     repo.listAccountTrainingResultsSince(accountId, since),
     repo.listChallengeTemplates(),
     repo.getPlayerLatestTrainingResults(accountId),
   ]);
+  const knownIds = new Set(systemChallenges.map((c) => c.id));
+  const missingIds = [...new Set(results.map((r) => r.challengeId))].filter((id) => !knownIds.has(id));
+  const extraChallenges = missingIds.length > 0
+    ? (await Promise.all(missingIds.map((id) => repo.getChallengeTemplate(id)))).filter(
+        (c): c is NonNullable<typeof c> => c !== null,
+      )
+    : [];
+  const challenges = [...systemChallenges, ...extraChallenges];
+
   const lastPracticedAt = [...latest.values()].reduce<Date | null>(
     (max, r) => (!max || r.recordedAt > max ? r.recordedAt : max),
     null,

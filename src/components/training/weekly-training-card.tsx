@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import type { GroupTrainingPlanRecord, GroupTrainingPlanItemRecord } from "@/lib/domain/types";
-import { formatWeekOf } from "@/lib/domain/training-calculator";
+import { formatTargetDisplay, formatWeekOf } from "@/lib/domain/training-calculator";
 import { TargetIcon, CheckIcon } from "@/components/ui/icons";
 import { InlineResultLogger } from "@/components/training/inline-result-logger";
 import type { LastResultSummary } from "@/lib/domain/training-history";
@@ -146,20 +146,18 @@ export function WeeklyTrainingCard({
                     {isDone && <CheckIcon className="w-3.5 h-3.5 stroke-3" />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <span
-                      className={`text-sm font-bold break-words leading-snug block ${
-                        isDone ? "line-through opacity-80" : ""
-                      }`}
-                    >
+                    <span className="text-sm font-bold break-words leading-snug block text-black">
                       {item.challenge?.title ?? "Drill"}
                     </span>
                     {(item.customGoalDescription || item.targetBenchmark != null || item.challenge?.defaultTargetGoal != null) && (
                       <span className="text-[11px] font-medium text-neutral-500 block mt-0.5 md:hidden">
                         {item.customGoalDescription ??
-                          (item.targetBenchmark != null
-                            ? `Target: ${item.targetBenchmark} ${item.challenge?.scoreUnit ?? ""}`
-                            : item.challenge?.defaultTargetGoal != null
-                            ? `Target: ${item.challenge.defaultTargetGoal} ${item.challenge.scoreUnit}`
+                          ((item.targetBenchmark ?? item.challenge?.defaultTargetGoal) != null && item.challenge
+                            ? `Target: ${formatTargetDisplay({
+                                trackingFormat: item.challenge.trackingFormat,
+                                target: (item.targetBenchmark ?? item.challenge.defaultTargetGoal)!,
+                                scoreUnit: item.challenge.scoreUnit,
+                              })}`
                             : item.challenge?.scoreUnit ?? "")}
                       </span>
                     )}
@@ -169,10 +167,12 @@ export function WeeklyTrainingCard({
                 <div className="flex items-center gap-2 shrink-0 mt-0.5">
                   <span className="text-xs font-bold text-neutral-600 hidden md:inline-block max-w-[150px] text-right truncate">
                     {item.customGoalDescription ??
-                      (item.targetBenchmark != null
-                        ? `Target: ${item.targetBenchmark} ${item.challenge?.scoreUnit ?? ""}`
-                        : item.challenge?.defaultTargetGoal != null
-                        ? `Target: ${item.challenge.defaultTargetGoal} ${item.challenge.scoreUnit}`
+                      ((item.targetBenchmark ?? item.challenge?.defaultTargetGoal) != null && item.challenge
+                        ? `Target: ${formatTargetDisplay({
+                            trackingFormat: item.challenge.trackingFormat,
+                            target: (item.targetBenchmark ?? item.challenge.defaultTargetGoal)!,
+                            scoreUnit: item.challenge.scoreUnit,
+                          })}`
                         : item.challenge?.scoreUnit ?? "")}
                   </span>
 
@@ -183,12 +183,10 @@ export function WeeklyTrainingCard({
                       className={`px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none transition-colors ${
                         isExpanded
                           ? "bg-black text-[#ccff00]"
-                          : isDone
-                          ? "bg-white text-black hover:bg-neutral-100"
                           : "bg-[#ccff00] text-black hover:bg-[#b8e600]"
                       }`}
                     >
-                      {isExpanded ? "Close" : isDone ? "Log Again" : "+ Record"}
+                      {isExpanded ? "Close" : "+ Log Attempt"}
                     </button>
                   )}
                 </div>

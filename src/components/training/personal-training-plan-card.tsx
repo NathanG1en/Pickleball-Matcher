@@ -2,6 +2,7 @@
 
 import React, { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   addDrillToPersonalPlanAction,
   removeDrillFromPersonalPlanAction,
@@ -11,8 +12,9 @@ import type {
   PersonalTrainingPlanRecord,
   PersonalTrainingPlanItemRecord,
   ChallengeTemplateRecord,
+  TrainingResultRecord,
 } from "@/lib/domain/types";
-import { formatWeekOf, getWeekNumberFromDate, getSundayFromYearWeek } from "@/lib/domain/training-calculator";
+import { formatTargetDisplay, formatWeekOf, getWeekNumberFromDate, getSundayFromYearWeek } from "@/lib/domain/training-calculator";
 import {
   TargetIcon,
   CheckIcon,
@@ -23,7 +25,8 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "@/components/ui/icons";
-import { InlineResultLogger } from "@/components/training/inline-result-logger";
+import { type RosterPlayerOption } from "@/components/training/inline-result-logger";
+import { DrillPreviewDrawer, type DrawerDrillEntry } from "@/components/training/drill-preview-drawer";
 import { PlanProgress, isGeneratedPlanTitle } from "@/components/training/plan-progress";
 import { PastPlansModal, type PastPlanSummary } from "@/components/training/past-plans-modal";
 import type { LastResultSummary } from "@/lib/domain/training-history";
@@ -34,12 +37,18 @@ export interface PersonalTrainingPlanCardProps {
     readonly items: readonly PersonalTrainingPlanItemRecord[];
   } | null;
   readonly completedChallengeIds?: readonly string[];
+  readonly weeklyAttemptCounts?: Readonly<Record<string, number>>;
   readonly isSignedIn: boolean;
   readonly availableChallenges?: readonly ChallengeTemplateRecord[];
+  readonly rosterPlayers?: readonly RosterPlayerOption[];
   readonly currentYear?: number;
   readonly currentWeekNumber?: number;
   /** Most recent result per drill id, shown as "Last time" in the logger. */
   readonly lastResults?: Readonly<Record<string, LastResultSummary>>;
+  /** Personal best metric per drill id, shown in the drill preview drawer. */
+  readonly personalBests?: Readonly<Record<string, number>>;
+  /** Recent results per drill id, shown in the drill preview drawer. */
+  readonly recentResultsByChallenge?: Readonly<Record<string, readonly TrainingResultRecord[]>>;
   /** All personal plans for this account to browse past plans. */
   readonly pastPlans?: readonly PastPlanSummary[];
   /** Whether the card is currently displaying a past plan (not current week). */
@@ -70,11 +79,15 @@ const categories = [
 export function PersonalTrainingPlanCard({
   currentPlan,
   completedChallengeIds = [],
+  weeklyAttemptCounts = {},
   isSignedIn,
   availableChallenges = [],
+  rosterPlayers = [],
   currentYear,
   currentWeekNumber,
   lastResults = {},
+  personalBests = {},
+  recentResultsByChallenge = {},
   pastPlans = [],
   isViewingPastPlan = false,
 }: PersonalTrainingPlanCardProps) {
@@ -92,13 +105,19 @@ export function PersonalTrainingPlanCard({
   nextDate.setDate(nextDate.getDate() + 7);
   const { year: nextYear, weekNumber: nextWeek } = getWeekNumberFromDate(nextDate);
 
+  const router = useRouter();
+  const [prevPlanItems, setPrevPlanItems] = useState(currentPlan?.items);
   const [items, setItems] = useState<readonly PersonalTrainingPlanItemRecord[]>(
     () => currentPlan?.items ?? [],
   );
+  if (currentPlan?.items !== prevPlanItems) {
+    setPrevPlanItems(currentPlan?.items);
+    setItems(currentPlan?.items ?? []);
+  }
   // Attempts saved in this view (per drill) that haven't been undone.
   const [sessionSaveCounts, setSessionSaveCounts] = useState<Record<string, number>>({});
-  const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
-  const [isPickerExpanded, setIsPickerExpanded] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const [isEditMode, setIsEditMode] = useState(false);
   const [isPastPlansModalOpen, setIsPastPlansModalOpen] = useState(false);
   const [pickerSearchQuery, setPickerSearchQuery] = useState("");
   const [pickerCategory, setPickerCategory] = useState("all");
@@ -210,6 +229,7 @@ export function PersonalTrainingPlanCard({
           },
         ]);
         setPickerFeedback("Drill added! ✓");
+        router.refresh();
         setTimeout(() => setPickerFeedback(null), 3000);
       } else {
         setPickerFeedback(res.error);
@@ -227,6 +247,7 @@ export function PersonalTrainingPlanCard({
       if (res.ok) {
         setItems((prev) => prev.filter((i) => i.challengeId !== challengeId));
         setPickerFeedback("Drill removed ✕");
+        router.refresh();
         setTimeout(() => setPickerFeedback(null), 3000);
       } else {
         setPickerFeedback(res.error);
@@ -258,6 +279,7 @@ export function PersonalTrainingPlanCard({
         );
         setEditingBenchmarkItemId(null);
         setPickerFeedback("Target saved! ✓");
+        router.refresh();
         setTimeout(() => setPickerFeedback(null), 3000);
       } else {
         setPickerFeedback(res.error);
@@ -359,19 +381,42 @@ export function PersonalTrainingPlanCard({
       {items.length > 0 && (
         <div className="rounded-xl border-2 border-black bg-white divide-y divide-black/15 overflow-hidden mb-3.5">
           {items.map((item) => {
-            const isDone = completedSet.has(item.challengeId);
-            const isExpanded = expandedItemId === item.id;
-            const isEditingBenchmark = editingBenchmarkItemId === item.id;
+            const baseAttempts = weeklyAttemptCounts[item.challengeId] ?? (completedSet.has(item.challengeId) ? 1 : 0);
+            const attemptCount = Math.max(0, (weeklyAttemptCounts[item.challengeId] !== undefined ? baseAttempts + (sessionSaveCounts[item.challengeId] ?? 0) : completedSet.has(item.challengeId) ? Math.max(1, sessionSaveCounts[item.challengeId] ?? 0) : 0));
+            const isPracticed = attemptCount > 0;
+            const isEditingBenchmark = isEditMode && editingBenchmarkItemId === item.id;
             const isRemovingThis = isRemovingId === item.challengeId;
+            const targetValue = item.targetBenchmark ?? item.challenge?.defaultTargetGoal ?? null;
             const targetText =
               item.customGoalDescription ??
-              (item.targetBenchmark != null
-                ? `Target: ${item.targetBenchmark} ${item.challenge?.scoreUnit ?? ""}`
-                : item.challenge?.defaultTargetGoal != null
-                ? `Target: ${item.challenge.defaultTargetGoal} ${item.challenge.scoreUnit}`
-                : item.challenge?.scoreUnit ? `Target: ${item.challenge.scoreUnit}` : "Set target");
+              (targetValue != null && item.challenge
+                ? `Target: ${formatTargetDisplay({
+                    trackingFormat: item.challenge.trackingFormat,
+                    target: targetValue,
+                    scoreUnit: item.challenge.scoreUnit,
+                  })}`
+                : item.challenge?.scoreUnit
+                ? `Target: ${item.challenge.scoreUnit}`
+                : "Set target");
 
-            const renderBenchmarkEditor = () => {
+            const drawerDrills: DrawerDrillEntry[] = items
+              .filter((i): i is PersonalTrainingPlanItemRecord & { challenge: ChallengeTemplateRecord } => Boolean(i.challenge))
+              .map((i) => ({
+                challenge: i.challenge,
+                targetBenchmark: i.targetBenchmark ?? null,
+                customGoalDescription: i.customGoalDescription ?? null,
+              }));
+            const drawerIndex = drawerDrills.findIndex((d) => d.challenge.id === item.challengeId);
+
+            const renderBenchmarkDisplay = () => {
+              if (!isEditMode) {
+                return (
+                  <span className="text-xs font-medium text-neutral-500 truncate max-w-[180px] sm:max-w-[220px] inline-block">
+                    {targetText}
+                  </span>
+                );
+              }
+
               if (isEditingBenchmark) {
                 return (
                   <form
@@ -388,7 +433,7 @@ export function PersonalTrainingPlanCard({
                       autoFocus
                       value={benchmarkInputValue}
                       onChange={(e) => setBenchmarkInputValue(e.target.value)}
-                      placeholder={item.challenge?.scoreUnit ?? "Target"}
+                      placeholder={item.challenge?.trackingFormat === "accuracy" ? "%" : item.challenge?.scoreUnit ?? "Target"}
                       aria-label={`Target benchmark for ${item.challenge?.title ?? "drill"}`}
                       className="w-16 h-7 px-1.5 text-xs font-bold border-2 border-black rounded-lg bg-white focus:outline-none"
                     />
@@ -437,60 +482,42 @@ export function PersonalTrainingPlanCard({
               );
             };
 
-            return (
-              <div
-                key={item.id}
-                className={`p-3 sm:p-3.5 transition-colors ${
-                  isDone ? "bg-neutral-50/70" : "bg-white"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2.5">
-                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                    <span
-                      className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
-                        isDone
-                          ? "bg-[#ccff00] border-black/50 text-black"
-                          : "border-black/20 bg-neutral-100 text-transparent"
-                      }`}
-                      aria-label={isDone ? "Completed" : "Incomplete"}
-                    >
-                      {isDone && <CheckIcon className="w-3.5 h-3.5 stroke-3" />}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <span
-                        className={`text-sm font-semibold break-words leading-snug block ${
-                          isDone ? "text-neutral-500 line-through" : "text-black"
-                        }`}
-                      >
+            const rowContent = (
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                  <span
+                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
+                      isPracticed
+                        ? "bg-[#ccff00] border-black/50 text-black"
+                        : "border-black/20 bg-neutral-100 text-transparent"
+                    }`}
+                    aria-label={isPracticed ? `${attemptCount} attempts this week` : "No attempts this week"}
+                  >
+                    {isPracticed && <CheckIcon className="w-3.5 h-3.5 stroke-3" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold break-words leading-snug text-black">
                         {item.challenge?.title ?? "Drill"}
                       </span>
-                      <div className="mt-1 md:hidden">
-                        {renderBenchmarkEditor()}
-                      </div>
+                      {isPracticed && (
+                        <span className="text-[11px] font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded border border-black/10">
+                          {attemptCount} {attemptCount === 1 ? "attempt" : "attempts"}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1 md:hidden">
+                      {renderBenchmarkDisplay()}
                     </div>
                   </div>
+                </div>
 
-                  <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 mt-0.5">
-                    <div className="hidden md:inline-block">
-                      {renderBenchmarkEditor()}
-                    </div>
+                <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 mt-0.5">
+                  <div className="hidden md:inline-block">
+                    {renderBenchmarkDisplay()}
+                  </div>
 
-                    {item.challenge && (
-                      <button
-                        type="button"
-                        onClick={() => setExpandedItemId(isExpanded ? null : item.id)}
-                        className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg border text-xs sm:text-sm font-bold transition-all cursor-pointer touch-manipulation select-none ${
-                          isExpanded
-                            ? "bg-black text-[#ccff00] border-black"
-                            : isDone
-                            ? "bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border-black/20"
-                            : "bg-[#ccff00] hover:bg-[#b8e600] text-black border-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5"
-                        }`}
-                      >
-                        {isExpanded ? "Close" : isDone ? "Log Again" : "+ Record"}
-                      </button>
-                    )}
-
+                  {isEditMode ? (
                     <button
                       type="button"
                       disabled={isPending || isRemovingThis}
@@ -501,31 +528,46 @@ export function PersonalTrainingPlanCard({
                     >
                       <XIcon className="w-3.5 h-3.5" />
                     </button>
-                  </div>
+                  ) : item.challenge ? (
+                    <span
+                      aria-hidden="true"
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-neutral-400 flex items-center justify-center shrink-0"
+                    >
+                      <ChevronRightIcon className="w-4 h-4" />
+                    </span>
+                  ) : null}
                 </div>
+              </div>
+            );
 
-                {/* Inline Logger directly in plan */}
-                {isExpanded && item.challenge && (
-                  <div className="mt-3 pt-3 border-t border-black/10">
-                    <InlineResultLogger
-                      challenge={item.challenge}
-                      initialOpen={true}
-                      hideToggleButton={true}
-                      onClose={() => setExpandedItemId(null)}
-                      onResultSaved={() => adjustSessionSaves(item.challengeId, 1)}
-                      onResultUndone={() => adjustSessionSaves(item.challengeId, -1)}
-                      lastResult={lastResults[item.challengeId] ?? null}
-                    />
-                  </div>
-                )}
+            if (!isEditMode && item.challenge) {
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setPreviewIndex(drawerIndex >= 0 ? drawerIndex : 0)}
+                  aria-label={`Open ${item.challenge.title}`}
+                  className="w-full text-left p-3 sm:p-3.5 transition-colors bg-white hover:bg-neutral-50 active:bg-neutral-100 cursor-pointer touch-manipulation block"
+                >
+                  {rowContent}
+                </button>
+              );
+            }
+
+            return (
+              <div
+                key={item.id}
+                className="p-3 sm:p-3.5 transition-colors bg-white"
+              >
+                {rowContent}
               </div>
             );
           })}
         </div>
       )}
 
-      {/* Expandable Drill Picker right inside the card */}
-      {isPickerExpanded && availableChallenges.length > 0 && (
+      {/* Expandable Drill Picker right inside the card when Edit Plan is active */}
+      {isEditMode && availableChallenges.length > 0 && (
         <div className="mb-4 p-3.5 sm:p-4 rounded-2xl bg-neutral-100 border-2 border-black space-y-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-black">
@@ -656,24 +698,27 @@ export function PersonalTrainingPlanCard({
         </div>
       )}
 
-      {/* Action buttons: one way to add drills, subtle edit action when plan exists */}
+      {/* Action buttons: Edit Plan toggles drill picker, target editing, and drill removal */}
       <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          {items.length < 6 && (
-            <button
-              type="button"
-              data-testid="expand-plan-picker-btn"
-              aria-expanded={isPickerExpanded}
-              onClick={() => setIsPickerExpanded((prev) => !prev)}
-              className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none ${
-                items.length === 0
-                  ? "bg-[#ccff00] hover:bg-[#b8e600] text-black border border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5"
-                  : "bg-white hover:bg-neutral-50 text-black border border-black/20 shadow-none"
-              }`}
-            >
-              {isPickerExpanded ? "Done Adding" : "+ Add Drills"}
-            </button>
-          )}
+          <button
+            type="button"
+            data-testid="expand-plan-picker-btn"
+            aria-expanded={isEditMode}
+            onClick={() => {
+              setIsEditMode((prev) => {
+                if (prev) setEditingBenchmarkItemId(null);
+                return !prev;
+              });
+            }}
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none ${
+              items.length === 0 && !isEditMode
+                ? "bg-[#ccff00] hover:bg-[#b8e600] text-black border border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5"
+                : "bg-white hover:bg-neutral-50 text-black border border-black/20 shadow-none"
+            }`}
+          >
+            {isEditMode ? "Done Editing" : "Edit Plan"}
+          </button>
 
           {pickerFeedback && (
             <span className="text-xs font-bold text-neutral-700 motion-safe:animate-pulse ml-1">
@@ -687,6 +732,26 @@ export function PersonalTrainingPlanCard({
         isOpen={isPastPlansModalOpen}
         onClose={() => setIsPastPlansModalOpen(false)}
         pastPlans={pastPlans}
+      />
+
+      <DrillPreviewDrawer
+        isOpen={previewIndex !== null}
+        onClose={() => setPreviewIndex(null)}
+        drills={items
+          .filter((i): i is PersonalTrainingPlanItemRecord & { challenge: ChallengeTemplateRecord } => Boolean(i.challenge))
+          .map((i) => ({
+            challenge: i.challenge,
+            targetBenchmark: i.targetBenchmark ?? null,
+            customGoalDescription: i.customGoalDescription ?? null,
+          }))}
+        activeIndex={previewIndex ?? 0}
+        onSelectIndex={(idx) => setPreviewIndex(idx)}
+        personalBests={personalBests}
+        recentResultsByChallenge={recentResultsByChallenge}
+        lastResults={lastResults}
+        rosterPlayers={rosterPlayers}
+        onResultSaved={(challengeId) => adjustSessionSaves(challengeId, 1)}
+        onResultUndone={(challengeId) => adjustSessionSaves(challengeId, -1)}
       />
     </section>
   );

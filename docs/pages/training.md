@@ -21,7 +21,7 @@ Signed-in players have a Strava-inspired Training Activity Calendar directly on 
   - **Active Days:** Count of unique days with recorded drill attempts during the month.
   - **Drills Logged:** Total volume of drill attempts completed during the month.
   - **Personal Bests:** Count of personal best breakthroughs smashed during the month.
-  - **Current Streak:** Consecutive days with practice activity (with flame indicator).
+  - **Current Streak:** Consecutive Sunday–Saturday weeks with practice activity (with flame indicator).
 - **Month Stepper Controls:** Allows browsing historical months with `←` and `→` navigation buttons, alongside a **Today** quick-jump button that immediately returns to the current month and selects today's date.
 - **7-Column Calendar Matrix:** Standard Sunday-through-Saturday grid displaying every day of the month:
   - Days outside the current month are softly muted.
@@ -32,7 +32,7 @@ Signed-in players have a Strava-inspired Training Activity Calendar directly on 
 - **Day Activity Inspector:** Directly below the calendar, inspecting a selected date shows:
   - Formatted date heading (e.g. "Wednesday, Nov 25, 2026") with total attempts badge.
   - Link to that week's personal training plan with drill completion progress (e.g. "Week Plan (4/5 drills) →").
-  - List of all drill attempts logged on that day, including drill title (linking to the drill's history), category pill, formatted score/metric value, celebratory **PB** trophy badge for personal bests, local time of day, and any player notes entered.
+  - List of all drill attempts logged on that day, including drill title (linking to the drill's history), category pill, linked partner name(s) when recorded, formatted score/metric value, celebratory **PB** trophy badge for personal bests, local time of day, and any player notes entered.
   - Empty state with a prompt to practice drills from the library when no training was logged on the selected date.
 - **Signed-Out State:** Signed-out visitors see a preview card describing daily consistency tracking, personal bests, and streak logging with a direct link to sign in.
 
@@ -45,26 +45,28 @@ Signed-in players always have a default weekly training plan ready on `/training
   - Each card shows: "Week of [Date]", custom or default plan title, focus notes, and a progress bar ("X of Y drills practiced · Z% Completed").
   - **View Plan Drills:** Expandable section detailing all drills configured in that plan, showing category badges, target benchmarks, and practice status ("Practiced ✓" with green checkmark vs "Incomplete").
   - **View on Training Page →:** Direct link to load that archived week into the main Weekly Plan card on `/training`.
-- **Default Empty Plan:** When visiting `/training`, players see their active weekly plan container immediately. If empty, it reads **No drills planned** ("Add up to 6 drills to practice this week.") with a single prominent **+ Add Drills** primary button. Redundant edit buttons are omitted when no drills exist.
-- **Plan Actions:** **+ Add Drills** toggles an inline drill picker (featuring live drill search and category filter pills; reads **Done Adding** while open and is hidden once the plan has 6 drills). Personal plans are managed entirely in place on the training page without requiring a separate edit form.
-- **Inline Drill Removal:** Drills can be dropped immediately without leaving the main page. Each drill row in the weekly plan card features an **✕** remove button that instantly unassigns the drill and updates progress. Inside the expandable drill picker, clicking **In Plan ✓** on an active drill similarly removes it.
+- **Default Empty Plan:** When visiting `/training`, players see their active weekly plan container immediately. If empty, it reads **No drills planned** ("Add up to 6 drills to practice this week.") with a single prominent **Edit Plan** primary button.
+- **Plan Actions (`Edit Plan` / `Done Editing`):** **Edit Plan** toggles edit mode in place (the button reads **Done Editing** while open):
+  - Reveals the inline drill picker (with live drill search and category filter pills) to add up to 6 drills.
+  - Reveals the **✕** remove button on each drill row to unassign drills immediately.
+  - Makes each drill row's target benchmark editable inline (with save `✓` and cancel `✕` controls). Outside edit mode, targets are read-only and remove buttons are hidden so the plan stays clean and uncluttered.
 - **Participant Format Restrictions:** Group drills (`participantFormat === "group"`) cannot be added to an individual plan. In the drill library, group drills display a dedicated **Group Drill** badge instead of "+ Add to Plan", and are omitted from individual plan selectors. Individual plans support individual and partner drills.
 - **Target Week Selector:** Formatted human-readably as "Week of [Sunday Date]" (e.g. "Week of Nov 22, 2026 (Current Week)") rather than raw week numbers.
 - **Drill Search & Category Filtering:** The inline plan picker includes a search input with clear button and category filter pills to quickly find drills by title, description, or skill category.
 - **Drill Selection:** Select 1 to 6 focus drills from the challenge library.
-- **Inline Goal & Benchmark Editing:** Players can edit custom target benchmarks directly on the main training page. Tapping the target benchmark badge on any drill row in the plan card opens an inline numeric input with quick save (`✓`) and cancel (`✕`) controls. Custom target benchmarks override default template goals and are evaluated when logging results to determine target benchmark bonuses. On compact viewports, target benchmarks sit cleanly below the drill title to ensure long drill names wrap naturally without being cut off, while larger screens display the benchmark badge in the row's right action cluster.
 - **Training Weeks:** A training week runs Sunday through Saturday. An attempt counts toward a weekly plan when it is recorded between that Sunday at 00:00 and the next Sunday at 00:00 (server time).
-- **Weekly Progress Tracking:** Once the plan has drills, a progress bar with the label "X of Y drills practiced" (a drill counts once any attempt is logged that week, whether or not its goal was met), drill checkmarks, and visual strike-throughs update as attempts are recorded.
-- **Direct In-Plan Result Recording:** Players can record attempts directly on each drill item in their plan card via **+ Record** without searching for the drill in the library. An inline logger expands right in the plan card, and saving instantly marks the drill done, awards points, and updates the progress bar live.
+- **Weekly Progress Tracking:** Once the plan has drills, a progress bar with the label "X of Y drills practiced" (a drill counts once any attempt is logged that week, whether or not its goal was met) and weekly attempt counts (`N attempt(s)`) update as attempts are recorded without crossing out drills as finished.
+- **Drill Drawer (Score Entry & History):** Tapping a drill in the personal or group weekly plan opens a bottom-sheet drawer with decisive left/right swipe switching and bottom pagination dots (to switch between drills in the plan without closing the drawer) and two tabs:
+  - **Log Attempt (default tab):** Renders the score entry form with `Record <units>` (or `Points Won` / `Games Won`), 1-increment `+`/`-` steppers, partner linking for partner drills (`participantFormat === "partner"`), and multi-attempt support within the same session (`Save Attempt` → `Save Another Attempt`).
+  - **History tab:** Displays **Personal Best**, up to 5 **Recent Results** (with dates, linked partner names, and notes), and a **View Full History →** link.
 - **Add and Remove from the Library:** In the Drill Library below, every eligible drill card provides a one-click **+ Add to Plan** button to append drills to the current weekly plan. Once in the plan, the button transforms into an active **In Plan ✓** toggle that can be clicked directly to remove the drill.
 
 ## Group Weekly Training Plans Under Personal Plan
 
 When a viewer belongs to one or more groups that have an active weekly training plan:
 - Each group plan appears directly underneath the player's personal training plan on the main Training Hub (`/training`).
-- **Prominent Group Name & Subtle Badge:** Each group card features the group name prominently with a subtle badge showing the plan title, avoiding nested cards. A "X of Y drills practiced" progress bar shows the viewer's own completion.
-- **Vertical Drill List:** Individual drills are presented as a clean vertical list separated by subtle dividers, with distinct completion states.
-- **Direct In-Plan Recording:** Group members can see all drills assigned for that week, see their personal completion status, and record results directly via **+ Record**.
+- **Prominent Group Name & Subtle Badge:** Each group card features the group name prominently with a subtle badge showing the plan title, avoiding nested cards. A "X of Y drills practiced" progress bar shows the viewer's own progress.
+- **Vertical Drill List:** Individual drills are presented as a clean vertical list separated by subtle dividers, showing weekly attempt counts. Tapping any drill opens the **Drill Drawer** directly to **Log Attempt** and **History**.
 - **Open Group Drills:** Each card links to **Open Group Drills →** (`/training?group=[groupId]`) to practice that week's group drills with full drill cards. Organizers also see **Edit Group Plan**.
 
 ## Group Weekly Drills View — `/training?group=[groupId]`
@@ -106,17 +108,17 @@ The drill library contains 30 standardized drills spanning 6 core skill categori
 
 Each drill in the library is presented in an editorial neobrutalist card focused on browsing, personal best tracking, and weekly plan integration:
 - **Filterable Category Badge:** Tapping filters the browser to that category.
-- **Done Badge:** Highlights drills with completed attempts in the current calendar week.
+- **Practiced Badge:** Highlights drills practiced in the current calendar week.
 - **Add to Plan Action:** One-click **+ Add to Plan** button (updating to **In Plan ✓** with a black border and black text) to append drills to the current weekly plan, or a dedicated **Group Drill** tag for group drills.
 - **Drill Title Link:** The title links directly to the drill's dedicated history and practice page (`/training/drills/[challengeId]`).
-- **Compact layout:** Each card is a short, scannable list item: category (and **✓ Done** / plan status) on top, the drill name, one personal-best line, and the **About this drill** disclosure toggle. The description, setup and target are folded away until opened, keeping the 30-drill library compact and fast to browse on phones.
+- **Compact layout:** Each card is a short, scannable list item: category (and **Practiced** / plan status) on top, the drill name, one personal-best line, and the **About this drill** disclosure toggle. The description, setup and target are folded away until opened, keeping the 30-drill library compact and fast to browse on phones.
 - **Personal Best line:** A small pickleball medal marked **PB** (the same medal as the drill history podium; greyed out until the drill has a result), then the player's lifetime highest score or best time for that drill, or "No attempts yet". Once the drill has attempts, a 44px **History** link opens the drill history page.
 - **About this drill:** A 44px toggle (**About this drill** / **Hide details**) that reveals the drill description, **How to practice** (court setup, target cones, rules) and the **Target Benchmark**.
 - **Result Recording Locations:** In-line attempt logging is omitted from the browsing library to prevent clutter and distraction. Players record attempts either directly on their assigned drills in their weekly training plan (`PersonalTrainingPlanCard` and `GroupWeeklyPlanCard`) or via the dedicated **Drill History** page (`/training/drills/[challengeId]`).
 
 ## Drill History — `/training/drills/[challengeId]`
 
-Opened from **History** on a drill card's personal best row or from the logger's "Last time" line. Group context (`?group=[groupId]`) is kept so roster guests can view their own history and choose partners.
+Opened from **History** on a drill card's personal best row or from the logger's "Last time" line. Group context (`?group=[groupId]`) is kept so roster guests can view their own history and choose partners (signed-in players can also choose partners from any of their group rosters).
 - **Headline:** Latest result (with the accuracy breakdown when relevant) and personal best, followed by a plain-language summary that compares the best result on the first and most recent practice days in the range using the drill's own metric and units (e.g. "Up 15 percentage points since Nov 3 (65% → 80%).", "3.2s faster since Nov 10 (31s → 27.8s)."). A single practice day reads "Starting point: 65% on Nov 15."
 - **Activity line:** Neutral gap copy ("Last logged 9 days ago") plus attempt and day counts for the range.
 - **Date range:** **Last 90 days** (default) or **All time** (`?range=all`). If nothing falls in the last 90 days the headline says so and **All time** shows older results.
@@ -126,7 +128,7 @@ Opened from **History** on a drill card's personal best row or from the logger's
   - **#1 (open by default):** a lime pickleball medal marked **PB** with yellow sun rays, the result as a large value with a supporting line (e.g. "42" / "dinks", "80%" / "16 of 20 drops", "27.8s" / "seconds"), then a divider, the attempt's note as a bold title (if any), and the local date and time (e.g. "Wed, Nov 25, 2026 at 2:39 PM").
   - **#2 and #3 (collapsed):** silver and bronze pickleball medals marked **2** and **3** with the value and supporting line; tapping a row expands the same note and date details.
   - A chevron on each entry opens or closes it. Expanded entries the player logged themselves include the two-step **Delete**.
-- **Attempts list:** Newest first, with value, weekday and date, and notes. The three podium attempts carry small matching pickleball medals (**PB**, **2**, **3**). Attempts the player logged themselves have a two-step **Delete** (Delete → Delete / Keep) for correcting mistakes; on failure an error and **Retry delete** are shown. Attempts logged by a partner are listed without a delete control.
+- **Attempts list:** Newest first, with value, weekday and date, linked partner name(s) when recorded, and notes. The three podium attempts carry small matching pickleball medals (**PB**, **2**, **3**). Attempts the player logged themselves have a two-step **Delete** (Delete → Delete / Keep) for correcting mistakes; on failure an error and **Retry delete** are shown. Attempts logged by a partner are listed without a delete control.
 - **Signed out:** Shows a sign-in prompt that returns to the same history page.
 
 ## Create Weekly Plan (Organizers) — `/g/[groupId]/training/plan/new`
