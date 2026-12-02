@@ -1,6 +1,6 @@
 /**
- * Hand-built Lottie animation: a pickleball that drops, squashes on the
- * ground and bounces back up, with a shadow that grows as it lands. 120x120, 30fps, 2s loop.
+ * Hand-built Lottie animation: a rigid pickleball that drops, bounces sharply
+ * off the ground and rises again, with a shadow that grows as it lands. 120x120, 30fps, 2s loop.
  */
 const linear = { o: { x: 0.33, y: 0.33 }, i: { x: 0.67, y: 0.67 } };
 
@@ -42,28 +42,19 @@ const ballLayer = {
   ks: {
     o: { a: 0, k: 100 },
     r: { a: 0, k: 0 },
-    // Anchored at the bottom of the ball so the squash stays on the ground.
+    // Anchored at the bottom of the ball, so the position is where it touches the ground.
     a: { a: 0, k: [0, 20, 0] },
     p: {
       a: 1,
       k: [
-        // Falls with gravity, rests on the ground for the squash, then rises and slows.
-        { t: 0, s: [60, 50, 0], o: { x: 0.5, y: 0 }, i: { x: 1, y: 1 } },
-        { t: 26, s: [60, 106, 0], ...linear },
-        { t: 30, s: [60, 106, 0], o: { x: 0, y: 0 }, i: { x: 0.5, y: 1 } },
+        // A rigid ball: it speeds up as it falls (ease-in quad), leaves the ground the
+        // instant it lands, and slows as it rises (ease-out quad). It never deforms.
+        { t: 0, s: [60, 50, 0], o: { x: 0.55, y: 0.085 }, i: { x: 0.68, y: 0.53 } },
+        { t: 30, s: [60, 106, 0], o: { x: 0.25, y: 0.46 }, i: { x: 0.45, y: 0.94 } },
         { t: 60, s: [60, 50, 0] },
       ],
     },
-    s: {
-      a: 1,
-      k: [
-        { t: 0, s: [100, 100, 100], ...linear },
-        { t: 22, s: [92, 108, 100], ...linear },
-        { t: 27, s: [120, 80, 100], ...linear },
-        { t: 32, s: [100, 100, 100], ...linear },
-        { t: 60, s: [100, 100, 100] },
-      ],
-    },
+    s: { a: 0, k: [100, 100, 100] },
   },
   // Holes are listed first so they draw on top of the ball.
   shapes: [holeGroup, ballGroup],
@@ -85,7 +76,7 @@ const shadowLayer = {
       a: 1,
       k: [
         { t: 0, s: [10], ...linear },
-        { t: 27, s: [30], ...linear },
+        { t: 30, s: [30], ...linear },
         { t: 60, s: [10] },
       ],
     },
@@ -96,7 +87,7 @@ const shadowLayer = {
       a: 1,
       k: [
         { t: 0, s: [50, 50, 100], ...linear },
-        { t: 27, s: [110, 100, 100], ...linear },
+        { t: 30, s: [110, 100, 100], ...linear },
         { t: 60, s: [50, 50, 100] },
       ],
     },
