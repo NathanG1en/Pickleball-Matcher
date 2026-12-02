@@ -8,6 +8,8 @@ import { ScoreHistoryChart } from "@/components/players/score-history-chart";
 import { SynergyExplainerButton } from "@/components/players/synergy-explainer";
 import { ClientDate } from "@/components/ui/client-date-time";
 import { ChevronRightIcon } from "@/components/ui/icons";
+import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
+import { formatSynergyPercent, toSynergyPercent } from "@/lib/synergy/display";
 
 export const dynamic = "force-dynamic";
 
@@ -92,6 +94,16 @@ export default async function PlayerProfilePage() {
         </div>
       </section>
 
+      {canViewRecap(account.username) && (
+        <Link
+          href="/recap"
+          className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-[#ccff00] px-5 py-4 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+        >
+          <span className="font-display text-xl font-black uppercase leading-none text-black">Your {RECAP_YEAR} Recap</span>
+          <ChevronRightIcon className="w-5 h-5 stroke-[2.5] text-black group-hover:translate-x-0.5 transition-transform" />
+        </Link>
+      )}
+
       {/* Partner Chemistry Spotlight (Preserving existing gradient background) */}
       <div>
         {bestPartner ? (
@@ -104,9 +116,8 @@ export default async function PlayerProfilePage() {
               <div className="mt-1.5 flex items-center justify-between gap-3">
                 <h2 className="font-display text-2xl sm:text-3xl font-black uppercase leading-none text-black">Best Partner</h2>
                 {(() => {
-                  const raw = bestPartner.synergyScore;
-                  const score = Math.round(raw > -1 && raw < 1 && raw !== 0 ? raw * 100 : raw);
-                  const sign = score > 0 ? `+${score}%` : `${score}%`;
+                  const score = toSynergyPercent(bestPartner.synergyScore);
+                  const sign = formatSynergyPercent(score);
                   return (
                     <span className={`inline-block shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-sm sm:text-base font-extrabold uppercase ${
                       score > 0

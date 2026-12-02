@@ -1,0 +1,105 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import React from "react";
+import RecapPage from "@/app/recap/page";
+import PlayerProfilePage from "@/app/players/page";
+import { RecapBook } from "@/components/recap/recap-book";
+import * as actionContext from "@/app/actions/action-context";
+import { setActionRepository } from "@/app/actions/action-context";
+import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+
+class NotFoundError extends Error {}
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  redirect: vi.fn(),
+  notFound: vi.fn(() => {
+    throw new NotFoundError("NEXT_HTTP_ERROR_FALLBACK;404");
+  }),
+}));
+
+vi.mock("@/app/actions/action-context", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/app/actions/action-context")>();
+  return { ...actual, getActivePlayerAccountId: vi.fn(), requirePlayer: vi.fn() };
+});
+
+// Keep real preview usernames out of tests: allow one made-up player instead.
+vi.mock("@/lib/recap/access", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/recap/access")>();
+  return { ...actual, canViewRecap: (username: string | null | undefined) => username === "kitchen_queen" };
+});
+
+const account = (id: string, username: string, name: string) => ({
+  id,
+  username,
+  name,
+  isPublic: true,
+  passwordHash: "hash",
+  skillLevel: "intermediate" as const,
+  initialRating: 1000,
+  createdAt: new Date(),
+});
+
+function seed() {
+  setActionRepository(
+    new InMemoryRepositories({
+      playerAccounts: [
+        account("usr_preview", "kitchen_queen", "Robin"),
+        account("usr_other", "baseline_bandit", "Taylor"),
+        account("usr_partner", "lob_wizard", "Jordan"),
+      ],
+      synergies: [
+        { accountId1: "usr_partner", accountId2: "usr_preview", matchesPlayed: 9, wins: 7, synergyScore: 21, updatedAt: new Date() },
+      ],
+    }),
+  );
+}
+
+describe("Pickleball Recap", () => {
+  beforeEach(seed);
+
+  afterEach(() => {
+    setActionRepository(null);
+    vi.clearAllMocks();
+  });
+
+  it("returns 404 when signed out", async () => {
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(null);
+    await expect(RecapPage()).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("returns 404 for a signed-in player outside the preview allowlist", async () => {
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_other");
+    await expect(RecapPage()).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("renders the book with the cover, placeholder page and real chemistry partner for an allowed player", async () => {
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
+    const html = renderToStaticMarkup(await RecapPage());
+
+    expect(html).toContain("Robin&#x27;s");
+    expect(html).toContain("2026");
+    expect(html).toContain("This page is a placeholder");
+    expect(html).toContain("Your highest chemistry partner");
+    expect(html).toContain("Jordan");
+    expect(html).toContain("@lob_wizard");
+    expect(html).toContain("+21% Synergy");
+    expect(html).toContain("9 matches together");
+  });
+
+  it("starts on the cover with only the cover readable", () => {
+    const html = renderToStaticMarkup(<RecapBook year={2026} playerName="Robin" chemistryPartner={null} />);
+    expect(html).toMatch(/<section aria-label="Cover" aria-hidden="false"/);
+    expect(html).toMatch(/<section aria-label="Page 1" aria-hidden="true" inert=""/);
+    expect(html).toContain(">Open<");
+    expect(html).toContain("No chemistry partner yet");
+  });
+
+  it("shows the profile entry point only to allowed players", async () => {
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
+    expect(renderToStaticMarkup(await PlayerProfilePage())).toContain('href="/recap"');
+
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_other");
+    expect(renderToStaticMarkup(await PlayerProfilePage())).not.toContain('href="/recap"');
+  });
+});

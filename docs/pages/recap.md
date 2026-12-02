@@ -1,0 +1,29 @@
+# Pickleball Recap — `/recap`
+
+A year-end recap of the player's season, shown as a small book that pops out onto the page and flips page by page. It launches at the end of 2026; until then it is a preview.
+
+## Access
+
+- **Preview only**: The route is gated on the server by `RECAP_PREVIEW_USERNAMES` in `src/lib/recap/access.ts`. Signed-out visitors and any signed-in player not on that list get the standard 404 page.
+- **Entry point**: Allowed players see a lime **Your 2026 Recap** link card on their own profile (`/players`), between Overall Stats and the Chemistry Spotlight. Nobody else sees it. See [profile.md](profile.md).
+- **At launch**: Remove the allowlist so `canViewRecap` allows every signed-in player.
+
+## Layout & Motion
+
+- A **Back to profile** text link sits above the book.
+- **Pop-out**: On load the book rises from below, tilted and small, and springs up to full size (about 0.9s).
+- **Page flips**: Each page turns over on its left edge (about 0.7s) and swings away; going back turns it back into place.
+- **Cover**: A lime cover reading "[Name]'s Pickleball Recap 2026", with a looping Lottie animation of a pickleball bouncing (squash on landing, growing shadow).
+- Under reduced motion there is no pop-out, page turns are instant, and the Lottie ball shows a still frame.
+
+## Pages
+
+1. **Cover** — as above.
+2. **Page 1 — Your 2026 on court**: Placeholder copy for now.
+3. **Page 2 — Your highest chemistry partner**: The partner's avatar, name, `@username`, synergy pill (`+21% Synergy`, green when positive, red when negative) and matches played together. It uses the same partner and score as the profile's Chemistry Spotlight (all-time chemistry, not yet limited to 2026). With no chemistry yet, the page explains that chemistry tracks doubles partners who have player accounts.
+
+## Navigation
+
+- Below the book: a white **Back** button (disabled on the cover), a page indicator (`Cover`, `Page 1 of 2`, ...), and a lime primary button labelled **Open** on the cover and **Next** after that (disabled on the last page).
+- When the book has keyboard focus, the Left and Right arrow keys turn pages.
+- Only the visible page is exposed to assistive tech; the others are hidden and inert.
