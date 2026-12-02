@@ -94,6 +94,7 @@ export function InlineResultLogger({
           metricValue: result.data.metricValue,
           dateLabel: "Just now",
         });
+        setNotes("");
         setFeedback({
           success: true,
           message: `Attempt saved! (+${result.data.pointsEarned} pts)`,
@@ -158,7 +159,7 @@ export function InlineResultLogger({
         <form onSubmit={handleSubmit} className="p-3.5 sm:p-4 bg-white/95 rounded-2xl border-2 border-black space-y-3.5 overflow-hidden max-w-full">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-neutral-800">
-              Record Attempt · {challenge.scoreUnit}
+              Record Attempt · {challenge.trackingFormat === "accuracy" ? "%" : challenge.scoreUnit}
             </span>
             <button
               type="button"
@@ -298,7 +299,11 @@ export function InlineResultLogger({
             <div>
               <label htmlFor={`primary-score-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
                 {challenge.trackingFormat === "wins"
-                  ? "Games Won"
+                  ? challenge.scoreUnit === "points"
+                    ? "Points Won"
+                    : challenge.scoreUnit === "games"
+                    ? "Games Won"
+                    : "Wins"
                   : challenge.trackingFormat === "highest_score"
                   ? "Streak / Score"
                   : "Completed Reps"}
@@ -407,7 +412,7 @@ export function InlineResultLogger({
             disabled={isPending || isUndoing}
             className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-sm sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 touch-manipulation select-none"
           >
-            {isPending ? "Saving..." : "Save Attempt"}
+            {isPending ? "Saving..." : lastSavedResultId ? "Save Another Attempt" : "Save Attempt"}
           </button>
         </form>
       ) : null}

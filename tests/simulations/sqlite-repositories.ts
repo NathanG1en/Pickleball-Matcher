@@ -1926,6 +1926,8 @@ export class SqliteDomainRepository implements DomainRepository {
       personalBestsCount: 0,
       totalImprovementPoints: 0,
       currentStreakDays: 0,
+      currentStreakWeeks: 0,
+      totalDaysPracticed: 0,
     };
   }
 

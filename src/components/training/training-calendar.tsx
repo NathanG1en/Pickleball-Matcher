@@ -8,7 +8,7 @@ import {
   ChevronRightIcon,
   TrophyIcon,
 } from "@/components/ui/icons";
-import { formatMetricDisplay, getWeekNumberFromDate } from "@/lib/domain/training-calculator";
+import { calculateWeeklyStreak, formatMetricDisplay, getWeekNumberFromDate } from "@/lib/domain/training-calculator";
 import type {
   TrainingResultRecord,
   ChallengeTemplateRecord,
@@ -28,6 +28,7 @@ export interface TrainingCalendarProps {
   readonly challenges: readonly ChallengeTemplateRecord[];
   readonly personalBests?: ReadonlyMap<string, number>;
   readonly currentStreakDays?: number;
+  readonly currentStreakWeeks?: number;
   readonly isSignedIn: boolean;
   readonly pastPlans?: readonly PastPlanSummary[];
 }
@@ -59,10 +60,17 @@ export function TrainingCalendar({
   trainingResults,
   challenges,
   personalBests = new Map(),
-  currentStreakDays = 0,
+  currentStreakWeeks,
   isSignedIn,
   pastPlans = [],
 }: TrainingCalendarProps) {
+  const streakWeeks = useMemo(
+    () =>
+      currentStreakWeeks !== undefined
+        ? currentStreakWeeks
+        : calculateWeeklyStreak(trainingResults.map((r) => new Date(r.recordedAt))),
+    [currentStreakWeeks, trainingResults],
+  );
   const challengeMap = useMemo(
     () => new Map(challenges.map((c) => [c.id, c])),
     [challenges],
@@ -374,7 +382,7 @@ export function TrainingCalendar({
 
         <div className="bg-white border-2 border-black rounded-xl p-2.5 sm:p-3 text-center">
           <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none flex items-center justify-center gap-1">
-            {currentStreakDays} <span className="text-xs text-neutral-400 font-normal">days</span> {currentStreakDays > 0 && <span aria-hidden="true" className="text-base">🔥</span>}
+            {streakWeeks} <span className="text-xs text-neutral-400 font-normal">{streakWeeks === 1 ? "week" : "weeks"}</span> {streakWeeks > 0 && <span aria-hidden="true" className="text-base">🔥</span>}
           </span>
           <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Current Streak</span>
         </div>
@@ -530,6 +538,17 @@ export function TrainingCalendar({
                         </span>
                       )}
                     </div>
+
+                    {(() => {
+                      const partners = (result.participants ?? [])
+                        .filter((p) => p.role === "partner" && p.playerName)
+                        .map((p) => p.playerName!);
+                      return partners.length > 0 ? (
+                        <p className="text-xs font-medium text-neutral-600">
+                          with {partners.join(", ")}
+                        </p>
+                      ) : null;
+                    })()}
 
                     {result.notes && (
                       <p className="text-xs text-neutral-600 italic">

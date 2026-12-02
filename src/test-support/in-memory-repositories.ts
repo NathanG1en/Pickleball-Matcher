@@ -37,7 +37,7 @@ import type {
 } from "@/lib/domain/types";
 import { updateSynergyState } from "@/lib/synergy/calculator";
 import { replayRatings } from "@/lib/domain/rating-replay";
-import { getWeekRange } from "@/lib/domain/training-calculator";
+import { calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
 import { SYSTEM_CHALLENGE_TEMPLATES } from "@/lib/domain/default-challenges";
 
@@ -1379,12 +1379,23 @@ export class InMemoryRepositories implements DomainRepository {
       results = results.slice(0, options.limit);
     }
 
+    return this.attachParticipants(results);
+  }
+
+  private attachParticipants(results: readonly TrainingResultRecord[]): TrainingResultRecord[] {
     return results.map((r) => {
-      const parts = this.state.trainingParticipants.filter((p) => p.resultId === r.id);
-      return {
-        ...structuredClone(r),
-        participants: structuredClone(parts),
-      };
+      const participants = this.state.trainingParticipants
+        .filter((p) => p.resultId === r.id)
+        .map((p) => {
+          const pl = p.playerId ? this.state.players.find((pl) => pl.id === p.playerId) : undefined;
+          const acc = p.accountId ? this.state.playerAccounts.find((a) => a.id === p.accountId) : undefined;
+          return {
+            ...structuredClone(p),
+            playerName: pl?.name ?? acc?.name ?? undefined,
+            playerUsername: acc?.username ?? undefined,
+          };
+        });
+      return { ...structuredClone(r), participants };
     });
   }
 
@@ -1467,11 +1478,14 @@ export class InMemoryRepositories implements DomainRepository {
       return false;
     });
 
+    const totalDaysPracticed = new Set(results.map((r) => r.recordedAt.toISOString().slice(0, 10))).size;
     return {
       totalCompleted: results.length,
       personalBestsCount: pbs.size,
       totalImprovementPoints: results.length * 10 + pbs.size * 25,
-      currentStreakDays: new Set(results.map((r) => r.recordedAt.toISOString().slice(0, 10))).size,
+      currentStreakDays: totalDaysPracticed,
+      currentStreakWeeks: calculateWeeklyStreak(results.map((r) => r.recordedAt)),
+      totalDaysPracticed,
     };
   }
 
@@ -1608,7 +1622,7 @@ export class InMemoryRepositories implements DomainRepository {
       .sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime())
       .slice(0, limit);
 
-    return structuredClone(results);
+    return this.attachParticipants(results);
   }
 }
 

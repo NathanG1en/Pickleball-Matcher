@@ -160,21 +160,35 @@ export async function recordTrainingResultAction(
     role: "primary",
   });
 
-  if (groupId && participantPlayerIds && participantPlayerIds.length > 0) {
-    const groupPlayers = await repo.listPlayers(groupId, { includeInactive: false });
+  if (participantPlayerIds && participantPlayerIds.length > 0) {
+    const candidatePlayers = groupId
+      ? await repo.listPlayers(groupId, { includeInactive: false })
+      : accountId
+      ? (
+          await Promise.all(
+            (await repo.listAccountGroups(accountId)).map((g) =>
+              repo.listPlayers(g.id, { includeInactive: false }),
+            ),
+          )
+        ).flat()
+      : [];
+
+    const seenPartnerKeys = new Set<string>();
     for (const pId of participantPlayerIds) {
-      if (pId !== loggedByPlayerId) {
-        const p = groupPlayers.find((pl) => pl.id === pId);
-        if (p) {
-          participants.push({
-            id: `trp_${randomUUID().slice(0, 12)}`,
-            resultId,
-            accountId: p.accountId ?? null,
-            playerId: p.id,
-            role: "partner",
-          });
-        }
-      }
+      if (pId === loggedByPlayerId) continue;
+      const p = candidatePlayers.find((pl) => pl.id === pId);
+      if (!p) continue;
+      if (accountId && p.accountId === accountId) continue;
+      const dedupeKey = p.accountId ?? p.id;
+      if (seenPartnerKeys.has(dedupeKey)) continue;
+      seenPartnerKeys.add(dedupeKey);
+      participants.push({
+        id: `trp_${randomUUID().slice(0, 12)}`,
+        resultId,
+        accountId: p.accountId ?? null,
+        playerId: p.id,
+        role: "partner",
+      });
     }
   }
 

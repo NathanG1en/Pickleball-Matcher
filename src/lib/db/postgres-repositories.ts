@@ -52,7 +52,7 @@ import {
 import type { ScoreBreakdown } from "@/lib/matchmaking/types";
 import { updateSynergyState } from "@/lib/synergy/calculator";
 import { replayRatings } from "@/lib/domain/rating-replay";
-import { getWeekRange } from "@/lib/domain/training-calculator";
+import { calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
 
 export class RepositoryConflictError extends Error {
   constructor(message = "The record changed before this update was saved.") {
@@ -2555,7 +2555,20 @@ export class PostgresRepositories implements DomainRepository {
 
     if (rows.length === 0) return [];
 
-    const resultIds = rows.map((r) => r.id);
+    const partsByResult = await this.loadTrainingResultParticipants(rows.map((r) => r.id));
+
+    return rows.map((r) => ({
+      ...mapTrainingResult(r),
+      participants: partsByResult.get(r.id) ?? [],
+    }));
+  }
+
+  private async loadTrainingResultParticipants(
+    resultIds: readonly string[],
+  ): Promise<Map<string, TrainingResultParticipantRecord[]>> {
+    const partsByResult = new Map<string, TrainingResultParticipantRecord[]>();
+    if (resultIds.length === 0) return partsByResult;
+
     const participantRows = await this.query<{
       id: string;
       result_id: string;
@@ -2563,19 +2576,20 @@ export class PostgresRepositories implements DomainRepository {
       account_id: string | null;
       role: "primary" | "partner" | "opponent" | "feeder" | "group_member";
       player_name: string | null;
+      account_name: string | null;
       username: string | null;
     }[]>`
       select
         p.*,
         pl.name as player_name,
+        acc.name as account_name,
         acc.username as username
       from training_result_participants p
       left join players pl on pl.id = p.player_id
       left join player_accounts acc on acc.id = p.account_id
-      where p.result_id in ${this.query(resultIds)}
+      where p.result_id in ${this.query([...resultIds])}
     `;
 
-    const partsByResult = new Map<string, TrainingResultParticipantRecord[]>();
     for (const pr of participantRows) {
       const list = partsByResult.get(pr.result_id) ?? [];
       list.push({
@@ -2584,16 +2598,13 @@ export class PostgresRepositories implements DomainRepository {
         playerId: pr.player_id,
         accountId: pr.account_id,
         role: pr.role,
-        playerName: pr.player_name ?? undefined,
+        playerName: pr.player_name ?? pr.account_name ?? undefined,
         playerUsername: pr.username ?? undefined,
       });
       partsByResult.set(pr.result_id, list);
     }
 
-    return rows.map((r) => ({
-      ...mapTrainingResult(r),
-      participants: partsByResult.get(r.id) ?? [],
-    }));
+    return partsByResult;
   }
 
   async listTrainingResultsForPlan(planId: string): Promise<readonly TrainingResultRecord[]> {
@@ -2685,22 +2696,31 @@ export class PostgresRepositories implements DomainRepository {
     playerId?: string,
   ): Promise<TrainingProgressSummary> {
     if (!accountId && !playerId) {
-      return { totalCompleted: 0, personalBestsCount: 0, totalImprovementPoints: 0, currentStreakDays: 0 };
+      return {
+        totalCompleted: 0,
+        personalBestsCount: 0,
+        totalImprovementPoints: 0,
+        currentStreakDays: 0,
+        currentStreakWeeks: 0,
+        totalDaysPracticed: 0,
+      };
     }
 
     const rows = accountId
-      ? await this.query<{ count: string; distinct_dates: string[] }[]>`
+      ? await this.query<{ count: string; distinct_dates: (string | Date)[]; recorded_dates: Date[] }[]>`
           select
             count(distinct r.id) as count,
-            array_agg(distinct (r.recorded_at at time zone 'UTC')::date) as distinct_dates
+            array_agg(distinct (r.recorded_at at time zone 'UTC')::date) as distinct_dates,
+            array_agg(r.recorded_at) as recorded_dates
           from training_results r
           left join training_result_participants p on p.result_id = r.id
           where r.account_id = ${accountId} or p.account_id = ${accountId}
         `
-      : await this.query<{ count: string; distinct_dates: string[] }[]>`
+      : await this.query<{ count: string; distinct_dates: (string | Date)[]; recorded_dates: Date[] }[]>`
           select
             count(distinct r.id) as count,
-            array_agg(distinct (r.recorded_at at time zone 'UTC')::date) as distinct_dates
+            array_agg(distinct (r.recorded_at at time zone 'UTC')::date) as distinct_dates,
+            array_agg(r.recorded_at) as recorded_dates
           from training_results r
           left join training_result_participants p on p.result_id = r.id
           where r.logged_by_player_id = ${playerId!} or p.player_id = ${playerId!}
@@ -2711,15 +2731,19 @@ export class PostgresRepositories implements DomainRepository {
     const personalBestsCount = pbs.size;
     const totalImprovementPoints = totalCompleted * 10 + personalBestsCount * 25;
 
-    // Approximate streak days
-    const dates = (rows[0]?.distinct_dates ?? []).filter(Boolean);
-    const currentStreakDays = dates.length;
+    const totalDaysPracticed = (rows[0]?.distinct_dates ?? []).filter(Boolean).length;
+    const recordedDates = (rows[0]?.recorded_dates ?? [])
+      .filter(Boolean)
+      .map((d) => new Date(d));
+    const currentStreakWeeks = calculateWeeklyStreak(recordedDates);
 
     return {
       totalCompleted,
       personalBestsCount,
       totalImprovementPoints,
-      currentStreakDays,
+      currentStreakDays: totalDaysPracticed,
+      currentStreakWeeks,
+      totalDaysPracticed,
     };
   }
 
@@ -2903,7 +2927,12 @@ export class PostgresRepositories implements DomainRepository {
       order by r.recorded_at desc
       limit ${limit}
     `;
-    return rows.map(mapTrainingResult);
+    if (rows.length === 0) return [];
+    const partsByResult = await this.loadTrainingResultParticipants(rows.map((r) => r.id));
+    return rows.map((r) => ({
+      ...mapTrainingResult(r),
+      participants: partsByResult.get(r.id) ?? [],
+    }));
   }
 }
 

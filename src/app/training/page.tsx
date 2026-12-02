@@ -88,10 +88,15 @@ export default async function TrainingHubPage({
   const lastResults = toLastResultRecord(latestResults);
 
   let personalCompletedChallengeIds: string[] = [];
+  let personalWeeklyAttemptCounts: Record<string, number> = {};
   let personalPlanChallengeIds = new Set<string>();
   if (currentPersonalPlan) {
     const planResults = await repo.listTrainingResultsForPersonalPlan(currentPersonalPlan.plan.id);
     personalCompletedChallengeIds = Array.from(new Set(planResults.map((r) => r.challengeId)));
+    personalWeeklyAttemptCounts = planResults.reduce<Record<string, number>>((acc, r) => {
+      acc[r.challengeId] = (acc[r.challengeId] ?? 0) + 1;
+      return acc;
+    }, {});
     personalPlanChallengeIds = new Set(currentPersonalPlan.items.map((i) => i.challengeId));
   }
 
@@ -103,37 +108,63 @@ export default async function TrainingHubPage({
       .map((r) => r.challengeId);
   }
 
-  const userGroupPlans =
+  const groupPlayersList =
     !selectedGroupId && accountGroups.length > 0
       ? await Promise.all(
-          accountGroups.map(async (g) => {
-            const [planData, players] = await Promise.all([
-              repo.getWeeklyTrainingPlan(g.id, currentYear, currentWeekNumber),
-              repo.listPlayers(g.id, { includeInactive: false }),
-            ]);
+          accountGroups.map(async (g) => ({
+            group: g,
+            players: await repo.listPlayers(g.id, { includeInactive: false }),
+          })),
+        )
+      : [];
+
+  const seenPartnerKeys = new Set<string>();
+  const personalPartnerOptions: { id: string; name: string; username?: string | null }[] = [];
+  for (const { players } of groupPlayersList) {
+    for (const p of players) {
+      if (accountId && p.accountId === accountId) continue;
+      const key = p.accountId ?? p.id;
+      if (seenPartnerKeys.has(key)) continue;
+      seenPartnerKeys.add(key);
+      personalPartnerOptions.push({ id: p.id, name: p.name, username: p.username });
+    }
+  }
+
+  const userGroupPlans =
+    groupPlayersList.length > 0
+      ? await Promise.all(
+          groupPlayersList.map(async ({ group: g, players }) => {
+            const planData = await repo.getWeeklyTrainingPlan(g.id, currentYear, currentWeekNumber);
             if (!planData || planData.items.length === 0) return null;
 
             let compIds: string[] = [];
+            let attemptCounts: Record<string, number> = {};
             if (accountId) {
               const gResults = await repo.listTrainingResultsForPlan(planData.plan.id);
-              compIds = gResults
-                .filter((r) => r.accountId === accountId)
-                .map((r) => r.challengeId);
+              const ownResults = gResults.filter((r) => r.accountId === accountId);
+              compIds = ownResults.map((r) => r.challengeId);
+              attemptCounts = ownResults.reduce<Record<string, number>>((acc, r) => {
+                acc[r.challengeId] = (acc[r.challengeId] ?? 0) + 1;
+                return acc;
+              }, {});
             }
 
             const isOrg = Boolean(g.isHost || g.isOrganizer);
 
-            const roster = players.map((p) => ({
-              id: p.id,
-              name: p.name,
-              username: p.username,
-            }));
+            const roster = players
+              .filter((p) => !(accountId && p.accountId === accountId))
+              .map((p) => ({
+                id: p.id,
+                name: p.name,
+                username: p.username,
+              }));
 
             return {
               group: g,
               plan: planData.plan,
               items: planData.items,
               completedChallengeIds: compIds,
+              weeklyAttemptCounts: attemptCounts,
               isOrganizer: isOrg,
               rosterPlayers: roster,
             };
@@ -144,7 +175,9 @@ export default async function TrainingHubPage({
   let rosterPlayers: { id: string; name: string; username?: string | null }[] = [];
   if (selectedGroupId) {
     const players = await repo.listPlayers(selectedGroupId, { includeInactive: false });
-    rosterPlayers = players.map((p) => ({ id: p.id, name: p.name, username: p.username }));
+    rosterPlayers = players
+      .filter((p) => !(accountId && p.accountId === accountId) && !(guestPlayerId && p.id === guestPlayerId))
+      .map((p) => ({ id: p.id, name: p.name, username: p.username }));
   }
 
   const planItemMap = new Map<string, GroupTrainingPlanItemRecord>(
@@ -330,8 +363,10 @@ export default async function TrainingHubPage({
           <PersonalTrainingPlanCard
             currentPlan={currentPersonalPlan}
             completedChallengeIds={personalCompletedChallengeIds}
+            weeklyAttemptCounts={personalWeeklyAttemptCounts}
             isSignedIn={Boolean(accountId)}
             availableChallenges={challenges.filter((c) => c.participantFormat !== "group")}
+            rosterPlayers={personalPartnerOptions}
             currentYear={targetYear}
             currentWeekNumber={targetWeekNumber}
             lastResults={lastResults}
@@ -344,13 +379,14 @@ export default async function TrainingHubPage({
           />
 
           {/* Group Weekly Training Plans for groups user is a member of */}
-          {userGroupPlans.map(({ group: grp, plan, items, completedChallengeIds: cIds, isOrganizer: isOrg, rosterPlayers: rPlayers }) => (
+          {userGroupPlans.map(({ group: grp, plan, items, completedChallengeIds: cIds, weeklyAttemptCounts: wCounts, isOrganizer: isOrg, rosterPlayers: rPlayers }) => (
             <GroupWeeklyPlanCard
               key={plan.id}
               group={grp}
               plan={plan}
               items={items}
               completedChallengeIds={cIds}
+              weeklyAttemptCounts={wCounts}
               currentUserId={accountId}
               rosterPlayers={rPlayers}
               isOrganizer={isOrg}
@@ -363,7 +399,7 @@ export default async function TrainingHubPage({
             trainingResults={allAccountResults}
             challenges={challenges}
             personalBests={personalBests}
-            currentStreakDays={progressSummary.currentStreakDays}
+            currentStreakWeeks={progressSummary.currentStreakWeeks}
             isSignedIn={Boolean(accountId)}
             pastPlans={allPersonalPlans}
           />
@@ -385,7 +421,7 @@ export default async function TrainingHubPage({
             {[
               { label: "Attempts logged", value: progressSummary.totalCompleted },
               { label: "Personal bests", value: progressSummary.personalBestsCount },
-              { label: "Days practiced", value: progressSummary.currentStreakDays },
+              { label: "Days practiced", value: progressSummary.totalDaysPracticed },
               { label: "Practice points", value: progressSummary.totalImprovementPoints },
             ].map(({ label, value }, index) => {
               // Rule after the left column in the 2 x 2 grid, after every column but the last in the single row.

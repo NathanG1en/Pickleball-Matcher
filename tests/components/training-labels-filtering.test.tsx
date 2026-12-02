@@ -470,7 +470,7 @@ describe("Training Labels and Filtering", () => {
         />
       );
 
-      expect(personalHtml).toContain("+ Record");
+      expect(personalHtml).toContain("+ Log Attempt");
       expect(personalHtml).toContain("+ Add Drills");
       expect(personalHtml).not.toContain("Edit Plan");
       expect(personalHtml).not.toContain("+ Add Drill from Library");
@@ -510,7 +510,7 @@ describe("Training Labels and Filtering", () => {
         />
       );
 
-      expect(groupHtml).toContain("+ Record");
+      expect(groupHtml).toContain("+ Log Attempt");
       expect(groupHtml).toContain('href="/g/grp_1/training/plan/new?returnTo=/g/grp_1"');
       expect(groupHtml).toContain("Edit");
     });
@@ -648,7 +648,7 @@ describe("Training Labels and Filtering", () => {
       expect(html).toContain("Tuesday Kitchen Control");
       expect(html).toContain("0 of 1 drill practiced");
       expect(html).toContain("Coach Focus Notes:");
-      expect(html).toContain("+ Record");
+      expect(html).toContain("+ Log Attempt");
       expect(html).toContain("Open Group Drills →");
       expect(html).not.toContain("Leaderboard");
 

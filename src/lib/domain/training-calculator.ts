@@ -33,6 +33,18 @@ export function isBetterMetric(
 }
 
 /**
+ * Formats a unit string with basic singular/plural handling for a numeric value.
+ */
+export function formatUnitForValue(value: number, unit: string): string {
+  const trimmed = unit.trim();
+  if (!trimmed) return "";
+  if (Math.abs(value) === 1 && trimmed.endsWith("s") && trimmed.length > 1) {
+    return trimmed.slice(0, -1);
+  }
+  return trimmed;
+}
+
+/**
  * Formats a metric for user display based on its tracking format and units.
  */
 export function formatMetricDisplay({
@@ -58,9 +70,36 @@ export function formatMetricDisplay({
     return `${metricValue}s`;
   }
   if (trackingFormat === "wins") {
-    return `${scorePrimary ?? metricValue} ${metricValue === 1 ? "win" : "wins"}`;
+    const val = scorePrimary ?? metricValue;
+    const unit = formatUnitForValue(val, scoreUnit || "wins");
+    return `${val} ${unit}`;
   }
-  return `${scorePrimary ?? metricValue} ${scoreUnit}`;
+  const val = scorePrimary ?? metricValue;
+  return `${val} ${formatUnitForValue(val, scoreUnit)}`;
+}
+
+/**
+ * Formats a drill's target benchmark congruently with how its results are recorded.
+ */
+export function formatTargetDisplay({
+  trackingFormat,
+  target,
+  scoreUnit,
+}: {
+  trackingFormat: ChallengeTrackingFormat;
+  target: number;
+  scoreUnit: string;
+}): string {
+  if (trackingFormat === "accuracy") {
+    return `${target}%`;
+  }
+  if (trackingFormat === "timed") {
+    return `${target}s`;
+  }
+  if (trackingFormat === "wins") {
+    return `${target} ${formatUnitForValue(target, scoreUnit || "wins")}`;
+  }
+  return `${target} ${formatUnitForValue(target, scoreUnit)}`;
 }
 
 /**
@@ -141,4 +180,38 @@ export function formatWeekOf(year: number, weekNumber: number, includeYear = tru
   }
   return `${monthName} ${day}`;
 }
+
+function toSundayKey(d: Date): string {
+  const sunday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+  const y = sunday.getFullYear();
+  const m = String(sunday.getMonth() + 1).padStart(2, "0");
+  const day = String(sunday.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Counts consecutive Sunday-through-Saturday weeks with at least one logged attempt.
+ * If the current week has no attempts yet, the streak stays alive if last week had activity.
+ */
+export function calculateWeeklyStreak(dates: readonly Date[], now: Date = new Date()): number {
+  if (dates.length === 0) return 0;
+
+  const activeWeeks = new Set(dates.map(toSundayKey));
+  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+
+  if (!activeWeeks.has(toSundayKey(cursor))) {
+    cursor.setDate(cursor.getDate() - 7);
+    if (!activeWeeks.has(toSundayKey(cursor))) {
+      return 0;
+    }
+  }
+
+  let streak = 0;
+  while (activeWeeks.has(toSundayKey(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 7);
+  }
+  return streak;
+}
+
 
