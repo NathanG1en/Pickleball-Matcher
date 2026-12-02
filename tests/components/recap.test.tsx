@@ -88,8 +88,10 @@ describe("Pickleball Recap", () => {
     expect(html).toContain('data-testid="recap-popup"');
   });
 
-  it("starts on the cover with only the cover readable", () => {
+  it("starts on the cover with only the cover readable and renders the story progress bar", () => {
     const html = renderToStaticMarkup(<RecapBook year={2026} playerName="Robin" chemistryPartner={null} />);
+    expect(html).toContain('data-testid="recap-progress"');
+    expect(html.match(/scaleX\(0\)/g)?.length).toBe(3);
     expect(html).toMatch(/<section aria-label="Cover" aria-hidden="false"/);
     expect(html).toMatch(/<section aria-label="Page 1" aria-hidden="true" inert=""/);
     expect(html).toContain(">Open<");

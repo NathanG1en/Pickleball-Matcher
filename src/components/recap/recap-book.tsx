@@ -1,9 +1,15 @@
 "use client";
 
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
-import { clampRecapPage, getRecapLeafState } from "@/lib/recap/book";
+import {
+  clampRecapPage,
+  getRecapLeafState,
+  getRecapSegmentFill,
+  isRecapHoldGesture,
+  RECAP_PAGE_DURATION_MS,
+} from "@/lib/recap/book";
 import type { RecapChemistryPartner } from "@/lib/recap/recap-data";
 import { formatSynergyPercent } from "@/lib/synergy/display";
 import { useHydrated } from "@/lib/utils/hydration";
@@ -22,9 +28,19 @@ interface RecapPage {
   readonly content: ReactNode;
 }
 
+const DRAG_THRESHOLD_PX = 12;
+
 export function RecapBook({ year, playerName, chemistryPartner }: RecapBookProps) {
   const hydrated = useHydrated();
   const [current, setCurrent] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const elapsedRef = useRef(0);
+  const holdStartedAtRef = useRef<number | null>(null);
+  const pointerStartPosRef = useRef<{ x: number; y: number } | null>(null);
+  const holdMovedRef = useRef(false);
+  const suppressNextClickRef = useRef(false);
 
   const pages: readonly RecapPage[] = [
     { key: "cover", label: "Cover", content: <CoverPage year={year} playerName={playerName} /> },
@@ -32,8 +48,95 @@ export function RecapBook({ year, playerName, chemistryPartner }: RecapBookProps
     { key: "chemistry", label: "Page 2", content: <ChemistryPage partner={chemistryPartner} /> },
   ];
   const lastIndex = pages.length - 1;
-  const goNext = () => setCurrent((index) => clampRecapPage(index + 1, pages.length));
-  const goBack = () => setCurrent((index) => clampRecapPage(index - 1, pages.length));
+
+  const goNext = () => {
+    if (current >= lastIndex) return;
+    elapsedRef.current = 0;
+    setProgress(0);
+    setCurrent((index) => clampRecapPage(index + 1, pages.length));
+  };
+
+  const goBack = () => {
+    if (current <= 0) return;
+    elapsedRef.current = 0;
+    setProgress(0);
+    setCurrent((index) => clampRecapPage(index - 1, pages.length));
+  };
+
+  useEffect(() => {
+    if (isPaused) return;
+    if (current === lastIndex && elapsedRef.current >= RECAP_PAGE_DURATION_MS) return;
+
+    let frameId = 0;
+    let lastFrameTime = performance.now();
+
+    const tick = (now: number) => {
+      const delta = Math.min(100, Math.max(0, now - lastFrameTime));
+      lastFrameTime = now;
+      elapsedRef.current = Math.min(RECAP_PAGE_DURATION_MS, elapsedRef.current + delta);
+      setProgress(elapsedRef.current / RECAP_PAGE_DURATION_MS);
+
+      if (elapsedRef.current >= RECAP_PAGE_DURATION_MS) {
+        if (current < lastIndex) {
+          elapsedRef.current = 0;
+          setProgress(0);
+          setCurrent((index) => clampRecapPage(index + 1, pages.length));
+        }
+        return;
+      }
+
+      frameId = requestAnimationFrame(tick);
+    };
+
+    frameId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frameId);
+  }, [current, isPaused, lastIndex, pages.length]);
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    holdStartedAtRef.current = performance.now();
+    pointerStartPosRef.current = { x: event.clientX, y: event.clientY };
+    holdMovedRef.current = false;
+    suppressNextClickRef.current = false;
+    setIsPaused(true);
+  };
+
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const start = pointerStartPosRef.current;
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) {
+      holdMovedRef.current = true;
+    }
+  };
+
+  const onPointerUp = () => {
+    const heldMs = holdStartedAtRef.current !== null ? performance.now() - holdStartedAtRef.current : null;
+    suppressNextClickRef.current = holdMovedRef.current || isRecapHoldGesture(heldMs);
+    holdStartedAtRef.current = null;
+    pointerStartPosRef.current = null;
+    holdMovedRef.current = false;
+    setIsPaused(false);
+  };
+
+  const onPointerCancelOrLeave = () => {
+    if (holdStartedAtRef.current !== null) {
+      suppressNextClickRef.current = true;
+      holdStartedAtRef.current = null;
+      pointerStartPosRef.current = null;
+      holdMovedRef.current = false;
+    }
+    setIsPaused(false);
+  };
+
+  const onBookClick = () => {
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      return;
+    }
+    goNext();
+  };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowRight") goNext();
@@ -42,14 +145,35 @@ export function RecapBook({ year, playerName, chemistryPartner }: RecapBookProps
 
   return (
     <div className="flex flex-col items-center gap-6" data-hydrated={hydrated ? "true" : undefined}>
+      <div aria-hidden="true" data-testid="recap-progress" className="flex w-full max-w-sm items-center gap-1.5">
+        {pages.map((page, index) => {
+          const fill = getRecapSegmentFill(index, current, progress);
+          return (
+            <div key={page.key} className="h-2.5 flex-1 overflow-hidden rounded-full border-2 border-black bg-white">
+              <div className="h-full w-full origin-left bg-black" style={{ transform: `scaleX(${fill})` }} />
+            </div>
+          );
+        })}
+      </div>
+
       <div className="recap-stage w-full max-w-sm">
         <div
           role="region"
           aria-roledescription="book"
           aria-label={`${year} Pickleball Recap`}
           tabIndex={0}
+          data-paused={isPaused ? "true" : undefined}
           onKeyDown={onKeyDown}
-          className="recap-book relative aspect-[3/4] w-full outline-none focus-visible:ring-4 focus-visible:ring-black/30 rounded-r-2xl"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancelOrLeave}
+          onPointerLeave={onPointerCancelOrLeave}
+          onClick={onBookClick}
+          onContextMenu={(event) => event.preventDefault()}
+          className={`recap-book relative aspect-[3/4] w-full select-none outline-none focus-visible:ring-4 focus-visible:ring-black/30 rounded-r-2xl ${
+            current < lastIndex ? "cursor-pointer" : ""
+          }`}
         >
           {pages.map((page, index) => {
             const { flipped, zIndex } = getRecapLeafState(index, current, pages.length);

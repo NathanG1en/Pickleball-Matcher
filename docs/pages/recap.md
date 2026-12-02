@@ -22,8 +22,11 @@ A year-end recap of the player's season, shown as a small book that pops out ont
 2. **Page 1 — Your 2026 on court**: Placeholder copy for now.
 3. **Page 2 — Your highest chemistry partner**: The partner's avatar, name, `@username`, synergy pill (`+21% Synergy`, green when positive, red when negative) and matches played together. It uses the same partner and score as the profile's Chemistry Spotlight (all-time chemistry, not yet limited to 2026). When the page lands it plays a paper pop-up: the partner's name card folds up out of a dashed crease like a pop-up book flap, the avatar springs up from the card on a zig-zag paper strip and wobbles, and the synergy pill swings in from a pink pin. The pop-up replays each time the reader turns back to the page. With no chemistry yet, the page explains that chemistry tracks doubles partners who have player accounts.
 
-## Navigation
+## Navigation & Auto-Advance
 
+- **Story progress bar**: Above the book, a segmented progress bar shows one segment per page. Completed pages stay filled, the active page fills smoothly over 6 seconds, and upcoming pages stay empty.
+- **Auto-advance**: Each page automatically advances to the next page once its 6-second timer completes, stopping on the final page.
+- **Tap/click & press-and-hold**: Tapping or clicking the book advances to the next page (and resets the timer). Pressing and holding on the book pauses the progress bar at its current position; releasing resumes from where it left off without advancing.
 - Below the book: a white **Back** button (disabled on the cover), a page indicator (`Cover`, `Page 1 of 2`, ...), and a lime primary button labelled **Open** on the cover and **Next** after that (disabled on the last page).
 - When the book has keyboard focus, the Left and Right arrow keys turn pages.
 - Only the visible page is exposed to assistive tech; the others are hidden and inert.

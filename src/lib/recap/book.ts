@@ -10,6 +10,24 @@ export function getRecapLeafState(index: number, current: number, pageCount: num
   return { flipped, zIndex: flipped ? pageCount + index : pageCount - index };
 }
 
+export const RECAP_PAGE_DURATION_MS = 6000;
+export const RECAP_HOLD_THRESHOLD_MS = 200;
+
 export function clampRecapPage(page: number, pageCount: number): number {
   return Math.max(0, Math.min(pageCount - 1, page));
 }
+
+export function getRecapSegmentFill(index: number, current: number, currentProgress: number): number {
+  if (index < current) return 1;
+  if (index > current) return 0;
+  return Math.max(0, Math.min(1, currentProgress));
+}
+
+export function isRecapHoldGesture(
+  holdDurationMs: number | null,
+  thresholdMs: number = RECAP_HOLD_THRESHOLD_MS,
+): boolean {
+  if (holdDurationMs === null) return false;
+  return holdDurationMs >= thresholdMs;
+}
+

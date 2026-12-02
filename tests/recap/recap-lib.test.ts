@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { canViewRecap, RECAP_PREVIEW_USERNAMES } from "@/lib/recap/access";
-import { clampRecapPage, getRecapLeafState } from "@/lib/recap/book";
+import {
+  clampRecapPage,
+  getRecapLeafState,
+  getRecapSegmentFill,
+  isRecapHoldGesture,
+  RECAP_HOLD_THRESHOLD_MS,
+  RECAP_PAGE_DURATION_MS,
+} from "@/lib/recap/book";
 import { loadRecapChemistryPartner } from "@/lib/recap/recap-data";
 import { formatSynergyPercent, toSynergyPercent } from "@/lib/synergy/display";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
@@ -45,6 +52,22 @@ describe("recap book leaves", () => {
     expect(clampRecapPage(-1, 3)).toBe(0);
     expect(clampRecapPage(1, 3)).toBe(1);
     expect(clampRecapPage(5, 3)).toBe(2);
+  });
+
+  it("computes story-style segment fill across past, current, and upcoming pages", () => {
+    expect(RECAP_PAGE_DURATION_MS).toBeGreaterThan(0);
+    expect(getRecapSegmentFill(0, 1, 0.4)).toBe(1);
+    expect(getRecapSegmentFill(1, 1, 0.4)).toBe(0.4);
+    expect(getRecapSegmentFill(2, 1, 0.4)).toBe(0);
+    expect(getRecapSegmentFill(1, 1, -0.5)).toBe(0);
+    expect(getRecapSegmentFill(1, 1, 1.5)).toBe(1);
+  });
+
+  it("distinguishes a quick tap/click from a press-and-hold", () => {
+    expect(isRecapHoldGesture(null)).toBe(false);
+    expect(isRecapHoldGesture(50)).toBe(false);
+    expect(isRecapHoldGesture(RECAP_HOLD_THRESHOLD_MS)).toBe(true);
+    expect(isRecapHoldGesture(RECAP_HOLD_THRESHOLD_MS + 250)).toBe(true);
   });
 });
 
