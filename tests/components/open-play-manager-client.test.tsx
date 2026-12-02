@@ -354,20 +354,26 @@ describe("OpenPlayManagerClient Component", () => {
 
     // General session info on completed session
     expect(completedHtml).not.toContain("Courts");
-    expect(completedHtml).toContain("Total Games");
+    expect(completedHtml).not.toContain('data-testid="completed-session-badge"');
+    expect(completedHtml).toContain("Game");
     expect(completedHtml).toContain("Players");
 
     // Personal session view on completed session
     expect(completedHtml).toContain('data-testid="personal-session-summary"');
+    expect(completedHtml).toContain('data-testid="personal-rating-change"');
     expect(completedHtml).toContain("Your Session");
-    expect(completedHtml).toContain("Won");
-    expect(completedHtml).toContain("Lost");
-    expect(completedHtml).toContain("Played");
+    expect(completedHtml).toContain("win");
+    expect(completedHtml).toContain("losses");
+    expect(completedHtml).toContain("game");
     expect(completedHtml).not.toContain("Games Won");
     expect(completedHtml).not.toContain("You won 1 game and lost 0 games.");
+
+    // Revise Session is collapsed by default for completed sessions
+    expect(completedHtml).toContain('data-testid="toggle-revise-session"');
+    expect(completedHtml).not.toContain('data-testid="submit-game-card"');
   });
 
-  it("renders Player Summary leaderboard when open play session is completed", () => {
+  it("renders Standings leaderboard when open play session is completed", () => {
     const completedSession: SessionRecord = {
       ...session,
       status: "completed",
@@ -425,7 +431,7 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    expect(html).toContain("Player Summary");
+    expect(html).toContain("Standings");
     expect(html).toContain("1W – 0L");
     expect(html).toContain("0W – 1L");
     expect(html).toContain("1h 30m");

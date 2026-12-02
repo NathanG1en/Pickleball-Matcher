@@ -25,6 +25,7 @@
 html {
   background: var(--canvas-bg);
   color-scheme: light;
+  overflow-x: clip;
   scroll-padding-top: 5rem;
   scroll-padding-bottom: 6rem;
 }
@@ -70,6 +71,7 @@ body {
   background-size: 20px 20px;
   font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   min-height: 100svh;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -116,6 +118,15 @@ body {
   transition: all 0.15s ease-in-out;
   cursor: pointer;
   user-select: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .neo-btn:hover:not(:disabled) {

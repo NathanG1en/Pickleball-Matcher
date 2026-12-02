@@ -261,7 +261,7 @@ test.describe("Corrections and Replay Workflow", () => {
     await page.click("[data-testid='confirm-end-session-button']");
 
     // 8. User remains on session summary page
-    await expect(page.getByTestId("completed-session-badge")).toBeVisible();
+    await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
     await page.goto(`/g/${groupId}`);
 
     // Verify session is ended on group page - does NOT say "Resume Session"
@@ -482,8 +482,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     }
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
-    await expect(page.getByTestId("completed-session-badge")).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
+    await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId("session-signoff")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Session Settings" })).toHaveCount(0);
     await page.goto(`/g/${groupId}`);

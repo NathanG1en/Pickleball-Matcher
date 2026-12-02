@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { GroupOrganizerRecord, PlayerRecord } from "@/lib/domain/types";
+import { getGroupLeaderboardRankMap } from "@/lib/domain/leaderboard";
 import { removeGroupPlayerAction } from "@/app/actions/group-organizers";
 import { usePinnedPlayerIds, togglePinnedPlayer } from "@/lib/storage/pinned-players";
 import { ConfirmDialog, Toast } from "@/components/ui";
@@ -53,17 +54,7 @@ export function PlayerPreviewProvider({
   const [pendingPlayerId, setPendingPlayerId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const rankByPlayerId = useMemo(() => {
-    const sorted = [...players].sort((a, b) => {
-      if (b.rating !== a.rating) return b.rating - a.rating;
-      return (b.ratedGamesPlayed ?? 0) - (a.ratedGamesPlayed ?? 0) || a.name.localeCompare(b.name);
-    });
-    const map = new Map<string, number>();
-    sorted.forEach((p, idx) => {
-      map.set(p.id, idx + 1);
-    });
-    return map;
-  }, [players]);
+  const rankByPlayerId = useMemo(() => getGroupLeaderboardRankMap(players), [players]);
 
   const openPlayerPreview = useCallback((player: PlayerRecord) => {
     setSelectedPlayer(player);

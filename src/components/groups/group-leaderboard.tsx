@@ -3,6 +3,10 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import type { GroupOrganizerRecord, PlayerRecord } from "@/lib/domain/types";
+import {
+  getGroupLeaderboardPlayers,
+  MIN_GROUP_LEADERBOARD_GAMES,
+} from "@/lib/domain/leaderboard";
 import { formatDupr } from "@/lib/domain/rating-display";
 import { usePlayerPreview } from "./player-preview-provider";
 
@@ -14,12 +18,7 @@ export function GroupLeaderboard({
   organizers: readonly GroupOrganizerRecord[];
 }) {
   const playerPreview = usePlayerPreview();
-  const sortedPlayers = useMemo(() => {
-    return [...players].sort((a, b) => {
-      if (b.rating !== a.rating) return b.rating - a.rating;
-      return (b.ratedGamesPlayed ?? 0) - (a.ratedGamesPlayed ?? 0) || a.name.localeCompare(b.name);
-    });
-  }, [players]);
+  const sortedPlayers = useMemo(() => getGroupLeaderboardPlayers(players), [players]);
 
   if (players.length === 0) {
     return (
@@ -28,6 +27,22 @@ export function GroupLeaderboard({
       </div>
     );
   }
+
+  if (sortedPlayers.length === 0) {
+    return (
+      <div
+        className="rounded-2xl border-[3px] border-black bg-white p-6 text-center space-y-1.5"
+        data-testid="group-leaderboard-empty"
+      >
+        <p className="text-sm font-black text-black">No players on the leaderboard yet.</p>
+        <p className="text-xs font-bold text-neutral-600">
+          Play at least {MIN_GROUP_LEADERBOARD_GAMES} games to qualify for the leaderboard.
+        </p>
+      </div>
+    );
+  }
+
+  const hasUnqualifiedPlayers = sortedPlayers.length < players.length;
 
   return (
     <section aria-label="Group leaderboard" className="rounded-2xl border-[3px] border-black bg-white overflow-hidden min-w-0">
@@ -99,6 +114,11 @@ export function GroupLeaderboard({
           );
         })}
       </ul>
+      {hasUnqualifiedPlayers && (
+        <p className="px-4 py-2.5 text-xs font-bold text-neutral-500 border-t border-neutral-200 bg-neutral-50/60">
+          Minimum {MIN_GROUP_LEADERBOARD_GAMES} games required to appear on the leaderboard.
+        </p>
+      )}
     </section>
   );
 }
