@@ -1,0 +1,39 @@
+name: Cloudflare Preview (Pickleball Recap)
+
+# Uploads the recap feature branch as a preview version of the db-pickleball
+# worker. `versions upload` does not deploy, so the live site keeps serving
+# whatever `development` last deployed. Delete this workflow when #153 merges.
+on:
+  push:
+    branches:
+      - 153-pickleball-recap
+
+concurrency:
+  group: preview-cloudflare-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Build & Upload Cloudflare Preview
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build worker
+        run: npx opennextjs-cloudflare build
+
+      - name: Upload preview version (alias "recap")
+        run: npx opennextjs-cloudflare upload --preview-alias recap --message "Preview of ${{ github.sha }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
