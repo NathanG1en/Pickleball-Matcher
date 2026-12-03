@@ -375,7 +375,7 @@ const FULL_MONTH_LABELS = [
   "December",
 ] as const;
 
-const MAX_MIDDLE_PAGES = 13;
+const MAX_MIDDLE_PAGES = 10;
 const CLOSE_GAME_MARGIN = 2; // Standard pickleball win-by-2 margin
 const MIN_MATCHES_FOR_REGULAR = 3;
 const MIN_MATCHES_FOR_WINNING_NUMBERS = 3;
