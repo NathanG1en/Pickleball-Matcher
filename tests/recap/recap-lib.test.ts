@@ -237,31 +237,62 @@ describe("buildPlayerRecap", () => {
     const kinds = recap.pages.map((p) => p.kind);
     expect(kinds[0]).toBe("year-intro");
     expect(kinds[kinds.length - 1]).toBe("wrap");
-    expect(kinds).toContain("regular");
-    expect(kinds).toContain("winning-numbers");
+    expect(recap.pages.length - 2).toBeLessThanOrEqual(7);
     expect(kinds).toContain("partner");
-    expect(kinds).toContain("rivalry");
     expect(kinds).toContain("giant-slayer");
-    expect(kinds).toContain("rating-journey");
+    expect(kinds).toContain("glow-up");
+    expect(kinds).not.toContain("comeback-arc");
 
-    const regular = recap.pages.find((p) => p.kind === "regular");
-    expect(regular?.kind === "regular" && regular.mostActiveMonthLabel).toBe("July");
-    expect(regular?.kind === "regular" && regular.mostActiveMonthMatches).toBe(3);
-
-    const winning = recap.pages.find((p) => p.kind === "winning-numbers");
-    expect(winning?.kind === "winning-numbers" && winning.longestWinStreak).toBe(3);
-    expect(winning?.kind === "winning-numbers" && winning.streakDateRange).toBe("Mar 5 – Jul 10");
-    expect(winning?.kind === "winning-numbers" && winning.mostDominantWin?.scoreLine).toBe("11–2");
-    expect(winning?.kind === "winning-numbers" && winning.mostDominantWin?.matchupLabel).toBe(
-      "w/ Jordan vs. Taylor & Guest Sam",
-    );
+    const glowUp = recap.pages.find((p) => p.kind === "glow-up");
+    expect(glowUp?.kind === "glow-up" && glowUp.startDupr).toBe("3.5");
+    expect(glowUp?.kind === "glow-up" && glowUp.endDupr).toBe("3.712");
 
     const upset = recap.pages.find((p) => p.kind === "giant-slayer");
     expect(upset?.kind === "giant-slayer" && upset.playerSquadLabel).toBe("You & Jordan");
     expect(upset?.kind === "giant-slayer" && upset.opponentSquadLabel).toBe("Taylor & Guest Sam");
+  });
 
-    const journey = recap.pages.find((p) => p.kind === "rating-journey");
-    expect(journey?.kind === "rating-journey" && journey.arcTitle).toBe("The Glow-Up");
+  it("selects Comeback Arc for rating declines, enforces anti-duplication, and caps middle pages at 7", () => {
+    const matches: PlayerRecapMatch[] = [
+      // 6 matches with same partner Jordan & same opponent Taylor -> triggers Power Couple / Loyalty / Nemesis / Unfinished Business / Plot Armor / Chronically Booked
+      makeMatch("m1", "2026-10-05T18:00:00Z", 9, 11, { ratingBefore: 1100, ratingAfter: 1080, oppRating: 1000 }),
+      makeMatch("m2", "2026-10-06T18:00:00Z", 10, 12, { ratingBefore: 1080, ratingAfter: 1060, oppRating: 1000 }),
+      makeMatch("m3", "2026-10-07T18:00:00Z", 11, 9, { ratingBefore: 1060, ratingAfter: 1065, oppRating: 1020 }),
+      makeMatch("m4", "2026-10-08T18:00:00Z", 11, 9, { ratingBefore: 1065, ratingAfter: 1070, oppRating: 1020 }),
+      makeMatch("m5", "2026-10-09T18:00:00Z", 11, 8, { ratingBefore: 1070, ratingAfter: 1075, oppRating: 1020 }),
+      makeMatch("m6", "2026-10-10T18:00:00Z", 11, 7, { ratingBefore: 1075, ratingAfter: 1080, oppRating: 1020 }),
+    ];
+
+    const recap = buildPlayerRecap({
+      year: 2026,
+      playerName: "Robin",
+      accountId: "usr_a",
+      matches,
+      chemistryPartner: null,
+      groupMemberCount: 10,
+      groupMatches: matches.map((m) => ({
+        matchId: m.matchId,
+        groupId: m.groupId,
+        completedAt: m.completedAt,
+        rated: m.rated,
+        team1Score: m.team1Score,
+        team2Score: m.team2Score,
+        participants: m.participants,
+      })),
+    });
+
+    const kinds = recap.pages.map((p) => p.kind);
+    expect(recap.pages.length - 2).toBe(7);
+    expect(kinds).toContain("comeback-arc");
+    expect(kinds).not.toContain("glow-up");
+    // Power Couple & Loyalty Award / It's Complicated must not co-exist for the same partner
+    const hasPowerCouple = kinds.includes("power-couple");
+    const hasLoyaltyOrComplicated = kinds.includes("loyalty-award") || kinds.includes("its-complicated");
+    expect(hasPowerCouple && hasLoyaltyOrComplicated).toBe(false);
+    // Nemesis & Serial Rematcher must not co-exist for the same opponent
+    expect(kinds.includes("nemesis") && kinds.includes("serial-rematcher")).toBe(false);
+    // Giant Slayer & Upset of the Season must not co-exist
+    expect(kinds.includes("giant-slayer") && kinds.includes("upset-of-the-season")).toBe(false);
   });
 
   it("omits unreliable chapters for limited or unrated match history and handles ties/guests", () => {

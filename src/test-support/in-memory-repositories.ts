@@ -7,6 +7,7 @@ import type {
   GroupRecord,
   GroupOrganizerPermissions,
   GroupOrganizerRecord,
+  GroupRecapMatch,
   PlayerAccountRecord,
   PlayerGender,
   ProfileVisibilitySettings,
@@ -660,6 +661,56 @@ export class InMemoryRepositories implements DomainRepository {
         team2Score: match.team2Score,
         ratingBefore: mpSelf.ratingBefore,
         ratingAfter: mpSelf.ratingAfter,
+        participants,
+      });
+    }
+
+    return results.sort((a, b) => a.completedAt.getTime() - b.completedAt.getTime() || a.matchId.localeCompare(b.matchId));
+  }
+
+  async listGroupRecapMatches(groupId: string, year: number): Promise<readonly GroupRecapMatch[]> {
+    const yearStart = Date.UTC(year, 0, 1, 0, 0, 0, 0);
+    const yearEnd = Date.UTC(year + 1, 0, 1, 0, 0, 0, 0);
+    const results: GroupRecapMatch[] = [];
+
+    for (const match of this.state.matches) {
+      if (match.status !== "completed" || match.team1Score === null || match.team2Score === null) continue;
+      const round = this.state.rounds.find((r) => r.id === match.roundId);
+      if (!round) continue;
+      const session = this.state.sessions.find((s) => s.id === round.sessionId);
+      if (!session || session.groupId !== groupId) continue;
+      const completedAt = match.completedAt ?? session.startedAt;
+      const time = completedAt.getTime();
+      if (time < yearStart || time >= yearEnd) continue;
+
+      const participants: PlayerRecapParticipant[] = this.state.matchPlayers
+        .filter((mp) => mp.matchId === match.id)
+        .map((mp) => {
+          const player = this.state.players.find((p) => p.id === mp.playerId);
+          const account = player?.accountId
+            ? this.state.playerAccounts.find((a) => a.id === player.accountId)
+            : undefined;
+          return {
+            playerId: mp.playerId,
+            accountId: player?.accountId ?? null,
+            name: account?.name ?? player?.name ?? "Unknown Player",
+            username: account?.username ?? null,
+            avatarColor: account?.avatarColor ?? null,
+            avatarIcon: account?.avatarIcon ?? null,
+            team: mp.team,
+            ratingBefore: mp.ratingBefore,
+            ratingAfter: mp.ratingAfter,
+          };
+        })
+        .sort((a, b) => a.team - b.team || a.playerId.localeCompare(b.playerId));
+
+      results.push({
+        matchId: match.id,
+        groupId,
+        completedAt,
+        rated: match.rated !== false,
+        team1Score: match.team1Score,
+        team2Score: match.team2Score,
         participants,
       });
     }

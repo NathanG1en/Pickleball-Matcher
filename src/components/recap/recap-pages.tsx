@@ -37,14 +37,50 @@ export function RecapChapterPage({ page, pageNumber }: { page: RecapPageData; pa
       return <WinningNumbersPage page={page} pageNumber={pageNumber} />;
     case "partner":
       return <PartnerPage page={page} pageNumber={pageNumber} />;
-    case "rivalry":
-      return <RivalryPage page={page} pageNumber={pageNumber} />;
     case "giant-slayer":
       return <GiantSlayerPage page={page} pageNumber={pageNumber} />;
     case "rating-journey":
       return <RatingJourneyPage page={page} pageNumber={pageNumber} />;
     case "group-identity":
       return <GroupIdentityPage page={page} pageNumber={pageNumber} />;
+    case "nemesis":
+      return <NemesisPage page={page} pageNumber={pageNumber} />;
+    case "its-complicated":
+      return <ItsComplicatedPage page={page} pageNumber={pageNumber} />;
+    case "unfinished-business":
+      return <UnfinishedBusinessPage page={page} pageNumber={pageNumber} />;
+    case "revenge-tour":
+      return <RevengeTourPage page={page} pageNumber={pageNumber} />;
+    case "power-couple":
+      return <PowerCouplePage page={page} pageNumber={pageNumber} />;
+    case "peoples-champion":
+      return <PeoplesChampionPage page={page} pageNumber={pageNumber} />;
+    case "chronically-booked":
+      return <ChronicallyBookedPage page={page} pageNumber={pageNumber} />;
+    case "plot-armor":
+      return <PlotArmorPage page={page} pageNumber={pageNumber} />;
+    case "almost-there":
+      return <AlmostTherePage page={page} pageNumber={pageNumber} />;
+    case "group-menace":
+      return <GroupMenacePage page={page} pageNumber={pageNumber} />;
+    case "serial-rematcher":
+      return <SerialRematcherPage page={page} pageNumber={pageNumber} />;
+    case "loyalty-award":
+      return <LoyaltyAwardPage page={page} pageNumber={pageNumber} />;
+    case "glow-up":
+      return <GlowUpPage page={page} pageNumber={pageNumber} />;
+    case "comeback-arc":
+      return <ComebackArcPage page={page} pageNumber={pageNumber} />;
+    case "group-celebrity":
+      return <GroupCelebrityPage page={page} pageNumber={pageNumber} />;
+    case "dynamic-duo":
+      return <DynamicDuoPage page={page} pageNumber={pageNumber} />;
+    case "upset-of-the-season":
+      return <UpsetOfTheSeasonPage page={page} pageNumber={pageNumber} />;
+    case "group-villain":
+      return <GroupVillainPage page={page} pageNumber={pageNumber} />;
+    case "plot-twist":
+      return <PlotTwistPage page={page} pageNumber={pageNumber} />;
     case "wrap":
       return <WrapPage page={page} pageNumber={pageNumber} />;
   }
@@ -340,16 +376,16 @@ function PartnerPage({
   );
 }
 
-function RivalryPage({
+function NemesisPage({
   page,
   pageNumber,
 }: {
-  page: Extract<RecapPageData, { kind: "rivalry" }>;
+  page: Extract<RecapPageData, { kind: "nemesis" }>;
   pageNumber: number;
 }) {
   return (
     <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
-      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">Your Biggest Rivalry</h2>
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
 
       <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-3">
@@ -382,7 +418,9 @@ function RivalryPage({
           </div>
         </div>
 
-        <p className="recap-anim-2 text-center font-display text-xl font-black uppercase text-black">{page.opponentName}</p>
+        <p className="recap-anim-2 text-center font-display text-xl font-black uppercase text-black">
+          {page.opponentName}
+        </p>
       </div>
 
       <PageFooter pageNumber={pageNumber} />
@@ -635,6 +673,618 @@ function WrapPage({
         </button>
       </div>
 
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function SparklineCard({ points, dotColor = "#ccff00" }: { points: readonly number[]; dotColor?: string }) {
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const span = Math.max(1, max - min);
+  const width = 240;
+  const height = 76;
+  const pad = 8;
+
+  const coords = points.map((val, idx) => {
+    const x = points.length === 1 ? width / 2 : pad + (idx / (points.length - 1)) * (width - pad * 2);
+    const y = height - pad - ((val - min) / span) * (height - pad * 2);
+    return { x, y };
+  });
+  const polylinePoints = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+  const lastCoord = coords[coords.length - 1];
+
+  return (
+    <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-3">
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-20 w-full" aria-hidden="true">
+        <polyline
+          className="recap-anim-line"
+          pathLength={100}
+          fill="none"
+          stroke="#000"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points={polylinePoints}
+        />
+        {lastCoord && (
+          <circle
+            className="recap-anim-dot"
+            cx={lastCoord.x}
+            cy={lastCoord.y}
+            r="5"
+            fill={dotColor}
+            stroke="#000"
+            strokeWidth="2.5"
+          />
+        )}
+      </svg>
+    </div>
+  );
+}
+
+function ItsComplicatedPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "its-complicated" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#fde047] p-4 text-center">
+          <p className="font-display text-3xl font-black uppercase leading-none text-black">{page.partnerName}</p>
+          <p className="mt-1.5 font-mono text-xs font-black uppercase text-black">{page.sharePercent}% of all matches</p>
+        </div>
+        <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-2xl font-black leading-none text-black">{page.gamesTogether}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Games Together</p>
+          </div>
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-2xl font-black leading-none text-black">{page.winRatePercent}%</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Win Rate</p>
+          </div>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function UnfinishedBusinessPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "unfinished-business" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-1 rounded-2xl border-2 border-black bg-white p-4 text-center">
+          <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Still Undefeated Against You</p>
+          <p className="mt-1 font-display text-3xl font-black uppercase leading-none text-black">{page.opponentName}</p>
+        </div>
+        <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-2xl font-black leading-none text-black">{page.attempts}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Attempts</p>
+          </div>
+          <div className="rounded-xl border-2 border-black bg-[#ff5d8f] p-3">
+            <p className="font-display text-2xl font-black leading-none text-black">{page.closestScoreLine}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-black">Closest Match</p>
+          </div>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function RevengeTourPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "revenge-tour" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <p className="font-display text-4xl font-black leading-none text-black">{page.revengeWinsCount}</p>
+          <p className="mt-1 font-mono text-xs font-black uppercase text-black">
+            {page.revengeWinsCount === 1 ? "Revenge Win" : "Revenge Wins"}
+          </p>
+        </div>
+        <div className="recap-anim-2 rounded-xl border-2 border-black bg-white p-4 text-center">
+          <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Sweetest Rematch</p>
+          <p className="mt-1 font-display text-2xl font-black uppercase text-black">
+            {page.rematchScoreLine} vs. {page.topOpponentName}
+          </p>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function PowerCouplePage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "power-couple" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-stamp -rotate-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <p className="font-display text-3xl font-black uppercase leading-none text-black">You &amp; {page.partnerName}</p>
+        </div>
+        <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.winRatePercent}%</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Win Rate</p>
+          </div>
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.gamesTogether}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Games Together</p>
+          </div>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function PeoplesChampionPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "peoples-champion" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <p className="font-display text-5xl font-black leading-none text-black">{page.groupCoveragePercent}%</p>
+          <p className="mt-1 font-mono text-xs font-black uppercase text-black">Of Your Group Played With</p>
+        </div>
+        <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-2xl font-black leading-none text-black">{page.uniquePartners}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Unique Partners</p>
+          </div>
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-2xl font-black leading-none text-black">{page.uniqueOpponents}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Unique Opponents</p>
+          </div>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function ChronicallyBookedPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "chronically-booked" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-1 grid grid-cols-2 gap-2.5 text-center">
+          <div className="rounded-xl border-2 border-black bg-[#fde047] p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.maxGamesInWeek}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-black">Best Week</p>
+          </div>
+          <div className="rounded-xl border-2 border-black bg-[#ccff00] p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.maxGamesInDay}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-black">Best Day</p>
+          </div>
+        </div>
+        <div className="recap-anim-2 rounded-xl border-2 border-black bg-white p-3 text-center">
+          <p className="font-display text-3xl font-black leading-none text-black">{page.activeDays}</p>
+          <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Total Active Playing Days</p>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function PlotArmorPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "plot-armor" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-1 grid grid-cols-2 gap-2.5 text-center">
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.closeWins}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Close Wins</p>
+          </div>
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.closeWinRatePercent}%</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Clutch Rate</p>
+          </div>
+        </div>
+        <div className="recap-anim-2 rounded-xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <p className="font-mono text-[10px] font-black uppercase text-black">Closest Victory</p>
+          <p className="mt-1 font-display text-4xl font-black leading-none text-black">{page.closestVictoryScore}</p>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function AlmostTherePage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "almost-there" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-4 text-center">
+          <p className="font-display text-4xl font-black leading-none text-black">{page.narrowLosses}</p>
+          <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Narrow Losses</p>
+        </div>
+        <div className="recap-anim-2 rounded-xl border-2 border-black bg-[#fde047] p-4 text-center">
+          <p className="font-mono text-[10px] font-black uppercase text-black">Closest Loss</p>
+          <p className="mt-1 font-display text-3xl font-black leading-none text-black">{page.closestLossScore}</p>
+          <p className="mt-1 text-xs font-bold text-black">vs. {page.closestLossOpponent}</p>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function GroupMenacePage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "group-menace" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#ff5d8f] p-4 text-center">
+          <p className="font-display text-5xl font-black leading-none text-black">{page.uniqueOpponentsDefeated}</p>
+          <p className="mt-1 font-mono text-xs font-black uppercase text-black">Different Opponents Defeated</p>
+        </div>
+        <div className="recap-anim-2 rounded-xl border-2 border-black bg-white p-3 text-center">
+          <p className="font-display text-2xl font-black leading-none text-black">{page.totalWins}</p>
+          <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Total Wins</p>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function SerialRematcherPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "serial-rematcher" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-1 rounded-2xl border-2 border-black bg-white p-4 text-center">
+          <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Most Repeated Matchup</p>
+          <p className="mt-1 font-display text-3xl font-black uppercase text-black">{page.opponentName}</p>
+        </div>
+        <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
+          <div className="rounded-xl border-2 border-black bg-[#ccff00] p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.matchesCount}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-black">Matches</p>
+          </div>
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.recordLabel}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Head-to-Head</p>
+          </div>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function LoyaltyAwardPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "loyalty-award" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-stamp -rotate-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <p className="font-display text-3xl font-black uppercase leading-none text-black">{page.partnerName}</p>
+        </div>
+        <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.sharePercent}%</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Of Your Games</p>
+          </div>
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.gamesTogether}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Played Together</p>
+          </div>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function GlowUpPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "glow-up" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <div className="recap-anim-1 inline-block self-start rounded-full border-2 border-black bg-[#ccff00] px-3 py-0.5 font-mono text-xs font-black uppercase text-black">
+        The Glow-Up · {page.netDeltaDupr}
+      </div>
+      <h2 className="mt-2 font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <SparklineCard points={page.points} />
+        <div className="recap-anim-2 grid grid-cols-3 divide-x-2 divide-black rounded-xl border-2 border-black bg-white text-center">
+          <div className="py-2.5">
+            <p className="font-display text-xl font-black leading-none text-black">{page.startDupr}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Start</p>
+          </div>
+          <div className="py-2.5">
+            <p className="font-display text-xl font-black leading-none text-black">{page.peakDupr}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Peak</p>
+          </div>
+          <div className="py-2.5">
+            <p className="font-display text-xl font-black leading-none text-black">{page.endDupr}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Finish</p>
+          </div>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function ComebackArcPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "comeback-arc" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <div className="recap-anim-1 inline-block self-start rounded-full border-2 border-black bg-[#fde047] px-3 py-0.5 font-mono text-xs font-black uppercase text-black">
+        The Comeback Arc
+      </div>
+      <h2 className="mt-2 font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <SparklineCard points={page.points} dotColor="#fde047" />
+        <div className="recap-anim-2 grid grid-cols-2 divide-x-2 divide-black rounded-xl border-2 border-black bg-white text-center">
+          <div className="py-2.5">
+            <p className="font-display text-xl font-black leading-none text-black">{page.startDupr}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Start</p>
+          </div>
+          <div className="py-2.5">
+            <p className="font-display text-xl font-black leading-none text-black">{page.endDupr}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Finish ({page.deltaDupr})</p>
+          </div>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function GroupCelebrityPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "group-celebrity" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-1 grid grid-cols-2 gap-2.5 text-center">
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.uniquePartners}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Partners</p>
+          </div>
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.uniqueOpponents}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Opponents</p>
+          </div>
+        </div>
+        <div className="recap-anim-2 rounded-xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <p className="font-mono text-[10px] font-black uppercase text-black">Most Familiar Face</p>
+          <p className="mt-1 font-display text-2xl font-black uppercase text-black">{page.topPersonName}</p>
+          <p className="mt-0.5 font-mono text-xs font-bold text-black">{page.topPersonMatches} matches</p>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function DynamicDuoPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "dynamic-duo" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-stamp -rotate-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <p className="font-mono text-[10px] font-black uppercase text-black">Group&apos;s Top Pairing</p>
+          <p className="mt-1 font-display text-2xl font-black uppercase leading-tight text-black">{page.pairLabel}</p>
+        </div>
+        <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.gamesTogether}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Games Together</p>
+          </div>
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.winRatePercent}%</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Combined Win %</p>
+          </div>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function UpsetOfTheSeasonPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "upset-of-the-season" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-4 text-center">
+          <p className="font-display text-xl font-black uppercase text-black">{page.winnersLabel}</p>
+          <p className="my-1 font-mono text-[10px] font-black uppercase text-neutral-500">defeated</p>
+          <p className="font-display text-xl font-black uppercase text-black">{page.opponentsLabel}</p>
+        </div>
+        <div className="recap-anim-2 flex items-center justify-between rounded-xl border-2 border-black bg-[#ff5d8f] px-4 py-3 text-black">
+          <div>
+            <p className="font-mono text-[10px] font-black uppercase">Rating Gap</p>
+            <p className="font-display text-2xl font-black leading-none">{page.gapDupr} DUPR</p>
+          </div>
+          <div className="text-right">
+            <p className="font-mono text-[10px] font-black uppercase">Final</p>
+            <p className="font-display text-2xl font-black leading-none">{page.scoreLine}</p>
+          </div>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function GroupVillainPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "group-villain" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-stamp -rotate-1 rounded-2xl border-2 border-black bg-[#ff5d8f] p-4 text-center">
+          <p className="font-mono text-[10px] font-black uppercase text-black">Group Villain</p>
+          <p className="mt-1 font-display text-3xl font-black uppercase leading-none text-black">{page.playerName}</p>
+        </div>
+        <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.uniquePlayersDefeated}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Players Defeated</p>
+          </div>
+          <div className="rounded-xl border-2 border-black bg-white p-3">
+            <p className="font-display text-3xl font-black leading-none text-black">{page.totalWins}</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Total Wins</p>
+          </div>
+        </div>
+      </div>
+      <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function PlotTwistPage({
+  page,
+  pageNumber,
+}: {
+  page: Extract<RecapPageData, { kind: "plot-twist" }>;
+  pageNumber: number;
+}) {
+  return (
+    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+      <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-4 text-center">
+          <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Unexpected Loss vs.</p>
+          <p className="mt-1 font-display text-2xl font-black uppercase text-black">{page.opponentLabel}</p>
+        </div>
+        <div className="recap-anim-2 flex items-center justify-between rounded-xl border-2 border-black bg-[#fde047] px-4 py-3 text-black">
+          <div>
+            <p className="font-mono text-[10px] font-black uppercase">Favored By</p>
+            <p className="font-display text-2xl font-black leading-none">{page.gapDupr} DUPR</p>
+          </div>
+          <div className="text-right">
+            <p className="font-mono text-[10px] font-black uppercase">Final</p>
+            <p className="font-display text-2xl font-black leading-none">{page.scoreLine}</p>
+          </div>
+        </div>
+      </div>
       <PageFooter pageNumber={pageNumber} />
     </div>
   );

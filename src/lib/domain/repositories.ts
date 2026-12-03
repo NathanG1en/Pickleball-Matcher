@@ -6,6 +6,7 @@ import type {
   GroupRecord,
   GroupOrganizerPermissions,
   GroupOrganizerRecord,
+  GroupRecapMatch,
   PublicGroupRecord,
   MatchPlayerRecord,
   MatchRecord,
@@ -88,6 +89,7 @@ export interface DomainRepository {
   deleteGroup(groupId: string): Promise<void>;
   listPlayerSessionHistory(accountId: string): Promise<readonly PlayerSessionHistoryRecord[]>;
   listPlayerRecapMatches(accountId: string, year: number): Promise<readonly PlayerRecapMatch[]>;
+  listGroupRecapMatches(groupId: string, year: number): Promise<readonly GroupRecapMatch[]>;
   insertGroup(group: GroupRecord): Promise<void>;
   lockPartnerRequests(sessionId: string): Promise<void>;
   listPartnerRequests(sessionId: string): Promise<readonly PartnerRequestRecord[]>;

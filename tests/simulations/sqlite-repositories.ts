@@ -8,6 +8,7 @@ import type {
   PasswordResetTokenRecord,
   GroupRecord,
   GroupOrganizerRecord,
+  GroupRecapMatch,
   PlayerAccountRecord,
   PlayerRecapMatch,
   PlayerSessionHistoryRecord,
@@ -913,6 +914,10 @@ export class SqliteDomainRepository implements DomainRepository {
   }
 
   async listPlayerRecapMatches(_accountId: string, _year: number): Promise<readonly PlayerRecapMatch[]> {
+    return [];
+  }
+
+  async listGroupRecapMatches(_groupId: string, _year: number): Promise<readonly GroupRecapMatch[]> {
     return [];
   }
 

@@ -192,6 +192,16 @@ export interface PlayerRecapMatch {
   readonly participants: readonly PlayerRecapParticipant[];
 }
 
+export interface GroupRecapMatch {
+  readonly matchId: string;
+  readonly groupId: string;
+  readonly completedAt: Date;
+  readonly rated: boolean;
+  readonly team1Score: number;
+  readonly team2Score: number;
+  readonly participants: readonly PlayerRecapParticipant[];
+}
+
 export interface SessionRecord {
   readonly stayTogetherPairs?: readonly StayTogetherPair[];
   readonly id: string;

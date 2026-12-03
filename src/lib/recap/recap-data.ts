@@ -34,7 +34,10 @@ export async function loadRecapChemistryPartner(
 }
 
 export async function loadPlayerRecap(
-  repository: Pick<DomainRepository, "getBestPartner" | "getPlayerAccount" | "listPlayerRecapMatches">,
+  repository: Pick<
+    DomainRepository,
+    "getBestPartner" | "getPlayerAccount" | "listPlayerRecapMatches" | "listGroupRecapMatches" | "listPlayers"
+  >,
   account: Pick<PlayerAccountRecord, "id" | "name">,
   year: number,
 ): Promise<PlayerRecapData> {
@@ -43,11 +46,37 @@ export async function loadPlayerRecap(
     loadRecapChemistryPartner(repository, account.id),
   ]);
 
+  const groupCounts = new Map<string, number>();
+  for (const match of matches) {
+    groupCounts.set(match.groupId, (groupCounts.get(match.groupId) ?? 0) + 1);
+  }
+  let topGroupId: string | null = null;
+  let topGroupMatches = 0;
+  for (const [groupId, count] of groupCounts) {
+    if (count > topGroupMatches) {
+      topGroupId = groupId;
+      topGroupMatches = count;
+    }
+  }
+
+  let groupMatches: readonly import("@/lib/domain/types").GroupRecapMatch[] = [];
+  let groupMemberCount = 0;
+  if (topGroupId && topGroupMatches >= 5) {
+    const [loadedGroupMatches, groupPlayers] = await Promise.all([
+      repository.listGroupRecapMatches(topGroupId, year),
+      repository.listPlayers(topGroupId),
+    ]);
+    groupMatches = loadedGroupMatches;
+    groupMemberCount = groupPlayers.length;
+  }
+
   return buildPlayerRecap({
     year,
     playerName: account.name,
     accountId: account.id,
     matches,
     chemistryPartner,
+    groupMatches,
+    groupMemberCount,
   });
 }
