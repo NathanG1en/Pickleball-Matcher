@@ -8,7 +8,7 @@ import type { ChallengeTemplateRecord, TrainingResultRecord } from "@/lib/domain
 import { formatMetricDisplay, formatTargetDisplay } from "@/lib/domain/training-calculator";
 import { formatLastResultValue, type LastResultSummary } from "@/lib/domain/training-history";
 import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
-import { ChevronDownIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, ExternalLinkIcon } from "@/components/ui/icons";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
 
 export interface ChallengeCardProps {
@@ -263,20 +263,19 @@ export function ChallengeCard({
                 : "No attempts yet"}
             </span>
           </div>
-          {(currentPB !== null && currentPB !== undefined) || recentResults.length > 0 ? (
-            <Link
-              href={`/training/drills/${challenge.id}${groupId ? `?group=${groupId}` : ""}`}
-              aria-label={`${challenge.title} history`}
-              className="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold text-black hover:opacity-80"
-            >
-              <span className="underline underline-offset-2">History</span>
-              {recentResults.length > 0 && (
-                <span className="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1 rounded-full bg-black text-white text-[11px] font-black leading-none">
-                  {recentResults.length}
-                </span>
-              )}
-            </Link>
-          ) : null}
+          <Link
+            href={`/training/drills/${challenge.id}${groupId ? `?group=${groupId}` : ""}`}
+            aria-label={`Open ${challenge.title} drill page`}
+            title="Open drill page"
+            className="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold text-black hover:opacity-75"
+          >
+            {recentResults.length > 0 && (
+              <span className="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1 rounded-full bg-black text-white text-[11px] font-black leading-none">
+                {recentResults.length}
+              </span>
+            )}
+            <ExternalLinkIcon className="w-4 h-4 text-black" />
+          </Link>
         </div>
 
         {/* Recent Attempts */}

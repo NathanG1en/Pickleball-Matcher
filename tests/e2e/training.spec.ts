@@ -44,12 +44,12 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(page.getByTestId("personal-best-1").getByRole("img", { name: "Personal best" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Attempts" })).toBeVisible();
 
-  // Return to training hub and switch to Drill Library: drill card now shows PB and History link
+  // Return to training hub and switch to Drill Library: drill card now shows PB and drill page link
   await page.getByRole("link", { name: "← Training" }).click();
   await expect(page).toHaveURL(/\/training$/);
   await page.getByTestId("tab-drill-library").click();
   await expect(wallCard.getByText("42 dinks").first()).toBeVisible();
-  await expect(wallCard.getByRole("link", { name: /history$/i }).first()).toBeVisible();
+  await expect(wallCard.getByRole("link", { name: /drill page$/i }).first()).toBeVisible();
 
   // Category filters apply in place: the URL updates and other drills are hidden
   await page.getByTestId("drill-filter-btn").click();
