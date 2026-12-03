@@ -19,11 +19,11 @@ A year-end recap of the player's season, shown as a small book that pops out ont
 
 ## Dynamic Pages
 
-The book starts with the **Cover** and **Your Year in Pickleball**, selects up to **7 personalized chapters** from the pool below (balancing personal, competitive, social, humorous, and group-wide categories while avoiding redundant partner/opponent/rating pages), and closes with **That's a Wrap**:
+The book starts with the **Cover** and **Your Year in Pickleball**, selects up to **13 personalized chapters** from the pool below (balancing personal, competitive, social, humorous, and group-wide categories while avoiding redundant partner/opponent/rating pages), and closes with **That's a Wrap**:
 
 1. **Cover** — as above.
 2. **Your Year in Pickleball** — Always shown as Page 1. Summarizes total matches, wins, losses, win rate, and rating shift (or a court-is-open welcome when no matches are logged yet).
-3. **Selectable Chapter Pool** *(up to 7 chosen per player)*:
+3. **Selectable Chapter Pool** *(up to 13 chosen per player)*:
    - **Personal & Activity**: *You Were a Regular*, *Chronically Booked*, *Your Pickleball Personality*, *Your Group Identity*, *The Glow-Up* (net rating gain), *The Comeback Arc* (rating decline or recovery), and *Your Rating Journey* (steady/rollercoaster arcs).
    - **Competitive**: *The Winning Numbers*, *The Nemesis*, *The Revenge Tour*, *The Giant Slayer*, *The Power Couple* (5+ games together), and *The Group Menace*.
    - **Social**: *Your Partner in Crime* (paper pop-up flap), *The Loyalty Award*, *The People's Champion*, and *The Group Celebrity*.

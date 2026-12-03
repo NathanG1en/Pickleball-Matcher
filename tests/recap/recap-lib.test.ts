@@ -237,7 +237,7 @@ describe("buildPlayerRecap", () => {
     const kinds = recap.pages.map((p) => p.kind);
     expect(kinds[0]).toBe("year-intro");
     expect(kinds[kinds.length - 1]).toBe("wrap");
-    expect(recap.pages.length - 2).toBeLessThanOrEqual(7);
+    expect(recap.pages.length - 2).toBeLessThanOrEqual(13);
     expect(kinds).toContain("partner");
     expect(kinds).toContain("giant-slayer");
     expect(kinds).toContain("glow-up");
@@ -252,7 +252,7 @@ describe("buildPlayerRecap", () => {
     expect(upset?.kind === "giant-slayer" && upset.opponentSquadLabel).toBe("Taylor & Guest Sam");
   });
 
-  it("selects Comeback Arc for rating declines, enforces anti-duplication, and caps middle pages at 7", () => {
+  it("selects Comeback Arc for rating declines, enforces anti-duplication, and caps middle pages at 13", () => {
     const matches: PlayerRecapMatch[] = [
       // 6 matches with same partner Jordan & same opponent Taylor -> triggers Power Couple / Loyalty / Nemesis / Unfinished Business / Plot Armor / Chronically Booked
       makeMatch("m1", "2026-10-05T18:00:00Z", 9, 11, { ratingBefore: 1100, ratingAfter: 1080, oppRating: 1000 }),
@@ -282,7 +282,8 @@ describe("buildPlayerRecap", () => {
     });
 
     const kinds = recap.pages.map((p) => p.kind);
-    expect(recap.pages.length - 2).toBe(7);
+    expect(recap.pages.length - 2).toBeGreaterThanOrEqual(8);
+    expect(recap.pages.length - 2).toBeLessThanOrEqual(13);
     expect(kinds).toContain("comeback-arc");
     expect(kinds).not.toContain("glow-up");
     // Power Couple & Loyalty Award / It's Complicated must not co-exist for the same partner
