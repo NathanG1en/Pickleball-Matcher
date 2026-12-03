@@ -54,8 +54,14 @@ export function ChallengeCard({
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const currentPB = personalBest;
   const completed = isCompletedThisWeek;
+  const [prevIsInPersonalPlan, setPrevIsInPersonalPlan] = useState(isInPersonalPlan);
   const [inPersonalPlan, setInPersonalPlan] = useState(isInPersonalPlan);
+  if (isInPersonalPlan !== prevIsInPersonalPlan) {
+    setPrevIsInPersonalPlan(isInPersonalPlan);
+    setInPersonalPlan(isInPersonalPlan);
+  }
   const [isAdding, startAddTransition] = useTransition();
+  const [pendingAction, setPendingAction] = useState<"adding" | "removing" | null>(null);
   const [planFeedback, setPlanFeedback] = useState<string | null>(null);
 
   const categoryLabel = categoryLabels[challenge.skillCategory] ?? challenge.skillCategory;
@@ -135,8 +141,10 @@ export function ChallengeCard({
                 type="button"
                 disabled={isAdding}
                 onClick={() => {
+                  const action = inPersonalPlan ? "removing" : "adding";
+                  setPendingAction(action);
                   startAddTransition(async () => {
-                    if (inPersonalPlan) {
+                    if (action === "removing") {
                       const res = await removeDrillFromPersonalPlanAction(challenge.id);
                       if (res.ok) {
                         setInPersonalPlan(false);
@@ -173,7 +181,7 @@ export function ChallengeCard({
                 }
               >
                 {isAdding
-                  ? inPersonalPlan
+                  ? pendingAction === "removing"
                     ? "Removing..."
                     : "Adding..."
                   : inPersonalPlan
