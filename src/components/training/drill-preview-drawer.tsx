@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
+import { EditableAttemptRow } from "@/components/training/drill-history-client";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
 import { formatMetricDisplay, formatTargetDisplay } from "@/lib/domain/training-calculator";
 import { formatLastResultValue, formatShortDate, type LastResultSummary } from "@/lib/domain/training-history";
@@ -335,8 +336,18 @@ export function DrillPreviewDrawer({
                               .map((p) => p.playerName!);
 
                             return (
-                              <li key={r.id} className="px-3.5 py-2.5 flex items-start justify-between gap-3">
-                                <div className="min-w-0">
+                              <li key={r.id} className="px-3.5 py-2.5">
+                                <EditableAttemptRow
+                                  resultId={r.id}
+                                  challenge={challenge}
+                                  groupId={groupId ?? null}
+                                  initialScorePrimary={r.scorePrimary}
+                                  initialScoreSecondary={r.scoreSecondary}
+                                  initialNotes={r.notes}
+                                  initialRecordedAt={dateObj}
+                                  attemptLabel={`${formatted} on ${dateLabel}`}
+                                  canEdit={true}
+                                >
                                   <span className="font-display text-sm font-black text-black block">
                                     {formatted}
                                   </span>
@@ -349,7 +360,7 @@ export function DrillPreviewDrawer({
                                       &ldquo;{r.notes}&rdquo;
                                     </span>
                                   )}
-                                </div>
+                                </EditableAttemptRow>
                               </li>
                             );
                           })}
