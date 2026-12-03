@@ -34,6 +34,8 @@ export interface InlineResultLoggerProps {
   readonly lastResult?: LastResultSummary | null;
   readonly hideToggleButton?: boolean;
   readonly hideCloseButton?: boolean;
+  readonly triggerLabel?: string;
+  readonly triggerVariant?: "default" | "volt";
   readonly onClose?: () => void;
 }
 
@@ -49,6 +51,8 @@ export function InlineResultLogger({
   initialDateStr,
   hideToggleButton = false,
   hideCloseButton = false,
+  triggerLabel = "+ Record Attempt",
+  triggerVariant = "default",
   onClose,
 }: InlineResultLoggerProps) {
   const router = useRouter();
@@ -180,9 +184,13 @@ export function InlineResultLogger({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-white hover:bg-[#ccff00] active:bg-[#ccff00] text-black border-2 border-black text-sm sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer flex items-center justify-center gap-2 touch-manipulation select-none"
+          className={`w-full min-h-[44px] py-2.5 px-4 rounded-2xl text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer flex items-center justify-center gap-2 touch-manipulation select-none ${
+            triggerVariant === "volt"
+              ? "bg-[#ccff00] hover:bg-[#b8e600]"
+              : "bg-white hover:bg-[#ccff00] active:bg-[#ccff00]"
+          }`}
         >
-          <span>+ Record Attempt</span>
+          <span>{triggerLabel}</span>
         </button>
       ) : isOpen ? (
         <form onSubmit={handleSubmit} className="p-3.5 sm:p-4 bg-white/95 rounded-2xl border-2 border-black space-y-3.5 overflow-hidden max-w-full">

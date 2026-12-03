@@ -320,17 +320,15 @@ export function TrainingCalendar({
       data-testid="training-calendar-card"
       className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5 space-y-4"
     >
-      {/* Calendar Header with Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-black/10">
+      {/* Section Header + Month Stepper */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2">
           <span className="w-6 h-6 rounded-md bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
             <CalendarIcon className="w-3.5 h-3.5 text-black" />
           </span>
-          <div>
-            <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight">
-              Training Activity
-            </h2>
-          </div>
+          <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight">
+            Training Activity
+          </h2>
         </div>
 
         {/* Compact Month Stepper Controls */}
@@ -397,10 +395,27 @@ export function TrainingCalendar({
         </div>
       </div>
 
-      {/* Calendar Grid Matrix */}
-      <div className="bg-white border-2 border-black rounded-xl p-2.5 sm:p-3 overflow-hidden">
+      {/* Calendar Grid Card */}
+      <div className="bg-white border-2 border-black rounded-3xl p-4 sm:p-5 space-y-3 overflow-hidden">
+        {/* Month Title & Legend */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/10">
+          <h3 className="font-display text-lg sm:text-xl font-black uppercase text-black tracking-tight">
+            {monthName} {viewYear}
+          </h3>
+          <div className="flex items-center gap-3 text-xs font-bold text-neutral-600">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3.5 h-3.5 rounded-full bg-[#ccff00] border-2 border-black inline-block" />
+              Selected
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3.5 h-3.5 rounded-full bg-white border-2 border-black inline-block" />
+              Today
+            </span>
+          </div>
+        </div>
+
         {/* Days of Week Header */}
-        <div className="grid grid-cols-7 gap-1 text-center border-b border-black/10 pb-1.5 mb-1">
+        <div className="grid grid-cols-7 gap-1.5 text-center pb-1">
           {DAYS_OF_WEEK.map((day) => (
             <span
               key={day}
@@ -412,7 +427,7 @@ export function TrainingCalendar({
         </div>
 
         {/* Date Cells */}
-        <div className="grid grid-cols-7 gap-1">
+        <div className="grid grid-cols-7 gap-1.5">
           {calendarCells.map((cell) => {
             const hasActivity = Boolean(cell.activity && cell.activity.attempts.length > 0);
             const isSelected = selectedDateStr === cell.dateStr;
@@ -426,21 +441,21 @@ export function TrainingCalendar({
                 onClick={() => setSelectedDateStr(cell.dateStr)}
                 aria-label={`${cell.dateStr}: ${attemptCount} attempts`}
                 aria-pressed={isSelected}
-                className={`relative min-h-[44px] sm:min-h-[50px] p-1 rounded-lg flex flex-col items-center justify-between transition-colors touch-manipulation cursor-pointer ${
+                className={`relative min-h-[46px] sm:min-h-[54px] p-1 sm:p-1.5 rounded-xl flex flex-col items-center justify-between transition-colors touch-manipulation cursor-pointer ${
                   isSelected
-                    ? "bg-[#ccff00] text-black font-black border border-black shadow-[1px_1px_0px_0px_#000]"
+                    ? "bg-[#ccff00] text-black font-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
+                    : cell.isToday
+                    ? "bg-white text-black border-2 border-black hover:bg-neutral-50"
                     : cell.isCurrentMonth
-                    ? "border border-black/10 bg-white hover:bg-neutral-50 text-neutral-800"
-                    : "border-transparent bg-transparent text-neutral-300"
+                    ? "border border-black/15 bg-white hover:bg-neutral-50 text-black"
+                    : "border border-transparent bg-transparent text-neutral-300"
                 }`}
               >
-                {/* Date Number & Today indicator */}
+                {/* Date Number */}
                 <div className="flex items-center justify-center w-full relative">
                   <span
-                    className={`text-xs font-bold leading-tight ${
-                      cell.isToday && !isSelected
-                        ? "w-5 h-5 rounded-full bg-black text-white flex items-center justify-center text-[11px] font-bold"
-                        : cell.isCurrentMonth
+                    className={`text-xs sm:text-sm font-bold leading-tight ${
+                      isSelected || cell.isToday || cell.isCurrentMonth
                         ? "text-black"
                         : "text-neutral-300"
                     }`}
@@ -460,11 +475,7 @@ export function TrainingCalendar({
                 {hasActivity ? (
                   <span
                     data-testid={`activity-bubble-${cell.dateStr}`}
-                    className={`inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-black leading-none ${
-                      isSelected
-                        ? "bg-black text-[#ccff00]"
-                        : "bg-[#ccff00] text-black border border-black/40"
-                    }`}
+                    className="inline-flex items-center justify-center min-w-[20px] h-[16px] px-1.5 rounded-full bg-black text-white text-[10px] font-black leading-none"
                   >
                     {attemptCount}
                   </span>
@@ -480,32 +491,37 @@ export function TrainingCalendar({
       {/* Selected Day Training Feed */}
       <div
         data-testid="calendar-day-inspector"
-        className="bg-white border-2 border-black rounded-xl p-3.5 sm:p-4 space-y-3"
+        className="bg-white border-2 border-black rounded-3xl p-4 sm:p-5 space-y-3.5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 pb-2.5">
+        <div className="space-y-2.5 border-b border-black/10 pb-3.5">
           <div>
-            <span className="text-[11px] font-medium text-neutral-500 block leading-tight">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 block leading-tight">
               Activity Details
             </span>
-            <h3 className="font-display text-base sm:text-lg font-black uppercase text-black leading-tight">
+            <h3 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight mt-0.5">
               {selectedDateLabel}
             </h3>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {selectedWeekPlan && (
-              <Link
-                href={`/training?year=${selectedWeekPlan.plan.year}&week=${selectedWeekPlan.plan.weekNumber}`}
-                className="text-xs font-bold text-neutral-700 hover:text-black underline flex items-center gap-1"
-              >
-                <span>Training Week ({selectedWeekPlan.completedChallengeIds.length}/{selectedWeekPlan.items.length} drills) →</span>
-              </Link>
-            )}
-            {selectedActivity && selectedActivity.attempts.length > 0 && (
-              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-[#ccff00] border border-black/40 text-black">
-                {selectedActivity.attempts.length} {selectedActivity.attempts.length === 1 ? "attempt" : "attempts"} logged
-              </span>
-            )}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedWeekPlan && (
+                <Link
+                  href={`/training?year=${selectedWeekPlan.plan.year}&week=${selectedWeekPlan.plan.weekNumber}`}
+                  className="text-xs font-bold text-black hover:underline inline-flex items-center gap-1"
+                >
+                  <span className="underline underline-offset-2">
+                    Training Week ({selectedWeekPlan.completedChallengeIds.length}/{selectedWeekPlan.items.length} drills)
+                  </span>
+                  <span>→</span>
+                </Link>
+              )}
+              {selectedActivity && selectedActivity.attempts.length > 0 && (
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#ccff00] border border-black text-black">
+                  {selectedActivity.attempts.length} {selectedActivity.attempts.length === 1 ? "attempt" : "attempts"}
+                </span>
+              )}
+            </div>
             {selectedDateStr <= todayStr && challenges.length > 0 && (
               <button
                 type="button"
@@ -515,7 +531,7 @@ export function TrainingCalendar({
                   }
                   setIsLoggingForDate((prev) => !prev);
                 }}
-                className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
+                className="min-h-[36px] px-4 py-1.5 rounded-full bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
               >
                 {isLoggingForDate ? "Close Logger" : "+ Log Drill"}
               </button>

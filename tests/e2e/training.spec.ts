@@ -10,12 +10,15 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(page).toHaveURL(/\/training/);
   await expect(page.getByRole("heading", { name: "Training & Challenges", exact: true })).toBeVisible();
 
+  // Switch to the Drill Library tab
+  await page.getByTestId("tab-drill-library").click();
+
   // Find the Cross-Court Dinking card (active in both default templates and 202611300002 migration)
   const wallCard = page.getByTestId("challenge-card-ch_crosscourt_dink_streak");
   await expect(wallCard).toBeVisible();
 
-  // Verify that the drill card in the library does not have a record attempt button
-  await expect(wallCard.getByRole("button", { name: "+ Record Attempt" })).toHaveCount(0);
+  // Verify that the drill card in the library has the + Log Attempt button
+  await expect(wallCard.getByRole("button", { name: "+ Log Attempt" })).toBeVisible();
 
   // Navigate to drill page via drill title link to record an attempt
   await wallCard.getByRole("link", { name: /Cross-?Court Dink/i }).click();
@@ -41,9 +44,10 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(page.getByTestId("personal-best-1").getByRole("img", { name: "Personal best" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Attempts" })).toBeVisible();
 
-  // Return to training hub: drill card now shows PB and History link
+  // Return to training hub and switch to Drill Library: drill card now shows PB and History link
   await page.getByRole("link", { name: "← Training" }).click();
   await expect(page).toHaveURL(/\/training$/);
+  await page.getByTestId("tab-drill-library").click();
   await expect(wallCard.getByText("42 dinks").first()).toBeVisible();
   await expect(wallCard.getByRole("link", { name: /history$/i }).first()).toBeVisible();
 
@@ -51,11 +55,10 @@ test("records solo and group challenge attempts and displays personal bests", as
   await page.getByTestId("drill-filter-btn").click();
   const filters = page.getByTestId("drill-filters");
   await filters.getByRole("button", { name: "Serving", exact: true }).click();
-  await expect(page).toHaveURL(/\/training\?category=serving$/);
+  await expect(page).toHaveURL(/category=serving/);
   await expect(filters.getByRole("button", { name: "Serving", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(wallCard).toBeHidden();
   await filters.getByRole("button", { name: "All Drills", exact: true }).click();
-  await expect(page).toHaveURL(/\/training$/);
   await expect(wallCard).toBeVisible();
 
   // The owner's Practice Profile scores the logged skill and links into filtered training

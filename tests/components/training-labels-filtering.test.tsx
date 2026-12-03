@@ -125,14 +125,14 @@ describe("Training Labels and Filtering", () => {
       expect(html).toContain('href="/training?group=grp_test_abc&amp;category=dinking"');
     });
 
-    it("renders + Record Attempt on library drill cards when signed in and omits it when signed out", () => {
+    it("renders + Log Attempt on library drill cards when signed in and omits it when signed out", () => {
       const signedOutHtml = renderToStaticMarkup(
         <ChallengeCard
           challenge={mockChallenges[0]}
           personalBest={45}
         />
       );
-      expect(signedOutHtml).not.toContain("+ Record Attempt");
+      expect(signedOutHtml).not.toContain("+ Log Attempt");
 
       const signedInHtml = renderToStaticMarkup(
         <ChallengeCard
@@ -141,7 +141,7 @@ describe("Training Labels and Filtering", () => {
           currentUserId="acc_1"
         />
       );
-      expect(signedInHtml).toContain("+ Record Attempt");
+      expect(signedInHtml).toContain("+ Log Attempt");
     });
   });
 

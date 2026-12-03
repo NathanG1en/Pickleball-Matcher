@@ -10,9 +10,11 @@ The Training Hub enables players to practice drills solo or with peers, track pe
 - **Practice Profile Links:** Each skill on the owner's Practice Profile (see [profile.md](profile.md)) links to `/training?category=[skill]`, opening the drill library filtered to that skill.
 - **Group Dashboard Links:** Group dashboards (`/g/[groupId]`) feature a **Weekly Training** card linking directly to `/training?group=[groupId]` with pre-filtered context.
 
-## Page Order
+## Page Order & Tabs
 
-`/training` opens on this week's work: any pending **Partner Drill Requests** first (when present), then **My Training Week** (`PersonalTrainingPlanCard`), then any group plans, then the **Training Activity Calendar** (Strava-inspired daily log and consistency calendar), then the **All-time practice** totals, then the **Drill Library** (heading, category filters, and drill cards).
+`/training` is divided into two tabs via `TrainingHubTabs`:
+- **Your Training (default tab):** Shows any pending **Partner Drill Requests** first (when present), then **My Training Week** (`PersonalTrainingPlanCard`), then any group plans, then the **Training Activity** calendar and **Activity Details** card, then the **All-time practice** totals.
+- **Drill Library (`?tab=library`, or auto-selected when `?category=`, `?q=`, or `?format=` is present):** Shows the **Drill Library** search, category/format filters, and drill cards. Clicking any drill card body opens the **Drill Drawer** pop-out (`DrillPreviewDrawer`) for that drill.
 
 ## Partner Drill Requests — `/training`
 
@@ -114,15 +116,14 @@ The drill library contains 30 standardized drills spanning 6 core skill categori
 
 ## Challenge Cards in Drill Library
 
-Each drill in the library is presented in an editorial neobrutalist card focused on browsing, personal best tracking, and weekly plan integration:
-- **Filterable Category Badge:** Tapping filters the browser to that category.
-- **Practiced Badge:** Highlights drills practiced in the current calendar week.
-- **Add to Plan Action:** One-click **+ Add to Plan** button (updating to **In Plan ✓** with a black border and black text) to append drills to the current weekly plan, or a dedicated **Group Drill** tag for group drills.
-- **Drill Title Link:** The title links directly to the drill's dedicated history and practice page (`/training/drills/[challengeId]`).
-- **Compact layout:** Each card is a short, scannable list item: category (and **Practiced** / plan status) on top, the drill name, one personal-best line, and the **About this drill** disclosure toggle. The description, setup and target are folded away until opened, keeping the 30-drill library compact and fast to browse on phones.
-- **Personal Best line:** A small pickleball medal marked **PB** (the same medal as the drill history podium; greyed out until the drill has a result), then the player's lifetime highest score or best time for that drill, or "No attempts yet". Once the drill has attempts, a 44px **History** link opens the drill history page.
-- **About this drill:** A 44px toggle (**About this drill** / **Hide details**) that reveals the drill description, **How to practice** (court setup, target cones, rules) and the **Target Benchmark**.
-- **Result Recording Locations:** Signed-in players (or group members) can record attempts directly from any drill card in the library via **+ Record Attempt**, from their training week or group weekly plan (`PersonalTrainingPlanCard` and `GroupWeeklyPlanCard`), from the **Training Activity Calendar** (**+ Log Drill**), or via the **Drill History** page (`/training/drills/[challengeId]`). Recording an individual or partner drill outside a group plan automatically adds that drill to the corresponding week's **My Training Week** (up to 6 drills).
+Each drill in the library is presented in a crisp white card with black border (`rounded-3xl`) focused on quick scanning, recent attempt visibility, and one-tap logging or pop-out:
+- **Card Pop-Out:** Clicking anywhere on the card body (outside interactive buttons/links) opens the **Drill Drawer** pop-out (`DrillPreviewDrawer`) with **Log Attempt** and **History** tabs and swipeable navigation across the visible library drills.
+- **Top Row:** A black pill category badge (tapping filters the library to that category) on the left, and a **+ Add to Week** / **In Week ✓** pill button (or **Group Drill** badge) on the right.
+- **Title & Description:** Bold uppercase title linking to `/training/drills/[challengeId]` with a short description underneath.
+- **Personal Best Box:** Rounded border box with the **PB** medal, lifetime personal best (or "No attempts yet"), and **History** link with an attempt-count pill.
+- **Recent Attempts:** Collapsible section (**Hide** / **Show**) below a dashed divider showing up to 2 recent attempts with score, partner handle or "Solo or unrostered", notes, and date.
+- **About this drill:** Collapsible disclosure revealing **How to practice** instructions and the **Target Benchmark**.
+- **Result Recording Locations:** Signed-in players (or group members) can record attempts directly from any drill card via the bottom **+ Log Attempt** volt pill button, from the card pop-out drawer, from their training week or group weekly plan (`PersonalTrainingPlanCard` and `GroupWeeklyPlanCard`), from **Training Activity** (**+ Log Drill**), or via `/training/drills/[challengeId]`. Recording an individual or partner drill outside a group plan automatically adds that drill to the corresponding week's **My Training Week** (up to 6 drills).
 
 ## Drill History — `/training/drills/[challengeId]`
 
