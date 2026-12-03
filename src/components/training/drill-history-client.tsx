@@ -115,10 +115,10 @@ export function EditableAttemptRow({
                   setNotes(initialNotes ?? "");
                   setEditing((prev) => !prev);
                 }}
-                aria-label={`Edit attempt ${attemptLabel}`}
-                className="min-h-[36px] px-2.5 rounded-lg text-xs font-bold text-neutral-600 hover:text-black hover:bg-neutral-100 cursor-pointer touch-manipulation select-none"
+                aria-label={editing ? `Close edit for ${attemptLabel}` : `Edit attempt ${attemptLabel}`}
+                className="min-h-[36px] min-w-[44px] px-2.5 rounded-lg text-xs font-bold text-neutral-600 hover:text-black hover:bg-neutral-100 cursor-pointer touch-manipulation select-none"
               >
-                {editing ? "Close" : "Edit"}
+                {editing ? "-" : "Edit"}
               </button>
             )}
             {canDelete && (
