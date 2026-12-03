@@ -21,7 +21,7 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(wallCard.getByRole("button", { name: "+ Log Attempt" })).toBeVisible();
 
   // Navigate to drill page via drill title link to record an attempt
-  await wallCard.getByRole("link", { name: /Cross-?Court Dink/i }).click();
+  await wallCard.getByRole("heading").getByRole("link").click();
   await expect(page).toHaveURL(/\/training\/drills\/ch_crosscourt_dink_streak/);
 
   // Record an attempt directly from the drill page
