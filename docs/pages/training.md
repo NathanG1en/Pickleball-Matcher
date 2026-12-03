@@ -39,10 +39,9 @@ Signed-in players have a Strava-inspired Training Activity Calendar directly on 
   - **Personal Best Badges:** A golden star dot marks calendar dates where a personal best was achieved.
   - **Selected Date State:** Tapping any day cell highlights it with a black selection ring and updates the activity inspector below.
 - **Day Activity Inspector:** Directly below the calendar, inspecting a selected date shows:
-  - Formatted date heading (e.g. "Wednesday, Nov 25, 2026") with total attempts badge.
-  - Link to that week's training week with drill completion progress (e.g. "Training Week (4/5 drills) →").
-  - **+ Log Drill:** Available for today or any past date, letting players pick a drill and record an attempt directly for that selected date.
-  - List of all drill attempts logged on that day, including drill title (linking to the drill's history), category pill, linked partner name(s) when recorded, formatted score/metric value, celebratory **PB** trophy badge for personal bests, local time of day, any player notes entered, and an inline **Edit** control for attempts owned by the player.
+  - Formatted date heading (e.g. "Wednesday, Nov 25, 2026").
+  - Link to that week's training week with drill completion progress (e.g. "Training Week (4/5 drills) →") and **+ Log Drill** button (for today or any past date).
+  - Compact list of all drill attempts logged on that day, including drill title (linking to the drill's history), celebratory **PB** trophy badge for personal bests, formatted score/metric value, local time of day, linked partner name(s), any player notes, and an inline **Edit** control for attempts owned by the player.
   - Empty state with a prompt to practice drills from the library when no training was logged on the selected date.
 - **Signed-Out State:** Signed-out visitors see a preview card describing daily consistency tracking, personal bests, and streak logging with a direct link to sign in.
 

@@ -14,7 +14,6 @@ import type {
   ChallengeTemplateRecord,
   PersonalTrainingPlanRecord,
   PersonalTrainingPlanItemRecord,
-  ChallengeSkillCategory,
 } from "@/lib/domain/types";
 
 import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
@@ -37,16 +36,6 @@ export interface TrainingCalendarProps {
   readonly rosterPlayers?: readonly RosterPlayerOption[];
   readonly currentAccountId?: string | null;
 }
-
-const categoryLabels: Record<ChallengeSkillCategory, string> = {
-  dinking: "Dinking",
-  third_shot: "Third Shot",
-  resets: "Resets",
-  volleys: "Volleys",
-  serving: "Serving",
-  conditioning: "Conditioning",
-  strategy: "Strategy",
-};
 
 interface DayActivity {
   readonly dateStr: string; // YYYY-MM-DD
@@ -493,18 +482,13 @@ export function TrainingCalendar({
         data-testid="calendar-day-inspector"
         className="bg-white border-2 border-black rounded-3xl p-4 sm:p-5 space-y-3.5"
       >
-        <div className="space-y-2.5 border-b border-black/10 pb-3.5">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 block leading-tight">
-              Activity Details
-            </span>
-            <h3 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight mt-0.5">
-              {selectedDateLabel}
-            </h3>
-          </div>
+        <div className="space-y-2 border-b border-black/10 pb-3">
+          <h3 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight">
+            {selectedDateLabel}
+          </h3>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
+            <div>
               {selectedWeekPlan && (
                 <Link
                   href={`/training?year=${selectedWeekPlan.plan.year}&week=${selectedWeekPlan.plan.weekNumber}`}
@@ -515,11 +499,6 @@ export function TrainingCalendar({
                   </span>
                   <span>→</span>
                 </Link>
-              )}
-              {selectedActivity && selectedActivity.attempts.length > 0 && (
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#ccff00] border border-black text-black">
-                  {selectedActivity.attempts.length} {selectedActivity.attempts.length === 1 ? "attempt" : "attempts"}
-                </span>
               )}
             </div>
             {selectedDateStr <= todayStr && challenges.length > 0 && (
@@ -580,23 +559,59 @@ export function TrainingCalendar({
         {selectedActivity && selectedActivity.attempts.length > 0 ? (
           <div className="space-y-2">
             {selectedActivity.attempts.map(({ result, challenge, isPersonalBest, scoreFormatted }) => {
-              const categoryLabel = challenge?.skillCategory
-                ? categoryLabels[challenge.skillCategory] ?? challenge.skillCategory
-                : "Drill";
-
               const timeStr = new Date(result.recordedAt).toLocaleTimeString("en-US", {
                 hour: "numeric",
                 minute: "2-digit",
               });
 
+              const partners = (result.participants ?? [])
+                .filter((p) => p.role === "partner" && p.playerName)
+                .map((p) => p.playerName!);
+
               const canEdit = Boolean(
                 challenge && (!currentAccountId || result.accountId === currentAccountId),
+              );
+
+              const summaryBody = (
+                <div className="space-y-0.5 min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {challenge ? (
+                      <Link
+                        href={`/training/drills/${challenge.id}`}
+                        className="text-sm font-bold text-black hover:underline truncate"
+                      >
+                        {challenge.title}
+                      </Link>
+                    ) : (
+                      <span className="text-sm font-bold text-black">Practice Drill</span>
+                    )}
+                    {isPersonalBest && (
+                      <span
+                        title="Personal Best"
+                        className="inline-flex items-center gap-0.5 text-[10px] font-black px-1.5 py-0.5 rounded-full bg-[#ccff00] border border-black text-black"
+                      >
+                        <TrophyIcon className="w-3 h-3 text-black" /> PB
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-neutral-600">
+                    <span className="font-bold text-black">{scoreFormatted}</span>
+                    {" · "}
+                    <span className="tabular-nums">{timeStr}</span>
+                    {partners.length > 0 ? ` · with ${partners.join(", ")}` : ""}
+                  </p>
+                  {result.notes && (
+                    <p className="text-xs text-neutral-500 italic">
+                      &ldquo;{result.notes}&rdquo;
+                    </p>
+                  )}
+                </div>
               );
 
               return (
                 <div
                   key={result.id}
-                  className="p-2.5 sm:p-3 rounded-lg border border-black/15 bg-[#FFFDF7]"
+                  className="rounded-2xl bg-neutral-100/80 px-3.5 py-2.5"
                 >
                   {canEdit && challenge ? (
                     <EditableAttemptRow
@@ -610,87 +625,10 @@ export function TrainingCalendar({
                       attemptLabel={`${scoreFormatted} on ${selectedDateLabel}`}
                       canEdit={true}
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div className="space-y-0.5 min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-100 border border-black/15 text-neutral-700">
-                              {categoryLabel}
-                            </span>
-                            <Link
-                              href={`/training/drills/${challenge.id}`}
-                              className="text-sm font-bold text-black hover:underline truncate"
-                            >
-                              {challenge.title}
-                            </Link>
-                            {isPersonalBest && (
-                              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 border border-amber-500/40 text-amber-900">
-                                <TrophyIcon className="w-3 h-3 text-amber-700" /> PB
-                              </span>
-                            )}
-                          </div>
-
-                          {(() => {
-                            const partners = (result.participants ?? [])
-                              .filter((p) => p.role === "partner" && p.playerName)
-                              .map((p) => p.playerName!);
-                            return partners.length > 0 ? (
-                              <p className="text-xs font-medium text-neutral-600">
-                                with {partners.join(", ")}
-                              </p>
-                            ) : null;
-                          })()}
-
-                          {result.notes && (
-                            <p className="text-xs text-neutral-600 italic">
-                              &ldquo;{result.notes}&rdquo;
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-xs font-medium text-neutral-500 tabular-nums">
-                            {timeStr}
-                          </span>
-                          <span className="font-display text-sm sm:text-base font-black text-black tabular-nums bg-white px-2 py-0.5 rounded border border-black/20">
-                            {scoreFormatted}
-                          </span>
-                        </div>
-                      </div>
+                      {summaryBody}
                     </EditableAttemptRow>
                   ) : (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="space-y-0.5 min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-100 border border-black/15 text-neutral-700">
-                            {categoryLabel}
-                          </span>
-                          {challenge ? (
-                            <Link
-                              href={`/training/drills/${challenge.id}`}
-                              className="text-sm font-bold text-black hover:underline truncate"
-                            >
-                              {challenge.title}
-                            </Link>
-                          ) : (
-                            <span className="text-sm font-bold text-black">Practice Drill</span>
-                          )}
-                          {isPersonalBest && (
-                            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 border border-amber-500/40 text-amber-900">
-                              <TrophyIcon className="w-3 h-3 text-amber-700" /> PB
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                        <span className="text-xs font-medium text-neutral-500 tabular-nums">
-                          {timeStr}
-                        </span>
-                        <span className="font-display text-sm sm:text-base font-black text-black tabular-nums bg-white px-2 py-0.5 rounded border border-black/20">
-                          {scoreFormatted}
-                        </span>
-                      </div>
-                    </div>
+                    summaryBody
                   )}
                 </div>
               );
