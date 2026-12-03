@@ -6,9 +6,10 @@ import {
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  TrophyIcon,
 } from "@/components/ui/icons";
 import { calculateWeeklyStreak, formatMetricDisplay, getWeekNumberFromDate } from "@/lib/domain/training-calculator";
+import { rankPersonalBests } from "@/lib/domain/training-history";
+import { PickleballMedal } from "@/components/training/pickleball-medal";
 import type {
   TrainingResultRecord,
   ChallengeTemplateRecord,
@@ -44,6 +45,7 @@ interface DayActivity {
     readonly result: TrainingResultRecord;
     readonly challenge?: ChallengeTemplateRecord;
     readonly isPersonalBest: boolean;
+    readonly podiumRank?: 1 | 2 | 3;
     readonly scoreFormatted: string;
   }[];
 }
@@ -72,6 +74,24 @@ export function TrainingCalendar({
     [challenges],
   );
 
+  const podiumRankByResultId = useMemo(() => {
+    const byChallenge = new Map<string, TrainingResultRecord[]>();
+    for (const r of trainingResults) {
+      const list = byChallenge.get(r.challengeId);
+      if (list) list.push(r);
+      else byChallenge.set(r.challengeId, [r]);
+    }
+    const rankMap = new Map<string, 1 | 2 | 3>();
+    for (const [challengeId, list] of byChallenge.entries()) {
+      const challenge = challengeMap.get(challengeId);
+      const ranked = rankPersonalBests(list, challenge?.higherIsBetter ?? true, 3);
+      ranked.forEach((r, idx) => {
+        rankMap.set(r.id, (idx + 1) as 1 | 2 | 3);
+      });
+    }
+    return rankMap;
+  }, [trainingResults, challengeMap]);
+
   // Group all results by local YYYY-MM-DD
   const activityByDate = useMemo(() => {
     const map = new Map<string, DayActivity>();
@@ -85,9 +105,10 @@ export function TrainingCalendar({
 
       const challenge = challengeMap.get(r.challengeId);
       const pbMetric = personalBests.get(r.challengeId);
+      const podiumRank = podiumRankByResultId.get(r.id);
       const isPersonalBest =
-        pbMetric !== undefined &&
-        Math.abs(r.metricValue - pbMetric) < 0.001;
+        podiumRank === 1 ||
+        (pbMetric !== undefined && Math.abs(r.metricValue - pbMetric) < 0.001);
 
       const scoreFormatted = challenge
         ? formatMetricDisplay({
@@ -104,6 +125,7 @@ export function TrainingCalendar({
         result: r,
         challenge,
         isPersonalBest,
+        podiumRank,
         scoreFormatted,
       };
 
@@ -122,7 +144,7 @@ export function TrainingCalendar({
     }
 
     return map;
-  }, [trainingResults, challengeMap, personalBests]);
+  }, [trainingResults, challengeMap, personalBests, podiumRankByResultId]);
 
   const today = useMemo(() => new Date(), []);
   const todayStr = useMemo(() => {
@@ -558,7 +580,7 @@ export function TrainingCalendar({
 
         {selectedActivity && selectedActivity.attempts.length > 0 ? (
           <div className="space-y-2">
-            {selectedActivity.attempts.map(({ result, challenge, isPersonalBest, scoreFormatted }) => {
+            {selectedActivity.attempts.map(({ result, challenge, isPersonalBest, podiumRank, scoreFormatted }) => {
               const timeStr = new Date(result.recordedAt).toLocaleTimeString("en-US", {
                 hour: "numeric",
                 minute: "2-digit",
@@ -571,6 +593,8 @@ export function TrainingCalendar({
               const canEdit = Boolean(
                 challenge && (!currentAccountId || result.accountId === currentAccountId),
               );
+
+              const medalRank = podiumRank ?? (isPersonalBest ? 1 : undefined);
 
               const summaryBody = (
                 <div className="space-y-0.5 min-w-0">
@@ -585,14 +609,7 @@ export function TrainingCalendar({
                     ) : (
                       <span className="text-sm font-bold text-black">Practice Drill</span>
                     )}
-                    {isPersonalBest && (
-                      <span
-                        title="Personal Best"
-                        className="inline-flex items-center gap-0.5 text-[10px] font-black px-1.5 py-0.5 rounded-full bg-[#ccff00] border border-black text-black"
-                      >
-                        <TrophyIcon className="w-3 h-3 text-black" /> PB
-                      </span>
-                    )}
+                    {medalRank && <PickleballMedal rank={medalRank} size={22} />}
                   </div>
                   <p className="text-xs text-neutral-600">
                     <span className="font-bold text-black">{scoreFormatted}</span>

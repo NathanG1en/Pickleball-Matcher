@@ -41,7 +41,7 @@ Signed-in players have a Strava-inspired Training Activity Calendar directly on 
 - **Day Activity Inspector:** Directly below the calendar, inspecting a selected date shows:
   - Formatted date heading (e.g. "Wednesday, Nov 25, 2026").
   - Link to that week's training week with drill completion progress (e.g. "Training Week (4/5 drills) →") and **+ Log Drill** button (for today or any past date).
-  - Compact list of all drill attempts logged on that day, including drill title (linking to the drill's history), celebratory **PB** trophy badge for personal bests, formatted score/metric value, local time of day, linked partner name(s), any player notes, and an inline **Edit** control for attempts owned by the player.
+  - Compact list of all drill attempts logged on that day, including drill title (linking to the drill's history), matching pickleball podium medals (**PB**, **2**, **3**) for top-3 results, formatted score/metric value, local time of day, linked partner name(s), any player notes, and an inline **Edit** control for attempts owned by the player.
   - Empty state with a prompt to practice drills from the library when no training was logged on the selected date.
 - **Signed-Out State:** Signed-out visitors see a preview card describing daily consistency tracking, personal bests, and streak logging with a direct link to sign in.
 
