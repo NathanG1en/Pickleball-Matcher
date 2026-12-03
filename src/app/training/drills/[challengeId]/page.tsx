@@ -7,7 +7,7 @@ import {
   getActiveGuestPlayerId,
 } from "@/app/actions/action-context";
 import { DrillTrendChart } from "@/components/training/drill-trend-chart";
-import { DeleteAttemptButton, DrillHistoryLogger } from "@/components/training/drill-history-client";
+import { DeleteAttemptButton, DrillHistoryLogger, EditAttemptButton } from "@/components/training/drill-history-client";
 import {
   buildDailyBestSeries,
   formatDaysAgo,
@@ -248,26 +248,40 @@ export default async function DrillHistoryPage({
                 .filter((p) => p.role === "partner" && p.playerName)
                 .map((p) => p.playerName!);
               return (
-                <li key={r.id} data-testid={`attempt-row-${r.id}`} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-display text-sm font-black text-black">{value}</span>
-                      {podiumRank.has(r.id) && <PickleballMedal rank={podiumRank.get(r.id)!} size={22} />}
+                <li key={r.id} data-testid={`attempt-row-${r.id}`} className="px-3.5 py-2.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-display text-sm font-black text-black">{value}</span>
+                        {podiumRank.has(r.id) && <PickleballMedal rank={podiumRank.get(r.id)!} size={22} />}
+                      </div>
+                      <span className="text-xs font-medium text-neutral-600 block">
+                        {r.recordedAt.toLocaleDateString("en-US", { weekday: "short" })}, {dateLabel}
+                        {partners.length > 0 ? ` · with ${partners.join(", ")}` : ""}
+                        {r.notes ? ` · ${r.notes}` : ""}
+                      </span>
                     </div>
-                    <span className="text-xs font-medium text-neutral-600 block">
-                      {r.recordedAt.toLocaleDateString("en-US", { weekday: "short" })}, {dateLabel}
-                      {partners.length > 0 ? ` · with ${partners.join(", ")}` : ""}
-                      {r.notes ? ` · ${r.notes}` : ""}
-                    </span>
+                    {isOwnResult(r) && (
+                      <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+                        <EditAttemptButton
+                          resultId={r.id}
+                          challenge={challenge}
+                          groupId={groupId ?? null}
+                          initialScorePrimary={r.scorePrimary}
+                          initialScoreSecondary={r.scoreSecondary}
+                          initialNotes={r.notes}
+                          initialRecordedAt={r.recordedAt}
+                          attemptLabel={`${value} on ${dateLabel}`}
+                        />
+                        <DeleteAttemptButton
+                          resultId={r.id}
+                          challengeId={challenge.id}
+                          groupId={groupId ?? null}
+                          attemptLabel={`${value} on ${dateLabel}`}
+                        />
+                      </div>
+                    )}
                   </div>
-                  {isOwnResult(r) && (
-                    <DeleteAttemptButton
-                      resultId={r.id}
-                      challengeId={challenge.id}
-                      groupId={groupId ?? null}
-                      attemptLabel={`${value} on ${dateLabel}`}
-                    />
-                  )}
                 </li>
               );
             })}

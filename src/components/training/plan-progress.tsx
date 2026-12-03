@@ -3,7 +3,7 @@ import React from "react";
 /** True when a plan title is the auto-generated "Week of … Plan" text, which repeats the week shown above it. */
 export function isGeneratedPlanTitle(title: string | null | undefined): boolean {
   if (!title) return true;
-  return /^Week of .+ (Training Plan|Challenge Plan|Weekly Training)$/.test(title.trim());
+  return /^Week of .+ (Training Plan|Training Week|Challenge Plan|Weekly Training)$/.test(title.trim());
 }
 
 /** Progress bar with a plain-language count of plan drills practiced this week. */

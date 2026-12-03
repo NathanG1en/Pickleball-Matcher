@@ -145,14 +145,14 @@ export function PersonalTrainingPlanCard({
                 Week of {weekDateStr}
               </span>
               <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight">
-                My Weekly Plan
+                My Training Week
               </h2>
             </div>
           </div>
         </div>
 
         <p className="text-xs sm:text-sm font-medium text-neutral-700 mb-4 leading-relaxed">
-          Sign in to track your personalized weekly training plan, record drill scores, and build consistency.
+          Sign in to track your training week, record drill scores, and build consistency.
         </p>
 
         <div>
@@ -160,7 +160,7 @@ export function PersonalTrainingPlanCard({
             href="/player-login?returnTo=/training"
             className="inline-flex items-center justify-center text-center w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation select-none"
           >
-            Sign In to Track Plan →
+            Sign In to Track Week →
           </Link>
         </div>
       </section>
@@ -181,10 +181,10 @@ export function PersonalTrainingPlanCard({
   const planTitle = isViewingPastPlan
     ? currentPlan?.plan.title && !isGeneratedPlanTitle(currentPlan.plan.title)
       ? currentPlan.plan.title
-      : "Past Weekly Plan"
+      : "Past Training Week"
     : isGeneratedPlanTitle(currentPlan?.plan.title)
-    ? "My Weekly Plan"
-    : currentPlan?.plan.title ?? "My Weekly Plan";
+    ? "My Training Week"
+    : currentPlan?.plan.title ?? "My Training Week";
   const focusNotes = currentPlan?.plan.focusNotes ?? null;
 
   const visibleAvailableChallenges = availableChallenges.filter((c) => {
@@ -205,14 +205,17 @@ export function PersonalTrainingPlanCard({
   const handleAddDrill = (challenge: ChallengeTemplateRecord) => {
     if (items.some((i) => i.challengeId === challenge.id)) return;
     if (items.length >= 6) {
-      setPickerFeedback("Maximum 6 drills per plan.");
+      setPickerFeedback("Maximum 6 drills per week.");
       setTimeout(() => setPickerFeedback(null), 3000);
       return;
     }
 
     startAddTransition(async () => {
       setIsAddingId(challenge.id);
-      const res = await addDrillToPersonalPlanAction(challenge.id);
+      const res = await addDrillToPersonalPlanAction(challenge.id, {
+        year: planYear,
+        weekNumber: planWeekNumber,
+      });
       setIsAddingId(null);
 
       if (res.ok) {
@@ -241,7 +244,10 @@ export function PersonalTrainingPlanCard({
   const handleRemoveDrill = (challengeId: string) => {
     startAddTransition(async () => {
       setIsRemovingId(challengeId);
-      const res = await removeDrillFromPersonalPlanAction(challengeId);
+      const res = await removeDrillFromPersonalPlanAction(challengeId, {
+        year: planYear,
+        weekNumber: planWeekNumber,
+      });
       setIsRemovingId(null);
 
       if (res.ok) {
@@ -270,6 +276,8 @@ export function PersonalTrainingPlanCard({
       const res = await updatePersonalPlanItemBenchmarkAction({
         challengeId,
         targetBenchmark: parsed,
+        year: planYear,
+        weekNumber: planWeekNumber,
       });
       setIsSavingBenchmark(false);
 
@@ -310,11 +318,11 @@ export function PersonalTrainingPlanCard({
               type="button"
               data-testid="past-plans-btn"
               onClick={() => setIsPastPlansModalOpen(true)}
-              aria-label="Past Plans"
+              aria-label="Past Weeks"
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-neutral-50 text-black border border-black/20 text-xs font-bold transition-colors select-none cursor-pointer"
             >
               <CalendarIcon className="w-3.5 h-3.5 text-black" />
-              <span>Past Plans</span>
+              <span>Past Weeks</span>
               {pastPlans.length > 0 && (
                 <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#ccff00] border border-black/30 text-[10px] font-black leading-none">
                   {pastPlans.length}
@@ -333,14 +341,14 @@ export function PersonalTrainingPlanCard({
             <div className="flex items-center bg-white border border-black/25 rounded-lg overflow-hidden shadow-xs">
               <Link
                 href={`/training?year=${prevYear}&week=${prevWeek}`}
-                aria-label="Previous week's plan"
+                aria-label="Previous training week"
                 className="px-2 py-1 hover:bg-neutral-100 text-black border-r border-black/15 flex items-center justify-center transition-colors"
               >
                 <ChevronLeftIcon className="w-3.5 h-3.5" />
               </Link>
               <Link
                 href={`/training?year=${nextYear}&week=${nextWeek}`}
-                aria-label="Next week's plan"
+                aria-label="Next training week"
                 className="px-2 py-1 hover:bg-neutral-100 text-black flex items-center justify-center transition-colors"
               >
                 <ChevronRightIcon className="w-3.5 h-3.5" />
@@ -370,9 +378,9 @@ export function PersonalTrainingPlanCard({
         </div>
       ) : (
         <div className="p-4 rounded-xl bg-neutral-50/80 border border-dashed border-black/20 text-center space-y-1 mb-3.5">
-          <p className="text-sm font-bold text-neutral-800">No drills planned</p>
+          <p className="text-sm font-bold text-neutral-800">No drills added</p>
           <p className="text-xs font-medium text-neutral-500 max-w-sm mx-auto">
-            Add up to 6 drills to practice this week.
+            Add up to 6 drills to track for this week.
           </p>
         </div>
       )}
@@ -678,14 +686,14 @@ export function PersonalTrainingPlanCard({
                       }`}
                       title={
                         inPlan
-                          ? "In weekly plan — click to remove"
-                          : "Add this drill to your weekly plan"
+                          ? "In training week — click to remove"
+                          : "Add this drill to your training week"
                       }
                     >
                       {inPlan
                         ? isRemovingId === challenge.id
                           ? "..."
-                          : "In Plan ✓"
+                          : "In Week ✓"
                         : isAddingThis
                         ? "..."
                         : "+ Add"}
@@ -698,7 +706,7 @@ export function PersonalTrainingPlanCard({
         </div>
       )}
 
-      {/* Action buttons: Edit Plan toggles drill picker, target editing, and drill removal */}
+      {/* Action buttons: Edit Week toggles drill picker, target editing, and drill removal */}
       <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <button
@@ -717,7 +725,7 @@ export function PersonalTrainingPlanCard({
                 : "bg-white hover:bg-neutral-50 text-black border border-black/20 shadow-none"
             }`}
           >
-            {isEditMode ? "Done Editing" : "Edit Plan"}
+            {isEditMode ? "Done Editing" : "Edit Week"}
           </button>
 
           {pickerFeedback && (

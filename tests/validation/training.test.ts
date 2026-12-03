@@ -127,5 +127,35 @@ describe("Training Validation Schemas", () => {
       }
     });
   });
+
+  describe("past practiceDate & partner scores", () => {
+    it("accepts a valid past practiceDate and partnerScorePrimary", () => {
+      const res = recordTrainingResultSchema.safeParse({
+        challengeId: "ch_dink_711_game",
+        scorePrimary: 11,
+        partnerScorePrimary: 8,
+        practiceDate: "2025-11-15",
+      });
+      expect(res.success).toBe(true);
+    });
+
+    it("rejects a future practiceDate", () => {
+      const res = recordTrainingResultSchema.safeParse({
+        challengeId: "ch_dink_711_game",
+        scorePrimary: 11,
+        practiceDate: "2099-01-01",
+      });
+      expect(res.success).toBe(false);
+    });
+
+    it("rejects negative partnerScorePrimary", () => {
+      const res = recordTrainingResultSchema.safeParse({
+        challengeId: "ch_dink_711_game",
+        scorePrimary: 11,
+        partnerScorePrimary: -1,
+      });
+      expect(res.success).toBe(false);
+    });
+  });
 });
 

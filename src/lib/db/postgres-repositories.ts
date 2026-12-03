@@ -47,6 +47,7 @@ import {
   PersonalTrainingPlanItemRecord,
   TrainingResultRecord,
   TrainingResultParticipantRecord,
+  PartnerTrainingRequest,
   TrainingProgressSummary,
 } from "@/lib/domain/types";
 import type { ScoreBreakdown } from "@/lib/matchmaking/types";
@@ -2492,9 +2493,10 @@ export class PostgresRepositories implements DomainRepository {
       for (const part of participants) {
         await pRepo.query`
           insert into training_result_participants (
-            id, result_id, player_id, account_id, role
+            id, result_id, player_id, account_id, role, status, score_primary, score_secondary, metric_value
           ) values (
-            ${part.id}, ${result.id}, ${part.playerId ?? null}, ${part.accountId ?? null}, ${part.role}
+            ${part.id}, ${result.id}, ${part.playerId ?? null}, ${part.accountId ?? null}, ${part.role},
+            ${part.status ?? "accepted"}, ${part.scorePrimary ?? null}, ${part.scoreSecondary ?? null}, ${part.metricValue ?? null}
           )
           on conflict do nothing
         `;
@@ -2515,7 +2517,7 @@ export class PostgresRepositories implements DomainRepository {
         left join training_result_participants p on p.result_id = r.id
         where r.challenge_id = ${challengeId}
           and r.group_id = ${options.groupId}
-          and (r.account_id = ${options.accountId} or p.account_id = ${options.accountId})
+          and (r.account_id = ${options.accountId} or (p.account_id = ${options.accountId} and p.status = 'accepted'))
         order by r.recorded_at desc
         limit ${limit}
       `;
@@ -2524,7 +2526,7 @@ export class PostgresRepositories implements DomainRepository {
         select distinct r.* from training_results r
         left join training_result_participants p on p.result_id = r.id
         where r.challenge_id = ${challengeId}
-          and (r.account_id = ${options.accountId} or p.account_id = ${options.accountId})
+          and (r.account_id = ${options.accountId} or (p.account_id = ${options.accountId} and p.status = 'accepted'))
         order by r.recorded_at desc
         limit ${limit}
       `;
@@ -2533,7 +2535,7 @@ export class PostgresRepositories implements DomainRepository {
         select distinct r.* from training_results r
         left join training_result_participants p on p.result_id = r.id
         where r.challenge_id = ${challengeId}
-          and (r.logged_by_player_id = ${options.playerId} or p.player_id = ${options.playerId})
+          and (r.logged_by_player_id = ${options.playerId} or (p.player_id = ${options.playerId} and p.status = 'accepted'))
         order by r.recorded_at desc
         limit ${limit}
       `;
@@ -2557,10 +2559,26 @@ export class PostgresRepositories implements DomainRepository {
 
     const partsByResult = await this.loadTrainingResultParticipants(rows.map((r) => r.id));
 
-    return rows.map((r) => ({
-      ...mapTrainingResult(r),
-      participants: partsByResult.get(r.id) ?? [],
-    }));
+    return rows.map((r) => {
+      const base = mapTrainingResult(r);
+      const parts = partsByResult.get(r.id) ?? [];
+      if (options?.accountId && base.accountId !== options.accountId) {
+        const myPart = parts.find((p) => p.accountId === options.accountId && p.status === "accepted");
+        if (myPart && myPart.metricValue != null) {
+          return {
+            ...base,
+            scorePrimary: myPart.scorePrimary ?? base.scorePrimary,
+            scoreSecondary: myPart.scoreSecondary ?? base.scoreSecondary,
+            metricValue: myPart.metricValue,
+            participants: parts,
+          };
+        }
+      }
+      return {
+        ...base,
+        participants: parts,
+      };
+    });
   }
 
   private async loadTrainingResultParticipants(
@@ -2575,6 +2593,10 @@ export class PostgresRepositories implements DomainRepository {
       player_id: string | null;
       account_id: string | null;
       role: "primary" | "partner" | "opponent" | "feeder" | "group_member";
+      status: "pending" | "accepted" | "rejected" | null;
+      score_primary: number | null;
+      score_secondary: number | null;
+      metric_value: number | null;
       player_name: string | null;
       account_name: string | null;
       username: string | null;
@@ -2598,6 +2620,10 @@ export class PostgresRepositories implements DomainRepository {
         playerId: pr.player_id,
         accountId: pr.account_id,
         role: pr.role,
+        status: pr.status ?? "accepted",
+        scorePrimary: pr.score_primary != null ? Number(pr.score_primary) : null,
+        scoreSecondary: pr.score_secondary != null ? Number(pr.score_secondary) : null,
+        metricValue: pr.metric_value != null ? Number(pr.metric_value) : null,
         playerName: pr.player_name ?? pr.account_name ?? undefined,
         playerUsername: pr.username ?? undefined,
       });
@@ -2628,22 +2654,28 @@ export class PostgresRepositories implements DomainRepository {
           select
             r.challenge_id,
             c.higher_is_better,
-            case when c.higher_is_better then max(r.metric_value) else min(r.metric_value) end as best_metric
+            case when c.higher_is_better
+              then max(case when r.account_id = ${accountId} then r.metric_value else coalesce(p.metric_value, r.metric_value) end)
+              else min(case when r.account_id = ${accountId} then r.metric_value else coalesce(p.metric_value, r.metric_value) end)
+            end as best_metric
           from training_results r
           join challenge_templates c on c.id = r.challenge_id
-          left join training_result_participants p on p.result_id = r.id
-          where r.account_id = ${accountId} or p.account_id = ${accountId}
+          left join training_result_participants p on p.result_id = r.id and p.account_id = ${accountId} and p.status = 'accepted'
+          where r.account_id = ${accountId} or p.id is not null
           group by r.challenge_id, c.higher_is_better
         `
       : await this.query<{ challenge_id: string; higher_is_better: boolean; best_metric: number }[]>`
           select
             r.challenge_id,
             c.higher_is_better,
-            case when c.higher_is_better then max(r.metric_value) else min(r.metric_value) end as best_metric
+            case when c.higher_is_better
+              then max(case when r.logged_by_player_id = ${playerId!} then r.metric_value else coalesce(p.metric_value, r.metric_value) end)
+              else min(case when r.logged_by_player_id = ${playerId!} then r.metric_value else coalesce(p.metric_value, r.metric_value) end)
+            end as best_metric
           from training_results r
           join challenge_templates c on c.id = r.challenge_id
-          left join training_result_participants p on p.result_id = r.id
-          where r.logged_by_player_id = ${playerId!} or p.player_id = ${playerId!}
+          left join training_result_participants p on p.result_id = r.id and p.player_id = ${playerId!} and p.status = 'accepted'
+          where r.logged_by_player_id = ${playerId!} or p.id is not null
           group by r.challenge_id, c.higher_is_better
         `;
 
@@ -2657,8 +2689,8 @@ export class PostgresRepositories implements DomainRepository {
   async listAccountTrainingResultsSince(accountId: string, since: Date): Promise<readonly TrainingResultRecord[]> {
     const rows = await this.query<TrainingResultRow[]>`
       select distinct r.* from training_results r
-      left join training_result_participants p on p.result_id = r.id
-      where (r.account_id = ${accountId} or p.account_id = ${accountId})
+      left join training_result_participants p on p.result_id = r.id and p.account_id = ${accountId} and p.status = 'accepted'
+      where (r.account_id = ${accountId} or p.id is not null)
         and r.recorded_at >= ${since}
       order by r.recorded_at desc
     `;
@@ -2674,14 +2706,14 @@ export class PostgresRepositories implements DomainRepository {
     const rows = accountId
       ? await this.query<TrainingResultRow[]>`
           select distinct on (r.challenge_id) r.* from training_results r
-          left join training_result_participants p on p.result_id = r.id
-          where r.account_id = ${accountId} or p.account_id = ${accountId}
+          left join training_result_participants p on p.result_id = r.id and p.account_id = ${accountId} and p.status = 'accepted'
+          where r.account_id = ${accountId} or p.id is not null
           order by r.challenge_id, r.recorded_at desc, r.id desc
         `
       : await this.query<TrainingResultRow[]>`
           select distinct on (r.challenge_id) r.* from training_results r
-          left join training_result_participants p on p.result_id = r.id
-          where r.logged_by_player_id = ${playerId!} or p.player_id = ${playerId!}
+          left join training_result_participants p on p.result_id = r.id and p.player_id = ${playerId!} and p.status = 'accepted'
+          where r.logged_by_player_id = ${playerId!} or p.id is not null
           order by r.challenge_id, r.recorded_at desc, r.id desc
         `;
 
@@ -2713,8 +2745,8 @@ export class PostgresRepositories implements DomainRepository {
             array_agg(distinct (r.recorded_at at time zone 'UTC')::date) as distinct_dates,
             array_agg(r.recorded_at) as recorded_dates
           from training_results r
-          left join training_result_participants p on p.result_id = r.id
-          where r.account_id = ${accountId} or p.account_id = ${accountId}
+          left join training_result_participants p on p.result_id = r.id and p.account_id = ${accountId} and p.status = 'accepted'
+          where r.account_id = ${accountId} or p.id is not null
         `
       : await this.query<{ count: string; distinct_dates: (string | Date)[]; recorded_dates: Date[] }[]>`
           select
@@ -2722,8 +2754,8 @@ export class PostgresRepositories implements DomainRepository {
             array_agg(distinct (r.recorded_at at time zone 'UTC')::date) as distinct_dates,
             array_agg(r.recorded_at) as recorded_dates
           from training_results r
-          left join training_result_participants p on p.result_id = r.id
-          where r.logged_by_player_id = ${playerId!} or p.player_id = ${playerId!}
+          left join training_result_participants p on p.result_id = r.id and p.player_id = ${playerId!} and p.status = 'accepted'
+          where r.logged_by_player_id = ${playerId!} or p.id is not null
         `;
 
     const totalCompleted = Number(rows[0]?.count ?? 0);
@@ -2766,6 +2798,140 @@ export class PostgresRepositories implements DomainRepository {
 
     await this.query`delete from training_results where id = ${resultId}`;
     return true;
+  }
+
+  async updateTrainingResult(
+    resultId: string,
+    actorId: string,
+    updates: {
+      readonly scorePrimary: number;
+      readonly scoreSecondary?: number | null;
+      readonly metricValue: number;
+      readonly notes?: string | null;
+      readonly recordedAt: Date;
+    },
+  ): Promise<TrainingResultRecord | null> {
+    const rows = await this.query<{ id: string; account_id: string | null; logged_by_player_id: string | null; group_id: string | null }[]>`
+      select id, account_id, logged_by_player_id, group_id from training_results where id = ${resultId}
+    `;
+    if (!rows[0]) return null;
+
+    const res = rows[0];
+    const isOwner = res.account_id === actorId || res.logged_by_player_id === actorId;
+    let isOrg = false;
+    if (res.group_id) {
+      isOrg = await this.isGroupOrganizer(res.group_id, actorId);
+    }
+
+    if (!isOwner && !isOrg) {
+      return null;
+    }
+
+    const updatedRows = await this.query<TrainingResultRow[]>`
+      update training_results
+      set
+        score_primary = ${updates.scorePrimary},
+        score_secondary = ${updates.scoreSecondary ?? null},
+        metric_value = ${updates.metricValue},
+        notes = ${updates.notes ?? null},
+        recorded_at = ${updates.recordedAt},
+        version = version + 1
+      where id = ${resultId}
+      returning *
+    `;
+    if (!updatedRows[0]) return null;
+    const partsByResult = await this.loadTrainingResultParticipants([resultId]);
+    return {
+      ...mapTrainingResult(updatedRows[0]),
+      participants: partsByResult.get(resultId) ?? [],
+    };
+  }
+
+  async listPendingPartnerTrainingRequests(accountId: string): Promise<readonly PartnerTrainingRequest[]> {
+    const rows = await this.query<{
+      participant_id: string;
+      result_id: string;
+      challenge_id: string;
+      challenge_title: string;
+      tracking_format: ChallengeTrackingFormat;
+      score_unit: string;
+      recorded_by_name: string | null;
+      recorded_by_username: string | null;
+      recorder_score_primary: number;
+      recorder_score_secondary: number | null;
+      recorder_metric_value: number;
+      partner_score_primary: number | null;
+      partner_score_secondary: number | null;
+      partner_metric_value: number | null;
+      notes: string | null;
+      recorded_at: Date;
+    }[]>`
+      select
+        p.id as participant_id,
+        r.id as result_id,
+        r.challenge_id,
+        c.title as challenge_title,
+        c.tracking_format,
+        c.score_unit,
+        acc.name as recorded_by_name,
+        acc.username as recorded_by_username,
+        r.score_primary as recorder_score_primary,
+        r.score_secondary as recorder_score_secondary,
+        r.metric_value as recorder_metric_value,
+        p.score_primary as partner_score_primary,
+        p.score_secondary as partner_score_secondary,
+        p.metric_value as partner_metric_value,
+        r.notes,
+        r.recorded_at
+      from training_result_participants p
+      join training_results r on r.id = p.result_id
+      join challenge_templates c on c.id = r.challenge_id
+      left join player_accounts acc on acc.id = r.account_id
+      where p.account_id = ${accountId}
+        and p.role = 'partner'
+        and p.status = 'pending'
+      order by r.recorded_at desc
+    `;
+
+    return rows.map((row) => ({
+      participantId: row.participant_id,
+      resultId: row.result_id,
+      challengeId: row.challenge_id,
+      challengeTitle: row.challenge_title,
+      trackingFormat: row.tracking_format,
+      scoreUnit: row.score_unit,
+      recordedByName: row.recorded_by_name ?? "A training partner",
+      recordedByUsername: row.recorded_by_username,
+      recorderScorePrimary: Number(row.recorder_score_primary),
+      recorderScoreSecondary: row.recorder_score_secondary != null ? Number(row.recorder_score_secondary) : null,
+      recorderMetricValue: Number(row.recorder_metric_value),
+      partnerScorePrimary: Number(row.partner_score_primary ?? row.recorder_score_primary),
+      partnerScoreSecondary:
+        row.partner_score_secondary != null
+          ? Number(row.partner_score_secondary)
+          : row.recorder_score_secondary != null
+          ? Number(row.recorder_score_secondary)
+          : null,
+      partnerMetricValue: Number(row.partner_metric_value ?? row.recorder_metric_value),
+      notes: row.notes,
+      recordedAt: new Date(row.recorded_at),
+    }));
+  }
+
+  async respondToPartnerTrainingRequest(
+    participantId: string,
+    accountId: string,
+    decision: "accepted" | "rejected",
+  ): Promise<boolean> {
+    const rows = await this.query<{ id: string }[]>`
+      update training_result_participants
+      set status = ${decision}
+      where id = ${participantId}
+        and account_id = ${accountId}
+        and role = 'partner'
+      returning id
+    `;
+    return rows.length > 0;
   }
 
   async getPersonalWeeklyTrainingPlan(
@@ -2923,16 +3089,32 @@ export class PostgresRepositories implements DomainRepository {
     const rows = await this.query<TrainingResultRow[]>`
       select distinct r.* from training_results r
       left join training_result_participants p on p.result_id = r.id
-      where (r.account_id = ${accountId} or p.account_id = ${accountId})
+      where (r.account_id = ${accountId} or (p.account_id = ${accountId} and p.status = 'accepted'))
       order by r.recorded_at desc
       limit ${limit}
     `;
     if (rows.length === 0) return [];
     const partsByResult = await this.loadTrainingResultParticipants(rows.map((r) => r.id));
-    return rows.map((r) => ({
-      ...mapTrainingResult(r),
-      participants: partsByResult.get(r.id) ?? [],
-    }));
+    return rows.map((r) => {
+      const base = mapTrainingResult(r);
+      const parts = partsByResult.get(r.id) ?? [];
+      if (base.accountId !== accountId) {
+        const myPart = parts.find((p) => p.accountId === accountId && p.status === "accepted");
+        if (myPart && myPart.metricValue != null) {
+          return {
+            ...base,
+            scorePrimary: myPart.scorePrimary ?? base.scorePrimary,
+            scoreSecondary: myPart.scoreSecondary ?? base.scoreSecondary,
+            metricValue: myPart.metricValue,
+            participants: parts,
+          };
+        }
+      }
+      return {
+        ...base,
+        participants: parts,
+      };
+    });
   }
 }
 

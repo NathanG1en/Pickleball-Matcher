@@ -151,7 +151,7 @@ export function ChallengeCard({
                       const res = await addDrillToPersonalPlanAction(challenge.id);
                       if (res.ok) {
                         setInPersonalPlan(true);
-                        setPlanFeedback(res.data.alreadyPresent ? "In plan" : "Added! ✓");
+                        setPlanFeedback(res.data.alreadyPresent ? "In week" : "Added! ✓");
                         router.refresh();
                         setTimeout(() => setPlanFeedback(null), 3000);
                       } else {
@@ -168,8 +168,8 @@ export function ChallengeCard({
                 }`}
                 title={
                   inPersonalPlan
-                    ? "In your weekly plan — click to remove"
-                    : "Add this drill to your weekly training plan"
+                    ? "In your training week — click to remove"
+                    : "Add this drill to your training week"
                 }
               >
                 {isAdding
@@ -177,16 +177,16 @@ export function ChallengeCard({
                     ? "Removing..."
                     : "Adding..."
                   : inPersonalPlan
-                  ? "In Plan ✓"
-                  : "+ Add to Plan"}
+                  ? "In Week ✓"
+                  : "+ Add to Week"}
               </button>
             ) : (
               <Link
                 href="/player-login?returnTo=/training"
                 className="px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors select-none touch-manipulation"
-                title="Sign in to add this drill to your weekly plan"
+                title="Sign in to add this drill to your training week"
               >
-                + Add to Plan
+                + Add to Week
               </Link>
             )}
           </div>

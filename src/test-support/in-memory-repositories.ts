@@ -33,6 +33,7 @@ import type {
   PersonalTrainingPlanItemRecord,
   TrainingResultRecord,
   TrainingResultParticipantRecord,
+  PartnerTrainingRequest,
   TrainingProgressSummary,
 } from "@/lib/domain/types";
 import { updateSynergyState } from "@/lib/synergy/calculator";
@@ -1363,14 +1364,14 @@ export class InMemoryRepositories implements DomainRepository {
       results = results.filter((r) => {
         if (r.accountId === options.accountId) return true;
         return this.state.trainingParticipants.some(
-          (p) => p.resultId === r.id && p.accountId === options.accountId,
+          (p) => p.resultId === r.id && p.accountId === options.accountId && (p.status ?? "accepted") === "accepted",
         );
       });
     } else if (options?.playerId) {
       results = results.filter((r) => {
         if (r.loggedByPlayerId === options.playerId) return true;
         return this.state.trainingParticipants.some(
-          (p) => p.resultId === r.id && p.playerId === options.playerId,
+          (p) => p.resultId === r.id && p.playerId === options.playerId && (p.status ?? "accepted") === "accepted",
         );
       });
     }
@@ -1379,10 +1380,10 @@ export class InMemoryRepositories implements DomainRepository {
       results = results.slice(0, options.limit);
     }
 
-    return this.attachParticipants(results);
+    return this.attachParticipants(results, options?.accountId);
   }
 
-  private attachParticipants(results: readonly TrainingResultRecord[]): TrainingResultRecord[] {
+  private attachParticipants(results: readonly TrainingResultRecord[], forAccountId?: string): TrainingResultRecord[] {
     return results.map((r) => {
       const participants = this.state.trainingParticipants
         .filter((p) => p.resultId === r.id)
@@ -1391,10 +1392,23 @@ export class InMemoryRepositories implements DomainRepository {
           const acc = p.accountId ? this.state.playerAccounts.find((a) => a.id === p.accountId) : undefined;
           return {
             ...structuredClone(p),
+            status: p.status ?? "accepted",
             playerName: pl?.name ?? acc?.name ?? undefined,
             playerUsername: acc?.username ?? undefined,
           };
         });
+      if (forAccountId && r.accountId !== forAccountId) {
+        const myPart = participants.find((p) => p.accountId === forAccountId && (p.status ?? "accepted") === "accepted");
+        if (myPart && myPart.metricValue != null) {
+          return {
+            ...structuredClone(r),
+            scorePrimary: myPart.scorePrimary ?? r.scorePrimary,
+            scoreSecondary: myPart.scoreSecondary ?? r.scoreSecondary,
+            metricValue: myPart.metricValue,
+            participants,
+          };
+        }
+      }
       return { ...structuredClone(r), participants };
     });
   }
@@ -1408,27 +1422,60 @@ export class InMemoryRepositories implements DomainRepository {
     );
   }
 
+  private resolveMetricForActor(r: TrainingResultRecord, accountId?: string, playerId?: string): number {
+    if (accountId && r.accountId !== accountId) {
+      const part = this.state.trainingParticipants.find(
+        (p) => p.resultId === r.id && p.accountId === accountId && (p.status ?? "accepted") === "accepted",
+      );
+      if (part?.metricValue != null) return part.metricValue;
+    }
+    if (playerId && r.loggedByPlayerId !== playerId) {
+      const part = this.state.trainingParticipants.find(
+        (p) => p.resultId === r.id && p.playerId === playerId && (p.status ?? "accepted") === "accepted",
+      );
+      if (part?.metricValue != null) return part.metricValue;
+    }
+    return r.metricValue;
+  }
+
   async getPlayerPersonalBests(
     accountId?: string,
     playerId?: string,
   ): Promise<ReadonlyMap<string, number>> {
     const map = new Map<string, number>();
     const results = this.state.trainingResults.filter((r) => {
-      if (accountId && (r.accountId === accountId || this.state.trainingParticipants.some((p) => p.resultId === r.id && p.accountId === accountId))) return true;
-      if (playerId && (r.loggedByPlayerId === playerId || this.state.trainingParticipants.some((p) => p.resultId === r.id && p.playerId === playerId))) return true;
+      if (
+        accountId &&
+        (r.accountId === accountId ||
+          this.state.trainingParticipants.some(
+            (p) => p.resultId === r.id && p.accountId === accountId && (p.status ?? "accepted") === "accepted",
+          ))
+      ) {
+        return true;
+      }
+      if (
+        playerId &&
+        (r.loggedByPlayerId === playerId ||
+          this.state.trainingParticipants.some(
+            (p) => p.resultId === r.id && p.playerId === playerId && (p.status ?? "accepted") === "accepted",
+          ))
+      ) {
+        return true;
+      }
       return false;
     });
 
     for (const r of results) {
       const challenge = this.state.challengeTemplates.find((c) => c.id === r.challengeId);
       const higherIsBetter = challenge?.higherIsBetter ?? true;
+      const metric = this.resolveMetricForActor(r, accountId, playerId);
       const currentBest = map.get(r.challengeId);
       if (currentBest === undefined) {
-        map.set(r.challengeId, r.metricValue);
-      } else if (higherIsBetter && r.metricValue > currentBest) {
-        map.set(r.challengeId, r.metricValue);
-      } else if (!higherIsBetter && r.metricValue < currentBest) {
-        map.set(r.challengeId, r.metricValue);
+        map.set(r.challengeId, metric);
+      } else if (higherIsBetter && metric > currentBest) {
+        map.set(r.challengeId, metric);
+      } else if (!higherIsBetter && metric < currentBest) {
+        map.set(r.challengeId, metric);
       }
     }
     return map;
@@ -1439,7 +1486,9 @@ export class InMemoryRepositories implements DomainRepository {
       this.state.trainingResults
         .filter((r) =>
           (r.accountId === accountId ||
-            this.state.trainingParticipants.some((p) => p.resultId === r.id && p.accountId === accountId)) &&
+            this.state.trainingParticipants.some(
+              (p) => p.resultId === r.id && p.accountId === accountId && (p.status ?? "accepted") === "accepted",
+            )) &&
           r.recordedAt.getTime() >= since.getTime(),
         )
         .sort((a, b) => b.recordedAt.getTime() - a.recordedAt.getTime()),
@@ -1455,8 +1504,17 @@ export class InMemoryRepositories implements DomainRepository {
 
     for (const r of this.state.trainingResults) {
       const mine =
-        (accountId && (r.accountId === accountId || this.state.trainingParticipants.some((p) => p.resultId === r.id && p.accountId === accountId))) ||
-        (!accountId && playerId && (r.loggedByPlayerId === playerId || this.state.trainingParticipants.some((p) => p.resultId === r.id && p.playerId === playerId)));
+        (accountId &&
+          (r.accountId === accountId ||
+            this.state.trainingParticipants.some(
+              (p) => p.resultId === r.id && p.accountId === accountId && (p.status ?? "accepted") === "accepted",
+            ))) ||
+        (!accountId &&
+          playerId &&
+          (r.loggedByPlayerId === playerId ||
+            this.state.trainingParticipants.some(
+              (p) => p.resultId === r.id && p.playerId === playerId && (p.status ?? "accepted") === "accepted",
+            )));
       if (!mine) continue;
       const current = latest.get(r.challengeId);
       // Results are stored in insertion order, so ">=" keeps the later of two same-instant results.
@@ -1473,8 +1531,24 @@ export class InMemoryRepositories implements DomainRepository {
   ): Promise<TrainingProgressSummary> {
     const pbs = await this.getPlayerPersonalBests(accountId, playerId);
     const results = this.state.trainingResults.filter((r) => {
-      if (accountId && (r.accountId === accountId || this.state.trainingParticipants.some((p) => p.resultId === r.id && p.accountId === accountId))) return true;
-      if (playerId && (r.loggedByPlayerId === playerId || this.state.trainingParticipants.some((p) => p.resultId === r.id && p.playerId === playerId))) return true;
+      if (
+        accountId &&
+        (r.accountId === accountId ||
+          this.state.trainingParticipants.some(
+            (p) => p.resultId === r.id && p.accountId === accountId && (p.status ?? "accepted") === "accepted",
+          ))
+      ) {
+        return true;
+      }
+      if (
+        playerId &&
+        (r.loggedByPlayerId === playerId ||
+          this.state.trainingParticipants.some(
+            (p) => p.resultId === r.id && p.playerId === playerId && (p.status ?? "accepted") === "accepted",
+          ))
+      ) {
+        return true;
+      }
       return false;
     });
 
@@ -1499,6 +1573,90 @@ export class InMemoryRepositories implements DomainRepository {
 
     this.state.trainingResults.splice(idx, 1);
     this.state.trainingParticipants = this.state.trainingParticipants.filter((p) => p.resultId !== resultId);
+    this.writeCount += 1;
+    return true;
+  }
+
+  async updateTrainingResult(
+    resultId: string,
+    actorId: string,
+    updates: {
+      readonly scorePrimary: number;
+      readonly scoreSecondary?: number | null;
+      readonly metricValue: number;
+      readonly notes?: string | null;
+      readonly recordedAt: Date;
+    },
+  ): Promise<TrainingResultRecord | null> {
+    const idx = this.state.trainingResults.findIndex((r) => r.id === resultId);
+    if (idx === -1) return null;
+    const r = this.state.trainingResults[idx];
+    const isOwner = r.accountId === actorId || r.loggedByPlayerId === actorId;
+    const isOrg = r.groupId ? this.state.groupOrganizers.some((o) => o.groupId === r.groupId && o.accountId === actorId) : false;
+    if (!isOwner && !isOrg) return null;
+
+    const updated: TrainingResultRecord = {
+      ...r,
+      scorePrimary: updates.scorePrimary,
+      scoreSecondary: updates.scoreSecondary ?? null,
+      metricValue: updates.metricValue,
+      notes: updates.notes ?? null,
+      recordedAt: updates.recordedAt,
+      version: r.version + 1,
+    };
+    this.state.trainingResults[idx] = updated;
+    this.writeCount += 1;
+    return this.attachParticipants([updated])[0] ?? null;
+  }
+
+  async listPendingPartnerTrainingRequests(accountId: string): Promise<readonly PartnerTrainingRequest[]> {
+    const pending = this.state.trainingParticipants.filter(
+      (p) => p.accountId === accountId && p.role === "partner" && (p.status ?? "accepted") === "pending",
+    );
+
+    const requests: PartnerTrainingRequest[] = [];
+    for (const p of pending) {
+      const r = this.state.trainingResults.find((res) => res.id === p.resultId);
+      if (!r) continue;
+      const challenge = this.state.challengeTemplates.find((c) => c.id === r.challengeId);
+      if (!challenge) continue;
+      const recAcc = r.accountId ? this.state.playerAccounts.find((a) => a.id === r.accountId) : undefined;
+      requests.push({
+        participantId: p.id,
+        resultId: r.id,
+        challengeId: challenge.id,
+        challengeTitle: challenge.title,
+        trackingFormat: challenge.trackingFormat,
+        scoreUnit: challenge.scoreUnit,
+        recordedByName: recAcc?.name ?? "A training partner",
+        recordedByUsername: recAcc?.username ?? null,
+        recorderScorePrimary: r.scorePrimary,
+        recorderScoreSecondary: r.scoreSecondary ?? null,
+        recorderMetricValue: r.metricValue,
+        partnerScorePrimary: p.scorePrimary ?? r.scorePrimary,
+        partnerScoreSecondary: p.scoreSecondary ?? r.scoreSecondary ?? null,
+        partnerMetricValue: p.metricValue ?? r.metricValue,
+        notes: r.notes ?? null,
+        recordedAt: new Date(r.recordedAt),
+      });
+    }
+
+    return requests.sort((a, b) => b.recordedAt.getTime() - a.recordedAt.getTime());
+  }
+
+  async respondToPartnerTrainingRequest(
+    participantId: string,
+    accountId: string,
+    decision: "accepted" | "rejected",
+  ): Promise<boolean> {
+    const idx = this.state.trainingParticipants.findIndex(
+      (p) => p.id === participantId && p.accountId === accountId && p.role === "partner",
+    );
+    if (idx === -1) return false;
+    this.state.trainingParticipants[idx] = {
+      ...this.state.trainingParticipants[idx],
+      status: decision,
+    };
     this.writeCount += 1;
     return true;
   }
@@ -1586,7 +1744,8 @@ export class InMemoryRepositories implements DomainRepository {
         const isParticipant =
           r.accountId === accountId ||
           this.state.trainingParticipants.some(
-            (p: TrainingResultParticipantRecord) => p.resultId === r.id && p.accountId === accountId,
+            (p: TrainingResultParticipantRecord) =>
+              p.resultId === r.id && p.accountId === accountId && (p.status ?? "accepted") === "accepted",
           );
         if (!isParticipant) return false;
         const recordedAt = new Date(r.recordedAt).getTime();
@@ -1615,14 +1774,15 @@ export class InMemoryRepositories implements DomainRepository {
         return (
           r.accountId === accountId ||
           this.state.trainingParticipants.some(
-            (p: TrainingResultParticipantRecord) => p.resultId === r.id && p.accountId === accountId,
+            (p: TrainingResultParticipantRecord) =>
+              p.resultId === r.id && p.accountId === accountId && (p.status ?? "accepted") === "accepted",
           )
         );
       })
       .sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime())
       .slice(0, limit);
 
-    return this.attachParticipants(results);
+    return this.attachParticipants(results, accountId);
   }
 }
 

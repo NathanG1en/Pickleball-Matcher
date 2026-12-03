@@ -32,6 +32,7 @@ import type {
   PersonalTrainingPlanItemRecord,
   TrainingResultRecord,
   TrainingResultParticipantRecord,
+  PartnerTrainingRequest,
   TrainingProgressSummary,
 } from "@/lib/domain/types";
 
@@ -157,5 +158,22 @@ export interface DomainRepository {
   /** All training results for an account, newest first. */
   listAccountTrainingResults(accountId: string, limit?: number): Promise<readonly TrainingResultRecord[]>;
   deleteTrainingResult(resultId: string, actorId: string): Promise<boolean>;
+  updateTrainingResult(
+    resultId: string,
+    actorId: string,
+    updates: {
+      readonly scorePrimary: number;
+      readonly scoreSecondary?: number | null;
+      readonly metricValue: number;
+      readonly notes?: string | null;
+      readonly recordedAt: Date;
+    },
+  ): Promise<TrainingResultRecord | null>;
+  listPendingPartnerTrainingRequests(accountId: string): Promise<readonly PartnerTrainingRequest[]>;
+  respondToPartnerTrainingRequest(
+    participantId: string,
+    accountId: string,
+    decision: "accepted" | "rejected",
+  ): Promise<boolean>;
 }
 

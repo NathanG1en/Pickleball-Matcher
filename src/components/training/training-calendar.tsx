@@ -17,6 +17,9 @@ import type {
   ChallengeSkillCategory,
 } from "@/lib/domain/types";
 
+import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
+import { EditAttemptButton } from "@/components/training/drill-history-client";
+
 export interface PastPlanSummary {
   readonly plan: PersonalTrainingPlanRecord;
   readonly items: readonly PersonalTrainingPlanItemRecord[];
@@ -31,6 +34,8 @@ export interface TrainingCalendarProps {
   readonly currentStreakWeeks?: number;
   readonly isSignedIn: boolean;
   readonly pastPlans?: readonly PastPlanSummary[];
+  readonly rosterPlayers?: readonly RosterPlayerOption[];
+  readonly currentAccountId?: string | null;
 }
 
 const categoryLabels: Record<ChallengeSkillCategory, string> = {
@@ -63,6 +68,8 @@ export function TrainingCalendar({
   currentStreakWeeks,
   isSignedIn,
   pastPlans = [],
+  rosterPlayers = [],
+  currentAccountId = null,
 }: TrainingCalendarProps) {
   const streakWeeks = useMemo(
     () =>
@@ -139,6 +146,8 @@ export function TrainingCalendar({
   // Current viewed month & year
   const [viewDate, setViewDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selectedDateStr, setSelectedDateStr] = useState<string>(todayStr);
+  const [isLoggingForDate, setIsLoggingForDate] = useState(false);
+  const [logChallengeId, setLogChallengeId] = useState<string>(() => challenges[0]?.id ?? "");
 
   const viewYear = viewDate.getFullYear();
   const viewMonth = viewDate.getMonth(); // 0-indexed
@@ -489,7 +498,7 @@ export function TrainingCalendar({
                 href={`/training?year=${selectedWeekPlan.plan.year}&week=${selectedWeekPlan.plan.weekNumber}`}
                 className="text-xs font-bold text-neutral-700 hover:text-black underline flex items-center gap-1"
               >
-                <span>Week Plan ({selectedWeekPlan.completedChallengeIds.length}/{selectedWeekPlan.items.length} drills) →</span>
+                <span>Training Week ({selectedWeekPlan.completedChallengeIds.length}/{selectedWeekPlan.items.length} drills) →</span>
               </Link>
             )}
             {selectedActivity && selectedActivity.attempts.length > 0 && (
@@ -497,8 +506,60 @@ export function TrainingCalendar({
                 {selectedActivity.attempts.length} {selectedActivity.attempts.length === 1 ? "attempt" : "attempts"} logged
               </span>
             )}
+            {selectedDateStr <= todayStr && challenges.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!logChallengeId && challenges[0]) {
+                    setLogChallengeId(challenges[0].id);
+                  }
+                  setIsLoggingForDate((prev) => !prev);
+                }}
+                className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
+              >
+                {isLoggingForDate ? "Close Logger" : "+ Log Drill"}
+              </button>
+            )}
           </div>
         </div>
+
+        {isLoggingForDate && selectedDateStr <= todayStr && challenges.length > 0 && (
+          <div className="p-3 rounded-xl bg-[#FFFDF7] border-2 border-black space-y-2.5">
+            <div>
+              <label htmlFor="calendar-log-drill-select" className="block text-xs font-bold text-neutral-600 mb-1">
+                Select Drill for {selectedDateLabel}
+              </label>
+              <select
+                id="calendar-log-drill-select"
+                value={logChallengeId}
+                onChange={(e) => setLogChallengeId(e.target.value)}
+                className="w-full h-10 px-3 text-xs font-bold rounded-xl border-2 border-black bg-white focus:outline-none"
+              >
+                {challenges.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {(() => {
+              const selectedChallenge = challengeMap.get(logChallengeId) ?? challenges[0];
+              if (!selectedChallenge) return null;
+              return (
+                <InlineResultLogger
+                  key={`${selectedChallenge.id}-${selectedDateStr}`}
+                  challenge={selectedChallenge}
+                  rosterPlayers={rosterPlayers}
+                  initialOpen={true}
+                  initialDateStr={selectedDateStr}
+                  hideToggleButton={true}
+                  hideCloseButton={true}
+                  onResultSaved={() => setIsLoggingForDate(false)}
+                />
+              );
+            })()}
+          </div>
+        )}
 
         {selectedActivity && selectedActivity.attempts.length > 0 ? (
           <div className="space-y-2">
@@ -512,58 +573,76 @@ export function TrainingCalendar({
                 minute: "2-digit",
               });
 
+              const canEdit = Boolean(
+                challenge && (!currentAccountId || result.accountId === currentAccountId),
+              );
+
               return (
                 <div
                   key={result.id}
-                  className="p-2.5 sm:p-3 rounded-lg border border-black/15 bg-[#FFFDF7] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  className="p-2.5 sm:p-3 rounded-lg border border-black/15 bg-[#FFFDF7] space-y-2"
                 >
-                  <div className="space-y-0.5 min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-100 border border-black/15 text-neutral-700">
-                        {categoryLabel}
-                      </span>
-                      {challenge ? (
-                        <Link
-                          href={`/training/drills/${challenge.id}`}
-                          className="text-sm font-bold text-black hover:underline truncate"
-                        >
-                          {challenge.title}
-                        </Link>
-                      ) : (
-                        <span className="text-sm font-bold text-black">Practice Drill</span>
-                      )}
-                      {isPersonalBest && (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 border border-amber-500/40 text-amber-900">
-                          <TrophyIcon className="w-3 h-3 text-amber-700" /> PB
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="space-y-0.5 min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-100 border border-black/15 text-neutral-700">
+                          {categoryLabel}
                         </span>
+                        {challenge ? (
+                          <Link
+                            href={`/training/drills/${challenge.id}`}
+                            className="text-sm font-bold text-black hover:underline truncate"
+                          >
+                            {challenge.title}
+                          </Link>
+                        ) : (
+                          <span className="text-sm font-bold text-black">Practice Drill</span>
+                        )}
+                        {isPersonalBest && (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 border border-amber-500/40 text-amber-900">
+                            <TrophyIcon className="w-3 h-3 text-amber-700" /> PB
+                          </span>
+                        )}
+                      </div>
+
+                      {(() => {
+                        const partners = (result.participants ?? [])
+                          .filter((p) => p.role === "partner" && p.playerName)
+                          .map((p) => p.playerName!);
+                        return partners.length > 0 ? (
+                          <p className="text-xs font-medium text-neutral-600">
+                            with {partners.join(", ")}
+                          </p>
+                        ) : null;
+                      })()}
+
+                      {result.notes && (
+                        <p className="text-xs text-neutral-600 italic">
+                          &ldquo;{result.notes}&rdquo;
+                        </p>
                       )}
                     </div>
 
-                    {(() => {
-                      const partners = (result.participants ?? [])
-                        .filter((p) => p.role === "partner" && p.playerName)
-                        .map((p) => p.playerName!);
-                      return partners.length > 0 ? (
-                        <p className="text-xs font-medium text-neutral-600">
-                          with {partners.join(", ")}
-                        </p>
-                      ) : null;
-                    })()}
-
-                    {result.notes && (
-                      <p className="text-xs text-neutral-600 italic">
-                        &ldquo;{result.notes}&rdquo;
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-black/10">
-                    <span className="text-xs font-medium text-neutral-500 tabular-nums">
-                      {timeStr}
-                    </span>
-                    <span className="font-display text-sm sm:text-base font-black text-black tabular-nums bg-white px-2 py-0.5 rounded border border-black/20">
-                      {scoreFormatted}
-                    </span>
+                    <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-black/10">
+                      <span className="text-xs font-medium text-neutral-500 tabular-nums">
+                        {timeStr}
+                      </span>
+                      <span className="font-display text-sm sm:text-base font-black text-black tabular-nums bg-white px-2 py-0.5 rounded border border-black/20">
+                        {scoreFormatted}
+                      </span>
+                      {canEdit && challenge && (
+                        <EditAttemptButton
+                          resultId={result.id}
+                          challenge={challenge}
+                          groupId={result.groupId ?? null}
+                          initialScorePrimary={result.scorePrimary}
+                          initialScoreSecondary={result.scoreSecondary}
+                          initialNotes={result.notes}
+                          initialRecordedAt={result.recordedAt}
+                          attemptLabel={`${scoreFormatted} on ${selectedDateLabel}`}
+                        />
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -576,7 +655,7 @@ export function TrainingCalendar({
             </p>
             {selectedDateStr === todayStr && (
               <p className="text-xs font-bold text-neutral-800">
-                Ready to practice? Choose a drill from your weekly plan or the library below!
+                Ready to practice? Choose a drill from your training week or the library below!
               </p>
             )}
           </div>

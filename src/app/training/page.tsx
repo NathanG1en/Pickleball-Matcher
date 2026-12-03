@@ -9,6 +9,7 @@ import { DrillLibrary, type DrillLibraryItem } from "@/components/training/drill
 import { PersonalTrainingPlanCard } from "@/components/training/personal-training-plan-card";
 import { GroupWeeklyPlanCard } from "@/components/training/group-weekly-plan-card";
 import { TrainingCalendar } from "@/components/training/training-calendar";
+import { PartnerDrillRequestsCard } from "@/components/training/partner-drill-requests-card";
 import { TargetIcon } from "@/components/ui/icons";
 import { PlanProgress, isGeneratedPlanTitle } from "@/components/training/plan-progress";
 import type {
@@ -70,7 +71,7 @@ export default async function TrainingHubPage({
     guestPlayerId = await getActiveGuestPlayerId(selectedGroupId);
   }
 
-  const [personalBests, latestResults, progressSummary, currentPersonalPlan, allPersonalPlans, allAccountResults] = await Promise.all([
+  const [personalBests, latestResults, progressSummary, currentPersonalPlan, allPersonalPlans, allAccountResults, pendingPartnerRequests] = await Promise.all([
     repo.getPlayerPersonalBests(accountId ?? undefined, guestPlayerId ?? undefined),
     repo.getPlayerLatestTrainingResults(accountId ?? undefined, guestPlayerId ?? undefined),
     repo.getPlayerTrainingProgress(accountId ?? undefined, guestPlayerId ?? undefined),
@@ -82,6 +83,9 @@ export default async function TrainingHubPage({
       : Promise.resolve([]),
     accountId && !selectedGroupId
       ? repo.listAccountTrainingResults(accountId)
+      : Promise.resolve([]),
+    accountId && !selectedGroupId
+      ? repo.listPendingPartnerTrainingRequests(accountId)
       : Promise.resolve([]),
   ]);
 
@@ -371,6 +375,8 @@ export default async function TrainingHubPage({
         }
         return (
         <>
+          <PartnerDrillRequestsCard requests={pendingPartnerRequests} />
+
           <PersonalTrainingPlanCard
             currentPlan={currentPersonalPlan}
             completedChallengeIds={personalCompletedChallengeIds}
@@ -417,6 +423,8 @@ export default async function TrainingHubPage({
             currentStreakWeeks={progressSummary.currentStreakWeeks}
             isSignedIn={Boolean(accountId)}
             pastPlans={allPersonalPlans}
+            rosterPlayers={personalPartnerOptions}
+            currentAccountId={accountId}
           />
         </>
         );

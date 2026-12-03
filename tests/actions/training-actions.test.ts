@@ -9,6 +9,8 @@ import {
   updatePersonalPlanItemBenchmarkAction,
   addDrillToGroupPlanAction,
   deleteTrainingResultAction,
+  updateTrainingResultAction,
+  respondPartnerTrainingRequestAction,
 } from "@/app/actions/training";
 import { getWeekNumberFromDate } from "@/lib/domain/training-calculator";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
@@ -405,7 +407,7 @@ describe("Training Server Actions", () => {
     const groupRes = await addDrillToPersonalPlanAction("ch_seven_shot");
     expect(groupRes.ok).toBe(false);
     if (!groupRes.ok) {
-      expect(groupRes.error).toBe("Group drills cannot be added to an individual plan.");
+      expect(groupRes.error).toBe("Group drills cannot be added to an individual training week.");
     }
 
     // Add individual drill when no plan exists yet (creates plan with drill)
@@ -527,6 +529,140 @@ describe("Training Server Actions", () => {
     expect(partner).toBeDefined();
     expect(partner?.playerId).toBe("p2");
     expect(partner?.playerName).toBe("Sally Softgame");
+  });
+
+  it("records an attempt on a past practiceDate", async () => {
+    const res = await recordTrainingResultAction({
+      challengeId: "ch_wall_streak",
+      scorePrimary: 42,
+      practiceDate: "2025-10-15",
+    });
+    expect(res.ok).toBe(true);
+
+    const results = await repository.listAccountTrainingResults("acc-1");
+    expect(results).toHaveLength(1);
+    const d = new Date(results[0].recordedAt);
+    expect(d.getFullYear()).toBe(2025);
+    expect(d.getMonth()).toBe(9); // October
+    expect(d.getDate()).toBe(15);
+  });
+
+  it("edits a recorded attempt's score, date, and notes", async () => {
+    const rec = await recordTrainingResultAction({
+      challengeId: "ch_drop_accuracy",
+      scorePrimary: 12,
+      scoreSecondary: 20,
+      notes: "Initial try",
+    });
+    expect(rec.ok).toBe(true);
+    if (!rec.ok) return;
+
+    const editRes = await updateTrainingResultAction({
+      resultId: rec.data.resultId,
+      challengeId: "ch_drop_accuracy",
+      scorePrimary: 18,
+      scoreSecondary: 20,
+      notes: "Corrected count",
+      practiceDate: "2025-11-01",
+    });
+    expect(editRes.ok).toBe(true);
+    if (editRes.ok) {
+      expect(editRes.data.result.scorePrimary).toBe(18);
+      expect(editRes.data.result.metricValue).toBe(90);
+      expect(editRes.data.result.notes).toBe("Corrected count");
+      expect(editRes.data.personalBest).toBe(90);
+    }
+  });
+
+  it("creates a pending partner request with partner's own score and supports accept/reject", async () => {
+    await repository.createPlayerAccount({
+      id: "acc-2",
+      name: "Sally Softgame",
+      email: "sally@example.com",
+      username: "sally",
+      skillLevel: "intermediate",
+      initialRating: 1000,
+      createdAt: new Date(),
+    });
+
+    // acc-1 records a partner drill with Sally and enters Sally's separate score (19/20 = 95%)
+    const rec = await recordTrainingResultAction({
+      challengeId: "ch_drop_accuracy",
+      groupId: "group-1",
+      scorePrimary: 15,
+      scoreSecondary: 20,
+      partnerScorePrimary: 19,
+      partnerScoreSecondary: 20,
+      participantPlayerIds: ["p2"],
+    });
+    expect(rec.ok).toBe(true);
+
+    // Before accepting, Sally sees it as a pending request, not in her completed results
+    const pendingBefore = await repository.listPendingPartnerTrainingRequests("acc-2");
+    expect(pendingBefore).toHaveLength(1);
+    expect(pendingBefore[0].recorderScorePrimary).toBe(15);
+    expect(pendingBefore[0].partnerScorePrimary).toBe(19);
+    expect(pendingBefore[0].partnerMetricValue).toBe(95);
+
+    const resultsBefore = await repository.listAccountTrainingResults("acc-2");
+    expect(resultsBefore).toHaveLength(0);
+
+    // Switch active account to acc-2 and accept
+    const { getActivePlayerAccountId } = await import("@/app/actions/action-context");
+    vi.mocked(getActivePlayerAccountId).mockResolvedValue("acc-2");
+
+    const acceptRes = await respondPartnerTrainingRequestAction({
+      participantId: pendingBefore[0].participantId,
+      decision: "accepted",
+    });
+    expect(acceptRes.ok).toBe(true);
+
+    // Now Sally's personal best and results reflect her 95% score, not acc-1's 75%
+    const pendingAfter = await repository.listPendingPartnerTrainingRequests("acc-2");
+    expect(pendingAfter).toHaveLength(0);
+
+    const resultsAfter = await repository.listAccountTrainingResults("acc-2");
+    expect(resultsAfter).toHaveLength(1);
+    expect(resultsAfter[0].metricValue).toBe(95);
+
+    const pbs = await repository.getPlayerPersonalBests("acc-2");
+    expect(pbs.get("ch_drop_accuracy")).toBe(95);
+
+    // Also verify rejecting excludes the result from partner's stats
+    vi.mocked(getActivePlayerAccountId).mockResolvedValue("acc-1");
+    await recordTrainingResultAction({
+      challengeId: "ch_wall_streak",
+      groupId: "group-1",
+      scorePrimary: 30,
+      partnerScorePrimary: 22,
+      participantPlayerIds: ["p2"],
+    });
+    const pendingSecond = await repository.listPendingPartnerTrainingRequests("acc-2");
+    expect(pendingSecond).toHaveLength(1);
+
+    vi.mocked(getActivePlayerAccountId).mockResolvedValue("acc-2");
+    const rejectRes = await respondPartnerTrainingRequestAction({
+      participantId: pendingSecond[0].participantId,
+      decision: "rejected",
+    });
+    expect(rejectRes.ok).toBe(true);
+
+    const resultsAfterReject = await repository.listAccountTrainingResults("acc-2");
+    expect(resultsAfterReject).toHaveLength(1); // still only the accepted one
+
+    vi.mocked(getActivePlayerAccountId).mockResolvedValue("acc-1");
+  });
+
+  it("allows adding a drill to a past week", async () => {
+    const res = await addDrillToPersonalPlanAction("ch_wall_streak", {
+      year: 2025,
+      weekNumber: 12,
+    });
+    expect(res.ok).toBe(true);
+
+    const pastWeek = await repository.getPersonalWeeklyTrainingPlan("acc-1", 2025, 12);
+    expect(pastWeek?.items).toHaveLength(1);
+    expect(pastWeek?.items[0].challengeId).toBe("ch_wall_streak");
   });
 });
 
