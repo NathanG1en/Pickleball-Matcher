@@ -56,8 +56,14 @@ export type RecapPageData =
       readonly subtitle: string;
       readonly winRatePercent: number;
       readonly longestWinStreak: number;
+      readonly streakDateRange: string | null;
       readonly avgPointDiff: number;
-      readonly mostDominantWin: { readonly scoreLine: string; readonly margin: number; readonly groupName: string } | null;
+      readonly mostDominantWin: {
+        readonly scoreLine: string;
+        readonly margin: number;
+        readonly groupName: string;
+        readonly matchupLabel: string;
+      } | null;
     }
   | {
       readonly kind: "partner";
@@ -104,6 +110,8 @@ export type RecapPageData =
       readonly gapDupr: string;
       readonly scoreLine: string;
       readonly groupName: string;
+      readonly playerSquadLabel: string;
+      readonly opponentSquadLabel: string;
     }
   | {
       readonly kind: "rating-journey";
@@ -275,6 +283,21 @@ interface PersonAggregate {
   ties: number;
 }
 
+function formatShortDate(date: Date): string {
+  return `${MONTH_LABELS[date.getUTCMonth()]} ${date.getUTCDate()}`;
+}
+
+function formatStreakDateRange(start: Date | null, end: Date | null): string | null {
+  if (!start || !end) return null;
+  const startLabel = formatShortDate(start);
+  const endLabel = formatShortDate(end);
+  return startLabel === endLabel ? startLabel : `${startLabel} – ${endLabel}`;
+}
+
+function formatSquadLabel(names: readonly string[], fallback: string): string {
+  return names.length > 0 ? names.join(" & ") : fallback;
+}
+
 export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData {
   const { year, playerName, accountId, chemistryPartner } = input;
   const matches = [...input.matches].sort(
@@ -287,8 +310,16 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
   let ties = 0;
   let totalDiff = 0;
   let currentWinStreak = 0;
+  let currentStreakStart: Date | null = null;
   let longestWinStreak = 0;
-  let mostDominantWin: { scoreLine: string; margin: number; groupName: string } | null = null;
+  let longestStreakStart: Date | null = null;
+  let longestStreakEnd: Date | null = null;
+  let mostDominantWin: {
+    scoreLine: string;
+    margin: number;
+    groupName: string;
+    matchupLabel: string;
+  } | null = null;
 
   const sessionIds = new Set<string>();
   const activeWeekKeys = new Set<string>();
@@ -308,6 +339,8 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
     gapElo: number;
     scoreLine: string;
     groupName: string;
+    playerSquadLabel: string;
+    opponentSquadLabel: string;
   } | null = null;
 
   for (const match of matches) {
@@ -318,19 +351,36 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
     const { outcome, playerScore, opponentScore, diff } = getMatchOutcome(match);
     totalDiff += diff;
 
+    // Partners & Opponents
+    const teammates = match.participants.filter(
+      (p) => p.team === match.playerTeam && p.accountId !== accountId,
+    );
+    const foes = match.participants.filter((p) => p.team !== match.playerTeam);
+
     if (outcome === "win") {
       wins += 1;
+      if (currentWinStreak === 0) currentStreakStart = match.completedAt;
       currentWinStreak += 1;
-      if (currentWinStreak > longestWinStreak) longestWinStreak = currentWinStreak;
+      if (currentWinStreak > longestWinStreak) {
+        longestWinStreak = currentWinStreak;
+        longestStreakStart = currentStreakStart;
+        longestStreakEnd = match.completedAt;
+      }
       if (!mostDominantWin || diff > mostDominantWin.margin) {
+        const mateNames = teammates.map((t) => t.name);
+        const foeNames = foes.map((f) => f.name);
+        const withPart = mateNames.length > 0 ? `w/ ${mateNames.join(" & ")} ` : "";
+        const vsPart = foeNames.length > 0 ? `vs. ${foeNames.join(" & ")}` : "";
         mostDominantWin = {
           scoreLine: `${playerScore}–${opponentScore}`,
           margin: diff,
           groupName: match.groupName,
+          matchupLabel: `${withPart}${vsPart}`.trim() || match.groupName,
         };
       }
     } else {
       currentWinStreak = 0;
+      currentStreakStart = null;
       if (outcome === "loss") losses += 1;
       else ties += 1;
     }
@@ -357,12 +407,6 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
       ratedElos.push(match.ratingAfter);
       lastRatedAfter = match.ratingAfter;
     }
-
-    // Partners & Opponents
-    const teammates = match.participants.filter(
-      (p) => p.team === match.playerTeam && p.accountId !== accountId,
-    );
-    const foes = match.participants.filter((p) => p.team !== match.playerTeam);
 
     for (const mate of teammates) {
       const key = participantKey(mate);
@@ -423,6 +467,8 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
             gapElo,
             scoreLine: `${playerScore}–${opponentScore}`,
             groupName: match.groupName,
+            playerSquadLabel: formatSquadLabel(["You", ...teammates.map((t) => t.name)], "You"),
+            opponentSquadLabel: formatSquadLabel(foes.map((f) => f.name), "Opponents"),
           };
         }
       }
@@ -587,6 +633,7 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
             : "Tight rallies and hard-fought finishes defined your scorecard.",
         winRatePercent,
         longestWinStreak,
+        streakDateRange: longestWinStreak >= 2 ? formatStreakDateRange(longestStreakStart, longestStreakEnd) : null,
         avgPointDiff,
         mostDominantWin,
       },
@@ -724,6 +771,8 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
         gapDupr: `+${Number((biggestUpset.gapElo / ELO_PER_DUPR).toFixed(2))}`,
         scoreLine: biggestUpset.scoreLine,
         groupName: biggestUpset.groupName,
+        playerSquadLabel: biggestUpset.playerSquadLabel,
+        opponentSquadLabel: biggestUpset.opponentSquadLabel,
       },
     });
   }

@@ -31,3 +31,8 @@ export function isRecapHoldGesture(
   return holdDurationMs >= thresholdMs;
 }
 
+export function getRecapTapDirection(clientX: number, rectLeft: number, rectWidth: number): "back" | "next" {
+  if (rectWidth <= 0) return "next";
+  return clientX - rectLeft < rectWidth / 2 ? "back" : "next";
+}
+

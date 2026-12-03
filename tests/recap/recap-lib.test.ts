@@ -4,6 +4,7 @@ import {
   clampRecapPage,
   getRecapLeafState,
   getRecapSegmentFill,
+  getRecapTapDirection,
   isRecapHoldGesture,
   RECAP_HOLD_THRESHOLD_MS,
   RECAP_PAGE_DURATION_MS,
@@ -70,6 +71,12 @@ describe("recap book leaves", () => {
     expect(isRecapHoldGesture(50)).toBe(false);
     expect(isRecapHoldGesture(RECAP_HOLD_THRESHOLD_MS)).toBe(true);
     expect(isRecapHoldGesture(RECAP_HOLD_THRESHOLD_MS + 250)).toBe(true);
+  });
+
+  it("navigates backward on the left half and forward on the right half", () => {
+    expect(getRecapTapDirection(149, 100, 200)).toBe("back");
+    expect(getRecapTapDirection(200, 100, 200)).toBe("next");
+    expect(getRecapTapDirection(250, 100, 200)).toBe("next");
   });
 });
 
@@ -243,7 +250,15 @@ describe("buildPlayerRecap", () => {
 
     const winning = recap.pages.find((p) => p.kind === "winning-numbers");
     expect(winning?.kind === "winning-numbers" && winning.longestWinStreak).toBe(3);
+    expect(winning?.kind === "winning-numbers" && winning.streakDateRange).toBe("Mar 5 – Jul 10");
     expect(winning?.kind === "winning-numbers" && winning.mostDominantWin?.scoreLine).toBe("11–2");
+    expect(winning?.kind === "winning-numbers" && winning.mostDominantWin?.matchupLabel).toBe(
+      "w/ Jordan vs. Taylor & Guest Sam",
+    );
+
+    const upset = recap.pages.find((p) => p.kind === "giant-slayer");
+    expect(upset?.kind === "giant-slayer" && upset.playerSquadLabel).toBe("You & Jordan");
+    expect(upset?.kind === "giant-slayer" && upset.opponentSquadLabel).toBe("Taylor & Guest Sam");
 
     const journey = recap.pages.find((p) => p.kind === "rating-journey");
     expect(journey?.kind === "rating-journey" && journey.arcTitle).toBe("The Glow-Up");

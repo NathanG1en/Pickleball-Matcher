@@ -154,11 +154,11 @@ function RegularPage({
         <div className="recap-anim-2 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl border-2 border-black bg-white px-2 py-2.5">
             <p className="font-display text-xl font-black leading-none text-black">{page.activeWeeks}</p>
-            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Weeks</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Active Wks</p>
           </div>
           <div className="rounded-xl border-2 border-black bg-white px-2 py-2.5">
             <p className="font-display text-xl font-black leading-none text-black">{page.avgMatchesPerWeek}</p>
-            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Per Week</p>
+            <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Matches / Wk</p>
           </div>
           <div className="rounded-xl border-2 border-black bg-white px-2 py-2.5">
             <p className="font-display text-xl font-black leading-none text-black">{page.uniquePartners}</p>
@@ -229,6 +229,9 @@ function WinningNumbersPage({
           <div className="rounded-xl border-2 border-black bg-white p-3 text-center">
             <p className="font-display text-3xl font-black leading-none text-black">{page.longestWinStreak}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Best Win Streak</p>
+            {page.streakDateRange && (
+              <p className="mt-0.5 font-mono text-[10px] font-bold text-neutral-500">{page.streakDateRange}</p>
+            )}
           </div>
           <div className="rounded-xl border-2 border-black bg-white p-3 text-center">
             <p className="font-display text-3xl font-black leading-none text-black">
@@ -244,7 +247,8 @@ function WinningNumbersPage({
             <p className="mt-1 font-display text-4xl font-black leading-none text-black">
               {page.mostDominantWin.scoreLine}
             </p>
-            <p className="mt-1 text-xs font-bold text-neutral-900">in {page.mostDominantWin.groupName}</p>
+            <p className="mt-1.5 text-xs font-extrabold text-black">{page.mostDominantWin.matchupLabel}</p>
+            <p className="mt-0.5 text-[11px] font-bold text-neutral-800">in {page.mostDominantWin.groupName}</p>
           </div>
         )}
       </div>
@@ -400,14 +404,20 @@ function GiantSlayerPage({
 
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-4">
-          <div className="flex items-center justify-between text-xs font-mono font-bold uppercase text-neutral-600">
-            <span>Your Squad</span>
-            <span className="text-sm font-black text-black">{page.playerDupr} DUPR</span>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Your Squad</p>
+              <p className="truncate text-xs font-extrabold text-black">{page.playerSquadLabel}</p>
+            </div>
+            <span className="shrink-0 font-mono text-sm font-black text-black">{page.playerDupr} DUPR</span>
           </div>
           <div className="my-2.5 border-t-2 border-dashed border-black/20" />
-          <div className="flex items-center justify-between text-xs font-mono font-bold uppercase text-neutral-600">
-            <span>Opponents</span>
-            <span className="text-sm font-black text-black">{page.opponentDupr} DUPR</span>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Opponents</p>
+              <p className="truncate text-xs font-extrabold text-black">{page.opponentSquadLabel}</p>
+            </div>
+            <span className="shrink-0 font-mono text-sm font-black text-black">{page.opponentDupr} DUPR</span>
           </div>
         </div>
 
@@ -466,6 +476,7 @@ function RatingJourneyPage({
           <svg viewBox={`0 0 ${width} ${height}`} className="h-20 w-full" aria-hidden="true">
             <polyline
               className="recap-anim-line"
+              pathLength={100}
               fill="none"
               stroke="#000"
               strokeWidth="3"

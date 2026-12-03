@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import {
   clampRecapPage,
   getRecapLeafState,
   getRecapSegmentFill,
+  getRecapTapDirection,
   isRecapHoldGesture,
   RECAP_PAGE_DURATION_MS,
 } from "@/lib/recap/book";
@@ -129,12 +130,17 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
     setIsPaused(false);
   };
 
-  const onBookClick = () => {
+  const onBookClick = (event: MouseEvent<HTMLDivElement>) => {
     if (suppressNextClickRef.current) {
       suppressNextClickRef.current = false;
       return;
     }
-    goNext();
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (getRecapTapDirection(event.clientX, rect.left, rect.width) === "back") {
+      goBack();
+    } else {
+      goNext();
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -171,7 +177,7 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
           onClick={onBookClick}
           onContextMenu={(event) => event.preventDefault()}
           className={`recap-book relative aspect-[3/4] w-full select-none outline-none focus-visible:ring-4 focus-visible:ring-black/30 rounded-r-2xl ${
-            current < lastIndex ? "cursor-pointer" : ""
+            pages.length > 1 ? "cursor-pointer" : ""
           }`}
         >
           {pages.map((page, index) => {
