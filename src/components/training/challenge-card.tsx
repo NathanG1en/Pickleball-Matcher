@@ -8,6 +8,7 @@ import type { ChallengeTemplateRecord, TrainingResultRecord } from "@/lib/domain
 import { formatMetricDisplay, formatTargetDisplay } from "@/lib/domain/training-calculator";
 import { formatLastResultValue, type LastResultSummary } from "@/lib/domain/training-history";
 import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
+import { EditableTargetBenchmark } from "@/components/training/editable-target-benchmark";
 import { ChevronDownIcon, ExternalLinkIcon } from "@/components/ui/icons";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
 
@@ -229,17 +230,30 @@ export function ChallengeCard({
         </p>
 
         {(customGoalDescription || targetBenchmark != null) && (
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-lime-100 border border-lime-600/40 text-xs text-lime-950 mb-3 font-bold">
+          <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-lime-100 border border-lime-600/40 text-xs text-lime-950 mb-3 font-bold">
             <span className="text-xs font-bold bg-lime-300 px-1.5 py-0.5 rounded border border-lime-700 shrink-0">
               {targetBenchmark != null ? "Target" : "Goal"}
             </span>
-            <span className="truncate">
-              {targetBenchmark != null && customGoalDescription
-                ? `${formatTargetDisplay({ trackingFormat: challenge.trackingFormat, target: targetBenchmark, scoreUnit: challenge.scoreUnit })} · ${customGoalDescription}`
-                : targetBenchmark != null
-                ? formatTargetDisplay({ trackingFormat: challenge.trackingFormat, target: targetBenchmark, scoreUnit: challenge.scoreUnit })
-                : customGoalDescription}
-            </span>
+            {currentUserId && !groupId && challenge.participantFormat !== "group" && !customGoalDescription ? (
+              <EditableTargetBenchmark
+                challengeId={challenge.id}
+                challengeTitle={challenge.title}
+                trackingFormat={challenge.trackingFormat}
+                scoreUnit={challenge.scoreUnit}
+                targetBenchmark={targetBenchmark}
+                defaultTargetGoal={challenge.defaultTargetGoal}
+                canEdit={true}
+                onUpdated={() => setInPersonalPlan(true)}
+              />
+            ) : (
+              <span className="truncate">
+                {targetBenchmark != null && customGoalDescription
+                  ? `${formatTargetDisplay({ trackingFormat: challenge.trackingFormat, target: targetBenchmark, scoreUnit: challenge.scoreUnit })} · ${customGoalDescription}`
+                  : targetBenchmark != null
+                  ? formatTargetDisplay({ trackingFormat: challenge.trackingFormat, target: targetBenchmark, scoreUnit: challenge.scoreUnit })
+                  : customGoalDescription}
+              </span>
+            )}
           </div>
         )}
 
@@ -359,16 +373,29 @@ export function ChallengeCard({
           {instructionsOpen && (
             <div className="mt-1 pb-1 text-xs text-neutral-700 space-y-2">
               <p className="leading-relaxed">{challenge.instructions}</p>
-              {(targetBenchmark != null || challenge.defaultTargetGoal != null) && (
+              {(targetBenchmark != null || challenge.defaultTargetGoal != null || (currentUserId && !groupId && challenge.participantFormat !== "group")) && (
                 <div>
-                  <span className="font-bold text-xs text-neutral-600 block mb-0.5">Target Benchmark</span>
-                  <p className="font-bold text-black">
-                    {formatTargetDisplay({
-                      trackingFormat: challenge.trackingFormat,
-                      target: (targetBenchmark ?? challenge.defaultTargetGoal)!,
-                      scoreUnit: challenge.scoreUnit,
-                    })}
-                  </p>
+                  <span className="font-bold text-xs text-neutral-600 block mb-1">Target Benchmark</span>
+                  {currentUserId && !groupId && challenge.participantFormat !== "group" ? (
+                    <EditableTargetBenchmark
+                      challengeId={challenge.id}
+                      challengeTitle={challenge.title}
+                      trackingFormat={challenge.trackingFormat}
+                      scoreUnit={challenge.scoreUnit}
+                      targetBenchmark={targetBenchmark}
+                      defaultTargetGoal={challenge.defaultTargetGoal}
+                      canEdit={true}
+                      onUpdated={() => setInPersonalPlan(true)}
+                    />
+                  ) : (
+                    <p className="font-bold text-black">
+                      {formatTargetDisplay({
+                        trackingFormat: challenge.trackingFormat,
+                        target: (targetBenchmark ?? challenge.defaultTargetGoal)!,
+                        scoreUnit: challenge.scoreUnit,
+                      })}
+                    </p>
+                  )}
                 </div>
               )}
             </div>

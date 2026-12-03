@@ -678,5 +678,20 @@ describe("Training Server Actions", () => {
     expect(weekPlan).not.toBeNull();
     expect(weekPlan?.items.some((i) => i.challengeId === "ch_wall_streak")).toBe(true);
   });
+
+  it("adds drill to training week when updating target benchmark for a drill not yet in the week", async () => {
+    const res = await updatePersonalPlanItemBenchmarkAction({
+      challengeId: "ch_drop_accuracy",
+      targetBenchmark: 85,
+      year: 2025,
+      weekNumber: 20,
+    });
+    expect(res.ok).toBe(true);
+
+    const weekPlan = await repository.getPersonalWeeklyTrainingPlan("acc-1", 2025, 20);
+    expect(weekPlan?.items).toHaveLength(1);
+    expect(weekPlan?.items[0].challengeId).toBe("ch_drop_accuracy");
+    expect(weekPlan?.items[0].targetBenchmark).toBe(85);
+  });
 });
 

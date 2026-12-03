@@ -121,7 +121,7 @@ Each drill in the library is presented in a crisp white card with black border (
 - **Title & Description:** Bold uppercase title linking to `/training/drills/[challengeId]` with a short description underneath.
 - **Personal Best Box:** Rounded border box with the **PB** medal, lifetime personal best (or "No attempts yet"), and an external-link icon (`ExternalLinkIcon`, alongside an attempt-count pill when attempts exist) linking to the full drill page (`/training/drills/[challengeId]`).
 - **Recent Attempts:** Collapsible section (**Hide** / **Show**) below a dashed divider showing up to 2 recent attempts with score, partner handle or "Solo or unrostered", notes, and date.
-- **About this drill:** Collapsible disclosure revealing **How to practice** instructions and the **Target Benchmark**.
+- **About this drill:** Collapsible disclosure revealing **How to practice** instructions and the **Target Benchmark** (inline-editable for signed-in players on individual/partner drills).
 - **Result Recording Locations:** Signed-in players (or group members) can record attempts directly from any drill card via the bottom **+ Log Attempt** volt pill button, from the card pop-out drawer, from their training week or group weekly plan (`PersonalTrainingPlanCard` and `GroupWeeklyPlanCard`), from **Training Activity** (**+ Log Drill**), or via `/training/drills/[challengeId]`. Recording an individual or partner drill outside a group plan automatically adds that drill to the corresponding week's **My Training Week** (up to 6 drills).
 
 ## Drill History — `/training/drills/[challengeId]`

@@ -394,6 +394,7 @@ export function DrillLibrary({
               if (next) setPopoutChallengeId(next.challenge.id);
             }}
             groupId={firstItem?.groupId ?? null}
+            currentUserId={firstItem?.currentUserId ?? null}
             personalBests={pBests}
             recentResultsByChallenge={rResults}
             lastResults={lResults}

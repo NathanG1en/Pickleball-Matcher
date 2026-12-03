@@ -758,6 +758,7 @@ export function PersonalTrainingPlanCard({
         recentResultsByChallenge={recentResultsByChallenge}
         lastResults={lastResults}
         rosterPlayers={rosterPlayers}
+        currentUserId={isSignedIn ? "signed-in" : null}
         onResultSaved={(challengeId) => adjustSessionSaves(challengeId, 1)}
         onResultUndone={(challengeId) => adjustSessionSaves(challengeId, -1)}
       />

@@ -718,22 +718,76 @@ export async function updatePersonalPlanItemBenchmarkAction(input: {
   const { year, weekNumber } = resolveTargetWeek({ year: overrideYear, weekNumber: overrideWeek });
   const existingPlan = await repo.getPersonalWeeklyTrainingPlan(accountId, year, weekNumber);
 
-  if (!existingPlan) {
-    return { ok: false, error: "No training week found for the selected week." };
+  if (existingPlan) {
+    const itemIndex = existingPlan.items.findIndex((i) => i.challengeId === challengeId);
+    if (itemIndex !== -1) {
+      const updatedItems = existingPlan.items.map((item, idx) =>
+        idx === itemIndex ? { ...item, targetBenchmark } : item,
+      );
+      await repo.savePersonalWeeklyTrainingPlan(existingPlan.plan, updatedItems);
+      revalidatePath("/training");
+      return { ok: true, data: { planId: existingPlan.plan.id } };
+    }
+
+    const challenge = await repo.getChallengeTemplate(challengeId);
+    if (!challenge) {
+      return { ok: false, error: "Drill not found." };
+    }
+    if (challenge.participantFormat === "group") {
+      return { ok: false, error: "Group drills cannot be added to an individual training week." };
+    }
+    if (existingPlan.items.length >= 6) {
+      return { ok: false, error: "Your training week already has the maximum of 6 drills." };
+    }
+
+    const newItem: PersonalTrainingPlanItemRecord = {
+      id: `ptpi_${randomUUID().slice(0, 12)}`,
+      planId: existingPlan.plan.id,
+      challengeId,
+      customGoalDescription: null,
+      targetBenchmark,
+      sortOrder: existingPlan.items.length,
+    };
+    await repo.savePersonalWeeklyTrainingPlan(existingPlan.plan, [
+      ...existingPlan.items,
+      newItem,
+    ]);
+    revalidatePath("/training");
+    return { ok: true, data: { planId: existingPlan.plan.id } };
   }
 
-  const itemIndex = existingPlan.items.findIndex((i) => i.challengeId === challengeId);
-  if (itemIndex === -1) {
-    return { ok: false, error: "Drill is not in your selected training week." };
+  const challenge = await repo.getChallengeTemplate(challengeId);
+  if (!challenge) {
+    return { ok: false, error: "Drill not found." };
+  }
+  if (challenge.participantFormat === "group") {
+    return { ok: false, error: "Group drills cannot be added to an individual training week." };
   }
 
-  const updatedItems = existingPlan.items.map((item, idx) =>
-    idx === itemIndex ? { ...item, targetBenchmark } : item,
-  );
-
-  await repo.savePersonalWeeklyTrainingPlan(existingPlan.plan, updatedItems);
+  const planId = `ptp_${accountId}_${year}_w${weekNumber}`;
+  const now = new Date();
+  const newPlan: PersonalTrainingPlanRecord = {
+    id: planId,
+    accountId,
+    year,
+    weekNumber,
+    title: `Week of ${formatWeekOf(year, weekNumber)} Training Week`,
+    focusNotes: null,
+    status: "active",
+    createdAt: now,
+    updatedAt: now,
+  };
+  const newItem: PersonalTrainingPlanItemRecord = {
+    id: `ptpi_${randomUUID().slice(0, 12)}`,
+    planId,
+    challengeId,
+    customGoalDescription: null,
+    targetBenchmark,
+    sortOrder: 0,
+  };
+  await repo.savePersonalWeeklyTrainingPlan(newPlan, [newItem]);
   revalidatePath("/training");
-  return { ok: true, data: { planId: existingPlan.plan.id } };
+  return { ok: true, data: { planId } };
 }
 
 export async function addDrillToGroupPlanAction(
