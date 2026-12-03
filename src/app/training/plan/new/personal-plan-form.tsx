@@ -34,13 +34,13 @@ export function PersonalPlanForm({
       `Week of ${formatWeekOf(
         existingPlan?.plan.year ?? defaultYear,
         existingPlan?.plan.weekNumber ?? defaultWeekNumber,
-      )} Training Plan`,
+      )} Training Week`,
   );
 
   const weekOptions = React.useMemo(() => {
     const options: Array<{ year: number; weekNumber: number; label: string }> = [];
     const baseDate = new Date();
-    for (let offset = -1; offset <= 4; offset++) {
+    for (let offset = -8; offset <= 4; offset++) {
       const d = new Date(baseDate);
       d.setDate(d.getDate() + offset * 7);
       const { year: y, weekNumber: w } = getWeekNumberFromDate(d);
@@ -239,7 +239,7 @@ export function PersonalPlanForm({
                 const [y, w] = e.target.value.split("-").map(Number);
                 setYear(y);
                 setWeekNumber(w);
-                setTitle(`Week of ${formatWeekOf(y, w)} Training Plan`);
+                setTitle(`Week of ${formatWeekOf(y, w)} Training Week`);
               }}
               className="w-full h-11 sm:h-12 px-3 text-base font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:bg-[#FFFDF7]"
             >
@@ -482,7 +482,7 @@ export function PersonalPlanForm({
           disabled={isPending || selectedIds.length === 0}
           className="w-full min-h-[48px] py-3.5 px-6 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm sm:text-base font-bold shadow-[4px_4px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 touch-manipulation select-none"
         >
-          {isPending ? "Saving Plan..." : "Save Weekly Training Plan →"}
+          {isPending ? "Saving..." : "Save Training Week →"}
         </button>
       </div>
     </form>

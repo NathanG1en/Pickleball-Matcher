@@ -202,9 +202,9 @@ describe("Past Plans Modal", () => {
       />,
     );
 
-    expect(html).toContain("Past Training Plans");
-    expect(html).toContain("No Past Plans Yet");
-    expect(html).toContain("0 past plans recorded");
+    expect(html).toContain("Past Training Weeks");
+    expect(html).toContain("No Past Weeks Yet");
+    expect(html).toContain("0 past weeks recorded");
   });
 
   it("renders past plans with completion progress and drill details", () => {
@@ -216,8 +216,8 @@ describe("Past Plans Modal", () => {
       />,
     );
 
-    expect(html).toContain("Past Training Plans");
-    expect(html).toContain("1 past plan recorded");
+    expect(html).toContain("Past Training Weeks");
+    expect(html).toContain("1 past week recorded");
     expect(html).toContain("Third Shot Mastery");
     expect(html).toContain("1 / 2 Drills");
     expect(html).toContain("50% Completed");
@@ -240,7 +240,7 @@ describe("Past Plans Modal", () => {
 });
 
 describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
-  it("renders the Past Plans button and count", () => {
+  it("renders the Past Weeks button and count", () => {
     const html = renderToStaticMarkup(
       <PersonalTrainingPlanCard
         currentPlan={{
@@ -249,7 +249,7 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
             accountId: "acc_1",
             year: 2026,
             weekNumber: 47,
-            title: "My Weekly Plan",
+            title: "My Training Week",
             status: "active",
             createdAt: new Date(),
             updatedAt: new Date(),
@@ -263,11 +263,11 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
       />,
     );
 
-    expect(html).toContain("Past Plans");
+    expect(html).toContain("Past Weeks");
     expect(html).toContain('data-testid="past-plans-btn"');
     expect(html).toContain("1"); // count badge
-    expect(html).toContain('aria-label="Previous week&#x27;s plan"');
-    expect(html).toContain('aria-label="Next week&#x27;s plan"');
+    expect(html).toContain('aria-label="Previous training week"');
+    expect(html).toContain('aria-label="Next training week"');
   });
 
   it("omits the redundant viewing past plan banner and displays current week link when isViewingPastPlan is true", () => {

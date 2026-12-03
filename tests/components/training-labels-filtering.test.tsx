@@ -125,15 +125,23 @@ describe("Training Labels and Filtering", () => {
       expect(html).toContain('href="/training?group=grp_test_abc&amp;category=dinking"');
     });
 
-    it("omits the record attempt button from library drill cards", () => {
-      const html = renderToStaticMarkup(
+    it("renders + Log Attempt on library drill cards when signed in and omits it when signed out", () => {
+      const signedOutHtml = renderToStaticMarkup(
         <ChallengeCard
           challenge={mockChallenges[0]}
           personalBest={45}
         />
       );
+      expect(signedOutHtml).not.toContain("+ Log Attempt");
 
-      expect(html).not.toContain("+ Record Attempt");
+      const signedInHtml = renderToStaticMarkup(
+        <ChallengeCard
+          challenge={mockChallenges[0]}
+          personalBest={45}
+          currentUserId="acc_1"
+        />
+      );
+      expect(signedInHtml).toContain("+ Log Attempt");
     });
   });
 
@@ -471,7 +479,7 @@ describe("Training Labels and Filtering", () => {
       );
 
       expect(personalHtml).toContain("Open Kitchen Dink 50");
-      expect(personalHtml).toContain("Edit Plan");
+      expect(personalHtml).toContain("Edit Week");
       expect(personalHtml).not.toContain("+ Log Attempt");
       expect(personalHtml).not.toContain("+ Add Drill from Library");
       expect(personalHtml).toContain("0 of 1 drill practiced");
@@ -515,7 +523,7 @@ describe("Training Labels and Filtering", () => {
       expect(groupHtml).toContain("Edit");
     });
 
-    it("renders + Add to Plan and In Plan badges on ChallengeCard", () => {
+    it("renders + Add to Week and In Week badges on ChallengeCard", () => {
       const cardNotInPlan = renderToStaticMarkup(
         <ChallengeCard
           challenge={mockChallenges[0]}
@@ -523,7 +531,7 @@ describe("Training Labels and Filtering", () => {
           isInPersonalPlan={false}
         />
       );
-      expect(cardNotInPlan).toContain("+ Add to Plan");
+      expect(cardNotInPlan).toContain("+ Add to Week");
 
       const cardInPlan = renderToStaticMarkup(
         <ChallengeCard
@@ -532,8 +540,8 @@ describe("Training Labels and Filtering", () => {
           isInPersonalPlan={true}
         />
       );
-      expect(cardInPlan).toContain("In Plan ✓");
-      expect(cardInPlan).toContain('title="In your weekly plan — click to remove"');
+      expect(cardInPlan).toContain("In Week ✓");
+      expect(cardInPlan).toContain('title="In your training week — click to remove"');
     });
 
     it("renders editable target benchmark and remove button on PersonalTrainingPlanCard drill items", () => {
@@ -546,7 +554,7 @@ describe("Training Labels and Filtering", () => {
               accountId: "acc_1",
               year: 2026,
               weekNumber: 48,
-              title: "My Weekly Plan",
+              title: "My Training Week",
               focusNotes: null,
               status: "active",
               createdAt: new Date(),
@@ -573,7 +581,7 @@ describe("Training Labels and Filtering", () => {
       expect(html).not.toContain('aria-label="Remove Kitchen Dink 50 from plan"');
       expect(html).not.toContain('aria-label="Edit target benchmark for Kitchen Dink 50"');
       expect(html).toContain("Target: 20 dinks");
-      expect(html).toContain("Edit Plan");
+      expect(html).toContain("Edit Week");
     });
 
     it("renders Group Drill badge for group format drills and excludes them from personal add button", () => {
@@ -591,10 +599,10 @@ describe("Training Labels and Filtering", () => {
       );
 
       expect(html).toContain("Group Drill");
-      expect(html).not.toContain("+ Add to Plan");
+      expect(html).not.toContain("+ Add to Week");
     });
 
-    it("renders default empty weekly plan with expand button when user has no plan", () => {
+    it("renders default empty training week with expand button when user has no plan", () => {
       const html = renderToStaticMarkup(
         <PersonalTrainingPlanCard
           isSignedIn={true}
@@ -606,9 +614,9 @@ describe("Training Labels and Filtering", () => {
       );
 
       expect(html).toContain("Week of");
-      expect(html).toContain("My Weekly Plan");
-      expect(html).toContain("No drills planned");
-      expect(html).toContain("Edit Plan");
+      expect(html).toContain("My Training Week");
+      expect(html).toContain("No drills added");
+      expect(html).toContain("Edit Week");
       expect(html).not.toContain("drills practiced");
       expect(html).not.toContain("+ Build My Weekly Plan →");
     });

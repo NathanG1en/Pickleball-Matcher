@@ -32,6 +32,7 @@ import type {
   PersonalTrainingPlanItemRecord,
   TrainingResultRecord,
   TrainingResultParticipantRecord,
+  PartnerTrainingRequest,
   TrainingProgressSummary,
   GroupOrganizerPermissions,
   ProfileVisibilitySettings,
@@ -1934,6 +1935,39 @@ export class SqliteDomainRepository implements DomainRepository {
   async deleteTrainingResult(resultId: string, actorId: string): Promise<boolean> {
     void resultId;
     void actorId;
+    return false;
+  }
+
+  async updateTrainingResult(
+    resultId: string,
+    actorId: string,
+    updates: {
+      readonly scorePrimary: number;
+      readonly scoreSecondary?: number | null;
+      readonly metricValue: number;
+      readonly notes?: string | null;
+      readonly recordedAt: Date;
+    },
+  ): Promise<TrainingResultRecord | null> {
+    void resultId;
+    void actorId;
+    void updates;
+    return null;
+  }
+
+  async listPendingPartnerTrainingRequests(accountId: string): Promise<readonly PartnerTrainingRequest[]> {
+    void accountId;
+    return [];
+  }
+
+  async respondToPartnerTrainingRequest(
+    participantId: string,
+    accountId: string,
+    decision: "accepted" | "rejected",
+  ): Promise<boolean> {
+    void participantId;
+    void accountId;
+    void decision;
     return false;
   }
 

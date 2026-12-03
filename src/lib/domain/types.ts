@@ -547,14 +547,39 @@ export interface TrainingResultRecord {
   readonly participants?: readonly TrainingResultParticipantRecord[];
 }
 
+export type PartnerTrainingRequestStatus = "pending" | "accepted" | "rejected";
+
 export interface TrainingResultParticipantRecord {
   readonly id: string;
   readonly resultId: string;
   readonly playerId?: string | null;
   readonly accountId?: string | null;
   readonly role: "primary" | "partner" | "opponent" | "feeder" | "group_member";
+  readonly status?: PartnerTrainingRequestStatus;
+  readonly scorePrimary?: number | null;
+  readonly scoreSecondary?: number | null;
+  readonly metricValue?: number | null;
   readonly playerName?: string;
   readonly playerUsername?: string;
+}
+
+export interface PartnerTrainingRequest {
+  readonly participantId: string;
+  readonly resultId: string;
+  readonly challengeId: string;
+  readonly challengeTitle: string;
+  readonly trackingFormat: ChallengeTrackingFormat;
+  readonly scoreUnit: string;
+  readonly recordedByName: string;
+  readonly recordedByUsername?: string | null;
+  readonly recorderScorePrimary: number;
+  readonly recorderScoreSecondary?: number | null;
+  readonly recorderMetricValue: number;
+  readonly partnerScorePrimary: number;
+  readonly partnerScoreSecondary?: number | null;
+  readonly partnerMetricValue: number;
+  readonly notes?: string | null;
+  readonly recordedAt: Date;
 }
 
 export interface TrainingProgressSummary {
