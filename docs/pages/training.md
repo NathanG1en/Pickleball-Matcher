@@ -13,7 +13,7 @@ The Training Hub enables players to practice drills solo or with peers, track pe
 ## Page Order & Tabs
 
 `/training` is divided into two tabs via `TrainingHubTabs`:
-- **Your Training (default tab):** Shows any pending **Partner Drill Requests** first (when present), then **My Training Week** (`PersonalTrainingPlanCard`), then any group plans, then the **Training Activity** calendar and **Activity Details** card, then the **All-time practice** totals.
+- **Your Training (default tab):** Shows any pending **Partner Drill Requests** first (when present), then **All-time practice** totals, then **My Training Week** (`PersonalTrainingPlanCard`), then any group plans, then the **Training Activity** calendar and **Activity Details** card.
 - **Drill Library (`?tab=library`, or auto-selected when `?category=`, `?q=`, or `?format=` is present):** Shows the **Drill Library** search, category/format filters, and drill cards. Clicking any drill card body opens the **Drill Drawer** pop-out (`DrillPreviewDrawer`) for that drill.
 
 ## Partner Drill Requests — `/training`
