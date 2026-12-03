@@ -209,7 +209,7 @@ export default async function TrainingHubPage({
       planItemId: planItem?.id,
       targetBenchmark: planItem?.targetBenchmark,
       customGoalDescription: planItem?.customGoalDescription,
-      rosterPlayers,
+      rosterPlayers: selectedGroupId ? rosterPlayers : personalPartnerOptions,
       currentUserId: accountId,
       isCompletedThisWeek:
         personalCompletedChallengeIds.includes(challenge.id) ||

@@ -223,6 +223,52 @@ export async function recordTrainingResultAction(
 
   await repo.recordTrainingResult(result, participants);
 
+  if (!groupId && accountId && challenge.participantFormat !== "group") {
+    const existingPersonalPlan = await repo.getPersonalWeeklyTrainingPlan(accountId, year, weekNumber);
+    if (existingPersonalPlan) {
+      if (
+        !existingPersonalPlan.items.some((i) => i.challengeId === challenge.id) &&
+        existingPersonalPlan.items.length < 6
+      ) {
+        const newItem: PersonalTrainingPlanItemRecord = {
+          id: `ptpi_${randomUUID().slice(0, 12)}`,
+          planId: existingPersonalPlan.plan.id,
+          challengeId: challenge.id,
+          customGoalDescription: null,
+          targetBenchmark: challenge.defaultTargetGoal ?? null,
+          sortOrder: existingPersonalPlan.items.length,
+        };
+        await repo.savePersonalWeeklyTrainingPlan(existingPersonalPlan.plan, [
+          ...existingPersonalPlan.items,
+          newItem,
+        ]);
+      }
+    } else {
+      const planId = `ptp_${accountId}_${year}_w${weekNumber}`;
+      const now = new Date();
+      const newPlan: PersonalTrainingPlanRecord = {
+        id: planId,
+        accountId,
+        year,
+        weekNumber,
+        title: `Week of ${formatWeekOf(year, weekNumber)} Training Week`,
+        focusNotes: null,
+        status: "active",
+        createdAt: now,
+        updatedAt: now,
+      };
+      const newItem: PersonalTrainingPlanItemRecord = {
+        id: `ptpi_${randomUUID().slice(0, 12)}`,
+        planId,
+        challengeId: challenge.id,
+        customGoalDescription: null,
+        targetBenchmark: challenge.defaultTargetGoal ?? null,
+        sortOrder: 0,
+      };
+      await repo.savePersonalWeeklyTrainingPlan(newPlan, [newItem]);
+    }
+  }
+
   revalidatePath("/training");
   revalidatePath(`/training/drills/${challenge.id}`);
   revalidatePath("/players");

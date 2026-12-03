@@ -125,15 +125,23 @@ describe("Training Labels and Filtering", () => {
       expect(html).toContain('href="/training?group=grp_test_abc&amp;category=dinking"');
     });
 
-    it("omits the record attempt button from library drill cards", () => {
-      const html = renderToStaticMarkup(
+    it("renders + Record Attempt on library drill cards when signed in and omits it when signed out", () => {
+      const signedOutHtml = renderToStaticMarkup(
         <ChallengeCard
           challenge={mockChallenges[0]}
           personalBest={45}
         />
       );
+      expect(signedOutHtml).not.toContain("+ Record Attempt");
 
-      expect(html).not.toContain("+ Record Attempt");
+      const signedInHtml = renderToStaticMarkup(
+        <ChallengeCard
+          challenge={mockChallenges[0]}
+          personalBest={45}
+          currentUserId="acc_1"
+        />
+      );
+      expect(signedInHtml).toContain("+ Record Attempt");
     });
   });
 

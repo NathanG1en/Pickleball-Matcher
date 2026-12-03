@@ -7,7 +7,7 @@ import { addDrillToPersonalPlanAction, removeDrillFromPersonalPlanAction } from 
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
 import { formatMetricDisplay, formatTargetDisplay } from "@/lib/domain/training-calculator";
 import type { LastResultSummary } from "@/lib/domain/training-history";
-import type { RosterPlayerOption } from "@/components/training/inline-result-logger";
+import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
 
@@ -42,12 +42,15 @@ export function ChallengeCard({
   challenge,
   personalBest,
   groupId,
+  planItemId,
   targetBenchmark,
   customGoalDescription,
+  rosterPlayers = [],
   currentUserId,
   isCompletedThisWeek = false,
   activeCategory,
   isInPersonalPlan = false,
+  lastResult = null,
   onCategorySelect,
 }: ChallengeCardProps) {
   const router = useRouter();
@@ -292,6 +295,22 @@ export function ChallengeCard({
             </div>
           )}
         </div>
+
+        {(currentUserId || groupId) && (
+          <InlineResultLogger
+            challenge={challenge}
+            groupId={groupId}
+            planItemId={planItemId}
+            rosterPlayers={rosterPlayers}
+            currentUserId={currentUserId}
+            lastResult={lastResult}
+            onResultSaved={() => {
+              if (!groupId && challenge.participantFormat !== "group") {
+                setInPersonalPlan(true);
+              }
+            }}
+          />
+        )}
       </div>
     </div>
   );

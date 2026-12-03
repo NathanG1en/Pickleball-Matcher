@@ -664,5 +664,19 @@ describe("Training Server Actions", () => {
     expect(pastWeek?.items).toHaveLength(1);
     expect(pastWeek?.items[0].challengeId).toBe("ch_wall_streak");
   });
+
+  it("automatically adds a recorded personal drill to that week's training week", async () => {
+    const res = await recordTrainingResultAction({
+      challengeId: "ch_wall_streak",
+      scorePrimary: 55,
+      practiceDate: "2025-10-15",
+    });
+    expect(res.ok).toBe(true);
+
+    const { year, weekNumber } = getWeekNumberFromDate(new Date(2025, 9, 15, 12, 0, 0));
+    const weekPlan = await repository.getPersonalWeeklyTrainingPlan("acc-1", year, weekNumber);
+    expect(weekPlan).not.toBeNull();
+    expect(weekPlan?.items.some((i) => i.challengeId === "ch_wall_streak")).toBe(true);
+  });
 });
 
