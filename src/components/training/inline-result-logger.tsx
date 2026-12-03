@@ -68,7 +68,7 @@ export function InlineResultLogger({
     return 0;
   });
   const [selectedPartnerId, setSelectedPartnerId] = useState<string>("");
-  const [partnerScoreInput, setPartnerScoreInput] = useState<string>("");
+  const [partnerScoreInput, setPartnerScoreInput] = useState<string>("0");
   const [partnerAttemptsInput, setPartnerAttemptsInput] = useState<string>("");
   const [practiceDate, setPracticeDate] = useState<string>(() => initialDateStr ?? todayStr);
   const [prevInitialDateStr, setPrevInitialDateStr] = useState(initialDateStr);
@@ -93,9 +93,10 @@ export function InlineResultLogger({
     setLastSavedResultId(null);
 
     startTransition(async () => {
-      const hasPartnerScore = selectedPartnerId && partnerScoreInput.trim() !== "";
+      const hasPartner = Boolean(selectedPartnerId);
+      const partnerPrimaryVal = partnerScoreInput.trim() !== "" ? Number(partnerScoreInput) : 0;
       const hasPartnerAttempts =
-        selectedPartnerId &&
+        hasPartner &&
         challenge.trackingFormat === "accuracy" &&
         partnerAttemptsInput.trim() !== "";
 
@@ -106,10 +107,10 @@ export function InlineResultLogger({
         scorePrimary: Number(scorePrimary),
         scoreSecondary:
           challenge.trackingFormat === "accuracy" ? Number(scoreSecondary) : undefined,
-        partnerScorePrimary: hasPartnerScore ? Number(partnerScoreInput) : undefined,
+        partnerScorePrimary: hasPartner ? partnerPrimaryVal : undefined,
         partnerScoreSecondary: hasPartnerAttempts
           ? Number(partnerAttemptsInput)
-          : hasPartnerScore && challenge.trackingFormat === "accuracy"
+          : hasPartner && challenge.trackingFormat === "accuracy"
           ? Number(scoreSecondary)
           : undefined,
         completed: true,
@@ -354,7 +355,7 @@ export function InlineResultLogger({
                   onChange={(e) => {
                     setSelectedPartnerId(e.target.value);
                     if (!e.target.value) {
-                      setPartnerScoreInput("");
+                      setPartnerScoreInput("0");
                       setPartnerAttemptsInput("");
                     }
                   }}
@@ -387,7 +388,7 @@ export function InlineResultLogger({
                       type="number"
                       min={0}
                       step={challenge.trackingFormat === "timed" ? 0.1 : 1}
-                      placeholder={`Same as yours (${scorePrimary})`}
+                      placeholder="0"
                       value={partnerScoreInput}
                       onChange={(e) => setPartnerScoreInput(e.target.value)}
                       className="w-full h-10 px-3 text-sm font-bold rounded-xl border-2 border-black bg-white focus:outline-none"
