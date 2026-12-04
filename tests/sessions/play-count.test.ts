@@ -13,9 +13,18 @@ describe("buildPlayCounts", () => {
   it("counts games played and rounds sat, ignoring cancelled games, most-owed first", () => {
     const rounds = [
       round("r1", [{ id: "m1", status: "completed", players: ["a", "b", "c", "d"] }], ["e"]),
-      round("r2", [{ id: "m2", status: "cancelled", players: ["a", "b", "e", "d"] }], ["c"]),
+      round(
+        "r2",
+        [
+          { id: "m2", status: "cancelled", players: ["a", "b", "e", "d"] },
+          { id: "m3", status: "completed", players: ["g", "h", "i", "j"] },
+        ],
+        ["c"],
+      ),
     ];
-    const attendance = ["a", "b", "c", "d", "e", "f"].map((playerId) => ({ sessionId: "s", playerId, joinedRound: 1, leftRound: null }) as AttendanceRecord);
+    const attendance = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"].map(
+      (playerId) => ({ sessionId: "s", playerId, joinedRound: 1, leftRound: null }) as AttendanceRecord,
+    );
     const rows = buildPlayCounts(rounds, attendance);
     expect(rows.find((r) => r.playerId === "a")).toEqual({ playerId: "a", played: 1, sat: 0 });
     expect(rows.find((r) => r.playerId === "e")).toEqual({ playerId: "e", played: 0, sat: 1 });
@@ -23,5 +32,19 @@ describe("buildPlayCounts", () => {
     // A late arrival with nothing yet is listed, and the most-owed players come first.
     expect(rows[0]).toEqual({ playerId: "e", played: 0, sat: 1 });
     expect(rows[1]).toEqual({ playerId: "f", played: 0, sat: 0 });
+  });
+
+  it("does not count a round when all of its games are cancelled", () => {
+    const rounds = [
+      round("r1", [{ id: "m1", status: "completed", players: ["a", "b", "c", "d"] }], ["e"]),
+      round("r2", [{ id: "m2", status: "cancelled", players: ["a", "b", "e", "d"] }], ["c"]),
+    ];
+    const attendance = ["a", "b", "c", "d", "e"].map(
+      (playerId) => ({ sessionId: "s", playerId, joinedRound: 1, leftRound: null }) as AttendanceRecord,
+    );
+    const rows = buildPlayCounts(rounds, attendance);
+    expect(rows.find((r) => r.playerId === "a")).toEqual({ playerId: "a", played: 1, sat: 0 });
+    expect(rows.find((r) => r.playerId === "e")).toEqual({ playerId: "e", played: 0, sat: 1 });
+    expect(rows.find((r) => r.playerId === "c")).toEqual({ playerId: "c", played: 1, sat: 0 });
   });
 });

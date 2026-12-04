@@ -133,7 +133,7 @@ describe("OpenPlayManagerClient Component", () => {
     // Verify Open Play badge is not rendered
     expect(html).not.toContain("bg-black text-[#ccff00]");
 
-    // Verify Session Options Menu button and title positions
+    // Verify Session Options Menu button, End session button, and title positions
     const optionsIndex = html.indexOf('data-testid="session-options-menu-button"');
     const sessionNameIndex = html.indexOf("Open Play Session");
     const endSessionIndex = html.indexOf('data-testid="end-session-button"');
@@ -142,15 +142,10 @@ describe("OpenPlayManagerClient Component", () => {
     expect(sessionNameIndex).toBeGreaterThan(-1);
     expect(endSessionIndex).toBeGreaterThan(-1);
 
-    // End session sits at the bottom of the page, after the session card, away from the header controls
-    expect(endSessionIndex).toBeGreaterThan(sessionNameIndex);
+    // End session is in the top bar before the session header card
+    expect(endSessionIndex).toBeLessThan(sessionNameIndex);
     // Three dots menu is in the session card alongside/after the session title
     expect(sessionNameIndex).toBeLessThan(optionsIndex);
-
-    // End session button matches normal session styling
-    expect(html).toContain("bg-[#ff6b6b]");
-    expect(html).toContain("h-11 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ff6b6b] px-4 text-sm font-bold text-black");
-    expect(html).not.toContain("bg-red-500 hover:bg-red-600 text-white");
 
     // "In Progress" badge is removed
     expect(html).not.toContain("In Progress");

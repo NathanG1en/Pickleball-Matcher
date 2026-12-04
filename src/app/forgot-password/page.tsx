@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
         </Link>
         <h1 className="mb-2 font-display text-3xl font-black uppercase">Forgot Password</h1>
         <p className="mb-6 text-sm font-bold text-neutral-700">
-          We&apos;ll send a password recovery link to your registered email address.
+          We&apos;ll send a 6-digit reset code to your account&apos;s recovery email.
         </p>
         <ForgotPasswordForm />
       </section>

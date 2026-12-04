@@ -20,7 +20,7 @@ The authentication and account recovery system uses **Neon Auth** (with built-in
   - **Why this order:** with email verification required, Neon answers sign-up for an email it already knows with a generic success and sends nothing. Asking for a code first means changing an email and then changing it back, or resending to an email Neon already knows, still sends a code. A brand-new email gets its code from the sign-up instead, so there's exactly one email either way.
   - **When Neon refuses both requests:** the server logs "[Neon Auth] Couldn't send a verification code".
 - **Finish your profile (`/player-signup/finish`)**: Shown once, after a first Google sign-in, before the account exists.
-  - **Header:** "Signed in with Google as <email>".
+  - **Header:** "Signed in with Google as <email>", with a note that signing in with Google creates a new account if they already have a username-only account without an email (they can sign in with their username first and add the email in Settings instead).
   - **Username:** pre-filled from the part of the email before the @, with `_1`, `_2`… if it's taken.
   - **Display name:** pre-filled from Google.
   - **Gender:** **Male** / **Female** buttons with no default. Submitting without one says "Choose male or female."

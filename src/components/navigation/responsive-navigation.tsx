@@ -143,13 +143,13 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
          ========================================================================= */}
       <nav
         aria-label="Site navigation"
-        className="sticky top-0 left-0 right-0 z-40 bg-[#FFFDF7]/95 backdrop-blur-md border-b-2 border-black"
+        className="sticky top-0 left-0 right-0 z-40 bg-[#FFFDF7]/95 backdrop-blur-md border-b-2 border-black standalone:pt-[env(safe-area-inset-top,0px)] md:standalone:pt-0"
       >
-        <div className="max-w-6xl mx-auto px-4 md:px-6 h-13 md:h-16 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 h-13 standalone:h-11 md:h-16 md:standalone:h-16 flex items-center justify-between gap-4">
           {/* Left: Branding */}
           <Link
             href="/"
-            className="flex items-center gap-2 md:gap-2.5 group transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-lg"
+            className="flex items-center gap-2 md:gap-2.5 group transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-lg select-none [-webkit-touch-callout:none] touch-manipulation"
             aria-label="Pickleball Matchmaker Home"
           >
             <span className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] md:shadow-[2px_2px_0px_0px_#000] group-hover:rotate-6 transition-transform">
@@ -324,7 +324,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
           className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FFFDF7]/95 backdrop-blur-md border-t border-black/15 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]"
           style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom, 0px))" }}
         >
-          <div className="grid grid-cols-5 items-center px-1.5 pt-1 max-w-md mx-auto">
+          <div className="grid grid-cols-5 items-center px-1.5 pt-1 standalone:pt-1.5 max-w-md mx-auto">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -333,20 +333,20 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   href={item.href}
                   aria-label={item.label}
                   aria-current={item.active ? "page" : undefined}
-                  className={`flex flex-col items-center justify-center py-1 px-1 rounded-xl transition-colors select-none ${
+                  className={`flex flex-col items-center justify-center py-1 standalone:py-1.5 standalone:min-h-[48px] px-1 rounded-xl transition-transform duration-100 active:scale-95 select-none [-webkit-touch-callout:none] touch-manipulation ${
                     item.active
                       ? "text-black"
                       : "text-neutral-500 hover:text-black"
                   }`}
                 >
                   <span
-                    className={`w-9 h-7 rounded-lg flex items-center justify-center transition-all ${
+                    className={`w-9 h-7 standalone:w-11 standalone:h-8 rounded-lg flex items-center justify-center transition-all ${
                       item.active
                         ? "bg-[#ccff00] text-black border border-black shadow-[1px_1px_0px_0px_#000]"
                         : "text-neutral-500"
                     }`}
                   >
-                    <Icon className="w-4 h-4 stroke-[2.2]" />
+                    <Icon className="w-4 h-4 standalone:w-[18px] standalone:h-[18px] stroke-[2.2]" />
                   </span>
                   <span
                     className={`text-[11px] mt-0.5 leading-tight ${

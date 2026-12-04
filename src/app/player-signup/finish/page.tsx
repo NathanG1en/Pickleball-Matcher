@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getActionRepository } from "@/app/actions/action-context";
 import { FinishGoogleSignupForm } from "@/components/players/finish-google-signup-form";
@@ -37,6 +38,13 @@ export default async function FinishGoogleSignupPage({
           <p className="text-sm font-bold text-neutral-700">
             Signed in with Google as{" "}
             <span className="font-black text-black [overflow-wrap:anywhere]">{pending.email}</span>
+          </p>
+          <p className="text-xs font-medium text-neutral-600">
+            Already have a username account without an email?{" "}
+            <Link href="/player-login" className="font-bold text-black underline">
+              Sign in with your username
+            </Link>{" "}
+            first and add this email in Settings instead of creating a second account.
           </p>
         </header>
         <FinishGoogleSignupForm

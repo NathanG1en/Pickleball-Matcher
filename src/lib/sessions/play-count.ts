@@ -24,6 +24,9 @@ export function buildPlayCounts(
   for (const record of attendance) if (record.leftRound === null && !counts.has(record.playerId)) counts.set(record.playerId, { played: 0, sat: 0 });
   for (const round of rounds) {
     const live = new Set(round.matches.filter((m) => m.status !== "cancelled").map((m) => m.id));
+    if (round.round.status === "cancelled" || (round.matches.length > 0 && live.size === 0)) {
+      continue;
+    }
     for (const mp of round.matchPlayers) if (live.has(mp.matchId)) bump(mp.playerId, "played");
     for (const sit of round.sits) bump(sit.playerId, "sat");
   }
