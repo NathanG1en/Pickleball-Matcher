@@ -691,9 +691,10 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain("Cancelled");
     // In-progress warning modal should not be visible when no pending games remain
     expect(html).not.toContain('data-testid="end-session-dialog"');
-    // End session is moved into the top Session Options overflow menu instead of a bottom button
-    expect(html).not.toContain('data-testid="end-session-button"');
-    expect(html).toContain('data-testid="session-options-menu-button"');
+    // End session button is visible in the top bar next to Session Settings
+    expect(html).toContain('data-testid="end-session-button"');
+    expect(html).toContain("End session");
+    expect(html.indexOf('data-testid="end-session-button"')).toBeLessThan(html.indexOf('aria-label="Session Settings"'));
   });
 
   it("renders unified attendance toggle for managers and badges for non-managers", () => {

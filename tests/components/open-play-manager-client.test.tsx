@@ -133,15 +133,17 @@ describe("OpenPlayManagerClient Component", () => {
     // Verify Open Play badge is not rendered
     expect(html).not.toContain("bg-black text-[#ccff00]");
 
-    // Verify Session Options Menu button and title positions
+    // Verify Session Options Menu button, End session button, and title positions
     const optionsIndex = html.indexOf('data-testid="session-options-menu-button"');
     const sessionNameIndex = html.indexOf("Open Play Session");
+    const endSessionIndex = html.indexOf('data-testid="end-session-button"');
 
     expect(optionsIndex).toBeGreaterThan(-1);
     expect(sessionNameIndex).toBeGreaterThan(-1);
+    expect(endSessionIndex).toBeGreaterThan(-1);
 
-    // End session is now in the overflow menu at the top instead of a bottom button
-    expect(html).not.toContain('data-testid="end-session-button"');
+    // End session is in the top bar before the session header card
+    expect(endSessionIndex).toBeLessThan(sessionNameIndex);
     // Three dots menu is in the session card alongside/after the session title
     expect(sessionNameIndex).toBeLessThan(optionsIndex);
 

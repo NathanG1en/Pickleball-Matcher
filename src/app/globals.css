@@ -168,6 +168,13 @@ body {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
+@media (max-width: 767px) {
+  body:has(nav[aria-label="Mobile bottom navigation"]) .mobile-action-bar {
+    bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 0.75rem;
+  }
+}
+
 /* On large screens the round actions sit after the courts instead of floating over them. */
 @media (min-width: 1024px) {
   .mobile-action-bar {

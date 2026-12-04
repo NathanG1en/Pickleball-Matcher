@@ -187,27 +187,5 @@ describe("SessionOptionsMenu Component", () => {
     expect(html).toContain("border-[2.5px]");
     expect(html).toContain("bg-[#FFFDF6]");
   });
-
-  it("renders End Session menu item only when onEndSession is provided", () => {
-    const withEnd = renderToStaticMarkup(
-      <SessionOptionsMenu
-        groupId={groupId}
-        sessionId={sessionId}
-        initialMenuOpen={true}
-        onEndSession={() => {}}
-      />
-    );
-    expect(withEnd).toContain("End Session");
-    expect(withEnd).toContain('data-testid="end-session-menu-item"');
-
-    const withoutEnd = renderToStaticMarkup(
-      <SessionOptionsMenu
-        groupId={groupId}
-        sessionId={sessionId}
-        initialMenuOpen={true}
-      />
-    );
-    expect(withoutEnd).not.toContain('data-testid="end-session-menu-item"');
-  });
 });
 

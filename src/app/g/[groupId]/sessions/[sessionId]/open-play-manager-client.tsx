@@ -1535,7 +1535,17 @@ export function OpenPlayManagerClient({
           ariaLabel={isFromProfile ? "Go back to profile" : "Go back"}
           className="inline-flex items-center shrink-0 h-11 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
         />
-        {!isSessionActive && (isOrganizer || isHost) ? (
+        {isSessionActive && canManage ? (
+          <button
+            type="button"
+            onClick={handleEndSession}
+            disabled={isEnding}
+            data-testid="end-session-button"
+            className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ff6b6b] px-3 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ff5252] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+          >
+            {isEnding ? "Ending..." : "End session"}
+          </button>
+        ) : !isSessionActive && (isOrganizer || isHost) ? (
           <div className="shrink-0">
             <SessionOptionsMenu
               groupId={groupId}
@@ -1715,7 +1725,6 @@ export function OpenPlayManagerClient({
                   sessionDate={session.startedAt}
                   redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
                   onRenamed={(newName) => setSessionName(newName)}
-                  onEndSession={isSessionActive && canManage ? handleEndSession : undefined}
                 />
               </div>
             )}

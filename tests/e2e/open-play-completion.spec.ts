@@ -16,8 +16,7 @@ for (const surface of ["session", "dashboard"] as const) {
       await page.getByTestId("end-session-now-button").click();
       await page.getByTestId("confirm-end-session-now").click();
     } else {
-      await page.getByTestId("session-options-menu-button").click();
-      await page.getByTestId("end-session-menu-item").click();
+      await page.getByTestId("end-session-button").click();
       await page.getByTestId("confirm-end-session-button").click();
     }
     const replayError = page.getByRole("alert").filter({ hasText: "Chemistry replay requires a transaction" });
@@ -32,7 +31,6 @@ for (const surface of ["session", "dashboard"] as const) {
     await expect(replayError).toHaveCount(0);
     await page.goto(sessionUrl);
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
-    await page.getByTestId("session-options-menu-button").click();
-    await expect(page.getByTestId("end-session-menu-item")).toHaveCount(0);
+    await expect(page.getByTestId("end-session-button")).toHaveCount(0);
   });
 }

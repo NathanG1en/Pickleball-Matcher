@@ -2181,6 +2181,17 @@ export function SessionManagerClient({
           ) : null
         ) : (
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            {canManage && (
+              <button
+                type="button"
+                onClick={handleEndSession}
+                disabled={isPending}
+                data-testid="end-session-button"
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ff6b6b] px-2.5 sm:px-3 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ff5252] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+              >
+                End session
+              </button>
+            )}
             <button
               type="button"
               onClick={() => openSessionSettingsModal("attendance")}
@@ -2232,7 +2243,6 @@ export function SessionManagerClient({
                   onRenamed={(newName) => setSessionName(newName)}
                   onUndoLatestRound={latestStarted ? handleUndo : undefined}
                   onEditLineup={isRoundInProgress ? handleEditLineup : undefined}
-                  onEndSession={handleEndSession}
                   latestRoundNumber={latestStarted?.round.roundNumber}
                 />
               </div>
