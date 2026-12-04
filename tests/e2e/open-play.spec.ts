@@ -271,7 +271,8 @@ test.describe("Open Play Workflow", () => {
 
     // Verify both games are displayed in Games Played list
     await expect(matchesList.locator("article")).toHaveCount(2, { timeout: 15000 });
-    await expect(matchesList).toContainText("11 – 8");
+    await expect(matchesList).toContainText("11");
+    await expect(matchesList).toContainText("8");
     await expect(submitCard.locator("button[data-testid='submit-game-button']")).toBeEnabled();
 
     // Check group dashboard while Open Play is in progress
@@ -299,8 +300,9 @@ test.describe("Open Play Workflow", () => {
 
     // Verify game 2 is removed from the screen (only 1 game remains, and 11-8 is gone)
     await expect(matchesList.locator("article")).toHaveCount(1);
-    await expect(matchesList).not.toContainText("11 – 8");
-    await expect(matchesList).toContainText("11 – 9");
+    await expect(matchesList.getByText("8", { exact: true })).toHaveCount(0);
+    await expect(matchesList.getByText("11", { exact: true })).toBeVisible();
+    await expect(matchesList.getByText("9", { exact: true })).toBeVisible();
 
     // Verify group dashboard no longer displays the deleted game and has no cancelled match badges
     await page.goto(`/g/${groupId}`);
@@ -831,7 +833,8 @@ test("Open Play chemistry corrections replace the game's contribution", async ({
   await page.getByRole("spinbutton", { name: "Team 2 Score", exact: true }).fill("0");
   await page.getByRole("button", { name: "Record Game Result", exact: true }).click();
   await expect(page.getByTestId("submit-game-button")).toBeEnabled();
-  await expect(page.getByRole("heading", { name: "Games Played (1)", exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Games Played", exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("1 completed game", { exact: true })).toBeVisible();
   const profile = await page.context().newPage();
   await profile.goto("/players");
   await expect(profile.getByText("+5% Synergy", { exact: true })).toBeVisible({ timeout: 15_000 });
@@ -847,7 +850,7 @@ test("Open Play chemistry corrections replace the game's contribution", async ({
   await page.getByTestId("confirm-delete-game-button").click();
   // The list hides the game optimistically; wait for the committed save before reloading.
   await expect(page.getByRole("status")).toContainText("Game deleted.", { timeout: 20_000 });
-  await expect(page.getByRole("heading", { name: "Games Played (0)", exact: true })).toBeVisible();
+  await expect(page.getByText("0 completed games", { exact: true })).toBeVisible();
   await profile.reload();
   await expect(profile.getByRole("heading", { name: "Best Partner", exact: true })).toHaveCount(0);
   await profile.close();

@@ -103,7 +103,7 @@ test("session mutations render fresh state in the action response without an ext
     await page.setExtraHTTPHeaders({});
     await page.reload();
     await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible();
-    await expect(history.getByText("Cancelled", { exact: true })).toHaveCount(2);
+    await expect(history.getByText(/— Cancelled$/)).toHaveCount(2);
   } finally {
     await testInfo.attach("action-revalidation-samples", { body: JSON.stringify(samples, null, 2), contentType: "application/json" });
     console.log(`ACTION_REVALIDATION ${JSON.stringify({ project: testInfo.project.name, samples })}`);
