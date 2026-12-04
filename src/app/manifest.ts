@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Fair, varied pickleball round generation for recurring groups.",
     start_url: "/",
     display: "standalone",
-    background_color: "#071317",
-    theme_color: "#17615c",
+    background_color: "#f7f4ee",
+    theme_color: "#FFFDF7",
     icons: [
       {
         src: "/icons/icon-192.png",

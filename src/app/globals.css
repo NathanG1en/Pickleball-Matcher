@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant standalone (@media (display-mode: standalone));
 
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
@@ -28,6 +29,19 @@ html {
   overflow-x: clip;
   scroll-padding-top: 5rem;
   scroll-padding-bottom: 6rem;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
+  html {
+    scroll-padding-top: calc(5rem + env(safe-area-inset-top, 0px));
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (min-width: 768px) {
