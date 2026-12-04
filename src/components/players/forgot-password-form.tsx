@@ -81,7 +81,7 @@ export function ForgotPasswordForm() {
       <FormField
         id="forgot-password-identifier"
         label="Username or Email"
-        hint="Enter the username or email linked to your account."
+        hint="Enter the username or recovery email linked to your account. Password reset only works if you've added an email."
       >
         <Input
           id="forgot-password-identifier"
@@ -100,7 +100,7 @@ export function ForgotPasswordForm() {
         disabled={pending || !identifier.trim()}
         className="w-full text-lg"
       >
-        {pending ? "Sending Link…" : "Send Reset Link"}
+        {pending ? "Sending Code…" : "Send Reset Code"}
       </Button>
 
       <div className="pt-2 text-center">

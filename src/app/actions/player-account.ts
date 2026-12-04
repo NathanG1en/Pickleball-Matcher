@@ -498,7 +498,13 @@ export async function requestPasswordResetAction(
 
     if (account && account.email) {
       if (isNeonAuthConfigured()) {
-        await neonSendPasswordResetOtp(account.email).catch(() => {});
+        const otpRes = await neonSendPasswordResetOtp(account.email).catch((err) => ({
+          success: false,
+          error: err instanceof Error ? err.message : "Network error",
+        }));
+        if (!otpRes.success) {
+          console.error("[Neon Auth] Password reset OTP failed:", otpRes.error);
+        }
       }
 
       await repository.deletePasswordResetTokensForAccount(account.id);
@@ -524,7 +530,7 @@ export async function requestPasswordResetAction(
     return {
       ok: true,
       data: {
-        message: "If an account matches that username or email address, we've sent a password reset link.",
+        message: "If an account with a recovery email matches that username or email address, we've sent a 6-digit reset code.",
         localDevUrl,
       },
     };
@@ -548,7 +554,7 @@ export async function resetPasswordAction(input: unknown): Promise<PlayerActionR
 
     if (tokenRecord) {
       if (new Date() > tokenRecord.expiresAt) {
-        return { ok: false, error: "This password reset link is invalid or has expired. Please request a new one." };
+        return { ok: false, error: "This reset code or link is invalid or has expired. Please request a new one." };
       }
       const newHash = await hash(parsed.data.password, PASSWORD_HASH_COST);
       await repository.updatePlayerAccountPassword(tokenRecord.accountId, newHash);
@@ -557,7 +563,7 @@ export async function resetPasswordAction(input: unknown): Promise<PlayerActionR
     }
 
     if (isNeonAuthConfigured()) {
-      let targetEmail = parsed.data.email;
+      let targetEmail = parsed.data.email?.trim().toLowerCase();
       let targetAccountId: string | undefined;
       if (targetEmail) {
         const acc = await repository.getPlayerAccountByEmail(targetEmail);
@@ -566,7 +572,7 @@ export async function resetPasswordAction(input: unknown): Promise<PlayerActionR
         const activeId = await getActivePlayerAccountId();
         if (activeId) {
           const acc = await repository.getPlayerAccount(activeId);
-          targetEmail = acc?.email || undefined;
+          targetEmail = acc?.email?.trim().toLowerCase() || undefined;
           targetAccountId = activeId;
         }
       }
@@ -582,12 +588,15 @@ export async function resetPasswordAction(input: unknown): Promise<PlayerActionR
           await repository.updatePlayerAccountPassword(targetAccountId, newHash);
           return { ok: true, data: { success: true } };
         }
+        console.error("[Neon Auth] Password reset verification failed:", neonRes.error);
+        return {
+          ok: false,
+          error: neonRes.error || "Invalid or expired reset code. Please request a new one.",
+        };
       }
     }
 
-
-
-    return { ok: false, error: "This password reset link is invalid or has expired. Please request a new one." };
+    return { ok: false, error: "This reset code or link is invalid or has expired. Please request a new one." };
   } catch {
     return { ok: false, error: "Unable to reset password. Please try again." };
   }

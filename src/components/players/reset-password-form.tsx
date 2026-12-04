@@ -74,10 +74,6 @@ export function ResetPasswordForm({ token, email }: { token?: string; email?: st
   if (!token) {
     return (
       <div className="space-y-4 text-left">
-        <Alert variant="danger" size="md">
-          Missing password reset token. Please request a new reset link.
-        </Alert>
-
         {error && (
           <Alert variant="danger" size="md" className="text-center">
             {error}
@@ -87,7 +83,9 @@ export function ResetPasswordForm({ token, email }: { token?: string; email?: st
         <form onSubmit={submit} className="rounded-2xl border-2 border-black bg-white p-4 space-y-3 shadow-[3px_3px_0px_0px_#000]">
           <div className="space-y-1 text-center">
             <p className="text-xs font-bold text-neutral-800 text-left sm:text-center">
-              Enter your 6-digit reset code.
+              {email
+                ? `Enter the 6-digit reset code sent to ${email}.`
+                : "Enter the 6-digit reset code from your email."}
             </p>
             <div className="flex justify-center my-2">
               <OtpInput
@@ -154,7 +152,7 @@ export function ResetPasswordForm({ token, email }: { token?: string; email?: st
             href="/forgot-password"
             className="inline-block rounded-xl border-2 border-black bg-[#FFFDF7] px-4 py-2 text-sm font-bold text-black hover:bg-neutral-100"
           >
-            Request Reset Link →
+            Request a New Code →
           </Link>
         </div>
       </div>
