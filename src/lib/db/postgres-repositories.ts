@@ -2792,12 +2792,18 @@ export class PostgresRepositories implements DomainRepository {
       isOrg = await this.isGroupOrganizer(res.group_id, actorId);
     }
 
-    if (!isOwner && !isOrg) {
-      return false;
+    if (isOwner || isOrg) {
+      await this.query`delete from training_results where id = ${resultId}`;
+      return true;
     }
 
-    await this.query`delete from training_results where id = ${resultId}`;
-    return true;
+    const deletedParticipant = await this.query<{ id: string }[]>`
+      delete from training_result_participants
+      where result_id = ${resultId}
+        and (account_id = ${actorId} or player_id = ${actorId})
+      returning id
+    `;
+    return deletedParticipant.length > 0;
   }
 
   async updateTrainingResult(
@@ -2811,20 +2817,42 @@ export class PostgresRepositories implements DomainRepository {
       readonly recordedAt: Date;
     },
   ): Promise<TrainingResultRecord | null> {
-    const rows = await this.query<{ id: string; account_id: string | null; logged_by_player_id: string | null; group_id: string | null }[]>`
-      select id, account_id, logged_by_player_id, group_id from training_results where id = ${resultId}
+    const rows = await this.query<TrainingResultRow[]>`
+      select * from training_results where id = ${resultId}
     `;
     if (!rows[0]) return null;
 
     const res = rows[0];
     const isOwner = res.account_id === actorId || res.logged_by_player_id === actorId;
-    let isOrg = false;
-    if (res.group_id) {
-      isOrg = await this.isGroupOrganizer(res.group_id, actorId);
-    }
 
-    if (!isOwner && !isOrg) {
-      return null;
+    if (!isOwner) {
+      const updatedPart = await this.query<{ id: string }[]>`
+        update training_result_participants
+        set
+          score_primary = ${updates.scorePrimary},
+          score_secondary = ${updates.scoreSecondary ?? null},
+          metric_value = ${updates.metricValue}
+        where result_id = ${resultId}
+          and (account_id = ${actorId} or player_id = ${actorId})
+          and status = 'accepted'
+        returning id
+      `;
+
+      if (updatedPart.length > 0) {
+        const partsByResult = await this.loadTrainingResultParticipants([resultId]);
+        return {
+          ...mapTrainingResult(res),
+          scorePrimary: updates.scorePrimary,
+          scoreSecondary: updates.scoreSecondary ?? null,
+          metricValue: updates.metricValue,
+          participants: partsByResult.get(resultId) ?? [],
+        };
+      }
+
+      const isOrg = res.group_id ? await this.isGroupOrganizer(res.group_id, actorId) : false;
+      if (!isOrg) {
+        return null;
+      }
     }
 
     const updatedRows = await this.query<TrainingResultRow[]>`

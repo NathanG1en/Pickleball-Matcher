@@ -96,6 +96,8 @@ export function EditableTargetBenchmark({
         <form onSubmit={handleSave} className="inline-flex items-center gap-1.5">
           <input
             type="number"
+            inputMode={trackingFormat === "timed" ? "decimal" : "numeric"}
+            pattern={trackingFormat === "timed" ? undefined : "[0-9]*"}
             min="0"
             step="any"
             autoFocus

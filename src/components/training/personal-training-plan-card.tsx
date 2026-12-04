@@ -39,6 +39,7 @@ export interface PersonalTrainingPlanCardProps {
   readonly completedChallengeIds?: readonly string[];
   readonly weeklyAttemptCounts?: Readonly<Record<string, number>>;
   readonly isSignedIn: boolean;
+  readonly currentAccountId?: string | null;
   readonly availableChallenges?: readonly ChallengeTemplateRecord[];
   readonly rosterPlayers?: readonly RosterPlayerOption[];
   readonly currentYear?: number;
@@ -81,6 +82,7 @@ export function PersonalTrainingPlanCard({
   completedChallengeIds = [],
   weeklyAttemptCounts = {},
   isSignedIn,
+  currentAccountId = null,
   availableChallenges = [],
   rosterPlayers = [],
   currentYear,
@@ -436,6 +438,8 @@ export function PersonalTrainingPlanCard({
                   >
                     <input
                       type="number"
+                      inputMode={item.challenge?.trackingFormat === "timed" ? "decimal" : "numeric"}
+                      pattern={item.challenge?.trackingFormat === "timed" ? undefined : "[0-9]*"}
                       min="0"
                       step="any"
                       autoFocus
@@ -758,7 +762,7 @@ export function PersonalTrainingPlanCard({
         recentResultsByChallenge={recentResultsByChallenge}
         lastResults={lastResults}
         rosterPlayers={rosterPlayers}
-        currentUserId={isSignedIn ? "signed-in" : null}
+        currentUserId={currentAccountId ?? (isSignedIn ? "signed-in" : null)}
         onResultSaved={(challengeId) => adjustSessionSaves(challengeId, 1)}
         onResultUndone={(challengeId) => adjustSessionSaves(challengeId, -1)}
       />

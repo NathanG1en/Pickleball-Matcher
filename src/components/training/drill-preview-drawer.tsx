@@ -347,6 +347,17 @@ export function DrillPreviewDrawer({
                             const partners = (r.participants ?? [])
                               .filter((p) => p.role === "partner" && p.playerName)
                               .map((p) => p.playerName!);
+                            const isPartnerAttempt = Boolean(
+                              currentUserId &&
+                                currentUserId !== "signed-in" &&
+                                r.accountId !== currentUserId &&
+                                r.loggedByPlayerId !== currentUserId &&
+                                (r.participants ?? []).some(
+                                  (p) =>
+                                    (p.accountId === currentUserId || p.playerId === currentUserId) &&
+                                    p.status === "accepted",
+                                ),
+                            );
 
                             return (
                               <li key={r.id} className="px-3.5 py-2.5">
@@ -360,6 +371,9 @@ export function DrillPreviewDrawer({
                                   initialRecordedAt={dateObj}
                                   attemptLabel={`${formatted} on ${dateLabel}`}
                                   canEdit={true}
+                                  canDelete={true}
+                                  deleteInsideEdit={true}
+                                  isPartnerAttempt={isPartnerAttempt}
                                 >
                                   <span className="font-display text-sm font-black text-black block">
                                     {formatted}
