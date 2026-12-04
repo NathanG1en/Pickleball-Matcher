@@ -361,10 +361,12 @@ export function DrillLibrary({
       {/* Card Pop-Out Drawer */}
       {(() => {
         const visibleItems = items.filter(isVisible);
+        if (visibleItems.length === 0) return null;
+
         const popoutIdx = popoutChallengeId
           ? visibleItems.findIndex((i) => i.challenge.id === popoutChallengeId)
           : -1;
-        if (popoutChallengeId === null || popoutIdx === -1) return null;
+        const isDrawerOpen = popoutChallengeId !== null && popoutIdx !== -1;
 
         const drawerDrills: DrawerDrillEntry[] = visibleItems.map((i) => ({
           challenge: i.challenge,
@@ -385,10 +387,10 @@ export function DrillLibrary({
 
         return (
           <DrillPreviewDrawer
-            isOpen={true}
+            isOpen={isDrawerOpen}
             onClose={() => setPopoutChallengeId(null)}
             drills={drawerDrills}
-            activeIndex={popoutIdx}
+            activeIndex={popoutIdx >= 0 ? popoutIdx : 0}
             onSelectIndex={(idx) => {
               const next = visibleItems[idx];
               if (next) setPopoutChallengeId(next.challenge.id);

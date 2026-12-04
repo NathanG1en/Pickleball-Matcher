@@ -1569,10 +1569,18 @@ export class InMemoryRepositories implements DomainRepository {
     const r = this.state.trainingResults[idx];
     const isOwner = r.accountId === actorId || r.loggedByPlayerId === actorId;
     const isOrg = r.groupId ? this.state.groupOrganizers.some((o) => o.groupId === r.groupId && o.accountId === actorId) : false;
-    if (!isOwner && !isOrg) return false;
+    if (isOwner || isOrg) {
+      this.state.trainingResults.splice(idx, 1);
+      this.state.trainingParticipants = this.state.trainingParticipants.filter((p) => p.resultId !== resultId);
+      this.writeCount += 1;
+      return true;
+    }
 
-    this.state.trainingResults.splice(idx, 1);
-    this.state.trainingParticipants = this.state.trainingParticipants.filter((p) => p.resultId !== resultId);
+    const beforeLen = this.state.trainingParticipants.length;
+    this.state.trainingParticipants = this.state.trainingParticipants.filter(
+      (p) => !(p.resultId === resultId && (p.accountId === actorId || p.playerId === actorId)),
+    );
+    if (this.state.trainingParticipants.length === beforeLen) return false;
     this.writeCount += 1;
     return true;
   }
@@ -1592,8 +1600,36 @@ export class InMemoryRepositories implements DomainRepository {
     if (idx === -1) return null;
     const r = this.state.trainingResults[idx];
     const isOwner = r.accountId === actorId || r.loggedByPlayerId === actorId;
-    const isOrg = r.groupId ? this.state.groupOrganizers.some((o) => o.groupId === r.groupId && o.accountId === actorId) : false;
-    if (!isOwner && !isOrg) return null;
+
+    if (!isOwner) {
+      const partIdx = this.state.trainingParticipants.findIndex(
+        (p) =>
+          p.resultId === resultId &&
+          (p.accountId === actorId || p.playerId === actorId) &&
+          (p.status ?? "accepted") === "accepted",
+      );
+      if (partIdx !== -1) {
+        const part = this.state.trainingParticipants[partIdx];
+        this.state.trainingParticipants[partIdx] = {
+          ...part,
+          scorePrimary: updates.scorePrimary,
+          scoreSecondary: updates.scoreSecondary ?? null,
+          metricValue: updates.metricValue,
+        };
+        this.writeCount += 1;
+        const attached = this.attachParticipants([r])[0];
+        if (!attached) return null;
+        return {
+          ...attached,
+          scorePrimary: updates.scorePrimary,
+          scoreSecondary: updates.scoreSecondary ?? null,
+          metricValue: updates.metricValue,
+        };
+      }
+
+      const isOrg = r.groupId ? this.state.groupOrganizers.some((o) => o.groupId === r.groupId && o.accountId === actorId) : false;
+      if (!isOrg) return null;
+    }
 
     const updated: TrainingResultRecord = {
       ...r,

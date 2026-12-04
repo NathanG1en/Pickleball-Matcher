@@ -693,5 +693,81 @@ describe("Training Server Actions", () => {
     expect(weekPlan?.items[0].challengeId).toBe("ch_drop_accuracy");
     expect(weekPlan?.items[0].targetBenchmark).toBe(85);
   });
+
+  it("allows an accepted partner to change their own score or remove their participation without changing the logger's score", async () => {
+    await repository.createPlayerAccount({
+      id: "acc-2",
+      username: "sally",
+      email: "sally@example.com",
+      name: "Sally Softgame",
+      skillLevel: "intermediate",
+      initialRating: 1000,
+      createdAt: new Date(),
+    });
+
+    const logged = await recordTrainingResultAction({
+      challengeId: "ch_drop_accuracy",
+      groupId: "group-1",
+      scorePrimary: 15,
+      scoreSecondary: 20,
+      partnerScorePrimary: 12,
+      partnerScoreSecondary: 20,
+      participantPlayerIds: ["p2"],
+    });
+    expect(logged.ok).toBe(true);
+    if (!logged.ok) return;
+
+    const pending = await repository.listPendingPartnerTrainingRequests("acc-2");
+    expect(pending).toHaveLength(1);
+
+    const { getActivePlayerAccountId } = await import("@/app/actions/action-context");
+    vi.mocked(getActivePlayerAccountId).mockResolvedValue("acc-2");
+
+    const accepted = await respondPartnerTrainingRequestAction({
+      participantId: pending[0].participantId,
+      decision: "accepted",
+    });
+    expect(accepted.ok).toBe(true);
+
+    // Partner updates their own score from 12/20 (60%) to 19/20 (95%)
+    const updated = await updateTrainingResultAction({
+      resultId: logged.data.resultId,
+      challengeId: "ch_drop_accuracy",
+      groupId: "group-1",
+      scorePrimary: 19,
+      scoreSecondary: 20,
+    });
+    expect(updated.ok).toBe(true);
+    if (updated.ok) {
+      expect(updated.data.result.scorePrimary).toBe(19);
+      expect(updated.data.result.metricValue).toBe(95);
+      expect(updated.data.personalBest).toBe(95);
+    }
+
+    // Logger's score remains 15/20 (75%)
+    const loggerResults = await repository.listAccountTrainingResults("acc-1");
+    expect(loggerResults[0]?.scorePrimary).toBe(15);
+    expect(loggerResults[0]?.metricValue).toBe(75);
+    const partnerResults = await repository.listAccountTrainingResults("acc-2");
+    expect(partnerResults[0]?.scorePrimary).toBe(19);
+    expect(partnerResults[0]?.metricValue).toBe(95);
+
+    // Partner deletes their own participation; logger's result stays intact
+    const removed = await deleteTrainingResultAction({
+      resultId: logged.data.resultId,
+      challengeId: "ch_drop_accuracy",
+      groupId: "group-1",
+    });
+    expect(removed).toEqual({ ok: true, data: { personalBest: null } });
+
+    const loggerAfterDelete = await repository.listAccountTrainingResults("acc-1");
+    expect(loggerAfterDelete).toHaveLength(1);
+    expect(loggerAfterDelete[0]?.scorePrimary).toBe(15);
+
+    const partnerAfterDelete = await repository.listAccountTrainingResults("acc-2");
+    expect(partnerAfterDelete).toHaveLength(0);
+
+    vi.mocked(getActivePlayerAccountId).mockResolvedValue("acc-1");
+  });
 });
 

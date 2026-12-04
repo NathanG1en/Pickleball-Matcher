@@ -641,6 +641,13 @@ export function TrainingCalendar({
                       initialRecordedAt={result.recordedAt}
                       attemptLabel={`${scoreFormatted} on ${selectedDateLabel}`}
                       canEdit={true}
+                      isPartnerAttempt={Boolean(
+                        currentAccountId &&
+                          result.accountId !== currentAccountId &&
+                          (result.participants ?? []).some(
+                            (p) => p.accountId === currentAccountId && p.status === "accepted",
+                          ),
+                      )}
                     >
                       {summaryBody}
                     </EditableAttemptRow>

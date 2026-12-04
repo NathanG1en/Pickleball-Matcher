@@ -49,7 +49,10 @@ export function EditableAttemptRow({
   attemptLabel,
   canEdit = true,
   canDelete = false,
+  deleteInsideEdit = false,
+  isPartnerAttempt = false,
   onSaved,
+  onDeleted,
   children,
 }: {
   readonly resultId: string;
@@ -62,7 +65,10 @@ export function EditableAttemptRow({
   readonly attemptLabel: string;
   readonly canEdit?: boolean;
   readonly canDelete?: boolean;
+  readonly deleteInsideEdit?: boolean;
+  readonly isPartnerAttempt?: boolean;
   readonly onSaved?: () => void;
+  readonly onDeleted?: () => void;
   readonly children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -102,7 +108,7 @@ export function EditableAttemptRow({
     <div className="w-full space-y-2">
       <div className="flex items-center justify-between gap-2.5">
         <div className="min-w-0 flex-1">{children}</div>
-        {(canEdit || canDelete) && (
+        {(canEdit || (canDelete && !deleteInsideEdit)) && (
           <div className="flex items-center gap-1 shrink-0">
             {canEdit && (
               <button
@@ -121,12 +127,13 @@ export function EditableAttemptRow({
                 {editing ? "-" : "Edit"}
               </button>
             )}
-            {canDelete && (
+            {canDelete && !deleteInsideEdit && (
               <DeleteAttemptButton
                 resultId={resultId}
                 challengeId={challenge.id}
                 groupId={groupId ?? null}
                 attemptLabel={attemptLabel}
+                onDeleted={onDeleted}
               />
             )}
           </div>
@@ -138,6 +145,11 @@ export function EditableAttemptRow({
           onSubmit={handleSave}
           className="w-full p-3 rounded-xl bg-white border-2 border-black space-y-2.5"
         >
+          {isPartnerAttempt && (
+            <p className="text-[11px] font-bold text-neutral-600">
+              Updating your score only (your partner&apos;s score stays unchanged).
+            </p>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
               <label htmlFor={`edit-primary-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
@@ -150,6 +162,8 @@ export function EditableAttemptRow({
               <input
                 id={`edit-primary-${resultId}`}
                 type="number"
+                inputMode={challenge.trackingFormat === "timed" ? "decimal" : "numeric"}
+                pattern={challenge.trackingFormat === "timed" ? undefined : "[0-9]*"}
                 min={0}
                 step={challenge.trackingFormat === "timed" ? 0.1 : 1}
                 value={scorePrimary}
@@ -166,6 +180,8 @@ export function EditableAttemptRow({
                 <input
                   id={`edit-secondary-${resultId}`}
                   type="number"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   min={1}
                   value={scoreSecondary}
                   onChange={(e) => setScoreSecondary(Number(e.target.value))}
@@ -174,34 +190,38 @@ export function EditableAttemptRow({
               </div>
             )}
 
-            <div>
-              <label htmlFor={`edit-date-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
-                Practice Date
-              </label>
-              <input
-                id={`edit-date-${resultId}`}
-                type="date"
-                max={todayStr}
-                value={practiceDate}
-                onChange={(e) => setPracticeDate(e.target.value)}
-                className="w-full h-9 px-2.5 text-xs font-bold rounded-lg border-2 border-black bg-white focus:outline-none"
-              />
-            </div>
+            {!isPartnerAttempt && (
+              <>
+                <div>
+                  <label htmlFor={`edit-date-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
+                    Practice Date
+                  </label>
+                  <input
+                    id={`edit-date-${resultId}`}
+                    type="date"
+                    max={todayStr}
+                    value={practiceDate}
+                    onChange={(e) => setPracticeDate(e.target.value)}
+                    className="w-full h-9 px-2.5 text-xs font-bold rounded-lg border-2 border-black bg-white focus:outline-none"
+                  />
+                </div>
 
-            <div className={challenge.trackingFormat === "accuracy" ? "" : "sm:col-span-2"}>
-              <label htmlFor={`edit-notes-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
-                Notes
-              </label>
-              <input
-                id={`edit-notes-${resultId}`}
-                type="text"
-                maxLength={500}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Optional notes"
-                className="w-full h-9 px-2.5 text-xs rounded-lg border-2 border-black/30 focus:border-black bg-white focus:outline-none"
-              />
-            </div>
+                <div className={challenge.trackingFormat === "accuracy" ? "" : "sm:col-span-2"}>
+                  <label htmlFor={`edit-notes-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
+                    Notes
+                  </label>
+                  <input
+                    id={`edit-notes-${resultId}`}
+                    type="text"
+                    maxLength={500}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Optional notes"
+                    className="w-full h-9 px-2.5 text-xs rounded-lg border-2 border-black/30 focus:border-black bg-white focus:outline-none"
+                  />
+                </div>
+              </>
+            )}
           </div>
 
           {error && (
@@ -210,22 +230,38 @@ export function EditableAttemptRow({
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => setEditing(false)}
-              className="min-h-[34px] px-3 rounded-lg bg-white border border-black text-xs font-bold cursor-pointer touch-manipulation select-none"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="min-h-[34px] px-3 rounded-lg bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] cursor-pointer touch-manipulation select-none disabled:opacity-50"
-            >
-              {isPending ? "Saving..." : "Save Changes"}
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              {canDelete && deleteInsideEdit && (
+                <DeleteAttemptButton
+                  resultId={resultId}
+                  challengeId={challenge.id}
+                  groupId={groupId ?? null}
+                  attemptLabel={attemptLabel}
+                  onDeleted={() => {
+                    setEditing(false);
+                    onDeleted?.();
+                  }}
+                />
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => setEditing(false)}
+                className="min-h-[34px] px-3 rounded-lg bg-white border border-black text-xs font-bold cursor-pointer touch-manipulation select-none"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isPending}
+                className="min-h-[34px] px-3 rounded-lg bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] cursor-pointer touch-manipulation select-none disabled:opacity-50"
+              >
+                {isPending ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
           </div>
         </form>
       )}
@@ -325,6 +361,8 @@ export function EditAttemptButton({
           <input
             id={`edit-primary-${resultId}`}
             type="number"
+            inputMode={challenge.trackingFormat === "timed" ? "decimal" : "numeric"}
+            pattern={challenge.trackingFormat === "timed" ? undefined : "[0-9]*"}
             min={0}
             step={challenge.trackingFormat === "timed" ? 0.1 : 1}
             value={scorePrimary}
@@ -341,6 +379,8 @@ export function EditAttemptButton({
             <input
               id={`edit-secondary-${resultId}`}
               type="number"
+              inputMode="numeric"
+              pattern="[0-9]*"
               min={1}
               value={scoreSecondary}
               onChange={(e) => setScoreSecondary(Number(e.target.value))}
@@ -412,12 +452,14 @@ export function DeleteAttemptButton({
   challengeId,
   groupId,
   attemptLabel,
+  onDeleted,
 }: {
   readonly resultId: string;
   readonly challengeId: string;
   readonly groupId?: string | null;
   /** Describes the attempt for screen readers, e.g. "16/20 (80%) on Nov 18". */
   readonly attemptLabel: string;
+  readonly onDeleted?: () => void;
 }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
@@ -456,6 +498,7 @@ export function DeleteAttemptButton({
             if (res.ok) {
               setConfirming(false);
               router.refresh();
+              onDeleted?.();
             } else {
               setError(res.error);
             }

@@ -228,6 +228,8 @@ export function InlineResultLogger({
                   <input
                     id={`shots-in-${challenge.id}`}
                     type="number"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     min={0}
                     max={scoreSecondary}
                     value={scorePrimary}
@@ -259,6 +261,8 @@ export function InlineResultLogger({
                   <input
                     id={`total-shots-${challenge.id}`}
                     type="number"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     min={1}
                     value={scoreSecondary}
                     onChange={(e) => setScoreSecondary(Number(e.target.value))}
@@ -290,6 +294,7 @@ export function InlineResultLogger({
                 <input
                   id={`seconds-${challenge.id}`}
                   type="number"
+                  inputMode="decimal"
                   min={0.1}
                   step={0.1}
                   value={scorePrimary}
@@ -327,6 +332,8 @@ export function InlineResultLogger({
                 <input
                   id={`primary-score-${challenge.id}`}
                   type="number"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   min={0}
                   value={scorePrimary}
                   onChange={(e) => setScorePrimary(Number(e.target.value))}
@@ -394,6 +401,8 @@ export function InlineResultLogger({
                     <input
                       id={`partner-score-${challenge.id}`}
                       type="number"
+                      inputMode={challenge.trackingFormat === "timed" ? "decimal" : "numeric"}
+                      pattern={challenge.trackingFormat === "timed" ? undefined : "[0-9]*"}
                       min={0}
                       step={challenge.trackingFormat === "timed" ? 0.1 : 1}
                       placeholder="0"
@@ -405,6 +414,8 @@ export function InlineResultLogger({
                       <input
                         id={`partner-attempts-${challenge.id}`}
                         type="number"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
                         min={1}
                         aria-label="Partner total attempts"
                         placeholder={`Attempts (${scoreSecondary})`}

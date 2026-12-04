@@ -426,6 +426,7 @@ export default async function TrainingHubPage({
                 completedChallengeIds={personalCompletedChallengeIds}
                 weeklyAttemptCounts={personalWeeklyAttemptCounts}
                 isSignedIn={Boolean(accountId)}
+                currentAccountId={accountId}
                 availableChallenges={challenges.filter((c) => c.participantFormat !== "group")}
                 rosterPlayers={personalPartnerOptions}
                 currentYear={targetYear}

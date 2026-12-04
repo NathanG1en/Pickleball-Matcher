@@ -138,6 +138,15 @@ export default async function DrillHistoryPage({
     (accountId !== null && r.accountId === accountId) ||
     (guestPlayerId !== null && r.loggedByPlayerId === guestPlayerId);
 
+  const isAcceptedPartnerResult = (r: (typeof allResults)[number]) =>
+    !isOwnResult(r) &&
+    (r.participants ?? []).some(
+      (p) =>
+        p.status === "accepted" &&
+        ((accountId !== null && p.accountId === accountId) ||
+          (guestPlayerId !== null && p.playerId === guestPlayerId)),
+    );
+
   return (
     <main className="min-h-screen p-4 sm:p-6 w-full max-w-2xl mx-auto space-y-6 text-black pb-28 sm:pb-24 md:pb-12">
       {header}
@@ -258,8 +267,9 @@ export default async function DrillHistoryPage({
                     initialNotes={r.notes}
                     initialRecordedAt={r.recordedAt}
                     attemptLabel={`${value} on ${dateLabel}`}
-                    canEdit={isOwnResult(r)}
-                    canDelete={isOwnResult(r)}
+                    canEdit={isOwnResult(r) || isAcceptedPartnerResult(r)}
+                    canDelete={isOwnResult(r) || isAcceptedPartnerResult(r)}
+                    isPartnerAttempt={isAcceptedPartnerResult(r)}
                   >
                     <div className="flex items-center gap-2">
                       <span className="font-display text-sm font-black text-black">{value}</span>
