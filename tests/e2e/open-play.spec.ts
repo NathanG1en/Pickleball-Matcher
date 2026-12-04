@@ -251,7 +251,8 @@ test.describe("Open Play Workflow", () => {
     // Verify game is recorded in Games Played list
     const matchesList = page.locator("[data-testid='open-play-matches-list']");
     await expect(matchesList).toBeVisible({ timeout: 15000 });
-    await expect(matchesList).toContainText("11 – 9");
+    await expect(matchesList).toContainText("11");
+    await expect(matchesList).toContainText("9");
 
     // 10b. Verify player selects automatically remain autopopulated from the logged in user's last game
     // and logged-in user is still the first player (t1p1)
@@ -338,8 +339,8 @@ test.describe("Open Play Workflow", () => {
     await page.goto(sessionUrl);
 
     // 11. Host ends open play session
-    const endSessionBtn = page.locator("button[data-testid='end-session-button']");
-    await endSessionBtn.click();
+    await page.getByTestId("session-options-menu-button").click();
+    await page.getByTestId("end-session-menu-item").click();
     await page.getByTestId("confirm-end-session-button").click();
 
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
@@ -364,7 +365,7 @@ test.describe("Open Play Workflow", () => {
     expect(duplicatedSessionUrl).not.toBe(sessionUrl);
 
     // Verify duplicated session has active Open Play status, attendees, and current date in title
-    await expect(page.locator("button[data-testid='end-session-button']")).toBeVisible();
+    await expect(page.getByTestId("session-options-menu-button")).toBeVisible();
     await expect(page.locator("text=In Progress")).toHaveCount(0);
     const todayFormattedMonth = await page.evaluate(() => new Date().toLocaleDateString("en-US", { month: "short" }));
     await expect(page.locator("h1")).toContainText(todayFormattedMonth);
@@ -506,12 +507,13 @@ test.describe("Open Play Workflow", () => {
     await submitCard.locator("button[data-testid='submit-game-button']").click();
 
     const matchesList = page.locator("[data-testid='open-play-matches-list']");
-    await expect(matchesList).toContainText("11 – 5");
+    await expect(matchesList).toContainText("11");
+    await expect(matchesList).toContainText("5");
     await expect(page.getByTestId("session-highlights")).toHaveCount(0);
 
     // Host ends the session
-    const endSessionBtn = page.locator("button[data-testid='end-session-button']");
-    await endSessionBtn.click();
+    await page.getByTestId("session-options-menu-button").click();
+    await page.getByTestId("end-session-menu-item").click();
     await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
 
@@ -654,7 +656,8 @@ test.describe("Open Play Workflow", () => {
 
     // End session
     await page.goto(sessionUrl);
-    await page.locator("button[data-testid='end-session-button']").click();
+    await page.getByTestId("session-options-menu-button").click();
+    await page.getByTestId("end-session-menu-item").click();
     await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
 
@@ -700,19 +703,22 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.getByTestId("select-open-play-button").click();
     await page.getByTestId("start-open-play-button").click();
     await page.waitForURL(/\/sessions\/session_/);
-    await expect(page.getByTestId("end-session-button")).toBeVisible();
-    await page.getByTestId("end-session-button").click();
+    await expect(page.getByTestId("session-options-menu-button")).toBeVisible();
+    await page.getByTestId("session-options-menu-button").click();
+    await page.getByTestId("end-session-menu-item").click();
     await page.getByTestId("cancel-end-session-button").click();
     await expect(page.getByTestId("session-signoff")).toHaveCount(0);
     if (reducedMotion === "no-preference") {
       await page.route(page.url(), route => route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue());
-      await page.getByTestId("end-session-button").click();
+      await page.getByTestId("session-options-menu-button").click();
+      await page.getByTestId("end-session-menu-item").click();
       await page.getByTestId("confirm-end-session-button").click();
       await expect(page.getByRole("alert").filter({ hasText: "An unexpected error occurred while ending session." })).toBeVisible();
       await expect(page.getByTestId("session-signoff")).toHaveCount(0);
       await page.unrouteAll({ behavior: "wait" });
     }
-    await page.getByTestId("end-session-button").click();
+    await page.getByTestId("session-options-menu-button").click();
+    await page.getByTestId("end-session-menu-item").click();
     await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId("session-signoff")).toHaveCount(0);
@@ -765,7 +771,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await score1.fill("21");
     await score2.fill("0");
     await form.getByTestId("submit-game-button").click();
-    await expect(page.getByTestId("open-play-matches-list")).toContainText("21 – 0");
+    await expect(page.getByTestId("open-play-matches-list")).toContainText("21");
+    await expect(page.getByTestId("open-play-matches-list")).toContainText("0");
     await expect(reaction).toHaveCount(0);
     await score1.fill("11");
     await score2.fill("0");
@@ -792,7 +799,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(reaction).toBeVisible();
     await expect(art).toHaveAttribute("data-motion", "still");
     await page.reload();
-    await expect(page.getByTestId("open-play-matches-list")).toContainText("0 – 11");
+    await expect(page.getByTestId("open-play-matches-list")).toContainText("0");
+    await expect(page.getByTestId("open-play-matches-list")).toContainText("11");
     await expect(reaction).toHaveCount(0);
   });
 }

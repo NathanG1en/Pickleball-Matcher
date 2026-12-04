@@ -13,6 +13,7 @@ import { formatSessionDate } from "@/lib/utils/date";
 import type { SessionRecord } from "@/lib/domain/types";
 import {
   ArrowLeftRightIcon,
+  CheckIcon,
   PencilIcon,
   CopyIcon,
   RotateCcwIcon,
@@ -31,6 +32,8 @@ export interface SessionOptionsMenuProps {
   readonly onUndoLatestRound?: () => void;
   /** Sends the round in progress back to setup with its lineup unchanged. */
   readonly onEditLineup?: () => void;
+  /** Opens the End Session confirmation dialog from the overflow menu. */
+  readonly onEndSession?: () => void;
   readonly latestRoundNumber?: number;
   readonly dataTestId?: string;
   readonly variant?: "default" | "compact";
@@ -49,6 +52,7 @@ export function SessionOptionsMenu({
   onRenamed,
   onUndoLatestRound,
   onEditLineup,
+  onEndSession,
   latestRoundNumber,
   dataTestId = "session-options-menu-button",
   variant = "default",
@@ -291,6 +295,21 @@ export function SessionOptionsMenu({
             >
               <RotateCcwIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
               <span>Undo Round {latestRoundNumber}</span>
+            </button>
+          ) : null}
+          {onEndSession ? (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="end-session-menu-item"
+              onClick={() => {
+                setMenuOpen(false);
+                onEndSession();
+              }}
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+            >
+              <CheckIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+              <span>End Session</span>
             </button>
           ) : null}
           <div className="my-1 border-t border-neutral-300" role="separator" />

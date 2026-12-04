@@ -691,11 +691,9 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain("Cancelled");
     // In-progress warning modal should not be visible when no pending games remain
     expect(html).not.toContain('data-testid="end-session-dialog"');
-    // End session button is present at the bottom, away from Settings, and not disabled by unsaved scores
-    expect(html).toContain('data-testid="end-session-button"');
-    expect(html).toContain("End session");
-    expect(html.indexOf('data-testid="end-session-button"')).toBeGreaterThan(html.indexOf('aria-label="Session Settings"'));
-    expect(html.indexOf('data-testid="end-session-button"')).toBeGreaterThan(html.indexOf('data-testid="court-match-1"'));
+    // End session is moved into the top Session Options overflow menu instead of a bottom button
+    expect(html).not.toContain('data-testid="end-session-button"');
+    expect(html).toContain('data-testid="session-options-menu-button"');
   });
 
   it("renders unified attendance toggle for managers and badges for non-managers", () => {
@@ -1010,7 +1008,7 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain('dateTime="2026-10-10T14:25:00.000Z"');
   });
 
-  it("renders started and finished timestamps for finished games in past rounds of an active session", () => {
+  it("renders compact summary timestamps and duration for finished games in past rounds of an active session", () => {
     const activeSession: SessionRecord = {
       ...completedSession,
       status: "active",
@@ -1033,8 +1031,9 @@ describe("SessionManagerClient Component", () => {
     );
 
     expect(html).toContain("Past Rounds");
-    expect(html).toContain("Started:");
-    expect(html).toContain("Finished:");
+    expect(html).not.toContain("Started:");
+    expect(html).not.toContain("Finished:");
+    expect(html).toContain("20m");
     expect(html).toContain('dateTime="2026-10-10T14:05:00.000Z"');
     expect(html).toContain('dateTime="2026-10-10T14:25:00.000Z"');
   });

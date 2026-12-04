@@ -102,7 +102,8 @@ test("attendance rows stay put, typed scores survive a reload, and the tally and
     await page.locator(`[data-testid='court-match-${court}'] button:has-text('Save Result')`).click();
     await expect(page.getByTestId(`court-match-${court}`).getByText("Final", { exact: true })).toBeVisible();
   }
-  await page.getByTestId("end-session-button").click();
+  await page.getByTestId("session-options-menu-button").click();
+  await page.getByTestId("end-session-menu-item").click();
   await page.getByTestId("confirm-end-session-button").click();
   await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
   await page.goto(`/g/${groupId}`);

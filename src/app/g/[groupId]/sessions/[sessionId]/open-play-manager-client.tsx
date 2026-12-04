@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BackButton } from "@/components/groups/back-button";
-import { Badge } from "@/components/ui/badge";
 import { Toast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -1716,6 +1715,7 @@ export function OpenPlayManagerClient({
                   sessionDate={session.startedAt}
                   redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
                   onRenamed={(newName) => setSessionName(newName)}
+                  onEndSession={isSessionActive && canManage ? handleEndSession : undefined}
                 />
               </div>
             )}
@@ -2352,40 +2352,28 @@ export function OpenPlayManagerClient({
       )}
 
       {/* Games Played Section */}
-      <section
-        className={
-          isSessionActive
-            ? "bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] space-y-4"
-            : "space-y-4"
-        }
-      >
-        {isSessionActive ? (
-          <h2 className="font-display text-xl font-black uppercase text-black">
-            Games Played ({allMatches.length})
-          </h2>
-        ) : (
-          <div className="space-y-1">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-[#111] shrink-0"
-                aria-hidden="true"
-              />
-              <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
-                Games Played
-              </h2>
-            </div>
-            <p className="text-xs font-bold text-neutral-700 pl-4">
-              {completedMatches.length} completed game{completedMatches.length === 1 ? "" : "s"}
-            </p>
+      <section className="space-y-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2.5">
+            <span
+              className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-[#111] shrink-0"
+              aria-hidden="true"
+            />
+            <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
+              Games Played
+            </h2>
           </div>
-        )}
+          <p className="text-xs font-bold text-neutral-700 pl-4">
+            {completedMatches.length} completed game{completedMatches.length === 1 ? "" : "s"}
+          </p>
+        </div>
 
         {allMatches.length === 0 ? (
           <p className="text-xs font-bold text-neutral-600 italic py-2">
             No games submitted yet for this session. Record your first game above!
           </p>
         ) : (
-          <div className={isSessionActive ? "space-y-3" : "space-y-2.5"} data-testid="open-play-matches-list">
+          <div className="space-y-2.5" data-testid="open-play-matches-list">
             {allMatches.map((m, idx) => {
               const isT1Winner = (m.team1Score ?? 0) > (m.team2Score ?? 0);
               const isCompleted = m.status === "completed";
@@ -2552,17 +2540,16 @@ export function OpenPlayManagerClient({
               const showDuplicateAlert =
                 isOrganizerOrHost && Boolean(dupInfo) && !isDismissed;
 
-              if (!isSessionActive) {
-                if (isCancelled) {
-                  return (
-                    <article
-                      key={m.id}
-                      className="px-3.5 py-2.5 rounded-xl bg-neutral-100 border-2 border-black/20 text-xs font-bold text-neutral-600 flex items-center justify-between gap-2"
-                    >
-                      <span>Game {idx + 1} — Deleted</span>
-                    </article>
-                  );
-                }
+              if (isCancelled) {
+                return (
+                  <article
+                    key={m.id}
+                    className="px-3.5 py-2.5 rounded-xl bg-neutral-100 border-2 border-black/20 text-xs font-bold text-neutral-600 flex items-center justify-between gap-2"
+                  >
+                    <span>Game {idx + 1} — Deleted</span>
+                  </article>
+                );
+              }
 
                 const isT2Winner = isCompleted && (m.team2Score ?? 0) > (m.team1Score ?? 0);
                 const t1Won = isCompleted && isT1Winner;
@@ -2660,127 +2647,12 @@ export function OpenPlayManagerClient({
                         </span>
                       </div>
                     </div>
-                  </article>
-                );
-              }
-
-              return (
-                <article
-                  key={m.id}
-                  className="p-3.5 bg-neutral-50 border-2 border-black rounded-2xl flex flex-col gap-3 shadow-[2px_2px_0px_0px_#000]"
-                >
-                  {showDuplicateAlert && dupInfo && (
-                    <div
-                      role="alert"
-                      data-testid={`duplicate-warning-${m.id}`}
-                      className="p-2.5 bg-amber-50 border-2 border-amber-400 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-bold text-amber-900"
-                    >
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span aria-hidden="true">⚠️</span>
-                        <span>
-                          <strong>Potential duplicate:</strong> Matches Game {dupInfo.duplicateOfGameNumber} with the same players and score.
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            dismissDuplicateWarning(session.id, m.id, dupInfo.otherMatchId)
-                          }
-                          data-testid={`dismiss-duplicate-button-${m.id}`}
-                          className="px-2.5 py-1 rounded-lg border-2 border-black bg-white hover:bg-neutral-100 text-xs font-bold shadow-[1px_1px_0px_0px_#000] cursor-pointer"
-                        >
-                          Dismiss
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-bold text-neutral-600 block">
-                          Game {idx + 1}
-                        </span>
-                        {isCompleted && m.completedAt && (
-                          <span className="text-xs font-bold text-neutral-600 flex items-center gap-1">
-                            <span>•</span>
-                            <ClientTime date={m.completedAt} />
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-sm font-bold flex flex-wrap items-center gap-1.5 text-black">
-                        <span className={isCompleted && isT1Winner ? "font-black underline" : ""}>
-                          {m.team1Names.join(" & ")}
-                        </span>
-                        <span className="text-xs font-normal text-neutral-600">vs</span>
-                        <span className={isCompleted && !isT1Winner ? "font-black underline" : ""}>
-                          {m.team2Names.join(" & ")}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <Badge
-                        variant={isCompleted ? "success" : isCancelled ? "muted" : "warning"}
-                        className="font-mono text-sm px-3 py-1"
-                      >
-                        {isCompleted
-                          ? `${m.team1Score} – ${m.team2Score}`
-                          : isCancelled
-                          ? "Deleted"
-                          : "In Play"}
-                      </Badge>
-
-                      {canEditOrDelete && isCompleted && (
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleStartEdit(m)}
-                            data-testid={`edit-game-button-${m.id}`}
-                            className="text-xs font-bold text-neutral-700 hover:text-black hover:underline cursor-pointer"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteMatch(m.id)}
-                            data-testid={`delete-game-button-${m.id}`}
-                            className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-red-700 hover:underline cursor-pointer"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+              </article>
+            );
+          })}
           </div>
         )}
       </section>
-
-      {/* End lives at the bottom, away from the game controls, so it can't be hit by mistake. */}
-      {isSessionActive && canManage && (
-        <section
-          aria-label="End session"
-          className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-black/30 p-4 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <p className="text-sm font-bold text-neutral-800">
-            Finished playing? Ending stops new games from being logged, and a session can&apos;t be reopened.
-          </p>
-          <button
-            type="button"
-            onClick={handleEndSession}
-            disabled={isEnding}
-            data-testid="end-session-button"
-            className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ff6b6b] px-4 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ff5252] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-60"
-          >
-            {isEnding ? "Ending..." : "End session"}
-          </button>
-        </section>
-      )}
 
       <ConfirmDialog
         isOpen={pendingConfirm !== null}

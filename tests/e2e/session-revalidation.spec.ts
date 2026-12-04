@@ -57,16 +57,17 @@ test("session mutations render fresh state in the action response without an ext
     },
       () => expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible());
 
-    const history = page.getByRole("heading", { name: "Past Rounds", exact: true }).locator("..");
-    await expect(history.getByText("11 – 7", { exact: true })).toBeVisible();
-    await expect(history.getByText("Cancelled", { exact: true })).toHaveCount(1);
+    const history = page.getByRole("region", { name: "Past Rounds", exact: true });
+    await expect(history.getByText("11", { exact: true })).toBeVisible();
+    await expect(history.getByText("7", { exact: true })).toBeVisible();
+    await expect(history.getByText(/— Cancelled$/)).toHaveCount(1);
     await history.getByRole("button", { name: "Edit Result", exact: true }).first().click();
     await history.getByPlaceholder("T2", { exact: true }).fill("9");
     await measure("historical-score", () => history.getByRole("button", { name: "Save Score", exact: true }).click(),
-      () => expect(history.getByText("11 – 9", { exact: true })).toBeVisible());
+      () => expect(history.getByText("9", { exact: true })).toBeVisible());
     await history.getByRole("button", { name: "Edit Result", exact: true }).first().click();
     await measure("historical-cancel", () => history.getByRole("button", { name: "Cancel Match", exact: true }).click(),
-      () => expect(history.getByText("Cancelled", { exact: true })).toHaveCount(2));
+      () => expect(history.getByText(/— Cancelled$/)).toHaveCount(2));
 
     await page.getByRole("button", { name: "Session Settings", exact: true }).click();
     const guest = page.getByTestId("attendance-row-Refresh Guest 1");
