@@ -1086,6 +1086,61 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain("Only Doubles Matchups");
     expect(html).toContain("Everyone Plays");
   });
+
+  it("does not count cancelled games towards player games played or all-cancelled rounds towards round counts", () => {
+    const roundsWithAllCancelledRound: StartedRoundRecord[] = [
+      startedRounds[0]!,
+      {
+        round: {
+          ...startedRounds[0]!.round,
+          id: "rnd_2_cancelled",
+          roundNumber: 2,
+        },
+        matches: [
+          {
+            id: "m_r2_cancelled",
+            roundId: "rnd_2_cancelled",
+            courtNumber: 1,
+            team1Score: null,
+            team2Score: null,
+            status: "cancelled",
+            completedAt: null,
+            version: 1,
+          },
+        ],
+        matchPlayers: [
+          { matchId: "m_r2_cancelled", playerId: "p1", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_r2_cancelled", playerId: "p2", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_r2_cancelled", playerId: "p3", team: 2, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_r2_cancelled", playerId: "p4", team: 2, ratingBefore: null, ratingAfter: null },
+        ],
+        sits: [],
+      },
+    ];
+
+    const html = renderToStaticMarkup(
+      <SessionManagerClient
+        groupId={groupId}
+        groupName="Downtown Club"
+        session={completedSession}
+        players={players}
+        attendance={attendance}
+        startedRounds={roundsWithAllCancelledRound}
+        initialProposal={null}
+        canManage={true}
+        isOrganizer={true}
+        currentViewerPlayerId="p1"
+      />
+    );
+
+    // Only 1 round had non-cancelled games, so round count is 1 (not 2)
+    expect(html).toContain("1 completed game across 1 round");
+    expect(html).toContain("All (1)");
+    expect(html).not.toContain("All (2)");
+    // Cancelled game in round 2 does not count towards p1's games played
+    expect(html).toContain(">1</strong> game");
+    expect(html).not.toContain(">2</strong> games");
+  });
 });
 
 

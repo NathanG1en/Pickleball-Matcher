@@ -1736,6 +1736,11 @@ export function SessionManagerClient({
 
   const isCompletedSession = currentSession.status === "completed";
   const allSessionRounds = localStartedRounds;
+  const countedSessionRounds = allSessionRounds.filter(
+    (sr) =>
+      sr.round.status !== "cancelled" &&
+      sr.matches.some((m) => m.status !== "cancelled"),
+  );
   const completedSessionMatches = allSessionRounds.reduce(
     (acc, r) => acc + r.matches.filter((m) => m.status === "completed").length,
     0,
@@ -1819,7 +1824,12 @@ export function SessionManagerClient({
     if (!currentViewerPlayerId) return null;
     const rated = [...localStartedRounds]
       .sort((a, b) => a.round.roundNumber - b.round.roundNumber)
-      .flatMap((sr) => sr.matchPlayers)
+      .flatMap((sr) => {
+        const completedIds = new Set(
+          sr.matches.filter((m) => m.status === "completed").map((m) => m.id),
+        );
+        return sr.matchPlayers.filter((mp) => completedIds.has(mp.matchId));
+      })
       .filter((mp) => mp.playerId === currentViewerPlayerId && mp.ratingBefore !== null && mp.ratingAfter !== null);
     if (rated.length === 0) return null;
     return { before: rated[0]!.ratingBefore!, after: rated.at(-1)!.ratingAfter! };
@@ -2374,10 +2384,10 @@ export function SessionManagerClient({
             </div>
             <div className="px-2">
               <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                {allSessionRounds.length}
+                {countedSessionRounds.length}
               </span>
               <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                {allSessionRounds.length === 1 ? "Round" : "Rounds"}
+                {countedSessionRounds.length === 1 ? "Round" : "Rounds"}
               </span>
             </div>
             <div className="px-2">
@@ -2509,10 +2519,12 @@ export function SessionManagerClient({
                     ? allSessionRounds
                         .map((sr) => ({
                           ...sr,
-                          matches: sr.matches.filter((m) =>
-                            (sr.matchPlayers ?? []).some(
-                              (mp) => mp.matchId === m.id && mp.playerId === currentViewerPlayerId,
-                            ),
+                          matches: sr.matches.filter(
+                            (m) =>
+                              m.status !== "cancelled" &&
+                              (sr.matchPlayers ?? []).some(
+                                (mp) => mp.matchId === m.id && mp.playerId === currentViewerPlayerId,
+                              ),
                           ),
                         }))
                         .filter((sr) => sr.matches.length > 0)
@@ -2536,7 +2548,7 @@ export function SessionManagerClient({
                           </h2>
                         </div>
                         <p className="text-xs font-bold text-neutral-700 pl-4">
-                          {completedSessionMatches} completed game{completedSessionMatches === 1 ? "" : "s"} across {allSessionRounds.length} round{allSessionRounds.length === 1 ? "" : "s"}
+                          {completedSessionMatches} completed game{completedSessionMatches === 1 ? "" : "s"} across {countedSessionRounds.length} round{countedSessionRounds.length === 1 ? "" : "s"}
                         </p>
                       </div>
                       {allSessionRounds.length > 0 && currentViewerPlayerId && (
@@ -2558,7 +2570,7 @@ export function SessionManagerClient({
                                 : "text-neutral-600 hover:text-black"
                             }`}
                           >
-                            All ({allSessionRounds.length})
+                            All ({countedSessionRounds.length})
                           </button>
                           <button
                             type="button"
