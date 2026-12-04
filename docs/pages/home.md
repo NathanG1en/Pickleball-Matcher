@@ -23,6 +23,9 @@ The application features an Instagram-inspired responsive navigation system shar
   - Page layouts reserve bottom padding (`pb-20 md:pb-0`) when signed in to prevent content from being obscured.
   - Omitted entirely for signed-out visitors.
   - Persists across group and session pages (`/sessions/`), keeping the **Groups** tab highlighted as active, with bottom padding (`pb-24 md:pb-8`) on session views to avoid covering controls.
+- **Instant Navigation & Loading Skeletons:**
+  - Navigating between routes transitions immediately into a route-matched loading skeleton (`loading.tsx`) while server data loads, rather than waiting on the previous screen.
+  - Skeleton placeholders use a GPU-composited shimmer sweep (`.neo-skeleton`) inside crisp black-bordered cream cards without offset drop shadows, and fall back to static placeholders when `prefers-reduced-motion: reduce` is enabled.
 
 ## Live Now
 
