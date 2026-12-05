@@ -35,7 +35,8 @@ The book starts with the **Cover** and **Your Year in Pickleball**, selects up t
 
 - **Story progress bar**: Above the book, a segmented progress bar shows one segment per page. Completed pages stay filled, the active page fills smoothly over 6 seconds, and upcoming pages stay empty.
 - **Auto-advance**: Each page automatically advances to the next page once its 6-second timer completes, stopping on the final page.
-- **Tap/click & press-and-hold**: Tapping or clicking the left half of the book goes backward, and tapping or clicking the right half goes forward (both reset the timer). Pressing and holding on the book pauses the progress bar at its current position; releasing resumes from where it left off without advancing.
+- **Pause button**: A round white pause button sits at the right end of the progress bar. Pressing it stops the auto page turn and freezes the active segment, and the icon switches to play. Pressing it again resumes from the same point. While the book has keyboard focus, the Space key toggles it too. Turning pages by hand while paused stays paused, and the new page's timer starts from zero.
+- **Tap/click & press-and-hold**: Tapping or clicking the left half of the book goes backward, and tapping or clicking the right half goes forward (both reset the timer). Pressing and holding on the book pauses the progress bar at its current position, and releasing resumes it without advancing. A pause set with the pause button stays on after release.
 - Below the book: a white **Back** button (disabled on the cover), a page indicator (`Cover`, `Page 1 of N`, ...), and a lime primary button labelled **Open** on the cover and **Next** after that (disabled on the last page).
 - When the book has keyboard focus, the Left and Right arrow keys turn pages.
 - Only the visible page is exposed to assistive tech; the others are hidden and inert.

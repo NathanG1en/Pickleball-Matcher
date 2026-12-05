@@ -110,6 +110,13 @@ describe("Pickleball Recap", () => {
     expect(html).toContain("No chemistry partner yet");
   });
 
+  it("offers a pause toggle for the auto page turn, starting unpaused", () => {
+    const html = renderToStaticMarkup(<RecapBook year={2026} playerName="Robin" recapPages={[]} />);
+    expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*aria-label="Pause auto page turn"/);
+    expect(html).not.toContain("Resume auto page turn");
+    expect(html).not.toContain('data-paused="true"');
+  });
+
   it("shows the profile entry point only to allowed players", async () => {
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
     expect(renderToStaticMarkup(await PlayerProfilePage())).toContain('href="/recap"');

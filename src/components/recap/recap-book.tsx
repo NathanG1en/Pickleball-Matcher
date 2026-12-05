@@ -10,6 +10,7 @@ import {
   RECAP_PAGE_DURATION_MS,
 } from "@/lib/recap/book";
 import type { RecapPageData } from "@/lib/recap/recap-engine";
+import { PauseIcon, PlayIcon } from "@/components/ui/icons";
 import { useHydrated } from "@/lib/utils/hydration";
 import { CoverPage, RecapChapterPage } from "./recap-pages";
 
@@ -31,7 +32,10 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
   const hydrated = useHydrated();
   const [current, setCurrent] = useState(0);
   const [progress, setProgress] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  // Press-and-hold pauses only while held; the Pause button pauses until pressed again.
+  const [isHolding, setIsHolding] = useState(false);
+  const [isPausedByUser, setIsPausedByUser] = useState(false);
+  const isPaused = isHolding || isPausedByUser;
 
   const elapsedRef = useRef(0);
   const holdStartedAtRef = useRef<number | null>(null);
@@ -98,7 +102,7 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
     pointerStartPosRef.current = { x: event.clientX, y: event.clientY };
     holdMovedRef.current = false;
     suppressNextClickRef.current = false;
-    setIsPaused(true);
+    setIsHolding(true);
   };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -117,7 +121,7 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
     holdStartedAtRef.current = null;
     pointerStartPosRef.current = null;
     holdMovedRef.current = false;
-    setIsPaused(false);
+    setIsHolding(false);
   };
 
   const onPointerCancelOrLeave = () => {
@@ -127,7 +131,7 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
       pointerStartPosRef.current = null;
       holdMovedRef.current = false;
     }
-    setIsPaused(false);
+    setIsHolding(false);
   };
 
   const onBookClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -146,19 +150,35 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowRight") goNext();
     if (event.key === "ArrowLeft") goBack();
+    if (event.key === " ") {
+      event.preventDefault();
+      setIsPausedByUser((paused) => !paused);
+    }
   };
 
   return (
     <div className="flex flex-col items-center gap-6" data-hydrated={hydrated ? "true" : undefined}>
-      <div aria-hidden="true" data-testid="recap-progress" className="flex w-full max-w-sm items-center gap-1.5">
-        {pages.map((page, index) => {
-          const fill = getRecapSegmentFill(index, current, progress);
-          return (
-            <div key={page.key} className="h-2.5 flex-1 overflow-hidden rounded-full border-2 border-black bg-white">
-              <div className="h-full w-full origin-left bg-black" style={{ transform: `scaleX(${fill})` }} />
-            </div>
-          );
-        })}
+      <div className="flex w-full max-w-sm items-center gap-2.5">
+        <div aria-hidden="true" data-testid="recap-progress" className="flex flex-1 items-center gap-1.5">
+          {pages.map((page, index) => {
+            const fill = getRecapSegmentFill(index, current, progress);
+            return (
+              <div key={page.key} className="h-2.5 flex-1 overflow-hidden rounded-full border-2 border-black bg-white">
+                <div className="h-full w-full origin-left bg-black" style={{ transform: `scaleX(${fill})` }} />
+              </div>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsPausedByUser((paused) => !paused)}
+          aria-pressed={isPausedByUser}
+          aria-label={isPausedByUser ? "Resume auto page turn" : "Pause auto page turn"}
+          title={isPausedByUser ? "Resume" : "Pause"}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-black bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+        >
+          {isPausedByUser ? <PlayIcon className="h-3.5 w-3.5" /> : <PauseIcon className="h-3.5 w-3.5" />}
+        </button>
       </div>
 
       <div className="recap-stage w-full max-w-sm">
