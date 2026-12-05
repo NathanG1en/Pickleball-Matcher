@@ -10,6 +10,7 @@ import { CrownIcon, ShuffleIcon } from "@/components/ui/icons";
 import { ClientTime } from "@/components/ui/client-date-time";
 import { PlayCountPanel } from "@/components/sessions/play-count-panel";
 import type { PlayCountRow } from "@/lib/sessions/play-count";
+import { getFirstServingTeam } from "@/lib/rounds/first-serve";
 
 import type { RoundProposal } from "@/lib/domain/types";
 
@@ -62,6 +63,7 @@ export interface ResultsEntryViewProps {
   readonly viewerPlayerId?: string | null;
   readonly sittingPlayerIds?: readonly string[];
   readonly playCountRows?: readonly PlayCountRow[];
+  readonly showFirstServer?: boolean;
 }
 
 /** What cancelling this match throws away, for the confirmation dialog. */
@@ -130,7 +132,13 @@ export function getViewerRoundState(
   return sittingPlayerIds.includes(viewerPlayerId) ? { kind: "sitting" } : null;
 }
 
-function ViewerRoundCard({ state }: { state: NonNullable<ViewerRoundState> }) {
+function ViewerRoundCard({
+  state,
+  showFirstServer = true,
+}: {
+  state: NonNullable<ViewerRoundState>;
+  showFirstServer?: boolean;
+}) {
   if (state.kind === "sitting") {
     return (
       <section
@@ -150,6 +158,8 @@ function ViewerRoundCard({ state }: { state: NonNullable<ViewerRoundState> }) {
   const ownScore = team === 1 ? match.team1Score : match.team2Score;
   const otherScore = team === 1 ? match.team2Score : match.team1Score;
   const isFinal = match.status === "completed" && ownScore !== null && otherScore !== null;
+  const firstServingTeam =
+    showFirstServer && match.status !== "cancelled" && !isFinal ? getFirstServingTeam(match.id) : null;
 
   return (
     <section
@@ -165,6 +175,14 @@ function ViewerRoundCard({ state }: { state: NonNullable<ViewerRoundState> }) {
         <dd className="font-black text-black">{partners.length > 0 ? partners.join(" & ") : "Singles"}</dd>
         <dt className="font-bold text-black/70">Vs</dt>
         <dd className="font-black text-black">{opponents.join(" & ")}</dd>
+        {firstServingTeam && (
+          <>
+            <dt className="font-bold text-black/70">Serve</dt>
+            <dd className="font-black text-black">
+              {firstServingTeam === team ? "Your team serves first" : "Opponents serve first"}
+            </dd>
+          </>
+        )}
       </dl>
       {match.status === "cancelled" ? (
         <p className="mt-3 text-sm font-bold text-black">This game was cancelled by the organizer.</p>
@@ -236,6 +254,7 @@ export function ResultsEntryView({
   viewerPlayerId = null,
   sittingPlayerIds = [],
   playCountRows,
+  showFirstServer = true,
 }: ResultsEntryViewProps) {
   const viewerState = getViewerRoundState(matches, viewerPlayerId, sittingPlayerIds);
   const getScores = (match: MatchScoreEntry) => scoreDrafts[match.id] ?? {
@@ -333,7 +352,13 @@ export function ResultsEntryView({
       </div>
 
       {/* The viewer's own assignment, pinned above the courts for players */}
-      {!canManage && viewerState && <ViewerRoundCard key={`${roundNumber}-${viewerState.kind}`} state={viewerState} />}
+      {!canManage && viewerState && (
+        <ViewerRoundCard
+          key={`${roundNumber}-${viewerState.kind}`}
+          state={viewerState}
+          showFirstServer={showFirstServer}
+        />
+      )}
 
       {/* Sitting Out Section */}
       {((sittingNames && sittingNames.length > 0) || (playCountRows && playCountRows.length > 0)) && (
@@ -410,6 +435,8 @@ export function ResultsEntryView({
           const isSingles = match.team1Names.length === 1 && match.team2Names.length === 1;
           const isViewerTeam1 = Boolean(viewerPlayerId && match.team1PlayerIds?.includes(viewerPlayerId));
           const isViewerTeam2 = Boolean(viewerPlayerId && match.team2PlayerIds?.includes(viewerPlayerId));
+          const firstServingTeam =
+            showFirstServer && !isCancelled && !isCompleted ? getFirstServingTeam(match.id) : null;
 
           const { isT1Winner, isT2Winner } = getMatchWinnerState(matchScores);
 
@@ -436,7 +463,7 @@ export function ResultsEntryView({
                   : "bg-[#FFFDF7]"
               }`}
             >
-              <div className="flex items-center justify-between border-b-2 border-neutral-100 pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-neutral-100 pb-2">
                 <div className="flex items-center gap-2">
                   <span className="font-display text-2xl font-black uppercase text-black">
                     Court {match.courtNumber}
@@ -469,6 +496,14 @@ export function ResultsEntryView({
                     <span>{match.team1Names.join(" & ")}</span>
                     {isViewerTeam1 && (
                       <span className="rounded-md border-2 border-black bg-black px-1.5 py-0.5 text-xs font-bold text-[#ccff00] shrink-0">You</span>
+                    )}
+                    {firstServingTeam === 1 && (
+                      <span
+                        data-testid={`court-${match.courtNumber}-team-1-server`}
+                        className="rounded-md border border-black/25 bg-neutral-100 px-1.5 py-0.5 text-xs font-bold text-neutral-800 shrink-0"
+                      >
+                        Serves first
+                      </span>
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -528,6 +563,14 @@ export function ResultsEntryView({
                     <span>{match.team2Names.join(" & ")}</span>
                     {isViewerTeam2 && (
                       <span className="rounded-md border-2 border-black bg-black px-1.5 py-0.5 text-xs font-bold text-[#ccff00] shrink-0">You</span>
+                    )}
+                    {firstServingTeam === 2 && (
+                      <span
+                        data-testid={`court-${match.courtNumber}-team-2-server`}
+                        className="rounded-md border border-black/25 bg-neutral-100 px-1.5 py-0.5 text-xs font-bold text-neutral-800 shrink-0"
+                      >
+                        Serves first
+                      </span>
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">

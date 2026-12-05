@@ -79,6 +79,7 @@ import { useLiveSessionSync } from "@/lib/sessions/use-live-session-sync";
 export type SessionSettingsTab = "attendance" | "court_config" | "partners" | "stay_together" | "preferences";
 
 const CONFIRM_MATCHUPS_STORAGE_KEY = "pickleball_confirm_matchups";
+const SHOW_FIRST_SERVER_STORAGE_KEY = "pickleball_show_first_server";
 
 function getConfirmMatchupsSnapshot(groupId: string): boolean {
   if (typeof window === "undefined") return false;
@@ -97,6 +98,31 @@ function subscribeConfirmMatchups(groupId: string, callback: () => void): () => 
   if (typeof window === "undefined") return () => {};
   const handler = () => callback();
   const eventName = `pickleball_confirm_matchups_changed_${groupId}`;
+  window.addEventListener("storage", handler);
+  window.addEventListener(eventName, handler);
+  return () => {
+    window.removeEventListener("storage", handler);
+    window.removeEventListener(eventName, handler);
+  };
+}
+
+function getShowFirstServerSnapshot(groupId: string): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    const groupVal = window.localStorage.getItem(`${SHOW_FIRST_SERVER_STORAGE_KEY}_${groupId}`);
+    if (groupVal !== null) return groupVal !== "false";
+    const globalVal = window.localStorage.getItem(SHOW_FIRST_SERVER_STORAGE_KEY);
+    if (globalVal !== null) return globalVal !== "false";
+  } catch {
+    // localStorage unavailable
+  }
+  return true;
+}
+
+function subscribeShowFirstServer(groupId: string, callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const handler = () => callback();
+  const eventName = `pickleball_show_first_server_changed_${groupId}`;
   window.addEventListener("storage", handler);
   window.addEventListener(eventName, handler);
   return () => {
@@ -276,22 +302,11 @@ export function SessionManagerClient({
   const [pendingConfirm, setPendingConfirm] = useState<"end" | "reshuffle" | "undo" | "editLineup" | null>(null);
   const [showSessionSettingsModal, setShowSessionSettingsModal] = useState(initialOpenSettingsModal);
 
-  // Attendance rows stay in the section they were in when Settings opened, so a row
-  // doesn't jump out from under the organizer's thumb as they mark arrivals and
-  // departures. Sections regroup the next time Settings opens.
   const isPresentNow = (playerId: string) => {
     const rec = currentAttendance.find((a) => a.playerId === playerId);
     return rec ? rec.leftRound === null : false;
   };
-  const [attendanceLayout, setAttendanceLayout] = useState<ReadonlyMap<string, boolean> | null>(null);
-  const [layoutForOpenModal, setLayoutForOpenModal] = useState(false);
-  if (showSessionSettingsModal !== layoutForOpenModal) {
-    setLayoutForOpenModal(showSessionSettingsModal);
-    setAttendanceLayout(
-      showSessionSettingsModal ? new Map(sessionPlayers.map((p) => [p.id, isPresentNow(p.id)])) : null,
-    );
-  }
-  const isInPresentSection = (playerId: string) => attendanceLayout?.get(playerId) ?? isPresentNow(playerId);
+  const isInPresentSection = isPresentNow;
   const presentAttendancePlayers = displayedAttendancePlayers.filter((p) => isInPresentSection(p.id));
   const notPresentAttendancePlayers = displayedAttendancePlayers.filter((p) => !isInPresentSection(p.id));
   const [showAddPickupModal, setShowAddPickupModal] = useState(false);
@@ -329,6 +344,22 @@ export function SessionManagerClient({
       window.localStorage.setItem(`${CONFIRM_MATCHUPS_STORAGE_KEY}_${groupId}`, String(enabled));
       window.localStorage.setItem(CONFIRM_MATCHUPS_STORAGE_KEY, String(enabled));
       window.dispatchEvent(new Event(`pickleball_confirm_matchups_changed_${groupId}`));
+    } catch {
+      // localStorage unavailable
+    }
+  };
+
+  const showFirstServer = useSyncExternalStore(
+    (cb) => subscribeShowFirstServer(groupId, cb),
+    () => getShowFirstServerSnapshot(groupId),
+    () => true
+  );
+
+  const handleToggleShowFirstServer = (enabled: boolean) => {
+    try {
+      window.localStorage.setItem(`${SHOW_FIRST_SERVER_STORAGE_KEY}_${groupId}`, String(enabled));
+      window.localStorage.setItem(SHOW_FIRST_SERVER_STORAGE_KEY, String(enabled));
+      window.dispatchEvent(new Event(`pickleball_show_first_server_changed_${groupId}`));
     } catch {
       // localStorage unavailable
     }
@@ -505,14 +536,27 @@ export function SessionManagerClient({
     (!rebalanceChoices.every((c) => isChoiceCurrent(c)) || isOverCapacity);
 
   const handleApplyCourtChoice = (choice: CourtChoice) => {
+    const prevSession = currentSession;
+    const prevCourts = courtConfigCourts;
+    const prevPlayerCounts = courtConfigPlayerCounts;
+    const prevShowRebalance = showAttendanceRebalancePrompt;
+
+    setError(null);
+    setCourtConfigCourts(choice.courtCount);
+    setCourtConfigPlayerCounts(choice.courts);
+    setCurrentSession((prev) => ({
+      ...prev,
+      courtCount: choice.courtCount,
+      courtPlayerCounts: choice.courts,
+    }));
+    setShowAttendanceRebalancePrompt(false);
+
     startCourtConfigTransition(async () => {
-      setIsPending(true);
-      setError(null);
       try {
         const res = await updateCourtConfigAction({
           groupId,
-          sessionId: currentSession.id,
-          sessionVersion: currentSession.version,
+          sessionId: prevSession.id,
+          sessionVersion: prevSession.version,
           courtCount: choice.courtCount,
           courtPlayerCounts: choice.courts,
           idempotencyKey: createIdempotencyKey("court_rebal"),
@@ -521,21 +565,25 @@ export function SessionManagerClient({
           setCurrentSession(res.data.session);
           setCourtConfigCourts(choice.courtCount);
           setCourtConfigPlayerCounts(choice.courts);
-          clearLineupDraft(lineupDraftKey(currentSession.id));
+          clearLineupDraft(lineupDraftKey(prevSession.id));
           if (res.data.proposal) {
             setRegeneratedProposal(res.data.proposal);
           } else {
             setRegeneratedProposal(null);
           }
-          setShowAttendanceRebalancePrompt(false);
-          showToast("Court configuration updated successfully.");
         } else {
+          setCurrentSession(prevSession);
+          setCourtConfigCourts(prevCourts);
+          setCourtConfigPlayerCounts(prevPlayerCounts);
+          setShowAttendanceRebalancePrompt(prevShowRebalance);
           setError(res.error);
         }
       } catch {
+        setCurrentSession(prevSession);
+        setCourtConfigCourts(prevCourts);
+        setCourtConfigPlayerCounts(prevPlayerCounts);
+        setShowAttendanceRebalancePrompt(prevShowRebalance);
         setError("Failed to update court configuration.");
-      } finally {
-        setIsPending(false);
       }
     });
   };
@@ -2693,6 +2741,7 @@ export function SessionManagerClient({
                 playerNames={playerNames}
                 confirmMatchups={confirmMatchups}
                 playCountRows={playCountRows}
+                showFirstServer={showFirstServer}
               />
             ) : activeProposal ? (
               <CurrentRoundView
@@ -2724,6 +2773,7 @@ export function SessionManagerClient({
                 matchmakingVariety={matchmakingVariety}
                 onChangeMatchmakingVariety={handleChangeVariety}
                 onAddGame={canManage ? () => setShowAddPickupModal(true) : undefined}
+                showFirstServer={showFirstServer}
                 confirmMatchups={confirmMatchups}
                 playCountRows={playCountRows}
               />
@@ -2890,6 +2940,23 @@ export function SessionManagerClient({
                 >
                   Partners
                 </button>
+                {canManage && (
+                  <button
+                    type="button"
+                    role="tab"
+                    id="tab-preferences"
+                    aria-controls="tabpanel-preferences"
+                    aria-selected={modalTab === "preferences"}
+                    onClick={() => setModalTab("preferences")}
+                    className={`px-3 py-1.5 rounded-xl border-2 text-sm font-bold transition-all cursor-pointer shrink-0 ${
+                      modalTab === "preferences"
+                        ? "bg-[#ccff00] border-black text-black shadow-[2px_2px_0px_0px_#000]"
+                        : "bg-white border-neutral-300 text-neutral-700 hover:border-black"
+                    }`}
+                  >
+                    Preferences
+                  </button>
+                )}
               </div>
             </div>
 
@@ -3473,6 +3540,32 @@ export function SessionManagerClient({
                         checked={confirmMatchups}
                         onChange={(e) => handleToggleConfirmMatchups(e.target.checked)}
                         data-testid="confirm-matchups-toggle-pref"
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-black" />
+                    </label>
+                  </div>
+                </div>
+                <div className="p-4 bg-neutral-50 rounded-2xl border-2 border-black space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="show-first-server-toggle-pref"
+                        className="text-sm font-bold text-black block cursor-pointer"
+                      >
+                        First Server Indicator
+                      </label>
+                      <p className="text-xs font-bold text-neutral-600">
+                        Show which team serves first on proposed matchups and active scorecards. When turned off, the Serves first label is hidden.
+                      </p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
+                      <input
+                        id="show-first-server-toggle-pref"
+                        type="checkbox"
+                        checked={showFirstServer}
+                        onChange={(e) => handleToggleShowFirstServer(e.target.checked)}
+                        data-testid="show-first-server-toggle"
                         className="sr-only peer"
                       />
                       <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-black" />

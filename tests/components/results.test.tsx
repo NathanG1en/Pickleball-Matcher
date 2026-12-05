@@ -11,6 +11,7 @@ import {
   saveAndStartBlocker,
   type MatchScoreEntry,
 } from "@/components/results/results-entry";
+import { getFirstServingTeam } from "@/lib/rounds/first-serve";
 
 const sampleMatches = [
   {
@@ -844,6 +845,87 @@ describe("ResultsEntryView Component", () => {
 
       expect(html).not.toContain('data-testid="court-1-team-1-winner-button"');
       expect(html).not.toContain('data-testid="court-1-team-2-winner-button"');
+    });
+  });
+
+  describe("First server indicator", () => {
+    it("picks a deterministic serving team from the match and renders it on active court cards and viewer card", () => {
+      const liveMatches: MatchScoreEntry[] = [
+        {
+          id: "match-serve-1",
+          courtNumber: 1,
+          team1Names: ["Alice", "Bob"],
+          team2Names: ["Charlie", "Diana"],
+          team1PlayerIds: ["p-alice", "p-bob"],
+          team2PlayerIds: ["p-charlie", "p-diana"],
+          team1Score: null,
+          team2Score: null,
+          status: "pending",
+          version: 1,
+        },
+        {
+          id: "match-serve-2",
+          courtNumber: 2,
+          team1Names: ["Evan", "Fay"],
+          team2Names: ["Gus", "Hana"],
+          team1PlayerIds: ["p-evan", "p-fay"],
+          team2PlayerIds: ["p-gus", "p-hana"],
+          team1Score: 11,
+          team2Score: 8,
+          status: "completed",
+          version: 1,
+        },
+      ];
+
+      const servingTeam = getFirstServingTeam(liveMatches[0].id);
+      expect([1, 2]).toContain(servingTeam);
+      expect(getFirstServingTeam(liveMatches[0].id)).toBe(servingTeam);
+
+      const organizerHtml = renderToStaticMarkup(
+        <ResultsEntryView
+          roundId="r1"
+          roundNumber={1}
+          matches={liveMatches}
+          viewerPlayerId="p-alice"
+          canManage={true}
+        />,
+      );
+
+      // Active court 1 shows Serves first on the chosen team; completed court 2 does not
+      expect(organizerHtml).toContain(`data-testid="court-1-team-${servingTeam}-server"`);
+      expect(organizerHtml).toContain("Serves first");
+      expect(organizerHtml).not.toContain('data-testid="court-2-team-1-server"');
+      expect(organizerHtml).not.toContain('data-testid="court-2-team-2-server"');
+
+      // Player view (canManage=false) also shows which team serves first in ViewerRoundCard
+      const playerHtml = renderToStaticMarkup(
+        <ResultsEntryView
+          roundId="r1"
+          roundNumber={1}
+          matches={liveMatches}
+          viewerPlayerId="p-alice"
+          canManage={false}
+        />,
+      );
+      const expectedViewerText = servingTeam === 1 ? "Your team serves first" : "Opponents serve first";
+      expect(playerHtml).toContain(
+        `<dt class="font-bold text-black/70">Serve</dt><dd class="font-black text-black">${expectedViewerText}</dd>`,
+      );
+
+      // When showFirstServer is false, neither court cards nor ViewerRoundCard show Serves first
+      const hiddenHtml = renderToStaticMarkup(
+        <ResultsEntryView
+          roundId="r1"
+          roundNumber={1}
+          matches={liveMatches}
+          viewerPlayerId="p-alice"
+          canManage={false}
+          showFirstServer={false}
+        />,
+      );
+      expect(hiddenHtml).not.toContain("Serves first");
+      expect(hiddenHtml).not.toContain("serves first");
+      expect(hiddenHtml).not.toContain("serve first");
     });
   });
 });

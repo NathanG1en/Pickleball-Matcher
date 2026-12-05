@@ -11,12 +11,26 @@ import {
   PickleballIcon,
   LogOutIcon,
 } from "@/components/ui/icons";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useSyncExternalStore, useMemo } from "react";
 import { playerLogoutAction } from "@/app/actions/player-account";
 import { clearRecentGroups } from "@/lib/storage/recent-groups";
 import { useRouter } from "next/navigation";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
+import {
+  clearRememberedTabPaths,
+  getActiveNavTab,
+  getRememberedTabPathsSnapshot,
+  loadRememberedTabPaths,
+  parseRememberedTabPaths,
+  recordActiveTabPath,
+  resetTabPath,
+  resolveTabHref,
+  saveRememberedTabPaths,
+  subscribeRememberedTabPaths,
+  TAB_URL_UPDATED_EVENT,
+  type NavTabId,
+} from "@/lib/navigation/tab-memory";
 
 export interface ResponsiveNavigationProps {
   playerAccount?: {
@@ -34,6 +48,41 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const rememberedPathsJson = useSyncExternalStore(
+    subscribeRememberedTabPaths,
+    getRememberedTabPathsSnapshot,
+    () => "{}",
+  );
+  const rememberedPaths = useMemo(
+    () => parseRememberedTabPaths(rememberedPathsJson),
+    [rememberedPathsJson],
+  );
+
+  const activeTabId = getActiveNavTab(pathname, playerAccount?.username);
+  const isHomeActive = activeTabId === "home";
+  const isGroupsActive = activeTabId === "groups";
+  const isTrainingActive = activeTabId === "training";
+  const isPlayersActive = activeTabId === "players";
+  const isProfileActive = activeTabId === "profile";
+
+  // Persist the active tab's current subpage (and subtab query params) to sessionStorage
+  useEffect(() => {
+    if (!playerAccount || pathname === "/player-login" || !activeTabId) return;
+    const syncCurrentPath = () => {
+      const currentFullPath = `${window.location.pathname}${window.location.search}`;
+      const current = loadRememberedTabPaths();
+      const next = recordActiveTabPath(current, activeTabId, currentFullPath);
+      if (next !== current) {
+        saveRememberedTabPaths(next);
+      }
+    };
+    syncCurrentPath();
+    window.addEventListener(TAB_URL_UPDATED_EVENT, syncCurrentPath);
+    return () => {
+      window.removeEventListener(TAB_URL_UPDATED_EVENT, syncCurrentPath);
+    };
+  }, [pathname, activeTabId, playerAccount]);
 
   // Close dropdown on outside click or escape
   useEffect(() => {
@@ -59,76 +108,71 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
     return null;
   }
 
-  // Active route checking
-  const isHomeActive = pathname === "/";
-  const isGroupsActive =
-    pathname.startsWith("/players/groups") ||
-    pathname === "/setup" ||
-    pathname.startsWith("/g/");
-  const isTrainingActive = pathname.startsWith("/training");
-  const isPlayersFind = pathname.startsWith("/players/find");
-  const isPlayerProfileRoute =
-    pathname.startsWith("/players/") &&
-    !pathname.startsWith("/players/groups") &&
-    !isPlayersFind;
-  const viewedUsername = isPlayerProfileRoute
-    ? decodeURIComponent(pathname.slice("/players/".length).split("/")[0] ?? "")
-        .replace(/^@/, "")
-        .trim()
-        .toLowerCase()
-    : null;
-  const isViewingOwnProfile =
-    pathname === "/players" ||
-    (Boolean(viewedUsername) &&
-      Boolean(playerAccount?.username) &&
-      viewedUsername === playerAccount!.username.trim().toLowerCase());
-  const isViewingOtherPlayer = Boolean(viewedUsername) && !isViewingOwnProfile;
-
-  const isPlayersActive = isPlayersFind || isViewingOtherPlayer;
-  const isProfileActive = isViewingOwnProfile;
+  const handleTabClick = (tabId: NavTabId) => {
+    if (typeof window === "undefined") return;
+    const current = loadRememberedTabPaths();
+    const next =
+      tabId === activeTabId
+        ? resetTabPath(current, tabId)
+        : recordActiveTabPath(
+            current,
+            activeTabId,
+            `${window.location.pathname}${window.location.search}`,
+          );
+    if (next !== current) {
+      saveRememberedTabPaths(next);
+    }
+  };
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
     clearRecentGroups();
+    clearRememberedTabPaths();
     await playerLogoutAction();
     setAccountMenuOpen(false);
     router.replace("/");
     router.refresh();
   };
 
-  const navItems = [
+  const navItems: Array<{
+    id: NavTabId;
+    label: string;
+    href: string;
+    icon: typeof HomeIcon;
+    active: boolean;
+  }> = [
     {
       id: "home",
       label: "Home",
-      href: "/",
+      href: resolveTabHref("home", activeTabId, rememberedPaths),
       icon: HomeIcon,
       active: isHomeActive,
     },
     {
       id: "groups",
       label: "Groups",
-      href: "/players/groups",
+      href: resolveTabHref("groups", activeTabId, rememberedPaths),
       icon: UsersIcon,
       active: isGroupsActive,
     },
     {
       id: "players",
       label: "Players",
-      href: "/players/find",
+      href: resolveTabHref("players", activeTabId, rememberedPaths),
       icon: SearchIcon,
       active: isPlayersActive,
     },
     {
       id: "training",
       label: "Training",
-      href: "/training",
+      href: resolveTabHref("training", activeTabId, rememberedPaths),
       icon: TargetIcon,
       active: isTrainingActive,
     },
     {
       id: "profile",
       label: "Profile",
-      href: "/players",
+      href: resolveTabHref("profile", activeTabId, rememberedPaths),
       icon: UserIcon,
       active: isProfileActive,
     },
@@ -167,50 +211,21 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
               aria-label="Desktop main navigation"
               className="hidden md:flex items-center gap-1.5 p-1 rounded-2xl bg-black/5 border border-black/10"
             >
-              <IntentPrefetchLink
-                href="/"
-                aria-current={isHomeActive ? "page" : undefined}
-                className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
-                  isHomeActive
-                    ? "bg-black text-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-                    : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
-                }`}
-              >
-                Home
-              </IntentPrefetchLink>
-              <IntentPrefetchLink
-                href="/players/groups"
-                aria-current={isGroupsActive ? "page" : undefined}
-                className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
-                  isGroupsActive
-                    ? "bg-black text-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-                    : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
-                }`}
-              >
-                Groups
-              </IntentPrefetchLink>
-              <IntentPrefetchLink
-                href="/players/find"
-                aria-current={isPlayersActive ? "page" : undefined}
-                className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
-                  isPlayersActive
-                    ? "bg-black text-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-                    : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
-                }`}
-              >
-                Players
-              </IntentPrefetchLink>
-              <IntentPrefetchLink
-                href="/training"
-                aria-current={isTrainingActive ? "page" : undefined}
-                className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
-                  isTrainingActive
-                    ? "bg-black text-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-                    : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
-                }`}
-              >
-                Training
-              </IntentPrefetchLink>
+              {navItems.slice(0, 4).map((item) => (
+                <IntentPrefetchLink
+                  key={item.id}
+                  href={item.href}
+                  aria-current={item.active ? "page" : undefined}
+                  onClick={() => handleTabClick(item.id)}
+                  className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                    item.active
+                      ? "bg-black text-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]"
+                      : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
+                  }`}
+                >
+                  {item.label}
+                </IntentPrefetchLink>
+              ))}
             </div>
           )}
 
@@ -219,9 +234,10 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
             {playerAccount ? (
               <>
                 <IntentPrefetchLink
-                  href="/players"
+                  href={resolveTabHref("profile", activeTabId, rememberedPaths)}
                   aria-current={isProfileActive ? "page" : undefined}
                   aria-label={`Profile for @${playerAccount.username}`}
+                  onClick={() => handleTabClick("profile")}
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 transition-all cursor-pointer ${
                     isProfileActive
                       ? "bg-black text-[#ccff00] border-black shadow-[2px_2px_0px_0px_#000]"
@@ -333,6 +349,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   href={item.href}
                   aria-label={item.label}
                   aria-current={item.active ? "page" : undefined}
+                  onClick={() => handleTabClick(item.id)}
                   className={`flex flex-col items-center justify-center py-1 standalone:py-1.5 standalone:min-h-[48px] px-1 rounded-xl transition-transform duration-100 active:scale-95 select-none [-webkit-touch-callout:none] touch-manipulation ${
                     item.active
                       ? "text-black"

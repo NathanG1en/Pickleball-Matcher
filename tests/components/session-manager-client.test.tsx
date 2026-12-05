@@ -749,6 +749,7 @@ describe("SessionManagerClient Component", () => {
     expect(managerHtml).toContain("Not here / Left (1)");
     expect(managerHtml).toContain('data-testid="attendance-present-list"');
     expect(managerHtml).toContain('data-testid="attendance-not-present-list"');
+    expect(managerHtml).toContain('id="tab-preferences"');
 
     // Manager can add a guest mid-session through attendance tab (collapsible, closed by default)
     expect(managerHtml).toContain("Add Guest Player");
