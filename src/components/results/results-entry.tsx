@@ -10,6 +10,7 @@ import { CrownIcon, ShuffleIcon } from "@/components/ui/icons";
 import { ClientTime } from "@/components/ui/client-date-time";
 import { PlayCountPanel } from "@/components/sessions/play-count-panel";
 import type { PlayCountRow } from "@/lib/sessions/play-count";
+import { getFirstServingTeam } from "@/lib/rounds/first-serve";
 
 import type { RoundProposal } from "@/lib/domain/types";
 
@@ -130,24 +131,6 @@ export function getViewerRoundState(
   return sittingPlayerIds.includes(viewerPlayerId) ? { kind: "sitting" } : null;
 }
 
-/**
- * Deterministically pick a random first server for a match from its match id.
- * Not persisted; gives a consistent random server across renders and viewers.
- */
-export function getFirstServerName(
-  match: Pick<MatchScoreEntry, "id" | "team1Names" | "team2Names">,
-): string | null {
-  const players = [...match.team1Names, ...match.team2Names];
-  if (players.length === 0) return null;
-  let hash = 2166136261;
-  for (let i = 0; i < match.id.length; i++) {
-    hash ^= match.id.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  const index = (hash >>> 0) % players.length;
-  return players[index] ?? null;
-}
-
 function ViewerRoundCard({ state }: { state: NonNullable<ViewerRoundState> }) {
   if (state.kind === "sitting") {
     return (
@@ -168,7 +151,7 @@ function ViewerRoundCard({ state }: { state: NonNullable<ViewerRoundState> }) {
   const ownScore = team === 1 ? match.team1Score : match.team2Score;
   const otherScore = team === 1 ? match.team2Score : match.team1Score;
   const isFinal = match.status === "completed" && ownScore !== null && otherScore !== null;
-  const firstServerName = match.status !== "cancelled" && !isFinal ? getFirstServerName(match) : null;
+  const firstServingTeam = match.status !== "cancelled" && !isFinal ? getFirstServingTeam(match.id) : null;
 
   return (
     <section
@@ -184,10 +167,12 @@ function ViewerRoundCard({ state }: { state: NonNullable<ViewerRoundState> }) {
         <dd className="font-black text-black">{partners.length > 0 ? partners.join(" & ") : "Singles"}</dd>
         <dt className="font-bold text-black/70">Vs</dt>
         <dd className="font-black text-black">{opponents.join(" & ")}</dd>
-        {firstServerName && (
+        {firstServingTeam && (
           <>
-            <dt className="font-bold text-black/70">Serves</dt>
-            <dd className="font-black text-black">{firstServerName}</dd>
+            <dt className="font-bold text-black/70">Serve</dt>
+            <dd className="font-black text-black">
+              {firstServingTeam === team ? "Your team serves first" : "Opponents serve first"}
+            </dd>
           </>
         )}
       </dl>
@@ -435,7 +420,7 @@ export function ResultsEntryView({
           const isSingles = match.team1Names.length === 1 && match.team2Names.length === 1;
           const isViewerTeam1 = Boolean(viewerPlayerId && match.team1PlayerIds?.includes(viewerPlayerId));
           const isViewerTeam2 = Boolean(viewerPlayerId && match.team2PlayerIds?.includes(viewerPlayerId));
-          const firstServerName = !isCancelled && !isCompleted ? getFirstServerName(match) : null;
+          const firstServingTeam = !isCancelled && !isCompleted ? getFirstServingTeam(match.id) : null;
 
           const { isT1Winner, isT2Winner } = getMatchWinnerState(matchScores);
 
@@ -481,14 +466,6 @@ export function ResultsEntryView({
                 <div>
                   {isCancelled && <Badge variant="muted">{isSingles ? "Unrecorded" : "Cancelled"}</Badge>}
                   {isCompleted && <Badge variant="success">Final</Badge>}
-                  {firstServerName && (
-                    <span
-                      data-testid={`court-${match.courtNumber}-server`}
-                      className="text-xs font-bold text-neutral-800 bg-neutral-100 border border-black/20 px-2 py-0.5 rounded-md"
-                    >
-                      Serves first: {firstServerName}
-                    </span>
-                  )}
                 </div>
               </div>
 
@@ -503,6 +480,14 @@ export function ResultsEntryView({
                     <span>{match.team1Names.join(" & ")}</span>
                     {isViewerTeam1 && (
                       <span className="rounded-md border-2 border-black bg-black px-1.5 py-0.5 text-xs font-bold text-[#ccff00] shrink-0">You</span>
+                    )}
+                    {firstServingTeam === 1 && (
+                      <span
+                        data-testid={`court-${match.courtNumber}-team-1-server`}
+                        className="rounded-md border border-black/25 bg-neutral-100 px-1.5 py-0.5 text-xs font-bold text-neutral-800 shrink-0"
+                      >
+                        Serves first
+                      </span>
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -562,6 +547,14 @@ export function ResultsEntryView({
                     <span>{match.team2Names.join(" & ")}</span>
                     {isViewerTeam2 && (
                       <span className="rounded-md border-2 border-black bg-black px-1.5 py-0.5 text-xs font-bold text-[#ccff00] shrink-0">You</span>
+                    )}
+                    {firstServingTeam === 2 && (
+                      <span
+                        data-testid={`court-${match.courtNumber}-team-2-server`}
+                        className="rounded-md border border-black/25 bg-neutral-100 px-1.5 py-0.5 text-xs font-bold text-neutral-800 shrink-0"
+                      >
+                        Serves first
+                      </span>
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">

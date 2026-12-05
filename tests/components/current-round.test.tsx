@@ -129,4 +129,11 @@ describe("CurrentRoundView Component", () => {
 
     expect(html).toContain("Start Round");
   });
+
+  it("shows Serves first on one team for each proposed court", () => {
+    const html = renderToStaticMarkup(<CurrentRoundView {...sampleProps} />);
+
+    expect(html).toContain("Serves first");
+    expect(html).toMatch(/data-testid="proposed-court-1-team-[12]-server"/);
+  });
 });
