@@ -614,20 +614,18 @@ function CurrentRoundEditor({
                     setDraggedPlayerId(null);
                   }}
                 >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-black block">
-                        {court.team1.length <= 1 && court.team2.length <= 1 ? "Player 1" : "Team 1"}
+                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                    <span className="text-xs font-bold text-black block">
+                      {court.team1.length <= 1 && court.team2.length <= 1 ? "Player 1" : "Team 1"}
+                    </span>
+                    {firstServingTeam === 1 && (
+                      <span
+                        data-testid={`proposed-court-${court.courtNumber}-team-1-server`}
+                        className="mr-auto rounded-md border border-black/30 bg-white px-1.5 py-0.5 text-xs font-bold text-black"
+                      >
+                        Serves first
                       </span>
-                      {firstServingTeam === 1 && (
-                        <span
-                          data-testid={`proposed-court-${court.courtNumber}-team-1-server`}
-                          className="rounded-md border border-black/30 bg-white px-1.5 py-0.5 text-xs font-bold text-black"
-                        >
-                          Serves first
-                        </span>
-                      )}
-                    </div>
+                    )}
                     {Boolean(currentViewerPlayerId && court.team1.includes(currentViewerPlayerId) && court.team1.length === 2 && partnerSynergy && partnerSynergy.score !== undefined) && renderPartnerBadge(partnerSynergy)}
                     {Boolean(currentViewerPlayerId && court.team1.includes(currentViewerPlayerId) && court.team1.length === 2 && partnerSynergy?.score === undefined && playerAccounts && playerAccounts[court.team1.find((id) => id !== currentViewerPlayerId)!] === null) && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900 shadow-[1px_1px_0px_0px_#000]" title="Synergy cannot be calculated for guest players">
@@ -762,20 +760,18 @@ function CurrentRoundEditor({
                     setDraggedPlayerId(null);
                   }}
                 >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-black block">
-                        {court.team1.length <= 1 && court.team2.length <= 1 ? "Player 2" : "Team 2"}
+                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                    <span className="text-xs font-bold text-black block">
+                      {court.team1.length <= 1 && court.team2.length <= 1 ? "Player 2" : "Team 2"}
+                    </span>
+                    {firstServingTeam === 2 && (
+                      <span
+                        data-testid={`proposed-court-${court.courtNumber}-team-2-server`}
+                        className="mr-auto rounded-md border border-black/30 bg-white px-1.5 py-0.5 text-xs font-bold text-black"
+                      >
+                        Serves first
                       </span>
-                      {firstServingTeam === 2 && (
-                        <span
-                          data-testid={`proposed-court-${court.courtNumber}-team-2-server`}
-                          className="rounded-md border border-black/30 bg-white px-1.5 py-0.5 text-xs font-bold text-black"
-                        >
-                          Serves first
-                        </span>
-                      )}
-                    </div>
+                    )}
                     {Boolean(currentViewerPlayerId && court.team2.includes(currentViewerPlayerId) && court.team2.length === 2 && partnerSynergy && partnerSynergy.score !== undefined) && renderPartnerBadge(partnerSynergy)}
                     {Boolean(currentViewerPlayerId && court.team2.includes(currentViewerPlayerId) && court.team2.length === 2 && partnerSynergy?.score === undefined && playerAccounts && playerAccounts[court.team2.find((id) => id !== currentViewerPlayerId)!] === null) && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900 shadow-[1px_1px_0px_0px_#000]" title="Synergy cannot be calculated for guest players">
