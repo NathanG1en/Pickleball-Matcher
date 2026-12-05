@@ -983,23 +983,32 @@ summary::-webkit-details-marker {
  * Recap rally: two balls in a two-ball drill on the year-intro page. Each cycle
  * (2.4s) is a hit from the left paddle, a bounce on the far side, a return and a
  * bounce on the near side. Ball 2 runs half a cycle behind ball 1, so both
- * paddles swing every 1.2s. Units are viewBox units (300x84; ground y=73 for the ball).
+ * paddles swing every 1.2s. It plays two rallies (4.8s) and stops with ball 1
+ * at the left paddle and ball 2 at the right paddle. Then "Tap to replay" fades
+ * in. Units are viewBox units (300x84; ground y=73 for the ball). The resting
+ * pose below is also the reduced-motion frame.
  */
 .recap-rally-ball-x { transform: translate(24px, 0); }
 .recap-rally-ball-y { transform: translate(0, 45px); }
-.recap-rally-ball-2 { transform: translate(150px, 0); }
-.recap-rally-ball-2 .recap-rally-ball-y { transform: translate(0, 28px); }
+.recap-rally-ball-2 { transform: translate(276px, 0); }
 .recap-rally-paddle-left,
 .recap-rally-paddle-right { transform-box: fill-box; transform-origin: 50% 100%; }
+.recap-rally-hint { opacity: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .recap-leaf[data-current="true"] .recap-rally-ball-1 { animation: recap-rally-deep-x 2.4s linear infinite; }
-  .recap-leaf[data-current="true"] .recap-rally-ball-1 .recap-rally-ball-y { animation: recap-rally-deep-y 2.4s infinite; }
-  .recap-leaf[data-current="true"] .recap-rally-ball-2 { animation: recap-rally-dink-x 2.4s linear -1.2s infinite; }
-  .recap-leaf[data-current="true"] .recap-rally-ball-2 .recap-rally-ball-y { animation: recap-rally-dink-y 2.4s -1.2s infinite; }
-  .recap-leaf[data-current="true"] .recap-rally-paddle-left { animation: recap-rally-swing-left 1.2s ease-in-out infinite; }
-  .recap-leaf[data-current="true"] .recap-rally-paddle-right { animation: recap-rally-swing-right 1.2s ease-in-out infinite; }
+  /* Ball 2 starts half a cycle in and runs 2.5 cycles, so it ends resting at the right paddle. */
+  .recap-leaf[data-current="true"] .recap-rally-ball-1 { animation: recap-rally-deep-x 2.4s linear 2 forwards; }
+  .recap-leaf[data-current="true"] .recap-rally-ball-1 .recap-rally-ball-y { animation: recap-rally-deep-y 2.4s 2 forwards; }
+  .recap-leaf[data-current="true"] .recap-rally-ball-2 { animation: recap-rally-dink-x 2.4s linear -1.2s 2.5 forwards; }
+  .recap-leaf[data-current="true"] .recap-rally-ball-2 .recap-rally-ball-y { animation: recap-rally-dink-y 2.4s -1.2s 2.5 forwards; }
+  .recap-leaf[data-current="true"] .recap-rally-paddle-left { animation: recap-rally-swing-left 1.2s ease-in-out 4; }
+  .recap-leaf[data-current="true"] .recap-rally-paddle-right { animation: recap-rally-swing-right 1.2s ease-in-out 4; }
+  .recap-leaf[data-current="true"] .recap-rally-hint { animation: recap-rally-hint 400ms ease-out 4.8s forwards; }
   .recap-book[data-paused="true"] .recap-rally * { animation-play-state: paused; }
+}
+
+@keyframes recap-rally-hint {
+  to { opacity: 1; }
 }
 
 /* Rising: ease-out (slowing toward the apex). Falling: ease-in (speeding up toward the bounce). */

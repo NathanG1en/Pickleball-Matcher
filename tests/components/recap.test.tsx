@@ -140,6 +140,8 @@ describe("Pickleball Recap", () => {
     expect(withMatches).toContain("recap-rally-paddle-left");
     expect(withMatches).toContain("recap-rally-paddle-right");
     expect(withMatches.indexOf("recap-rally")).toBeLessThan(withMatches.indexOf("Matches Played"));
+    expect(withMatches).toMatch(/<button[^>]*aria-label="Replay rally"/);
+    expect(withMatches).toContain("TAP TO REPLAY");
 
     const empty = renderToStaticMarkup(
       <RecapChapterPage page={{ ...yearIntro, totalMatches: 0, wins: 0, losses: 0, hasMatches: false }} pageNumber={1} />,

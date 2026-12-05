@@ -1,15 +1,40 @@
+"use client";
+
+import { useState, type KeyboardEvent, type MouseEvent } from "react";
+
 /**
  * A tiny side-on court where two pickleballs rally between two paddles, like a
  * two-ball drill: one deep, high ball and one low dink. Each ball bounces once on
- * the far side before the other paddle returns it. Motion lives in globals.css
- * (`.recap-rally-*`). Transforms on SVG elements use viewBox units, so the
- * rally scales with the page.
+ * the far side before the other paddle returns it. It plays two rallies, then
+ * each player holds a ball at their paddle and "Tap to replay" fades in. Tapping
+ * remounts the drawing, which restarts the CSS animations. Motion lives in
+ * globals.css (`.recap-rally-*`). Transforms on SVG elements use viewBox units, so
+ * the rally scales with the page.
  */
 export function RecapRally() {
+  const [playCount, setPlayCount] = useState(0);
+
+  // The book turns pages on click and toggles pause on Space, so keep a replay
+  // tap or keypress from reaching it.
+  const replay = (event: MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    setPlayCount((count) => count + 1);
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === " " || event.key === "Enter") event.stopPropagation();
+  };
+
   // Grows to fill spare space on the page (up to 96px) and shrinks first when space is tight.
   return (
-    <div className="min-h-0 max-h-24 flex-1 basis-24">
+    <button
+      type="button"
+      onClick={replay}
+      onKeyDown={onKeyDown}
+      aria-label="Replay rally"
+      className="block min-h-0 max-h-24 w-full flex-1 basis-24 cursor-pointer rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-black/20"
+    >
       <svg
+        key={playCount}
         aria-hidden="true"
         data-testid="recap-rally"
         viewBox="0 0 300 84"
@@ -34,8 +59,22 @@ export function RecapRally() {
             <Ball fill="#fde047" />
           </g>
         </g>
+
+        <text
+          className="recap-rally-hint"
+          x="150"
+          y="16"
+          textAnchor="middle"
+          fontFamily="var(--font-mono, ui-monospace, monospace)"
+          fontSize="10"
+          fontWeight="800"
+          letterSpacing="1"
+          fill="#525252"
+        >
+          TAP TO REPLAY
+        </text>
       </svg>
-    </div>
+    </button>
   );
 }
 
