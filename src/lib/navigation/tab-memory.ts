@@ -1,0 +1,170 @@
+export type NavTabId = "home" | "groups" | "players" | "training" | "profile";
+
+export const NAV_TAB_ROOTS: Record<NavTabId, string> = {
+  home: "/",
+  groups: "/players/groups",
+  players: "/players/find",
+  training: "/training",
+  profile: "/players",
+};
+
+export type TabPathMap = Partial<Record<NavTabId, string>>;
+
+const STORAGE_KEY = "pickleball_nav_tab_paths";
+const VALID_TAB_IDS = new Set<NavTabId>(["home", "groups", "players", "training", "profile"]);
+
+/**
+ * Determine which top-level navigation tab owns the given pathname.
+ */
+export function getActiveNavTab(pathname: string, ownUsername?: string | null): NavTabId | null {
+  if (pathname === "/") return "home";
+
+  if (
+    pathname.startsWith("/players/groups") ||
+    pathname === "/setup" ||
+    pathname.startsWith("/g/")
+  ) {
+    return "groups";
+  }
+
+  if (pathname.startsWith("/training")) return "training";
+  if (pathname.startsWith("/players/find")) return "players";
+  if (pathname === "/players") return "profile";
+
+  if (pathname.startsWith("/players/")) {
+    const rawSegment = pathname.slice("/players/".length).split("/")[0] ?? "";
+    let viewedUsername = "";
+    try {
+      viewedUsername = decodeURIComponent(rawSegment).replace(/^@/, "").trim().toLowerCase();
+    } catch {
+      viewedUsername = rawSegment.replace(/^@/, "").trim().toLowerCase();
+    }
+    if (viewedUsername && ownUsername && viewedUsername === ownUsername.trim().toLowerCase()) {
+      return "profile";
+    }
+    if (viewedUsername) {
+      return "players";
+    }
+  }
+
+  return null;
+}
+
+function isValidRelativePath(path: unknown): path is string {
+  return typeof path === "string" && path.startsWith("/") && !path.startsWith("//");
+}
+
+/**
+ * Resolve the destination href for a navbar tab.
+ * - Clicking an inactive tab returns to its last visited subpage (or root if none).
+ * - Clicking the currently active tab resets to its root page.
+ */
+export function resolveTabHref(
+  tabId: NavTabId,
+  activeTabId: NavTabId | null,
+  rememberedPaths: TabPathMap,
+): string {
+  const rootHref = NAV_TAB_ROOTS[tabId];
+  if (tabId === activeTabId) {
+    return rootHref;
+  }
+  const remembered = rememberedPaths[tabId];
+  return isValidRelativePath(remembered) ? remembered : rootHref;
+}
+
+/**
+ * Record the current URL for the active tab without mutating if unchanged.
+ */
+export function recordActiveTabPath(
+  rememberedPaths: TabPathMap,
+  activeTabId: NavTabId | null,
+  currentFullPath: string,
+): TabPathMap {
+  if (!activeTabId || !isValidRelativePath(currentFullPath)) {
+    return rememberedPaths;
+  }
+  if (rememberedPaths[activeTabId] === currentFullPath) {
+    return rememberedPaths;
+  }
+  return {
+    ...rememberedPaths,
+    [activeTabId]: currentFullPath,
+  };
+}
+
+/**
+ * Reset a tab's remembered path back to its root URL.
+ */
+export function resetTabPath(rememberedPaths: TabPathMap, tabId: NavTabId): TabPathMap {
+  const rootHref = NAV_TAB_ROOTS[tabId];
+  if (rememberedPaths[tabId] === rootHref || rememberedPaths[tabId] === undefined) {
+    return rememberedPaths;
+  }
+  return {
+    ...rememberedPaths,
+    [tabId]: rootHref,
+  };
+}
+
+const TAB_PATHS_EVENT = "pickleball_nav_tab_paths_changed";
+
+export function parseRememberedTabPaths(raw: string): TabPathMap {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return {};
+
+    const result: TabPathMap = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (VALID_TAB_IDS.has(key as NavTabId) && isValidRelativePath(value)) {
+        result[key as NavTabId] = value;
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+export function getRememberedTabPathsSnapshot(): string {
+  if (typeof window === "undefined") return "{}";
+  try {
+    return window.sessionStorage.getItem(STORAGE_KEY) || "{}";
+  } catch {
+    return "{}";
+  }
+}
+
+export function subscribeRememberedTabPaths(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const handler = () => callback();
+  window.addEventListener(TAB_PATHS_EVENT, handler);
+  return () => {
+    window.removeEventListener(TAB_PATHS_EVENT, handler);
+  };
+}
+
+export function loadRememberedTabPaths(): TabPathMap {
+  if (typeof window === "undefined") return {};
+  return parseRememberedTabPaths(getRememberedTabPathsSnapshot());
+}
+
+export function saveRememberedTabPaths(paths: TabPathMap): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(paths));
+    window.dispatchEvent(new Event(TAB_PATHS_EVENT));
+  } catch {
+    // Gracefully handle storage restrictions
+  }
+}
+
+export function clearRememberedTabPaths(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(STORAGE_KEY);
+    window.dispatchEvent(new Event(TAB_PATHS_EVENT));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
