@@ -1,7 +1,7 @@
 import React from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import PlayerProfilePage from "@/app/players/page";
+import PlayerProfilePage from "@/app/players/(own)/page";
 import PublicProfilePage from "@/app/players/[username]/page";
 import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { ScoreHistoryChart } from "@/components/players/score-history-chart";

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hash } from "bcryptjs";
 import { renderToStaticMarkup } from "react-dom/server";
-import PlayerProfilePage from "@/app/players/page";
+import PlayerProfilePage from "@/app/players/(own)/page";
 import {
   checkUsernameAvailabilityAction,
   leavePublicGroupAction,
