@@ -946,6 +946,299 @@ summary::-webkit-details-marker {
   to { stroke-dashoffset: 0; }
 }
 
+/* Page-specific recap chapter visuals: play once when the leaf becomes current. */
+.recap-perspective-sm { perspective: 400px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .recap-leaf[data-current="true"] .recap-anim-score-left {
+    animation: recap-score-left 400ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-score-right {
+    animation: recap-score-right 400ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-lime-ring {
+    animation: recap-lime-ring 300ms var(--ease-out) 260ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-drop-tall {
+    animation: recap-drop-in 240ms var(--ease-out) 220ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-drop-short {
+    animation: recap-drop-in 210ms var(--ease-out) 460ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-piece-tl {
+    animation: recap-piece-tl 400ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-piece-tr {
+    animation: recap-piece-tr 400ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-piece-b {
+    animation: recap-piece-b 400ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-corner-fold {
+    transform-origin: 0% 100%;
+    animation: recap-corner-fold 450ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-tangle-left {
+    animation: recap-tangle-left 400ms cubic-bezier(0.77, 0, 0.175, 1) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-tangle-right {
+    animation: recap-tangle-right 400ms cubic-bezier(0.77, 0, 0.175, 1) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-tangle-link {
+    animation: recap-fade-in 200ms var(--ease-out) 440ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-dash-draw {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: recap-draw-line 450ms var(--ease-out) 240ms forwards;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-route-step {
+    animation: recap-route-step 300ms var(--ease-out) var(--recap-step-delay, 240ms) both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-couple-left {
+    animation: recap-couple-left 400ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-couple-right {
+    animation: recap-couple-right 400ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-scale-settle {
+    animation: recap-scale-settle 400ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-audience {
+    animation: recap-audience-in 225ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-crown {
+    animation: recap-crown-settle 225ms var(--ease-out) 465ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-cal-dot {
+    animation: recap-cal-dot 240ms var(--ease-out) var(--recap-dot-delay, 240ms) both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-shield {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: recap-shield-draw 450ms var(--ease-out) 240ms forwards;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-almost-marker {
+    animation: recap-almost-marker 400ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-menace-tilt {
+    animation: recap-menace-tilt 350ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-flip-ghost-1 {
+    animation: recap-flip-away 150ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-flip-ghost-2 {
+    animation: recap-flip-away 150ms var(--ease-out) 370ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-flip-target {
+    animation: recap-flip-in 180ms var(--ease-out) 510ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-loyalty-line {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: recap-draw-line 400ms var(--ease-out) 240ms forwards;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-glow-marker {
+    animation: recap-glow-marker 450ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-comeback-dip {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: recap-draw-line 220ms var(--ease-out) 240ms forwards;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-comeback-recover {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: recap-draw-line 230ms var(--ease-out) 460ms forwards;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-celeb-fan {
+    animation: recap-celeb-fan 400ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-duo-arc {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: recap-draw-line 400ms var(--ease-out) 240ms forwards;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-duo-left {
+    animation: recap-duo-left 400ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-duo-right {
+    animation: recap-duo-right 400ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-upset-gap {
+    animation: recap-fade-in 200ms var(--ease-out) 220ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-upset-winner {
+    animation: recap-upset-winner 250ms var(--ease-out) 420ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-villain-tag {
+    animation: recap-villain-tag 350ms var(--ease-out) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-twist-tile {
+    animation: recap-twist-tile 450ms var(--ease-out) 240ms both;
+  }
+}
+
+@keyframes recap-score-left {
+  0% { opacity: 0; transform: translateX(-14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-score-right {
+  0% { opacity: 0; transform: translateX(14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-lime-ring {
+  0% { opacity: 0; transform: scale(0.92); }
+  65% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes recap-drop-in {
+  0% { opacity: 0; transform: translateY(-12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recap-piece-tl {
+  0% { opacity: 0; transform: translate(-8px, -6px); }
+  100% { opacity: 1; transform: translate(0, 0); }
+}
+
+@keyframes recap-piece-tr {
+  0% { opacity: 0; transform: translate(8px, -6px); }
+  100% { opacity: 1; transform: translate(0, 0); }
+}
+
+@keyframes recap-piece-b {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recap-corner-fold {
+  0% { opacity: 0.65; transform: rotateX(0deg); }
+  45% { opacity: 1; transform: rotateX(-135deg); }
+  100% { opacity: 1; transform: rotateX(0deg); }
+}
+
+@keyframes recap-tangle-left {
+  0% { transform: translateX(0); }
+  40% { transform: translateX(-10px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes recap-tangle-right {
+  0% { transform: translateX(0); }
+  40% { transform: translateX(10px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes recap-fade-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes recap-route-step {
+  0% { opacity: 0; transform: translateX(-8px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-couple-left {
+  0% { opacity: 0; transform: translateX(-14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-couple-right {
+  0% { opacity: 0; transform: translateX(14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-scale-settle {
+  0% { transform: scale(0.95); }
+  60% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+@keyframes recap-audience-in {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recap-crown-settle {
+  0% { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recap-cal-dot {
+  0% { opacity: 0.15; transform: scale(0.9); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes recap-shield-draw {
+  0% { opacity: 0.9; stroke-dashoffset: 100; }
+  75% { opacity: 0.9; stroke-dashoffset: 0; }
+  100% { opacity: 0.25; stroke-dashoffset: 0; }
+}
+
+@keyframes recap-almost-marker {
+  0% { opacity: 0.4; transform: translateX(-28px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-menace-tilt {
+  0% { transform: rotate(0deg); }
+  45% { transform: rotate(-10deg); }
+  78% { transform: rotate(3deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes recap-flip-away {
+  0% { opacity: 1; transform: rotateY(0deg); }
+  100% { opacity: 0; transform: rotateY(-85deg); }
+}
+
+@keyframes recap-flip-in {
+  0% { opacity: 0; transform: rotateY(85deg); }
+  100% { opacity: 1; transform: rotateY(0deg); }
+}
+
+@keyframes recap-glow-marker {
+  0% { opacity: 0.6; transform: translateY(var(--recap-glow-dy, 28px)); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recap-celeb-fan {
+  0% { opacity: 0; transform: translateY(-10px); }
+  55% { opacity: 1; transform: translateY(-4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recap-duo-left {
+  0% { opacity: 0; transform: translateX(-8px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-duo-right {
+  0% { opacity: 0; transform: translateX(8px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-upset-winner {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recap-villain-tag {
+  0% { opacity: 0; transform: translateX(12px) rotate(6deg); }
+  65% { opacity: 1; transform: translateX(-1px) rotate(-2deg); }
+  100% { opacity: 1; transform: translateX(0) rotate(0deg); }
+}
+
+@keyframes recap-twist-tile {
+  0% { opacity: 0.3; transform: rotateY(90deg); }
+  100% { opacity: 1; transform: rotateY(0deg); }
+}
+
 /* GPU-composited skeleton shimmer so loading states stay smooth while navigating/hydrating */
 .neo-skeleton {
   position: relative;

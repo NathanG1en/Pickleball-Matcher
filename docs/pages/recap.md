@@ -14,7 +14,7 @@ A year-end recap of the player's season, shown as a small book that pops out ont
 - **Pop-out**: On load the book rises from below, tilted and small, and springs up to full size (about 0.9s).
 - **Page flips**: Each page turns over on its left edge (about 0.7s) and swings away; going back turns it back into place.
 - **Cover**: A lime cover reading "[Name]'s Pickleball Recap 2026", with a looping Lottie animation of a rigid pickleball bouncing. It keeps its round shape and rebounds sharply off the ground. Each loop has three bounces of slightly different heights, and the ball drifts a few pixels side to side. Its shadow follows it and grows as it lands.
-- **Chapter animations**: Each page replays its entrance motion when it becomes active (staggered card rises, growing monthly bars, stamp-in personality badge, sliding VS rivalry avatars, drawing rating sparkline, and the partner paper pop-up).
+- **Chapter animations**: Each page replays its entrance motion once when it becomes active (staggered card rises plus one focused visual per chapter—such as sliding scoreboard wins/losses, popping scorecard ring, rating height markers, group initials assembly, tangled/dashed/curved connectors, staggered tour & calendar dots, shield draw, target-margin bar, card flips, two-stage comeback curve, and keepsake corner fold—all settling within ~500 ms).
 - Under reduced motion there is no pop-out, page turns are instant, chapter animations and the partner pop-up show in their finished positions, and the Lottie ball shows a still frame.
 
 ## Dynamic Pages

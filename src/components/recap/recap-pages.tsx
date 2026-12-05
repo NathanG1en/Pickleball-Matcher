@@ -114,11 +114,11 @@ function YearIntroPage({
           </div>
 
           <div className="recap-anim-2 grid grid-cols-3 divide-x-2 divide-black rounded-xl border-2 border-black bg-white text-center">
-            <div className="py-2.5">
+            <div className="recap-anim-score-left py-2.5">
               <p className="font-display text-2xl font-black leading-none text-black">{page.wins}</p>
               <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Wins</p>
             </div>
-            <div className="py-2.5">
+            <div className="recap-anim-score-right py-2.5">
               <p className="font-display text-2xl font-black leading-none text-black">{page.losses}</p>
               <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Losses</p>
             </div>
@@ -264,7 +264,13 @@ function WinningNumbersPage({
 
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-anim-1 grid grid-cols-2 gap-2.5">
-          <div className="rounded-xl border-2 border-black bg-white p-3 text-center">
+          <div className="relative rounded-xl border-2 border-black bg-white p-3 text-center">
+            {!page.mostDominantWin && (
+              <span
+                aria-hidden="true"
+                className="recap-anim-lime-ring pointer-events-none absolute -inset-1.5 rounded-2xl border-[3px] border-[#ccff00]"
+              />
+            )}
             <p className="font-display text-3xl font-black leading-none text-black">{page.longestWinStreak}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Best Win Streak</p>
             {page.streakDateRange && (
@@ -280,7 +286,11 @@ function WinningNumbersPage({
         </div>
 
         {page.mostDominantWin && (
-          <div className="recap-anim-2 rounded-xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <div className="recap-anim-2 relative rounded-xl border-2 border-black bg-[#ccff00] p-4 text-center">
+            <span
+              aria-hidden="true"
+              className="recap-anim-lime-ring pointer-events-none absolute -inset-1.5 rounded-2xl border-[3px] border-[#ccff00]"
+            />
             <p className="font-mono text-[10px] font-black uppercase text-black">Most Dominant Win</p>
             <p className="mt-1 font-display text-4xl font-black leading-none text-black">
               {page.mostDominantWin.scoreLine}
@@ -442,8 +452,19 @@ function GiantSlayerPage({
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
 
-      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-4">
+      <div className="mt-3 flex flex-1 flex-col justify-center gap-2.5">
+        <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-3.5">
+          <div className="mb-2.5 flex items-end justify-center gap-4 border-b-2 border-black pb-2" aria-hidden="true">
+            <div className="recap-anim-drop-short flex flex-col items-center gap-1">
+              <span className="h-5 w-7 rounded-t border-2 border-black bg-[#ccff00]" />
+              <span className="font-mono text-[9px] font-black uppercase text-black">{page.playerDupr}</span>
+            </div>
+            <div className="recap-anim-drop-tall flex flex-col items-center gap-1">
+              <span className="h-10 w-7 rounded-t border-2 border-black bg-[#ff5d8f]" />
+              <span className="font-mono text-[9px] font-black uppercase text-black">{page.opponentDupr}</span>
+            </div>
+          </div>
+
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Your Squad</p>
@@ -451,7 +472,7 @@ function GiantSlayerPage({
             </div>
             <span className="shrink-0 font-mono text-sm font-black text-black">{page.playerDupr} DUPR</span>
           </div>
-          <div className="my-2.5 border-t-2 border-dashed border-black/20" />
+          <div className="my-2 border-t-2 border-dashed border-black/20" />
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Opponents</p>
@@ -559,6 +580,15 @@ function RatingJourneyPage({
   );
 }
 
+function getGroupInitials(name: string): [string, string] {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) {
+    return [words[0][0]?.toUpperCase() ?? "P", words[1][0]?.toUpperCase() ?? "B"];
+  }
+  const clean = (words[0] ?? "PB").toUpperCase();
+  return [clean[0] ?? "P", clean[1] ?? "B"];
+}
+
 function GroupIdentityPage({
   page,
   pageNumber,
@@ -566,6 +596,8 @@ function GroupIdentityPage({
   page: Extract<RecapPageData, { kind: "group-identity" }>;
   pageNumber: number;
 }) {
+  const [firstInitial, secondInitial] = getGroupInitials(page.topGroupName);
+
   return (
     <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
       <h2 className="font-display text-2xl font-black uppercase leading-none text-black">Your Group Identity</h2>
@@ -573,6 +605,17 @@ function GroupIdentityPage({
 
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <div className="mx-auto mb-2.5 flex w-14 flex-col items-center gap-0.5" aria-hidden="true">
+            <div className="flex w-full gap-0.5">
+              <span className="recap-anim-piece-tl flex h-7 flex-1 items-center justify-center rounded-tl-lg border-2 border-black bg-white font-display text-sm font-black text-black">
+                {firstInitial}
+              </span>
+              <span className="recap-anim-piece-tr flex h-7 flex-1 items-center justify-center rounded-tr-lg border-2 border-black bg-[#fde047] font-display text-sm font-black text-black">
+                {secondInitial}
+              </span>
+            </div>
+            <span className="recap-anim-piece-b h-2 w-full rounded-b-md border-2 border-black bg-black" />
+          </div>
           <p className="font-display text-2xl font-black uppercase leading-tight text-black">{page.topGroupName}</p>
           <p className="mt-2 inline-block rounded-full border-2 border-black bg-white px-3 py-0.5 font-mono text-xs font-extrabold uppercase text-black">
             {page.milestone}
@@ -634,7 +677,11 @@ function WrapPage({
       <h2 className="font-display text-3xl font-black uppercase leading-none text-black">{page.headline}</h2>
 
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 overflow-hidden rounded-2xl border-2 border-black bg-white">
+        <div className="recap-anim-1 recap-perspective-sm relative overflow-hidden rounded-2xl border-2 border-black bg-white">
+          <span
+            aria-hidden="true"
+            className="recap-anim-corner-fold pointer-events-none absolute right-0 top-0 z-10 h-4 w-4 rounded-bl-md border-b-2 border-l-2 border-black bg-[#fffdf7]"
+          />
           <div className="border-b-2 border-black bg-[#ccff00] px-4 py-2.5">
             <p className="font-display text-lg font-black uppercase leading-none text-black">
               {page.playerName} · {page.year}
@@ -680,51 +727,6 @@ function WrapPage({
   );
 }
 
-function SparklineCard({ points, dotColor = "#ccff00" }: { points: readonly number[]; dotColor?: string }) {
-  const min = Math.min(...points);
-  const max = Math.max(...points);
-  const span = Math.max(1, max - min);
-  const width = 240;
-  const height = 76;
-  const pad = 8;
-
-  const coords = points.map((val, idx) => {
-    const x = points.length === 1 ? width / 2 : pad + (idx / (points.length - 1)) * (width - pad * 2);
-    const y = height - pad - ((val - min) / span) * (height - pad * 2);
-    return { x, y };
-  });
-  const polylinePoints = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
-  const lastCoord = coords[coords.length - 1];
-
-  return (
-    <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-3">
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-20 w-full" aria-hidden="true">
-        <polyline
-          className="recap-anim-line"
-          pathLength={100}
-          fill="none"
-          stroke="#000"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          points={polylinePoints}
-        />
-        {lastCoord && (
-          <circle
-            className="recap-anim-dot"
-            cx={lastCoord.x}
-            cy={lastCoord.y}
-            r="5"
-            fill={dotColor}
-            stroke="#000"
-            strokeWidth="2.5"
-          />
-        )}
-      </svg>
-    </div>
-  );
-}
-
 function ItsComplicatedPage({
   page,
   pageNumber,
@@ -738,6 +740,22 @@ function ItsComplicatedPage({
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#fde047] p-4 text-center">
+          <div className="mb-2.5 flex items-center justify-center gap-1" aria-hidden="true">
+            <span className="recap-anim-tangle-left rounded-full border-2 border-black bg-white px-2.5 py-0.5 font-mono text-[10px] font-black uppercase text-black">
+              YOU
+            </span>
+            <svg viewBox="0 0 36 14" className="recap-anim-tangle-link h-3.5 w-9" fill="none">
+              <path
+                d="M2 7 C8 1, 14 13, 18 7 C22 1, 28 13, 34 7"
+                stroke="#000"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span className="recap-anim-tangle-right max-w-[110px] truncate rounded-full border-2 border-black bg-white px-2.5 py-0.5 font-mono text-[10px] font-black uppercase text-black">
+              {page.partnerName}
+            </span>
+          </div>
           <p className="font-display text-3xl font-black uppercase leading-none text-black">{page.partnerName}</p>
           <p className="mt-1.5 font-mono text-xs font-black uppercase text-black">{page.sharePercent}% of all matches</p>
         </div>
@@ -764,12 +782,36 @@ function UnfinishedBusinessPage({
   page: Extract<RecapPageData, { kind: "unfinished-business" }>;
   pageNumber: number;
 }) {
+  const rivalInitial = page.opponentName.trim()[0]?.toUpperCase() ?? "?";
+
   return (
     <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-anim-1 rounded-2xl border-2 border-black bg-white p-4 text-center">
+          <div className="mb-2.5 flex items-center justify-center gap-2" aria-hidden="true">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-black bg-[#ccff00] font-mono text-[10px] font-black text-black">
+              YOU
+            </span>
+            <svg viewBox="0 0 80 12" className="h-3 w-20" fill="none">
+              <line
+                x1="2"
+                y1="6"
+                x2="66"
+                y2="6"
+                stroke="#000"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeDasharray="6 4"
+                pathLength={100}
+                className="recap-anim-dash-draw"
+              />
+            </svg>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-black bg-[#ff5d8f] font-display text-sm font-black text-black">
+              {rivalInitial}
+            </span>
+          </div>
           <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Still Undefeated Against You</p>
           <p className="mt-1 font-display text-3xl font-black uppercase leading-none text-black">{page.opponentName}</p>
         </div>
@@ -796,12 +838,33 @@ function RevengeTourPage({
   page: Extract<RecapPageData, { kind: "revenge-tour" }>;
   pageNumber: number;
 }) {
+  const stopCount = Math.min(3, Math.max(1, page.revengeWinsCount));
+
   return (
     <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <div className="mb-2.5 flex items-center justify-center gap-2" aria-hidden="true">
+            {Array.from({ length: stopCount }).map((_, idx) => (
+              <div key={idx} className="flex items-center gap-2">
+                <span
+                  className="recap-anim-route-step flex h-6 w-6 items-center justify-center rounded-full border-2 border-black bg-white font-mono text-[10px] font-black text-black"
+                  style={{ ["--recap-step-delay" as string]: `${240 + idx * 50}ms` }}
+                >
+                  W
+                </span>
+                <span className="h-0.5 w-3 bg-black" />
+              </div>
+            ))}
+            <span
+              className="recap-anim-route-step flex h-6 w-9 items-center justify-center rounded border-2 border-black bg-black font-mono text-[9px] font-black uppercase text-[#ccff00]"
+              style={{ ["--recap-step-delay" as string]: `${240 + stopCount * 50}ms` }}
+            >
+              CRT
+            </span>
+          </div>
           <p className="font-display text-4xl font-black leading-none text-black">{page.revengeWinsCount}</p>
           <p className="mt-1 font-mono text-xs font-black uppercase text-black">
             {page.revengeWinsCount === 1 ? "Revenge Win" : "Revenge Wins"}
@@ -826,12 +889,22 @@ function PowerCouplePage({
   page: Extract<RecapPageData, { kind: "power-couple" }>;
   pageNumber: number;
 }) {
+  const partnerInitial = page.partnerName.trim()[0]?.toUpperCase() ?? "P";
+
   return (
     <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-stamp -rotate-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+        <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <div className="mb-2 flex items-center justify-center" aria-hidden="true">
+            <span className="recap-anim-couple-left flex h-9 w-9 items-center justify-center rounded-full border-2 border-black bg-white font-mono text-[10px] font-black text-black">
+              YOU
+            </span>
+            <span className="recap-anim-couple-right -ml-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black bg-[#fde047] font-display text-sm font-black text-black">
+              {partnerInitial}
+            </span>
+          </div>
           <p className="font-display text-3xl font-black uppercase leading-none text-black">You &amp; {page.partnerName}</p>
         </div>
         <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
@@ -839,7 +912,7 @@ function PowerCouplePage({
             <p className="font-display text-3xl font-black leading-none text-black">{page.winRatePercent}%</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Win Rate</p>
           </div>
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-anim-scale-settle rounded-xl border-2 border-black bg-white p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.gamesTogether}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Games Together</p>
           </div>
@@ -863,6 +936,20 @@ function PeoplesChampionPage({
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <div className="mb-2 flex flex-col items-center" aria-hidden="true">
+            <svg viewBox="0 0 24 14" className="recap-anim-crown mb-0.5 h-3.5 w-6" fill="#fde047" stroke="#000" strokeWidth="2">
+              <path d="M2 12 L4 3 L9 8 L12 2 L15 8 L20 3 L22 12 Z" strokeLinejoin="round" />
+            </svg>
+            <div className="flex items-center gap-1.5">
+              <span className="recap-anim-audience h-2.5 w-2.5 rounded-full border border-black bg-white" />
+              <span className="recap-anim-audience h-3 w-3 rounded-full border border-black bg-[#fde047]" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-black bg-white font-mono text-[10px] font-black text-black">
+                YOU
+              </span>
+              <span className="recap-anim-audience h-3 w-3 rounded-full border border-black bg-[#fde047]" />
+              <span className="recap-anim-audience h-2.5 w-2.5 rounded-full border border-black bg-white" />
+            </div>
+          </div>
           <p className="font-display text-5xl font-black leading-none text-black">{page.groupCoveragePercent}%</p>
           <p className="mt-1 font-mono text-xs font-black uppercase text-black">Of Your Group Played With</p>
         </div>
@@ -889,11 +976,26 @@ function ChronicallyBookedPage({
   page: Extract<RecapPageData, { kind: "chronically-booked" }>;
   pageNumber: number;
 }) {
+  const days = ["M", "T", "W", "T", "F", "S", "S"];
+
   return (
     <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-1 rounded-xl border-2 border-black bg-white px-3 py-2.5" aria-hidden="true">
+          <div className="grid grid-cols-7 gap-1.5 text-center">
+            {days.map((day, idx) => (
+              <div key={`${day}-${idx}`} className="flex flex-col items-center gap-1">
+                <span className="font-mono text-[9px] font-bold text-neutral-500">{day}</span>
+                <span
+                  className="recap-anim-cal-dot h-4 w-4 rounded-full border-2 border-black bg-[#ccff00]"
+                  style={{ ["--recap-dot-delay" as string]: `${240 + idx * 35}ms` }}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
         <div className="recap-anim-1 grid grid-cols-2 gap-2.5 text-center">
           <div className="rounded-xl border-2 border-black bg-[#fde047] p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.maxGamesInWeek}</p>
@@ -936,9 +1038,26 @@ function PlotArmorPage({
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Clutch Rate</p>
           </div>
         </div>
-        <div className="recap-anim-2 rounded-xl border-2 border-black bg-[#ccff00] p-4 text-center">
-          <p className="font-mono text-[10px] font-black uppercase text-black">Closest Victory</p>
-          <p className="mt-1 font-display text-4xl font-black leading-none text-black">{page.closestVictoryScore}</p>
+        <div className="recap-anim-2 relative rounded-xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 120 56"
+            className="pointer-events-none absolute inset-0 m-auto h-[84%] w-[60%]"
+            fill="none"
+          >
+            <path
+              d="M14 6 H106 V26 C106 40 60 50 60 50 C60 50 14 40 14 26 Z"
+              stroke="#000"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+              pathLength={100}
+              className="recap-anim-shield opacity-25"
+            />
+          </svg>
+          <p className="relative font-mono text-[10px] font-black uppercase text-black">Closest Victory</p>
+          <p className="relative mt-1 font-display text-4xl font-black leading-none text-black">
+            {page.closestVictoryScore}
+          </p>
         </div>
       </div>
       <PageFooter pageNumber={pageNumber} />
@@ -963,6 +1082,12 @@ function AlmostTherePage({
           <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Narrow Losses</p>
         </div>
         <div className="recap-anim-2 rounded-xl border-2 border-black bg-[#fde047] p-4 text-center">
+          <div className="mx-auto mb-2.5 flex max-w-[200px] items-center gap-1.5" aria-hidden="true">
+            <div className="relative h-3 flex-1 overflow-hidden rounded-full border-2 border-black bg-white">
+              <span className="recap-anim-almost-marker block h-full w-[86%] rounded-full bg-black" />
+            </div>
+            <span className="h-4 w-0.5 bg-black" />
+          </div>
           <p className="font-mono text-[10px] font-black uppercase text-black">Closest Loss</p>
           <p className="mt-1 font-display text-3xl font-black leading-none text-black">{page.closestLossScore}</p>
           <p className="mt-1 text-xs font-bold text-black">vs. {page.closestLossOpponent}</p>
@@ -986,6 +1111,12 @@ function GroupMenacePage({
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#ff5d8f] p-4 text-center">
+          <div
+            aria-hidden="true"
+            className="recap-anim-menace-tilt mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full border-2 border-black bg-[#ccff00] font-mono text-xs font-black text-black"
+          >
+            YOU
+          </div>
           <p className="font-display text-5xl font-black leading-none text-black">{page.uniqueOpponentsDefeated}</p>
           <p className="mt-1 font-mono text-xs font-black uppercase text-black">Different Opponents Defeated</p>
         </div>
@@ -1011,7 +1142,18 @@ function SerialRematcherPage({
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 rounded-2xl border-2 border-black bg-white p-4 text-center">
+        <div className="recap-anim-1 recap-perspective-sm rounded-2xl border-2 border-black bg-white p-4 text-center">
+          <div className="relative mx-auto mb-2.5 h-7 w-28" aria-hidden="true">
+            <span className="recap-anim-flip-ghost-1 absolute inset-0 flex items-center justify-center rounded-lg border-2 border-black bg-[#fde047] font-mono text-[10px] font-black uppercase text-black">
+              Round 1
+            </span>
+            <span className="recap-anim-flip-ghost-2 absolute inset-0 flex items-center justify-center rounded-lg border-2 border-black bg-[#ff5d8f] font-mono text-[10px] font-black uppercase text-black">
+              Round 2
+            </span>
+            <span className="recap-anim-flip-target absolute inset-0 flex items-center justify-center rounded-lg border-2 border-black bg-[#ccff00] font-mono text-[10px] font-black uppercase text-black">
+              Rematch ×{page.matchesCount}
+            </span>
+          </div>
           <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Most Repeated Matchup</p>
           <p className="mt-1 font-display text-3xl font-black uppercase text-black">{page.opponentName}</p>
         </div>
@@ -1038,12 +1180,35 @@ function LoyaltyAwardPage({
   page: Extract<RecapPageData, { kind: "loyalty-award" }>;
   pageNumber: number;
 }) {
+  const partnerInitial = page.partnerName.trim()[0]?.toUpperCase() ?? "P";
+
   return (
     <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-stamp -rotate-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+        <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <div className="mb-2 flex items-center justify-center gap-2" aria-hidden="true">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-black bg-white font-mono text-[10px] font-black text-black">
+              YOU
+            </span>
+            <svg viewBox="0 0 64 8" className="h-2 w-16" fill="none">
+              <line
+                x1="2"
+                y1="4"
+                x2="62"
+                y2="4"
+                stroke="#000"
+                strokeWidth="3"
+                strokeLinecap="round"
+                pathLength={100}
+                className="recap-anim-loyalty-line"
+              />
+            </svg>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-black bg-[#fde047] font-display text-sm font-black text-black">
+              {partnerInitial}
+            </span>
+          </div>
           <p className="font-display text-3xl font-black uppercase leading-none text-black">{page.partnerName}</p>
         </div>
         <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
@@ -1069,6 +1234,22 @@ function GlowUpPage({
   page: Extract<RecapPageData, { kind: "glow-up" }>;
   pageNumber: number;
 }) {
+  const min = Math.min(...page.points);
+  const max = Math.max(...page.points);
+  const span = Math.max(1, max - min);
+  const width = 240;
+  const height = 76;
+  const pad = 8;
+  const coords = page.points.map((val, idx) => {
+    const x = page.points.length === 1 ? width / 2 : pad + (idx / (page.points.length - 1)) * (width - pad * 2);
+    const y = height - pad - ((val - min) / span) * (height - pad * 2);
+    return { x, y };
+  });
+  const polylinePoints = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+  const firstCoord = coords[0];
+  const lastCoord = coords[coords.length - 1];
+  const glowDy = firstCoord && lastCoord ? Math.max(12, Math.round(firstCoord.y - lastCoord.y)) : 24;
+
   return (
     <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
       <div className="recap-anim-1 inline-block self-start rounded-full border-2 border-black bg-[#ccff00] px-3 py-0.5 font-mono text-xs font-black uppercase text-black">
@@ -1077,7 +1258,30 @@ function GlowUpPage({
       <h2 className="mt-2 font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <SparklineCard points={page.points} />
+        <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-3">
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-20 w-full" aria-hidden="true">
+            <polyline
+              fill="none"
+              stroke="#000"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              points={polylinePoints}
+            />
+            {lastCoord && (
+              <circle
+                className="recap-anim-glow-marker"
+                style={{ ["--recap-glow-dy" as string]: `${glowDy}px` }}
+                cx={lastCoord.x}
+                cy={lastCoord.y}
+                r="5.5"
+                fill="#ccff00"
+                stroke="#000"
+                strokeWidth="2.5"
+              />
+            )}
+          </svg>
+        </div>
         <div className="recap-anim-2 grid grid-cols-3 divide-x-2 divide-black rounded-xl border-2 border-black bg-white text-center">
           <div className="py-2.5">
             <p className="font-display text-xl font-black leading-none text-black">{page.startDupr}</p>
@@ -1105,6 +1309,35 @@ function ComebackArcPage({
   page: Extract<RecapPageData, { kind: "comeback-arc" }>;
   pageNumber: number;
 }) {
+  const min = Math.min(...page.points);
+  const max = Math.max(...page.points);
+  const span = Math.max(1, max - min);
+  const width = 240;
+  const height = 76;
+  const pad = 8;
+  const coords = page.points.map((val, idx) => {
+    const x = page.points.length === 1 ? width / 2 : pad + (idx / (page.points.length - 1)) * (width - pad * 2);
+    const y = height - pad - ((val - min) / span) * (height - pad * 2);
+    return { x, y };
+  });
+
+  let troughIdx = 0;
+  for (let i = 1; i < page.points.length; i++) {
+    if (page.points[i] < page.points[troughIdx]) troughIdx = i;
+  }
+  if (troughIdx === 0 && coords.length > 2) {
+    troughIdx = Math.floor(coords.length / 2);
+  }
+  const dipPoints = coords
+    .slice(0, Math.max(2, troughIdx + 1))
+    .map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`)
+    .join(" ");
+  const recoverPoints = coords
+    .slice(Math.max(0, troughIdx))
+    .map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`)
+    .join(" ");
+  const lastCoord = coords[coords.length - 1];
+
   return (
     <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
       <div className="recap-anim-1 inline-block self-start rounded-full border-2 border-black bg-[#fde047] px-3 py-0.5 font-mono text-xs font-black uppercase text-black">
@@ -1113,7 +1346,35 @@ function ComebackArcPage({
       <h2 className="mt-2 font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <SparklineCard points={page.points} dotColor="#fde047" />
+        <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-3">
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-20 w-full" aria-hidden="true">
+            <polyline
+              className="recap-anim-comeback-dip"
+              pathLength={100}
+              fill="none"
+              stroke="#000"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              points={dipPoints}
+            />
+            {coords.length >= 2 && (
+              <polyline
+                className="recap-anim-comeback-recover"
+                pathLength={100}
+                fill="none"
+                stroke="#ff5d8f"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points={recoverPoints}
+              />
+            )}
+            {lastCoord && (
+              <circle cx={lastCoord.x} cy={lastCoord.y} r="5" fill="#fde047" stroke="#000" strokeWidth="2.5" />
+            )}
+          </svg>
+        </div>
         <div className="recap-anim-2 grid grid-cols-2 divide-x-2 divide-black rounded-xl border-2 border-black bg-white text-center">
           <div className="py-2.5">
             <p className="font-display text-xl font-black leading-none text-black">{page.startDupr}</p>
@@ -1142,6 +1403,15 @@ function GroupCelebrityPage({
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+        <div className="recap-anim-1 flex items-center justify-center -space-x-2" aria-hidden="true">
+          <span className="recap-anim-celeb-fan h-7 w-7 rounded-full border-2 border-black bg-[#fde047]" />
+          <span className="recap-anim-celeb-fan h-7 w-7 rounded-full border-2 border-black bg-white" />
+          <span className="relative z-10 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black bg-[#ccff00] font-mono text-[10px] font-black text-black">
+            YOU
+          </span>
+          <span className="recap-anim-celeb-fan h-7 w-7 rounded-full border-2 border-black bg-white" />
+          <span className="recap-anim-celeb-fan h-7 w-7 rounded-full border-2 border-black bg-[#ff5d8f]" />
+        </div>
         <div className="recap-anim-1 grid grid-cols-2 gap-2.5 text-center">
           <div className="rounded-xl border-2 border-black bg-white p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.uniquePartners}</p>
@@ -1170,12 +1440,36 @@ function DynamicDuoPage({
   page: Extract<RecapPageData, { kind: "dynamic-duo" }>;
   pageNumber: number;
 }) {
+  const parts = page.pairLabel.split(/\s*[&+]\s*/);
+  const firstInitial = parts[0]?.trim()[0]?.toUpperCase() ?? "A";
+  const secondInitial = parts[1]?.trim()[0]?.toUpperCase() ?? "B";
+
   return (
     <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-stamp -rotate-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+        <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <div className="mx-auto mb-2 flex w-28 flex-col items-center" aria-hidden="true">
+            <svg viewBox="0 0 80 18" className="h-4 w-20" fill="none">
+              <path
+                d="M12 16 Q40 2 68 16"
+                stroke="#000"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                pathLength={100}
+                className="recap-anim-duo-arc"
+              />
+            </svg>
+            <div className="-mt-1 flex items-center justify-center gap-3">
+              <span className="recap-anim-duo-left flex h-8 w-8 items-center justify-center rounded-full border-2 border-black bg-white font-display text-sm font-black text-black">
+                {firstInitial}
+              </span>
+              <span className="recap-anim-duo-right flex h-8 w-8 items-center justify-center rounded-full border-2 border-black bg-[#fde047] font-display text-sm font-black text-black">
+                {secondInitial}
+              </span>
+            </div>
+          </div>
           <p className="font-mono text-[10px] font-black uppercase text-black">Group&apos;s Top Pairing</p>
           <p className="mt-1 font-display text-2xl font-black uppercase leading-tight text-black">{page.pairLabel}</p>
         </div>
@@ -1208,6 +1502,14 @@ function UpsetOfTheSeasonPage({
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-4 text-center">
+          <div className="mb-2 flex items-center justify-center gap-2" aria-hidden="true">
+            <span className="recap-anim-upset-winner rounded-full border-2 border-black bg-[#ccff00] px-2.5 py-0.5 font-mono text-[10px] font-black uppercase text-black">
+              Winner ↑
+            </span>
+            <span className="recap-anim-upset-gap rounded-full border-2 border-black bg-[#ff5d8f] px-2.5 py-0.5 font-mono text-[10px] font-black uppercase text-black">
+              {page.gapDupr} Gap
+            </span>
+          </div>
           <p className="font-display text-xl font-black uppercase text-black">{page.winnersLabel}</p>
           <p className="my-1 font-mono text-[10px] font-black uppercase text-neutral-500">defeated</p>
           <p className="font-display text-xl font-black uppercase text-black">{page.opponentsLabel}</p>
@@ -1235,12 +1537,22 @@ function GroupVillainPage({
   page: Extract<RecapPageData, { kind: "group-villain" }>;
   pageNumber: number;
 }) {
+  const initial = page.playerName.trim()[0]?.toUpperCase() ?? "V";
+
   return (
     <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-stamp -rotate-1 rounded-2xl border-2 border-black bg-[#ff5d8f] p-4 text-center">
+        <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#ff5d8f] p-4 text-center">
+          <div className="mb-2 flex items-center justify-center gap-2" aria-hidden="true">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-black bg-white font-display text-base font-black text-black">
+              {initial}
+            </span>
+            <span className="recap-anim-villain-tag rounded-full border-2 border-black bg-black px-2.5 py-0.5 font-mono text-[10px] font-black uppercase text-[#ff5d8f]">
+              Most Losses
+            </span>
+          </div>
           <p className="font-mono text-[10px] font-black uppercase text-black">Group Villain</p>
           <p className="mt-1 font-display text-3xl font-black uppercase leading-none text-black">{page.playerName}</p>
         </div>
@@ -1276,12 +1588,12 @@ function PlotTwistPage({
           <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Unexpected Loss vs.</p>
           <p className="mt-1 font-display text-2xl font-black uppercase text-black">{page.opponentLabel}</p>
         </div>
-        <div className="recap-anim-2 flex items-center justify-between rounded-xl border-2 border-black bg-[#fde047] px-4 py-3 text-black">
+        <div className="recap-anim-2 recap-perspective-sm flex items-center justify-between rounded-xl border-2 border-black bg-[#fde047] px-4 py-3 text-black">
           <div>
             <p className="font-mono text-[10px] font-black uppercase">Favored By</p>
             <p className="font-display text-2xl font-black leading-none">{page.gapDupr} DUPR</p>
           </div>
-          <div className="text-right">
+          <div className="recap-anim-twist-tile rounded-lg border-2 border-black bg-white px-3 py-1.5 text-right">
             <p className="font-mono text-[10px] font-black uppercase">Final</p>
             <p className="font-display text-2xl font-black leading-none">{page.scoreLine}</p>
           </div>
