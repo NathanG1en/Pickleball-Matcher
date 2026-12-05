@@ -7,6 +7,7 @@ import type { RecapPageData } from "@/lib/recap/recap-engine";
 import { formatSynergyPercent } from "@/lib/synergy/display";
 import { bouncingBallAnimation } from "./bouncing-ball-animation";
 import { RecapLottie } from "./recap-lottie";
+import { RecapRally } from "./recap-rally";
 
 export function CoverPage({ year, playerName }: { year: number; playerName: string }) {
   return (
@@ -103,7 +104,8 @@ function YearIntroPage({
       <p className="mt-3 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
 
       {page.hasMatches ? (
-        <div className="mt-5 flex flex-1 flex-col justify-center gap-3">
+        <div className="mt-5 flex min-h-0 flex-1 flex-col justify-center gap-3">
+          <RecapRally />
           <div className="recap-anim-1 rounded-xl border-2 border-black bg-[#ccff00] px-4 py-3 text-center">
             <p className="font-display text-5xl font-black leading-none text-black">{page.totalMatches}</p>
             <p className="mt-1 font-mono text-xs font-black uppercase text-black">

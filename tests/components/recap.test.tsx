@@ -4,6 +4,7 @@ import React from "react";
 import RecapPage from "@/app/recap/page";
 import PlayerProfilePage from "@/app/players/(own)/page";
 import { RecapBook } from "@/components/recap/recap-book";
+import { RecapChapterPage } from "@/components/recap/recap-pages";
 import * as actionContext from "@/app/actions/action-context";
 import { setActionRepository } from "@/app/actions/action-context";
 import { buildPlayerRecap } from "@/lib/recap/recap-engine";
@@ -115,6 +116,36 @@ describe("Pickleball Recap", () => {
     expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*aria-label="Pause auto page turn"/);
     expect(html).not.toContain("Resume auto page turn");
     expect(html).not.toContain('data-paused="true"');
+  });
+
+  it("shows the two-ball rally above the year stats only when there are matches", () => {
+    const yearIntro = {
+      kind: "year-intro",
+      key: "year-intro",
+      label: "Your Year",
+      headline: "You lived on the court in 2026",
+      subtitle: "12 matches across 3 sessions.",
+      totalMatches: 12,
+      wins: 7,
+      losses: 5,
+      ties: 0,
+      winRatePercent: 58,
+      totalSessions: 3,
+      ratingDeltaDupr: "+0.020",
+      hasMatches: true,
+    } as const;
+    const withMatches = renderToStaticMarkup(<RecapChapterPage page={yearIntro} pageNumber={1} />);
+    expect(withMatches).toContain('data-testid="recap-rally"');
+    expect(withMatches.match(/recap-rally-ball-x/g)?.length).toBe(2);
+    expect(withMatches).toContain("recap-rally-paddle-left");
+    expect(withMatches).toContain("recap-rally-paddle-right");
+    expect(withMatches.indexOf("recap-rally")).toBeLessThan(withMatches.indexOf("Matches Played"));
+
+    const empty = renderToStaticMarkup(
+      <RecapChapterPage page={{ ...yearIntro, totalMatches: 0, wins: 0, losses: 0, hasMatches: false }} pageNumber={1} />,
+    );
+    expect(empty).not.toContain("recap-rally");
+    expect(empty).toContain("Court is open");
   });
 
   it("shows the profile entry point only to allowed players", async () => {

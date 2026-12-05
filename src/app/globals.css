@@ -978,3 +978,78 @@ summary::-webkit-details-marker {
     transform: translate3d(100%, 0, 0);
   }
 }
+
+/*
+ * Recap rally: two balls in a two-ball drill on the year-intro page. Each cycle
+ * (2.4s) is a hit from the left paddle, a bounce on the far side, a return and a
+ * bounce on the near side. Ball 2 runs half a cycle behind ball 1, so both
+ * paddles swing every 1.2s. Units are viewBox units (300x84; ground y=73 for the ball).
+ */
+.recap-rally-ball-x { transform: translate(24px, 0); }
+.recap-rally-ball-y { transform: translate(0, 45px); }
+.recap-rally-ball-2 { transform: translate(150px, 0); }
+.recap-rally-ball-2 .recap-rally-ball-y { transform: translate(0, 28px); }
+.recap-rally-paddle-left,
+.recap-rally-paddle-right { transform-box: fill-box; transform-origin: 50% 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .recap-leaf[data-current="true"] .recap-rally-ball-1 { animation: recap-rally-deep-x 2.4s linear infinite; }
+  .recap-leaf[data-current="true"] .recap-rally-ball-1 .recap-rally-ball-y { animation: recap-rally-deep-y 2.4s infinite; }
+  .recap-leaf[data-current="true"] .recap-rally-ball-2 { animation: recap-rally-dink-x 2.4s linear -1.2s infinite; }
+  .recap-leaf[data-current="true"] .recap-rally-ball-2 .recap-rally-ball-y { animation: recap-rally-dink-y 2.4s -1.2s infinite; }
+  .recap-leaf[data-current="true"] .recap-rally-paddle-left { animation: recap-rally-swing-left 1.2s ease-in-out infinite; }
+  .recap-leaf[data-current="true"] .recap-rally-paddle-right { animation: recap-rally-swing-right 1.2s ease-in-out infinite; }
+  .recap-book[data-paused="true"] .recap-rally * { animation-play-state: paused; }
+}
+
+/* Rising: ease-out (slowing toward the apex). Falling: ease-in (speeding up toward the bounce). */
+@keyframes recap-rally-deep-x {
+  0% { transform: translate(24px, 0); }
+  30% { transform: translate(222px, 0); }
+  50% { transform: translate(276px, 0); }
+  80% { transform: translate(78px, 0); }
+  100% { transform: translate(24px, 0); }
+}
+
+@keyframes recap-rally-deep-y {
+  0% { transform: translate(0, 45px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  15% { transform: translate(0, 8px); animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  30% { transform: translate(0, 73px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  50% { transform: translate(0, 45px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  65% { transform: translate(0, 8px); animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  80% { transform: translate(0, 73px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  100% { transform: translate(0, 45px); }
+}
+
+@keyframes recap-rally-dink-x {
+  0% { transform: translate(24px, 0); }
+  32% { transform: translate(200px, 0); }
+  50% { transform: translate(276px, 0); }
+  82% { transform: translate(100px, 0); }
+  100% { transform: translate(24px, 0); }
+}
+
+@keyframes recap-rally-dink-y {
+  0% { transform: translate(0, 45px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  16% { transform: translate(0, 28px); animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  32% { transform: translate(0, 73px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  50% { transform: translate(0, 45px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  66% { transform: translate(0, 28px); animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  82% { transform: translate(0, 73px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  100% { transform: translate(0, 45px); }
+}
+
+/* Contact at 0%: the face snaps toward the net, eases back, then winds up for the next ball. */
+@keyframes recap-rally-swing-left {
+  0% { transform: rotate(16deg); }
+  30% { transform: rotate(0deg); }
+  80% { transform: rotate(-14deg); }
+  100% { transform: rotate(16deg); }
+}
+
+@keyframes recap-rally-swing-right {
+  0% { transform: rotate(-16deg); }
+  30% { transform: rotate(0deg); }
+  80% { transform: rotate(14deg); }
+  100% { transform: rotate(-16deg); }
+}
