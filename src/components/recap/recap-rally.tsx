@@ -5,7 +5,7 @@ import { useState, type KeyboardEvent, type MouseEvent } from "react";
 /**
  * A tiny side-on court where two pickleballs rally between two paddles, like a
  * two-ball drill: one deep, high ball and one low dink. Each ball bounces once on
- * the far side before the other paddle returns it. It plays two rallies, then
+ * the far side before the other paddle returns it. It plays one rally, then
  * each player holds a ball at their paddle and "Tap to replay" fades in. Tapping
  * remounts the drawing, which restarts the CSS animations. Motion lives in
  * globals.css (`.recap-rally-*`). Transforms on SVG elements use viewBox units, so
