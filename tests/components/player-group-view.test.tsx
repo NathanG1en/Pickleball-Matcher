@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import GroupDashboardPage from "@/app/g/[groupId]/page";
+import GroupDashboardPage from "@/app/g/[groupId]/(dashboard)/page";
 import GroupPlayersPage from "@/app/g/[groupId]/players/page";
 import ActiveSessionPage from "@/app/g/[groupId]/sessions/[sessionId]/page";
 import NewSessionPage from "@/app/g/[groupId]/sessions/new/page";

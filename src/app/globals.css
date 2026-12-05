@@ -788,3 +788,36 @@ body {
 summary::-webkit-details-marker {
   display: none;
 }
+
+/* GPU-composited skeleton shimmer so loading states stay smooth while navigating/hydrating */
+.neo-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #e7e2d8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .neo-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translate3d(-100%, 0, 0);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 253, 247, 0.72) 50%,
+      transparent 100%
+    );
+    animation: neo-skeleton-shimmer 1.4s ease-in-out infinite;
+    will-change: transform;
+  }
+}
+
+@keyframes neo-skeleton-shimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}

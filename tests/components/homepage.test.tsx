@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import HomePage from "@/app/page";
+import HomePage from "@/app/(home)/page";
 import * as actionContext from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import { saveRecentGroup } from "@/lib/storage/recent-groups";
