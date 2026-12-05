@@ -5,6 +5,7 @@ import {
   ResultsEntryView,
   calculateWinnerSelection,
   cancelMatchWarning,
+  getFirstServerName,
   getMatchWinnerState,
   getViewerRoundState,
   isTiedScore,
@@ -844,6 +845,68 @@ describe("ResultsEntryView Component", () => {
 
       expect(html).not.toContain('data-testid="court-1-team-1-winner-button"');
       expect(html).not.toContain('data-testid="court-1-team-2-winner-button"');
+    });
+  });
+
+  describe("First server indicator", () => {
+    it("picks a deterministic player from the match and renders it on active court cards and viewer card", () => {
+      const liveMatches: MatchScoreEntry[] = [
+        {
+          id: "match-serve-1",
+          courtNumber: 1,
+          team1Names: ["Alice", "Bob"],
+          team2Names: ["Charlie", "Diana"],
+          team1PlayerIds: ["p-alice", "p-bob"],
+          team2PlayerIds: ["p-charlie", "p-diana"],
+          team1Score: null,
+          team2Score: null,
+          status: "pending",
+          version: 1,
+        },
+        {
+          id: "match-serve-2",
+          courtNumber: 2,
+          team1Names: ["Evan", "Fay"],
+          team2Names: ["Gus", "Hana"],
+          team1PlayerIds: ["p-evan", "p-fay"],
+          team2PlayerIds: ["p-gus", "p-hana"],
+          team1Score: 11,
+          team2Score: 8,
+          status: "completed",
+          version: 1,
+        },
+      ];
+
+      const server = getFirstServerName(liveMatches[0]);
+      expect(["Alice", "Bob", "Charlie", "Diana"]).toContain(server);
+      expect(getFirstServerName(liveMatches[0])).toBe(server);
+
+      const organizerHtml = renderToStaticMarkup(
+        <ResultsEntryView
+          roundId="r1"
+          roundNumber={1}
+          matches={liveMatches}
+          viewerPlayerId="p-alice"
+          canManage={true}
+        />,
+      );
+
+      // Active court 1 shows the first server on the court card; completed court 2 does not
+      expect(organizerHtml).toContain('data-testid="court-1-server"');
+      expect(organizerHtml).toContain(`Serves first: ${server}`);
+      expect(organizerHtml).not.toContain('data-testid="court-2-server"');
+
+      // Player view (canManage=false) also shows the first server in the ViewerRoundCard
+      const playerHtml = renderToStaticMarkup(
+        <ResultsEntryView
+          roundId="r1"
+          roundNumber={1}
+          matches={liveMatches}
+          viewerPlayerId="p-alice"
+          canManage={false}
+        />,
+      );
+      expect(playerHtml).toContain(`<dt class="font-bold text-black/70">Serves</dt><dd class="font-black text-black">${server}</dd>`);
     });
   });
 });

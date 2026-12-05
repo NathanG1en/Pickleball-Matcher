@@ -130,6 +130,24 @@ export function getViewerRoundState(
   return sittingPlayerIds.includes(viewerPlayerId) ? { kind: "sitting" } : null;
 }
 
+/**
+ * Deterministically pick a random first server for a match from its match id.
+ * Not persisted; gives a consistent random server across renders and viewers.
+ */
+export function getFirstServerName(
+  match: Pick<MatchScoreEntry, "id" | "team1Names" | "team2Names">,
+): string | null {
+  const players = [...match.team1Names, ...match.team2Names];
+  if (players.length === 0) return null;
+  let hash = 2166136261;
+  for (let i = 0; i < match.id.length; i++) {
+    hash ^= match.id.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const index = (hash >>> 0) % players.length;
+  return players[index] ?? null;
+}
+
 function ViewerRoundCard({ state }: { state: NonNullable<ViewerRoundState> }) {
   if (state.kind === "sitting") {
     return (
@@ -150,6 +168,7 @@ function ViewerRoundCard({ state }: { state: NonNullable<ViewerRoundState> }) {
   const ownScore = team === 1 ? match.team1Score : match.team2Score;
   const otherScore = team === 1 ? match.team2Score : match.team1Score;
   const isFinal = match.status === "completed" && ownScore !== null && otherScore !== null;
+  const firstServerName = match.status !== "cancelled" && !isFinal ? getFirstServerName(match) : null;
 
   return (
     <section
@@ -165,6 +184,12 @@ function ViewerRoundCard({ state }: { state: NonNullable<ViewerRoundState> }) {
         <dd className="font-black text-black">{partners.length > 0 ? partners.join(" & ") : "Singles"}</dd>
         <dt className="font-bold text-black/70">Vs</dt>
         <dd className="font-black text-black">{opponents.join(" & ")}</dd>
+        {firstServerName && (
+          <>
+            <dt className="font-bold text-black/70">Serves</dt>
+            <dd className="font-black text-black">{firstServerName}</dd>
+          </>
+        )}
       </dl>
       {match.status === "cancelled" ? (
         <p className="mt-3 text-sm font-bold text-black">This game was cancelled by the organizer.</p>
@@ -410,6 +435,7 @@ export function ResultsEntryView({
           const isSingles = match.team1Names.length === 1 && match.team2Names.length === 1;
           const isViewerTeam1 = Boolean(viewerPlayerId && match.team1PlayerIds?.includes(viewerPlayerId));
           const isViewerTeam2 = Boolean(viewerPlayerId && match.team2PlayerIds?.includes(viewerPlayerId));
+          const firstServerName = !isCancelled && !isCompleted ? getFirstServerName(match) : null;
 
           const { isT1Winner, isT2Winner } = getMatchWinnerState(matchScores);
 
@@ -436,7 +462,7 @@ export function ResultsEntryView({
                   : "bg-[#FFFDF7]"
               }`}
             >
-              <div className="flex items-center justify-between border-b-2 border-neutral-100 pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-neutral-100 pb-2">
                 <div className="flex items-center gap-2">
                   <span className="font-display text-2xl font-black uppercase text-black">
                     Court {match.courtNumber}
@@ -455,6 +481,14 @@ export function ResultsEntryView({
                 <div>
                   {isCancelled && <Badge variant="muted">{isSingles ? "Unrecorded" : "Cancelled"}</Badge>}
                   {isCompleted && <Badge variant="success">Final</Badge>}
+                  {firstServerName && (
+                    <span
+                      data-testid={`court-${match.courtNumber}-server`}
+                      className="text-xs font-bold text-neutral-800 bg-neutral-100 border border-black/20 px-2 py-0.5 rounded-md"
+                    >
+                      Serves first: {firstServerName}
+                    </span>
+                  )}
                 </div>
               </div>
 

@@ -37,9 +37,10 @@ Players (members who are not organizers) get a read-only view of the session.
 - **Before a round starts:** "Waiting for Next Round".
 - **Live updates:** while the tab is visible, the page checks every 5 seconds whether the session has changed. It also checks straight away when the tab comes back into view, the window regains focus, or the device reconnects. If something changed (a round started or finished, a score was saved or a match cancelled, the round number moved on, or the session ended), the page refreshes itself. No manual reload is needed.
 - **"You" card:** once a round is running, a card above the courts shows the viewer's own assignment:
-  - **Playing:** "You're on Court N", with their partner (or "Singles") and their opponents. When the game ends it shows the result from their side, for example "Final · You won 11–8". If the organizer cancels the game, it says so.
+  - **Playing:** "You're on Court N", with their partner (or "Singles"), their opponents, and who **Serves** first while the match is in play. When the game ends it shows the result from their side, for example "Final · You won 11–8". If the organizer cancels the game, it says so.
   - **Sitting out:** "You're sitting out", with a note that they'll have priority when the next round is made.
   - **Not in this round:** for example, a player who arrived late and isn't checked in. No card is shown.
+- **First server:** each active court card shows **Serves first: \<Player\>** in its header, picked randomly per match without being saved.
 - **Team highlight:** each team sits on a flat white panel inside its court card; the viewer's team panel is outlined with a black ring and tagged with a black **You** label (lime text). Organizers who are playing also get this highlight; they don't get the "You" card, which keeps their scoring screen compact.
 
 ### Games played · rounds sat out
