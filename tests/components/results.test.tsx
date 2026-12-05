@@ -911,6 +911,21 @@ describe("ResultsEntryView Component", () => {
       expect(playerHtml).toContain(
         `<dt class="font-bold text-black/70">Serve</dt><dd class="font-black text-black">${expectedViewerText}</dd>`,
       );
+
+      // When showFirstServer is false, neither court cards nor ViewerRoundCard show Serves first
+      const hiddenHtml = renderToStaticMarkup(
+        <ResultsEntryView
+          roundId="r1"
+          roundNumber={1}
+          matches={liveMatches}
+          viewerPlayerId="p-alice"
+          canManage={false}
+          showFirstServer={false}
+        />,
+      );
+      expect(hiddenHtml).not.toContain("Serves first");
+      expect(hiddenHtml).not.toContain("serves first");
+      expect(hiddenHtml).not.toContain("serve first");
     });
   });
 });

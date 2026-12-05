@@ -135,5 +135,8 @@ describe("CurrentRoundView Component", () => {
 
     expect(html).toContain("Serves first");
     expect(html).toMatch(/data-testid="proposed-court-1-team-[12]-server"/);
+
+    const hiddenHtml = renderToStaticMarkup(<CurrentRoundView {...sampleProps} showFirstServer={false} />);
+    expect(hiddenHtml).not.toContain("Serves first");
   });
 });

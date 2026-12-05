@@ -58,6 +58,7 @@ export interface CurrentRoundViewProps {
   readonly onAddGame?: () => void;
   readonly confirmMatchups?: boolean;
   readonly playCountRows?: readonly PlayCountRow[];
+  readonly showFirstServer?: boolean;
 }
 
 const subscribeToHydration = () => () => {};
@@ -92,6 +93,7 @@ function CurrentRoundEditor({
   onAddGame,
   confirmMatchups = false,
   playCountRows,
+  showFirstServer = true,
 }: CurrentRoundViewProps & { restoreDraft: boolean }) {
   const allowRegenerate = canRegenerate !== undefined ? canRegenerate : Boolean(onRegenerate);
   const [showVarietyInfo, setShowVarietyInfo] = useState(false);
@@ -546,7 +548,7 @@ function CurrentRoundEditor({
           const isUnbalanced = totalPlayers > 0 && !isSingles && totalPlayers !== 4 && !isTeamVsOne;
           const isEmpty = totalPlayers === 0;
           const firstServingTeam =
-            court.team1.length > 0 && court.team2.length > 0
+            showFirstServer && court.team1.length > 0 && court.team2.length > 0
               ? getFirstServingTeam(`${round.id}:${court.courtNumber}`)
               : null;
 

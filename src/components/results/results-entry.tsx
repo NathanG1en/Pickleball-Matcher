@@ -63,6 +63,7 @@ export interface ResultsEntryViewProps {
   readonly viewerPlayerId?: string | null;
   readonly sittingPlayerIds?: readonly string[];
   readonly playCountRows?: readonly PlayCountRow[];
+  readonly showFirstServer?: boolean;
 }
 
 /** What cancelling this match throws away, for the confirmation dialog. */
@@ -131,7 +132,13 @@ export function getViewerRoundState(
   return sittingPlayerIds.includes(viewerPlayerId) ? { kind: "sitting" } : null;
 }
 
-function ViewerRoundCard({ state }: { state: NonNullable<ViewerRoundState> }) {
+function ViewerRoundCard({
+  state,
+  showFirstServer = true,
+}: {
+  state: NonNullable<ViewerRoundState>;
+  showFirstServer?: boolean;
+}) {
   if (state.kind === "sitting") {
     return (
       <section
@@ -151,7 +158,8 @@ function ViewerRoundCard({ state }: { state: NonNullable<ViewerRoundState> }) {
   const ownScore = team === 1 ? match.team1Score : match.team2Score;
   const otherScore = team === 1 ? match.team2Score : match.team1Score;
   const isFinal = match.status === "completed" && ownScore !== null && otherScore !== null;
-  const firstServingTeam = match.status !== "cancelled" && !isFinal ? getFirstServingTeam(match.id) : null;
+  const firstServingTeam =
+    showFirstServer && match.status !== "cancelled" && !isFinal ? getFirstServingTeam(match.id) : null;
 
   return (
     <section
@@ -246,6 +254,7 @@ export function ResultsEntryView({
   viewerPlayerId = null,
   sittingPlayerIds = [],
   playCountRows,
+  showFirstServer = true,
 }: ResultsEntryViewProps) {
   const viewerState = getViewerRoundState(matches, viewerPlayerId, sittingPlayerIds);
   const getScores = (match: MatchScoreEntry) => scoreDrafts[match.id] ?? {
@@ -343,7 +352,13 @@ export function ResultsEntryView({
       </div>
 
       {/* The viewer's own assignment, pinned above the courts for players */}
-      {!canManage && viewerState && <ViewerRoundCard key={`${roundNumber}-${viewerState.kind}`} state={viewerState} />}
+      {!canManage && viewerState && (
+        <ViewerRoundCard
+          key={`${roundNumber}-${viewerState.kind}`}
+          state={viewerState}
+          showFirstServer={showFirstServer}
+        />
+      )}
 
       {/* Sitting Out Section */}
       {((sittingNames && sittingNames.length > 0) || (playCountRows && playCountRows.length > 0)) && (
@@ -420,7 +435,8 @@ export function ResultsEntryView({
           const isSingles = match.team1Names.length === 1 && match.team2Names.length === 1;
           const isViewerTeam1 = Boolean(viewerPlayerId && match.team1PlayerIds?.includes(viewerPlayerId));
           const isViewerTeam2 = Boolean(viewerPlayerId && match.team2PlayerIds?.includes(viewerPlayerId));
-          const firstServingTeam = !isCancelled && !isCompleted ? getFirstServingTeam(match.id) : null;
+          const firstServingTeam =
+            showFirstServer && !isCancelled && !isCompleted ? getFirstServingTeam(match.id) : null;
 
           const { isT1Winner, isT2Winner } = getMatchWinnerState(matchScores);
 
