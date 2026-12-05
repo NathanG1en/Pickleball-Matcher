@@ -38,10 +38,18 @@ function endedWithinHours(endedAt: Date | null, hours: number): boolean {
 
 export default async function GroupDashboardPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ groupId: string }>;
+  searchParams?: Promise<{ tab?: string }>;
 }) {
-  const { groupId } = await params;
+  const [{ groupId }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams ?? Promise.resolve<{ tab?: string }>({}),
+  ]);
+  const tab = resolvedSearchParams.tab;
+  const defaultTab =
+    tab === "leaderboard" ? "leaderboard" : tab === "activity" ? "activity" : "roster";
   const repository = getActionRepository();
   const group = await repository.getGroup(groupId);
   if (!group) {
@@ -477,6 +485,7 @@ export default async function GroupDashboardPage({
       >
         <GroupTabs
           playerCount={players.length}
+          defaultTab={defaultTab}
           rosterContent={
             <GroupOrganizersPanel
               groupId={groupId}

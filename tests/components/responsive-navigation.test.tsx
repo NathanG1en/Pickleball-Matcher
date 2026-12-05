@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ResponsiveNavigation } from "@/components/navigation/responsive-navigation";
+import { GroupTabs } from "@/components/groups/group-tabs";
 import {
   getActiveNavTab,
   recordActiveTabPath,
@@ -241,9 +242,28 @@ describe("Navigation Tab Subpage Memory", () => {
     paths = recordActiveTabPath(paths, "players", "/players/find?q=alice");
     expect(resolveTabHref("players", "profile", paths)).toBe("/players/find?q=alice");
 
+    paths = recordActiveTabPath(paths, "groups", "/g/grp-123?tab=activity");
+    expect(resolveTabHref("groups", "profile", paths)).toBe("/g/grp-123?tab=activity");
+
     // Unsafe protocol-relative or external URLs are ignored
     paths = recordActiveTabPath(paths, "groups", "//evil.example.com");
-    expect(resolveTabHref("groups", "profile", paths)).toBe("/players/groups");
+    expect(resolveTabHref("groups", "profile", paths)).toBe("/g/grp-123?tab=activity");
+  });
+
+  it("renders GroupTabs with the restored subtab active", () => {
+    const html = renderToStaticMarkup(
+      <GroupTabs
+        playerCount={8}
+        defaultTab="activity"
+        rosterContent={<div>Roster Content</div>}
+        leaderboardContent={<div>Leaderboard Content</div>}
+        activityContent={<div>Activity Content</div>}
+      />,
+    );
+
+    expect(html).toContain('id="tab-activity" aria-selected="true"');
+    expect(html).toContain('id="tab-roster" aria-selected="false"');
+    expect(html).toContain('id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" class="block');
   });
 });
 

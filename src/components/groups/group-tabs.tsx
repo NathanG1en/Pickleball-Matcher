@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { replaceQueryParam } from "@/lib/navigation/tab-memory";
 
 export type GroupTab = "roster" | "leaderboard" | "activity";
 
@@ -19,6 +20,11 @@ export function GroupTabs({
 }) {
   const [activeTab, setActiveTab] = useState<GroupTab>(defaultTab);
 
+  const handleSelectTab = (tab: GroupTab) => {
+    setActiveTab(tab);
+    replaceQueryParam("tab", tab === "roster" ? null : tab);
+  };
+
   return (
     <div className="space-y-4 min-w-0 w-full">
       {/* Pill Tabs on Mobile / Full-Width Segmented Tabs on Desktop */}
@@ -33,7 +39,7 @@ export function GroupTabs({
           id="tab-roster"
           aria-selected={activeTab === "roster"}
           aria-controls="panel-roster"
-          onClick={() => setActiveTab("roster")}
+          onClick={() => handleSelectTab("roster")}
           className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 lg:rounded-xl lg:py-2.5 transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "roster"
               ? "bg-black text-white border-black"
@@ -49,7 +55,7 @@ export function GroupTabs({
           id="tab-leaderboard"
           aria-selected={activeTab === "leaderboard"}
           aria-controls="panel-leaderboard"
-          onClick={() => setActiveTab("leaderboard")}
+          onClick={() => handleSelectTab("leaderboard")}
           className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 lg:rounded-xl lg:py-2.5 transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "leaderboard"
               ? "bg-black text-white border-black"
@@ -66,7 +72,7 @@ export function GroupTabs({
             id="tab-activity"
             aria-selected={activeTab === "activity"}
             aria-controls="panel-activity"
-            onClick={() => setActiveTab("activity")}
+            onClick={() => handleSelectTab("activity")}
             className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 lg:rounded-xl lg:py-2.5 transition-all cursor-pointer whitespace-nowrap ${
               activeTab === "activity"
                 ? "bg-black text-white border-black"

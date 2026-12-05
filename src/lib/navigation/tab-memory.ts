@@ -107,6 +107,25 @@ export function resetTabPath(rememberedPaths: TabPathMap, tabId: NavTabId): TabP
 }
 
 const TAB_PATHS_EVENT = "pickleball_nav_tab_paths_changed";
+export const TAB_URL_UPDATED_EVENT = "pickleball_tab_url_updated";
+
+/**
+ * Update a single query parameter in the browser URL via replaceState and notify
+ * ResponsiveNavigation so the active navbar tab remembers the updated subtab URL.
+ */
+export function replaceQueryParam(key: string, value: string | null): void {
+  if (typeof window === "undefined") return;
+  const params = new URLSearchParams(window.location.search);
+  if (value === null) {
+    params.delete(key);
+  } else {
+    params.set(key, value);
+  }
+  const query = params.toString();
+  const nextUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+  window.history.replaceState(null, "", nextUrl);
+  window.dispatchEvent(new Event(TAB_URL_UPDATED_EVENT));
+}
 
 export function parseRememberedTabPaths(raw: string): TabPathMap {
   try {

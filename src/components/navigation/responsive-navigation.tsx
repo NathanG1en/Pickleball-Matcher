@@ -28,6 +28,7 @@ import {
   resolveTabHref,
   saveRememberedTabPaths,
   subscribeRememberedTabPaths,
+  TAB_URL_UPDATED_EVENT,
   type NavTabId,
 } from "@/lib/navigation/tab-memory";
 
@@ -65,15 +66,22 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
   const isPlayersActive = activeTabId === "players";
   const isProfileActive = activeTabId === "profile";
 
-  // Persist the active tab's current subpage to sessionStorage
+  // Persist the active tab's current subpage (and subtab query params) to sessionStorage
   useEffect(() => {
     if (!playerAccount || pathname === "/player-login" || !activeTabId) return;
-    const currentFullPath = `${window.location.pathname}${window.location.search}`;
-    const current = loadRememberedTabPaths();
-    const next = recordActiveTabPath(current, activeTabId, currentFullPath);
-    if (next !== current) {
-      saveRememberedTabPaths(next);
-    }
+    const syncCurrentPath = () => {
+      const currentFullPath = `${window.location.pathname}${window.location.search}`;
+      const current = loadRememberedTabPaths();
+      const next = recordActiveTabPath(current, activeTabId, currentFullPath);
+      if (next !== current) {
+        saveRememberedTabPaths(next);
+      }
+    };
+    syncCurrentPath();
+    window.addEventListener(TAB_URL_UPDATED_EVENT, syncCurrentPath);
+    return () => {
+      window.removeEventListener(TAB_URL_UPDATED_EVENT, syncCurrentPath);
+    };
   }, [pathname, activeTabId, playerAccount]);
 
   // Close dropdown on outside click or escape
