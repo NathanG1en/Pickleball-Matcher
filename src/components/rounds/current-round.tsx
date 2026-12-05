@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useSyncExternalStore } from "react";
 import { clearLineupDraft, readLineupDraft, saveLineupDraft } from "@/lib/rounds/lineup-draft";
+import { getFirstServingTeam } from "@/lib/rounds/first-serve";
 import { RoundGenerationIndicator } from "@/components/rounds/round-generation-indicator";
 import { PlayCountPanel } from "@/components/sessions/play-count-panel";
 import type { PlayCountRow } from "@/lib/sessions/play-count";
@@ -57,6 +58,7 @@ export interface CurrentRoundViewProps {
   readonly onAddGame?: () => void;
   readonly confirmMatchups?: boolean;
   readonly playCountRows?: readonly PlayCountRow[];
+  readonly showFirstServer?: boolean;
 }
 
 const subscribeToHydration = () => () => {};
@@ -91,6 +93,7 @@ function CurrentRoundEditor({
   onAddGame,
   confirmMatchups = false,
   playCountRows,
+  showFirstServer = true,
 }: CurrentRoundViewProps & { restoreDraft: boolean }) {
   const allowRegenerate = canRegenerate !== undefined ? canRegenerate : Boolean(onRegenerate);
   const [showVarietyInfo, setShowVarietyInfo] = useState(false);
@@ -544,6 +547,10 @@ function CurrentRoundEditor({
           const isTeamVsOne = totalPlayers === 3;
           const isUnbalanced = totalPlayers > 0 && !isSingles && totalPlayers !== 4 && !isTeamVsOne;
           const isEmpty = totalPlayers === 0;
+          const firstServingTeam =
+            showFirstServer && court.team1.length > 0 && court.team2.length > 0
+              ? getFirstServingTeam(`${round.id}:${court.courtNumber}`)
+              : null;
 
           return (
             <div
@@ -607,10 +614,18 @@ function CurrentRoundEditor({
                     setDraggedPlayerId(null);
                   }}
                 >
-                  <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
                     <span className="text-xs font-bold text-black block">
                       {court.team1.length <= 1 && court.team2.length <= 1 ? "Player 1" : "Team 1"}
                     </span>
+                    {firstServingTeam === 1 && (
+                      <span
+                        data-testid={`proposed-court-${court.courtNumber}-team-1-server`}
+                        className="mr-auto rounded-md border border-black/30 bg-white px-1.5 py-0.5 text-xs font-bold text-black"
+                      >
+                        Serves first
+                      </span>
+                    )}
                     {Boolean(currentViewerPlayerId && court.team1.includes(currentViewerPlayerId) && court.team1.length === 2 && partnerSynergy && partnerSynergy.score !== undefined) && renderPartnerBadge(partnerSynergy)}
                     {Boolean(currentViewerPlayerId && court.team1.includes(currentViewerPlayerId) && court.team1.length === 2 && partnerSynergy?.score === undefined && playerAccounts && playerAccounts[court.team1.find((id) => id !== currentViewerPlayerId)!] === null) && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900 shadow-[1px_1px_0px_0px_#000]" title="Synergy cannot be calculated for guest players">
@@ -745,10 +760,18 @@ function CurrentRoundEditor({
                     setDraggedPlayerId(null);
                   }}
                 >
-                  <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
                     <span className="text-xs font-bold text-black block">
                       {court.team1.length <= 1 && court.team2.length <= 1 ? "Player 2" : "Team 2"}
                     </span>
+                    {firstServingTeam === 2 && (
+                      <span
+                        data-testid={`proposed-court-${court.courtNumber}-team-2-server`}
+                        className="mr-auto rounded-md border border-black/30 bg-white px-1.5 py-0.5 text-xs font-bold text-black"
+                      >
+                        Serves first
+                      </span>
+                    )}
                     {Boolean(currentViewerPlayerId && court.team2.includes(currentViewerPlayerId) && court.team2.length === 2 && partnerSynergy && partnerSynergy.score !== undefined) && renderPartnerBadge(partnerSynergy)}
                     {Boolean(currentViewerPlayerId && court.team2.includes(currentViewerPlayerId) && court.team2.length === 2 && partnerSynergy?.score === undefined && playerAccounts && playerAccounts[court.team2.find((id) => id !== currentViewerPlayerId)!] === null) && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900 shadow-[1px_1px_0px_0px_#000]" title="Synergy cannot be calculated for guest players">

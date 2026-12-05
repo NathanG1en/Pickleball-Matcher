@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { PublicGroupRecord } from "@/lib/domain/types";
 import { joinPublicGroupAction } from "@/app/actions/player-account";
 import { saveRecentGroup } from "@/lib/storage/recent-groups";
+import { replaceQueryParam, TAB_URL_UPDATED_EVENT } from "@/lib/navigation/tab-memory";
 import { Alert, EmptyState } from "@/components/ui";
 import { SearchIcon, XIcon, ChevronRightIcon } from "@/components/ui/icons";
 
@@ -17,18 +18,25 @@ export function PublicGroupList({
   isSignedIn,
   query = "",
   initialQuery,
+  initialFilter = "all",
 }: {
   groups: readonly PublicGroupRecord[];
   isSignedIn: boolean;
   query?: string;
   initialQuery?: string;
+  initialFilter?: "all" | "my-groups";
 }) {
   const router = useRouter();
   const initial = (initialQuery ?? query).trim();
   const [searchQuery, setSearchQuery] = useState(initial);
-  const [filterTab, setFilterTab] = useState<"all" | "my-groups">("all");
+  const [filterTab, setFilterTab] = useState<"all" | "my-groups">(initialFilter);
   const [pendingGroup, setPendingGroup] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const handleSelectFilter = (tab: "all" | "my-groups") => {
+    setFilterTab(tab);
+    replaceQueryParam("filter", tab === "my-groups" ? "my-groups" : null);
+  };
 
   // Sync URL search param as query changes
   useEffect(() => {
@@ -40,6 +48,7 @@ export function PublicGroupList({
     }
     const newUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}`;
     window.history.replaceState(null, "", newUrl);
+    window.dispatchEvent(new Event(TAB_URL_UPDATED_EVENT));
   }, [searchQuery]);
 
   const trimmedQuery = searchQuery.trim().toLowerCase();
@@ -118,7 +127,7 @@ export function PublicGroupList({
             type="button"
             role="tab"
             aria-selected={filterTab === "all"}
-            onClick={() => setFilterTab("all")}
+            onClick={() => handleSelectFilter("all")}
             className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               filterTab === "all"
                 ? "bg-black text-white shadow-[1px_1px_0px_0px_#000]"
@@ -131,7 +140,7 @@ export function PublicGroupList({
             type="button"
             role="tab"
             aria-selected={filterTab === "my-groups"}
-            onClick={() => setFilterTab("my-groups")}
+            onClick={() => handleSelectFilter("my-groups")}
             className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               filterTab === "my-groups"
                 ? "bg-black text-white shadow-[1px_1px_0px_0px_#000]"

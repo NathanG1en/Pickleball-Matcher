@@ -1,6 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { PLAYER_SESSION_COOKIE, readPlayerSession } from "@/lib/auth/player-session";
 
@@ -16,7 +17,12 @@ import { PostgresRepositories } from "@/lib/db/postgres-repositories";
 import { getDatabase } from "@/lib/db/server-database";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import { SessionService } from "@/lib/domain/session-service";
-import type { GroupRecord, GroupOrganizerPermissionKey, SessionServiceDependencies } from "@/lib/domain/types";
+import type {
+  GroupRecord,
+  GroupOrganizerPermissionKey,
+  PlayerAccountRecord,
+  SessionServiceDependencies,
+} from "@/lib/domain/types";
 
 let testRepository: DomainRepository | null = null;
 
@@ -39,7 +45,7 @@ export function getActionSessionService(): SessionService {
   return new SessionService(getActionRepository(), defaultDependencies);
 }
 
-export async function getActiveOrganizerSession(): Promise<OrganizerSession | null> {
+export const getActiveOrganizerSession = cache(async (): Promise<OrganizerSession | null> => {
   try {
     const secret = getOrganizerSessionSecret();
     const cookieStore = await cookies();
@@ -49,7 +55,7 @@ export async function getActiveOrganizerSession(): Promise<OrganizerSession | nu
   } catch {
     return null;
   }
-}
+});
 
 export async function requireOrganizer(groupId: string): Promise<OrganizerSession | null> {
   const accountId = await getActivePlayerAccountId();
@@ -114,7 +120,7 @@ export async function requireGroupHost(
   return { group, accountId };
 }
 
-export async function getActivePlayerAccountId(): Promise<string | null> {
+export const getActivePlayerAccountId = cache(async (): Promise<string | null> => {
   try {
     const cookieStore = await cookies();
     const session = await readPlayerSession(cookieStore.get(PLAYER_SESSION_COOKIE)?.value);
@@ -122,7 +128,12 @@ export async function getActivePlayerAccountId(): Promise<string | null> {
   } catch {
     return null;
   }
-}
+});
+
+/** Deduplicates player account lookups shared between RootLayout and page components in a single RSC render. */
+export const getCachedPlayerAccount = cache(async (accountId: string): Promise<PlayerAccountRecord | null> => {
+  return getActionRepository().getPlayerAccount(accountId);
+});
 
 export async function requirePlayer(): Promise<string> {
   const accountId = await getActivePlayerAccountId();

@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ResponsiveNavigation } from "@/components/navigation/responsive-navigation";
+import { GroupTabs } from "@/components/groups/group-tabs";
+import {
+  getActiveNavTab,
+  recordActiveTabPath,
+  resetTabPath,
+  resolveTabHref,
+  type TabPathMap,
+} from "@/lib/navigation/tab-memory";
 
 // Mock next/navigation
 let currentPathname = "/";
@@ -190,3 +198,72 @@ describe("ResponsiveNavigation Component", () => {
     expect(html).toBe("");
   });
 });
+
+describe("Navigation Tab Subpage Memory", () => {
+  it("maps routes to their owning navigation tab", () => {
+    expect(getActiveNavTab("/", "dinkmaster")).toBe("home");
+    expect(getActiveNavTab("/players/groups", "dinkmaster")).toBe("groups");
+    expect(getActiveNavTab("/setup", "dinkmaster")).toBe("groups");
+    expect(getActiveNavTab("/g/grp-123/sessions/ses-456", "dinkmaster")).toBe("groups");
+    expect(getActiveNavTab("/players/find", "dinkmaster")).toBe("players");
+    expect(getActiveNavTab("/players/other_player", "dinkmaster")).toBe("players");
+    expect(getActiveNavTab("/players", "dinkmaster")).toBe("profile");
+    expect(getActiveNavTab("/players/dinkmaster", "dinkmaster")).toBe("profile");
+    expect(getActiveNavTab("/training", "dinkmaster")).toBe("training");
+    expect(getActiveNavTab("/training/drills/123", "dinkmaster")).toBe("training");
+    expect(getActiveNavTab("/temporary", "dinkmaster")).toBeNull();
+  });
+
+  it("remembers each tab's subpage when switching tabs and resets to root when clicking the active tab", () => {
+    let paths: TabPathMap = {};
+
+    // User is in a group session
+    paths = recordActiveTabPath(paths, "groups", "/g/grp-123/sessions/ses-456");
+    // User switches to another player's profile
+    paths = recordActiveTabPath(paths, "players", "/players/alice");
+    // User switches to Training
+    paths = recordActiveTabPath(paths, "training", "/training/plan/new");
+    // User switches to Profile
+    paths = recordActiveTabPath(paths, "profile", "/players");
+
+    // While on Profile, Groups, Players, and Training point to their remembered subpages
+    expect(resolveTabHref("groups", "profile", paths)).toBe("/g/grp-123/sessions/ses-456");
+    expect(resolveTabHref("players", "profile", paths)).toBe("/players/alice");
+    expect(resolveTabHref("training", "profile", paths)).toBe("/training/plan/new");
+
+    // Switching back to Groups lands on the session; clicking Groups again resets to /players/groups
+    expect(resolveTabHref("groups", "groups", paths)).toBe("/players/groups");
+    paths = resetTabPath(paths, "groups");
+    expect(resolveTabHref("groups", "profile", paths)).toBe("/players/groups");
+  });
+
+  it("preserves query parameters and ignores unsafe or non-relative paths", () => {
+    let paths: TabPathMap = {};
+    paths = recordActiveTabPath(paths, "players", "/players/find?q=alice");
+    expect(resolveTabHref("players", "profile", paths)).toBe("/players/find?q=alice");
+
+    paths = recordActiveTabPath(paths, "groups", "/g/grp-123?tab=activity");
+    expect(resolveTabHref("groups", "profile", paths)).toBe("/g/grp-123?tab=activity");
+
+    // Unsafe protocol-relative or external URLs are ignored
+    paths = recordActiveTabPath(paths, "groups", "//evil.example.com");
+    expect(resolveTabHref("groups", "profile", paths)).toBe("/g/grp-123?tab=activity");
+  });
+
+  it("renders GroupTabs with the restored subtab active", () => {
+    const html = renderToStaticMarkup(
+      <GroupTabs
+        playerCount={8}
+        defaultTab="activity"
+        rosterContent={<div>Roster Content</div>}
+        leaderboardContent={<div>Leaderboard Content</div>}
+        activityContent={<div>Activity Content</div>}
+      />,
+    );
+
+    expect(html).toContain('id="tab-activity" aria-selected="true"');
+    expect(html).toContain('id="tab-roster" aria-selected="false"');
+    expect(html).toContain('id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" class="block');
+  });
+});
+

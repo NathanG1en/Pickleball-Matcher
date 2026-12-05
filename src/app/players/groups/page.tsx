@@ -3,12 +3,12 @@ import { redirect } from "next/navigation";
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
 import { PublicGroupList } from "@/components/players/public-group-list";
 
-export default async function PublicGroupsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function PublicGroupsPage({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string }> }) {
   const accountId = await getActivePlayerAccountId();
   if (!accountId) {
     redirect("/player-login?next=%2Fplayers%2Fgroups");
   }
-  const { q = "" } = await searchParams;
+  const { q = "", filter } = await searchParams;
   const groups = await getActionRepository().listPublicGroups("", accountId);
   return (
     <main className="min-h-screen p-4 sm:p-6 lg:p-8">
@@ -28,7 +28,12 @@ export default async function PublicGroupsPage({ searchParams }: { searchParams:
           </Link>
         </header>
 
-        <PublicGroupList groups={groups} isSignedIn={true} initialQuery={q} />
+        <PublicGroupList
+          groups={groups}
+          isSignedIn={true}
+          initialQuery={q}
+          initialFilter={filter === "my-groups" ? "my-groups" : "all"}
+        />
       </section>
     </main>
   );

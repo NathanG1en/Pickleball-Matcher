@@ -15,7 +15,7 @@ import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/600.css";
 import "@fontsource/jetbrains-mono/700.css";
 import "@fontsource/jetbrains-mono/800.css";
-import { getActivePlayerAccountId, getActionRepository } from "@/app/actions/action-context";
+import { getActivePlayerAccountId, getCachedPlayerAccount } from "@/app/actions/action-context";
 import { ResponsiveNavigation } from "@/components/navigation/responsive-navigation";
 import "./globals.css";
 
@@ -52,8 +52,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   try {
     const accountId = await getActivePlayerAccountId();
     if (accountId) {
-      const repo = getActionRepository();
-      const account = await repo.getPlayerAccount(accountId);
+      const account = await getCachedPlayerAccount(accountId);
       if (account) {
         playerAccount = {
           username: account.username,

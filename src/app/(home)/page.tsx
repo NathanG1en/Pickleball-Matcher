@@ -3,6 +3,7 @@ import { HomePickleball } from "@/components/home/home-pickleball";
 import {
   getActiveOrganizerSession,
   getActivePlayerAccountId,
+  getCachedPlayerAccount,
   getActionRepository,
 } from "@/app/actions/action-context";
 import {
@@ -84,7 +85,7 @@ export default async function HomePage() {
     const repo = getActionRepository();
     if (session?.groupId) activeGroup = await repo.getGroup(session.groupId);
     if (playerAccountId) {
-      playerAccount = await repo.getPlayerAccount(playerAccountId);
+      playerAccount = await getCachedPlayerAccount(playerAccountId);
       if (playerAccount) {
         homeGroups = await loadHomeGroups(repo, playerAccountId, activeGroup?.id);
       }

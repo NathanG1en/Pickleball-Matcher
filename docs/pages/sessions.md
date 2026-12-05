@@ -37,9 +37,10 @@ Players (members who are not organizers) get a read-only view of the session.
 - **Before a round starts:** "Waiting for Next Round".
 - **Live updates:** while the tab is visible, the page checks every 5 seconds whether the session has changed. It also checks straight away when the tab comes back into view, the window regains focus, or the device reconnects. If something changed (a round started or finished, a score was saved or a match cancelled, the round number moved on, or the session ended), the page refreshes itself. No manual reload is needed.
 - **"You" card:** once a round is running, a card above the courts shows the viewer's own assignment:
-  - **Playing:** "You're on Court N", with their partner (or "Singles") and their opponents. When the game ends it shows the result from their side, for example "Final · You won 11–8". If the organizer cancels the game, it says so.
+  - **Playing:** "You're on Court N", with their partner (or "Singles"), their opponents, and whether **Your team serves first** or **Opponents serve first** while the match is in play. When the game ends it shows the result from their side, for example "Final · You won 11–8". If the organizer cancels the game, it says so.
   - **Sitting out:** "You're sitting out", with a note that they'll have priority when the next round is made.
   - **Not in this round:** for example, a player who arrived late and isn't checked in. No card is shown.
+- **First server:** each active court card tags one team panel with **Serves first**, picked randomly per match without being saved.
 - **Team highlight:** each team sits on a flat white panel inside its court card; the viewer's team panel is outlined with a black ring and tagged with a black **You** label (lime text). Organizers who are playing also get this highlight; they don't get the "You" card, which keeps their scoring screen compact.
 
 ### Games played · rounds sat out
@@ -50,7 +51,7 @@ While a session is running, a collapsed **Games played · rounds sat out** panel
 
 ### Proposed lineup (organizers)
 
-Before each round, organizers review a proposed lineup and then tap **Start Round**.
+Before each round, organizers review a proposed lineup and then tap **Start Round**. Each proposed court card also tags one team with **Serves first**, picked randomly per court without being saved.
 
 - **Stable:** the default lineup for a round is the same on every load. Reloading, the phone locking, a second tab, or a co-organizer's phone all show the same courts and sitters. It changes only when its inputs change: attendance, Stay Together pairs, court settings, or results.
 - **Fairness & Nonstandard Matches:** players assigned to a singles or 2-vs-1 match receive a sit credit rather than a full played-game credit for matchmaking fairness accounting, giving them the same next-round priority to play in doubles as a player who physically sat out. Their match appearances remain tracked for match history, stats, and format-repeat prevention, and remain unrated for Elo calculations.
@@ -81,9 +82,11 @@ Each court is a card (`court-match-N`) with both teams and a score input for eac
 
 **Session Settings → Attendance** lists everyone on the roster, split into **Present** and **Not here / Left**. The counts in each heading are live.
 - **Toggles:** each row has Present and Left buttons. For someone who never arrived this session, the second button reads **Not here**.
-- **Stable rows:** marking someone in or out doesn't move their row while the dialog is open, so the list doesn't shift under the organizer's thumb. The sections regroup the next time Settings opens.
+- **Attendance grouping:** marking someone as present or left moves their row immediately between the **Present** and **Not here / Left** sections.
 - **Search:** a box filters the list by name.
 - **Guests:** organizers can add a guest mid-session from this tab.
+- **Court Configuration Quick Presets:** selecting a quick preset updates the active preset highlight and court dropdowns immediately with optimistic UI (rolling back on error) and saves in the background without showing a toast notification.
+- **Preferences:** organizers can open the **Preferences** tab in Session Settings to toggle **Matchup Confirmation** and **First Server Indicator** (which controls whether the **Serves first** label is shown on proposed matchups, active scorecards, and the viewer's "You" card).
 
 ### Ending a session
 

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { replaceQueryParam } from "@/lib/navigation/tab-memory";
 
 export type TrainingHubTab = "training" | "library";
 
@@ -29,12 +30,7 @@ export function TrainingHubTabs({
 
   const handleSelectTab = (tab: TrainingHubTab) => {
     setActiveTab(tab);
-    if (typeof window !== "undefined") {
-      const next = new URLSearchParams(window.location.search);
-      next.set("tab", tab);
-      const query = next.toString();
-      window.history.replaceState(null, "", query ? `/training?${query}` : "/training");
-    }
+    replaceQueryParam("tab", tab);
   };
 
   return (
