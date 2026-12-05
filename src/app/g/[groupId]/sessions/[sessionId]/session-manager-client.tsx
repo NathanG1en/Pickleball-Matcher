@@ -302,22 +302,11 @@ export function SessionManagerClient({
   const [pendingConfirm, setPendingConfirm] = useState<"end" | "reshuffle" | "undo" | "editLineup" | null>(null);
   const [showSessionSettingsModal, setShowSessionSettingsModal] = useState(initialOpenSettingsModal);
 
-  // Attendance rows stay in the section they were in when Settings opened, so a row
-  // doesn't jump out from under the organizer's thumb as they mark arrivals and
-  // departures. Sections regroup the next time Settings opens.
   const isPresentNow = (playerId: string) => {
     const rec = currentAttendance.find((a) => a.playerId === playerId);
     return rec ? rec.leftRound === null : false;
   };
-  const [attendanceLayout, setAttendanceLayout] = useState<ReadonlyMap<string, boolean> | null>(null);
-  const [layoutForOpenModal, setLayoutForOpenModal] = useState(false);
-  if (showSessionSettingsModal !== layoutForOpenModal) {
-    setLayoutForOpenModal(showSessionSettingsModal);
-    setAttendanceLayout(
-      showSessionSettingsModal ? new Map(sessionPlayers.map((p) => [p.id, isPresentNow(p.id)])) : null,
-    );
-  }
-  const isInPresentSection = (playerId: string) => attendanceLayout?.get(playerId) ?? isPresentNow(playerId);
+  const isInPresentSection = isPresentNow;
   const presentAttendancePlayers = displayedAttendancePlayers.filter((p) => isInPresentSection(p.id));
   const notPresentAttendancePlayers = displayedAttendancePlayers.filter((p) => !isInPresentSection(p.id));
   const [showAddPickupModal, setShowAddPickupModal] = useState(false);
@@ -2951,6 +2940,23 @@ export function SessionManagerClient({
                 >
                   Partners
                 </button>
+                {canManage && (
+                  <button
+                    type="button"
+                    role="tab"
+                    id="tab-preferences"
+                    aria-controls="tabpanel-preferences"
+                    aria-selected={modalTab === "preferences"}
+                    onClick={() => setModalTab("preferences")}
+                    className={`px-3 py-1.5 rounded-xl border-2 text-sm font-bold transition-all cursor-pointer shrink-0 ${
+                      modalTab === "preferences"
+                        ? "bg-[#ccff00] border-black text-black shadow-[2px_2px_0px_0px_#000]"
+                        : "bg-white border-neutral-300 text-neutral-700 hover:border-black"
+                    }`}
+                  >
+                    Preferences
+                  </button>
+                )}
               </div>
             </div>
 

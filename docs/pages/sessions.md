@@ -82,11 +82,11 @@ Each court is a card (`court-match-N`) with both teams and a score input for eac
 
 **Session Settings → Attendance** lists everyone on the roster, split into **Present** and **Not here / Left**. The counts in each heading are live.
 - **Toggles:** each row has Present and Left buttons. For someone who never arrived this session, the second button reads **Not here**.
-- **Stable rows:** marking someone in or out doesn't move their row while the dialog is open, so the list doesn't shift under the organizer's thumb. The sections regroup the next time Settings opens.
+- **Attendance grouping:** marking someone as present or left moves their row immediately between the **Present** and **Not here / Left** sections.
 - **Search:** a box filters the list by name.
 - **Guests:** organizers can add a guest mid-session from this tab.
 - **Court Configuration Quick Presets:** selecting a quick preset updates the active preset highlight and court dropdowns immediately with optimistic UI (rolling back on error) and saves in the background without showing a toast notification.
-- **Preferences:** organizers can toggle **Matchup Confirmation** and **First Server Indicator** (which controls whether the **Serves first** label is shown on proposed matchups, active scorecards, and the viewer's "You" card).
+- **Preferences:** organizers can open the **Preferences** tab in Session Settings to toggle **Matchup Confirmation** and **First Server Indicator** (which controls whether the **Serves first** label is shown on proposed matchups, active scorecards, and the viewer's "You" card).
 
 ### Ending a session
 

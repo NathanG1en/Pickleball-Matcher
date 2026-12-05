@@ -79,14 +79,15 @@ test("attendance rows stay put, typed scores survive a reload, and the tally and
   await expect(page.getByTestId("save-and-start-next-round-button")).toBeDisabled();
   await expect(page.getByTestId("save-start-blocked-reason")).toContainText("Court 2 needs a score");
 
-  // Marking someone out keeps their row where it was until Settings is reopened.
+  // Marking someone out moves their row immediately to Not here / Left, and marking present moves it back.
   await page.getByRole("button", { name: "Session Settings", exact: true }).click();
   const presentList = page.getByTestId("attendance-present-list");
+  const notPresentList = page.getByTestId("attendance-not-present-list");
   await presentList.getByTestId("attendance-left-Alex").click();
-  await expect(page.getByTestId("attendance-left-Alex")).toHaveAttribute("aria-pressed", "true");
-  await expect(presentList.getByTestId("attendance-row-Alex")).toBeVisible();
-  await presentList.getByTestId("attendance-present-Alex").click();
-  await expect(page.getByTestId("attendance-present-Alex")).toHaveAttribute("aria-pressed", "true");
+  await expect(notPresentList.getByTestId("attendance-left-Alex")).toHaveAttribute("aria-pressed", "true");
+  await expect(notPresentList.getByTestId("attendance-row-Alex")).toBeVisible();
+  await notPresentList.getByTestId("attendance-present-Alex").click();
+  await expect(presentList.getByTestId("attendance-present-Alex")).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Close", exact: true }).click();
 
   // The running tally is available on demand.
