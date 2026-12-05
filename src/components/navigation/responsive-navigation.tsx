@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentPrefetchLink } from "@/components/ui/intent-prefetch-link";
 import { usePathname } from "next/navigation";
 import {
   HomeIcon,
@@ -143,13 +143,13 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
          ========================================================================= */}
       <nav
         aria-label="Site navigation"
-        className="sticky top-0 left-0 right-0 z-40 bg-[#FFFDF7]/95 backdrop-blur-md border-b-2 border-black"
+        className="sticky top-0 left-0 right-0 z-40 bg-[#FFFDF7]/95 backdrop-blur-md border-b-2 border-black standalone:pt-[env(safe-area-inset-top,0px)] md:standalone:pt-0"
       >
-        <div className="max-w-6xl mx-auto px-4 md:px-6 h-13 md:h-16 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 h-13 standalone:h-11 md:h-16 md:standalone:h-16 flex items-center justify-between gap-4">
           {/* Left: Branding */}
-          <Link
+          <IntentPrefetchLink
             href="/"
-            className="flex items-center gap-2 md:gap-2.5 group transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-lg"
+            className="flex items-center gap-2 md:gap-2.5 group transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-lg select-none [-webkit-touch-callout:none] touch-manipulation"
             aria-label="Pickleball Matchmaker Home"
           >
             <span className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] md:shadow-[2px_2px_0px_0px_#000] group-hover:rotate-6 transition-transform">
@@ -158,7 +158,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
             <span className="font-display text-lg md:text-xl font-black uppercase tracking-tight text-black group-hover:text-neutral-800">
               Pickleball Matchmaker
             </span>
-          </Link>
+          </IntentPrefetchLink>
 
           {/* Center: Primary Navigation Links (only on desktop md and when signed in) */}
           {playerAccount && (
@@ -167,7 +167,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
               aria-label="Desktop main navigation"
               className="hidden md:flex items-center gap-1.5 p-1 rounded-2xl bg-black/5 border border-black/10"
             >
-              <Link
+              <IntentPrefetchLink
                 href="/"
                 aria-current={isHomeActive ? "page" : undefined}
                 className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
@@ -177,8 +177,8 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                 }`}
               >
                 Home
-              </Link>
-              <Link
+              </IntentPrefetchLink>
+              <IntentPrefetchLink
                 href="/players/groups"
                 aria-current={isGroupsActive ? "page" : undefined}
                 className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
@@ -188,8 +188,8 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                 }`}
               >
                 Groups
-              </Link>
-              <Link
+              </IntentPrefetchLink>
+              <IntentPrefetchLink
                 href="/players/find"
                 aria-current={isPlayersActive ? "page" : undefined}
                 className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
@@ -199,8 +199,8 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                 }`}
               >
                 Players
-              </Link>
-              <Link
+              </IntentPrefetchLink>
+              <IntentPrefetchLink
                 href="/training"
                 aria-current={isTrainingActive ? "page" : undefined}
                 className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
@@ -210,7 +210,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                 }`}
               >
                 Training
-              </Link>
+              </IntentPrefetchLink>
             </div>
           )}
 
@@ -218,7 +218,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
           <div className="hidden md:flex items-center gap-2" ref={menuRef}>
             {playerAccount ? (
               <>
-                <Link
+                <IntentPrefetchLink
                   href="/players"
                   aria-current={isProfileActive ? "page" : undefined}
                   aria-label={`Profile for @${playerAccount.username}`}
@@ -248,7 +248,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   <span className="text-sm font-bold max-w-[120px] truncate">
                     @{playerAccount.username}
                   </span>
-                </Link>
+                </IntentPrefetchLink>
 
                 <div className="relative">
                   <button
@@ -267,7 +267,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                       aria-label="Account actions"
                       className="absolute right-0 top-full mt-2 w-48 rounded-2xl border-2 border-black bg-[#FFFDF7] p-2 space-y-1 shadow-[4px_4px_0px_0px_#000] z-50 dropdown-animate"
                     >
-                      <Link
+                      <IntentPrefetchLink
                         href="/players"
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
@@ -275,8 +275,8 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                       >
                         <UserIcon className="w-4 h-4" />
                         <span>My Profile</span>
-                      </Link>
-                      <Link
+                      </IntentPrefetchLink>
+                      <IntentPrefetchLink
                         href="/setup"
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
@@ -284,7 +284,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                       >
                         <UsersIcon className="w-4 h-4" />
                         <span>Create A Group</span>
-                      </Link>
+                      </IntentPrefetchLink>
                       <div className="border-t border-black/10 my-1" />
                       <button
                         type="button"
@@ -301,12 +301,12 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                 </div>
               </>
             ) : (
-              <Link
+              <IntentPrefetchLink
                 href="/player-login"
                 className="inline-flex items-center justify-center px-4 py-1.5 rounded-xl text-sm font-bold bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
               >
                 Sign In
-              </Link>
+              </IntentPrefetchLink>
             )}
           </div>
         </div>
@@ -324,29 +324,29 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
           className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FFFDF7]/95 backdrop-blur-md border-t border-black/15 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]"
           style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom, 0px))" }}
         >
-          <div className="grid grid-cols-5 items-center px-1.5 pt-1 max-w-md mx-auto">
+          <div className="grid grid-cols-5 items-center px-1.5 pt-1 standalone:pt-1.5 max-w-md mx-auto">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
-                <Link
+                <IntentPrefetchLink
                   key={item.id}
                   href={item.href}
                   aria-label={item.label}
                   aria-current={item.active ? "page" : undefined}
-                  className={`flex flex-col items-center justify-center py-1 px-1 rounded-xl transition-colors select-none ${
+                  className={`flex flex-col items-center justify-center py-1 standalone:py-1.5 standalone:min-h-[48px] px-1 rounded-xl transition-transform duration-100 active:scale-95 select-none [-webkit-touch-callout:none] touch-manipulation ${
                     item.active
                       ? "text-black"
                       : "text-neutral-500 hover:text-black"
                   }`}
                 >
                   <span
-                    className={`w-9 h-7 rounded-lg flex items-center justify-center transition-all ${
+                    className={`w-9 h-7 standalone:w-11 standalone:h-8 rounded-lg flex items-center justify-center transition-all ${
                       item.active
                         ? "bg-[#ccff00] text-black border border-black shadow-[1px_1px_0px_0px_#000]"
                         : "text-neutral-500"
                     }`}
                   >
-                    <Icon className="w-4 h-4 stroke-[2.2]" />
+                    <Icon className="w-4 h-4 standalone:w-[18px] standalone:h-[18px] stroke-[2.2]" />
                   </span>
                   <span
                     className={`text-[11px] mt-0.5 leading-tight ${
@@ -355,7 +355,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   >
                     {item.label}
                   </span>
-                </Link>
+                </IntentPrefetchLink>
               );
             })}
           </div>

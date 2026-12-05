@@ -86,6 +86,7 @@ export function BottomSheet({
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length !== 1) return;
+    if ((e.target as HTMLElement | null)?.closest("button")) return;
     const y = e.touches[0].clientY;
     touchStartYRef.current = y;
     lastTouchYRef.current = y;

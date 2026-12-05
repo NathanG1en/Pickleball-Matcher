@@ -141,7 +141,6 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
     await page.getByTestId("confirm-end-session-button").click();
 
     // After ending session, user remains on the session page and sees the completed session summary
-    await expect(page.getByTestId("completed-session-badge")).toBeVisible();
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
 
     // Navigate to group dashboard to verify past sessions

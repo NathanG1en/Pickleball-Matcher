@@ -15,7 +15,7 @@ import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/600.css";
 import "@fontsource/jetbrains-mono/700.css";
 import "@fontsource/jetbrains-mono/800.css";
-import { getActivePlayerAccountId, getActionRepository } from "@/app/actions/action-context";
+import { getActivePlayerAccountId, getCachedPlayerAccount } from "@/app/actions/action-context";
 import { ResponsiveNavigation } from "@/components/navigation/responsive-navigation";
 import "./globals.css";
 
@@ -37,8 +37,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   colorScheme: "light",
-  themeColor: "#ccff00",
+  themeColor: "#FFFDF7",
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -51,8 +52,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   try {
     const accountId = await getActivePlayerAccountId();
     if (accountId) {
-      const repo = getActionRepository();
-      const account = await repo.getPlayerAccount(accountId);
+      const account = await getCachedPlayerAccount(accountId);
       if (account) {
         playerAccount = {
           username: account.username,
@@ -71,7 +71,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body className="min-h-screen min-h-[100svh] flex flex-col">
         <ResponsiveNavigation playerAccount={playerAccount} />
         {/* Main layout container expands to fill available height */}
-        <div className={`flex-1 flex flex-col min-w-0 w-full max-w-full ${playerAccount ? "pb-20 md:pb-0" : ""}`}>
+        <div
+          className={`flex-1 flex flex-col min-w-0 w-full max-w-full ${
+            playerAccount
+              ? "pb-20 standalone:pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-0 md:standalone:pb-0"
+              : ""
+          }`}
+        >
           {children}
         </div>
       </body>

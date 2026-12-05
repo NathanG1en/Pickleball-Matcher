@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
 import RecapPage from "@/app/recap/page";
-import PlayerProfilePage from "@/app/players/page";
+import PlayerProfilePage from "@/app/players/(own)/page";
 import { RecapBook } from "@/components/recap/recap-book";
 import * as actionContext from "@/app/actions/action-context";
 import { setActionRepository } from "@/app/actions/action-context";

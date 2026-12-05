@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
+import { EditableAttemptRow } from "@/components/training/drill-history-client";
+import { EditableTargetBenchmark } from "@/components/training/editable-target-benchmark";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
 import { formatMetricDisplay, formatTargetDisplay } from "@/lib/domain/training-calculator";
 import { formatLastResultValue, formatShortDate, type LastResultSummary } from "@/lib/domain/training-history";
@@ -221,13 +223,25 @@ export function DrillPreviewDrawer({
                 className="w-full shrink-0 snap-start snap-always space-y-4"
               >
                 {/* Header */}
-                <div>
+                <div className="space-y-1.5">
                   <h2 className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-black leading-tight">
                     {challenge.title}
                   </h2>
-                  {targetText && (
-                    <p className="text-xs font-bold text-neutral-600 mt-1">{targetText}</p>
-                  )}
+                  {entry.customGoalDescription ? (
+                    <p className="text-xs font-bold text-neutral-600">{entry.customGoalDescription}</p>
+                  ) : !groupId && challenge.participantFormat !== "group" && currentUserId ? (
+                    <EditableTargetBenchmark
+                      challengeId={challenge.id}
+                      challengeTitle={challenge.title}
+                      trackingFormat={challenge.trackingFormat}
+                      scoreUnit={challenge.scoreUnit}
+                      targetBenchmark={entry.targetBenchmark}
+                      defaultTargetGoal={challenge.defaultTargetGoal}
+                      canEdit={true}
+                    />
+                  ) : targetText ? (
+                    <p className="text-xs font-bold text-neutral-600">{targetText}</p>
+                  ) : null}
                 </div>
 
                 {/* Tabs: Score Entry (default) | History */}
@@ -333,10 +347,34 @@ export function DrillPreviewDrawer({
                             const partners = (r.participants ?? [])
                               .filter((p) => p.role === "partner" && p.playerName)
                               .map((p) => p.playerName!);
+                            const isPartnerAttempt = Boolean(
+                              currentUserId &&
+                                currentUserId !== "signed-in" &&
+                                r.accountId !== currentUserId &&
+                                r.loggedByPlayerId !== currentUserId &&
+                                (r.participants ?? []).some(
+                                  (p) =>
+                                    (p.accountId === currentUserId || p.playerId === currentUserId) &&
+                                    p.status === "accepted",
+                                ),
+                            );
 
                             return (
-                              <li key={r.id} className="px-3.5 py-2.5 flex items-start justify-between gap-3">
-                                <div className="min-w-0">
+                              <li key={r.id} className="px-3.5 py-2.5">
+                                <EditableAttemptRow
+                                  resultId={r.id}
+                                  challenge={challenge}
+                                  groupId={groupId ?? null}
+                                  initialScorePrimary={r.scorePrimary}
+                                  initialScoreSecondary={r.scoreSecondary}
+                                  initialNotes={r.notes}
+                                  initialRecordedAt={dateObj}
+                                  attemptLabel={`${formatted} on ${dateLabel}`}
+                                  canEdit={true}
+                                  canDelete={true}
+                                  deleteInsideEdit={true}
+                                  isPartnerAttempt={isPartnerAttempt}
+                                >
                                   <span className="font-display text-sm font-black text-black block">
                                     {formatted}
                                   </span>
@@ -349,7 +387,7 @@ export function DrillPreviewDrawer({
                                       &ldquo;{r.notes}&rdquo;
                                     </span>
                                   )}
-                                </div>
+                                </EditableAttemptRow>
                               </li>
                             );
                           })}

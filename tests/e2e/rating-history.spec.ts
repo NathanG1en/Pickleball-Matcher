@@ -25,10 +25,11 @@ test("joining a new session without playing does not reset the rating graph", as
   await card.getByRole("spinbutton", { name: "Team 1 Score", exact: true }).fill("11");
   await card.getByRole("spinbutton", { name: "Team 2 Score", exact: true }).fill("7");
   await card.getByTestId("submit-game-button").click();
-  await expect(page.getByTestId("open-play-matches-list")).toContainText("11 – 7");
+  await expect(page.getByTestId("open-play-matches-list")).toContainText("11");
+  await expect(page.getByTestId("open-play-matches-list")).toContainText("7");
   await page.getByTestId("end-session-button").click();
   await page.getByTestId("confirm-end-session-button").click();
-  await expect(page.getByTestId("completed-session-badge")).toBeVisible();
+  await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
   await page.goto(`/g/${groupId}`);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();

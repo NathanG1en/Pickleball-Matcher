@@ -25,12 +25,12 @@ for (const surface of ["session", "dashboard"] as const) {
       if (await replayError.count()) return true;
       return surface === "dashboard"
         ? await page.getByTestId("end-session-now-button").count() === 0
-        : await page.getByTestId("completed-session-badge").count() > 0;
+        : await page.getByTestId("completed-session-full-view").count() > 0;
     }).toBe(true);
     await page.screenshot({ path: testInfo.outputPath("completion-result.png"), fullPage: true });
     await expect(replayError).toHaveCount(0);
     await page.goto(sessionUrl);
-    await expect(page.getByTestId("completed-session-badge")).toBeVisible();
+    await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
     await expect(page.getByTestId("end-session-button")).toHaveCount(0);
   });
 }

@@ -9,6 +9,8 @@ import { DrillLibrary, type DrillLibraryItem } from "@/components/training/drill
 import { PersonalTrainingPlanCard } from "@/components/training/personal-training-plan-card";
 import { GroupWeeklyPlanCard } from "@/components/training/group-weekly-plan-card";
 import { TrainingCalendar } from "@/components/training/training-calendar";
+import { PartnerDrillRequestsCard } from "@/components/training/partner-drill-requests-card";
+import { TrainingHubTabs } from "@/components/training/training-hub-tabs";
 import { TargetIcon } from "@/components/ui/icons";
 import { PlanProgress, isGeneratedPlanTitle } from "@/components/training/plan-progress";
 import type {
@@ -70,7 +72,7 @@ export default async function TrainingHubPage({
     guestPlayerId = await getActiveGuestPlayerId(selectedGroupId);
   }
 
-  const [personalBests, latestResults, progressSummary, currentPersonalPlan, allPersonalPlans, allAccountResults] = await Promise.all([
+  const [personalBests, latestResults, progressSummary, currentPersonalPlan, allPersonalPlans, allAccountResults, pendingPartnerRequests] = await Promise.all([
     repo.getPlayerPersonalBests(accountId ?? undefined, guestPlayerId ?? undefined),
     repo.getPlayerLatestTrainingResults(accountId ?? undefined, guestPlayerId ?? undefined),
     repo.getPlayerTrainingProgress(accountId ?? undefined, guestPlayerId ?? undefined),
@@ -82,6 +84,9 @@ export default async function TrainingHubPage({
       : Promise.resolve([]),
     accountId && !selectedGroupId
       ? repo.listAccountTrainingResults(accountId)
+      : Promise.resolve([]),
+    accountId && !selectedGroupId
+      ? repo.listPendingPartnerTrainingRequests(accountId)
       : Promise.resolve([]),
   ]);
 
@@ -193,6 +198,17 @@ export default async function TrainingHubPage({
       : []
     : challenges;
 
+  const personalBestsRecord: Record<string, number> = Object.fromEntries(personalBests);
+  const recentResultsByChallenge: Record<string, typeof allAccountResults[number][]> = {};
+  for (const r of allAccountResults) {
+    const list = recentResultsByChallenge[r.challengeId];
+    if (!list) {
+      recentResultsByChallenge[r.challengeId] = [r];
+    } else if (list.length < 5) {
+      list.push(r);
+    }
+  }
+
   const libraryItems: DrillLibraryItem[] = targetChallenges.map((challenge) => {
     const planItem = selectedGroupPlan
       ? planItemMap.get(challenge.id)
@@ -201,11 +217,12 @@ export default async function TrainingHubPage({
       challenge,
       personalBest: personalBests.get(challenge.id),
       lastResult: lastResults[challenge.id] ?? null,
+      recentResults: recentResultsByChallenge[challenge.id] ?? [],
       groupId: selectedGroupId,
       planItemId: planItem?.id,
       targetBenchmark: planItem?.targetBenchmark,
       customGoalDescription: planItem?.customGoalDescription,
-      rosterPlayers,
+      rosterPlayers: selectedGroupId ? rosterPlayers : personalPartnerOptions,
       currentUserId: accountId,
       isCompletedThisWeek:
         personalCompletedChallengeIds.includes(challenge.id) ||
@@ -357,122 +374,120 @@ export default async function TrainingHubPage({
         </section>
       )}
 
-      {/* Personal Weekly Training Plan Card (Main Training Hub only) */}
-      {!selectedGroupId && (() => {
-        const personalBestsRecord: Record<string, number> = Object.fromEntries(personalBests);
-        const recentResultsByChallenge: Record<string, typeof allAccountResults[number][]> = {};
-        for (const r of allAccountResults) {
-          const list = recentResultsByChallenge[r.challengeId];
-          if (!list) {
-            recentResultsByChallenge[r.challengeId] = [r];
-          } else if (list.length < 5) {
-            list.push(r);
-          }
-        }
-        return (
-        <>
-          <PersonalTrainingPlanCard
-            currentPlan={currentPersonalPlan}
-            completedChallengeIds={personalCompletedChallengeIds}
-            weeklyAttemptCounts={personalWeeklyAttemptCounts}
-            isSignedIn={Boolean(accountId)}
-            availableChallenges={challenges.filter((c) => c.participantFormat !== "group")}
-            rosterPlayers={personalPartnerOptions}
-            currentYear={targetYear}
-            currentWeekNumber={targetWeekNumber}
-            lastResults={lastResults}
-            personalBests={personalBestsRecord}
-            recentResultsByChallenge={recentResultsByChallenge}
-            pastPlans={allPersonalPlans.filter(
-              (p) =>
-                p.plan.year < currentYear ||
-                (p.plan.year === currentYear && p.plan.weekNumber < currentWeekNumber),
-            )}
-            isViewingPastPlan={isViewingPastPlan}
-          />
+      {/* Personal Training Hub: divided into Your Training tab and Drill Library tab */}
+      {!selectedGroupId ? (
+        <TrainingHubTabs
+          trainingContent={
+            <>
+              <PartnerDrillRequestsCard requests={pendingPartnerRequests} />
 
-          {/* Group Weekly Training Plans for groups user is a member of */}
-          {userGroupPlans.map(({ group: grp, plan, items, completedChallengeIds: cIds, weeklyAttemptCounts: wCounts, isOrganizer: isOrg, rosterPlayers: rPlayers }) => (
-            <GroupWeeklyPlanCard
-              key={plan.id}
-              group={grp}
-              plan={plan}
-              items={items}
-              completedChallengeIds={cIds}
-              weeklyAttemptCounts={wCounts}
-              currentUserId={accountId}
-              rosterPlayers={rPlayers}
-              isOrganizer={isOrg}
-              lastResults={lastResults}
-              personalBests={personalBestsRecord}
-              recentResultsByChallenge={recentResultsByChallenge}
-            />
-          ))}
-
-          {/* Training Activity Calendar (inspired by Strava) */}
-          <TrainingCalendar
-            trainingResults={allAccountResults}
-            challenges={challenges}
-            personalBests={personalBests}
-            currentStreakWeeks={progressSummary.currentStreakWeeks}
-            isSignedIn={Boolean(accountId)}
-            pastPlans={allPersonalPlans}
-          />
-        </>
-        );
-      })()}
-
-      {/* Lifetime practice totals (secondary to this week's plans) */}
-      {!selectedGroupId && (accountId || guestPlayerId) && (
-        <section
-          aria-labelledby="practice-totals-heading"
-          data-testid="practice-totals"
-          className="bg-[#FFFDF7] border border-black rounded-2xl px-4 py-4 sm:px-5 sm:py-5"
-        >
-          <h2 id="practice-totals-heading" className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight mb-3 sm:mb-4">
-            All-time practice
-          </h2>
-          {/* Label above value, content-width columns split by short rules. Phones and small tablets: 2 x 2. md and up: one row. */}
-          <dl className="grid grid-cols-2 gap-y-5 md:flex md:flex-nowrap">
-            {[
-              { label: "Attempts logged", value: progressSummary.totalCompleted },
-              { label: "Personal bests", value: progressSummary.personalBestsCount },
-              { label: "Days practiced", value: progressSummary.totalDaysPracticed },
-              { label: "Practice points", value: progressSummary.totalImprovementPoints },
-            ].map(({ label, value }, index) => {
-              // Rule after the left column in the 2 x 2 grid, after every column but the last in the single row.
-              const divider =
-                index === 0 || index === 2
-                  ? "after:block"
-                  : index === 1
-                  ? "after:hidden md:after:block"
-                  : "after:hidden";
-              const spacing = index % 2 === 1 ? "pl-5 md:pl-0" : "";
-              return (
-                <div
-                  key={label}
-                  className={`relative flex flex-col gap-1 min-w-0 pr-5 md:pr-7 md:mr-7 last:pr-0 last:mr-0 ${spacing} after:content-[''] after:absolute after:right-0 after:top-1 after:bottom-1 after:w-0.5 after:rounded-full after:bg-black/15 ${divider}`}
+              {/* All-time practice totals */}
+              {(accountId || guestPlayerId) && (
+                <section
+                  aria-labelledby="practice-totals-heading"
+                  data-testid="practice-totals"
+                  className="bg-[#FFFDF7] border border-black rounded-2xl px-4 py-4 sm:px-5 sm:py-5"
                 >
-                  <dt className="text-sm sm:text-[15px] font-medium text-neutral-600 leading-5 truncate">{label}</dt>
-                  <dd className="font-display text-[30px] sm:text-[32px] font-bold leading-none tracking-tight text-black tabular-nums">
-                    {value.toLocaleString("en-US")}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        </section>
-      )}
+                  <h2 id="practice-totals-heading" className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight mb-3 sm:mb-4">
+                    All-time practice
+                  </h2>
+                  <dl className="grid grid-cols-2 gap-y-5 md:flex md:flex-nowrap">
+                    {[
+                      { label: "Attempts logged", value: progressSummary.totalCompleted },
+                      { label: "Personal bests", value: progressSummary.personalBestsCount },
+                      { label: "Days practiced", value: progressSummary.totalDaysPracticed },
+                      { label: "Practice points", value: progressSummary.totalImprovementPoints },
+                    ].map(({ label, value }, index) => {
+                      const divider =
+                        index === 0 || index === 2
+                          ? "after:block"
+                          : index === 1
+                          ? "after:hidden md:after:block"
+                          : "after:hidden";
+                      const spacing = index % 2 === 1 ? "pl-5 md:pl-0" : "";
+                      return (
+                        <div
+                          key={label}
+                          className={`relative flex flex-col gap-1 min-w-0 pr-5 md:pr-7 md:mr-7 last:pr-0 last:mr-0 ${spacing} after:content-[''] after:absolute after:right-0 after:top-1 after:bottom-1 after:w-0.5 after:rounded-full after:bg-black/15 ${divider}`}
+                        >
+                          <dt className="text-sm sm:text-[15px] font-medium text-neutral-600 leading-5 truncate">{label}</dt>
+                          <dd className="font-display text-[30px] sm:text-[32px] font-bold leading-none tracking-tight text-black tabular-nums">
+                            {value.toLocaleString("en-US")}
+                          </dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                </section>
+              )}
 
-      {!selectedGroupId && (
-        <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black pt-2">Drill Library</h2>
-      )}
+              <PersonalTrainingPlanCard
+                currentPlan={currentPersonalPlan}
+                completedChallengeIds={personalCompletedChallengeIds}
+                weeklyAttemptCounts={personalWeeklyAttemptCounts}
+                isSignedIn={Boolean(accountId)}
+                currentAccountId={accountId}
+                availableChallenges={challenges.filter((c) => c.participantFormat !== "group")}
+                rosterPlayers={personalPartnerOptions}
+                currentYear={targetYear}
+                currentWeekNumber={targetWeekNumber}
+                lastResults={lastResults}
+                personalBests={personalBestsRecord}
+                recentResultsByChallenge={recentResultsByChallenge}
+                pastPlans={allPersonalPlans.filter(
+                  (p) =>
+                    p.plan.year < currentYear ||
+                    (p.plan.year === currentYear && p.plan.weekNumber < currentWeekNumber),
+                )}
+                isViewingPastPlan={isViewingPastPlan}
+              />
 
-      <DrillLibrary
-        categories={categories}
-        items={libraryItems}
-        scopeLabel={selectedGroupId ? "this week's plan" : "the drill library"}
-      />
+              {/* Group Weekly Training Plans for groups user is a member of */}
+              {userGroupPlans.map(({ group: grp, plan, items, completedChallengeIds: cIds, weeklyAttemptCounts: wCounts, isOrganizer: isOrg, rosterPlayers: rPlayers }) => (
+                <GroupWeeklyPlanCard
+                  key={plan.id}
+                  group={grp}
+                  plan={plan}
+                  items={items}
+                  completedChallengeIds={cIds}
+                  weeklyAttemptCounts={wCounts}
+                  currentUserId={accountId}
+                  rosterPlayers={rPlayers}
+                  isOrganizer={isOrg}
+                  lastResults={lastResults}
+                  personalBests={personalBestsRecord}
+                  recentResultsByChallenge={recentResultsByChallenge}
+                />
+              ))}
+
+              {/* Training Activity Calendar */}
+              <TrainingCalendar
+                trainingResults={allAccountResults}
+                challenges={challenges}
+                personalBests={personalBests}
+                currentStreakWeeks={progressSummary.currentStreakWeeks}
+                isSignedIn={Boolean(accountId)}
+                pastPlans={allPersonalPlans}
+                rosterPlayers={personalPartnerOptions}
+                currentAccountId={accountId}
+              />
+            </>
+          }
+          libraryContent={
+            <DrillLibrary
+              categories={categories}
+              items={libraryItems}
+              scopeLabel="the drill library"
+            />
+          }
+        />
+      ) : (
+        <DrillLibrary
+          categories={categories}
+          items={libraryItems}
+          scopeLabel="this week's plan"
+        />
+      )}
     </main>
   );
 }

@@ -173,7 +173,7 @@ export function SessionHighlights({
     <section
       aria-labelledby={headingId}
       data-testid="session-highlights"
-      className="space-y-3 text-[#111]"
+      className="space-y-3 text-[#111] min-w-0"
     >
       <div className="space-y-1">
         <div className="flex items-center gap-2.5">

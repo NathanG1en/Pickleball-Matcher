@@ -69,17 +69,17 @@ export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalPro
             </span>
             <div>
               <h2 id="past-plans-title" className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight">
-                Past Training Plans
+                Past Training Weeks
               </h2>
               <span className="text-xs font-bold text-neutral-600">
-                {pastPlans.length} {pastPlans.length === 1 ? "past plan" : "past plans"} recorded
+                {pastPlans.length} {pastPlans.length === 1 ? "past week" : "past weeks"} recorded
               </span>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close past plans dialog"
+            aria-label="Close past weeks dialog"
             className="w-10 h-10 rounded-xl bg-white hover:bg-neutral-100 border-2 border-black flex items-center justify-center text-black font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-transform"
           >
             <XIcon className="w-5 h-5" />
@@ -94,16 +94,16 @@ export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalPro
                 <CalendarIcon className="w-6 h-6" />
               </div>
               <h3 className="font-display text-base sm:text-lg font-black uppercase text-black">
-                No Past Plans Yet
+                No Past Weeks Yet
               </h3>
               <p className="text-xs sm:text-sm font-medium text-neutral-600 max-w-sm mx-auto">
-                As weeks pass, your weekly training plans, drill targets, and completion history will be archived here.
+                As weeks pass, your training weeks, drill targets, and completion history will be archived here.
               </p>
             </div>
           ) : (
             pastPlans.map(({ plan, items, completedChallengeIds }) => {
               const weekLabel = formatWeekOf(plan.year, plan.weekNumber);
-              const title = isGeneratedPlanTitle(plan.title) ? "Weekly Plan" : plan.title;
+              const title = isGeneratedPlanTitle(plan.title) ? "Training Week" : plan.title;
               const completedCount = items.filter((i) => completedChallengeIds.includes(i.challengeId)).length;
               const totalCount = items.length;
               const percent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;

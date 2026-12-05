@@ -6,16 +6,19 @@ import {
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  TrophyIcon,
 } from "@/components/ui/icons";
 import { calculateWeeklyStreak, formatMetricDisplay, getWeekNumberFromDate } from "@/lib/domain/training-calculator";
+import { rankPersonalBests } from "@/lib/domain/training-history";
+import { PickleballMedal } from "@/components/training/pickleball-medal";
 import type {
   TrainingResultRecord,
   ChallengeTemplateRecord,
   PersonalTrainingPlanRecord,
   PersonalTrainingPlanItemRecord,
-  ChallengeSkillCategory,
 } from "@/lib/domain/types";
+
+import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
+import { EditableAttemptRow } from "@/components/training/drill-history-client";
 
 export interface PastPlanSummary {
   readonly plan: PersonalTrainingPlanRecord;
@@ -31,17 +34,9 @@ export interface TrainingCalendarProps {
   readonly currentStreakWeeks?: number;
   readonly isSignedIn: boolean;
   readonly pastPlans?: readonly PastPlanSummary[];
+  readonly rosterPlayers?: readonly RosterPlayerOption[];
+  readonly currentAccountId?: string | null;
 }
-
-const categoryLabels: Record<ChallengeSkillCategory, string> = {
-  dinking: "Dinking",
-  third_shot: "Third Shot",
-  resets: "Resets",
-  volleys: "Volleys",
-  serving: "Serving",
-  conditioning: "Conditioning",
-  strategy: "Strategy",
-};
 
 interface DayActivity {
   readonly dateStr: string; // YYYY-MM-DD
@@ -50,6 +45,7 @@ interface DayActivity {
     readonly result: TrainingResultRecord;
     readonly challenge?: ChallengeTemplateRecord;
     readonly isPersonalBest: boolean;
+    readonly podiumRank?: 1 | 2 | 3;
     readonly scoreFormatted: string;
   }[];
 }
@@ -63,6 +59,8 @@ export function TrainingCalendar({
   currentStreakWeeks,
   isSignedIn,
   pastPlans = [],
+  rosterPlayers = [],
+  currentAccountId = null,
 }: TrainingCalendarProps) {
   const streakWeeks = useMemo(
     () =>
@@ -75,6 +73,24 @@ export function TrainingCalendar({
     () => new Map(challenges.map((c) => [c.id, c])),
     [challenges],
   );
+
+  const podiumRankByResultId = useMemo(() => {
+    const byChallenge = new Map<string, TrainingResultRecord[]>();
+    for (const r of trainingResults) {
+      const list = byChallenge.get(r.challengeId);
+      if (list) list.push(r);
+      else byChallenge.set(r.challengeId, [r]);
+    }
+    const rankMap = new Map<string, 1 | 2 | 3>();
+    for (const [challengeId, list] of byChallenge.entries()) {
+      const challenge = challengeMap.get(challengeId);
+      const ranked = rankPersonalBests(list, challenge?.higherIsBetter ?? true, 3);
+      ranked.forEach((r, idx) => {
+        rankMap.set(r.id, (idx + 1) as 1 | 2 | 3);
+      });
+    }
+    return rankMap;
+  }, [trainingResults, challengeMap]);
 
   // Group all results by local YYYY-MM-DD
   const activityByDate = useMemo(() => {
@@ -89,9 +105,10 @@ export function TrainingCalendar({
 
       const challenge = challengeMap.get(r.challengeId);
       const pbMetric = personalBests.get(r.challengeId);
+      const podiumRank = podiumRankByResultId.get(r.id);
       const isPersonalBest =
-        pbMetric !== undefined &&
-        Math.abs(r.metricValue - pbMetric) < 0.001;
+        podiumRank === 1 ||
+        (pbMetric !== undefined && Math.abs(r.metricValue - pbMetric) < 0.001);
 
       const scoreFormatted = challenge
         ? formatMetricDisplay({
@@ -108,6 +125,7 @@ export function TrainingCalendar({
         result: r,
         challenge,
         isPersonalBest,
+        podiumRank,
         scoreFormatted,
       };
 
@@ -126,7 +144,7 @@ export function TrainingCalendar({
     }
 
     return map;
-  }, [trainingResults, challengeMap, personalBests]);
+  }, [trainingResults, challengeMap, personalBests, podiumRankByResultId]);
 
   const today = useMemo(() => new Date(), []);
   const todayStr = useMemo(() => {
@@ -139,6 +157,8 @@ export function TrainingCalendar({
   // Current viewed month & year
   const [viewDate, setViewDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selectedDateStr, setSelectedDateStr] = useState<string>(todayStr);
+  const [isLoggingForDate, setIsLoggingForDate] = useState(false);
+  const [logChallengeId, setLogChallengeId] = useState<string>(() => challenges[0]?.id ?? "");
 
   const viewYear = viewDate.getFullYear();
   const viewMonth = viewDate.getMonth(); // 0-indexed
@@ -311,17 +331,15 @@ export function TrainingCalendar({
       data-testid="training-calendar-card"
       className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5 space-y-4"
     >
-      {/* Calendar Header with Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-black/10">
+      {/* Section Header + Month Stepper */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2">
           <span className="w-6 h-6 rounded-md bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
             <CalendarIcon className="w-3.5 h-3.5 text-black" />
           </span>
-          <div>
-            <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight">
-              Training Activity
-            </h2>
-          </div>
+          <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight">
+            Training Activity
+          </h2>
         </div>
 
         {/* Compact Month Stepper Controls */}
@@ -388,10 +406,27 @@ export function TrainingCalendar({
         </div>
       </div>
 
-      {/* Calendar Grid Matrix */}
-      <div className="bg-white border-2 border-black rounded-xl p-2.5 sm:p-3 overflow-hidden">
+      {/* Calendar Grid Card */}
+      <div className="bg-white border-2 border-black rounded-3xl p-4 sm:p-5 space-y-3 overflow-hidden">
+        {/* Month Title & Legend */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/10">
+          <h3 className="font-display text-lg sm:text-xl font-black uppercase text-black tracking-tight">
+            {monthName} {viewYear}
+          </h3>
+          <div className="flex items-center gap-3 text-xs font-bold text-neutral-600">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3.5 h-3.5 rounded-full bg-[#ccff00] border-2 border-black inline-block" />
+              Selected
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3.5 h-3.5 rounded-full bg-white border-2 border-black inline-block" />
+              Today
+            </span>
+          </div>
+        </div>
+
         {/* Days of Week Header */}
-        <div className="grid grid-cols-7 gap-1 text-center border-b border-black/10 pb-1.5 mb-1">
+        <div className="grid grid-cols-7 gap-1.5 text-center pb-1">
           {DAYS_OF_WEEK.map((day) => (
             <span
               key={day}
@@ -403,7 +438,7 @@ export function TrainingCalendar({
         </div>
 
         {/* Date Cells */}
-        <div className="grid grid-cols-7 gap-1">
+        <div className="grid grid-cols-7 gap-1.5">
           {calendarCells.map((cell) => {
             const hasActivity = Boolean(cell.activity && cell.activity.attempts.length > 0);
             const isSelected = selectedDateStr === cell.dateStr;
@@ -417,21 +452,21 @@ export function TrainingCalendar({
                 onClick={() => setSelectedDateStr(cell.dateStr)}
                 aria-label={`${cell.dateStr}: ${attemptCount} attempts`}
                 aria-pressed={isSelected}
-                className={`relative min-h-[44px] sm:min-h-[50px] p-1 rounded-lg flex flex-col items-center justify-between transition-colors touch-manipulation cursor-pointer ${
+                className={`relative min-h-[46px] sm:min-h-[54px] p-1 sm:p-1.5 rounded-xl flex flex-col items-center justify-between transition-colors touch-manipulation cursor-pointer ${
                   isSelected
-                    ? "bg-[#ccff00] text-black font-black border border-black shadow-[1px_1px_0px_0px_#000]"
+                    ? "bg-[#ccff00] text-black font-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
+                    : cell.isToday
+                    ? "bg-white text-black border-2 border-black hover:bg-neutral-50"
                     : cell.isCurrentMonth
-                    ? "border border-black/10 bg-white hover:bg-neutral-50 text-neutral-800"
-                    : "border-transparent bg-transparent text-neutral-300"
+                    ? "border border-black/15 bg-white hover:bg-neutral-50 text-black"
+                    : "border border-transparent bg-transparent text-neutral-300"
                 }`}
               >
-                {/* Date Number & Today indicator */}
+                {/* Date Number */}
                 <div className="flex items-center justify-center w-full relative">
                   <span
-                    className={`text-xs font-bold leading-tight ${
-                      cell.isToday && !isSelected
-                        ? "w-5 h-5 rounded-full bg-black text-white flex items-center justify-center text-[11px] font-bold"
-                        : cell.isCurrentMonth
+                    className={`text-xs sm:text-sm font-bold leading-tight ${
+                      isSelected || cell.isToday || cell.isCurrentMonth
                         ? "text-black"
                         : "text-neutral-300"
                     }`}
@@ -451,11 +486,7 @@ export function TrainingCalendar({
                 {hasActivity ? (
                   <span
                     data-testid={`activity-bubble-${cell.dateStr}`}
-                    className={`inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-black leading-none ${
-                      isSelected
-                        ? "bg-black text-[#ccff00]"
-                        : "bg-[#ccff00] text-black border border-black/40"
-                    }`}
+                    className="inline-flex items-center justify-center min-w-[20px] h-[16px] px-1.5 rounded-full bg-black text-white text-[10px] font-black leading-none"
                   >
                     {attemptCount}
                   </span>
@@ -471,100 +502,158 @@ export function TrainingCalendar({
       {/* Selected Day Training Feed */}
       <div
         data-testid="calendar-day-inspector"
-        className="bg-white border-2 border-black rounded-xl p-3.5 sm:p-4 space-y-3"
+        className="bg-white border-2 border-black rounded-3xl p-4 sm:p-5 space-y-3.5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 pb-2.5">
-          <div>
-            <span className="text-[11px] font-medium text-neutral-500 block leading-tight">
-              Activity Details
-            </span>
-            <h3 className="font-display text-base sm:text-lg font-black uppercase text-black leading-tight">
-              {selectedDateLabel}
-            </h3>
-          </div>
+        <div className="space-y-2 border-b border-black/10 pb-3">
+          <h3 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight">
+            {selectedDateLabel}
+          </h3>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {selectedWeekPlan && (
-              <Link
-                href={`/training?year=${selectedWeekPlan.plan.year}&week=${selectedWeekPlan.plan.weekNumber}`}
-                className="text-xs font-bold text-neutral-700 hover:text-black underline flex items-center gap-1"
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              {selectedWeekPlan && (
+                <Link
+                  href={`/training?year=${selectedWeekPlan.plan.year}&week=${selectedWeekPlan.plan.weekNumber}`}
+                  className="text-xs font-bold text-black hover:underline inline-flex items-center gap-1"
+                >
+                  <span className="underline underline-offset-2">
+                    Training Week ({selectedWeekPlan.completedChallengeIds.length}/{selectedWeekPlan.items.length} drills)
+                  </span>
+                  <span>→</span>
+                </Link>
+              )}
+            </div>
+            {selectedDateStr <= todayStr && challenges.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!logChallengeId && challenges[0]) {
+                    setLogChallengeId(challenges[0].id);
+                  }
+                  setIsLoggingForDate((prev) => !prev);
+                }}
+                className="min-h-[36px] px-4 py-1.5 rounded-full bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
               >
-                <span>Week Plan ({selectedWeekPlan.completedChallengeIds.length}/{selectedWeekPlan.items.length} drills) →</span>
-              </Link>
-            )}
-            {selectedActivity && selectedActivity.attempts.length > 0 && (
-              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-[#ccff00] border border-black/40 text-black">
-                {selectedActivity.attempts.length} {selectedActivity.attempts.length === 1 ? "attempt" : "attempts"} logged
-              </span>
+                {isLoggingForDate ? "Close Logger" : "+ Log Drill"}
+              </button>
             )}
           </div>
         </div>
 
+        {isLoggingForDate && selectedDateStr <= todayStr && challenges.length > 0 && (
+          <div className="p-3 rounded-xl bg-[#FFFDF7] border-2 border-black space-y-2.5">
+            <div>
+              <label htmlFor="calendar-log-drill-select" className="block text-xs font-bold text-neutral-600 mb-1">
+                Select Drill for {selectedDateLabel}
+              </label>
+              <select
+                id="calendar-log-drill-select"
+                value={logChallengeId}
+                onChange={(e) => setLogChallengeId(e.target.value)}
+                className="w-full h-10 px-3 text-xs font-bold rounded-xl border-2 border-black bg-white focus:outline-none"
+              >
+                {challenges.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {(() => {
+              const selectedChallenge = challengeMap.get(logChallengeId) ?? challenges[0];
+              if (!selectedChallenge) return null;
+              return (
+                <InlineResultLogger
+                  key={`${selectedChallenge.id}-${selectedDateStr}`}
+                  challenge={selectedChallenge}
+                  rosterPlayers={rosterPlayers}
+                  initialOpen={true}
+                  initialDateStr={selectedDateStr}
+                  hideToggleButton={true}
+                  hideCloseButton={true}
+                  onResultSaved={() => setIsLoggingForDate(false)}
+                />
+              );
+            })()}
+          </div>
+        )}
+
         {selectedActivity && selectedActivity.attempts.length > 0 ? (
           <div className="space-y-2">
-            {selectedActivity.attempts.map(({ result, challenge, isPersonalBest, scoreFormatted }) => {
-              const categoryLabel = challenge?.skillCategory
-                ? categoryLabels[challenge.skillCategory] ?? challenge.skillCategory
-                : "Drill";
-
+            {selectedActivity.attempts.map(({ result, challenge, isPersonalBest, podiumRank, scoreFormatted }) => {
               const timeStr = new Date(result.recordedAt).toLocaleTimeString("en-US", {
                 hour: "numeric",
                 minute: "2-digit",
               });
 
+              const partners = (result.participants ?? [])
+                .filter((p) => p.role === "partner" && p.playerName)
+                .map((p) => p.playerName!);
+
+              const canEdit = Boolean(
+                challenge && (!currentAccountId || result.accountId === currentAccountId),
+              );
+
+              const medalRank = podiumRank ?? (isPersonalBest ? 1 : undefined);
+
+              const summaryBody = (
+                <div className="space-y-0.5 min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {challenge ? (
+                      <Link
+                        href={`/training/drills/${challenge.id}`}
+                        className="text-sm font-bold text-black hover:underline truncate"
+                      >
+                        {challenge.title}
+                      </Link>
+                    ) : (
+                      <span className="text-sm font-bold text-black">Practice Drill</span>
+                    )}
+                    {medalRank && <PickleballMedal rank={medalRank} size={22} />}
+                  </div>
+                  <p className="text-xs text-neutral-600">
+                    <span className="font-bold text-black">{scoreFormatted}</span>
+                    {" · "}
+                    <span className="tabular-nums">{timeStr}</span>
+                    {partners.length > 0 ? ` · with ${partners.join(", ")}` : ""}
+                  </p>
+                  {result.notes && (
+                    <p className="text-xs text-neutral-500 italic">
+                      &ldquo;{result.notes}&rdquo;
+                    </p>
+                  )}
+                </div>
+              );
+
               return (
                 <div
                   key={result.id}
-                  className="p-2.5 sm:p-3 rounded-lg border border-black/15 bg-[#FFFDF7] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  className="rounded-2xl bg-neutral-100/80 px-3.5 py-2.5"
                 >
-                  <div className="space-y-0.5 min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-100 border border-black/15 text-neutral-700">
-                        {categoryLabel}
-                      </span>
-                      {challenge ? (
-                        <Link
-                          href={`/training/drills/${challenge.id}`}
-                          className="text-sm font-bold text-black hover:underline truncate"
-                        >
-                          {challenge.title}
-                        </Link>
-                      ) : (
-                        <span className="text-sm font-bold text-black">Practice Drill</span>
+                  {canEdit && challenge ? (
+                    <EditableAttemptRow
+                      resultId={result.id}
+                      challenge={challenge}
+                      groupId={result.groupId ?? null}
+                      initialScorePrimary={result.scorePrimary}
+                      initialScoreSecondary={result.scoreSecondary}
+                      initialNotes={result.notes}
+                      initialRecordedAt={result.recordedAt}
+                      attemptLabel={`${scoreFormatted} on ${selectedDateLabel}`}
+                      canEdit={true}
+                      isPartnerAttempt={Boolean(
+                        currentAccountId &&
+                          result.accountId !== currentAccountId &&
+                          (result.participants ?? []).some(
+                            (p) => p.accountId === currentAccountId && p.status === "accepted",
+                          ),
                       )}
-                      {isPersonalBest && (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 border border-amber-500/40 text-amber-900">
-                          <TrophyIcon className="w-3 h-3 text-amber-700" /> PB
-                        </span>
-                      )}
-                    </div>
-
-                    {(() => {
-                      const partners = (result.participants ?? [])
-                        .filter((p) => p.role === "partner" && p.playerName)
-                        .map((p) => p.playerName!);
-                      return partners.length > 0 ? (
-                        <p className="text-xs font-medium text-neutral-600">
-                          with {partners.join(", ")}
-                        </p>
-                      ) : null;
-                    })()}
-
-                    {result.notes && (
-                      <p className="text-xs text-neutral-600 italic">
-                        &ldquo;{result.notes}&rdquo;
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-black/10">
-                    <span className="text-xs font-medium text-neutral-500 tabular-nums">
-                      {timeStr}
-                    </span>
-                    <span className="font-display text-sm sm:text-base font-black text-black tabular-nums bg-white px-2 py-0.5 rounded border border-black/20">
-                      {scoreFormatted}
-                    </span>
-                  </div>
+                    >
+                      {summaryBody}
+                    </EditableAttemptRow>
+                  ) : (
+                    summaryBody
+                  )}
                 </div>
               );
             })}
@@ -576,7 +665,7 @@ export function TrainingCalendar({
             </p>
             {selectedDateStr === todayStr && (
               <p className="text-xs font-bold text-neutral-800">
-                Ready to practice? Choose a drill from your weekly plan or the library below!
+                Ready to practice? Choose a drill from your training week or the library below!
               </p>
             )}
           </div>

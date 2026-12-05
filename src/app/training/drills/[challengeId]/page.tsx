@@ -7,7 +7,7 @@ import {
   getActiveGuestPlayerId,
 } from "@/app/actions/action-context";
 import { DrillTrendChart } from "@/components/training/drill-trend-chart";
-import { DeleteAttemptButton, DrillHistoryLogger } from "@/components/training/drill-history-client";
+import { DrillHistoryLogger, EditableAttemptRow } from "@/components/training/drill-history-client";
 import {
   buildDailyBestSeries,
   formatDaysAgo,
@@ -138,6 +138,15 @@ export default async function DrillHistoryPage({
     (accountId !== null && r.accountId === accountId) ||
     (guestPlayerId !== null && r.loggedByPlayerId === guestPlayerId);
 
+  const isAcceptedPartnerResult = (r: (typeof allResults)[number]) =>
+    !isOwnResult(r) &&
+    (r.participants ?? []).some(
+      (p) =>
+        p.status === "accepted" &&
+        ((accountId !== null && p.accountId === accountId) ||
+          (guestPlayerId !== null && p.playerId === guestPlayerId)),
+    );
+
   return (
     <main className="min-h-screen p-4 sm:p-6 w-full max-w-2xl mx-auto space-y-6 text-black pb-28 sm:pb-24 md:pb-12">
       {header}
@@ -248,8 +257,20 @@ export default async function DrillHistoryPage({
                 .filter((p) => p.role === "partner" && p.playerName)
                 .map((p) => p.playerName!);
               return (
-                <li key={r.id} data-testid={`attempt-row-${r.id}`} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                  <div className="min-w-0">
+                <li key={r.id} data-testid={`attempt-row-${r.id}`} className="px-3.5 py-2.5">
+                  <EditableAttemptRow
+                    resultId={r.id}
+                    challenge={challenge}
+                    groupId={groupId ?? null}
+                    initialScorePrimary={r.scorePrimary}
+                    initialScoreSecondary={r.scoreSecondary}
+                    initialNotes={r.notes}
+                    initialRecordedAt={r.recordedAt}
+                    attemptLabel={`${value} on ${dateLabel}`}
+                    canEdit={isOwnResult(r) || isAcceptedPartnerResult(r)}
+                    canDelete={isOwnResult(r) || isAcceptedPartnerResult(r)}
+                    isPartnerAttempt={isAcceptedPartnerResult(r)}
+                  >
                     <div className="flex items-center gap-2">
                       <span className="font-display text-sm font-black text-black">{value}</span>
                       {podiumRank.has(r.id) && <PickleballMedal rank={podiumRank.get(r.id)!} size={22} />}
@@ -259,15 +280,7 @@ export default async function DrillHistoryPage({
                       {partners.length > 0 ? ` · with ${partners.join(", ")}` : ""}
                       {r.notes ? ` · ${r.notes}` : ""}
                     </span>
-                  </div>
-                  {isOwnResult(r) && (
-                    <DeleteAttemptButton
-                      resultId={r.id}
-                      challengeId={challenge.id}
-                      groupId={groupId ?? null}
-                      attemptLabel={`${value} on ${dateLabel}`}
-                    />
-                  )}
+                  </EditableAttemptRow>
                 </li>
               );
             })}

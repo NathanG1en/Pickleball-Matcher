@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
-import PlayerProfilePage from "@/app/players/page";
+import PlayerProfilePage from "@/app/players/(own)/page";
 import PlayerPublicProfilePage from "@/app/players/[username]/page";
 import { PlayerProfileHeader } from "@/components/players/player-profile-controls";
 import { setActionRepository } from "@/app/actions/action-context";

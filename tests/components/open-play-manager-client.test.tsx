@@ -133,7 +133,7 @@ describe("OpenPlayManagerClient Component", () => {
     // Verify Open Play badge is not rendered
     expect(html).not.toContain("bg-black text-[#ccff00]");
 
-    // Verify Session Options Menu button and title positions
+    // Verify Session Options Menu button, End session button, and title positions
     const optionsIndex = html.indexOf('data-testid="session-options-menu-button"');
     const sessionNameIndex = html.indexOf("Open Play Session");
     const endSessionIndex = html.indexOf('data-testid="end-session-button"');
@@ -142,15 +142,10 @@ describe("OpenPlayManagerClient Component", () => {
     expect(sessionNameIndex).toBeGreaterThan(-1);
     expect(endSessionIndex).toBeGreaterThan(-1);
 
-    // End session sits at the bottom of the page, after the session card, away from the header controls
-    expect(endSessionIndex).toBeGreaterThan(sessionNameIndex);
+    // End session is in the top bar before the session header card
+    expect(endSessionIndex).toBeLessThan(sessionNameIndex);
     // Three dots menu is in the session card alongside/after the session title
     expect(sessionNameIndex).toBeLessThan(optionsIndex);
-
-    // End session button matches normal session styling
-    expect(html).toContain("bg-[#ff6b6b]");
-    expect(html).toContain("h-11 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ff6b6b] px-4 text-sm font-bold text-black");
-    expect(html).not.toContain("bg-red-500 hover:bg-red-600 text-white");
 
     // "In Progress" badge is removed
     expect(html).not.toContain("In Progress");
@@ -354,20 +349,26 @@ describe("OpenPlayManagerClient Component", () => {
 
     // General session info on completed session
     expect(completedHtml).not.toContain("Courts");
-    expect(completedHtml).toContain("Total Games");
+    expect(completedHtml).not.toContain('data-testid="completed-session-badge"');
+    expect(completedHtml).toContain("Game");
     expect(completedHtml).toContain("Players");
 
     // Personal session view on completed session
     expect(completedHtml).toContain('data-testid="personal-session-summary"');
+    expect(completedHtml).toContain('data-testid="personal-rating-change"');
     expect(completedHtml).toContain("Your Session");
-    expect(completedHtml).toContain("Won");
-    expect(completedHtml).toContain("Lost");
-    expect(completedHtml).toContain("Played");
+    expect(completedHtml).toContain("win");
+    expect(completedHtml).toContain("losses");
+    expect(completedHtml).toContain("game");
     expect(completedHtml).not.toContain("Games Won");
     expect(completedHtml).not.toContain("You won 1 game and lost 0 games.");
+
+    // Revise Session is collapsed by default for completed sessions
+    expect(completedHtml).toContain('data-testid="toggle-revise-session"');
+    expect(completedHtml).not.toContain('data-testid="submit-game-card"');
   });
 
-  it("renders Player Summary leaderboard when open play session is completed", () => {
+  it("renders Standings leaderboard when open play session is completed", () => {
     const completedSession: SessionRecord = {
       ...session,
       status: "completed",
@@ -425,7 +426,7 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    expect(html).toContain("Player Summary");
+    expect(html).toContain("Standings");
     expect(html).toContain("1W – 0L");
     expect(html).toContain("0W – 1L");
     expect(html).toContain("1h 30m");

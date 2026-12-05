@@ -238,7 +238,7 @@ test.describe("Corrections and Replay Workflow", () => {
     await expect(page.locator("[data-testid='court-match-2'] >> text=Cancelled")).toBeVisible();
 
     // 5. Try ending session while Court 1 is in progress (Court 2 is cancelled)
-    await page.click("button[data-testid='end-session-button']");
+    await page.getByTestId("end-session-button").click();
 
     // Verify the end-session dialog names the game still in progress
     const warningModal = page.locator("[data-testid='end-session-dialog']");
@@ -253,15 +253,15 @@ test.describe("Corrections and Replay Workflow", () => {
     // 6. Keep playing closes the dialog and leaves the session running
     await page.click("[data-testid='cancel-end-session-button']");
     await expect(warningModal).not.toBeVisible();
-    await expect(page.locator("button[data-testid='end-session-button']")).toBeVisible();
+    await expect(page.getByTestId("end-session-button")).toBeVisible();
 
     // 7. End the session for real
-    await page.click("button[data-testid='end-session-button']");
+    await page.getByTestId("end-session-button").click();
     await expect(warningModal).toBeVisible();
     await page.click("[data-testid='confirm-end-session-button']");
 
     // 8. User remains on session summary page
-    await expect(page.getByTestId("completed-session-badge")).toBeVisible();
+    await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
     await page.goto(`/g/${groupId}`);
 
     // Verify session is ended on group page - does NOT say "Resume Session"
@@ -482,8 +482,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     }
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
-    await expect(page.getByTestId("completed-session-badge")).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
+    await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId("session-signoff")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Session Settings" })).toHaveCount(0);
     await page.goto(`/g/${groupId}`);

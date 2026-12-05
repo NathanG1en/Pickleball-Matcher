@@ -13,6 +13,11 @@ export interface RosterPlayerOption {
   readonly username?: string | null;
 }
 
+function getTodayDateStr(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 export interface InlineResultLoggerProps {
   readonly challenge: ChallengeTemplateRecord;
   readonly groupId?: string | null;
@@ -23,10 +28,14 @@ export interface InlineResultLoggerProps {
   /** Called after a saved attempt is undone, with the drill's personal best after removal. */
   readonly onResultUndone?: (personalBest: number | null) => void;
   readonly initialOpen?: boolean;
+  /** Optional YYYY-MM-DD initial date for logging past-date practice. */
+  readonly initialDateStr?: string;
   /** The player's most recent result for this drill, shown beside the new entry and used to pre-fill it. */
   readonly lastResult?: LastResultSummary | null;
   readonly hideToggleButton?: boolean;
   readonly hideCloseButton?: boolean;
+  readonly triggerLabel?: string;
+  readonly triggerVariant?: "default" | "volt";
   readonly onClose?: () => void;
 }
 
@@ -39,11 +48,15 @@ export function InlineResultLogger({
   onResultUndone,
   lastResult = null,
   initialOpen = false,
+  initialDateStr,
   hideToggleButton = false,
   hideCloseButton = false,
+  triggerLabel = "+ Record Attempt",
+  triggerVariant = "default",
   onClose,
 }: InlineResultLoggerProps) {
   const router = useRouter();
+  const todayStr = getTodayDateStr();
   const [isOpen, setIsOpen] = useState(initialOpen);
   const [isPending, startTransition] = useTransition();
   const [isUndoing, startUndoTransition] = useTransition();
@@ -59,6 +72,16 @@ export function InlineResultLogger({
     return 0;
   });
   const [selectedPartnerId, setSelectedPartnerId] = useState<string>("");
+  const [partnerScoreInput, setPartnerScoreInput] = useState<string>("0");
+  const [partnerAttemptsInput, setPartnerAttemptsInput] = useState<string>("");
+  const [practiceDate, setPracticeDate] = useState<string>(() => initialDateStr ?? todayStr);
+  const [prevInitialDateStr, setPrevInitialDateStr] = useState(initialDateStr);
+  if (initialDateStr !== prevInitialDateStr) {
+    setPrevInitialDateStr(initialDateStr);
+    if (initialDateStr) {
+      setPracticeDate(initialDateStr);
+    }
+  }
   const [notes, setNotes] = useState("");
   const [feedback, setFeedback] = useState<{
     success: boolean;
@@ -66,12 +89,21 @@ export function InlineResultLogger({
     isPersonalBest?: boolean;
   } | null>(null);
 
+  const selectedPartner = rosterPlayers.find((p) => p.id === selectedPartnerId);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
     setLastSavedResultId(null);
 
     startTransition(async () => {
+      const hasPartner = Boolean(selectedPartnerId);
+      const partnerPrimaryVal = partnerScoreInput.trim() !== "" ? Number(partnerScoreInput) : 0;
+      const hasPartnerAttempts =
+        hasPartner &&
+        challenge.trackingFormat === "accuracy" &&
+        partnerAttemptsInput.trim() !== "";
+
       const payload = {
         challengeId: challenge.id,
         groupId: groupId ?? null,
@@ -79,9 +111,16 @@ export function InlineResultLogger({
         scorePrimary: Number(scorePrimary),
         scoreSecondary:
           challenge.trackingFormat === "accuracy" ? Number(scoreSecondary) : undefined,
+        partnerScorePrimary: hasPartner ? partnerPrimaryVal : undefined,
+        partnerScoreSecondary: hasPartnerAttempts
+          ? Number(partnerAttemptsInput)
+          : hasPartner && challenge.trackingFormat === "accuracy"
+          ? Number(scoreSecondary)
+          : undefined,
         completed: true,
         notes: notes.trim() ? notes.trim() : null,
         participantPlayerIds: selectedPartnerId ? [selectedPartnerId] : [],
+        practiceDate: practiceDate || undefined,
       };
 
       const result = await recordTrainingResultAction(payload);
@@ -145,9 +184,13 @@ export function InlineResultLogger({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-white hover:bg-[#ccff00] active:bg-[#ccff00] text-black border-2 border-black text-sm sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer flex items-center justify-center gap-2 touch-manipulation select-none"
+          className={`w-full min-h-[44px] py-2.5 px-4 rounded-2xl text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer flex items-center justify-center gap-2 touch-manipulation select-none ${
+            triggerVariant === "volt"
+              ? "bg-[#ccff00] hover:bg-[#b8e600]"
+              : "bg-white hover:bg-[#ccff00] active:bg-[#ccff00]"
+          }`}
         >
-          <span>+ Record Attempt</span>
+          <span>{triggerLabel}</span>
         </button>
       ) : isOpen ? (
         <form onSubmit={handleSubmit} className="p-3.5 sm:p-4 bg-white/95 rounded-2xl border-2 border-black space-y-3.5 overflow-hidden max-w-full">
@@ -185,6 +228,8 @@ export function InlineResultLogger({
                   <input
                     id={`shots-in-${challenge.id}`}
                     type="number"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     min={0}
                     max={scoreSecondary}
                     value={scorePrimary}
@@ -216,6 +261,8 @@ export function InlineResultLogger({
                   <input
                     id={`total-shots-${challenge.id}`}
                     type="number"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     min={1}
                     value={scoreSecondary}
                     onChange={(e) => setScoreSecondary(Number(e.target.value))}
@@ -247,6 +294,7 @@ export function InlineResultLogger({
                 <input
                   id={`seconds-${challenge.id}`}
                   type="number"
+                  inputMode="decimal"
                   min={0.1}
                   step={0.1}
                   value={scorePrimary}
@@ -284,6 +332,8 @@ export function InlineResultLogger({
                 <input
                   id={`primary-score-${challenge.id}`}
                   type="number"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   min={0}
                   value={scorePrimary}
                   onChange={(e) => setScorePrimary(Number(e.target.value))}
@@ -309,25 +359,91 @@ export function InlineResultLogger({
 
           {/* Partner selector for partner drills only */}
           {challenge.participantFormat === "partner" && rosterPlayers.length > 0 && (
-            <div>
-              <label htmlFor={`partner-select-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
-                Partner / Co-Participant (Optional)
-              </label>
-              <select
-                id={`partner-select-${challenge.id}`}
-                value={selectedPartnerId}
-                onChange={(e) => setSelectedPartnerId(e.target.value)}
-                className="w-full h-11 px-3 text-base sm:text-xs font-bold rounded-xl border-2 border-black bg-white focus:outline-none"
-              >
-                <option value="">Solo or Partner not on roster</option>
-                {rosterPlayers.map((player) => (
-                  <option key={player.id} value={player.id}>
-                    {player.name} {player.username ? `(@${player.username})` : ""}
-                  </option>
-                ))}
-              </select>
+            <div className="space-y-2.5">
+              <div>
+                <label htmlFor={`partner-select-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
+                  Partner / Co-Participant (Optional)
+                </label>
+                <select
+                  id={`partner-select-${challenge.id}`}
+                  value={selectedPartnerId}
+                  onChange={(e) => {
+                    setSelectedPartnerId(e.target.value);
+                    if (!e.target.value) {
+                      setPartnerScoreInput("0");
+                      setPartnerAttemptsInput("");
+                    }
+                  }}
+                  className="w-full h-11 px-3 text-base sm:text-xs font-bold rounded-xl border-2 border-black bg-white focus:outline-none"
+                >
+                  <option value="">Solo or Partner not on roster</option>
+                  {rosterPlayers.map((player) => (
+                    <option key={player.id} value={player.id}>
+                      {player.name} {player.username ? `(@${player.username})` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {selectedPartnerId && (
+                <div className="p-3 rounded-xl bg-neutral-50 border border-black/20 space-y-2">
+                  <label
+                    htmlFor={`partner-score-${challenge.id}`}
+                    className="block text-xs font-bold text-black"
+                  >
+                    {challenge.trackingFormat === "accuracy"
+                      ? `How many shots did ${selectedPartner?.name ?? "your partner"} make?`
+                      : challenge.trackingFormat === "timed"
+                      ? `${selectedPartner?.name ?? "Partner"}'s duration (seconds)`
+                      : `How many ${challenge.scoreUnit} did ${selectedPartner?.name ?? "your partner"} get?`}
+                  </label>
+                  <div className={challenge.trackingFormat === "accuracy" ? "grid grid-cols-2 gap-2" : ""}>
+                    <input
+                      id={`partner-score-${challenge.id}`}
+                      type="number"
+                      inputMode={challenge.trackingFormat === "timed" ? "decimal" : "numeric"}
+                      pattern={challenge.trackingFormat === "timed" ? undefined : "[0-9]*"}
+                      min={0}
+                      step={challenge.trackingFormat === "timed" ? 0.1 : 1}
+                      placeholder="0"
+                      value={partnerScoreInput}
+                      onChange={(e) => setPartnerScoreInput(e.target.value)}
+                      className="w-full h-10 px-3 text-sm font-bold rounded-xl border-2 border-black bg-white focus:outline-none"
+                    />
+                    {challenge.trackingFormat === "accuracy" && (
+                      <input
+                        id={`partner-attempts-${challenge.id}`}
+                        type="number"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        min={1}
+                        aria-label="Partner total attempts"
+                        placeholder={`Attempts (${scoreSecondary})`}
+                        value={partnerAttemptsInput}
+                        onChange={(e) => setPartnerAttemptsInput(e.target.value)}
+                        className="w-full h-10 px-3 text-sm font-bold rounded-xl border-2 border-black bg-white focus:outline-none"
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           )}
+
+          {/* Practice Date */}
+          <div>
+            <label htmlFor={`practice-date-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
+              Practice Date
+            </label>
+            <input
+              id={`practice-date-${challenge.id}`}
+              type="date"
+              max={todayStr}
+              value={practiceDate}
+              onChange={(e) => setPracticeDate(e.target.value)}
+              className="w-full h-11 px-3 text-base sm:text-xs font-bold rounded-xl border-2 border-black/20 focus:border-black focus:outline-none bg-white"
+            />
+          </div>
 
           {/* Quick Notes */}
           <div>

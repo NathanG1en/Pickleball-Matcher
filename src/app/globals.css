@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant standalone (@media (display-mode: standalone));
 
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
@@ -25,8 +26,22 @@
 html {
   background: var(--canvas-bg);
   color-scheme: light;
+  overflow-x: clip;
   scroll-padding-top: 5rem;
   scroll-padding-bottom: 6rem;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
+  html {
+    scroll-padding-top: calc(5rem + env(safe-area-inset-top, 0px));
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (min-width: 768px) {
@@ -70,6 +85,7 @@ body {
   background-size: 20px 20px;
   font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   min-height: 100svh;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -164,6 +180,13 @@ body {
   right: 0;
   z-index: 40;
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 767px) {
+  body:has(nav[aria-label="Mobile bottom navigation"]) .mobile-action-bar {
+    bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 0.75rem;
+  }
 }
 
 /* On large screens the round actions sit after the courts instead of floating over them. */
@@ -921,4 +944,37 @@ summary::-webkit-details-marker {
 
 @keyframes recap-draw-line {
   to { stroke-dashoffset: 0; }
+}
+
+/* GPU-composited skeleton shimmer so loading states stay smooth while navigating/hydrating */
+.neo-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #e7e2d8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .neo-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translate3d(-100%, 0, 0);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 253, 247, 0.72) 50%,
+      transparent 100%
+    );
+    animation: neo-skeleton-shimmer 1.4s ease-in-out infinite;
+    will-change: transform;
+  }
+}
+
+@keyframes neo-skeleton-shimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
 }

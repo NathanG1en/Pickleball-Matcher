@@ -104,7 +104,7 @@ test("attendance rows stay put, typed scores survive a reload, and the tally and
   }
   await page.getByTestId("end-session-button").click();
   await page.getByTestId("confirm-end-session-button").click();
-  await expect(page.getByTestId("completed-session-badge")).toBeVisible();
+  await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
   await page.goto(`/g/${groupId}`);
   await page.getByRole("tab", { name: "Activity" }).click();
   await page.getByTestId("open-recent-session-summary-button").click();

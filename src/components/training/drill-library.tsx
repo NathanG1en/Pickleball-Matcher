@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChallengeCard, type ChallengeCardProps } from "@/components/training/challenge-card";
+import { DrillPreviewDrawer, type DrawerDrillEntry } from "@/components/training/drill-preview-drawer";
 import { FilterIcon, SearchIcon, XIcon } from "@/components/ui/icons";
 
 export interface DrillLibraryCategory {
@@ -10,7 +11,7 @@ export interface DrillLibraryCategory {
   readonly label: string;
 }
 
-export type DrillLibraryItem = Omit<ChallengeCardProps, "activeCategory" | "onCategorySelect">;
+export type DrillLibraryItem = Omit<ChallengeCardProps, "activeCategory" | "onCategorySelect" | "onOpenPopout">;
 
 export interface DrillLibraryProps {
   /** Filter pills, starting with the "all" option. */
@@ -43,6 +44,7 @@ export function DrillLibrary({
   const searchParams = useSearchParams();
   const initialCategory = searchParams.get("category");
   const initialFormat = searchParams.get("format");
+  const [popoutChallengeId, setPopoutChallengeId] = useState<string | null>(null);
 
   const [activeCategoryState, setActiveCategoryState] = useState<string | null>(null);
   const [activeFormatState, setActiveFormatState] = useState<string | null>(null);
@@ -325,7 +327,12 @@ export function DrillLibrary({
         >
           {items.map((item) => (
             <div key={item.challenge.id} hidden={!isVisible(item)} className="min-w-0 [&>*]:h-full">
-              <ChallengeCard {...item} activeCategory={activeCategory} onCategorySelect={toggleCategory} />
+              <ChallengeCard
+                {...item}
+                activeCategory={activeCategory}
+                onCategorySelect={toggleCategory}
+                onOpenPopout={() => setPopoutChallengeId(item.challenge.id)}
+              />
             </div>
           ))}
         </section>
@@ -350,6 +357,53 @@ export function DrillLibrary({
           </div>
         </div>
       )}
+
+      {/* Card Pop-Out Drawer */}
+      {(() => {
+        const visibleItems = items.filter(isVisible);
+        if (visibleItems.length === 0) return null;
+
+        const popoutIdx = popoutChallengeId
+          ? visibleItems.findIndex((i) => i.challenge.id === popoutChallengeId)
+          : -1;
+        const isDrawerOpen = popoutChallengeId !== null && popoutIdx !== -1;
+
+        const drawerDrills: DrawerDrillEntry[] = visibleItems.map((i) => ({
+          challenge: i.challenge,
+          targetBenchmark: i.targetBenchmark ?? null,
+          customGoalDescription: i.customGoalDescription ?? null,
+          planItemId: i.planItemId ?? null,
+        }));
+
+        const pBests: Record<string, number> = {};
+        const rResults: Record<string, NonNullable<DrillLibraryItem["recentResults"]>> = {};
+        const lResults: Record<string, NonNullable<DrillLibraryItem["lastResult"]>> = {};
+        for (const i of visibleItems) {
+          if (i.personalBest != null) pBests[i.challenge.id] = i.personalBest;
+          if (i.recentResults && i.recentResults.length > 0) rResults[i.challenge.id] = i.recentResults;
+          if (i.lastResult) lResults[i.challenge.id] = i.lastResult;
+        }
+        const firstItem = visibleItems[0];
+
+        return (
+          <DrillPreviewDrawer
+            isOpen={isDrawerOpen}
+            onClose={() => setPopoutChallengeId(null)}
+            drills={drawerDrills}
+            activeIndex={popoutIdx >= 0 ? popoutIdx : 0}
+            onSelectIndex={(idx) => {
+              const next = visibleItems[idx];
+              if (next) setPopoutChallengeId(next.challenge.id);
+            }}
+            groupId={firstItem?.groupId ?? null}
+            currentUserId={firstItem?.currentUserId ?? null}
+            personalBests={pBests}
+            recentResultsByChallenge={rResults}
+            lastResults={lResults}
+            rosterPlayers={firstItem?.rosterPlayers ?? []}
+          />
+        );
+      })()}
     </div>
   );
 }

@@ -9,6 +9,8 @@ import {
   updatePersonalPlanItemBenchmarkAction,
   addDrillToGroupPlanAction,
   deleteTrainingResultAction,
+  updateTrainingResultAction,
+  respondPartnerTrainingRequestAction,
 } from "@/app/actions/training";
 import { getWeekNumberFromDate } from "@/lib/domain/training-calculator";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
@@ -405,7 +407,7 @@ describe("Training Server Actions", () => {
     const groupRes = await addDrillToPersonalPlanAction("ch_seven_shot");
     expect(groupRes.ok).toBe(false);
     if (!groupRes.ok) {
-      expect(groupRes.error).toBe("Group drills cannot be added to an individual plan.");
+      expect(groupRes.error).toBe("Group drills cannot be added to an individual training week.");
     }
 
     // Add individual drill when no plan exists yet (creates plan with drill)
@@ -527,6 +529,245 @@ describe("Training Server Actions", () => {
     expect(partner).toBeDefined();
     expect(partner?.playerId).toBe("p2");
     expect(partner?.playerName).toBe("Sally Softgame");
+  });
+
+  it("records an attempt on a past practiceDate", async () => {
+    const res = await recordTrainingResultAction({
+      challengeId: "ch_wall_streak",
+      scorePrimary: 42,
+      practiceDate: "2025-10-15",
+    });
+    expect(res.ok).toBe(true);
+
+    const results = await repository.listAccountTrainingResults("acc-1");
+    expect(results).toHaveLength(1);
+    const d = new Date(results[0].recordedAt);
+    expect(d.getFullYear()).toBe(2025);
+    expect(d.getMonth()).toBe(9); // October
+    expect(d.getDate()).toBe(15);
+  });
+
+  it("edits a recorded attempt's score, date, and notes", async () => {
+    const rec = await recordTrainingResultAction({
+      challengeId: "ch_drop_accuracy",
+      scorePrimary: 12,
+      scoreSecondary: 20,
+      notes: "Initial try",
+    });
+    expect(rec.ok).toBe(true);
+    if (!rec.ok) return;
+
+    const editRes = await updateTrainingResultAction({
+      resultId: rec.data.resultId,
+      challengeId: "ch_drop_accuracy",
+      scorePrimary: 18,
+      scoreSecondary: 20,
+      notes: "Corrected count",
+      practiceDate: "2025-11-01",
+    });
+    expect(editRes.ok).toBe(true);
+    if (editRes.ok) {
+      expect(editRes.data.result.scorePrimary).toBe(18);
+      expect(editRes.data.result.metricValue).toBe(90);
+      expect(editRes.data.result.notes).toBe("Corrected count");
+      expect(editRes.data.personalBest).toBe(90);
+    }
+  });
+
+  it("creates a pending partner request with partner's own score and supports accept/reject", async () => {
+    await repository.createPlayerAccount({
+      id: "acc-2",
+      name: "Sally Softgame",
+      email: "sally@example.com",
+      username: "sally",
+      skillLevel: "intermediate",
+      initialRating: 1000,
+      createdAt: new Date(),
+    });
+
+    // acc-1 records a partner drill with Sally and enters Sally's separate score (19/20 = 95%)
+    const rec = await recordTrainingResultAction({
+      challengeId: "ch_drop_accuracy",
+      groupId: "group-1",
+      scorePrimary: 15,
+      scoreSecondary: 20,
+      partnerScorePrimary: 19,
+      partnerScoreSecondary: 20,
+      participantPlayerIds: ["p2"],
+    });
+    expect(rec.ok).toBe(true);
+
+    // Before accepting, Sally sees it as a pending request, not in her completed results
+    const pendingBefore = await repository.listPendingPartnerTrainingRequests("acc-2");
+    expect(pendingBefore).toHaveLength(1);
+    expect(pendingBefore[0].recorderScorePrimary).toBe(15);
+    expect(pendingBefore[0].partnerScorePrimary).toBe(19);
+    expect(pendingBefore[0].partnerMetricValue).toBe(95);
+
+    const resultsBefore = await repository.listAccountTrainingResults("acc-2");
+    expect(resultsBefore).toHaveLength(0);
+
+    // Switch active account to acc-2 and accept
+    const { getActivePlayerAccountId } = await import("@/app/actions/action-context");
+    vi.mocked(getActivePlayerAccountId).mockResolvedValue("acc-2");
+
+    const acceptRes = await respondPartnerTrainingRequestAction({
+      participantId: pendingBefore[0].participantId,
+      decision: "accepted",
+    });
+    expect(acceptRes.ok).toBe(true);
+
+    // Now Sally's personal best and results reflect her 95% score, not acc-1's 75%
+    const pendingAfter = await repository.listPendingPartnerTrainingRequests("acc-2");
+    expect(pendingAfter).toHaveLength(0);
+
+    const resultsAfter = await repository.listAccountTrainingResults("acc-2");
+    expect(resultsAfter).toHaveLength(1);
+    expect(resultsAfter[0].metricValue).toBe(95);
+
+    const pbs = await repository.getPlayerPersonalBests("acc-2");
+    expect(pbs.get("ch_drop_accuracy")).toBe(95);
+
+    // Also verify rejecting excludes the result from partner's stats
+    vi.mocked(getActivePlayerAccountId).mockResolvedValue("acc-1");
+    await recordTrainingResultAction({
+      challengeId: "ch_wall_streak",
+      groupId: "group-1",
+      scorePrimary: 30,
+      partnerScorePrimary: 22,
+      participantPlayerIds: ["p2"],
+    });
+    const pendingSecond = await repository.listPendingPartnerTrainingRequests("acc-2");
+    expect(pendingSecond).toHaveLength(1);
+
+    vi.mocked(getActivePlayerAccountId).mockResolvedValue("acc-2");
+    const rejectRes = await respondPartnerTrainingRequestAction({
+      participantId: pendingSecond[0].participantId,
+      decision: "rejected",
+    });
+    expect(rejectRes.ok).toBe(true);
+
+    const resultsAfterReject = await repository.listAccountTrainingResults("acc-2");
+    expect(resultsAfterReject).toHaveLength(1); // still only the accepted one
+
+    vi.mocked(getActivePlayerAccountId).mockResolvedValue("acc-1");
+  });
+
+  it("allows adding a drill to a past week", async () => {
+    const res = await addDrillToPersonalPlanAction("ch_wall_streak", {
+      year: 2025,
+      weekNumber: 12,
+    });
+    expect(res.ok).toBe(true);
+
+    const pastWeek = await repository.getPersonalWeeklyTrainingPlan("acc-1", 2025, 12);
+    expect(pastWeek?.items).toHaveLength(1);
+    expect(pastWeek?.items[0].challengeId).toBe("ch_wall_streak");
+  });
+
+  it("automatically adds a recorded personal drill to that week's training week", async () => {
+    const res = await recordTrainingResultAction({
+      challengeId: "ch_wall_streak",
+      scorePrimary: 55,
+      practiceDate: "2025-10-15",
+    });
+    expect(res.ok).toBe(true);
+
+    const { year, weekNumber } = getWeekNumberFromDate(new Date(2025, 9, 15, 12, 0, 0));
+    const weekPlan = await repository.getPersonalWeeklyTrainingPlan("acc-1", year, weekNumber);
+    expect(weekPlan).not.toBeNull();
+    expect(weekPlan?.items.some((i) => i.challengeId === "ch_wall_streak")).toBe(true);
+  });
+
+  it("adds drill to training week when updating target benchmark for a drill not yet in the week", async () => {
+    const res = await updatePersonalPlanItemBenchmarkAction({
+      challengeId: "ch_drop_accuracy",
+      targetBenchmark: 85,
+      year: 2025,
+      weekNumber: 20,
+    });
+    expect(res.ok).toBe(true);
+
+    const weekPlan = await repository.getPersonalWeeklyTrainingPlan("acc-1", 2025, 20);
+    expect(weekPlan?.items).toHaveLength(1);
+    expect(weekPlan?.items[0].challengeId).toBe("ch_drop_accuracy");
+    expect(weekPlan?.items[0].targetBenchmark).toBe(85);
+  });
+
+  it("allows an accepted partner to change their own score or remove their participation without changing the logger's score", async () => {
+    await repository.createPlayerAccount({
+      id: "acc-2",
+      username: "sally",
+      email: "sally@example.com",
+      name: "Sally Softgame",
+      skillLevel: "intermediate",
+      initialRating: 1000,
+      createdAt: new Date(),
+    });
+
+    const logged = await recordTrainingResultAction({
+      challengeId: "ch_drop_accuracy",
+      groupId: "group-1",
+      scorePrimary: 15,
+      scoreSecondary: 20,
+      partnerScorePrimary: 12,
+      partnerScoreSecondary: 20,
+      participantPlayerIds: ["p2"],
+    });
+    expect(logged.ok).toBe(true);
+    if (!logged.ok) return;
+
+    const pending = await repository.listPendingPartnerTrainingRequests("acc-2");
+    expect(pending).toHaveLength(1);
+
+    const { getActivePlayerAccountId } = await import("@/app/actions/action-context");
+    vi.mocked(getActivePlayerAccountId).mockResolvedValue("acc-2");
+
+    const accepted = await respondPartnerTrainingRequestAction({
+      participantId: pending[0].participantId,
+      decision: "accepted",
+    });
+    expect(accepted.ok).toBe(true);
+
+    // Partner updates their own score from 12/20 (60%) to 19/20 (95%)
+    const updated = await updateTrainingResultAction({
+      resultId: logged.data.resultId,
+      challengeId: "ch_drop_accuracy",
+      groupId: "group-1",
+      scorePrimary: 19,
+      scoreSecondary: 20,
+    });
+    expect(updated.ok).toBe(true);
+    if (updated.ok) {
+      expect(updated.data.result.scorePrimary).toBe(19);
+      expect(updated.data.result.metricValue).toBe(95);
+      expect(updated.data.personalBest).toBe(95);
+    }
+
+    // Logger's score remains 15/20 (75%)
+    const loggerResults = await repository.listAccountTrainingResults("acc-1");
+    expect(loggerResults[0]?.scorePrimary).toBe(15);
+    expect(loggerResults[0]?.metricValue).toBe(75);
+    const partnerResults = await repository.listAccountTrainingResults("acc-2");
+    expect(partnerResults[0]?.scorePrimary).toBe(19);
+    expect(partnerResults[0]?.metricValue).toBe(95);
+
+    // Partner deletes their own participation; logger's result stays intact
+    const removed = await deleteTrainingResultAction({
+      resultId: logged.data.resultId,
+      challengeId: "ch_drop_accuracy",
+      groupId: "group-1",
+    });
+    expect(removed).toEqual({ ok: true, data: { personalBest: null } });
+
+    const loggerAfterDelete = await repository.listAccountTrainingResults("acc-1");
+    expect(loggerAfterDelete).toHaveLength(1);
+    expect(loggerAfterDelete[0]?.scorePrimary).toBe(15);
+
+    const partnerAfterDelete = await repository.listAccountTrainingResults("acc-2");
+    expect(partnerAfterDelete).toHaveLength(0);
+
+    vi.mocked(getActivePlayerAccountId).mockResolvedValue("acc-1");
   });
 });
 
