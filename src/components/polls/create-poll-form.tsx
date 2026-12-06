@@ -1,0 +1,322 @@
+"use client";
+
+import React, { useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+
+interface AudienceOption {
+  readonly accountId: string;
+  readonly name: string;
+  readonly username: string | null;
+}
+
+interface CourtOptionDraft {
+  courtName: string;
+  mapUrl: string;
+}
+
+const emptySubscribe = () => () => {};
+
+function toLocalDateTimeInput(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function getDefaultTimes(): { playAt: string; votingDeadline: string } {
+  const play = new Date();
+  play.setDate(play.getDate() + 1);
+  play.setHours(18, 30, 0, 0);
+
+  const deadline = new Date(play);
+  deadline.setHours(12, 0, 0, 0);
+
+  return {
+    playAt: toLocalDateTimeInput(play),
+    votingDeadline: toLocalDateTimeInput(deadline),
+  };
+}
+
+export function CreatePollForm({
+  groupId,
+  groupName,
+  hostAccountId,
+  members,
+}: {
+  groupId: string;
+  groupName: string;
+  hostAccountId: string;
+  members: readonly AudienceOption[];
+}) {
+  const router = useRouter();
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const defaults = getDefaultTimes();
+
+  const [title, setTitle] = useState("");
+  const [playAt, setPlayAt] = useState(defaults.playAt);
+  const [votingDeadline, setVotingDeadline] = useState(defaults.votingDeadline);
+  const [options, setOptions] = useState<CourtOptionDraft[]>([
+    { courtName: "", mapUrl: "" },
+    { courtName: "", mapUrl: "" },
+  ]);
+  const [selectedAudience, setSelectedAudience] = useState<string[]>(() =>
+    members.map((m) => m.accountId),
+  );
+  const [submittingMode, setSubmittingMode] = useState<"draft" | "publish" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function updateOption(index: number, field: keyof CourtOptionDraft, value: string) {
+    setOptions((prev) =>
+      prev.map((opt, idx) => (idx === index ? { ...opt, [field]: value } : opt)),
+    );
+  }
+
+  function addOption() {
+    setOptions((prev) => [...prev, { courtName: "", mapUrl: "" }]);
+  }
+
+  function removeOption(index: number) {
+    if (options.length <= 2) return;
+    setOptions((prev) => prev.filter((_, idx) => idx !== index));
+  }
+
+  function toggleAudienceMember(accountId: string) {
+    if (accountId === hostAccountId) return;
+    setSelectedAudience((prev) =>
+      prev.includes(accountId) ? prev.filter((id) => id !== accountId) : [...prev, accountId],
+    );
+  }
+
+  async function submitPoll(publishImmediately: boolean) {
+    setError(null);
+    const playDate = new Date(playAt);
+    const deadlineDate = new Date(votingDeadline);
+
+    if (Number.isNaN(playDate.getTime()) || Number.isNaN(deadlineDate.getTime())) {
+      setError("Enter both a valid play time and voting deadline.");
+      return;
+    }
+    if (deadlineDate.getTime() >= playDate.getTime()) {
+      setError("Voting deadline must be before play starts.");
+      return;
+    }
+
+    const cleanedOptions = options
+      .map((o) => ({
+        courtName: o.courtName.trim(),
+        mapUrl: o.mapUrl.trim() || null,
+      }))
+      .filter((o) => o.courtName.length > 0);
+
+    if (cleanedOptions.length < 2) {
+      setError("Add at least two court options.");
+      return;
+    }
+
+    setSubmittingMode(publishImmediately ? "publish" : "draft");
+    try {
+      const response = await fetch("/api/polls", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          groupId,
+          title: title.trim() || null,
+          playAt: playDate.toISOString(),
+          votingDeadline: deadlineDate.toISOString(),
+          options: cleanedOptions,
+          audienceAccountIds: Array.from(new Set([...selectedAudience, hostAccountId])),
+          publishImmediately,
+        }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        poll?: { poll: { id: string } };
+      };
+      if (!response.ok || !data.poll?.poll?.id) {
+        setError(data.error || "Could not create court poll.");
+        return;
+      }
+      router.push(`/g/${groupId}/polls/${data.poll.poll.id}`);
+      router.refresh();
+    } catch {
+      setError("Network error while creating court poll.");
+    } finally {
+      setSubmittingMode(null);
+    }
+  }
+
+  return (
+    <form
+      data-hydrated={mounted ? "true" : "false"}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submitPoll(true);
+      }}
+      className="space-y-6"
+    >
+      <section className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-4">
+        <div>
+          <label htmlFor="poll-title" className="block text-xs font-black uppercase text-neutral-700 mb-1">
+            Session label (optional)
+          </label>
+          <input
+            id="poll-title"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={`${groupName} court poll`}
+            maxLength={120}
+            className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="poll-play-at" className="block text-xs font-black uppercase text-neutral-700 mb-1">
+              Proposed play date &amp; time
+            </label>
+            <input
+              id="poll-play-at"
+              type="datetime-local"
+              required
+              value={playAt}
+              onChange={(e) => setPlayAt(e.target.value)}
+              className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+            />
+          </div>
+          <div>
+            <label htmlFor="poll-deadline" className="block text-xs font-black uppercase text-neutral-700 mb-1">
+              Voting deadline
+            </label>
+            <input
+              id="poll-deadline"
+              type="datetime-local"
+              required
+              value={votingDeadline}
+              onChange={(e) => setVotingDeadline(e.target.value)}
+              className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-xl font-black uppercase text-black">Court options</h2>
+          <button
+            type="button"
+            onClick={addOption}
+            className="px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+          >
+            + Add court
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          {options.map((option, index) => (
+            <div
+              key={index}
+              className="rounded-xl border-2 border-black bg-[#FFFDF7] p-3.5 space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black uppercase text-neutral-600">
+                  Option {index + 1}
+                </span>
+                {options.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => removeOption(index)}
+                    className="text-xs font-black text-red-700 hover:underline cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                required
+                aria-label={`Court ${index + 1} name`}
+                value={option.courtName}
+                onChange={(e) => updateOption(index, "courtName", e.target.value)}
+                placeholder="Court name (e.g. Riverfront Park)"
+                maxLength={120}
+                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+              />
+              <input
+                type="url"
+                aria-label={`Court ${index + 1} map link`}
+                value={option.mapUrl}
+                onChange={(e) => updateOption(index, "mapUrl", e.target.value)}
+                placeholder="Map link (optional, https://maps.google.com/...)"
+                maxLength={500}
+                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-black"
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-xl font-black uppercase text-black">Eligible players</h2>
+          <span className="text-xs font-bold text-neutral-600">
+            {selectedAudience.length} of {members.length} selected
+          </span>
+        </div>
+        <p className="text-xs font-bold text-neutral-700">
+          Only selected group members can view this poll, vote, or receive its push alerts.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {members.map((member) => {
+            const isHostRow = member.accountId === hostAccountId;
+            const checked = isHostRow || selectedAudience.includes(member.accountId);
+            return (
+              <label
+                key={member.accountId}
+                className={`flex items-center gap-2.5 rounded-xl border-2 border-black px-3 py-2 text-sm font-bold ${
+                  checked ? "bg-[#fef9c3]" : "bg-white"
+                } ${isHostRow ? "opacity-80" : "cursor-pointer"}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  disabled={isHostRow}
+                  onChange={() => toggleAudienceMember(member.accountId)}
+                  className="h-4 w-4 accent-black"
+                />
+                <span className="truncate text-black">
+                  {member.name}
+                  {isHostRow ? " (Host)" : ""}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </section>
+
+      {error && (
+        <p role="alert" className="rounded-xl border-2 border-red-700 bg-red-50 px-4 py-3 text-sm font-bold text-red-800">
+          {error}
+        </p>
+      )}
+
+      <div className="flex flex-col sm:flex-row gap-3">
+        <button
+          type="submit"
+          disabled={submittingMode !== null}
+          data-testid="publish-and-notify-button"
+          className="flex-1 py-3.5 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+        >
+          {submittingMode === "publish" ? "Publishing..." : "Publish & notify"}
+        </button>
+        <button
+          type="button"
+          disabled={submittingMode !== null}
+          onClick={() => void submitPoll(false)}
+          data-testid="save-poll-draft-button"
+          className="py-3.5 px-5 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+        >
+          {submittingMode === "draft" ? "Saving..." : "Save as draft"}
+        </button>
+      </div>
+    </form>
+  );
+}

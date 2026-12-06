@@ -1,0 +1,153 @@
+export type CourtPollStatus = "draft" | "published" | "confirmed";
+
+export type PollNotificationEventType = "poll_published" | "poll_confirmed";
+
+export type PollNotificationDeliveryStatus = "pending" | "sent" | "failed" | "expired";
+
+export interface CourtPollRecord {
+  readonly id: string;
+  readonly groupId: string;
+  readonly createdByAccountId: string;
+  readonly title: string | null;
+  readonly playAt: Date;
+  readonly votingDeadline: Date;
+  readonly status: CourtPollStatus;
+  readonly publishedAt: Date | null;
+  readonly confirmedOptionId: string | null;
+  readonly confirmedAt: Date | null;
+  readonly confirmedByAccountId: string | null;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+export interface CourtPollOptionRecord {
+  readonly id: string;
+  readonly pollId: string;
+  readonly courtName: string;
+  readonly mapUrl: string | null;
+  readonly sortOrder: number;
+  readonly createdAt: Date;
+}
+
+export interface CourtPollAudienceMember {
+  readonly pollId: string;
+  readonly accountId: string;
+  readonly addedAt: Date;
+  readonly name?: string;
+  readonly username?: string;
+}
+
+export interface CourtPollResponseRecord {
+  readonly id: string;
+  readonly pollId: string;
+  readonly accountId: string;
+  readonly cantMakeIt: boolean;
+  readonly selectedOptionIds: readonly string[];
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+  readonly playerName?: string;
+  readonly playerUsername?: string;
+}
+
+export interface PushSubscriptionRecord {
+  readonly id: string;
+  readonly accountId: string;
+  readonly endpoint: string;
+  readonly p256dh: string;
+  readonly auth: string;
+  readonly userAgent: string | null;
+  readonly deviceLabel: string | null;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+  readonly lastSeenAt: Date;
+}
+
+export interface PollNotificationEventRecord {
+  readonly id: string;
+  readonly pollId: string;
+  readonly eventType: PollNotificationEventType;
+  readonly title: string;
+  readonly body: string;
+  readonly url: string;
+  readonly createdByAccountId: string;
+  readonly createdAt: Date;
+}
+
+export interface PollNotificationDeliveryRecord {
+  readonly id: string;
+  readonly eventId: string;
+  readonly subscriptionId: string | null;
+  readonly accountId: string;
+  readonly endpoint: string;
+  readonly status: PollNotificationDeliveryStatus;
+  readonly httpStatus: number | null;
+  readonly errorMessage: string | null;
+  readonly attempts: number;
+  readonly sentAt: Date | null;
+  readonly updatedAt: Date;
+}
+
+export interface CourtPollOptionSummary extends CourtPollOptionRecord {
+  readonly voteCount: number;
+  readonly voterNames: readonly string[];
+}
+
+export interface CourtPollDetails {
+  readonly poll: CourtPollRecord;
+  readonly options: readonly CourtPollOptionSummary[];
+  readonly audience: readonly CourtPollAudienceMember[];
+  readonly responses: readonly CourtPollResponseRecord[];
+  readonly cantMakeItCount: number;
+  readonly cantMakeItNames: readonly string[];
+  readonly totalResponded: number;
+  readonly isVotingOpen: boolean;
+}
+
+export interface NotificationDispatchSummary {
+  readonly eventId: string;
+  readonly eventType: PollNotificationEventType;
+  readonly reusedExistingEvent: boolean;
+  readonly targetedSubscriptions: number;
+  readonly sentCount: number;
+  readonly alreadySentCount: number;
+  readonly failedCount: number;
+  readonly expiredPrunedCount: number;
+  readonly pushConfigured: boolean;
+}
+
+export interface SerializedCourtPollDetails {
+  readonly poll: {
+    readonly id: string;
+    readonly groupId: string;
+    readonly createdByAccountId: string;
+    readonly title: string | null;
+    readonly playAt: string;
+    readonly votingDeadline: string;
+    readonly status: CourtPollStatus;
+    readonly publishedAt: string | null;
+    readonly confirmedOptionId: string | null;
+    readonly confirmedAt: string | null;
+    readonly confirmedByAccountId: string | null;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+  };
+  readonly options: readonly {
+    readonly id: string;
+    readonly pollId: string;
+    readonly courtName: string;
+    readonly mapUrl: string | null;
+    readonly sortOrder: number;
+    readonly voteCount: number;
+    readonly voterNames: readonly string[];
+  }[];
+  readonly audienceCount: number;
+  readonly cantMakeItCount: number;
+  readonly cantMakeItNames: readonly string[];
+  readonly totalResponded: number;
+  readonly isVotingOpen: boolean;
+  readonly myResponse: {
+    readonly cantMakeIt: boolean;
+    readonly selectedOptionIds: readonly string[];
+    readonly updatedAt: string;
+  } | null;
+}

@@ -1,0 +1,59 @@
+import React from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
+import { ChevronLeftIcon } from "@/components/ui/icons";
+import { CreatePollForm } from "@/components/polls/create-poll-form";
+import { getEligibleGroupAccountIds, isGroupPollHost } from "@/lib/polls/service";
+
+export default async function NewCourtPollPage({
+  params,
+}: {
+  params: Promise<{ groupId: string }>;
+}) {
+  const { groupId } = await params;
+  const accountId = await getActivePlayerAccountId();
+  if (!accountId) {
+    redirect(`/player-login?next=${encodeURIComponent(`/g/${groupId}/polls/new`)}`);
+  }
+
+  const domainRepo = getActionRepository();
+  const group = await domainRepo.getGroup(groupId);
+  if (!group) {
+    redirect("/players/groups");
+  }
+
+  const canHost = await isGroupPollHost(domainRepo, groupId, accountId);
+  if (!canHost) {
+    redirect(`/g/${groupId}`);
+  }
+
+  const eligible = await getEligibleGroupAccountIds(domainRepo, groupId);
+
+  return (
+    <main className="min-h-screen p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
+      <div className="flex items-center gap-3">
+        <Link
+          href={`/g/${groupId}?tab=activity`}
+          aria-label="Back to group"
+          className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white border-2 border-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50"
+        >
+          <ChevronLeftIcon className="w-5 h-5" />
+        </Link>
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-black uppercase text-black leading-none">
+            New Court Poll
+          </h1>
+          <p className="text-xs font-bold text-neutral-600 mt-1">{group.name}</p>
+        </div>
+      </div>
+
+      <CreatePollForm
+        groupId={groupId}
+        groupName={group.name}
+        hostAccountId={accountId}
+        members={eligible.members}
+      />
+    </main>
+  );
+}

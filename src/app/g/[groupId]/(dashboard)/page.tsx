@@ -18,7 +18,10 @@ import { GroupJoinCard } from "@/components/groups/group-join-card";
 import { PastSessionsList } from "@/components/groups/past-sessions-list";
 import { EndSessionNowButton } from "@/components/groups/end-session-now-button";
 import { GroupTournamentsList } from "@/components/tournaments/group-tournaments-list";
+import { GroupPollsCard } from "@/components/polls/group-polls-card";
 import { WeeklyTrainingCard } from "@/components/training/weekly-training-card";
+import { getPollRepository } from "@/lib/polls/context";
+import type { CourtPollDetails } from "@/lib/polls/types";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import { StartSessionModal } from "@/components/groups/start-session-modal";
 import { GroupTabs } from "@/components/groups/group-tabs";
@@ -110,6 +113,19 @@ export default async function GroupDashboardPage({
   const { year: currentYear, weekNumber: currentWeekNumber } = getWeekNumberFromDate();
 
   const currentTrainingPlan = await repository.getWeeklyTrainingPlan(groupId, currentYear, currentWeekNumber);
+  let visibleGroupPolls: readonly CourtPollDetails[] = [];
+  if (isPartOfGroup) {
+    try {
+      const allGroupPolls = await getPollRepository().listGroupPolls(groupId);
+      visibleGroupPolls = allGroupPolls.filter((item) => {
+        if (isOrganizer) return true;
+        if (item.poll.status === "draft") return false;
+        return Boolean(accountId && item.audience.some((m) => m.accountId === accountId));
+      });
+    } catch {
+      visibleGroupPolls = [];
+    }
+  }
   let completedChallengeIds: string[] = [];
   let trainingLastResults: ReturnType<typeof toLastResultRecord> = {};
   if (currentTrainingPlan && (accountId || viewerPlayerId)) {
@@ -504,6 +520,11 @@ export default async function GroupDashboardPage({
           activityContent={
             isPartOfGroup ? (
               <div className="space-y-6">
+                <GroupPollsCard
+                  groupId={groupId}
+                  polls={visibleGroupPolls}
+                  isOrganizer={isOrganizer}
+                />
                 <WeeklyTrainingCard
                   groupId={groupId}
                   isOrganizer={isOrganizer}

@@ -1,0 +1,32 @@
+# Court Polls & Push Alerts
+
+Court polls let a group host or organizer propose a play date/time with multiple court options before a session, collect multi-select player availability, and confirm the final venue with optional Web Push notifications.
+
+## Routes
+
+- `/g/[groupId]?tab=activity`: Shows the **Court Polls** card for group members. Hosts and organizers see a **+ New Poll** link.
+- `/g/[groupId]/polls/new`: Host/organizer form to create a poll with play date/time, voting deadline (before play starts), at least two court options (with optional map links), and eligible audience selection drawn from active signed-in group members. Supports **Publish & notify** or **Save as draft**.
+- `/g/[groupId]/polls/[pollId]`: Shared poll page for eligible players and hosts.
+
+## Access & Permissions
+
+- Unauthenticated visitors opening a poll link are redirected to `/player-login?next=/g/[groupId]/polls/[pollId]` and returned to the poll after signing in.
+- Only eligible poll audience members (and group hosts/organizers) can view a published poll. Users outside the audience see a **Poll unavailable** state and cannot vote or receive alerts.
+- Draft polls are only visible to group hosts/organizers.
+- Only group hosts/organizers can publish a poll (**Publish & notify**) or confirm the venue (**Confirm & notify**).
+
+## Voting & Confirmation Flow
+
+- While a poll is published and before the voting deadline, eligible players can select one or more courts they can make, or choose **Can’t make it** (mutually exclusive with court selections), and update their response until voting closes.
+- Voting closes automatically when the server clock reaches the voting deadline or when the host confirms a court, whichever happens first.
+- Hosts see per-court availability counts, voter names, and the **Can’t make it** count, and can confirm any proposed court (including on ties).
+- Confirmed polls display a highlighted confirmed venue banner with the court name, play time, and map link (when provided).
+- Published and confirmed polls expose **Share poll link** so hosts or players can post the URL in a group chat.
+
+## Push Alerts
+
+- The **Court Alerts** panel on the poll page provides **Enable court alerts** and **Turn alerts off**.
+- Browser notification permission is only requested after tapping **Enable court alerts**.
+- On iPhone/iPad outside Home Screen standalone mode, the panel displays instructions to add Pickleball Matchmaker to the Home Screen before enabling push alerts.
+- Push delivery runs server-side using VAPID keys and the PWA service worker (`/sw.js`). Tapping a notification opens `/g/[groupId]/polls/[pollId]` even when the app is closed.
+- Publish and confirmation actions commit database state before delivering push alerts and reuse a single durable notification event per action to avoid duplicate alerts on retries. Expired push subscriptions (`404`/`410`) are automatically pruned without blocking other recipients.

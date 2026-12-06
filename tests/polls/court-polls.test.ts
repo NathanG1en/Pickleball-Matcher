@@ -1,0 +1,622 @@
+import { describe, expect, it } from "vitest";
+import type { DomainRepository } from "@/lib/domain/repositories";
+import type { GroupRecord, PlayerAccountRecord, PlayerRecord } from "@/lib/domain/types";
+import type { PushPayload, PushSendResult, PushTransport } from "@/lib/polls/push";
+import {
+  buildPollDetails,
+  PollError,
+  type ConfirmPollResult,
+  type CourtPollRepository,
+  type CreatePollParams,
+  type PublishPollResult,
+  type UpsertPushSubscriptionParams,
+} from "@/lib/polls/repository";
+import {
+  confirmCourtPoll,
+  createCourtPoll,
+  getCourtPollForViewer,
+  publishCourtPoll,
+  submitCourtPollResponse,
+} from "@/lib/polls/service";
+import type {
+  CourtPollAudienceMember,
+  CourtPollDetails,
+  CourtPollOptionRecord,
+  CourtPollRecord,
+  CourtPollResponseRecord,
+  PollNotificationDeliveryRecord,
+  PollNotificationDeliveryStatus,
+  PollNotificationEventRecord,
+  PollNotificationEventType,
+  PushSubscriptionRecord,
+} from "@/lib/polls/types";
+
+class InMemoryCourtPollRepository implements CourtPollRepository {
+  private seq = 1;
+  private polls = new Map<string, CourtPollRecord>();
+  private options = new Map<string, CourtPollOptionRecord[]>();
+  private audience = new Map<string, CourtPollAudienceMember[]>();
+  private responses = new Map<string, CourtPollResponseRecord>();
+  private subscriptions = new Map<string, PushSubscriptionRecord>();
+  private events = new Map<string, PollNotificationEventRecord>();
+  private deliveries = new Map<string, PollNotificationDeliveryRecord>();
+  private accountNames = new Map<string, string>();
+
+  constructor(accountNames: Record<string, string> = {}) {
+    for (const [id, name] of Object.entries(accountNames)) {
+      this.accountNames.set(id, name);
+    }
+  }
+
+  private nextId(prefix: string): string {
+    this.seq += 1;
+    return `${prefix}_${this.seq}`;
+  }
+
+  async createPoll(params: CreatePollParams, now = new Date()): Promise<CourtPollDetails> {
+    if (params.options.length < 2) throw new PollError("Add at least two court options.", 400);
+    if (params.votingDeadline.getTime() >= params.playAt.getTime()) {
+      throw new PollError("Voting deadline must be before play starts.", 400);
+    }
+    const id = this.nextId("poll");
+    const poll: CourtPollRecord = {
+      id,
+      groupId: params.groupId,
+      createdByAccountId: params.createdByAccountId,
+      title: params.title,
+      playAt: params.playAt,
+      votingDeadline: params.votingDeadline,
+      status: "draft",
+      publishedAt: null,
+      confirmedOptionId: null,
+      confirmedAt: null,
+      confirmedByAccountId: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.polls.set(id, poll);
+
+    const pollOptions: CourtPollOptionRecord[] = params.options.map((opt, idx) => ({
+      id: this.nextId("popt"),
+      pollId: id,
+      courtName: opt.courtName,
+      mapUrl: opt.mapUrl,
+      sortOrder: idx,
+      createdAt: now,
+    }));
+    this.options.set(id, pollOptions);
+
+    const uniqueAudience = Array.from(new Set([...params.audienceAccountIds, params.createdByAccountId]));
+    this.audience.set(
+      id,
+      uniqueAudience.map((accountId) => ({
+        pollId: id,
+        accountId,
+        addedAt: now,
+        name: this.accountNames.get(accountId),
+      })),
+    );
+
+    return (await this.getPollDetails(id, now))!;
+  }
+
+  async getPoll(pollId: string): Promise<CourtPollRecord | null> {
+    return this.polls.get(pollId) ?? null;
+  }
+
+  async getPollDetails(pollId: string, now = new Date()): Promise<CourtPollDetails | null> {
+    const poll = this.polls.get(pollId);
+    if (!poll) return null;
+    const opts = this.options.get(pollId) ?? [];
+    const aud = this.audience.get(pollId) ?? [];
+    const resps = Array.from(this.responses.values()).filter((r) => r.pollId === pollId);
+    return buildPollDetails(poll, opts, aud, resps, now);
+  }
+
+  async listGroupPolls(groupId: string, now = new Date()): Promise<readonly CourtPollDetails[]> {
+    const matching = Array.from(this.polls.values()).filter((p) => p.groupId === groupId);
+    const list = await Promise.all(matching.map((p) => this.getPollDetails(p.id, now)));
+    return list.filter((d): d is CourtPollDetails => d !== null);
+  }
+
+  async isAccountInAudience(pollId: string, accountId: string): Promise<boolean> {
+    return (this.audience.get(pollId) ?? []).some((m) => m.accountId === accountId);
+  }
+
+  async publishPollAndEnsureEvent(params: {
+    pollId: string;
+    actorAccountId: string;
+    title: string;
+    body: string;
+    url: string;
+    now?: Date;
+  }): Promise<PublishPollResult> {
+    const now = params.now ?? new Date();
+    const existing = this.polls.get(params.pollId);
+    if (!existing) throw new PollError("Poll not found.", 404);
+    if (existing.status === "confirmed") throw new PollError("Poll is already confirmed.", 409);
+
+    const updated: CourtPollRecord =
+      existing.status === "draft"
+        ? { ...existing, status: "published", publishedAt: now, updatedAt: now }
+        : existing;
+    this.polls.set(params.pollId, updated);
+
+    const eventKey = `${params.pollId}:poll_published`;
+    const existingEvent = this.events.get(eventKey);
+    if (existingEvent) {
+      return { poll: updated, event: existingEvent, reusedExistingEvent: true };
+    }
+
+    const event: PollNotificationEventRecord = {
+      id: this.nextId("pevt"),
+      pollId: params.pollId,
+      eventType: "poll_published",
+      title: params.title,
+      body: params.body,
+      url: params.url,
+      createdByAccountId: params.actorAccountId,
+      createdAt: now,
+    };
+    this.events.set(eventKey, event);
+    return { poll: updated, event, reusedExistingEvent: false };
+  }
+
+  async confirmPollAndEnsureEvent(params: {
+    pollId: string;
+    confirmedOptionId: string;
+    actorAccountId: string;
+    notify: boolean;
+    buildNotification: (option: CourtPollOptionRecord, poll: CourtPollRecord) => {
+      title: string;
+      body: string;
+      url: string;
+    };
+    now?: Date;
+  }): Promise<ConfirmPollResult> {
+    const now = params.now ?? new Date();
+    const existing = this.polls.get(params.pollId);
+    if (!existing) throw new PollError("Poll not found.", 404);
+    if (existing.status === "draft") throw new PollError("Publish the poll before confirming a court.", 409);
+
+    const option = (this.options.get(params.pollId) ?? []).find((o) => o.id === params.confirmedOptionId);
+    if (!option) throw new PollError("Selected court does not belong to this poll.", 400);
+
+    if (existing.status === "confirmed" && existing.confirmedOptionId !== params.confirmedOptionId) {
+      throw new PollError("This poll has already confirmed a different court.", 409);
+    }
+
+    const updated: CourtPollRecord =
+      existing.status === "confirmed"
+        ? existing
+        : {
+            ...existing,
+            status: "confirmed",
+            confirmedOptionId: option.id,
+            confirmedAt: now,
+            confirmedByAccountId: params.actorAccountId,
+            updatedAt: now,
+          };
+    this.polls.set(params.pollId, updated);
+
+    if (!params.notify) {
+      return { poll: updated, confirmedOption: option, event: null, reusedExistingEvent: false };
+    }
+
+    const eventKey = `${params.pollId}:poll_confirmed`;
+    const existingEvent = this.events.get(eventKey);
+    if (existingEvent) {
+      return { poll: updated, confirmedOption: option, event: existingEvent, reusedExistingEvent: true };
+    }
+
+    const copy = params.buildNotification(option, updated);
+    const event: PollNotificationEventRecord = {
+      id: this.nextId("pevt"),
+      pollId: params.pollId,
+      eventType: "poll_confirmed",
+      title: copy.title,
+      body: copy.body,
+      url: copy.url,
+      createdByAccountId: params.actorAccountId,
+      createdAt: now,
+    };
+    this.events.set(eventKey, event);
+    return { poll: updated, confirmedOption: option, event, reusedExistingEvent: false };
+  }
+
+  async upsertResponse(params: {
+    pollId: string;
+    accountId: string;
+    cantMakeIt: boolean;
+    selectedOptionIds: readonly string[];
+    now?: Date;
+  }): Promise<CourtPollDetails> {
+    const now = params.now ?? new Date();
+    const poll = this.polls.get(params.pollId);
+    if (!poll) throw new PollError("Poll not found.", 404);
+    if (poll.status === "draft") throw new PollError("This poll is not open for voting yet.", 409);
+    if (poll.status === "confirmed") throw new PollError("Voting closed when the host confirmed the court.", 409);
+    if (now.getTime() >= poll.votingDeadline.getTime()) {
+      throw new PollError("Voting deadline has passed.", 409);
+    }
+    const eligible = await this.isAccountInAudience(params.pollId, params.accountId);
+    if (!eligible) throw new PollError("You are not in the eligible audience for this poll.", 403);
+
+    const pollOptionIds = new Set((this.options.get(params.pollId) ?? []).map((o) => o.id));
+    for (const optionId of params.selectedOptionIds) {
+      if (!pollOptionIds.has(optionId)) {
+        throw new PollError("One or more selected courts do not belong to this poll.", 400);
+      }
+    }
+
+    const key = `${params.pollId}:${params.accountId}`;
+    const existing = this.responses.get(key);
+    const record: CourtPollResponseRecord = {
+      id: existing?.id ?? this.nextId("presp"),
+      pollId: params.pollId,
+      accountId: params.accountId,
+      cantMakeIt: params.cantMakeIt,
+      selectedOptionIds: params.cantMakeIt ? [] : Array.from(new Set(params.selectedOptionIds)),
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      playerName: this.accountNames.get(params.accountId),
+    };
+    this.responses.set(key, record);
+    return (await this.getPollDetails(params.pollId, now))!;
+  }
+
+  async upsertPushSubscription(
+    params: UpsertPushSubscriptionParams,
+    now = new Date(),
+  ): Promise<PushSubscriptionRecord> {
+    const existing = this.subscriptions.get(params.endpoint);
+    const record: PushSubscriptionRecord = {
+      id: existing?.id ?? this.nextId("psub"),
+      accountId: params.accountId,
+      endpoint: params.endpoint,
+      p256dh: params.p256dh,
+      auth: params.auth,
+      userAgent: params.userAgent ?? null,
+      deviceLabel: params.deviceLabel ?? existing?.deviceLabel ?? null,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      lastSeenAt: now,
+    };
+    this.subscriptions.set(params.endpoint, record);
+    return record;
+  }
+
+  async deletePushSubscription(accountId: string, endpoint?: string): Promise<number> {
+    let deleted = 0;
+    for (const [ep, sub] of Array.from(this.subscriptions.entries())) {
+      if (sub.accountId === accountId && (!endpoint || ep === endpoint)) {
+        this.subscriptions.delete(ep);
+        deleted += 1;
+      }
+    }
+    return deleted;
+  }
+
+  async deletePushSubscriptionByEndpoint(endpoint: string): Promise<void> {
+    this.subscriptions.delete(endpoint);
+  }
+
+  async listPushSubscriptionsForAccount(accountId: string): Promise<readonly PushSubscriptionRecord[]> {
+    return Array.from(this.subscriptions.values()).filter((s) => s.accountId === accountId);
+  }
+
+  async listPushSubscriptionsForPollAudience(pollId: string): Promise<readonly PushSubscriptionRecord[]> {
+    const audienceIds = new Set((this.audience.get(pollId) ?? []).map((m) => m.accountId));
+    return Array.from(this.subscriptions.values()).filter((s) => audienceIds.has(s.accountId));
+  }
+
+  async getNotificationEvent(
+    pollId: string,
+    eventType: PollNotificationEventType,
+  ): Promise<PollNotificationEventRecord | null> {
+    return this.events.get(`${pollId}:${eventType}`) ?? null;
+  }
+
+  async ensureDeliveryRecord(params: {
+    eventId: string;
+    subscription: PushSubscriptionRecord;
+    now?: Date;
+  }): Promise<PollNotificationDeliveryRecord> {
+    const now = params.now ?? new Date();
+    const key = `${params.eventId}:${params.subscription.endpoint}`;
+    const existing = this.deliveries.get(key);
+    if (existing) return existing;
+    const record: PollNotificationDeliveryRecord = {
+      id: this.nextId("pdel"),
+      eventId: params.eventId,
+      subscriptionId: params.subscription.id,
+      accountId: params.subscription.accountId,
+      endpoint: params.subscription.endpoint,
+      status: "pending",
+      httpStatus: null,
+      errorMessage: null,
+      attempts: 0,
+      sentAt: null,
+      updatedAt: now,
+    };
+    this.deliveries.set(key, record);
+    return record;
+  }
+
+  async updateDeliveryRecord(params: {
+    deliveryId: string;
+    status: PollNotificationDeliveryStatus;
+    httpStatus?: number | null;
+    errorMessage?: string | null;
+    sentAt?: Date | null;
+    now?: Date;
+  }): Promise<PollNotificationDeliveryRecord> {
+    const now = params.now ?? new Date();
+    for (const [key, rec] of this.deliveries.entries()) {
+      if (rec.id === params.deliveryId) {
+        const updated: PollNotificationDeliveryRecord = {
+          ...rec,
+          status: params.status,
+          httpStatus: params.httpStatus ?? null,
+          errorMessage: params.errorMessage ?? null,
+          attempts: rec.attempts + 1,
+          sentAt: params.sentAt ?? null,
+          updatedAt: now,
+        };
+        this.deliveries.set(key, updated);
+        return updated;
+      }
+    }
+    throw new Error("Delivery record not found");
+  }
+
+  async listDeliveriesForEvent(eventId: string): Promise<readonly PollNotificationDeliveryRecord[]> {
+    return Array.from(this.deliveries.values()).filter((d) => d.eventId === eventId);
+  }
+}
+
+function createFakeDomainRepo(): DomainRepository {
+  const group: GroupRecord = {
+    id: "grp_1",
+    name: "Riverfront Crew",
+    organizerPinHash: "hash",
+    createdAt: new Date("2026-12-01T00:00:00Z"),
+    ownerAccountId: "acc_host",
+  };
+
+  const accounts: Record<string, PlayerAccountRecord> = {
+    acc_host: {
+      id: "acc_host",
+      username: "host",
+      name: "Host Alex",
+      skillLevel: "intermediate",
+      initialRating: 1000,
+      createdAt: new Date("2026-12-01T00:00:00Z"),
+    },
+    acc_p1: {
+      id: "acc_p1",
+      username: "maya",
+      name: "Maya",
+      skillLevel: "intermediate",
+      initialRating: 1000,
+      createdAt: new Date("2026-12-01T00:00:00Z"),
+    },
+    acc_p2: {
+      id: "acc_p2",
+      username: "sam",
+      name: "Sam",
+      skillLevel: "intermediate",
+      initialRating: 1000,
+      createdAt: new Date("2026-12-01T00:00:00Z"),
+    },
+    acc_outsider: {
+      id: "acc_outsider",
+      username: "outsider",
+      name: "Outsider",
+      skillLevel: "intermediate",
+      initialRating: 1000,
+      createdAt: new Date("2026-12-01T00:00:00Z"),
+    },
+  };
+
+  const players: PlayerRecord[] = [
+    { id: "pl_host", groupId: "grp_1", name: "Host Alex", initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true, accountId: "acc_host", username: "host" },
+    { id: "pl_p1", groupId: "grp_1", name: "Maya", initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true, accountId: "acc_p1", username: "maya" },
+    { id: "pl_p2", groupId: "grp_1", name: "Sam", initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true, accountId: "acc_p2", username: "sam" },
+  ];
+
+  return {
+    getGroup: async (groupId: string) => (groupId === group.id ? group : null),
+    listPlayers: async (groupId: string) => (groupId === group.id ? players : []),
+    isGroupOrganizer: async (groupId: string, accountId: string) =>
+      groupId === group.id && accountId === "acc_host",
+    getPlayerAccount: async (accountId: string) => accounts[accountId] ?? null,
+  } as unknown as DomainRepository;
+}
+
+describe("court polls and push alerts", () => {
+  it("supports multi-court voting, switching to Can't make it, and host confirmation closing voting", async () => {
+    const now = new Date("2026-12-05T10:00:00Z");
+    const pollRepo = new InMemoryCourtPollRepository({
+      acc_host: "Host Alex",
+      acc_p1: "Maya",
+      acc_p2: "Sam",
+    });
+    const sentPayloads: { endpoint: string; payload: PushPayload }[] = [];
+    const transport: PushTransport = {
+      isConfigured: () => true,
+      send: async (sub, payload): Promise<PushSendResult> => {
+        sentPayloads.push({ endpoint: sub.endpoint, payload });
+        return { ok: true, statusCode: 201 };
+      },
+    };
+
+    await pollRepo.upsertPushSubscription({
+      accountId: "acc_p1",
+      endpoint: "https://push.example/p1",
+      p256dh: "k1",
+      auth: "a1",
+    });
+    await pollRepo.upsertPushSubscription({
+      accountId: "acc_outsider",
+      endpoint: "https://push.example/outsider",
+      p256dh: "k2",
+      auth: "a2",
+    });
+
+    const deps = {
+      domainRepo: createFakeDomainRepo(),
+      pollRepo,
+      pushTransport: transport,
+      now: () => now,
+    };
+
+    // Host creates and publishes poll
+    const created = await createCourtPoll(deps, "acc_host", {
+      groupId: "grp_1",
+      title: "Sunday Morning",
+      playAt: "2026-12-06T18:30:00Z",
+      votingDeadline: "2026-12-06T12:00:00Z",
+      options: [
+        { courtName: "Riverfront Park", mapUrl: "https://maps.google.com/?q=Riverfront" },
+        { courtName: "Oakwood Courts", mapUrl: "https://maps.google.com/?q=Oakwood" },
+      ],
+      publishImmediately: true,
+    });
+
+    expect(created.details.poll.status).toBe("published");
+    expect(created.notification?.sentCount).toBe(1);
+    expect(sentPayloads).toHaveLength(1);
+    expect(sentPayloads[0]?.endpoint).toBe("https://push.example/p1");
+    expect(sentPayloads[0]?.payload.url).toBe(`/g/grp_1/polls/${created.details.poll.id}`);
+
+    const [opt1, opt2] = created.details.options;
+
+    // Eligible player without push permission (acc_p2) can still view and vote for two courts
+    const p2View = await getCourtPollForViewer(deps, "acc_p2", created.details.poll.id);
+    expect(p2View.details.isVotingOpen).toBe(true);
+
+    const afterTwoCourts = await submitCourtPollResponse(deps, "acc_p2", created.details.poll.id, {
+      cantMakeIt: false,
+      selectedOptionIds: [opt1!.id, opt2!.id],
+    });
+    expect(afterTwoCourts.options[0]?.voteCount).toBe(1);
+    expect(afterTwoCourts.options[1]?.voteCount).toBe(1);
+    expect(afterTwoCourts.cantMakeItCount).toBe(0);
+
+    // Player changes mind and switches to Can't make it
+    const afterCantMakeIt = await submitCourtPollResponse(deps, "acc_p2", created.details.poll.id, {
+      cantMakeIt: true,
+      selectedOptionIds: [],
+    });
+    expect(afterCantMakeIt.options[0]?.voteCount).toBe(0);
+    expect(afterCantMakeIt.options[1]?.voteCount).toBe(0);
+    expect(afterCantMakeIt.cantMakeItCount).toBe(1);
+
+    // Outsider cannot view or vote
+    await expect(getCourtPollForViewer(deps, "acc_outsider", created.details.poll.id)).rejects.toThrow(PollError);
+    await expect(
+      submitCourtPollResponse(deps, "acc_outsider", created.details.poll.id, {
+        cantMakeIt: false,
+        selectedOptionIds: [opt1!.id],
+      }),
+    ).rejects.toThrow(PollError);
+
+    // Host confirms any proposed court (even with 0 votes) and notifies
+    const confirmed = await confirmCourtPoll(deps, "acc_host", created.details.poll.id, {
+      confirmedOptionId: opt2!.id,
+      notify: true,
+    });
+    expect(confirmed.details.poll.status).toBe("confirmed");
+    expect(confirmed.details.poll.confirmedOptionId).toBe(opt2!.id);
+    expect(confirmed.details.isVotingOpen).toBe(false);
+    expect(confirmed.notification?.sentCount).toBe(1);
+    expect(sentPayloads[1]?.payload.url).toBe(`/g/grp_1/polls/${created.details.poll.id}`);
+
+    // Voting is rejected once confirmed
+    await expect(
+      submitCourtPollResponse(deps, "acc_p1", created.details.poll.id, {
+        cantMakeIt: false,
+        selectedOptionIds: [opt1!.id],
+      }),
+    ).rejects.toThrow("Voting closed");
+  });
+
+  it("enforces deadline on server, reuses durable events on retry, and prunes expired subscriptions without blocking others", async () => {
+    let currentTime = new Date("2026-12-05T10:00:00Z");
+    const pollRepo = new InMemoryCourtPollRepository({
+      acc_host: "Host Alex",
+      acc_p1: "Maya",
+      acc_p2: "Sam",
+    });
+
+    await pollRepo.upsertPushSubscription({
+      accountId: "acc_p1",
+      endpoint: "https://push.example/expired",
+      p256dh: "k1",
+      auth: "a1",
+    });
+    await pollRepo.upsertPushSubscription({
+      accountId: "acc_p2",
+      endpoint: "https://push.example/healthy",
+      p256dh: "k2",
+      auth: "a2",
+    });
+
+    const attempts: string[] = [];
+    const transport: PushTransport = {
+      isConfigured: () => true,
+      send: async (sub): Promise<PushSendResult> => {
+        attempts.push(sub.endpoint);
+        if (sub.endpoint.endsWith("/expired")) {
+          return { ok: false, statusCode: 410, expired: true, errorMessage: "Gone" };
+        }
+        return { ok: true, statusCode: 201 };
+      },
+    };
+
+    const deps = {
+      domainRepo: createFakeDomainRepo(),
+      pollRepo,
+      pushTransport: transport,
+      now: () => currentTime,
+    };
+
+    const draft = await createCourtPoll(deps, "acc_host", {
+      groupId: "grp_1",
+      playAt: "2026-12-06T18:30:00Z",
+      votingDeadline: "2026-12-06T12:00:00Z",
+      options: [{ courtName: "North Park" }, { courtName: "South Park" }],
+      publishImmediately: false,
+    });
+
+    const firstPublish = await publishCourtPoll(deps, "acc_host", draft.details.poll.id);
+    expect(firstPublish.notification.reusedExistingEvent).toBe(false);
+    expect(firstPublish.notification.expiredPrunedCount).toBe(1);
+    expect(firstPublish.notification.sentCount).toBe(1);
+
+    // Expired subscription was pruned
+    expect(await pollRepo.listPushSubscriptionsForAccount("acc_p1")).toHaveLength(0);
+    expect(await pollRepo.listPushSubscriptionsForAccount("acc_p2")).toHaveLength(1);
+
+    // Retrying publish reuses the same event ID and does not duplicate delivery to healthy endpoint
+    const retryPublish = await publishCourtPoll(deps, "acc_host", draft.details.poll.id);
+    expect(retryPublish.notification.eventId).toBe(firstPublish.notification.eventId);
+    expect(retryPublish.notification.reusedExistingEvent).toBe(true);
+    expect(retryPublish.notification.alreadySentCount).toBe(1);
+    expect(retryPublish.notification.sentCount).toBe(0);
+    expect(attempts).toEqual([
+      "https://push.example/expired",
+      "https://push.example/healthy",
+    ]);
+
+    // Advance past voting deadline -> server rejects votes
+    currentTime = new Date("2026-12-06T12:00:01Z");
+    await expect(
+      submitCourtPollResponse(deps, "acc_p2", draft.details.poll.id, {
+        cantMakeIt: false,
+        selectedOptionIds: [draft.details.options[0]!.id],
+      }),
+    ).rejects.toThrow("Voting deadline has passed.");
+  });
+});

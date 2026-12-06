@@ -1,0 +1,479 @@
+"use client";
+
+import React, { useMemo, useState, useSyncExternalStore } from "react";
+import type { NotificationDispatchSummary, SerializedCourtPollDetails } from "@/lib/polls/types";
+import { PushAlertsControl } from "./push-alerts-control";
+
+const emptySubscribe = () => () => {};
+
+function formatDateTime(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+export function CourtPollClient({
+  initialPoll,
+  groupName,
+  isHost,
+  inAudience,
+  initialPushEnabled,
+}: {
+  initialPoll: SerializedCourtPollDetails;
+  groupName: string;
+  isHost: boolean;
+  inAudience: boolean;
+  initialPushEnabled: boolean;
+}) {
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const [data, setData] = useState<SerializedCourtPollDetails>(initialPoll);
+  const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>(
+    () => (initialPoll.myResponse && !initialPoll.myResponse.cantMakeIt ? [...initialPoll.myResponse.selectedOptionIds] : []),
+  );
+  const [cantMakeIt, setCantMakeIt] = useState<boolean>(
+    () => Boolean(initialPoll.myResponse?.cantMakeIt),
+  );
+  const [confirmOptionId, setConfirmOptionId] = useState<string>(
+    () => initialPoll.poll.confirmedOptionId ?? initialPoll.options[0]?.id ?? "",
+  );
+  const [busyAction, setBusyAction] = useState<"vote" | "publish" | "confirm" | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+
+  const confirmedOption = useMemo(
+    () => data.options.find((opt) => opt.id === data.poll.confirmedOptionId) ?? null,
+    [data.options, data.poll.confirmedOptionId],
+  );
+
+  function toggleCourtOption(optionId: string) {
+    if (!data.isVotingOpen || !inAudience) return;
+    setCantMakeIt(false);
+    setSelectedOptionIds((prev) =>
+      prev.includes(optionId) ? prev.filter((id) => id !== optionId) : [...prev, optionId],
+    );
+  }
+
+  function handleSelectCantMakeIt() {
+    if (!data.isVotingOpen || !inAudience) return;
+    setCantMakeIt((prev) => {
+      const next = !prev;
+      if (next) {
+        setSelectedOptionIds([]);
+      }
+      return next;
+    });
+  }
+
+  async function handleSaveVote(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setFeedback(null);
+
+    if (!cantMakeIt && selectedOptionIds.length === 0) {
+      setError("Select every court you can make or choose Can't make it.");
+      return;
+    }
+
+    setBusyAction("vote");
+    try {
+      const response = await fetch(`/api/polls/${data.poll.id}/response`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cantMakeIt,
+          selectedOptionIds: cantMakeIt ? [] : selectedOptionIds,
+        }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        poll?: SerializedCourtPollDetails;
+      };
+      if (!response.ok || !payload.poll) {
+        setError(payload.error || "Could not save your response.");
+        return;
+      }
+      setData(payload.poll);
+      setFeedback("Your response was saved.");
+    } catch {
+      setError("Network error while saving your response.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  function formatNotificationSummary(summary: NotificationDispatchSummary | null): string {
+    if (!summary) return "";
+    if (!summary.pushConfigured) {
+      return " Push alerts are not configured on this server yet, so share the poll link in your group chat.";
+    }
+    if (summary.targetedSubscriptions === 0) {
+      return " No opted-in devices yet — use Share poll link to post it in your group chat.";
+    }
+    const parts: string[] = [];
+    if (summary.sentCount > 0) parts.push(`${summary.sentCount} alert${summary.sentCount === 1 ? "" : "s"} sent`);
+    if (summary.alreadySentCount > 0) parts.push(`${summary.alreadySentCount} already delivered`);
+    if (summary.failedCount > 0) parts.push(`${summary.failedCount} failed`);
+    if (summary.expiredPrunedCount > 0) parts.push(`${summary.expiredPrunedCount} expired removed`);
+    return parts.length > 0 ? ` (${parts.join(", ")}).` : ".";
+  }
+
+  async function handlePublishAndNotify() {
+    setError(null);
+    setFeedback(null);
+    setBusyAction("publish");
+    try {
+      const response = await fetch(`/api/polls/${data.poll.id}/publish`, {
+        method: "POST",
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        poll?: SerializedCourtPollDetails;
+        notification?: NotificationDispatchSummary | null;
+      };
+      if (!response.ok || !payload.poll) {
+        setError(payload.error || "Could not publish poll.");
+        return;
+      }
+      setData(payload.poll);
+      setFeedback(`Poll is live.${formatNotificationSummary(payload.notification ?? null)}`);
+    } catch {
+      setError("Network error while publishing poll.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleConfirmAndNotify() {
+    setError(null);
+    setFeedback(null);
+    if (!confirmOptionId) {
+      setError("Pick a court before confirming.");
+      return;
+    }
+    setBusyAction("confirm");
+    try {
+      const response = await fetch(`/api/polls/${data.poll.id}/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          confirmedOptionId: confirmOptionId,
+          notify: true,
+        }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        poll?: SerializedCourtPollDetails;
+        notification?: NotificationDispatchSummary | null;
+      };
+      if (!response.ok || !payload.poll) {
+        setError(payload.error || "Could not confirm court.");
+        return;
+      }
+      setData(payload.poll);
+      setFeedback(`Venue confirmed.${formatNotificationSummary(payload.notification ?? null)}`);
+    } catch {
+      setError("Network error while confirming venue.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleShareLink() {
+    setShareFeedback(null);
+    const url = typeof window !== "undefined" ? window.location.href : "";
+    if (!url) return;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: data.poll.title || `${groupName} court poll`,
+          url,
+        });
+        setShareFeedback("Poll link shared.");
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setShareFeedback("Poll link copied to clipboard.");
+        return;
+      }
+      setShareFeedback(url);
+    } catch {
+      // User cancelled native share sheet
+    }
+  }
+
+  const deadlinePassed = !data.isVotingOpen && data.poll.status === "published";
+
+  return (
+    <div data-hydrated={mounted ? "true" : "false"} className="space-y-5">
+      <header className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl sm:text-3xl font-black uppercase text-black leading-tight">
+              {data.poll.title || `${groupName} Court Poll`}
+            </h1>
+            <p className="mt-1 text-sm font-bold text-neutral-700">
+              Play time: <span className="text-black">{formatDateTime(data.poll.playAt)}</span>
+            </p>
+            <p className="text-xs font-bold text-neutral-600">
+              Vote by: <span className="text-black">{formatDateTime(data.poll.votingDeadline)}</span>
+              {" · "}
+              {data.totalResponded} of {data.audienceCount} responded
+            </p>
+          </div>
+
+          {data.poll.status !== "draft" && (
+            <button
+              type="button"
+              onClick={handleShareLink}
+              data-testid="share-poll-link-button"
+              className="px-3.5 py-2 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            >
+              Share poll link
+            </button>
+          )}
+        </div>
+
+        {shareFeedback && (
+          <p role="status" className="text-xs font-bold text-[#3f6212]">
+            {shareFeedback}
+          </p>
+        )}
+      </header>
+
+      {confirmedOption && (
+        <section
+          data-testid="confirmed-court-banner"
+          className="rounded-2xl border-[3px] border-black bg-[#ccff00] p-5 space-y-2"
+        >
+          <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
+            Confirmed Court: {confirmedOption.courtName}
+          </h2>
+          <p className="text-sm font-bold text-black">
+            Play time: {formatDateTime(data.poll.playAt)}
+          </p>
+          {confirmedOption.mapUrl && (
+            <a
+              href={confirmedOption.mapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3.5 py-2 text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50"
+            >
+              Open court map →
+            </a>
+          )}
+        </section>
+      )}
+
+      {data.poll.status === "draft" && isHost && (
+        <section className="rounded-2xl border-[3px] border-black bg-[#fef08a] p-5 space-y-3">
+          <h2 className="font-display text-xl font-black uppercase text-black">Draft Poll</h2>
+          <p className="text-sm font-bold text-neutral-900">
+            Players cannot see or vote on this poll until you publish it.
+          </p>
+          <button
+            type="button"
+            disabled={busyAction !== null}
+            onClick={handlePublishAndNotify}
+            data-testid="publish-and-notify-button"
+            className="w-full sm:w-auto py-3 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+          >
+            {busyAction === "publish" ? "Publishing..." : "Publish & notify"}
+          </button>
+        </section>
+      )}
+
+      {data.poll.status !== "draft" && inAudience && (
+        <form onSubmit={handleSaveVote} className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-4">
+          <div className="space-y-1">
+            <h2 className="font-display text-xl font-black uppercase text-black">
+              {data.isVotingOpen ? "Where can you play?" : "Voting closed"}
+            </h2>
+            <p className="text-xs font-bold text-neutral-700">
+              {data.isVotingOpen
+                ? "Select every court you can make, or choose Can't make it. You can change your vote until voting closes."
+                : confirmedOption
+                  ? "The host has confirmed the venue."
+                  : deadlinePassed
+                    ? "The voting deadline has passed. Waiting for the host to confirm a court."
+                    : "Voting is closed."}
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            {data.options.map((option) => {
+              const checked = !cantMakeIt && selectedOptionIds.includes(option.id);
+              const isConfirmed = data.poll.confirmedOptionId === option.id;
+              return (
+                <div
+                  key={option.id}
+                  className={`rounded-xl border-2 border-black p-3.5 transition-colors ${
+                    isConfirmed
+                      ? "bg-[#ecfccb]"
+                      : checked
+                        ? "bg-[#fef9c3]"
+                        : "bg-[#FFFDF7]"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <label
+                      className={`flex items-start gap-3 flex-1 min-w-0 ${
+                        data.isVotingOpen ? "cursor-pointer" : ""
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={!data.isVotingOpen || busyAction !== null}
+                        onChange={() => toggleCourtOption(option.id)}
+                        data-testid={`court-option-${option.id}`}
+                        className="mt-1 h-5 w-5 accent-black shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <span className="block text-base font-black text-black break-words">
+                          {option.courtName}
+                        </span>
+                        {option.mapUrl && (
+                          <a
+                            href={option.mapUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-block mt-0.5 text-xs font-bold underline text-neutral-700 hover:text-black"
+                          >
+                            View map
+                          </a>
+                        )}
+                      </div>
+                    </label>
+                    <span className="shrink-0 font-mono text-sm font-black text-black">
+                      {option.voteCount} available
+                    </span>
+                  </div>
+                  {isHost && option.voterNames.length > 0 && (
+                    <p className="mt-2 pl-8 text-xs font-bold text-neutral-700">
+                      {option.voterNames.join(", ")}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+
+            <label
+              className={`flex items-center justify-between gap-3 rounded-xl border-2 border-black p-3.5 ${
+                cantMakeIt ? "bg-neutral-200" : "bg-white"
+              } ${data.isVotingOpen ? "cursor-pointer" : ""}`}
+            >
+              <span className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={cantMakeIt}
+                  disabled={!data.isVotingOpen || busyAction !== null}
+                  onChange={handleSelectCantMakeIt}
+                  data-testid="cant-make-it-option"
+                  className="h-5 w-5 accent-black"
+                />
+                <span className="text-base font-black text-black">Can&apos;t make it</span>
+              </span>
+              <span className="font-mono text-sm font-black text-neutral-700">
+                {data.cantMakeItCount}
+              </span>
+            </label>
+            {isHost && data.cantMakeItNames.length > 0 && (
+              <p className="pl-2 text-xs font-bold text-neutral-700">
+                Can&apos;t make it: {data.cantMakeItNames.join(", ")}
+              </p>
+            )}
+          </div>
+
+          {data.isVotingOpen && (
+            <button
+              type="submit"
+              disabled={busyAction !== null}
+              data-testid="save-poll-response-button"
+              className="w-full py-3.5 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+            >
+              {busyAction === "vote"
+                ? "Saving..."
+                : data.myResponse
+                  ? "Update response"
+                  : "Save response"}
+            </button>
+          )}
+        </form>
+      )}
+
+      {isHost && data.poll.status === "published" && (
+        <section
+          data-testid="host-confirm-panel"
+          className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-5 space-y-4"
+        >
+          <div>
+            <h2 className="font-display text-xl font-black uppercase text-black">Confirm venue</h2>
+            <p className="text-xs font-bold text-neutral-700">
+              Pick any proposed court to finalize the session. Confirming closes voting and notifies the group.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            {data.options.map((option) => (
+              <label
+                key={option.id}
+                className={`flex items-center justify-between gap-3 rounded-xl border-2 border-black px-3.5 py-2.5 cursor-pointer ${
+                  confirmOptionId === option.id ? "bg-[#fef08a]" : "bg-white"
+                }`}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <input
+                    type="radio"
+                    name="confirm-court"
+                    value={option.id}
+                    checked={confirmOptionId === option.id}
+                    onChange={() => setConfirmOptionId(option.id)}
+                    className="h-4 w-4 accent-black"
+                  />
+                  <span className="text-sm font-black text-black truncate">{option.courtName}</span>
+                </span>
+                <span className="font-mono text-xs font-black text-neutral-700 shrink-0">
+                  {option.voteCount} available
+                </span>
+              </label>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            disabled={busyAction !== null || !confirmOptionId}
+            onClick={handleConfirmAndNotify}
+            data-testid="confirm-and-notify-button"
+            className="w-full sm:w-auto py-3 px-5 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+          >
+            {busyAction === "confirm" ? "Confirming..." : "Confirm & notify"}
+          </button>
+        </section>
+      )}
+
+      {feedback && (
+        <p role="status" className="rounded-xl border-2 border-black bg-[#ecfccb] px-4 py-3 text-sm font-bold text-black">
+          {feedback}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="rounded-xl border-2 border-red-700 bg-red-50 px-4 py-3 text-sm font-bold text-red-800">
+          {error}
+        </p>
+      )}
+
+      <PushAlertsControl initialEnabled={initialPushEnabled} />
+    </div>
+  );
+}
