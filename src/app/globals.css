@@ -951,131 +951,131 @@ summary::-webkit-details-marker {
 
 @media (prefers-reduced-motion: no-preference) {
   .recap-leaf[data-current="true"] .recap-anim-score-left {
-    animation: recap-score-left 400ms var(--ease-out) 240ms both;
+    animation: recap-score-left 400ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-score-right {
-    animation: recap-score-right 400ms var(--ease-out) 240ms both;
+    animation: recap-score-right 400ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-lime-ring {
-    animation: recap-lime-ring 300ms var(--ease-out) 260ms both;
+    animation: recap-lime-ring 300ms var(--ease-out) 540ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-drop-tall {
-    animation: recap-drop-in 240ms var(--ease-out) 220ms both;
+    animation: recap-drop-in 240ms var(--ease-out) 500ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-drop-short {
-    animation: recap-drop-in 210ms var(--ease-out) 460ms both;
+    animation: recap-drop-in 210ms var(--ease-out) 740ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-piece-tl {
-    animation: recap-piece-tl 400ms var(--ease-out) 240ms both;
+    animation: recap-piece-tl 400ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-piece-tr {
-    animation: recap-piece-tr 400ms var(--ease-out) 240ms both;
+    animation: recap-piece-tr 400ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-piece-b {
-    animation: recap-piece-b 400ms var(--ease-out) 240ms both;
+    animation: recap-piece-b 400ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-corner-fold {
-    transform-origin: 0% 100%;
-    animation: recap-corner-fold 450ms var(--ease-out) 240ms both;
+    transform-origin: 50% 100%;
+    animation: recap-corner-fold 450ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-tangle-left {
-    animation: recap-tangle-left 400ms cubic-bezier(0.77, 0, 0.175, 1) 240ms both;
+    animation: recap-tangle-left 400ms cubic-bezier(0.77, 0, 0.175, 1) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-tangle-right {
-    animation: recap-tangle-right 400ms cubic-bezier(0.77, 0, 0.175, 1) 240ms both;
+    animation: recap-tangle-right 400ms cubic-bezier(0.77, 0, 0.175, 1) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-tangle-link {
-    animation: recap-fade-in 200ms var(--ease-out) 440ms both;
+    animation: recap-fade-in 200ms var(--ease-out) 720ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-dash-draw {
     stroke-dasharray: 100;
     stroke-dashoffset: 100;
-    animation: recap-draw-line 450ms var(--ease-out) 240ms forwards;
+    animation: recap-draw-line 450ms var(--ease-out) 520ms forwards;
   }
   .recap-leaf[data-current="true"] .recap-anim-route-step {
-    animation: recap-route-step 300ms var(--ease-out) var(--recap-step-delay, 240ms) both;
+    animation: recap-route-step 350ms var(--ease-out) var(--recap-step-delay, 520ms) both;
   }
   .recap-leaf[data-current="true"] .recap-anim-couple-left {
-    animation: recap-couple-left 400ms var(--ease-out) 240ms both;
+    animation: recap-couple-left 400ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-couple-right {
-    animation: recap-couple-right 400ms var(--ease-out) 240ms both;
+    animation: recap-couple-right 400ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-scale-settle {
-    animation: recap-scale-settle 400ms var(--ease-out) 240ms both;
+    animation: recap-scale-settle 400ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-audience {
-    animation: recap-audience-in 225ms var(--ease-out) 240ms both;
+    animation: recap-audience-in 225ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-crown {
-    animation: recap-crown-settle 225ms var(--ease-out) 465ms both;
+    animation: recap-crown-settle 225ms var(--ease-out) 745ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-cal-dot {
-    animation: recap-cal-dot 240ms var(--ease-out) var(--recap-dot-delay, 240ms) both;
+    animation: recap-cal-dot 340ms var(--ease-out) var(--recap-dot-delay, 520ms) both;
   }
   .recap-leaf[data-current="true"] .recap-anim-shield {
     stroke-dasharray: 100;
     stroke-dashoffset: 100;
-    animation: recap-shield-draw 450ms var(--ease-out) 240ms forwards;
+    animation: recap-shield-draw 450ms var(--ease-out) 520ms forwards;
   }
   .recap-leaf[data-current="true"] .recap-anim-almost-marker {
-    animation: recap-almost-marker 400ms var(--ease-out) 240ms both;
+    animation: recap-almost-marker 400ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-menace-tilt {
-    animation: recap-menace-tilt 350ms var(--ease-out) 240ms both;
+    animation: recap-menace-tilt 350ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-flip-ghost-1 {
-    animation: recap-flip-away 150ms var(--ease-out) 240ms both;
+    animation: recap-flip-away 150ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-flip-ghost-2 {
-    animation: recap-flip-away 150ms var(--ease-out) 370ms both;
+    animation: recap-flip-away 150ms var(--ease-out) 650ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-flip-target {
-    animation: recap-flip-in 180ms var(--ease-out) 510ms both;
+    animation: recap-flip-in 450ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-loyalty-line {
     stroke-dasharray: 100;
     stroke-dashoffset: 100;
-    animation: recap-draw-line 400ms var(--ease-out) 240ms forwards;
+    animation: recap-draw-line 400ms var(--ease-out) 520ms forwards;
   }
   .recap-leaf[data-current="true"] .recap-anim-glow-marker {
-    animation: recap-glow-marker 450ms var(--ease-out) 240ms both;
+    animation: recap-glow-marker 450ms var(--ease-out) 540ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-comeback-dip {
     stroke-dasharray: 100;
     stroke-dashoffset: 100;
-    animation: recap-draw-line 220ms var(--ease-out) 240ms forwards;
+    animation: recap-draw-line 220ms var(--ease-out) 520ms forwards;
   }
   .recap-leaf[data-current="true"] .recap-anim-comeback-recover {
     stroke-dasharray: 100;
     stroke-dashoffset: 100;
-    animation: recap-draw-line 230ms var(--ease-out) 460ms forwards;
+    animation: recap-draw-line 230ms var(--ease-out) 740ms forwards;
   }
   .recap-leaf[data-current="true"] .recap-anim-celeb-fan {
-    animation: recap-celeb-fan 400ms var(--ease-out) 240ms both;
+    animation: recap-celeb-fan 400ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-duo-arc {
     stroke-dasharray: 100;
     stroke-dashoffset: 100;
-    animation: recap-draw-line 400ms var(--ease-out) 240ms forwards;
+    animation: recap-draw-line 400ms var(--ease-out) 520ms forwards;
   }
   .recap-leaf[data-current="true"] .recap-anim-duo-left {
-    animation: recap-duo-left 400ms var(--ease-out) 240ms both;
+    animation: recap-duo-left 400ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-duo-right {
-    animation: recap-duo-right 400ms var(--ease-out) 240ms both;
+    animation: recap-duo-right 400ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-upset-gap {
-    animation: recap-fade-in 200ms var(--ease-out) 220ms both;
+    animation: recap-fade-in 200ms var(--ease-out) 500ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-upset-winner {
-    animation: recap-upset-winner 250ms var(--ease-out) 420ms both;
+    animation: recap-upset-winner 250ms var(--ease-out) 700ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-villain-tag {
-    animation: recap-villain-tag 350ms var(--ease-out) 240ms both;
+    animation: recap-villain-tag 350ms var(--ease-out) 520ms both;
   }
   .recap-leaf[data-current="true"] .recap-anim-twist-tile {
-    animation: recap-twist-tile 450ms var(--ease-out) 240ms both;
+    animation: recap-twist-tile 450ms var(--ease-out) 520ms both;
   }
 }
 
@@ -1116,8 +1116,8 @@ summary::-webkit-details-marker {
 }
 
 @keyframes recap-corner-fold {
-  0% { opacity: 0.65; transform: rotateX(0deg); }
-  45% { opacity: 1; transform: rotateX(-135deg); }
+  0% { opacity: 0.85; transform: rotateX(0deg); }
+  45% { opacity: 1; transform: rotateX(-14deg); }
   100% { opacity: 1; transform: rotateX(0deg); }
 }
 
