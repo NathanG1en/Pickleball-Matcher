@@ -2,10 +2,21 @@
 
 import React, { useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import type { NotificationDispatchSummary, SerializedCourtPollDetails } from "@/lib/polls/types";
+import type {
+  NotificationDispatchSummary,
+  SavedGroupCourt,
+  SerializedCourtPollDetails,
+} from "@/lib/polls/types";
 import { PushAlertsControl } from "./push-alerts-control";
 
 const emptySubscribe = () => () => {};
+
+function toLocalDateTimeInput(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 function formatDateTime(iso: string): string {
   try {
@@ -28,6 +39,7 @@ export function CourtPollClient({
   canDelete = false,
   inAudience,
   initialPushEnabled,
+  savedCourts = [],
 }: {
   initialPoll: SerializedCourtPollDetails;
   groupName: string;
@@ -35,6 +47,7 @@ export function CourtPollClient({
   canDelete?: boolean;
   inAudience: boolean;
   initialPushEnabled: boolean;
+  savedCourts?: readonly SavedGroupCourt[];
 }) {
   const router = useRouter();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
@@ -48,7 +61,13 @@ export function CourtPollClient({
   const [confirmOptionId, setConfirmOptionId] = useState<string>(
     () => initialPoll.poll.confirmedOptionId ?? initialPoll.options[0]?.id ?? "",
   );
-  const [busyAction, setBusyAction] = useState<"vote" | "publish" | "confirm" | "delete" | null>(null);
+  const [confirmPlayAt, setConfirmPlayAt] = useState<string>(() =>
+    toLocalDateTimeInput(initialPoll.poll.playAt),
+  );
+  const [showSuggestForm, setShowSuggestForm] = useState(false);
+  const [suggestCourtName, setSuggestCourtName] = useState("");
+  const [suggestMapUrl, setSuggestMapUrl] = useState("");
+  const [busyAction, setBusyAction] = useState<"vote" | "publish" | "confirm" | "delete" | "suggest" | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -164,6 +183,11 @@ export function CourtPollClient({
       setError("Pick a court before confirming.");
       return;
     }
+    const parsedPlayAt = confirmPlayAt ? new Date(confirmPlayAt) : null;
+    if (confirmPlayAt && (!parsedPlayAt || Number.isNaN(parsedPlayAt.getTime()))) {
+      setError("Enter a valid play date and time.");
+      return;
+    }
     setBusyAction("confirm");
     try {
       const response = await fetch(`/api/polls/${data.poll.id}/confirm`, {
@@ -172,6 +196,7 @@ export function CourtPollClient({
         body: JSON.stringify({
           confirmedOptionId: confirmOptionId,
           notify: true,
+          ...(parsedPlayAt ? { playAt: parsedPlayAt.toISOString() } : {}),
         }),
       });
       const payload = (await response.json().catch(() => ({}))) as {
@@ -187,6 +212,54 @@ export function CourtPollClient({
       setFeedback(`Venue confirmed.${formatNotificationSummary(payload.notification ?? null)}`);
     } catch {
       setError("Network error while confirming venue.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleSuggestCourt(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setFeedback(null);
+    const trimmedName = suggestCourtName.trim();
+    if (!trimmedName) {
+      setError("Enter a court name to suggest.");
+      return;
+    }
+    setBusyAction("suggest");
+    try {
+      const response = await fetch(`/api/polls/${data.poll.id}/options`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          courtName: trimmedName,
+          mapUrl: suggestMapUrl.trim() || null,
+        }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        poll?: SerializedCourtPollDetails;
+      };
+      if (!response.ok || !payload.poll) {
+        setError(payload.error || "Could not add court option.");
+        return;
+      }
+      const addedOption = payload.poll.options.find(
+        (opt) => opt.courtName.trim().toLowerCase() === trimmedName.toLowerCase(),
+      );
+      setData(payload.poll);
+      if (addedOption && inAudience) {
+        setCantMakeIt(false);
+        setSelectedOptionIds((prev) =>
+          prev.includes(addedOption.id) ? prev : [...prev, addedOption.id],
+        );
+      }
+      setSuggestCourtName("");
+      setSuggestMapUrl("");
+      setShowSuggestForm(false);
+      setFeedback(`Added ${trimmedName} to the poll.`);
+    } catch {
+      setError("Network error while adding court option.");
     } finally {
       setBusyAction(null);
     }
@@ -482,6 +555,100 @@ export function CourtPollClient({
         </form>
       )}
 
+      {data.isVotingOpen && (inAudience || isHost) && data.options.length < 12 && (
+        <section
+          data-testid="suggest-court-section"
+          className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-4 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base font-black uppercase text-black">
+                Suggest another court
+              </h2>
+              <p className="text-xs font-bold text-neutral-700">
+                Have another spot in mind? Add it so everyone can vote on it.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowSuggestForm((prev) => !prev)}
+              data-testid="toggle-suggest-court-button"
+              className="px-3.5 py-2 rounded-xl border-2 border-black bg-white hover:bg-[#fef08a] text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            >
+              {showSuggestForm ? "Cancel" : "+ Suggest a court"}
+            </button>
+          </div>
+
+          {showSuggestForm && (
+            <form onSubmit={handleSuggestCourt} className="space-y-3 pt-1">
+              {(() => {
+                const availableSaved = savedCourts.filter(
+                  (court) =>
+                    !data.options.some(
+                      (opt) =>
+                        opt.courtName.trim().toLowerCase() ===
+                        court.courtName.trim().toLowerCase(),
+                    ),
+                );
+                if (availableSaved.length === 0) return null;
+                return (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-black uppercase text-neutral-600">
+                      Recent group courts
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {availableSaved.map((court) => (
+                        <button
+                          key={court.courtName}
+                          type="button"
+                          onClick={() => {
+                            setSuggestCourtName(court.courtName);
+                            setSuggestMapUrl(court.mapUrl ?? "");
+                          }}
+                          className="px-2.5 py-1 rounded-lg border-2 border-black bg-white hover:bg-[#fef08a] text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                        >
+                          + {court.courtName}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <input
+                type="text"
+                required
+                aria-label="Suggested court name"
+                value={suggestCourtName}
+                onChange={(e) => setSuggestCourtName(e.target.value)}
+                placeholder="Court name (e.g. Courtyards @ Oak)"
+                maxLength={120}
+                data-testid="suggest-court-name-input"
+                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+              />
+              <input
+                type="url"
+                aria-label="Suggested court map link"
+                value={suggestMapUrl}
+                onChange={(e) => setSuggestMapUrl(e.target.value)}
+                placeholder="Map link (optional, https://maps.google.com/...)"
+                maxLength={500}
+                data-testid="suggest-court-map-input"
+                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-black"
+              />
+              <button
+                type="submit"
+                disabled={busyAction !== null}
+                data-testid="submit-suggest-court-button"
+                className="px-4 py-2 rounded-xl border-2 border-black bg-black hover:bg-neutral-800 text-[#ccff00] text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
+              >
+                {busyAction === "suggest" ? "Adding..." : "Add court"}
+              </button>
+            </form>
+          )}
+        </section>
+      )}
+
       {isHost && data.poll.status === "published" && (
         <section
           data-testid="host-confirm-panel"
@@ -518,6 +685,23 @@ export function CourtPollClient({
                 </span>
               </label>
             ))}
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="confirm-play-at"
+              className="block text-xs font-black uppercase text-neutral-700"
+            >
+              Final play date &amp; time (optional adjustment)
+            </label>
+            <input
+              id="confirm-play-at"
+              type="datetime-local"
+              value={confirmPlayAt}
+              onChange={(e) => setConfirmPlayAt(e.target.value)}
+              data-testid="confirm-play-at-input"
+              className="w-full sm:w-auto rounded-xl border-2 border-black bg-white px-3.5 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+            />
           </div>
 
           <button

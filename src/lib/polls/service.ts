@@ -6,8 +6,9 @@ import {
   type PushTransport,
 } from "./push";
 import { PollError, type CourtPollRepository } from "./repository";
-import type { CourtPollDetails, NotificationDispatchSummary } from "./types";
+import type { CourtPollDetails, NotificationDispatchSummary, SavedGroupCourt } from "./types";
 import {
+  addPollOptionInputSchema,
   confirmPollInputSchema,
   createCourtPollInputSchema,
   submitPollResponseInputSchema,
@@ -203,6 +204,7 @@ export async function confirmCourtPoll(
     confirmedOptionId: input.confirmedOptionId,
     actorAccountId,
     notify: input.notify,
+    playAt: input.playAt ? new Date(input.playAt) : undefined,
     buildNotification: (option, updatedPoll) =>
       buildConfirmNotificationCopy({
         groupName: group.name,
@@ -280,6 +282,46 @@ export async function getCourtPollForViewer(
   }
 
   return { details, isHost, canDelete };
+}
+
+export async function addCourtPollOption(
+  deps: PollServiceDeps,
+  viewerAccountId: string,
+  pollId: string,
+  rawInput: unknown,
+): Promise<CourtPollDetails> {
+  const parsed = addPollOptionInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new PollError(parsed.error.issues[0]?.message ?? "Invalid court option.", 400);
+  }
+  const now = deps.now ? deps.now() : new Date();
+  const poll = await deps.pollRepo.getPoll(pollId);
+  if (!poll) {
+    throw new PollError("Poll not found.", 404);
+  }
+
+  const isHost = await isGroupPollHost(deps.domainRepo, poll.groupId, viewerAccountId);
+  const inAudience = await deps.pollRepo.isAccountInAudience(pollId, viewerAccountId);
+  if (!isHost && !inAudience) {
+    throw new PollError("Only eligible players or group hosts can suggest courts.", 403);
+  }
+  if (poll.status === "draft" && !isHost) {
+    throw new PollError("This poll hasn't been published yet.", 403);
+  }
+
+  return deps.pollRepo.addPollOption({
+    pollId,
+    courtName: parsed.data.courtName,
+    mapUrl: parsed.data.mapUrl,
+    now,
+  });
+}
+
+export async function listGroupSavedCourts(
+  deps: Pick<PollServiceDeps, "pollRepo">,
+  groupId: string,
+): Promise<readonly SavedGroupCourt[]> {
+  return deps.pollRepo.listSavedGroupCourts(groupId);
 }
 
 export async function submitCourtPollResponse(

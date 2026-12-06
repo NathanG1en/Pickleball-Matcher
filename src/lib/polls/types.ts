@@ -29,6 +29,11 @@ export interface CourtPollOptionRecord {
   readonly createdAt: Date;
 }
 
+export interface SavedGroupCourt {
+  readonly courtName: string;
+  readonly mapUrl: string | null;
+}
+
 export interface CourtPollAudienceMember {
   readonly pollId: string;
   readonly accountId: string;

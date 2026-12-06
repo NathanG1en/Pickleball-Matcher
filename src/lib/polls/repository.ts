@@ -13,6 +13,7 @@ import type {
   PollNotificationEventRecord,
   PollNotificationEventType,
   PushSubscriptionRecord,
+  SavedGroupCourt,
   SerializedCourtPollDetails,
 } from "./types";
 
@@ -61,6 +62,13 @@ export interface UpsertPushSubscriptionParams {
 export interface CourtPollRepository {
   createPoll(params: CreatePollParams, now?: Date): Promise<CourtPollDetails>;
   deletePoll(pollId: string): Promise<boolean>;
+  addPollOption(params: {
+    pollId: string;
+    courtName: string;
+    mapUrl: string | null;
+    now?: Date;
+  }): Promise<CourtPollDetails>;
+  listSavedGroupCourts(groupId: string): Promise<readonly SavedGroupCourt[]>;
   getPoll(pollId: string): Promise<CourtPollRecord | null>;
   getPollDetails(pollId: string, now?: Date): Promise<CourtPollDetails | null>;
   listGroupPolls(groupId: string, now?: Date): Promise<readonly CourtPollDetails[]>;
@@ -78,6 +86,7 @@ export interface CourtPollRepository {
     confirmedOptionId: string;
     actorAccountId: string;
     notify: boolean;
+    playAt?: Date;
     buildNotification: (option: CourtPollOptionRecord, poll: CourtPollRecord) => {
       title: string;
       body: string;
@@ -368,6 +377,98 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
     return rows.length > 0;
   }
 
+  async addPollOption(params: {
+    pollId: string;
+    courtName: string;
+    mapUrl: string | null;
+    now?: Date;
+  }): Promise<CourtPollDetails> {
+    const now = params.now ?? new Date();
+    const normalizedName = params.courtName.trim().toLowerCase();
+
+    await this.sql.begin(async (tx) => {
+      const q = tx as unknown as postgres.Sql;
+      const pollRows = await q`select * from court_polls where id = ${params.pollId} for update`;
+      if (!pollRows[0]) {
+        throw new PollError("Poll not found.", 404);
+      }
+      const poll = mapPollRow(pollRows[0] as Record<string, unknown>);
+      if (poll.status === "confirmed") {
+        throw new PollError("This poll has already been confirmed.", 409);
+      }
+      if (poll.status === "published" && now.getTime() >= poll.votingDeadline.getTime()) {
+        throw new PollError("Voting deadline has passed.", 409);
+      }
+
+      const existingRows = await q`
+        select id, court_name, sort_order
+        from court_poll_options
+        where poll_id = ${params.pollId}
+        order by sort_order asc
+      `;
+      if (existingRows.length >= 12) {
+        throw new PollError("Polls support up to 12 court options.", 400);
+      }
+      const duplicate = existingRows.some(
+        (row) => String(row.court_name).trim().toLowerCase() === normalizedName,
+      );
+      if (duplicate) {
+        throw new PollError("That court is already on this poll.", 409);
+      }
+
+      const nextSortOrder =
+        existingRows.length > 0
+          ? Math.max(...existingRows.map((row) => Number(row.sort_order))) + 1
+          : 0;
+
+      await q`
+        insert into court_poll_options (id, poll_id, court_name, map_url, sort_order, created_at)
+        values (
+          ${makeId("popt")},
+          ${params.pollId},
+          ${params.courtName.trim()},
+          ${params.mapUrl},
+          ${nextSortOrder},
+          ${now.toISOString()}
+        )
+      `;
+
+      await q`
+        update court_polls
+        set updated_at = ${now.toISOString()}
+        where id = ${params.pollId}
+      `;
+    });
+
+    const details = await this.getPollDetails(params.pollId, now);
+    if (!details) {
+      throw new PollError("Poll not found.", 404);
+    }
+    return details;
+  }
+
+  async listSavedGroupCourts(groupId: string): Promise<readonly SavedGroupCourt[]> {
+    const rows = await this.sql`
+      select distinct on (lower(trim(o.court_name)))
+        o.court_name,
+        o.map_url,
+        o.created_at
+      from court_poll_options o
+      inner join court_polls p on p.id = o.poll_id
+      where p.group_id = ${groupId}
+      order by lower(trim(o.court_name)), (o.map_url is not null) desc, o.created_at desc
+    `;
+    const sorted = [...rows].sort((a, b) => {
+      const aTime = toDate(a.created_at).getTime();
+      const bTime = toDate(b.created_at).getTime();
+      return bTime - aTime;
+    });
+    return sorted.slice(0, 12).map((row) => ({
+      courtName: String(row.court_name),
+      mapUrl: row.map_url ? String(row.map_url) : null,
+    }));
+  }
+
   async getPoll(pollId: string): Promise<CourtPollRecord | null> {
     const rows = await this.sql`select * from court_polls where id = ${pollId} limit 1`;
     return rows[0] ? mapPollRow(rows[0] as Record<string, unknown>) : null;
@@ -541,6 +642,7 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
     confirmedOptionId: string;
     actorAccountId: string;
     notify: boolean;
+    playAt?: Date;
     buildNotification: (option: CourtPollOptionRecord, poll: CourtPollRecord) => {
       title: string;
       body: string;
@@ -575,9 +677,16 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
       }
 
       if (poll.status !== "confirmed") {
+        const nextPlayAt = params.playAt ?? poll.playAt;
+        const nextDeadline =
+          nextPlayAt.getTime() <= poll.votingDeadline.getTime()
+            ? new Date(nextPlayAt.getTime() - 60_000)
+            : poll.votingDeadline;
         const updatedRows = await q`
           update court_polls
           set status = 'confirmed',
+              play_at = ${nextPlayAt.toISOString()},
+              voting_deadline = ${nextDeadline.toISOString()},
               confirmed_option_id = ${params.confirmedOptionId},
               confirmed_at = ${now.toISOString()},
               confirmed_by_account_id = ${params.actorAccountId},

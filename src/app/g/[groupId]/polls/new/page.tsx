@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import { CreatePollForm } from "@/components/polls/create-poll-form";
+import { getPollRepository } from "@/lib/polls/context";
 import { getEligibleGroupAccountIds, isGroupPollHost } from "@/lib/polls/service";
 
 export default async function NewCourtPollPage({
@@ -28,7 +29,10 @@ export default async function NewCourtPollPage({
     redirect(`/g/${groupId}`);
   }
 
-  const eligible = await getEligibleGroupAccountIds(domainRepo, groupId);
+  const [eligible, savedCourts] = await Promise.all([
+    getEligibleGroupAccountIds(domainRepo, groupId),
+    getPollRepository().listSavedGroupCourts(groupId),
+  ]);
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
@@ -53,6 +57,7 @@ export default async function NewCourtPollPage({
         groupName={group.name}
         hostAccountId={accountId}
         members={eligible.members}
+        savedCourts={savedCourts}
       />
     </main>
   );

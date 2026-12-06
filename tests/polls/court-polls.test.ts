@@ -12,10 +12,12 @@ import {
   type UpsertPushSubscriptionParams,
 } from "@/lib/polls/repository";
 import {
+  addCourtPollOption,
   confirmCourtPoll,
   createCourtPoll,
   deleteCourtPoll,
   getCourtPollForViewer,
+  listGroupSavedCourts,
   publishCourtPoll,
   submitCourtPollResponse,
 } from "@/lib/polls/service";
@@ -30,6 +32,7 @@ import type {
   PollNotificationEventRecord,
   PollNotificationEventType,
   PushSubscriptionRecord,
+  SavedGroupCourt,
 } from "@/lib/polls/types";
 
 class InMemoryCourtPollRepository implements CourtPollRepository {
@@ -114,6 +117,62 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
     return true;
   }
 
+  async addPollOption(params: {
+    pollId: string;
+    courtName: string;
+    mapUrl: string | null;
+    now?: Date;
+  }): Promise<CourtPollDetails> {
+    const now = params.now ?? new Date();
+    const poll = this.polls.get(params.pollId);
+    if (!poll) throw new PollError("Poll not found.", 404);
+    if (poll.status === "confirmed") {
+      throw new PollError("This poll has already been confirmed.", 409);
+    }
+    if (poll.status === "published" && now.getTime() >= poll.votingDeadline.getTime()) {
+      throw new PollError("Voting deadline has passed.", 409);
+    }
+    const existing = this.options.get(params.pollId) ?? [];
+    if (existing.length >= 12) {
+      throw new PollError("Polls support up to 12 court options.", 400);
+    }
+    const normalized = params.courtName.trim().toLowerCase();
+    if (existing.some((opt) => opt.courtName.trim().toLowerCase() === normalized)) {
+      throw new PollError("That court is already on this poll.", 409);
+    }
+    const nextSortOrder =
+      existing.length > 0 ? Math.max(...existing.map((opt) => opt.sortOrder)) + 1 : 0;
+    const added: CourtPollOptionRecord = {
+      id: this.nextId("popt"),
+      pollId: params.pollId,
+      courtName: params.courtName.trim(),
+      mapUrl: params.mapUrl,
+      sortOrder: nextSortOrder,
+      createdAt: now,
+    };
+    this.options.set(params.pollId, [...existing, added]);
+    return (await this.getPollDetails(params.pollId, now))!;
+  }
+
+  async listSavedGroupCourts(groupId: string): Promise<readonly SavedGroupCourt[]> {
+    const byName = new Map<string, { courtName: string; mapUrl: string | null; createdAt: number }>();
+    for (const poll of this.polls.values()) {
+      if (poll.groupId !== groupId) continue;
+      for (const opt of this.options.get(poll.id) ?? []) {
+        const key = opt.courtName.trim().toLowerCase();
+        const prev = byName.get(key);
+        const createdAt = opt.createdAt.getTime();
+        if (!prev || (!prev.mapUrl && opt.mapUrl) || (Boolean(prev.mapUrl) === Boolean(opt.mapUrl) && createdAt > prev.createdAt)) {
+          byName.set(key, { courtName: opt.courtName, mapUrl: opt.mapUrl, createdAt });
+        }
+      }
+    }
+    return Array.from(byName.values())
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 12)
+      .map(({ courtName, mapUrl }) => ({ courtName, mapUrl }));
+  }
+
   async getPoll(pollId: string): Promise<CourtPollRecord | null> {
     return this.polls.get(pollId) ?? null;
   }
@@ -181,6 +240,7 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
     confirmedOptionId: string;
     actorAccountId: string;
     notify: boolean;
+    playAt?: Date;
     buildNotification: (option: CourtPollOptionRecord, poll: CourtPollRecord) => {
       title: string;
       body: string;
@@ -200,12 +260,19 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
       throw new PollError("This poll has already confirmed a different court.", 409);
     }
 
+    const nextPlayAt = params.playAt ?? existing.playAt;
+    const nextDeadline =
+      nextPlayAt.getTime() <= existing.votingDeadline.getTime()
+        ? new Date(nextPlayAt.getTime() - 60_000)
+        : existing.votingDeadline;
     const updated: CourtPollRecord =
       existing.status === "confirmed"
         ? existing
         : {
             ...existing,
             status: "confirmed",
+            playAt: nextPlayAt,
+            votingDeadline: nextDeadline,
             confirmedOptionId: option.id,
             confirmedAt: now,
             confirmedByAccountId: params.actorAccountId,
@@ -739,5 +806,93 @@ describe("court polls and push alerts", () => {
 
     expect(result.details.poll.status).toBe("published");
     expect(result.notification?.failedCount).toBe(1);
+  });
+
+  it("lets eligible players suggest courts, reuses saved group courts, and lets host adjust play time on confirm", async () => {
+    const pollRepo = new InMemoryCourtPollRepository({
+      acc_host: "Host",
+      acc_p1: "Player 1",
+    });
+    const sentPayloads: PushPayload[] = [];
+    await pollRepo.upsertPushSubscription({
+      accountId: "acc_p1",
+      endpoint: "https://push.example/p1",
+      p256dh: "p256",
+      auth: "auth",
+    });
+
+    const deps = {
+      domainRepo: createFakeDomainRepo(),
+      pollRepo,
+      pushTransport: {
+        isConfigured: () => true,
+        async send(_sub: PushSubscriptionRecord, payload: PushPayload): Promise<PushSendResult> {
+          sentPayloads.push(payload);
+          return { ok: true, statusCode: 201 };
+        },
+      },
+      now: () => new Date("2026-12-06T15:00:00Z"),
+    };
+
+    const created = await createCourtPoll(deps, "acc_host", {
+      groupId: "grp_1",
+      title: "Saturday Pickleball",
+      playAt: "2026-12-06T17:30:00Z",
+      votingDeadline: "2026-12-06T16:30:00Z",
+      options: [
+        { courtName: "NC State", mapUrl: "https://maps.google.com/?q=ncsu" },
+        { courtName: "Courtyards @ Oak" },
+      ],
+      audienceAccountIds: ["acc_p1"],
+      publishImmediately: true,
+    });
+
+    // Outside user cannot suggest a court
+    await expect(
+      addCourtPollOption(deps, "acc_outsider", created.details.poll.id, {
+        courtName: "Secret Court",
+      }),
+    ).rejects.toThrow("Only eligible players or group hosts can suggest courts.");
+
+    // Eligible player suggests a new court with map URL
+    const afterSuggest = await addCourtPollOption(deps, "acc_p1", created.details.poll.id, {
+      courtName: "McCrimmon Pkwy",
+      mapUrl: "https://maps.apple.com/?q=mccrimmon",
+    });
+    expect(afterSuggest.options).toHaveLength(3);
+    expect(afterSuggest.options[2]?.courtName).toBe("McCrimmon Pkwy");
+    expect(afterSuggest.options[2]?.mapUrl).toBe("https://maps.apple.com/?q=mccrimmon");
+
+    // Duplicate court suggestion is rejected
+    await expect(
+      addCourtPollOption(deps, "acc_p1", created.details.poll.id, {
+        courtName: "  mcCrimmon pkwy ",
+      }),
+    ).rejects.toThrow("That court is already on this poll.");
+
+    // Saved group courts returns all deduplicated courts with their map links
+    const saved = await listGroupSavedCourts(deps, "grp_1");
+    expect(saved.map((c) => c.courtName)).toContain("NC State");
+    expect(saved.map((c) => c.courtName)).toContain("McCrimmon Pkwy");
+    expect(saved.find((c) => c.courtName === "NC State")?.mapUrl).toBe(
+      "https://maps.google.com/?q=ncsu",
+    );
+
+    // Host confirms NC State and shifts play time from 17:30Z to 18:15Z
+    const confirmed = await confirmCourtPoll(deps, "acc_host", created.details.poll.id, {
+      confirmedOptionId: created.details.options[0]!.id,
+      notify: true,
+      playAt: "2026-12-06T18:15:00Z",
+    });
+    expect(confirmed.details.poll.status).toBe("confirmed");
+    expect(confirmed.details.poll.playAt.toISOString()).toBe("2026-12-06T18:15:00.000Z");
+    expect(sentPayloads.at(-1)?.body).toContain("6:15 PM UTC");
+
+    // Cannot suggest courts after confirmation
+    await expect(
+      addCourtPollOption(deps, "acc_p1", created.details.poll.id, {
+        courtName: "Late Court",
+      }),
+    ).rejects.toThrow("This poll has already been confirmed.");
   });
 });

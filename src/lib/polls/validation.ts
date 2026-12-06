@@ -124,7 +124,13 @@ export const submitPollResponseInputSchema = z
 export const confirmPollInputSchema = z.object({
   confirmedOptionId: z.string().trim().min(1, "Pick a court to confirm."),
   notify: z.boolean().optional().default(true),
+  playAt: z
+    .string()
+    .datetime({ offset: true, message: "Play date and time must include timezone info." })
+    .optional(),
 });
+
+export const addPollOptionInputSchema = pollOptionInputSchema;
 
 export const pushSubscriptionInputSchema = z.object({
   endpoint: z.string().url("Push subscription endpoint must be a valid URL.").max(2048),

@@ -88,7 +88,10 @@ export default async function CourtPollPage({
     );
   }
 
-  const subscriptions = await pollRepo.listPushSubscriptionsForAccount(accountId);
+  const [subscriptions, savedCourts] = await Promise.all([
+    pollRepo.listPushSubscriptionsForAccount(accountId),
+    pollRepo.listSavedGroupCourts(groupId),
+  ]);
   const inAudience = details.audience.some((member) => member.accountId === accountId);
 
   return (
@@ -111,6 +114,7 @@ export default async function CourtPollPage({
         canDelete={canDelete}
         inAudience={inAudience}
         initialPushEnabled={subscriptions.length > 0}
+        savedCourts={savedCourts}
       />
     </main>
   );

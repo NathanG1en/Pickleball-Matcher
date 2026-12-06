@@ -5,7 +5,7 @@ Court polls let a group host or organizer propose a play date/time with multiple
 ## Routes
 
 - `/g/[groupId]?tab=activity`: Shows the **Court Polls** card for group members. Hosts and organizers see a **+ New Poll** link.
-- `/g/[groupId]/polls/new`: Host/organizer form to create a poll with play date/time, voting deadline (before play starts), at least two court options (with optional map links), and eligible audience selection drawn from active signed-in group members. Supports **Publish & notify** or **Save as draft**.
+- `/g/[groupId]/polls/new`: Host/organizer form to create a poll with play date/time, voting deadline (before play starts), at least two court options (with optional map links and 1-tap **Recent group courts** pills populated from previously used group courts), and eligible audience selection drawn from active signed-in group members. Supports **Publish & notify** or **Save as draft**.
 - `/g/[groupId]/polls/[pollId]`: Shared poll page for eligible players and hosts.
 
 ## Access & Permissions
@@ -19,8 +19,9 @@ Court polls let a group host or organizer propose a play date/time with multiple
 ## Voting & Confirmation Flow
 
 - While a poll is published and before the voting deadline, eligible players can select one or more courts they can make, or choose **Can’t make it** (mutually exclusive with court selections), and update their response until voting closes.
+- While voting is open, eligible players and hosts can also tap **+ Suggest a court** to add another court option (with an optional map link or via 1-tap **Recent group courts**) directly to the poll (up to 12 options total; duplicate names are rejected).
 - Voting closes automatically when the server clock reaches the voting deadline or when the host confirms a court, whichever happens first.
-- Hosts see per-court availability counts, voter names, and the **Can’t make it** count, and can confirm any proposed court (including on ties).
+- Hosts see per-court availability counts, voter names, and the **Can’t make it** count, and can confirm any proposed court (including on ties) while optionally adjusting the **Final play date & time** before sending **Confirm & notify**.
 - Confirmed polls display a highlighted confirmed venue banner with the court name, play time, and map link (when provided).
 - Published and confirmed polls expose **Share poll link** so hosts or players can post the URL in a group chat.
 
