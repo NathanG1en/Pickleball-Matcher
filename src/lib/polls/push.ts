@@ -56,9 +56,8 @@ export class WebPushTransport implements PushTransport {
       };
     }
 
-    webpush.setVapidDetails(config.subject, config.publicKey, config.privateKey);
-
     try {
+      webpush.setVapidDetails(config.subject, config.publicKey, config.privateKey);
       const response = await webpush.sendNotification(
         {
           endpoint: subscription.endpoint,
@@ -193,7 +192,16 @@ export async function deliverPollNotificationEvent(params: {
       continue;
     }
 
-    const result = await transport.send(subscription, payload);
+    let result: PushSendResult;
+    try {
+      result = await transport.send(subscription, payload);
+    } catch (error: unknown) {
+      result = {
+        ok: false,
+        errorMessage:
+          error instanceof Error ? error.message.slice(0, 500) : "Unexpected push delivery error.",
+      };
+    }
     if (result.ok) {
       await repository.updateDeliveryRecord({
         deliveryId: delivery.id,

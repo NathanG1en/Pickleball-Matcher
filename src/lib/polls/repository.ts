@@ -60,6 +60,7 @@ export interface UpsertPushSubscriptionParams {
 
 export interface CourtPollRepository {
   createPoll(params: CreatePollParams, now?: Date): Promise<CourtPollDetails>;
+  deletePoll(pollId: string): Promise<boolean>;
   getPoll(pollId: string): Promise<CourtPollRecord | null>;
   getPollDetails(pollId: string, now?: Date): Promise<CourtPollDetails | null>;
   listGroupPolls(groupId: string, now?: Date): Promise<readonly CourtPollDetails[]>;
@@ -356,6 +357,15 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
       throw new PollError("Failed to load created poll.", 500);
     }
     return details;
+  }
+
+  async deletePoll(pollId: string): Promise<boolean> {
+    const rows = await this.sql`
+      delete from court_polls
+      where id = ${pollId}
+      returning id
+    `;
+    return rows.length > 0;
   }
 
   async getPoll(pollId: string): Promise<CourtPollRecord | null> {

@@ -28,6 +28,7 @@ export default async function CourtPollPage({
 
   let details;
   let isHost = false;
+  let canDelete = false;
   let accessDeniedMessage: string | null = null;
 
   try {
@@ -45,6 +46,7 @@ export default async function CourtPollPage({
     }
     details = result.details;
     isHost = result.isHost;
+    canDelete = result.canDelete;
   } catch (error) {
     if (error instanceof PollError) {
       if (error.status === 404) {
@@ -106,6 +108,7 @@ export default async function CourtPollPage({
         initialPoll={serializePollDetails(details, accountId)}
         groupName={group.name}
         isHost={isHost}
+        canDelete={canDelete}
         inAudience={inAudience}
         initialPushEnabled={subscriptions.length > 0}
       />

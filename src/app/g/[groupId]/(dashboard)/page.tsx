@@ -524,6 +524,7 @@ export default async function GroupDashboardPage({
                   groupId={groupId}
                   polls={visibleGroupPolls}
                   isOrganizer={isOrganizer}
+                  canEnableAlerts={Boolean(accountId)}
                 />
                 <WeeklyTrainingCard
                   groupId={groupId}

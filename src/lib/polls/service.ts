@@ -230,18 +230,47 @@ export async function confirmCourtPoll(
   return { details, notification };
 }
 
+export async function deleteCourtPoll(
+  deps: PollServiceDeps,
+  actorAccountId: string,
+  pollId: string,
+): Promise<void> {
+  const poll = await deps.pollRepo.getPoll(pollId);
+  if (!poll) {
+    throw new PollError("Poll not found.", 404);
+  }
+  const group = await deps.domainRepo.getGroup(poll.groupId);
+  if (!group) {
+    throw new PollError("Group not found.", 404);
+  }
+  const isCreator = poll.createdByAccountId === actorAccountId;
+  const isGroupOwner = group.ownerAccountId === actorAccountId;
+  if (!isCreator && !isGroupOwner) {
+    throw new PollError("Only the poll creator or group owner can delete this poll.", 403);
+  }
+
+  const deleted = await deps.pollRepo.deletePoll(pollId);
+  if (!deleted) {
+    throw new PollError("Poll not found.", 404);
+  }
+}
+
 export async function getCourtPollForViewer(
   deps: PollServiceDeps,
   viewerAccountId: string,
   pollId: string,
-): Promise<{ details: CourtPollDetails; isHost: boolean }> {
+): Promise<{ details: CourtPollDetails; isHost: boolean; canDelete: boolean }> {
   const now = deps.now ? deps.now() : new Date();
   const details = await deps.pollRepo.getPollDetails(pollId, now);
   if (!details) {
     throw new PollError("Poll not found.", 404);
   }
 
+  const group = await deps.domainRepo.getGroup(details.poll.groupId);
   const isHost = await isGroupPollHost(deps.domainRepo, details.poll.groupId, viewerAccountId);
+  const canDelete =
+    details.poll.createdByAccountId === viewerAccountId ||
+    group?.ownerAccountId === viewerAccountId;
   const inAudience = details.audience.some((member) => member.accountId === viewerAccountId);
   if (!isHost && !inAudience) {
     throw new PollError("You don't have access to this court poll.", 403);
@@ -250,7 +279,7 @@ export async function getCourtPollForViewer(
     throw new PollError("This poll hasn't been published yet.", 403);
   }
 
-  return { details, isHost };
+  return { details, isHost, canDelete };
 }
 
 export async function submitCourtPollResponse(

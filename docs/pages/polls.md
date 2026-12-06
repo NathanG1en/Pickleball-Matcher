@@ -14,6 +14,7 @@ Court polls let a group host or organizer propose a play date/time with multiple
 - Only eligible poll audience members (and group hosts/organizers) can view a published poll. Users outside the audience see a **Poll unavailable** state and cannot vote or receive alerts.
 - Draft polls are only visible to group hosts/organizers.
 - Only group hosts/organizers can publish a poll (**Publish & notify**) or confirm the venue (**Confirm & notify**).
+- Only the poll's creator or the group owner can delete a poll (**Delete poll** with confirmation on the poll page).
 
 ## Voting & Confirmation Flow
 
@@ -25,7 +26,7 @@ Court polls let a group host or organizer propose a play date/time with multiple
 
 ## Push Alerts
 
-- The **Court Alerts** panel on the poll page provides **Enable court alerts** and **Turn alerts off**.
+- The **Court Alerts** panel appears both inside the **Court Polls** card on the group's **Activity** tab (`/g/[groupId]?tab=activity`) for signed-in members (so players can opt in before a poll is posted) and on each poll page (`/g/[groupId]/polls/[pollId]`), providing **Enable court alerts** and **Turn alerts off**.
 - Browser notification permission is only requested after tapping **Enable court alerts**.
 - On iPhone/iPad outside Home Screen standalone mode, the panel displays instructions to add Pickleball Matchmaker to the Home Screen before enabling push alerts.
 - Push delivery runs server-side using VAPID keys and the PWA service worker (`/sw.js`). Tapping a notification opens `/g/[groupId]/polls/[pollId]` even when the app is closed.

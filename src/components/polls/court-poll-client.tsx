@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import type { NotificationDispatchSummary, SerializedCourtPollDetails } from "@/lib/polls/types";
 import { PushAlertsControl } from "./push-alerts-control";
 
@@ -24,15 +25,18 @@ export function CourtPollClient({
   initialPoll,
   groupName,
   isHost,
+  canDelete = false,
   inAudience,
   initialPushEnabled,
 }: {
   initialPoll: SerializedCourtPollDetails;
   groupName: string;
   isHost: boolean;
+  canDelete?: boolean;
   inAudience: boolean;
   initialPushEnabled: boolean;
 }) {
+  const router = useRouter();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [data, setData] = useState<SerializedCourtPollDetails>(initialPoll);
   const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>(
@@ -44,7 +48,8 @@ export function CourtPollClient({
   const [confirmOptionId, setConfirmOptionId] = useState<string>(
     () => initialPoll.poll.confirmedOptionId ?? initialPoll.options[0]?.id ?? "",
   );
-  const [busyAction, setBusyAction] = useState<"vote" | "publish" | "confirm" | null>(null);
+  const [busyAction, setBusyAction] = useState<"vote" | "publish" | "confirm" | "delete" | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
@@ -187,6 +192,28 @@ export function CourtPollClient({
     }
   }
 
+  async function handleDeletePoll() {
+    setError(null);
+    setFeedback(null);
+    setBusyAction("delete");
+    try {
+      const response = await fetch(`/api/polls/${data.poll.id}`, {
+        method: "DELETE",
+      });
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        setError(payload.error || "Could not delete poll.");
+        return;
+      }
+      router.push(`/g/${data.poll.groupId}?tab=activity`);
+      router.refresh();
+    } catch {
+      setError("Network error while deleting poll.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   async function handleShareLink() {
     setShareFeedback(null);
     const url = typeof window !== "undefined" ? window.location.href : "";
@@ -231,17 +258,60 @@ export function CourtPollClient({
             </p>
           </div>
 
-          {data.poll.status !== "draft" && (
-            <button
-              type="button"
-              onClick={handleShareLink}
-              data-testid="share-poll-link-button"
-              className="px-3.5 py-2 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
-            >
-              Share poll link
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {data.poll.status !== "draft" && (
+              <button
+                type="button"
+                onClick={handleShareLink}
+                data-testid="share-poll-link-button"
+                className="px-3.5 py-2 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              >
+                Share poll link
+              </button>
+            )}
+            {canDelete && !confirmingDelete && (
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => setConfirmingDelete(true)}
+                data-testid="delete-poll-button"
+                className="px-3.5 py-2 rounded-xl border-2 border-red-700 bg-white hover:bg-red-50 text-sm font-bold text-red-700 shadow-[2px_2px_0px_0px_#b91c1c] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+              >
+                Delete poll
+              </button>
+            )}
+          </div>
         </div>
+
+        {canDelete && confirmingDelete && (
+          <div
+            data-testid="delete-poll-confirm"
+            className="rounded-xl border-2 border-red-700 bg-red-50 p-3 flex flex-wrap items-center justify-between gap-2"
+          >
+            <p className="text-xs font-bold text-red-900">
+              Delete this court poll? All votes and options will be permanently removed.
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => setConfirmingDelete(false)}
+                className="px-3 py-1.5 rounded-lg border-2 border-black bg-white hover:bg-neutral-100 text-xs font-bold text-black cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={handleDeletePoll}
+                data-testid="confirm-delete-poll-button"
+                className="px-3 py-1.5 rounded-lg border-2 border-black bg-red-600 hover:bg-red-700 text-xs font-bold text-white shadow-[2px_2px_0px_0px_#000] cursor-pointer disabled:opacity-50"
+              >
+                {busyAction === "delete" ? "Deleting..." : "Confirm delete"}
+              </button>
+            </div>
+          </div>
+        )}
 
         {shareFeedback && (
           <p role="status" className="text-xs font-bold text-[#3f6212]">

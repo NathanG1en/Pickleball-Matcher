@@ -30,7 +30,13 @@ function getIsIOS(): boolean {
   return /iphone|ipad|ipod/.test(ua);
 }
 
-export function PushAlertsControl({ initialEnabled = false }: { initialEnabled?: boolean }) {
+export function PushAlertsControl({
+  initialEnabled = false,
+  compact = false,
+}: {
+  initialEnabled?: boolean;
+  compact?: boolean;
+}) {
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [enabled, setEnabled] = useState(initialEnabled);
   const [vapidPublicKey, setVapidPublicKey] = useState<string | null>(
@@ -174,11 +180,23 @@ export function PushAlertsControl({ initialEnabled = false }: { initialEnabled?:
   return (
     <section
       data-testid="push-alerts-control"
-      className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-4 space-y-2.5"
+      className={
+        compact
+          ? "rounded-xl border-2 border-black bg-white p-3.5 space-y-2.5"
+          : "rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-4 space-y-2.5"
+      }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-display text-lg font-black uppercase text-black">Court Alerts</h2>
+          <h2
+            className={
+              compact
+                ? "font-display text-sm font-black uppercase text-black"
+                : "font-display text-lg font-black uppercase text-black"
+            }
+          >
+            Court Alerts
+          </h2>
           <p className="text-xs font-bold text-neutral-700">
             {enabled
               ? "You'll get push alerts when a court poll opens or the venue is confirmed."

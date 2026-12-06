@@ -14,6 +14,7 @@ import {
 import {
   confirmCourtPoll,
   createCourtPoll,
+  deleteCourtPoll,
   getCourtPollForViewer,
   publishCourtPoll,
   submitCourtPollResponse,
@@ -98,6 +99,19 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
     );
 
     return (await this.getPollDetails(id, now))!;
+  }
+
+  async deletePoll(pollId: string): Promise<boolean> {
+    const existed = this.polls.delete(pollId);
+    if (!existed) return false;
+    this.options.delete(pollId);
+    this.audience.delete(pollId);
+    for (const [key, value] of this.responses.entries()) {
+      if (value.pollId === pollId) {
+        this.responses.delete(key);
+      }
+    }
+    return true;
   }
 
   async getPoll(pollId: string): Promise<CourtPollRecord | null> {
@@ -618,5 +632,112 @@ describe("court polls and push alerts", () => {
         selectedOptionIds: [draft.details.options[0]!.id],
       }),
     ).rejects.toThrow("Voting deadline has passed.");
+  });
+
+  it("allows only the poll creator or group owner to delete a poll", async () => {
+    const pollRepo = new InMemoryCourtPollRepository({
+      acc_host: "Host",
+      acc_org: "Organizer",
+      acc_p1: "Player 1",
+    });
+    const baseDomainRepo = createFakeDomainRepo();
+    const domainRepo: DomainRepository = {
+      ...baseDomainRepo,
+      async isGroupOrganizer(_groupId: string, accountId: string) {
+        return accountId === "acc_host" || accountId === "acc_org";
+      },
+    };
+    const deps = {
+      domainRepo,
+      pollRepo,
+      pushTransport: {
+        isConfigured: () => false,
+        async send() {
+          return { ok: false };
+        },
+      },
+      now: () => new Date("2026-12-05T18:00:00Z"),
+    };
+
+    const orgPoll = await createCourtPoll(deps, "acc_org", {
+      groupId: "grp_1",
+      title: "Organizer Poll",
+      playAt: "2026-12-06T18:30:00Z",
+      votingDeadline: "2026-12-06T12:00:00Z",
+      options: [{ courtName: "Court A" }, { courtName: "Court B" }],
+      publishImmediately: true,
+    });
+
+    // Regular member cannot delete
+    await expect(deleteCourtPoll(deps, "acc_p1", orgPoll.details.poll.id)).rejects.toThrow(
+      "Only the poll creator or group owner can delete this poll.",
+    );
+
+    // Group owner can delete organizer's poll
+    await deleteCourtPoll(deps, "acc_host", orgPoll.details.poll.id);
+    expect(await pollRepo.getPoll(orgPoll.details.poll.id)).toBeNull();
+
+    // Organizer who created a poll can delete their own poll
+    const orgPoll2 = await createCourtPoll(deps, "acc_org", {
+      groupId: "grp_1",
+      title: "Organizer Poll 2",
+      playAt: "2026-12-06T18:30:00Z",
+      votingDeadline: "2026-12-06T12:00:00Z",
+      options: [{ courtName: "Court A" }, { courtName: "Court B" }],
+      publishImmediately: false,
+    });
+    await deleteCourtPoll(deps, "acc_org", orgPoll2.details.poll.id);
+    expect(await pollRepo.getPoll(orgPoll2.details.poll.id)).toBeNull();
+
+    // Another organizer cannot delete a poll created by the owner
+    const ownerPoll = await createCourtPoll(deps, "acc_host", {
+      groupId: "grp_1",
+      title: "Owner Poll",
+      playAt: "2026-12-06T18:30:00Z",
+      votingDeadline: "2026-12-06T12:00:00Z",
+      options: [{ courtName: "Court A" }, { courtName: "Court B" }],
+      publishImmediately: true,
+    });
+    await expect(deleteCourtPoll(deps, "acc_org", ownerPoll.details.poll.id)).rejects.toThrow(
+      "Only the poll creator or group owner can delete this poll.",
+    );
+  });
+
+  it("does not fail poll publish if push transport throws unexpectedly", async () => {
+    const pollRepo = new InMemoryCourtPollRepository({
+      acc_host: "Host",
+      acc_p1: "Player 1",
+    });
+    await pollRepo.upsertPushSubscription({
+      accountId: "acc_p1",
+      endpoint: "https://push.example/broken",
+      p256dh: "p256",
+      auth: "auth",
+    });
+
+    const throwingTransport: PushTransport = {
+      isConfigured: () => true,
+      async send() {
+        throw new Error("Simulated transport crash");
+      },
+    };
+
+    const deps = {
+      domainRepo: createFakeDomainRepo(),
+      pollRepo,
+      pushTransport: throwingTransport,
+      now: () => new Date("2026-12-05T18:00:00Z"),
+    };
+
+    const result = await createCourtPoll(deps, "acc_host", {
+      groupId: "grp_1",
+      playAt: "2026-12-06T18:30:00Z",
+      votingDeadline: "2026-12-06T12:00:00Z",
+      options: [{ courtName: "Court A" }, { courtName: "Court B" }],
+      publishImmediately: true,
+    });
+
+    expect(result.details.poll.status).toBe("published");
+    expect(result.notification?.failedCount).toBe(1);
   });
 });
