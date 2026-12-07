@@ -33,6 +33,94 @@ function getChoiceDisplayTitle(choice: CourtChoice, presentCount: number): strin
   return labels.length > 0 ? labels.join(" + ") : choice.title;
 }
 
+export interface CourtPresetCardProps {
+  choice: CourtChoice;
+  presentCount: number;
+  courtCount: number;
+  isSelected?: boolean;
+  disabled?: boolean;
+  testId?: string;
+  onClick: () => void;
+}
+
+export function CourtPresetCard({
+  choice,
+  presentCount,
+  courtCount,
+  isSelected = false,
+  disabled = false,
+  testId,
+  onClick,
+}: CourtPresetCardProps) {
+  const isZeroSitting = choice.sitting === 0;
+  const displayTitle = getChoiceDisplayTitle(choice, presentCount);
+  const totalSlots = Math.max(courtCount, choice.courts.length);
+  const useShortCourtPrefix = totalSlots > 4;
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      data-testid={testId}
+      className={`w-full text-left border-2 border-[#111111] rounded-xl p-3.5 shadow-[3px_3px_0px_0px_#111111] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed space-y-2.5 ${
+        isSelected
+          ? "bg-[#B8F226]/20 text-[#111111]"
+          : "bg-[#FFFFFF] text-[#111111] hover:bg-[#B8F226]/10"
+      }`}
+    >
+      {/* Card Top Row: Bigger Format Title + Right-Aligned Resting Status */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-display text-lg sm:text-xl font-black uppercase tracking-tight text-[#111111] truncate">
+          {displayTitle}
+        </span>
+        <span
+          className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-black border-[1.5px] border-[#111111] ${
+            isZeroSitting
+              ? "bg-[#B8F226] text-[#111111]"
+              : "bg-[#FAF8F3] text-[#92400E]"
+          }`}
+        >
+          {isZeroSitting ? "0 resting" : `${choice.sitting} resting`}
+        </span>
+      </div>
+
+      {/* Centered Math Expression Row: Black Court Counts + Gray Plus Signs + Gray Court Labels Underneath */}
+      <div className="flex flex-wrap items-start justify-center gap-x-2.5 gap-y-1.5">
+        {Array.from({ length: totalSlots }, (_, idx) => {
+          const size = choice.courts[idx];
+          const isUnused = size === undefined;
+
+          return (
+            <div key={idx} className="inline-flex items-start gap-2.5">
+              {idx > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="font-display text-lg sm:text-xl font-bold text-neutral-400 leading-none pt-0.5"
+                >
+                  +
+                </span>
+              )}
+              <div className="inline-flex flex-col items-center text-center min-w-[32px]">
+                <span
+                  className={`font-display text-xl sm:text-2xl font-black leading-none ${
+                    isUnused ? "text-neutral-400" : "text-black"
+                  }`}
+                >
+                  {isUnused ? "—" : size}
+                </span>
+                <span className="text-[11px] font-semibold text-neutral-500 leading-tight mt-1 whitespace-nowrap">
+                  {useShortCourtPrefix ? `C${idx + 1}` : `Court ${idx + 1}`}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </button>
+  );
+}
+
 export function CourtAdjustmentModal({
   isOpen,
   presentCount,
@@ -148,72 +236,17 @@ export function CourtAdjustmentModal({
           <>
             {/* Compact Format Option Cards */}
             <div className="space-y-2.5">
-              {choices.map((choice) => {
-                const isZeroSitting = choice.sitting === 0;
-                const displayTitle = getChoiceDisplayTitle(choice, presentCount);
-                const totalSlots = Math.max(courtCount, choice.courts.length);
-                const useShortCourtPrefix = totalSlots > 4;
-
-                return (
-                  <button
-                    key={choice.id}
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => onApplyChoice(choice)}
-                    data-testid={`court-adjustment-choice-${choice.id}`}
-                    className="w-full text-left bg-[#FFFFFF] border-2 border-[#111111] rounded-xl p-3.5 shadow-[3px_3px_0px_0px_#111111] hover:bg-[#B8F226]/10 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed space-y-2.5"
-                  >
-                    {/* Card Top Row: Bigger Format Title + Right-Aligned Resting Status */}
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-lg sm:text-xl font-black uppercase tracking-tight text-[#111111] truncate">
-                        {displayTitle}
-                      </span>
-                      <span
-                        className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-black border-[1.5px] border-[#111111] ${
-                          isZeroSitting
-                            ? "bg-[#B8F226] text-[#111111]"
-                            : "bg-[#FAF8F3] text-[#92400E]"
-                        }`}
-                      >
-                        {isZeroSitting ? "0 resting" : `${choice.sitting} resting`}
-                      </span>
-                    </div>
-
-                    {/* Centered Math Expression Row: Black Court Counts + Gray Plus Signs + Gray Court Labels Underneath */}
-                    <div className="flex flex-wrap items-start justify-center gap-x-2.5 gap-y-1.5">
-                      {Array.from({ length: totalSlots }, (_, idx) => {
-                        const size = choice.courts[idx];
-                        const isUnused = size === undefined;
-
-                        return (
-                          <div key={idx} className="inline-flex items-start gap-2.5">
-                            {idx > 0 && (
-                              <span
-                                aria-hidden="true"
-                                className="font-display text-lg sm:text-xl font-bold text-neutral-400 leading-none pt-0.5"
-                              >
-                                +
-                              </span>
-                            )}
-                            <div className="inline-flex flex-col items-center text-center min-w-[32px]">
-                              <span
-                                className={`font-display text-xl sm:text-2xl font-black leading-none ${
-                                  isUnused ? "text-neutral-400" : "text-black"
-                                }`}
-                              >
-                                {isUnused ? "—" : size}
-                              </span>
-                              <span className="text-[11px] font-semibold text-neutral-500 leading-tight mt-1 whitespace-nowrap">
-                                {useShortCourtPrefix ? `C${idx + 1}` : `Court ${idx + 1}`}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </button>
-                );
-              })}
+              {choices.map((choice) => (
+                <CourtPresetCard
+                  key={choice.id}
+                  choice={choice}
+                  presentCount={presentCount}
+                  courtCount={courtCount}
+                  disabled={isPending}
+                  testId={`court-adjustment-choice-${choice.id}`}
+                  onClick={() => onApplyChoice(choice)}
+                />
+              ))}
             </div>
 
             {/* Secondary Footer Action */}

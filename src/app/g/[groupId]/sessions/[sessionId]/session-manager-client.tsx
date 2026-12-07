@@ -28,7 +28,7 @@ import { cancelMatchAction, recordMultipleResultsAction, recordResultAction } fr
 import { isPickleScore } from "@/components/results/pickle-celebration";
 import { RoundGenerationIndicator } from "@/components/rounds/round-generation-indicator";
 import { CurrentRoundView } from "@/components/rounds/current-round";
-import { CourtAdjustmentModal } from "@/components/rounds/court-adjustment-modal";
+import { CourtAdjustmentModal, CourtPresetCard } from "@/components/rounds/court-adjustment-modal";
 import { ResultsEntryView, cancelMatchWarning, type MatchScoreEntry, type ScoreDrafts } from "@/components/results/results-entry";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
@@ -3273,28 +3273,20 @@ export function SessionManagerClient({
                             </button>
                           )}
                         </div>
-                        <div className="flex flex-col gap-2">
+                        <div className="flex flex-col gap-2.5">
                           {rebalanceChoices.map((choice) => {
                             const isCurrent = isChoiceCurrent(choice);
                             return (
-                              <button
+                              <CourtPresetCard
                                 key={choice.id}
-                                type="button"
-                                onClick={() => handleApplyCourtChoice(choice)}
+                                choice={choice}
+                                presentCount={presentCount}
+                                courtCount={courtConfigCourts}
+                                isSelected={isCurrent}
                                 disabled={isPending || isCourtConfigPending || isCurrent}
-                                data-testid={`guided-choice-${choice.id}`}
-                                className={`w-full px-3 py-2.5 rounded-xl border-[1.5px] border-[#111111] text-left cursor-pointer transition-colors ${
-                                  isCurrent
-                                    ? "bg-[#C8F82B] text-[#111111]"
-                                    : "bg-white text-neutral-800 hover:bg-neutral-50"
-                                }`}
-                              >
-                                <div className="flex items-center justify-between">
-                                  <span className="text-xs font-bold">{choice.title}</span>
-                                  <span className="text-xs font-black">{choice.badge}</span>
-                                </div>
-                                <span className="text-xs font-semibold text-neutral-600 block">{choice.summary}</span>
-                              </button>
+                                testId={`guided-choice-${choice.id}`}
+                                onClick={() => handleApplyCourtChoice(choice)}
+                              />
                             );
                           })}
                         </div>
@@ -3367,32 +3359,16 @@ export function SessionManagerClient({
                       {rebalanceChoices.map((choice) => {
                         const isCurrent = isChoiceCurrent(choice);
                         return (
-                          <button
+                          <CourtPresetCard
                             key={choice.id}
-                            type="button"
+                            choice={choice}
+                            presentCount={presentCount}
+                            courtCount={courtConfigCourts}
+                            isSelected={isCurrent}
                             disabled={isPending || isCourtConfigPending}
+                            testId={`preset-choice-${choice.id}`}
                             onClick={() => handleApplyCourtChoice(choice)}
-                            data-testid={`preset-choice-${choice.id}`}
-                            className={`w-full px-3.5 py-3 rounded-xl border-2 border-[#111111] text-left cursor-pointer transition-colors shadow-[2px_2px_0px_0px_#111111] flex items-center justify-between gap-3 ${
-                              isCurrent
-                                ? "bg-[#C8F82B]/20 text-[#111111]"
-                                : "bg-white text-[#111111] hover:bg-neutral-50"
-                            }`}
-                          >
-                            <div className="min-w-0">
-                              <span className="text-sm font-black block text-[#111111]">{choice.title}</span>
-                              <span className="text-xs font-semibold text-neutral-600 block mt-0.5">{choice.summary}</span>
-                            </div>
-                            <span
-                              className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-black border-[1.5px] ${
-                                choice.sitting === 0
-                                  ? "bg-[#C8F82B] border-[#111111] text-[#111111]"
-                                  : "bg-neutral-50 border-neutral-300 text-neutral-700"
-                              }`}
-                            >
-                              {choice.badge}
-                            </span>
-                          </button>
+                          />
                         );
                       })}
                     </div>
