@@ -365,6 +365,9 @@ export class SessionService {
     return this.repository.transaction(async (repository) => {
       await repository.lockSynergyState();
       const match = await requiredMatch(repository, input.matchId);
+      if (input.matchVersion !== undefined && input.matchVersion !== match.version) {
+        throw new DomainError("INVALID_STATE", "A match changed. Refresh before saving.");
+      }
       const round = await requiredRound(repository, match.roundId);
       const session = await requiredSession(repository, round.sessionId);
       const updated: MatchRecord = {

@@ -11,7 +11,7 @@ test("organizer saves and refreshes session partners before starting a paired ro
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByRole("combobox", { name: "First friend", exact: true }).selectOption({ label: "Alex Friend" });
   await page.getByRole("combobox", { name: "Second friend", exact: true }).selectOption({ label: "Sam Friend" });
-  await page.getByRole("button", { name: "Add pair", exact: true }).click();
+  await page.getByRole("button", { name: "+ Add Pair", exact: true }).click();
   await expect(page.getByTestId("stay-together-settings").getByRole("listitem").filter({ hasText: "Alex Friend" }).filter({ hasText: "Sam Friend" })).toBeVisible();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
   await expect(page).toHaveURL(/\/sessions\/session_/);
@@ -25,7 +25,7 @@ test("organizer saves and refreshes session partners before starting a paired ro
   await expect(page.getByTestId("stay-together-settings").getByRole("listitem").filter({ hasText: "Alex Friend" }).filter({ hasText: "Sam Friend" })).toBeVisible();
   await page.getByRole("combobox", { name: "First friend", exact: true }).selectOption({ label: "Casey Friend" });
   await page.getByRole("combobox", { name: "Second friend", exact: true }).selectOption({ label: "Drew Friend" });
-  await page.getByRole("button", { name: "Add pair", exact: true }).click();
+  await page.getByRole("button", { name: "+ Add Pair", exact: true }).click();
   await expect(page.getByTestId("stay-together-settings").getByRole("listitem").filter({ hasText: "Casey Friend" }).filter({ hasText: "Drew Friend" })).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.reload();

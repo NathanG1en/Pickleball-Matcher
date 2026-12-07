@@ -12,7 +12,7 @@ test("a member requests a friend and an organizer approves it for future rounds"
     await addRegisteredPlayerToRoster(sheet, member.username);
     await expect(page.getByRole("link", { name: `@${member.username}`, exact: true })).toBeVisible();
     await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
-    for (const name of ["Sam Requested", "Casey Guest"]) {
+    for (const name of ["Sam Requested", "Casey Guest", "Drew Guest"]) {
       await sheet.locator("#guest-player-name").fill(name);
       await sheet.getByRole("button", { name: "Add Guest to Roster", exact: true }).click();
       await expect(sheet.locator("#guest-player-name")).toHaveValue("");
@@ -29,17 +29,17 @@ test("a member requests a friend and an organizer approves it for future rounds"
     const memberAttendance = page.getByTestId("attendance-row-Alex Requester");
     await memberAttendance.getByRole("button", { name: "Left", exact: true }).click();
     await expect(memberAttendance.getByTestId("attendance-left-Alex Requester")).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await page.getByRole("button", { name: "Close", exact: true }).first().click();
     await memberPage.goto(sessionUrl);
     await memberPage.getByRole("button", { name: "Session Settings", exact: true }).click();
     await memberPage.getByRole("tab", { name: "Partners", exact: true }).click();
     const memberPanel = memberPage.getByTestId("partner-requests");
     await expect(memberPanel.getByText("Join this session before requesting a partner.", { exact: true })).toBeVisible();
-    await memberPage.getByRole("button", { name: "Close", exact: true }).click();
+    await memberPage.getByRole("button", { name: "Close", exact: true }).first().click();
     await page.getByRole("button", { name: "Session Settings", exact: true }).click();
     await memberAttendance.getByRole("button", { name: "Present", exact: true }).click();
     await expect(memberAttendance.getByTestId("attendance-present-Alex Requester")).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await page.getByRole("button", { name: "Close", exact: true }).first().click();
     await memberPage.getByRole("button", { name: "Session Settings", exact: true }).click();
     await memberPage.getByRole("tab", { name: "Partners", exact: true }).click();
     await memberPanel.getByRole("button", { name: "Refresh requests", exact: true }).click();
@@ -47,13 +47,13 @@ test("a member requests a friend and an organizer approves it for future rounds"
     await memberPanel.getByRole("button", { name: "Request Stay Together", exact: true }).click();
     await expect(memberPanel.getByText("Pending", { exact: true })).toBeVisible();
     await expect(memberPanel.getByRole("button", { name: "Cancel request to Sam Requested", exact: true })).toBeVisible();
-    await memberPage.getByRole("button", { name: "Close", exact: true }).click();
+    await memberPage.getByRole("button", { name: "Close", exact: true }).first().click();
     await page.getByRole("button", { name: "Session Settings", exact: true }).click();
     await page.getByRole("tab", { name: "Partners", exact: true }).click();
     const organizerPanel = page.getByTestId("partner-requests");
     await organizerPanel.getByRole("button", { name: "Refresh requests", exact: true }).click();
     await expect(organizerPanel.getByRole("button", { name: "Approve Alex Requester and Sam Requested", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await page.getByRole("button", { name: "Close", exact: true }).first().click();
     await page.getByRole("button", { name: "Start Round", exact: true }).click();
     const confirmBtn = page.getByRole("button", { name: "Confirm & Start", exact: true });
     if (await confirmBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
@@ -66,7 +66,7 @@ test("a member requests a friend and an organizer approves it for future rounds"
     await page.getByRole("button", { name: "Session Settings", exact: true }).click();
     await page.getByRole("tab", { name: "Partners", exact: true }).click();
     await organizerPanel.getByRole("button", { name: "Refresh requests", exact: true }).click();
-    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await page.getByRole("button", { name: "Close", exact: true }).first().click();
     await expect(teamOneScore).toHaveValue("11");
     await expect(teamTwoScore).toHaveValue("4");
     await page.getByRole("button", { name: "Session Settings", exact: true }).click();
@@ -75,14 +75,14 @@ test("a member requests a friend and an organizer approves it for future rounds"
     await organizerPanel.getByRole("button", { name: "Approve Alex Requester and Sam Requested", exact: true }).click();
     const pairs = page.getByTestId("stay-together-settings");
     await expect(pairs.getByRole("listitem").filter({ hasText: "Alex Requester" }).filter({ hasText: "Sam Requested" })).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await page.getByRole("button", { name: "Close", exact: true }).first().click();
     await expect(teamOneScore).toHaveValue("11");
     await expect(teamTwoScore).toHaveValue("4");
     await memberPage.getByRole("button", { name: "Session Settings", exact: true }).click();
     await memberPage.getByRole("tab", { name: "Partners", exact: true }).click();
     await memberPanel.getByRole("button", { name: "Refresh requests", exact: true }).click();
     await expect(memberPanel.getByText("Approved", { exact: true })).toBeVisible();
-    await memberPage.getByRole("button", { name: "Close", exact: true }).click();
+    await memberPage.getByRole("button", { name: "Close", exact: true }).first().click();
     await page.reload();
     await page.getByRole("button", { name: "Session Settings", exact: true }).click();
     await page.getByRole("tab", { name: "Partners", exact: true }).click();
@@ -90,7 +90,7 @@ test("a member requests a friend and an organizer approves it for future rounds"
     await memberPage.getByRole("button", { name: "Session Settings", exact: true }).click();
     await memberPage.getByRole("tab", { name: "Partners", exact: true }).click();
     await expect(memberPanel.getByRole("button", { name: /Approve/ })).toHaveCount(0);
-    await memberPage.getByRole("button", { name: "Close", exact: true }).click();
-    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await memberPage.getByRole("button", { name: "Close", exact: true }).first().click();
+    await page.getByRole("button", { name: "Close", exact: true }).first().click();
   } finally { await memberContext.close(); }
 });

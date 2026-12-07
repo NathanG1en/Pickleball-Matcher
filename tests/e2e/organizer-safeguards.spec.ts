@@ -94,7 +94,7 @@ test("attendance rows stay put, typed scores survive a reload, and the tally and
 
   // The running tally is available on demand.
   await page.getByRole("button", { name: "Stats" }).click();
-  await expect(page.getByTestId("play-count").getByRole("columnheader", { name: "Played" })).toBeVisible();
+  await expect(page.getByRole("table").getByRole("columnheader", { name: "Played" })).toBeVisible();
 
   // Finish and end; the dashboard points at the summary.
   const courts = await page.locator("[data-testid^='court-match-']").count();

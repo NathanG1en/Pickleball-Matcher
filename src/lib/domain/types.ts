@@ -330,6 +330,7 @@ export interface RecordResultInput {
   readonly matchId: string;
   readonly team1Score: number;
   readonly team2Score: number;
+  readonly matchVersion?: number;
 }
 
 export interface BatchRecordResultInput extends RecordResultInput {

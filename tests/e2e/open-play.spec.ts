@@ -717,6 +717,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     expect(await art.evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0);
     await page.reload();
     await expect(art).toHaveAttribute("data-motion", "still");
+    await expect(art.locator("..")).toHaveAttribute("data-hydrated", "true");
     expect(await page.evaluate(() => document.documentElement.dataset.sessionRolls)).toBeUndefined();
     if (reducedMotion === "no-preference") {
       const motion = await sampleReplayMotion(art, ".session-signoff-ball");

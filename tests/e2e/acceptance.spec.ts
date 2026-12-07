@@ -506,6 +506,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
   }
   await checkAnimationReplay(page, court, "Replay court animation", "courtSettles", { touch: Boolean(testInfo.project.use.hasTouch) });
   await page.screenshot({ path: testInfo.outputPath("setup-court.png"), fullPage: true });
+  await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible();
@@ -537,7 +538,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
   await expect(court).toHaveAttribute("data-motion", "still");
   expect(await court.evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0);
   await checkAnimationReplay(page, court, "Replay court animation", "courtSettles", { touch: Boolean(testInfo.project.use.hasTouch) });
-  await expect(page.getByRole("heading", { name: "Available Courts", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Courts", exact: true })).toBeVisible();
 });
 
 test("mobile group dashboard puts Start New Session above the roster", async ({ page }) => {

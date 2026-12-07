@@ -676,6 +676,7 @@ export function SessionManagerClient({
             setRegeneratedProposal(null);
           }
           showToast("Court configuration updated successfully.");
+          setShowSessionSettingsModal(false);
         } else {
           setError(res.error);
         }
@@ -1595,7 +1596,6 @@ export function SessionManagerClient({
   };
 
   const handleEndSession = () => {
-    if (isPending) return;
     setPendingConfirm("end");
   };
 

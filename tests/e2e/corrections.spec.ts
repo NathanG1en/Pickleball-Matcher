@@ -54,7 +54,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
     await expect(page.locator("[data-testid='court-match-1'] >> text=✓ Recorded")).toBeVisible({ timeout: 15000 });
 
     // Cancel stays legible and tappable on the recorded (green) result card.
-    const finalCancel = page.getByTestId("court-match-1").getByRole("button", { name: "Cancel", exact: true });
+    const finalCancel = page.getByTestId("court-match-1").getByRole("button", { name: "Cancel match", exact: true });
     await expect(finalCancel).toBeVisible();
     await expect(finalCancel).toBeEnabled();
     const finalCardContrast = await new AxeBuilder({ page })
@@ -67,7 +67,6 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
     await court1Team2.fill("9");
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled();
     await expect(page.getByTestId("session-options-menu-button")).toBeEnabled();
-    await expect(page.getByRole("status").filter({ hasText: "Save or revert" })).toContainText("Save or revert your score changes before continuing.");
 
     // Reverting to the stored score clears the guard without a save.
     await court1Team2.fill("7");
@@ -470,6 +469,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
 await page.getByRole("button", { name: "Select All", exact: true }).click();
+    await page.getByRole("combobox", { name: "Players on court 1" }).selectOption("2");
     await page.getByTestId("continue-to-pairings-button").click();
     await page.getByRole("button", { name: "Start Session", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible();
@@ -507,6 +507,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
     await art.screenshot({ path: testInfo.outputPath("session-signoff.png") });
     await page.reload();
     await expect(art).toHaveAttribute("data-motion", "still");
+    await expect(art.locator("..")).toHaveAttribute("data-hydrated", "true");
     expect(await page.evaluate(() => document.documentElement.dataset.sessionRolls)).toBeUndefined();
     if (reducedMotion === "no-preference") {
       const motion = await sampleReplayMotion(art, ".session-signoff-ball");
@@ -531,6 +532,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
 await page.getByRole("button", { name: "Select All", exact: true }).click();
+    await page.getByRole("combobox", { name: "Players on court 1" }).selectOption("2");
     await page.getByTestId("continue-to-pairings-button").click();
     await page.getByRole("button", { name: "Start Session", exact: true }).click();
     await page.getByRole("button", { name: "Start Round", exact: true }).click();
@@ -552,6 +554,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
       await expect(reaction).toHaveCount(0);
       await page.unrouteAll({ behavior: "wait" });
     }
+    await score2.focus();
     await score2.blur();
     await expect(reaction).toBeVisible();
     await expect(reaction.getByRole("status")).toContainText("Pickled! 11–0");

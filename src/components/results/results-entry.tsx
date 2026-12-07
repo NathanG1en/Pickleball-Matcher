@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { PickleCelebration, isPickleScore } from "@/components/results/pickle-celebration";
+import { RoundGenerationIndicator } from "@/components/rounds/round-generation-indicator";
 import { Badge } from "@/components/ui/badge";
 import { ChevronDownIcon, CrownIcon, ShuffleIcon } from "@/components/ui/icons";
 
@@ -275,7 +276,12 @@ export function ResultsEntryView({
   };
 
   const trySubmitScores = (match: MatchScoreEntry, s: { team1: string; team2: string }) => {
+    if (autoSaveTimers.current[match.id]) {
+      clearTimeout(autoSaveTimers.current[match.id]);
+      delete autoSaveTimers.current[match.id];
+    }
     if (!canManage || match.status === "cancelled" || !onSubmitResult) return;
+    if (savingMatchIds?.has(match.id)) return;
     if (!isValidScorePair(s)) return;
     const t1 = Number(s.team1);
     const t2 = Number(s.team2);
@@ -758,7 +764,7 @@ export function ResultsEntryView({
               >
                 <span className="sr-only">Next Round</span>
                 {isGeneratingRound
-                  ? "Starting..."
+                  ? <RoundGenerationIndicator />
                   : confirmMatchups
                   ? `Review R${roundNumber + 1} →`
                   : `Save & Start R${roundNumber + 1} →`}

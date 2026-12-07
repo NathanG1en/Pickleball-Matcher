@@ -43,7 +43,7 @@ test("session mutations render fresh state in the action response without an ext
       () => expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible());
     const court = (number: number) => page.getByTestId(`court-match-${number}`);
     // Cancel asks first; the measured action is the confirmation.
-    await court(2).getByRole("button", { name: "Cancel", exact: true }).click();
+    await court(2).getByRole("button", { name: "Cancel match", exact: true }).click();
     await measure("cancel", () => page.getByTestId("confirm-cancel-match").click(),
       () => expect(court(2).getByText("Cancelled", { exact: true })).toBeVisible());
     await page.getByRole("spinbutton", { name: "Court 1 Team 1 score", exact: true }).fill("11");
@@ -80,7 +80,6 @@ test("session mutations render fresh state in the action response without an ext
     await page.getByRole("tab", { name: "Courts", exact: true }).click();
     await measure("court-config", () => page.getByRole("button", { name: "Done", exact: true }).click(),
       () => expect(page.getByText("Court configuration updated successfully.", { exact: true })).toBeVisible());
-    await page.getByRole("button", { name: "Close", exact: true }).click();
     await measure("start-second", () => page.getByRole("button", { name: "Start Round", exact: true }).click(),
       () => expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible());
     await measure("reshuffle-active", async () => {
