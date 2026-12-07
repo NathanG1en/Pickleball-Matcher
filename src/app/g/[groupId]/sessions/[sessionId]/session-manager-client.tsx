@@ -2151,7 +2151,7 @@ export function SessionManagerClient({
   };
 
   return (
-    <div className={`space-y-6 text-black min-w-0 w-full ${!isCompletedSession && canManage ? "pb-24" : ""}`}>
+    <div className={`space-y-6 text-black min-w-0 w-full ${!isCompletedSession && canManage ? "pb-16 md:pb-20" : ""}`}>
       {/* Toast Notification */}
       {successToast && (
         <Toast

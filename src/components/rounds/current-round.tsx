@@ -371,7 +371,7 @@ function CurrentRoundEditor({
   };
 
   return (
-    <div className="current-round-view space-y-4 sm:space-y-5 pb-32 text-[#111111]">
+    <div className="current-round-view space-y-4 sm:space-y-5 text-[#111111]">
       {/* Round Header */}
       <div className="flex items-center justify-between gap-2 flex-nowrap">
         <div className="flex items-center gap-2 min-w-0">
