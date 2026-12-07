@@ -191,8 +191,24 @@ body {
 
 /* On large screens the round actions sit after the courts instead of floating over them. */
 @media (min-width: 1024px) {
-  .mobile-action-bar {
+  .mobile-action-bar:not(.session-fixed-action-bar) {
     position: static;
+  }
+}
+
+.session-fixed-action-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 767px) {
+  body:has(nav[aria-label="Mobile bottom navigation"]) .session-fixed-action-bar {
+    bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 0.75rem;
   }
 }
 

@@ -1127,8 +1127,8 @@ function CurrentRoundEditor({
 
       {/* Persistent Bottom Mobile Action Area */}
       {canManage && (
-        <div className="mobile-action-bar sticky bottom-0 left-0 right-0 px-3 py-2.5 sm:p-4 bg-[#FAF9F6]/95 backdrop-blur-md border-t-2 border-[#111111] z-40 shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
-          <div className="max-w-xl mx-auto flex items-center gap-2.5 sm:gap-3">
+        <div className="mobile-action-bar session-fixed-action-bar px-3 py-2.5 sm:px-4 sm:py-3 bg-[#FAF9F6]/95 backdrop-blur-md border-t-2 border-[#111111] shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
+          <div className="w-full flex items-center gap-2.5 sm:gap-3">
             {allowRegenerate && (
               <Button
                 type="button"
