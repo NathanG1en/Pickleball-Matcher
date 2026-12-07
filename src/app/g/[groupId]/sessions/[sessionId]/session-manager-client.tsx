@@ -693,6 +693,7 @@ export function SessionManagerClient({
   const activeProposal = regeneratedProposal ?? storedChoiceProposal ?? initialProposal;
 
   const [varietyOverride, setMatchmakingVariety] = useState<number | null>(null);
+  const [upcomingSeedOffset, setUpcomingSeedOffset] = useState(0);
   const matchmakingVariety = varietyOverride ?? storedLineupChoice?.temperature ?? 0;
 
   const preGeneratedProposal = useMemo(() => {
@@ -705,13 +706,13 @@ export function SessionManagerClient({
           attendance: currentAttendance,
           rounds: localStartedRounds,
         },
-        defaultLineupSeed(currentSession.id, latestStarted.round.roundNumber + 1),
+        defaultLineupSeed(currentSession.id, latestStarted.round.roundNumber + 1) + upcomingSeedOffset,
         matchmakingVariety,
       );
     } catch {
       return null;
     }
-  }, [currentSession, sessionPlayers, currentAttendance, localStartedRounds, latestStarted, matchmakingVariety]);
+  }, [currentSession, sessionPlayers, currentAttendance, localStartedRounds, latestStarted, matchmakingVariety, upcomingSeedOffset]);
 
   const applyPartnerSession = async (updated: SessionRecord) => {
     setCurrentSession(updated);
@@ -2772,6 +2773,7 @@ export function SessionManagerClient({
                 onCancelMatch={canManage ? (matchId) => setMatchPendingCancel(scoreEntries.find((m) => m.id === matchId) ?? null) : undefined}
                 onNextRound={canManage ? handleNextRound : undefined}
                 onReshuffleRound={canManage ? handleReshuffleInProgressRound : undefined}
+                onRerollUpcoming={canManage ? () => setUpcomingSeedOffset((n) => n + 1) : undefined}
                 isGeneratingRound={isGeneratingRound}
                 canManage={canManage}
                 scoreDrafts={scoreDrafts}

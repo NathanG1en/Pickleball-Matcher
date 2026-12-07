@@ -56,10 +56,11 @@ test("players follow a live session without reloading and always see where they 
 
   // A saved score reaches the player too.
   await page.locator("input[aria-label='Court 1 Team 1 score']").fill("11");
-  await page.locator("input[aria-label='Court 1 Team 2 score']").fill("6");
-  await page.locator("[data-testid='court-match-1'] button:has-text('Save Result')").click();
-  await expect(page.locator("[data-testid='court-match-1'] >> text=Final")).toBeVisible();
-  await expect(player.getByTestId("court-match-1").getByText("Final")).toBeVisible({ timeout: 15_000 });
+  const c1Team2 = page.locator("input[aria-label='Court 1 Team 2 score']");
+  await c1Team2.fill("6");
+  await c1Team2.blur();
+  await expect(page.locator("[data-testid='court-match-1'] >> text=✓ Recorded")).toBeVisible();
+  await expect(player.getByTestId("court-match-1").getByText("✓ Recorded")).toBeVisible({ timeout: 15_000 });
 
   // Home is one tap from the court for the player, and signed-out guests see the welcome screen while their group dashboard retains live session access.
   await player.goto("/");

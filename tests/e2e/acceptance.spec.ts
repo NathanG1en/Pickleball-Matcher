@@ -96,22 +96,22 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
     const court1Team2 = page.locator("input[aria-label='Court 1 Team 2 score']");
     await court1Team1.fill("11");
     await court1Team2.fill("7");
-    await page.locator("[data-testid='court-match-1'] button:has-text('Save Result')").click();
-    await expect(page.locator("[data-testid='court-match-1'] >> text=Final")).toBeVisible({ timeout: 15000 });
+    await court1Team2.blur();
+    await expect(page.locator("[data-testid='court-match-1'] >> text=✓ Recorded")).toBeVisible({ timeout: 15000 });
 
     const court2Team1 = page.locator("input[aria-label='Court 2 Team 1 score']");
     const court2Team2 = page.locator("input[aria-label='Court 2 Team 2 score']");
     await court2Team1.fill("11");
     await court2Team2.fill("9");
-    await page.locator("[data-testid='court-match-2'] button:has-text('Save Result')").click();
-    await expect(page.locator("[data-testid='court-match-2'] >> text=Final")).toBeVisible();
+    await court2Team2.blur();
+    await expect(page.locator("[data-testid='court-match-2'] >> text=✓ Recorded")).toBeVisible();
 
     const court3Team1 = page.locator("input[aria-label='Court 3 Team 1 score']");
     const court3Team2 = page.locator("input[aria-label='Court 3 Team 2 score']");
     await court3Team1.fill("9");
     await court3Team2.fill("11");
-    await page.locator("[data-testid='court-match-3'] button:has-text('Save Result')").click();
-    await expect(page.locator("[data-testid='court-match-3'] >> text=Final")).toBeVisible();
+    await court3Team2.blur();
+    await expect(page.locator("[data-testid='court-match-3'] >> text=✓ Recorded")).toBeVisible();
 
     // 7. Advance to Round 2
     await page.getByTestId("save-and-start-next-round-button").click();
@@ -123,7 +123,7 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
     await expect(page.getByTestId("court-match-3")).toBeVisible();
 
     // Prior sitters must NOT sit again in Round 2
-    const round2SitsSection = page.getByText("Sitting Out:", { exact: true }).locator("..");
+    const round2SitsSection = page.getByText("Sitting:", { exact: true }).locator("..");
     await expect(async () => {
       const round2Sitters = (await round2SitsSection.locator("span").last().innerText()).split(", ");
       expect(round2Sitters.length).toBeGreaterThanOrEqual(2);
@@ -416,8 +416,7 @@ test("round generation indicator follows pending requests and clears on success 
 
   const save = await pauseAction();
   try {
-    await page.getByRole("button", { name: "Save Result", exact: true }).click();
-    await expect(page.getByTestId("court-match-1").getByRole("button", { name: /Save Result|Saving\.\.\./ })).toBeDisabled();
+    await page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true }).blur();
     await expect(indicator).toHaveCount(0);
     save.release();
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled({ timeout: 15000 });

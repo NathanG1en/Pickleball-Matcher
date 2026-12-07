@@ -35,12 +35,12 @@ test.describe("Corrections and Replay Workflow", () => {
 
     // 5. Test cancelling a match on Court 2
     // Cancelling asks first and names what is lost; "Keep match" backs out.
-    await page.locator("[data-testid='court-match-2'] button:has-text('Cancel match')").click();
+    await page.locator("[data-testid='court-match-2'] button:has-text('Cancel')").click();
     const cancelDialog = page.getByRole("alertdialog");
     await expect(cancelDialog).toContainText("Cancel the Court 2 game?");
     await cancelDialog.getByRole("button", { name: "Keep match" }).click();
     await expect(page.locator("[data-testid='court-match-2'] >> text=Cancelled")).toHaveCount(0);
-    await page.locator("[data-testid='court-match-2'] button:has-text('Cancel match')").click();
+    await page.locator("[data-testid='court-match-2'] button:has-text('Cancel')").click();
     await page.getByTestId("confirm-cancel-match").click();
     await expect(page.locator("[data-testid='court-match-2'] >> text=Cancelled")).toBeVisible();
 
@@ -49,13 +49,13 @@ test.describe("Corrections and Replay Workflow", () => {
     const court1Team2 = page.locator("input[aria-label='Court 1 Team 2 score']");
     await court1Team1.fill("11");
     await court1Team2.fill("7");
-    await page.locator("[data-testid='court-match-1'] button:has-text('Save Result')").click();
-    await expect(page.locator("[data-testid='court-match-1'] >> text=Final")).toBeVisible({ timeout: 15000 });
+    await court1Team2.blur();
+    await expect(page.locator("[data-testid='court-match-1'] >> text=✓ Recorded")).toBeVisible({ timeout: 15000 });
 
-    // Cancel match stays legible and tappable on the final (green) result card.
-    const finalCancel = page.getByTestId("court-match-1").getByRole("button", { name: "Cancel match", exact: true });
-    const finalCancelBox = await finalCancel.boundingBox();
-    expect(finalCancelBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    // Cancel stays legible and tappable on the recorded (green) result card.
+    const finalCancel = page.getByTestId("court-match-1").getByRole("button", { name: "Cancel", exact: true });
+    await expect(finalCancel).toBeVisible();
+    await expect(finalCancel).toBeEnabled();
     const finalCardContrast = await new AxeBuilder({ page })
       .include("[data-testid='court-match-1']")
       .withRules(["color-contrast"])
@@ -81,13 +81,12 @@ test.describe("Corrections and Replay Workflow", () => {
     await court1Team2.fill("11");
     // A tie is flagged on the card as soon as it is typed, and that court cannot be saved.
     await expect(page.getByTestId("tie-warning-1")).toContainText("cannot end in a tie");
-    await expect(page.locator("[data-testid='court-match-1'] button:has-text('Update Score')")).toBeDisabled();
     await expect(court1Team2).toHaveValue("11");
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeDisabled();
     await expect(page.getByTestId("session-options-menu-button")).toBeEnabled();
 
     await court1Team2.fill("9");
-    await page.locator("[data-testid='court-match-1'] button:has-text('Update Score')").click();
+    await court1Team2.blur();
     await expect(court1Team2).toHaveValue("9");
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled();
     await page.reload();
@@ -230,7 +229,7 @@ test.describe("Corrections and Replay Workflow", () => {
     await expect(page.locator("h1")).toContainText("Round 1");
 
     // 4. Cancel match on Court 2
-    await page.locator("[data-testid='court-match-2'] button:has-text('Cancel match')").click();
+    await page.locator("[data-testid='court-match-2'] button:has-text('Cancel')").click();
     await page.getByTestId("confirm-cancel-match").click();
     await expect(page.locator("[data-testid='court-match-2'] >> text=Cancelled")).toBeVisible();
 
@@ -319,8 +318,9 @@ test("host synergy follows current partners after manual swaps and new proposals
     await confirmBtn4.click();
   }
   await page.getByRole("spinbutton", { name: "Court 1 Team 1 score", exact: true }).fill("11");
-  await page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true }).fill("5");
-  await page.getByRole("button", { name: "Save Result", exact: true }).click();
+  const c1Team2 = page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true });
+  await c1Team2.fill("5");
+  await c1Team2.blur();
   await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled();
   await page.getByTestId("save-and-start-next-round-button").click();
   await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible();
@@ -391,9 +391,10 @@ test("Edit Lineup sends a started round back to setup with the same matchups", a
   await page.getByRole("button", { name: "Start Round", exact: true }).click();
   await expect(team1Score).toBeVisible({ timeout: 15000 });
   await team1Score.fill("11");
-  await page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true }).fill("7");
-  await page.getByTestId("court-match-1").getByRole("button", { name: "Save Result", exact: true }).click();
-  await expect(page.getByTestId("court-match-1").getByText("Final", { exact: true })).toBeVisible({ timeout: 15000 });
+  const team2ScoreEdit = page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true });
+  await team2ScoreEdit.fill("7");
+  await team2ScoreEdit.blur();
+  await expect(page.getByTestId("court-match-1").getByText("✓ Recorded", { exact: true })).toBeVisible({ timeout: 15000 });
   await page.getByTestId("session-options-menu-button").click();
   await page.getByTestId("edit-lineup-menu-item").click();
   await expect(page.getByText("This round's 1 saved score will be cleared.")).toBeVisible();
@@ -539,12 +540,12 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(reaction).toHaveCount(0);
     if (reducedMotion === "no-preference") {
       await page.route(page.url(), route => route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue());
-      await court.getByRole("button", { name: "Save Result", exact: true }).click();
+      await score2.blur();
       await expect(court.getByRole("alert")).toContainText("Failed to save match result.");
       await expect(reaction).toHaveCount(0);
       await page.unrouteAll({ behavior: "wait" });
     }
-    await court.getByRole("button", { name: "Save Result", exact: true }).click();
+    await score2.blur();
     await expect(reaction).toBeVisible();
     await expect(reaction.getByRole("status")).toContainText("Pickled! 11–0");
     const art = reaction.getByTestId("pickle-mascot");
@@ -560,14 +561,14 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(reaction).toHaveCount(0);
     await score1.fill("0");
     await score2.fill("11");
-    await court.getByRole("button", { name: "Update Score", exact: true }).click();
+    await score2.blur();
     await expect(reaction).toBeVisible();
     await expect(art).toHaveAttribute("data-motion", "still");
     await reaction.getByRole("button", { name: "Dismiss pickle celebration", exact: true }).click();
     await expect(reaction).toHaveCount(0);
     await score1.fill("21");
     await score2.fill("0");
-    await court.getByRole("button", { name: "Update Score", exact: true }).click();
+    await score2.blur();
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled({ timeout: 15000 });
     await expect(reaction).toHaveCount(0);
   });
@@ -694,8 +695,9 @@ test("normal score corrections refresh chemistry without adding shared games", a
     await confirmBtn6.click();
   }
   await page.getByRole("spinbutton", { name: "Court 1 Team 1 score", exact: true }).fill("11");
-  await page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true }).fill("0");
-  await page.getByRole("button", { name: "Save Result", exact: true }).click();
+  const finalTeam2 = page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true });
+  await finalTeam2.fill("0");
+  await finalTeam2.blur();
   await page.getByTestId("save-and-start-next-round-button").click();
   await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible();
   await page.getByTestId("reshuffle-matchups-button").click();

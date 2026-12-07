@@ -40,10 +40,11 @@ test("organizer saves and refreshes session partners before starting a paired ro
   if (await confirmBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
     await confirmBtn.click();
   }
-  await expect(page.getByRole("button", { name: "Save Result", exact: true })).toBeVisible();
+  await expect(page.getByRole("spinbutton", { name: "Court 1 Team 1 score", exact: true })).toBeVisible();
   await page.getByRole("spinbutton", { name: "Court 1 Team 1 score", exact: true }).fill("11");
-  await page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true }).fill("5");
-  await page.getByRole("button", { name: "Save Result", exact: true }).click();
+  const c1Team2Score = page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true });
+  await c1Team2Score.fill("5");
+  await c1Team2Score.blur();
   await page.getByTestId("save-and-start-next-round-button").click();
   await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible();
   await page.getByTestId("reshuffle-matchups-button").click();

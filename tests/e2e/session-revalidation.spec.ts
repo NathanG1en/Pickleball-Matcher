@@ -42,13 +42,14 @@ test("session mutations render fresh state in the action response without an ext
       () => expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible());
     const court = (number: number) => page.getByTestId(`court-match-${number}`);
     // Cancel asks first; the measured action is the confirmation.
-    await court(2).getByRole("button", { name: "Cancel match", exact: true }).click();
+    await court(2).getByRole("button", { name: "Cancel", exact: true }).click();
     await measure("cancel", () => page.getByTestId("confirm-cancel-match").click(),
       () => expect(court(2).getByText("Cancelled", { exact: true })).toBeVisible());
     await page.getByRole("spinbutton", { name: "Court 1 Team 1 score", exact: true }).fill("11");
-    await page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true }).fill("7");
-    await measure("save-score-control", () => court(1).getByRole("button", { name: "Save Result", exact: true }).click(),
-      () => expect(court(1).getByText("Final", { exact: true })).toBeVisible(), 0);
+    const team2Input = page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true });
+    await team2Input.fill("7");
+    await measure("save-score-control", () => team2Input.blur(),
+      () => expect(court(1).getByText("✓ Recorded", { exact: true })).toBeVisible(), 0);
     await measure("advance", () => page.getByTestId("save-and-start-next-round-button").click(),
       () => expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible());
     await measure("prepare-second", async () => {
