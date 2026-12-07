@@ -550,6 +550,7 @@ export function SessionManagerClient({
     isOverCapacity && canManage && rebalanceChoices.length > 0 && !isCourtAdjustmentModalOpen;
   const overCapacityBannerSentinelRef = React.useRef<HTMLDivElement | null>(null);
   const [isOverCapacityBannerPinned, setIsOverCapacityBannerPinned] = useState(false);
+  const [pinnedTopOffset, setPinnedTopOffset] = useState(0);
 
   useEffect(() => {
     if (!showOverCapacityBanner) return;
@@ -559,7 +560,10 @@ export function SessionManagerClient({
     const updatePinned = () => {
       const node = overCapacityBannerSentinelRef.current;
       if (!node) return;
-      setIsOverCapacityBannerPinned(node.getBoundingClientRect().top <= 0);
+      const navEl = document.querySelector('nav[aria-label="Site navigation"]');
+      const navBottom = navEl ? Math.max(0, Math.round(navEl.getBoundingClientRect().bottom)) : 0;
+      setPinnedTopOffset(navBottom);
+      setIsOverCapacityBannerPinned(node.getBoundingClientRect().top <= navBottom);
     };
 
     const observer =
@@ -2426,9 +2430,10 @@ export function SessionManagerClient({
               <div
                 data-testid="main-guided-court-choice-card"
                 role="status"
+                style={bannerPinned ? { top: `${pinnedTopOffset}px` } : undefined}
                 className={
                   bannerPinned
-                    ? "fixed top-0 left-0 right-0 z-40 bg-rose-50 border-b-2 border-rose-200 text-rose-900 px-4 py-2.5"
+                    ? "fixed left-0 right-0 z-30 bg-rose-50 border-b-2 border-rose-200 text-rose-900 px-4 py-2.5"
                     : "w-screen ml-[calc(50%-50vw)] bg-rose-50 border-y-2 border-rose-200 text-rose-900 px-4 py-2.5"
                 }
               >
