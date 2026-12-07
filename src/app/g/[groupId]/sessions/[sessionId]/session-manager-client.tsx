@@ -2391,25 +2391,21 @@ export function SessionManagerClient({
             <div
               data-testid="main-guided-court-choice-card"
               role="status"
-              className="sticky top-2 z-30 rounded-xl border-2 border-[#111111] bg-amber-100 px-3.5 py-2.5 flex items-center justify-between gap-3"
+              className="sticky top-0 z-30 w-screen ml-[calc(50%-50vw)] bg-rose-50 border-y-2 border-rose-200 text-rose-900 px-4 py-2.5"
             >
-              <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-black text-[#111111] leading-tight">
-                  {configCapacity - presentCount} too many court{" "}
-                  {configCapacity - presentCount === 1 ? "spot" : "spots"}
-                </p>
-                <p className="text-[11px] sm:text-xs font-bold text-amber-950 leading-tight mt-0.5">
-                  {presentCount} {presentCount === 1 ? "player" : "players"} here &middot; {configCapacity} spots set
-                </p>
+              <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
+                <span className="text-xs sm:text-sm font-bold min-w-0">
+                  ⚠ {configCapacity} court spots vs. {presentCount} present — {configCapacity - presentCount} over
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDismissedOverCapacityKey(null)}
+                  data-testid="reopen-court-adjustment-button"
+                  className="shrink-0 whitespace-nowrap rounded-lg bg-[#B8F226] border-2 border-[#111111] shadow-[2px_2px_0px_0px_#111111] px-3 py-1.5 text-xs font-black text-[#111111] cursor-pointer"
+                >
+                  Adjust Courts
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setDismissedOverCapacityKey(null)}
-                data-testid="reopen-court-adjustment-button"
-                className="shrink-0 whitespace-nowrap rounded-lg bg-[#B8F226] border-2 border-[#111111] shadow-[2px_2px_0px_0px_#111111] px-3 py-1.5 text-xs font-black text-[#111111] cursor-pointer"
-              >
-                Adjust Courts
-              </button>
             </div>
           )}
         </>
