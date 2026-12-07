@@ -63,7 +63,8 @@ describe("AttendanceManager Component", () => {
 
     expect(html).toContain("Alice");
     expect(html).toContain("4 players selected");
-    expect(html).toContain("Available Courts");
+    expect(html).toContain("Courts");
+    expect(html).toContain("Active Courts");
     expect(html).toContain('aria-label="Court count"');
   });
 
