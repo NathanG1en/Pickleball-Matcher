@@ -191,17 +191,14 @@ test.describe("Corrections and Replay Workflow", () => {
     await expect(newGuestRow).toBeVisible({ timeout: 10000 });
     await expect(newGuestRow.getByTestId("attendance-present-MidSession Guest")).toHaveAttribute("aria-pressed", "true");
 
-    // Switch to Court Configuration tab
+    // Switch to Courts tab
     await courtConfigTab.click();
     await expect(page.locator("span[aria-label='Court count']")).toBeVisible();
-    await expect(page.locator("button:has-text('Save Court Configuration')")).toBeVisible();
+    await expect(page.locator("button:has-text('Done')")).toBeVisible();
 
     // Save court configuration
-    await page.click("button:has-text('Save Court Configuration')");
+    await page.click("button:has-text('Done')");
     await expect(page.locator("text=Court configuration updated successfully.")).toBeVisible();
-
-    // Close modal
-    await page.click("button:has-text('Close')");
     await expect(page.locator("h3:has-text('Session Settings')")).not.toBeVisible();
   });
 

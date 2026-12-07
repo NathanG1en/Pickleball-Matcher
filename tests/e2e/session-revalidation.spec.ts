@@ -76,7 +76,7 @@ test("session mutations render fresh state in the action response without an ext
     await measure("attendance-present", () => guest.getByTestId("attendance-present-Refresh Guest 1").click(),
       () => expect(guest.getByTestId("attendance-present-Refresh Guest 1")).toHaveAttribute("aria-pressed", "true"));
     await page.getByRole("tab", { name: "Courts", exact: true }).click();
-    await measure("court-config", () => page.getByRole("button", { name: "Save Court Configuration", exact: true }).click(),
+    await measure("court-config", () => page.getByRole("button", { name: "Done", exact: true }).click(),
       () => expect(page.getByText("Court configuration updated successfully.", { exact: true })).toBeVisible());
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await measure("start-second", () => page.getByRole("button", { name: "Start Round", exact: true }).click(),

@@ -942,8 +942,8 @@ describe("SessionManagerClient Component", () => {
     );
     expect(courtConfigPanelHtml).toContain('id="tabpanel-court-config"');
     expect(courtConfigPanelHtml).toContain('data-testid="courts-live-capacity-banner"');
-    expect(courtConfigPanelHtml).toContain("Save Court Configuration");
-    expect(courtConfigPanelHtml).toContain("Changes save automatically.");
+    expect(courtConfigPanelHtml).toContain("Active Courts");
+    expect(courtConfigPanelHtml).toContain(">Done<");
     expect(courtConfigPanelHtml).toContain('aria-label="Players on court 1"');
     expect(courtConfigPanelHtml).not.toContain('data-testid="confirm-matchups-toggle"');
 

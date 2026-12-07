@@ -3006,32 +3006,6 @@ export function SessionManagerClient({
               </div>
             </div>
 
-            {/* Pinned Live Capacity Status Bar for Courts Tab */}
-            {modalTab === "court_config" && canManage && (
-              <div
-                data-testid="courts-live-capacity-banner"
-                className={`px-5 py-2.5 text-xs font-bold border-b shrink-0 flex items-center gap-1.5 ${
-                  isOverCapacity
-                    ? "bg-rose-50 border-rose-200 text-rose-900"
-                    : "bg-[#C8F82B]/25 border-[#E5E5E0] text-[#111111]"
-                }`}
-              >
-                {isOverCapacity ? (
-                  <span>
-                    ⚠ {configCapacity} court spots vs. {presentCount} present — {configCapacity - presentCount} over
-                  </span>
-                ) : configSitting > 0 ? (
-                  <span>
-                    ✓ {configCapacity} court spots · {configSitting} rotating
-                  </span>
-                ) : (
-                  <span>
-                    ✓ {configCapacity} court spots · everyone plays
-                  </span>
-                )}
-              </div>
-            )}
-
             {/* Scrollable Tab Content */}
             <div className="p-5 pt-4 flex-1 overflow-y-auto space-y-4">
               {modalTab === "attendance" && (() => {
@@ -3362,33 +3336,105 @@ export function SessionManagerClient({
                 aria-labelledby="tab-court-config"
                 className="space-y-4"
               >
-                <p className="text-xs font-semibold text-neutral-600">
-                  Choose each court&apos;s size. 3-player courts play 2v1 and keep scores without affecting ratings; a 2-player court also keeps scores without affecting ratings.
-                </p>
-
-                {/* Court Counter */}
-                <div className="flex items-center justify-between py-2 border-b border-[#E5E5E0]">
-                  <span className="font-display text-xs font-black uppercase tracking-wider text-[#111111]">
-                    Number of Courts
+                {/* Live Capacity Status Card */}
+                <div
+                  data-testid="courts-live-capacity-banner"
+                  className={`rounded-xl border-[1.5px] px-3.5 py-2.5 flex items-center justify-between gap-2 ${
+                    isOverCapacity
+                      ? "bg-[#FEF2F2] border-[#991B1B] text-[#991B1B]"
+                      : "bg-[#C8F82B]/25 border-[#111111] text-[#111111]"
+                  }`}
+                >
+                  <span className="text-xs font-bold">
+                    {isOverCapacity
+                      ? `⚠ ${configCapacity} court spots vs. ${presentCount} present`
+                      : `✓ ${configCapacity} court spots vs. ${presentCount} present`}
                   </span>
-                  <div className="flex items-center gap-3">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide shrink-0 ${
+                      isOverCapacity
+                        ? "bg-[#991B1B] text-white"
+                        : "bg-[#C8F82B] text-[#111111] border border-[#111111]"
+                    }`}
+                  >
+                    {isOverCapacity
+                      ? `${configCapacity - presentCount} OVER`
+                      : configSitting > 0
+                      ? `${configSitting} ROTATING`
+                      : "BALANCED"}
+                  </span>
+                </div>
+
+                {/* Quick Presets */}
+                {rebalanceChoices.length > 0 && (
+                  <div className="space-y-2">
+                    <span className="font-display text-xs font-black uppercase tracking-wider text-neutral-600 block">
+                      Quick Presets ({presentCount} Present)
+                    </span>
+                    <div className="flex flex-col gap-2.5">
+                      {rebalanceChoices.map((choice) => {
+                        const isCurrent = isChoiceCurrent(choice);
+                        return (
+                          <button
+                            key={choice.id}
+                            type="button"
+                            disabled={isPending || isCourtConfigPending}
+                            onClick={() => handleApplyCourtChoice(choice)}
+                            data-testid={`preset-choice-${choice.id}`}
+                            className={`w-full px-3.5 py-3 rounded-xl border-2 border-[#111111] text-left cursor-pointer transition-colors shadow-[2px_2px_0px_0px_#111111] flex items-center justify-between gap-3 ${
+                              isCurrent
+                                ? "bg-[#C8F82B]/20 text-[#111111]"
+                                : "bg-white text-[#111111] hover:bg-neutral-50"
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <span className="text-sm font-black block text-[#111111]">{choice.title}</span>
+                              <span className="text-xs font-semibold text-neutral-600 block mt-0.5">{choice.summary}</span>
+                            </div>
+                            <span
+                              className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-black border-[1.5px] ${
+                                choice.sitting === 0
+                                  ? "bg-[#C8F82B] border-[#111111] text-[#111111]"
+                                  : "bg-neutral-50 border-neutral-300 text-neutral-700"
+                              }`}
+                            >
+                              {choice.badge}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Active Courts Counter */}
+                <div className="flex items-center justify-between gap-3 pt-4 border-t border-[#E5E5E0]">
+                  <div className="min-w-0">
+                    <span className="text-sm font-black text-[#111111] block">
+                      Active Courts
+                    </span>
+                    <span className="text-xs font-semibold text-neutral-500 block">
+                      3p (2v1) &amp; 2p (1v1) are unrated
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5 shrink-0">
                     <button
                       type="button"
                       aria-label="Decrease courts"
                       disabled={courtConfigCourts <= 1 || isPending}
                       onClick={decreaseCourts}
-                      className="w-10 h-10 rounded-xl bg-white hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed text-xl font-black text-[#111111] flex items-center justify-center border-[1.5px] border-[#111111] cursor-pointer"
+                      className="w-10 h-10 rounded-xl bg-white hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed text-lg font-black text-[#111111] flex items-center justify-center border-2 border-[#111111] shadow-[2px_2px_0px_0px_#111111] cursor-pointer"
                     >
                       -
                     </button>
-                    <div className="text-center min-w-[60px]">
+                    <div className="text-center min-w-[44px]">
                       <span
                         aria-label="Court count"
-                        className="font-display text-2xl font-black text-[#111111]"
+                        className="font-display text-xl font-black text-[#111111] leading-none block"
                       >
                         {courtConfigCourts}
                       </span>
-                      <span className="block text-[11px] font-bold text-neutral-500 leading-none">
+                      <span className="block text-[11px] font-bold text-neutral-500 mt-0.5 leading-none">
                         {courtConfigCourts === 1 ? "Court" : "Courts"}
                       </span>
                     </div>
@@ -3397,15 +3443,15 @@ export function SessionManagerClient({
                       aria-label="Increase courts"
                       disabled={courtConfigCourts >= Math.min(32, Math.max(1, Math.floor(presentCount / 2))) || isPending}
                       onClick={increaseCourts}
-                      className="w-10 h-10 rounded-xl bg-white hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed text-xl font-black text-[#111111] flex items-center justify-center border-[1.5px] border-[#111111] cursor-pointer"
+                      className="w-10 h-10 rounded-xl bg-white hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed text-lg font-black text-[#111111] flex items-center justify-center border-2 border-[#111111] shadow-[2px_2px_0px_0px_#111111] cursor-pointer"
                     >
                       +
                     </button>
                   </div>
                 </div>
 
-                {/* Individual Court Rows (Flat, No Double Borders) */}
-                <div className="divide-y divide-[#E5E5E0]">
+                {/* Individual Court Rows */}
+                <div className="divide-y divide-[#E5E5E0] border-t border-[#E5E5E0]">
                   {courtConfigPlayerCounts.slice(0, courtConfigCourts).map((size, index) => (
                     <div key={index} className="flex items-center justify-between gap-2 py-2.5 font-bold">
                       <span className="text-sm font-bold text-[#111111] shrink-0">Court {index + 1}</span>
@@ -3423,55 +3469,11 @@ export function SessionManagerClient({
                           { value: "2", label: "2 players · 1v1" },
                         ]}
                         sizeVariant="xs"
-                        className="min-w-0 flex-1 max-w-[165px]"
-                        buttonClassName="w-full justify-between rounded-lg py-1.5 px-2.5 text-xs"
+                        className="min-w-0 flex-1 max-w-[175px]"
+                        buttonClassName="w-full justify-between rounded-xl py-2 px-3 text-xs"
                       />
                     </div>
                   ))}
-                </div>
-
-                {rebalanceChoices.length > 0 && (
-                  <div className="pt-4 border-t border-[#E5E5E0] space-y-2.5">
-                    <span className="font-display text-xs font-black uppercase tracking-wider text-neutral-700 block">
-                      Quick Presets ({presentCount} Present)
-                    </span>
-                    <div className="flex flex-col gap-2">
-                      {rebalanceChoices.map((choice) => (
-                        <button
-                          key={choice.id}
-                          type="button"
-                          disabled={isPending || isCourtConfigPending}
-                          onClick={() => handleApplyCourtChoice(choice)}
-                          data-testid={`preset-choice-${choice.id}`}
-                          className={`w-full px-3.5 py-2.5 rounded-xl border-[1.5px] border-[#111111] text-left cursor-pointer transition-colors ${
-                            isChoiceCurrent(choice)
-                              ? "bg-[#C8F82B] text-[#111111]"
-                              : "bg-white text-neutral-800 hover:bg-neutral-50"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold">{choice.title}</span>
-                            <span className="text-xs font-black">{choice.badge}</span>
-                          </div>
-                          <span className="text-xs font-semibold text-neutral-600 block mt-0.5">{choice.summary}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="pt-2 flex flex-col gap-2">
-                  <p className="text-xs font-semibold text-neutral-500 text-center">
-                    Changes save automatically.
-                  </p>
-                  <Button
-                    type="button"
-                    onClick={handleSaveCourtConfig}
-                    disabled={isPending || isOverCapacity || courtConfigCourts < 1}
-                    className="w-full text-sm"
-                  >
-                    {isPending ? "Saving..." : "Save Court Configuration"}
-                  </Button>
                 </div>
               </div>
             )}
@@ -3566,6 +3568,27 @@ export function SessionManagerClient({
                 />
               </div>
             )}
+            </div>
+
+            {/* Sticky Modal Footer */}
+            <div className="px-5 py-3 border-t border-[#E5E5E0] bg-[#FFFDF7] shrink-0 flex items-center justify-between gap-3">
+              <span className="text-xs font-bold text-neutral-600">
+                {presentCount} present · {courtConfigCourts} {courtConfigCourts === 1 ? "court" : "courts"}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (modalTab === "court_config" && canManage) {
+                    void handleSaveCourtConfig();
+                  } else {
+                    setShowSessionSettingsModal(false);
+                  }
+                }}
+                disabled={modalTab === "court_config" && canManage && (isPending || isOverCapacity || courtConfigCourts < 1)}
+                className="px-5 py-2 rounded-xl border-2 border-[#111111] bg-[#C8F82B] hover:bg-[#b9ea1e] text-sm font-black text-[#111111] shadow-[2px_2px_0px_0px_#111111] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:shadow-none cursor-pointer transition-all"
+              >
+                {isPending && modalTab === "court_config" ? "Saving..." : "Done"}
+              </button>
             </div>
           </div>
         </div>
