@@ -512,8 +512,7 @@ export function ResultsEntryView({
           const firstServingTeam =
             showFirstServer && !isCancelled && !isCompleted ? getFirstServingTeam(match.id) : null;
 
-          const hasValidScores = isValidScorePair(matchScores);
-          const hasRecordedResult = !isCancelled && (isCompleted || hasValidScores);
+          const hasRecordedResult = !isCancelled && isCompleted;
           const { isT1Winner, isT2Winner } = getMatchWinnerState(matchScores);
 
           const handleSelectWinner = (team: 1 | 2) => {
