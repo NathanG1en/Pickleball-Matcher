@@ -68,14 +68,16 @@ export function PartnerRequests({ groupId, session, players, presentPlayerIds, c
     // run captures the current session version and the parent's current preview callback.
   });
 
-  const buttonClass = "rounded-lg border-2 border-black px-3 py-2 text-xs font-black disabled:opacity-50";
+  const buttonClass = "rounded-lg border-[1.5px] border-[#111111] bg-white px-2.5 py-1 text-xs font-bold hover:bg-neutral-50 disabled:opacity-50 cursor-pointer";
   const locked = disabled || busy;
-  return <section data-testid="partner-requests" className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-5 space-y-3 shadow-[4px_4px_0px_0px_#000]">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="font-display text-2xl font-black uppercase">Partner requests {canManage && <span className="font-sans text-xs normal-case">{pending.length} pending</span>}</h2>
-      <button type="button" disabled={locked} className={buttonClass} onClick={() => void run(() => listPartnerRequestsAction(context))}>Refresh requests</button>
+  return <section data-testid="partner-requests" className="border-t border-[#E5E5E0] pt-4 space-y-3">
+    <div className="flex items-center justify-between gap-2">
+      <h2 className="font-display text-xs font-black uppercase tracking-wider text-black">
+        Partner requests {canManage && <span className="font-sans text-xs font-bold normal-case text-neutral-500">({pending.length} pending)</span>}
+      </h2>
+      <button type="button" disabled={locked} aria-label="Refresh requests" className={buttonClass} onClick={() => void run(() => listPartnerRequestsAction(context))}>Refresh</button>
     </div>
-    <p className="text-sm text-neutral-600">{canManage ? "Approve a pair for future rounds. Approving also declines competing requests involving either player." : "Ask an organizer to keep you with a friend for this session. Your friend does not need to confirm."}</p>
+    <p className="text-xs sm:text-sm text-neutral-600">{canManage ? "Approve a pair for future rounds. Approving also declines competing requests involving either player." : "Ask an organizer to keep you with a friend for this session. Your friend does not need to confirm."}</p>
     {!active && <p className="text-sm font-bold">This session has ended. Pending requests can no longer be approved.</p>}
     {canRequest && <form onSubmit={event => { event.preventDefault(); if (available.some(player => player.id === partnerId)) void run(() => submitPartnerRequestAction({ ...context, partnerPlayerId: partnerId })); }} className="space-y-2">
       <CustomDropdown

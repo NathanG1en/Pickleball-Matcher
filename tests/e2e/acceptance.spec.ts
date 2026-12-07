@@ -136,6 +136,7 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
 
     // 8. End the session and verify completed session summary remains visible without returning to group
     const sessionUrl = page.url();
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await expect(page.getByTestId("end-session-dialog")).toBeVisible();
     await page.getByTestId("confirm-end-session-button").click();

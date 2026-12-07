@@ -65,13 +65,13 @@ test.describe("Corrections and Replay Workflow", () => {
     // Now correct the score to 11-9
     await court1Team2.fill("9");
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled();
-    await expect(page.getByTestId("end-session-button")).toBeEnabled();
+    await expect(page.getByTestId("session-options-menu-button")).toBeEnabled();
     await expect(page.getByRole("status").filter({ hasText: "Save or revert" })).toContainText("Save or revert your score changes before continuing.");
 
     // Reverting to the stored score clears the guard without a save.
     await court1Team2.fill("7");
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled();
-    await expect(page.getByTestId("end-session-button")).toBeEnabled();
+    await expect(page.getByTestId("session-options-menu-button")).toBeEnabled();
 
     // Blank and rejected corrections must keep the guard and the draft.
     await court1Team2.fill("");
@@ -84,7 +84,7 @@ test.describe("Corrections and Replay Workflow", () => {
     await expect(page.locator("[data-testid='court-match-1'] button:has-text('Update Score')")).toBeDisabled();
     await expect(court1Team2).toHaveValue("11");
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeDisabled();
-    await expect(page.getByTestId("end-session-button")).toBeEnabled();
+    await expect(page.getByTestId("session-options-menu-button")).toBeEnabled();
 
     await court1Team2.fill("9");
     await page.locator("[data-testid='court-match-1'] button:has-text('Update Score')").click();
@@ -157,7 +157,7 @@ test.describe("Corrections and Replay Workflow", () => {
 
     // Verify both tabs are visible
     const attendanceTab = page.locator("button[role='tab']:has-text('Attendance')");
-    const courtConfigTab = page.locator("button[role='tab']:has-text('Court Configuration')");
+    const courtConfigTab = page.locator("button[role='tab']:has-text('Courts')");
     await expect(attendanceTab).toBeVisible();
     await expect(courtConfigTab).toBeVisible();
 
@@ -238,6 +238,7 @@ test.describe("Corrections and Replay Workflow", () => {
     await expect(page.locator("[data-testid='court-match-2'] >> text=Cancelled")).toBeVisible();
 
     // 5. Try ending session while Court 1 is in progress (Court 2 is cancelled)
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
 
     // Verify the end-session dialog names the game still in progress
@@ -253,9 +254,10 @@ test.describe("Corrections and Replay Workflow", () => {
     // 6. Keep playing closes the dialog and leaves the session running
     await page.click("[data-testid='cancel-end-session-button']");
     await expect(warningModal).not.toBeVisible();
-    await expect(page.getByTestId("end-session-button")).toBeVisible();
+    await expect(page.getByTestId("session-options-menu-button")).toBeVisible();
 
     // 7. End the session for real
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await expect(warningModal).toBeVisible();
     await page.click("[data-testid='confirm-end-session-button']");
@@ -468,18 +470,21 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.getByRole("button", { name: "Start Session", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible();
     const sessionUrl = page.url();
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("cancel-end-session-button").click();
-    await expect(page.getByTestId("end-session-button")).toBeVisible();
+    await expect(page.getByTestId("session-options-menu-button")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.dataset.sessionRolls)).toBeUndefined();
     if (reducedMotion === "no-preference") {
       await page.route(sessionUrl, route => route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue());
+      await page.getByTestId("session-options-menu-button").click();
       await page.getByTestId("end-session-button").click();
       await page.getByTestId("confirm-end-session-button").click();
       await expect(page.getByRole("alert").filter({ hasText: "Failed to end session." })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.dataset.sessionRolls)).toBeUndefined();
       await page.unrouteAll({ behavior: "wait" });
     }
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
