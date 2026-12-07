@@ -2280,7 +2280,7 @@ export function SessionManagerClient({
               type="button"
               onClick={() => openSessionSettingsModal("attendance")}
               aria-label="Session Settings"
-              className="inline-flex items-center gap-1.5 shrink-0 h-11 px-3.5 rounded-full bg-white border-2 border-[#111111] font-bold text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+              className="inline-flex items-center gap-1.5 shrink-0 h-11 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
             >
               <GearIcon className="h-4 w-4 shrink-0" />
               <span>
@@ -2302,7 +2302,7 @@ export function SessionManagerClient({
                 onShareSession={handleShareSession}
                 onExportResults={handleExportResults}
                 latestRoundNumber={latestStarted?.round.roundNumber}
-                buttonClassName="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 border-[#111111] bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#111111] hover:bg-[#C8F82B] active:translate-x-0.5 active:translate-y-0.5 select-none transition-colors"
+                buttonClassName="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-[#111111] bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#111111] hover:bg-[#C8F82B] active:translate-x-0.5 active:translate-y-0.5 select-none transition-colors"
               />
             )}
           </div>
@@ -2311,25 +2311,33 @@ export function SessionManagerClient({
 
       {/* Unboxed Active Session Header */}
       {!isCompletedSession && (
-        <header className="px-0.5 space-y-1">
+        <header className="min-w-0 space-y-1.5">
+          {groupName && (
+            <div className="flex items-center gap-2">
+              <span
+                className="inline-block w-2.5 h-2.5 rounded-full bg-[#C8F82B] border border-[#111111] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="text-xs font-black text-black/80 uppercase tracking-widest">
+                {groupName}
+              </span>
+            </div>
+          )}
           <SessionNameEditor
             groupId={groupId}
             sessionId={session.id}
             initialName={initialSessionName}
             canEdit={canEditSessionName}
             headingTag="h2"
-            className="font-display text-2xl sm:text-3xl font-black uppercase text-[#111111] tracking-tight"
+            className="font-display text-3xl sm:text-4xl font-black uppercase text-[#111111] tracking-tight leading-none"
             onRenamed={(newName) => setSessionName(newName)}
           />
-          <p className="text-xs font-bold text-neutral-600">
-            {groupName ?? "Group"}
-            {sessionName ? (
-              <>
-                {" · Started "}
-                <ClientDate date={session.startedAt} />
-              </>
-            ) : null}
-          </p>
+          {sessionName && (
+            <p className="text-xs font-bold text-neutral-600">
+              {"Started "}
+              <ClientDate date={session.startedAt} />
+            </p>
+          )}
         </header>
       )}
 
@@ -2907,7 +2915,7 @@ export function SessionManagerClient({
       {/* Session Settings Modal */}
       {showSessionSettingsModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-[#FFFDF7] border-2 border-[#111111] rounded-3xl max-w-lg w-full shadow-[6px_6px_0px_0px_#111111] max-h-[88vh] flex flex-col overflow-hidden text-[#111111]">
+          <div className="bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl max-w-lg w-full shadow-[6px_6px_0px_0px_#111111] max-h-[88vh] flex flex-col overflow-hidden text-[#111111]">
             {/* Modal Header & Tabs (Static to box) */}
             <div className="pt-5 px-5 pb-0 shrink-0 bg-[#FFFDF7]">
               <div className="flex items-center justify-between pb-3">

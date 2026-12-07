@@ -388,7 +388,7 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={onAddGame}
-                    className="inline-flex min-h-10 sm:min-h-11 items-center gap-1 px-3 rounded-full bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center gap-1 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
                   >
                     <span>+ Add Game</span>
                   </button>
@@ -397,7 +397,7 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={() => setIsUnlocked(false)}
-                    className="inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 rounded-full bg-[#C8F82B] border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-[#b9ea1e] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 rounded-xl bg-[#C8F82B] border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-[#b9ea1e] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
                   >
                     <LockIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>Lock</span>
@@ -406,7 +406,7 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={() => setShowUnlockModal(true)}
-                    className="inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 rounded-full bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
                   >
                     <PencilIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>Manual Edit</span>
@@ -437,7 +437,7 @@ function CurrentRoundEditor({
               i
             </button>
           </div>
-          <div className="inline-flex items-center gap-0.5 bg-white p-0.5 rounded-full border-2 border-[#111111]">
+          <div className="inline-flex items-center gap-0.5 bg-white p-0.5 rounded-xl border-2 border-[#111111]">
             {[
               { value: 0, label: "Balanced" },
               { value: 0.5, label: "Varied" },
@@ -448,7 +448,7 @@ function CurrentRoundEditor({
                 type="button"
                 disabled={isPending || isGeneratingRound}
                 onClick={() => onChangeMatchmakingVariety?.(opt.value)}
-                className={`min-h-8 sm:min-h-9 px-2.5 sm:px-3 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                className={`min-h-8 sm:min-h-9 px-2.5 sm:px-3 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
                   (matchmakingVariety ?? 0) === opt.value
                     ? "bg-[#111111] text-[#C8F82B]"
                     : "text-neutral-700 hover:text-black"
@@ -564,7 +564,7 @@ function CurrentRoundEditor({
                   Court {court.courtNumber}
                 </span>
                 <span
-                  className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-[#111111] border-[1.5px] border-[#111111] ${
+                  className={`inline-block px-2.5 py-0.5 rounded-lg text-xs font-bold text-[#111111] border-[1.5px] border-[#111111] ${
                     isUnbalanced
                       ? "bg-[#ff6b6b]"
                       : isEmpty

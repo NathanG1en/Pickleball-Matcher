@@ -40,7 +40,7 @@ Requires a signed-in player account. The creator becomes the host and is added t
   - After a session ends (for 12 hours), a `Last session · [Date]` / `See summary →` footer strip is displayed across the bottom of the card, while the header badge icon replays the post-session sign-off roll animation when returning from ending a session.
   - Decorative streak, active, or status tags are omitted to keep the header uncluttered.
 - **Primary Session CTA / Active Session Card:**
-  - When a session is active, the **Active Session** card is shown with round status, start date, court count, and current matchups. Organizers get **Resume Session** (or **Manage Open Play**) and **End Session**; players get **View Live Session** (or **View Open Play**).
+  - When a session is active, the **Active Session** card displays a lime live dot next to the session title (`Session In Progress` or custom name), a concise single-line subtitle (`Started [Date] · N courts` and `· Round N` once play begins, without a separate "Lineup being set" badge), and current matchups. Organizers get **Resume Session** (or **Manage Open Play**) and **End**; players get **View Live Session** (or **View Open Play**).
   - When no session is active and the viewer is an organizer, a single full-width bright lime-green button (**Start New Session** with a circular play icon) sits directly below the header card. Tapping it opens a slide-up bottom sheet on mobile (or centered modal on desktop) offering session format choices:
     - **Predetermined Matchmaking:** algorithmic pairings balanced by skill rating and fair sit-outs.
     - **Open Play:** drop-in format where players self-organize games.
