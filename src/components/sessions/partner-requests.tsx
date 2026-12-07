@@ -72,7 +72,7 @@ export function PartnerRequests({ groupId, session, players, presentPlayerIds, c
   const locked = disabled || busy;
   return <section data-testid="partner-requests" className="border-t border-[#E5E5E0] pt-4 space-y-3">
     <div className="flex items-center justify-between gap-2">
-      <h2 className="font-display text-xs font-black uppercase tracking-wider text-black">
+      <h2 className="font-display text-sm sm:text-base font-black uppercase tracking-wider text-black">
         Partner requests {canManage && <span className="font-sans text-xs font-semibold normal-case text-neutral-500 ml-1">{pending.length} pending</span>}
       </h2>
       <button type="button" disabled={locked} aria-label="Refresh requests" className={buttonClass} onClick={() => void run(() => listPartnerRequestsAction(context))}>Refresh</button>
