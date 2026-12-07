@@ -633,7 +633,6 @@ test("organizer can end an active session (normal or open play) directly from gr
   // 2. Open Play Session: Start open play
   await page.click("[data-testid='start-new-session-button']");
   await page.click("[data-testid='select-open-play-button']");
-  await page.click("button[data-testid='start-open-play-button']");
   await expect(page).toHaveURL(/\/sessions\/session_/);
 
   // Navigate back to group page
