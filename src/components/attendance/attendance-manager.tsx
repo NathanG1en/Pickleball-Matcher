@@ -67,10 +67,6 @@ export function AttendanceManager({
     return sortedPlayers.filter((p) => p.name.toLowerCase().includes(q));
   }, [sortedPlayers, searchQuery]);
 
-  const pinnedCount = useMemo(
-    () => players.filter((p) => pinnedPlayerIds.has(p.id)).length,
-    [players, pinnedPlayerIds],
-  );
   const initialSelectedCount = initialSelected.length;
   const initialIdealCourts = Math.min(
     maxCourts,
@@ -372,14 +368,9 @@ export function AttendanceManager({
         <div className="lg:col-span-7 xl:col-span-7 space-y-6">
           <section className="bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-5 sm:p-6">
             <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="font-display text-xl sm:text-2xl font-black text-black">Who is Playing Today?</h2>
-            <p className="text-sm font-black text-black mt-1">
-              <span className="bg-white px-2.5 py-0.5 border border-[#111111] rounded-md">
-                {count} players selected
-              </span>
-            </p>
-          </div>
+              <h2 className="font-display text-2xl sm:text-3xl font-black uppercase text-[#111111]">
+                Attendance
+              </h2>
           <div className="flex gap-2">
             <button
               type="button"
@@ -425,15 +416,6 @@ export function AttendanceManager({
               </button>
             )}
           </div>
-          {pinnedCount > 0 && (
-            <div
-              data-testid="attendance-pinned-badge"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border-2 border-black bg-neutral-100 text-xs font-black text-black shrink-0 shadow-[1px_1px_0px_0px_#000]"
-            >
-              <PinIcon className="w-3.5 h-3.5" filled />
-              <span>{pinnedCount} Pinned</span>
-            </div>
-          )}
         </div>
 
         {/* Player Roster Grid */}

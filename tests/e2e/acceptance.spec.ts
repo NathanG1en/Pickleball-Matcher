@@ -53,7 +53,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
     }
 
     // Verify 14 players selected
-    await expect(page.locator("text=14 players selected")).toBeVisible();
+    await expect(page.locator("text=14 players · 3 courts")).toBeVisible();
 
     // Start session
     await page.click("button[data-testid='continue-to-pairings-button']");
@@ -486,7 +486,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByRole("button", { name: "Decrease courts", exact: true }).click();
   const player = page.getByRole("checkbox", { name: /Court Canvas Blake/ });
   await player.uncheck();
-  await expect(page.getByText("3 players selected", { exact: true })).toBeVisible();
+  await expect(page.getByText("3 players · 1 court", { exact: true })).toBeVisible();
   await player.check();
   await page.getByRole("combobox", { name: "Players on court 1", exact: true }).selectOption("2");
   await page.getByRole("combobox", { name: "Players on court 1", exact: true }).selectOption("4");

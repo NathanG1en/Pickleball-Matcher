@@ -54,12 +54,12 @@ describe("Tournament UI Components", () => {
       expect(html).toContain("Clear");
 
       // Player selection roster
-      expect(html).toContain("Who is Playing Today?");
+      expect(html).toContain("Attendance");
       expect(html).toContain("Alice");
       expect(html).toContain("Bob");
       expect(html).toContain("Charlie");
       expect(html).toContain("Dana");
-      expect(html).toContain("4 players selected");
+      expect(html).toContain("4 players ·");
       expect(html).toContain("Female");
       expect(html).toContain("Male");
       expect(html).not.toContain("Assign player gender");
@@ -388,8 +388,8 @@ describe("Tournament UI Components", () => {
 
       expect(html).toContain("Team Tournament Details");
       expect(html).toContain("Pickle Masters Team Clash");
-      expect(html).toContain("Who is Playing Today?");
-      expect(html).toContain("4 players selected");
+      expect(html).toContain("Attendance");
+      expect(html).toContain("4 players ·");
       expect(html).toContain("Remove Alice from selection");
       expect(html).toContain("✕");
       expect(html).toContain("Pre-Formed Doubles Pairs");

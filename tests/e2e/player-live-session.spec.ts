@@ -35,7 +35,7 @@ test("players follow a live session without reloading and always see where they 
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
   await page.getByRole("button", { name: "Select All", exact: true }).click();
-  await expect(page.locator("text=8 players selected")).toBeVisible();
+  await expect(page.locator("text=8 players · 2 courts")).toBeVisible();
   await page.click("button[data-testid='continue-to-pairings-button']");
   await page.click("button:has-text('Start Session')");
   await expect(page).toHaveURL(/\/sessions\/session_/);
@@ -95,7 +95,7 @@ test("a player can head home early, is warned before leaving the group mid-game,
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
   await page.getByRole("button", { name: "Select All", exact: true }).click();
-  await expect(page.locator("text=9 players selected")).toBeVisible();
+  await expect(page.locator("text=9 players ·")).toBeVisible();
   await page.click("button[data-testid='continue-to-pairings-button']");
   await page.click("button:has-text('Start Session')");
   await expect(page).toHaveURL(/\/sessions\/session_/);

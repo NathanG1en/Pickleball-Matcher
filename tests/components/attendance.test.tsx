@@ -62,7 +62,9 @@ describe("AttendanceManager Component", () => {
     );
 
     expect(html).toContain("Alice");
-    expect(html).toContain("4 players selected");
+    expect(html).toContain("Attendance");
+    expect(html).toContain("4 players · 1 court");
+    expect(html).not.toContain("players selected");
     expect(html).toContain("Courts");
     expect(html).toContain("Active Courts");
     expect(html).toContain('aria-label="Court count"');
@@ -298,7 +300,7 @@ describe("AttendanceManager Component", () => {
       <AttendanceManager groupId="group-1" players={samplePlayers} />
     );
 
-    expect(html).toContain("0 players selected");
+    expect(html).toContain("0 players · 1 court");
     expect(html).toContain("⚠ Select at least 2 players to continue.");
   });
 });

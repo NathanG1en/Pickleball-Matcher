@@ -21,7 +21,7 @@ test.describe("Corrections and Replay Workflow", () => {
     await page.getByTestId("select-normal-session-button").click();
 await page.getByRole("button", { name: "Select All", exact: true }).click();
     await expect(page).toHaveURL(/\/sessions\/new/);
-    await expect(page.locator("text=8 players selected")).toBeVisible();
+    await expect(page.locator("text=8 players · 2 courts")).toBeVisible();
     await page.click("button[data-testid='continue-to-pairings-button']");
     await page.click("button:has-text('Start Session')");
     await expect(page).toHaveURL(/\/sessions\/session_/);
