@@ -880,8 +880,8 @@ function CurrentRoundEditor({
 
       {/* Sitting Players Section */}
       <section
-        className={`bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 shadow-[6px_6px_0px_0px_#000] transition-colors ${
-          activeDropZone === "sitting-pool" ? "bg-amber-50 ring-4 ring-black" : ""
+        className={`bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-4 sm:p-5 shadow-[3px_3px_0px_0px_#111111] transition-colors ${
+          activeDropZone === "sitting-pool" ? "bg-amber-50 ring-2 ring-[#111111]" : ""
         }`}
         onDragOver={(e) => {
           if (!isUnlocked) return;
@@ -901,12 +901,12 @@ function CurrentRoundEditor({
           setDraggedPlayerId(null);
         }}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#E5E5E0]">
           <div>
-            <h2 className="font-display text-xl font-black uppercase tracking-wider text-black">
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-[#111111]">
               Sitting this round ({localSitting.length})
             </h2>
-            <p className="text-xs font-bold text-neutral-600">
+            <p className="text-xs font-semibold text-neutral-600 mt-0.5">
               {isUnlocked
                 ? "Drag players here to sit out, or drag sitting players to an active court."
                 : "These players are taking a break and will have highest priority next round."}
@@ -921,7 +921,7 @@ function CurrentRoundEditor({
                 moveToSitting(selectedPlayerId);
                 setSelectedPlayerId(null);
               }}
-              className="min-h-11 px-3 py-1.5 rounded-xl bg-[#fde047] border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000]"
+              className="min-h-10 sm:min-h-11 px-3 py-1.5 rounded-xl bg-[#FEF7C3] border-2 border-[#111111] font-bold text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111]"
             >
               Move {nameFor(selectedPlayerId)} to Sitting
             </button>
@@ -931,9 +931,9 @@ function CurrentRoundEditor({
         {/* Sitting Drop Zone Callout when dragging */}
         {isUnlocked && (
           <div
-            className={`mb-3 p-3 rounded-xl border-2 border-dashed border-black text-center text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+            className={`mb-3 p-3 rounded-xl border-[1.5px] border-dashed border-[#111111] text-center text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
               activeDropZone === "sitting-pool"
-                ? "bg-[#fde047] border-black scale-[1.01]"
+                ? "bg-[#FEF7C3] scale-[1.01]"
                 : "bg-neutral-50 text-neutral-600"
             }`}
           >
@@ -968,12 +968,12 @@ function CurrentRoundEditor({
                   setDraggedPlayerId(null);
                 }}
                 onClick={() => handlePlayerClick(id)}
-                className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-black text-black text-sm font-black transition-all ${
+                className={`inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] text-[#111111] text-sm font-bold transition-all ${
                   isSelected
-                    ? "bg-[#ccff00] ring-4 ring-black scale-105"
+                    ? "bg-[#C8F82B] ring-2 ring-[#111111] scale-105"
                     : isUnlocked
-                    ? "bg-[#fde047] hover:bg-yellow-300 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
-                    : "bg-[#fde047]"
+                    ? "bg-[#FEF7C3] hover:bg-yellow-200 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
+                    : "bg-[#FEF7C3]"
                 }`}
               >
                 {isUnlocked && <span className="text-neutral-600 select-none text-xs">⋮⋮</span>}
@@ -989,7 +989,7 @@ function CurrentRoundEditor({
         </div>
 
         {playCountRows && playCountRows.length > 0 && (
-          <div className="mt-4 pt-3 border-t-2 border-neutral-200">
+          <div className="mt-4 pt-3 border-t border-[#E5E5E0]">
             <PlayCountPanel
               rows={playCountRows}
               playerNames={playerNames}
