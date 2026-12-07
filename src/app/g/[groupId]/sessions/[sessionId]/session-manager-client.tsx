@@ -36,6 +36,8 @@ import { Button, Badge, CustomDropdown, RatingSlider, Toast } from "@/components
 import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { BackButton } from "@/components/groups/back-button";
 import { eloToDupr, ELO_PER_DUPR, formatDupr } from "@/lib/domain/rating-display";
+import { AvatarContent } from "@/components/players/avatar-content";
+import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { GearIcon, PencilIcon, PinIcon, SearchIcon, XIcon } from "@/components/ui/icons";
 import {
   sortPlayersWithPinned,
@@ -3009,25 +3011,11 @@ export function SessionManagerClient({
             {/* Scrollable Tab Content */}
             <div className="p-5 pt-4 flex-1 overflow-y-auto space-y-4">
               {modalTab === "attendance" && (() => {
-                const avatarColors = [
-                  "bg-[#E8F4FD]",
-                  "bg-[#FEF7C3]",
-                  "bg-[#E9FCE9]",
-                  "bg-[#FCE8F3]",
-                  "bg-[#F3E8FF]",
-                  "bg-[#FFEDD5]",
-                ];
                 const renderAttendanceRow = (p: (typeof displayedAttendancePlayers)[number], muted = false) => {
                   const rec = currentAttendance.find((a) => a.playerId === p.id);
                   const isPresent = rec ? rec.leftRound === null : false;
                   const isPinned = pinnedPlayerIds.has(p.id);
-                  const colorIdx = p.name.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % avatarColors.length;
-                  const initials = p.name
-                    .split(/\s+/)
-                    .filter(Boolean)
-                    .slice(0, 2)
-                    .map((w) => w[0]?.toUpperCase() ?? "")
-                    .join("") || "?";
+                  const avatarBgClass = getAvatarBgClass(p.name, p.avatarColor);
 
                   return (
                     <div
@@ -3043,9 +3031,13 @@ export function SessionManagerClient({
                             aria-label={isPinned ? `Unpin ${p.name}` : `Pin ${p.name} to top`}
                             title={isPinned ? "Unpin player" : "Pin player to top"}
                             data-testid={`pin-player-${p.name}`}
-                            className={`relative w-8 h-8 rounded-full border-[1.5px] border-[#111111] ${avatarColors[colorIdx]} flex items-center justify-center text-xs font-black text-[#111111] shrink-0 cursor-pointer transition-transform active:scale-95`}
+                            className={`relative w-8 h-8 rounded-full border-2 border-[#111111] ${avatarBgClass} flex items-center justify-center text-xs font-black text-[#111111] shrink-0 cursor-pointer transition-transform active:scale-95 select-none`}
                           >
-                            <span>{initials}</span>
+                            <AvatarContent
+                              name={p.name}
+                              avatarIcon={p.avatarIcon}
+                              iconClassName="w-4 h-4 text-[#111111]"
+                            />
                             {isPinned && (
                               <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#111111] text-[#C8F82B] flex items-center justify-center border border-white">
                                 <PinIcon className="w-2 h-2" filled={true} />
@@ -3053,8 +3045,12 @@ export function SessionManagerClient({
                             )}
                           </button>
                         ) : (
-                          <div className={`relative w-8 h-8 rounded-full border-[1.5px] border-[#111111] ${avatarColors[colorIdx]} flex items-center justify-center text-xs font-black text-[#111111] shrink-0`}>
-                            <span>{initials}</span>
+                          <div className={`relative w-8 h-8 rounded-full border-2 border-[#111111] ${avatarBgClass} flex items-center justify-center text-xs font-black text-[#111111] shrink-0 select-none`}>
+                            <AvatarContent
+                              name={p.name}
+                              avatarIcon={p.avatarIcon}
+                              iconClassName="w-4 h-4 text-[#111111]"
+                            />
                           </div>
                         )}
                         <div className="flex items-baseline gap-1.5 min-w-0">
