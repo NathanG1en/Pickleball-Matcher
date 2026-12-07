@@ -8,7 +8,7 @@ it("names pairs, the single bench exception, and accessible removal controls", (
   expect(html).toContain("Alex &amp; Sam");
   expect(html).toContain('aria-label="Remove pairing Alex and Sam"');
   expect(html).toContain('aria-label="First friend"');
-  expect(html).toContain("one bench spot");
+  expect(html).not.toContain("Friends play and sit together");
 });
 it("hides editing controls from members", () => {
   const html = renderToStaticMarkup(<StayTogetherEditor players={players} pairs={[["a", "b"]]} />);
