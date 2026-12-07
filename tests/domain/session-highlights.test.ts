@@ -7,10 +7,11 @@ function game(
   scores: readonly [number | null, number | null],
   teams: readonly [readonly string[], readonly string[]] = [["a", "b"], ["c", "d"]],
   status: MatchRecord["status"] = "completed",
+  roundNumber = 1,
 ): StartedRoundRecord {
   return {
     round: {
-      id: `round-${id}`, sessionId: "session", roundNumber: 1, status: "completed",
+      id: `round-${id}`, sessionId: "session", roundNumber, status: "completed",
       seed: 1, version: 1, createdAt: new Date(0), startedAt: new Date(0), completedAt: new Date(1),
       scoreBreakdown: { playingTime: 0, consecutiveSit: 0, partnerRepeat: 0, skillBalance: 0, opponentRepeat: 0, tieBreak: 0, total: 0 },
     },
@@ -27,12 +28,15 @@ function game(
 }
 
 describe("session highlights", () => {
-  it("keeps every game tied for the closest margin, including overtime and reversed winners", () => {
+  it("keeps every game tied for the closest margin, prioritizing higher-scoring games first", () => {
     const result = getSessionHighlights([
-      game("wide", [11, 3]), game("close-b", [10, 12]), game("close-a", [15, 13]),
+      game("wide", [11, 3], undefined, "completed", 1),
+      game("early-12-10", [10, 12], undefined, "completed", 1),
+      game("late-15-13", [15, 13], undefined, "completed", 2),
+      game("mid-11-9", [11, 9], undefined, "completed", 2),
     ]);
-    expect(result.completedGames).toBe(3);
-    expect(result.closestGames.map(match => match.id)).toEqual(["close-a", "close-b"]);
+    expect(result.completedGames).toBe(4);
+    expect(result.closestGames.map(match => match.id)).toEqual(["late-15-13", "early-12-10", "mid-11-9"]);
     expect(result.closestGames[0]).toMatchObject({ team1Score: 15, team2Score: 13, team1: ["a", "b"], team2: ["c", "d"] });
   });
 

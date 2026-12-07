@@ -2,7 +2,7 @@
 
 Completed matchmaking and Open Play sessions show a small recap above the existing player/game lists. Active sessions and sessions with no completed games show no highlights.
 
-- **Closest game:** smallest final score margin, including overtime. All tied games are retained; additional games expand with a native, keyboard-accessible disclosure.
+- **Closest game:** smallest final score margin, including overtime. When multiple games share the smallest margin, the highest-scoring game is featured first (e.g. `15–13` ahead of `12–10`) and all other tied games expand with a native, keyboard-accessible disclosure.
 - **Most wins:** everyone tied for the highest win count in this session.
 - **Most different partners:** everyone tied for the most unique doubles teammates in this session. Repeated partnerships count once. Singles and uneven teams do not contribute to this award.
 
