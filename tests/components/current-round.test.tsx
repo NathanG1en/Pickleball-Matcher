@@ -111,7 +111,7 @@ describe("CurrentRoundView Component", () => {
     expect(html).toContain("Varied");
     expect(html).toContain("Wild");
     expect(html).toContain('aria-label="What is Matchmaking Variety?"');
-    expect(html).toContain("2v2 · Rated");
+    expect(html).not.toContain("2v2 · Rated");
   });
 
   it("disables Start Round while round generation is active", () => {

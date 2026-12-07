@@ -150,17 +150,19 @@ describe("ResultsEntryView Component", () => {
     expect(html).toContain("Stats");
   });
 
-  it("renders Pickup Game badge when courtNumber exceeds courtCount", () => {
+  it("omits 2v2, 2v1, singles, and Pickup Game labels from court cards and wraps long names with black text and gray ampersand", () => {
     const pickupMatches = [
       ...sampleMatches,
       {
         id: "m3",
         courtNumber: 3,
-        team1Names: ["Ian", "Julia"] as [string, string],
+        team1Names: ["Christopher-Alexander Longname", "Julia"] as [string, string],
         team2Names: ["Kevin", "Laura"] as [string, string],
-        team1Score: 11,
-        team2Score: 8,
-        status: "completed" as const,
+        team1Score: null,
+        team2Score: null,
+        team1PlayerIds: ["p_viewer", "p_other"] as [string, string],
+        team2PlayerIds: ["p_k", "p_l"] as [string, string],
+        status: "pending" as const,
         version: 1,
       },
     ];
@@ -172,11 +174,21 @@ describe("ResultsEntryView Component", () => {
         matches={pickupMatches}
         fieldErrors={{}}
         courtCount={2}
+        viewerPlayerId="p_viewer"
+        showFirstServer={true}
       />
     );
 
     expect(html).toContain("Court 3");
-    expect(html).toContain("Pickup Game");
+    expect(html).not.toContain("Pickup Game");
+    expect(html).not.toContain("2v2 · Rated");
+    expect(html).not.toContain("2v1 · Unrated");
+    expect(html).not.toContain("Singles (Optional)");
+    expect(html).toContain("break-words");
+    expect(html).toContain('<span class="text-neutral-500 font-semibold"> &amp; </span>');
+    expect(html).toContain('<span class="text-black">Christopher-Alexander Longname</span>');
+    // Serving-first team box is outlined, while non-serving viewer team box is not outlined
+    expect(html).toContain("ring-1 ring-[#111111]");
   });
 
   it("flags a tied draft on the card and disables Save & Start Next Round", () => {

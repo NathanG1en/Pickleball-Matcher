@@ -240,7 +240,6 @@ export function ResultsEntryView({
   canManage = true,
   scoreDrafts = {},
   onScoreChange,
-  courtCount,
   sittingNames = [],
   onAddGame,
   onSaveAndStartNextRound,
@@ -507,10 +506,7 @@ export function ResultsEntryView({
           const isCancelled = match.status === "cancelled";
           const isCompleted = match.status === "completed";
           const isMatchSaving = isPending || Boolean(savingMatchIds?.has(match.id));
-          const isPickup = courtCount !== undefined && match.courtNumber > courtCount;
-
           const isSingles = match.team1Names.length === 1 && match.team2Names.length === 1;
-          const isTwoVsOne = match.team1Names.length + match.team2Names.length === 3;
           const isViewerTeam1 = Boolean(viewerPlayerId && match.team1PlayerIds?.includes(viewerPlayerId));
           const isViewerTeam2 = Boolean(viewerPlayerId && match.team2PlayerIds?.includes(viewerPlayerId));
           const firstServingTeam =
@@ -555,12 +551,17 @@ export function ResultsEntryView({
               <div
                 data-viewer-team={isViewer ? "true" : undefined}
                 className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl ${bgClass} transition-all ${
-                  isWinner && hasRecordedResult ? "ring-2 ring-[#111111]" : isViewer ? "ring-1 ring-[#111111]" : ""
+                  isWinner && hasRecordedResult ? "ring-2 ring-[#111111]" : isServing ? "ring-1 ring-[#111111]" : ""
                 }`}
               >
                 <div className="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
-                  <span className="text-sm font-bold text-[#111111] truncate">
-                    {teamNames.join(" & ")}
+                  <span className="text-sm font-bold text-black break-words">
+                    {teamNames.map((name, idx) => (
+                      <React.Fragment key={`${name}-${idx}`}>
+                        {idx > 0 && <span className="text-neutral-500 font-semibold"> &amp; </span>}
+                        <span className="text-black">{name}</span>
+                      </React.Fragment>
+                    ))}
                   </span>
                   {isViewer && (
                     <span className="rounded bg-[#111111] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#ccff00] shrink-0">
@@ -641,14 +642,6 @@ export function ResultsEntryView({
                   <span className="font-display text-xl sm:text-2xl font-black uppercase text-[#111111]">
                     Court {match.courtNumber}
                   </span>
-                  <span className="text-xs font-bold text-[#111111] bg-white border-[1.5px] border-[#111111] px-2 py-0.5 rounded-lg">
-                    {isSingles ? "Singles (Optional)" : isTwoVsOne ? "2v1 · Unrated" : "2v2 · Rated"}
-                  </span>
-                  {isPickup && (
-                    <span className="text-xs font-bold text-[#111111] bg-[#ccff00] border border-[#111111] px-2 py-0.5 rounded-lg">
-                      Pickup Game
-                    </span>
-                  )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {isCancelled && <Badge variant="muted">{isSingles ? "Unrecorded" : "Cancelled"}</Badge>}

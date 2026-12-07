@@ -563,32 +563,28 @@ function CurrentRoundEditor({
                 <span className="font-display text-xl sm:text-2xl font-black uppercase text-[#111111]">
                   Court {court.courtNumber}
                 </span>
-                <span
-                  className={`inline-block px-2.5 py-0.5 rounded-lg text-xs font-bold text-[#111111] border-[1.5px] border-[#111111] ${
-                    isUnbalanced
-                      ? "bg-[#ff6b6b]"
-                      : isEmpty
-                      ? "bg-neutral-200"
-                      : "bg-white"
-                  }`}
-                >
-                  {isUnbalanced
-                    ? `Unbalanced (${court.team1.length} vs ${court.team2.length})`
-                    : isTeamVsOne
-                    ? "2v1 · Scored, unrated"
-                    : isSingles
-                    ? "1v1 · Unrated"
-                    : isEmpty
-                    ? "Inactive Court"
-                    : "2v2 · Rated"}
-                </span>
+                {(isUnbalanced || isEmpty) && (
+                  <span
+                    className={`inline-block px-2.5 py-0.5 rounded-lg text-xs font-bold text-[#111111] border-[1.5px] border-[#111111] ${
+                      isUnbalanced ? "bg-[#ff6b6b]" : "bg-neutral-200"
+                    }`}
+                  >
+                    {isUnbalanced
+                      ? `Unbalanced (${court.team1.length} vs ${court.team2.length})`
+                      : "Inactive Court"}
+                  </span>
+                )}
               </div>
 
               <div className="space-y-2.5">
                 {/* Team 1 */}
                 <div
                   className={`p-3 bg-[#E8F4FD] rounded-xl transition-colors ${
-                    activeDropZone === `court-${court.courtNumber}-t1` ? "bg-sky-200 ring-2 ring-[#111111]" : ""
+                    activeDropZone === `court-${court.courtNumber}-t1`
+                      ? "bg-sky-200 ring-2 ring-[#111111]"
+                      : firstServingTeam === 1
+                      ? "ring-1 ring-[#111111]"
+                      : ""
                   }`}
                   onDragOver={(e) => {
                     if (!isUnlocked) return;
@@ -734,7 +730,11 @@ function CurrentRoundEditor({
                 {/* Team 2 */}
                 <div
                   className={`p-3 bg-[#FEF7C3] rounded-xl transition-colors ${
-                    activeDropZone === `court-${court.courtNumber}-t2` ? "bg-yellow-200 ring-2 ring-[#111111]" : ""
+                    activeDropZone === `court-${court.courtNumber}-t2`
+                      ? "bg-yellow-200 ring-2 ring-[#111111]"
+                      : firstServingTeam === 2
+                      ? "ring-1 ring-[#111111]"
+                      : ""
                   }`}
                   onDragOver={(e) => {
                     if (!isUnlocked) return;
