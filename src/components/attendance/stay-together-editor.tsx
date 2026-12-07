@@ -27,7 +27,7 @@ export function StayTogetherEditor({ players, pairs, onChange, disabled = false,
     }
     data-testid="stay-together-settings"
   >
-    <h2 className={flat ? "font-display text-sm sm:text-base font-black uppercase tracking-wider text-black" : "font-display text-xl sm:text-2xl font-black text-black"}>
+    <h2 className={flat ? "font-display text-base sm:text-lg font-black uppercase tracking-wider text-black" : "font-display text-xl sm:text-2xl font-black text-black"}>
       Stay Together <span className="text-xs font-sans font-semibold normal-case text-neutral-500">(optional)</span>
     </h2>
     <p className="text-xs sm:text-sm text-neutral-600">Friends play and sit together. With one bench spot, everyone takes turns sitting and the other friend gets a temporary teammate.</p>

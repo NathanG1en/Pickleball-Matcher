@@ -3260,7 +3260,7 @@ export function SessionManagerClient({
                         className="pb-4 border-b border-[#E5E5E0] space-y-2"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-display text-sm sm:text-base font-black uppercase tracking-wider text-neutral-800 block">
+                          <span className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-neutral-800 block">
                             Quick Presets ({presentCount} Present)
                           </span>
                           {!isOverCapacity && (
@@ -3305,7 +3305,7 @@ export function SessionManagerClient({
                     {/* Present Section */}
                     <div>
                       <div className="flex items-center justify-between pb-2 border-b border-[#E5E5E0]">
-                        <h4 className="font-display text-sm sm:text-base font-black uppercase tracking-wider text-[#111111]">
+                        <h4 className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-[#111111]">
                           Present ({displayedAttendancePlayers.filter((p) => isPresentNow(p.id)).length})
                         </h4>
                         <span className="text-xs font-semibold text-neutral-500">
@@ -3327,7 +3327,7 @@ export function SessionManagerClient({
                     {/* Not Present / Left Section */}
                     <div className="pt-2 border-t border-[#E5E5E0]">
                       <div className="flex items-center justify-between pb-2 border-b border-[#E5E5E0]">
-                        <h4 className="font-display text-sm sm:text-base font-black uppercase tracking-wider text-neutral-700">
+                        <h4 className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-neutral-700">
                           Not here / Left ({displayedAttendancePlayers.filter((p) => !isPresentNow(p.id)).length})
                         </h4>
                         <span className="text-xs font-semibold text-neutral-500">
@@ -3361,7 +3361,7 @@ export function SessionManagerClient({
                 {/* Quick Presets */}
                 {rebalanceChoices.length > 0 && (
                   <div className="space-y-2">
-                    <span className="font-display text-sm sm:text-base font-black uppercase tracking-wider text-neutral-700 block">
+                    <span className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-neutral-800 block">
                       Quick Presets ({presentCount} Present)
                     </span>
                     <div className="flex flex-col gap-2.5">
@@ -3403,7 +3403,7 @@ export function SessionManagerClient({
                 {/* Active Courts Counter */}
                 <div className="flex items-center justify-between gap-3 pt-4 border-t border-[#E5E5E0]">
                   <div className="min-w-0">
-                    <span className="text-sm font-black text-[#111111] block">
+                    <span className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-[#111111] block">
                       Active Courts
                     </span>
                     <span className="text-xs font-semibold text-neutral-500 block">
@@ -3482,7 +3482,7 @@ export function SessionManagerClient({
                   <div className="space-y-1">
                     <label
                       htmlFor="matchup-confirmation-toggle-pref"
-                      className="text-sm font-bold text-[#111111] block cursor-pointer"
+                      className="text-base font-black text-[#111111] block cursor-pointer"
                     >
                       Matchup Confirmation
                     </label>
@@ -3506,7 +3506,7 @@ export function SessionManagerClient({
                   <div className="space-y-1">
                     <label
                       htmlFor="show-first-server-toggle-pref"
-                      className="text-sm font-bold text-[#111111] block cursor-pointer"
+                      className="text-base font-black text-[#111111] block cursor-pointer"
                     >
                       First Server Indicator
                     </label>
