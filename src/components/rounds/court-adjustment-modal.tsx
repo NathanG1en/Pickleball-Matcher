@@ -158,9 +158,6 @@ export function CourtAdjustmentModal({
                 const isZeroSitting = choice.sitting === 0;
                 const displayTitle = getChoiceDisplayTitle(choice, presentCount);
                 const totalSlots = Math.max(courtCount, choice.courts.length);
-                const showFormatLabels = choice.id === "all_active" && new Set(choice.courts).size > 1;
-                const useShortCourtPrefix = totalSlots > 3;
-
                 return (
                   <button
                     key={choice.id}
@@ -168,11 +165,11 @@ export function CourtAdjustmentModal({
                     disabled={isPending}
                     onClick={() => onApplyChoice(choice)}
                     data-testid={`court-adjustment-choice-${choice.id}`}
-                    className="w-full text-left bg-[#FFFFFF] border-2 border-[#111111] rounded-xl p-3 shadow-[3px_3px_0px_0px_#111111] hover:bg-[#B8F226]/10 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed space-y-2"
+                    className="w-full text-left bg-[#FFFFFF] border-2 border-[#111111] rounded-xl p-3.5 shadow-[3px_3px_0px_0px_#111111] hover:bg-[#B8F226]/10 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed space-y-2.5"
                   >
-                    {/* Card Top Row: Format Title + Right-Aligned Resting Status */}
+                    {/* Card Top Row: Bigger Format Title + Right-Aligned Resting Status */}
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-sm sm:text-base font-black uppercase tracking-tight text-[#111111] truncate">
+                      <span className="font-display text-lg sm:text-xl font-black uppercase tracking-tight text-[#111111] truncate">
                         {displayTitle}
                       </span>
                       <span
@@ -186,45 +183,34 @@ export function CourtAdjustmentModal({
                       </span>
                     </div>
 
-                    {/* Horizontal Row of Equally Sized Court Indicators */}
-                    <div
-                      className={`grid gap-1.5 ${
-                        totalSlots > 4 ? "grid-cols-3 sm:grid-cols-6" : ""
-                      }`}
-                      style={
-                        totalSlots <= 4
-                          ? { gridTemplateColumns: `repeat(${totalSlots}, minmax(0, 1fr))` }
-                          : undefined
-                      }
-                    >
+                    {/* Math Expression Row: Black Court Counts + Gray Plus Signs + Gray Labels Underneath */}
+                    <div className="flex flex-wrap items-start gap-x-2.5 gap-y-1.5">
                       {Array.from({ length: totalSlots }, (_, idx) => {
                         const size = choice.courts[idx];
                         const isUnused = size === undefined;
 
                         return (
-                          <div
-                            key={idx}
-                            className={`rounded-lg px-1.5 py-1.5 text-center min-w-0 ${
-                              isUnused
-                                ? "bg-neutral-100/80 border border-dashed border-neutral-300"
-                                : "bg-[#FAF8F3] border border-[#111111]/20"
-                            }`}
-                          >
-                            <span className="block text-[10px] font-bold text-neutral-500 leading-none truncate">
-                              {useShortCourtPrefix ? `C${idx + 1}` : `Court ${idx + 1}`}
-                            </span>
-                            <span
-                              className={`block font-display text-lg font-black leading-tight mt-0.5 ${
-                                isUnused ? "text-neutral-400" : "text-[#111111]"
-                              }`}
-                            >
-                              {isUnused ? "—" : size}
-                            </span>
-                            {showFormatLabels && !isUnused && totalSlots <= 4 && (
-                              <span className="block text-[10px] font-bold text-neutral-600 leading-none truncate">
-                                {getCourtFormatLabel(size)}
+                          <div key={idx} className="inline-flex items-start gap-2.5">
+                            {idx > 0 && (
+                              <span
+                                aria-hidden="true"
+                                className="font-display text-lg sm:text-xl font-bold text-neutral-400 leading-none pt-0.5"
+                              >
+                                +
                               </span>
                             )}
+                            <div className="inline-flex flex-col items-center text-center min-w-[28px]">
+                              <span
+                                className={`font-display text-xl sm:text-2xl font-black leading-none ${
+                                  isUnused ? "text-neutral-400" : "text-black"
+                                }`}
+                              >
+                                {isUnused ? "—" : size}
+                              </span>
+                              <span className="text-[11px] font-semibold text-neutral-500 leading-tight mt-1">
+                                {isUnused ? "unused" : getCourtFormatLabel(size)}
+                              </span>
+                            </div>
                           </div>
                         );
                       })}
