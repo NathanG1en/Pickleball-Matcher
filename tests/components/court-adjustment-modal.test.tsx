@@ -7,7 +7,7 @@ import { getCourtRebalanceChoices } from "@/lib/matchmaking/court-rebalance";
 describe("CourtAdjustmentModal", () => {
   const choices10 = getCourtRebalanceChoices(10, 3, 6);
 
-  it("renders compact header, math expression court counts with gray plus signs and gray format labels, and resting status", () => {
+  it("renders centered math expression with black court counts, gray plus signs, and Court 1/2/3 labels underneath", () => {
     const html = renderToStaticMarkup(
       <CourtAdjustmentModal
         isOpen={true}
@@ -34,21 +34,23 @@ describe("CourtAdjustmentModal", () => {
     expect(html).toContain("Doubles");
     expect(html).toContain("2 resting");
     expect(html).toContain("—");
-    expect(html).toContain("unused");
+    expect(html).toContain("Court 1");
+    expect(html).toContain("Court 2");
+    expect(html).toContain("Court 3");
+    expect(html).toContain("justify-center");
     expect(html).toContain("text-neutral-400");
     expect(html).toContain("text-black");
 
     expect(html).toContain('data-testid="court-adjustment-choice-all_active"');
     expect(html).toContain("Doubles + Singles");
     expect(html).toContain("0 resting");
-    expect(html).toContain("Singles");
 
     expect(html).toContain('data-testid="custom-court-setup-button"');
     expect(html).toContain("Custom court setup →");
     expect(html).toContain('data-testid="court-adjustment-close-button"');
   });
 
-  it("renders wrapping math expression when more than 3 courts are shown", () => {
+  it("uses compact C1/C2 labels when more than 4 courts are shown", () => {
     const choices17 = getCourtRebalanceChoices(17, 5, 6);
     const html = renderToStaticMarkup(
       <CourtAdjustmentModal
@@ -66,8 +68,8 @@ describe("CourtAdjustmentModal", () => {
     );
 
     expect(html).toContain("17 PLAYERS · 5 COURTS");
-    expect(html).toContain("flex-wrap");
-    expect(html).toContain("Doubles");
+    expect(html).toContain("C1");
+    expect(html).toContain("C5");
   });
 
   it("renders nothing when closed", () => {

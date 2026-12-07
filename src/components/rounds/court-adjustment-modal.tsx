@@ -33,12 +33,6 @@ function getChoiceDisplayTitle(choice: CourtChoice, presentCount: number): strin
   return labels.length > 0 ? labels.join(" + ") : choice.title;
 }
 
-function getCourtFormatLabel(size: 2 | 3 | 4): string {
-  if (size === 4) return "Doubles";
-  if (size === 3) return "2v1";
-  return "Singles";
-}
-
 export function CourtAdjustmentModal({
   isOpen,
   presentCount,
@@ -158,6 +152,8 @@ export function CourtAdjustmentModal({
                 const isZeroSitting = choice.sitting === 0;
                 const displayTitle = getChoiceDisplayTitle(choice, presentCount);
                 const totalSlots = Math.max(courtCount, choice.courts.length);
+                const useShortCourtPrefix = totalSlots > 4;
+
                 return (
                   <button
                     key={choice.id}
@@ -183,8 +179,8 @@ export function CourtAdjustmentModal({
                       </span>
                     </div>
 
-                    {/* Math Expression Row: Black Court Counts + Gray Plus Signs + Gray Labels Underneath */}
-                    <div className="flex flex-wrap items-start gap-x-2.5 gap-y-1.5">
+                    {/* Centered Math Expression Row: Black Court Counts + Gray Plus Signs + Gray Court Labels Underneath */}
+                    <div className="flex flex-wrap items-start justify-center gap-x-2.5 gap-y-1.5">
                       {Array.from({ length: totalSlots }, (_, idx) => {
                         const size = choice.courts[idx];
                         const isUnused = size === undefined;
@@ -199,7 +195,7 @@ export function CourtAdjustmentModal({
                                 +
                               </span>
                             )}
-                            <div className="inline-flex flex-col items-center text-center min-w-[28px]">
+                            <div className="inline-flex flex-col items-center text-center min-w-[32px]">
                               <span
                                 className={`font-display text-xl sm:text-2xl font-black leading-none ${
                                   isUnused ? "text-neutral-400" : "text-black"
@@ -207,8 +203,8 @@ export function CourtAdjustmentModal({
                               >
                                 {isUnused ? "—" : size}
                               </span>
-                              <span className="text-[11px] font-semibold text-neutral-500 leading-tight mt-1">
-                                {isUnused ? "unused" : getCourtFormatLabel(size)}
+                              <span className="text-[11px] font-semibold text-neutral-500 leading-tight mt-1 whitespace-nowrap">
+                                {useShortCourtPrefix ? `C${idx + 1}` : `Court ${idx + 1}`}
                               </span>
                             </div>
                           </div>
