@@ -244,7 +244,6 @@ export function AttendanceManager({
 
   const count = selectedIds.size;
   const capacity = courtPlayerCounts.slice(0, courts).reduce((sum, size) => sum + size, 0);
-  const sittingCount = Math.max(0, count - capacity);
 
   const rebalanceChoices = useMemo(() => {
     return getCourtRebalanceChoices(count, courts, maxCourts);
@@ -261,69 +260,45 @@ export function AttendanceManager({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         {/* Court Count Card (Left column on desktop) */}
         <div className="lg:col-span-5 xl:col-span-5 space-y-6">
-          <section className="bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl overflow-hidden">
-            {/* Live Capacity Status Banner (matching Session Settings Courts tab) */}
-            <div
-              className={`px-5 py-2.5 text-xs font-bold border-b flex items-center gap-1.5 ${
-                capacity > count
-                  ? "bg-rose-50 border-rose-200 text-rose-900"
-                  : "bg-[#C8F82B]/25 border-[#E5E5E0] text-[#111111]"
-              }`}
-            >
-              {capacity > count ? (
-                <span>
-                  ⚠ {capacity} court spots vs. {count} present — {capacity - count} over
-                </span>
-              ) : sittingCount > 0 ? (
-                <span>
-                  ✓ {capacity} court spots · {sittingCount} rotating
-                </span>
-              ) : (
-                <span>
-                  ✓ {capacity} court spots · everyone plays
-                </span>
-              )}
+          <section className="bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-2xl sm:text-3xl font-black uppercase text-[#111111]">
+                Courts
+              </h2>
+              {!isEditingSession && <SetupCourtIllustration />}
             </div>
 
-            <div className="p-5 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-[#111111]">
-                  Courts
-                </h2>
-                {!isEditingSession && <SetupCourtIllustration />}
-              </div>
-
-              {/* Quick Presets */}
-              {rebalanceChoices.length > 1 && (
-                <div className="space-y-2">
-                  <span className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-neutral-800 block">
-                    Quick Presets ({count} Present)
-                  </span>
-                  <div className="flex flex-col gap-2.5">
-                    {rebalanceChoices.map((choice) => (
-                      <CourtPresetCard
-                        key={choice.id}
-                        choice={choice}
-                        presentCount={count}
-                        courtCount={courts}
-                        isSelected={isChoiceCurrent(choice)}
-                        testId={`setup-preset-${choice.id}`}
-                        onClick={() => {
-                          setCourts(choice.courtCount);
-                          setCourtPlayerCounts(choice.courts);
-                        }}
-                      />
-                    ))}
-                  </div>
+            {/* Quick Presets */}
+            {rebalanceChoices.length > 1 && (
+              <div className="space-y-2.5">
+                <span className="font-display text-lg sm:text-xl font-black uppercase tracking-wider text-[#111111] block">
+                  Quick Presets ({count} Present)
+                </span>
+                <div className="flex flex-col gap-2.5">
+                  {rebalanceChoices.map((choice) => (
+                    <CourtPresetCard
+                      key={choice.id}
+                      choice={choice}
+                      presentCount={count}
+                      courtCount={courts}
+                      isSelected={isChoiceCurrent(choice)}
+                      testId={`setup-preset-${choice.id}`}
+                      onClick={() => {
+                        setCourts(choice.courtCount);
+                        setCourtPlayerCounts(choice.courts);
+                      }}
+                    />
+                  ))}
                 </div>
-              )}
+              </div>
+            )}
 
-              {/* Active Courts Counter */}
-              <div className="flex items-center justify-between gap-3 pt-4 border-t border-[#E5E5E0]">
-                <div className="min-w-0">
-                  <span className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-[#111111] block">
-                    Active Courts
-                  </span>
+            {/* Active Courts Counter */}
+            <div className="flex items-center justify-between gap-3 pt-4 border-t border-[#E5E5E0]">
+              <div className="min-w-0">
+                <span className="font-display text-lg sm:text-xl font-black uppercase tracking-wider text-[#111111] block">
+                  Active Courts
+                </span>
                   <span className="text-xs font-semibold text-neutral-500 block">
                     3p (2v1) &amp; 2p (1v1) are unrated
                   </span>
@@ -387,7 +362,6 @@ export function AttendanceManager({
                   </div>
                 ))}
               </div>
-            </div>
           </section>
         </div>
 
@@ -600,29 +574,42 @@ export function AttendanceManager({
       </div>
 
       {/* Sticky Mobile Action Bar */}
-      <div className="mobile-action-bar sticky bottom-0 left-0 right-0 p-4 bg-[#FFFDF7]/95 backdrop-blur-md border-t-[3px] border-black z-40 shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
-        <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex items-center justify-between gap-4">
-          <div className="text-left">
-            <p className="text-xs font-bold text-neutral-600">Ready</p>
-            <p className="text-base font-bold text-black tracking-tight">
-              {count} players · {courts} court{courts > 1 ? "s" : ""}
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="primary"
-            size="lg"
-            disabled={count < 2 || capacity > count || isPending}
-            onClick={handleSubmit}
-            data-testid="continue-to-pairings-button"
-            className="flex-1 max-w-xs text-lg"
+      <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] bg-[#FFFDF7]/95 backdrop-blur-md border-t-2 border-[#111111] z-40">
+        {(capacity > count || count < 2) && (
+          <div
+            role="alert"
+            className="bg-rose-50 border-b border-rose-200 text-rose-900 px-4 py-2 text-xs sm:text-sm font-bold"
           >
-            {isPending
-              ? "Saving..."
-              : isEditingSession
-              ? "Update Attendance"
-              : submitLabel ?? "Continue to Pairings →"}
-          </Button>
+            <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto">
+              {capacity > count
+                ? `⚠ ${capacity} court spots vs. ${count} present — ${capacity - count} over`
+                : "⚠ Select at least 2 players to continue."}
+            </div>
+          </div>
+        )}
+        <div className="p-4">
+          <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex items-center justify-between gap-4">
+            <div className="text-left">
+              <p className="text-base font-bold text-black tracking-tight">
+                {count} players · {courts} court{courts > 1 ? "s" : ""}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              disabled={count < 2 || capacity > count || isPending}
+              onClick={handleSubmit}
+              data-testid="continue-to-pairings-button"
+              className="flex-1 max-w-xs text-lg"
+            >
+              {isPending
+                ? "Saving..."
+                : isEditingSession
+                ? "Update Attendance"
+                : submitLabel ?? "Continue to Pairings →"}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

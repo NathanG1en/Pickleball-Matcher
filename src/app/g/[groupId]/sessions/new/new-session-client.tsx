@@ -286,10 +286,9 @@ export function NewSessionClient({
           </div>
 
           {/* Sticky Mobile Action Bar */}
-          <div className="mobile-action-bar sticky bottom-0 left-0 right-0 p-4 bg-white/95 backdrop-blur-md border-t-2 border-[#111111] z-40">
+          <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] p-4 bg-white/95 backdrop-blur-md border-t-2 border-[#111111] z-40">
             <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex items-center justify-between gap-4">
               <div className="text-left">
-                <p className="text-xs font-bold text-neutral-600">Ready</p>
                 <p className="text-base font-bold text-black tracking-tight">
                   {normalConfig.selectedPlayerIds.length} players · {stayTogetherPairs.length} {stayTogetherPairs.length === 1 ? "pair" : "pairs"}
                 </p>
