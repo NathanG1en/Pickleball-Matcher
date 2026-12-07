@@ -3008,6 +3008,32 @@ export function SessionManagerClient({
               </div>
             </div>
 
+            {/* Pinned Live Capacity Status Bar for Courts Tab */}
+            {modalTab === "court_config" && canManage && (
+              <div
+                data-testid="courts-live-capacity-banner"
+                className={`px-5 py-2.5 text-xs font-bold border-b shrink-0 flex items-center gap-1.5 ${
+                  isOverCapacity
+                    ? "bg-rose-50 border-rose-200 text-rose-900"
+                    : "bg-[#C8F82B]/25 border-[#E5E5E0] text-[#111111]"
+                }`}
+              >
+                {isOverCapacity ? (
+                  <span>
+                    ⚠ {configCapacity} court spots vs. {presentCount} present — {configCapacity - presentCount} over
+                  </span>
+                ) : configSitting > 0 ? (
+                  <span>
+                    ✓ {configCapacity} court spots · {configSitting} rotating
+                  </span>
+                ) : (
+                  <span>
+                    ✓ {configCapacity} court spots · everyone plays
+                  </span>
+                )}
+              </div>
+            )}
+
             {/* Scrollable Tab Content */}
             <div className="p-5 pt-4 flex-1 overflow-y-auto space-y-4">
               {modalTab === "attendance" && (() => {
@@ -3332,35 +3358,6 @@ export function SessionManagerClient({
                 aria-labelledby="tab-court-config"
                 className="space-y-4"
               >
-                {/* Live Capacity Status Card */}
-                <div
-                  data-testid="courts-live-capacity-banner"
-                  className={`rounded-xl border-[1.5px] px-3.5 py-2.5 flex items-center justify-between gap-2 ${
-                    isOverCapacity
-                      ? "bg-[#FEF2F2] border-[#991B1B] text-[#991B1B]"
-                      : "bg-[#C8F82B]/25 border-[#111111] text-[#111111]"
-                  }`}
-                >
-                  <span className="text-xs font-bold">
-                    {isOverCapacity
-                      ? `⚠ ${configCapacity} court spots vs. ${presentCount} present`
-                      : `✓ ${configCapacity} court spots vs. ${presentCount} present`}
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide shrink-0 ${
-                      isOverCapacity
-                        ? "bg-[#991B1B] text-white"
-                        : "bg-[#C8F82B] text-[#111111] border border-[#111111]"
-                    }`}
-                  >
-                    {isOverCapacity
-                      ? `${configCapacity - presentCount} OVER`
-                      : configSitting > 0
-                      ? `${configSitting} ROTATING`
-                      : "BALANCED"}
-                  </span>
-                </div>
-
                 {/* Quick Presets */}
                 {rebalanceChoices.length > 0 && (
                   <div className="space-y-2">
