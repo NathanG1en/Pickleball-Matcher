@@ -2390,11 +2390,18 @@ export function SessionManagerClient({
           {!isCourtAdjustmentModalOpen && (
             <div
               data-testid="main-guided-court-choice-card"
-              className="rounded-xl border-2 border-[#111111] bg-[#FAF8F3] px-4 py-3 flex items-center justify-between gap-3"
+              role="status"
+              className="sticky top-2 z-30 rounded-xl border-2 border-[#111111] bg-amber-100 px-3.5 py-2.5 flex items-center justify-between gap-3"
             >
-              <p className="text-xs sm:text-sm font-bold text-[#111111]">
-                {courtConfigCourts} {courtConfigCourts === 1 ? "court needs" : "courts need"} {configCapacity} spots ({presentCount} present).
-              </p>
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-black text-[#111111] leading-tight">
+                  {configCapacity - presentCount} too many court{" "}
+                  {configCapacity - presentCount === 1 ? "spot" : "spots"}
+                </p>
+                <p className="text-[11px] sm:text-xs font-bold text-amber-950 leading-tight mt-0.5">
+                  {presentCount} {presentCount === 1 ? "player" : "players"} here &middot; {configCapacity} spots set
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setDismissedOverCapacityKey(null)}
