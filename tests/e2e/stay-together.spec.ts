@@ -7,6 +7,7 @@ test("organizer saves and refreshes session partners before starting a paired ro
   await addGuestPlayersToRoster(page, ["Alex Friend", "Sam Friend", "Casey Friend", "Drew Friend"]);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+  await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByRole("combobox", { name: "First friend", exact: true }).selectOption({ label: "Alex Friend" });
   await page.getByRole("combobox", { name: "Second friend", exact: true }).selectOption({ label: "Sam Friend" });

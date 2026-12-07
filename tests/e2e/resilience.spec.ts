@@ -18,6 +18,7 @@ test.describe("Resilience and Safe Drafts", () => {
     // 3. Start a session
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
+    await page.getByRole("button", { name: "Select All", exact: true }).click();
     await expect(page).toHaveURL(/\/sessions\/new/);
 
     // Accessibility check on session setup view

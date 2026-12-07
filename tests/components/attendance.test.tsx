@@ -292,6 +292,15 @@ describe("AttendanceManager Component", () => {
     expect(html).toContain("Doubles");
     expect(html).toContain("2v1 + Singles");
   });
+
+  it("defaults to 0 players selected when selectedPlayerIds is omitted", () => {
+    const html = renderToStaticMarkup(
+      <AttendanceManager groupId="group-1" players={samplePlayers} />
+    );
+
+    expect(html).toContain("0 players selected");
+    expect(html).toContain("⚠ Select at least 2 players to continue.");
+  });
 });
 
 

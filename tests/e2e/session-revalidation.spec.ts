@@ -7,6 +7,7 @@ test("session mutations render fresh state in the action response without an ext
   await addGuestPlayersToRoster(page, Array.from({ length: 7 }, (_, i) => `Refresh Guest ${i + 1}`));
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+  await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByTestId("start-session-button").click();
   await expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible();

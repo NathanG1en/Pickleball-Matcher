@@ -289,6 +289,7 @@ test("shared accounts scoring in two groups retain account, alias, snapshot and 
     await page.goto(`/g/${fixture.shadowGroupId}`);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
+    await page.getByRole("button", { name: "Select All", exact: true }).click();
     const shadowCourtDisplay = page.getByLabel("Court count", { exact: true });
     while ((await shadowCourtDisplay.textContent()) !== "3") {
       const current = Number(await shadowCourtDisplay.textContent());

@@ -37,6 +37,7 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
     // 4. Start new session
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
     await expect(page).toHaveURL(/\/sessions\/new/);
     await expect(page.getByText("Step 2 of 3", { exact: true })).toBeVisible();
 
@@ -390,6 +391,7 @@ test("round generation indicator follows pending requests and clears on success 
   await addGuestPlayersToRoster(page, ["Generation Blake", "Generation Casey", "Generation Drew"]);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
   await page.getByRole("button", { name: "Start Round", exact: true }).click();
@@ -472,6 +474,7 @@ test("session setup court settles once without replaying during attendance or co
   await addGuestPlayersToRoster(page, ["Court Canvas Blake", "Court Canvas Casey", "Court Canvas Drew"]);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
   const court = page.getByTestId("setup-court");
   await expect(court).toBeVisible();
   await expect(court).toHaveAttribute("aria-hidden", "true");
@@ -518,6 +521,7 @@ test("session setup court respects reduced motion and allows manual replay with 
   await createTestGroup(page, `Static court ${Date.now()}`);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
   const court = page.getByTestId("setup-court");
   await expect(court).toBeVisible();
   await expect(court).toHaveAttribute("data-motion", "still");

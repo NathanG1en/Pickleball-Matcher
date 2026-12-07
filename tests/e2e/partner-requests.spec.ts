@@ -20,6 +20,7 @@ test("a member requests a friend and an organizer approves it for future rounds"
     await closeAddPlayerModal(page);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
+    await page.getByRole("button", { name: "Select All", exact: true }).click();
     await page.getByTestId("continue-to-pairings-button").click();
     await page.getByRole("button", { name: "Start Session", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/g/${groupId}/sessions/session_`));

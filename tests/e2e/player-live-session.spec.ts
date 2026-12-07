@@ -34,6 +34,7 @@ test("players follow a live session without reloading and always see where they 
   // Organizer starts a session; the player watches the session page.
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+  await page.getByRole("button", { name: "Select All", exact: true }).click();
   await expect(page.locator("text=8 players selected")).toBeVisible();
   await page.click("button[data-testid='continue-to-pairings-button']");
   await page.click("button:has-text('Start Session')");
@@ -93,6 +94,7 @@ test("a player can head home early, is warned before leaving the group mid-game,
   await page.goto(`/g/${groupId}`);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+  await page.getByRole("button", { name: "Select All", exact: true }).click();
   await expect(page.locator("text=9 players selected")).toBeVisible();
   await page.click("button[data-testid='continue-to-pairings-button']");
   await page.click("button:has-text('Start Session')");

@@ -53,7 +53,7 @@ export function AttendanceManager({
   const pinnedPlayerIds = usePinnedPlayerIds(groupId);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(
-    new Set(initialSelected.length > 0 ? initialSelected : players.map((p) => p.id)),
+    new Set(initialSelected),
   );
 
   const sortedPlayers = useMemo(
@@ -71,7 +71,7 @@ export function AttendanceManager({
     () => players.filter((p) => pinnedPlayerIds.has(p.id)).length,
     [players, pinnedPlayerIds],
   );
-  const initialSelectedCount = initialSelected.length || players.length;
+  const initialSelectedCount = initialSelected.length;
   const initialIdealCourts = Math.min(
     maxCourts,
     Math.max(1, Math.floor(initialSelectedCount / 4) + (initialSelectedCount % 4 >= 2 ? 1 : 0))
@@ -88,6 +88,9 @@ export function AttendanceManager({
 
   const [courts, setCourts] = useState<number>(defaultCourtCount);
   const [courtPlayerCounts, setCourtPlayerCounts] = useState<(2 | 3 | 4)[]>(() => {
+    if (initialSelectedCount === 0) {
+      return Array.from({ length: defaultCourtCount }, () => 4 as const);
+    }
     let remaining = initialSelectedCount;
     return Array.from({ length: defaultCourtCount }, (_, idx) => {
       const courtsLeft = defaultCourtCount - idx - 1;
@@ -581,9 +584,9 @@ export function AttendanceManager({
             className="bg-rose-50 border-b border-rose-200 text-rose-900 px-4 py-2 text-xs sm:text-sm font-bold"
           >
             <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto">
-              {capacity > count
-                ? `⚠ ${capacity} court spots vs. ${count} present — ${capacity - count} over`
-                : "⚠ Select at least 2 players to continue."}
+              {count < 2
+                ? "⚠ Select at least 2 players to continue."
+                : `⚠ ${capacity} court spots vs. ${count} present — ${capacity - count} over`}
             </div>
           </div>
         )}
