@@ -1087,12 +1087,12 @@ describe("SessionManagerClient Component", () => {
     );
 
     expect(html).toContain('data-testid="court-adjustment-modal"');
-    expect(html).toContain("5 Players • Adjust Courts");
-    expect(html).toContain("2 courts need 8 spots. Pick a format:");
+    expect(html).toContain("5 PLAYERS · 2 COURTS");
+    expect(html).toContain("Choose a format");
     expect(html).toContain('data-testid="court-adjustment-choice-doubles_rotate"');
     expect(html).toContain('data-testid="court-adjustment-choice-all_active"');
-    expect(html).toContain("Doubles Only");
-    expect(html).toContain("Everyone Plays");
+    expect(html).toContain("Doubles");
+    expect(html).toContain("2v1 + Singles");
     expect(html).toContain("Custom court setup →");
   });
 
