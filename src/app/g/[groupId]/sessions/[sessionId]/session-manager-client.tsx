@@ -546,6 +546,38 @@ export function SessionManagerClient({
     rebalanceChoices.length > 0 &&
     dismissedOverCapacityKey !== overCapacityKey;
 
+  const showOverCapacityBanner =
+    isOverCapacity && canManage && rebalanceChoices.length > 0 && !isCourtAdjustmentModalOpen;
+  const overCapacityBannerSentinelRef = React.useRef<HTMLDivElement | null>(null);
+  const [isOverCapacityBannerPinned, setIsOverCapacityBannerPinned] = useState(false);
+
+  useEffect(() => {
+    if (!showOverCapacityBanner) return;
+    const el = overCapacityBannerSentinelRef.current;
+    if (!el) return;
+
+    const updatePinned = () => {
+      const node = overCapacityBannerSentinelRef.current;
+      if (!node) return;
+      setIsOverCapacityBannerPinned(node.getBoundingClientRect().top <= 0);
+    };
+
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(() => updatePinned(), { threshold: [0, 1] })
+        : null;
+    observer?.observe(el);
+    window.addEventListener("scroll", updatePinned, { passive: true });
+    window.addEventListener("resize", updatePinned, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("scroll", updatePinned);
+      window.removeEventListener("resize", updatePinned);
+    };
+  }, [showOverCapacityBanner]);
+
+  const bannerPinned = showOverCapacityBanner && isOverCapacityBannerPinned;
+
   const applyCourtConfiguration = (
     nextCourtCount: number,
     nextCourtPlayerCounts: (2 | 3 | 4)[],
@@ -2388,25 +2420,33 @@ export function SessionManagerClient({
             onClose={() => setDismissedOverCapacityKey(overCapacityKey)}
           />
           {!isCourtAdjustmentModalOpen && (
-            <div
-              data-testid="main-guided-court-choice-card"
-              role="status"
-              className="sticky top-0 z-30 w-screen ml-[calc(50%-50vw)] bg-rose-50 border-y-2 border-rose-200 text-rose-900 px-4 py-2.5"
-            >
-              <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
-                <span className="text-xs sm:text-sm font-bold min-w-0">
-                  ⚠ {configCapacity} court spots vs. {presentCount} present — {configCapacity - presentCount} over
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setDismissedOverCapacityKey(null)}
-                  data-testid="reopen-court-adjustment-button"
-                  className="shrink-0 whitespace-nowrap rounded-lg bg-[#B8F226] border-2 border-[#111111] shadow-[2px_2px_0px_0px_#111111] px-3 py-1.5 text-xs font-black text-[#111111] cursor-pointer"
-                >
-                  Adjust Courts
-                </button>
+            <>
+              <div ref={overCapacityBannerSentinelRef} aria-hidden="true" className="h-0 w-full !mt-0" />
+              {bannerPinned && <div aria-hidden="true" className="h-[52px] w-full" />}
+              <div
+                data-testid="main-guided-court-choice-card"
+                role="status"
+                className={
+                  bannerPinned
+                    ? "fixed top-0 left-0 right-0 z-40 bg-rose-50 border-b-2 border-rose-200 text-rose-900 px-4 py-2.5"
+                    : "w-screen ml-[calc(50%-50vw)] bg-rose-50 border-y-2 border-rose-200 text-rose-900 px-4 py-2.5"
+                }
+              >
+                <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
+                  <span className="text-xs sm:text-sm font-bold min-w-0">
+                    ⚠ {configCapacity} court spots vs. {presentCount} present — {configCapacity - presentCount} over
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setDismissedOverCapacityKey(null)}
+                    data-testid="reopen-court-adjustment-button"
+                    className="shrink-0 whitespace-nowrap rounded-lg bg-[#B8F226] border-2 border-[#111111] shadow-[2px_2px_0px_0px_#111111] px-3 py-1.5 text-xs font-black text-[#111111] cursor-pointer"
+                  >
+                    Adjust Courts
+                  </button>
+                </div>
               </div>
-            </div>
+            </>
           )}
         </>
       )}
