@@ -284,12 +284,12 @@ describe("AttendanceManager Component", () => {
       />
     );
 
-    expect(html).toContain("Quick Presets (5 Players):");
+    expect(html).toContain("Quick Presets (5 Present)");
     expect(html).not.toContain("Odd Count");
     expect(html).toContain('data-testid="setup-preset-doubles_rotate"');
     expect(html).toContain('data-testid="setup-preset-all_active"');
-    expect(html).toContain("Only Doubles Matchups");
-    expect(html).toContain("Everyone Plays");
+    expect(html).toContain("Doubles");
+    expect(html).toContain("2v1 + Singles");
   });
 });
 

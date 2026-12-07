@@ -23,7 +23,7 @@ export function StayTogetherEditor({ players, pairs, onChange, disabled = false,
     className={
       flat
         ? "space-y-3"
-        : "rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-5 space-y-3 shadow-[4px_4px_0px_0px_#000]"
+        : "rounded-2xl border-2 border-[#111111] bg-[#FFFDF7] p-5 space-y-3"
     }
     data-testid="stay-together-settings"
   >
