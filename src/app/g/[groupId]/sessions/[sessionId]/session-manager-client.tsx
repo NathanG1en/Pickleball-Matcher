@@ -28,6 +28,7 @@ import { cancelMatchAction, recordMultipleResultsAction, recordResultAction } fr
 import { isPickleScore } from "@/components/results/pickle-celebration";
 import { RoundGenerationIndicator } from "@/components/rounds/round-generation-indicator";
 import { CurrentRoundView } from "@/components/rounds/current-round";
+import { CourtAdjustmentModal } from "@/components/rounds/court-adjustment-modal";
 import { ResultsEntryView, cancelMatchWarning, type MatchScoreEntry, type ScoreDrafts } from "@/components/results/results-entry";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
@@ -520,6 +521,8 @@ export function SessionManagerClient({
   const isOverCapacity = configCapacity > presentCount;
 
   const [showAttendanceRebalancePrompt, setShowAttendanceRebalancePrompt] = useState(false);
+  const overCapacityKey = isOverCapacity ? `${presentCount}:${configCapacity}` : null;
+  const [dismissedOverCapacityKey, setDismissedOverCapacityKey] = useState<string | null>(null);
 
   const baseCourtCount = Math.max(1, currentSession.courtCount);
   const rebalanceChoices = useMemo(() => {
@@ -537,21 +540,32 @@ export function SessionManagerClient({
     rebalanceChoices.length > 0 &&
     (!rebalanceChoices.every((c) => isChoiceCurrent(c)) || isOverCapacity);
 
-  const handleApplyCourtChoice = (choice: CourtChoice) => {
+  const isCourtAdjustmentModalOpen =
+    isOverCapacity &&
+    canManage &&
+    rebalanceChoices.length > 0 &&
+    dismissedOverCapacityKey !== overCapacityKey;
+
+  const applyCourtConfiguration = (
+    nextCourtCount: number,
+    nextCourtPlayerCounts: (2 | 3 | 4)[],
+    idempotencyPrefix: string
+  ) => {
     const prevSession = currentSession;
     const prevCourts = courtConfigCourts;
     const prevPlayerCounts = courtConfigPlayerCounts;
     const prevShowRebalance = showAttendanceRebalancePrompt;
 
     setError(null);
-    setCourtConfigCourts(choice.courtCount);
-    setCourtConfigPlayerCounts(choice.courts);
+    setCourtConfigCourts(nextCourtCount);
+    setCourtConfigPlayerCounts(nextCourtPlayerCounts);
     setCurrentSession((prev) => ({
       ...prev,
-      courtCount: choice.courtCount,
-      courtPlayerCounts: choice.courts,
+      courtCount: nextCourtCount,
+      courtPlayerCounts: nextCourtPlayerCounts,
     }));
     setShowAttendanceRebalancePrompt(false);
+    setDismissedOverCapacityKey(null);
 
     startCourtConfigTransition(async () => {
       try {
@@ -559,14 +573,14 @@ export function SessionManagerClient({
           groupId,
           sessionId: prevSession.id,
           sessionVersion: prevSession.version,
-          courtCount: choice.courtCount,
-          courtPlayerCounts: choice.courts,
-          idempotencyKey: createIdempotencyKey("court_rebal"),
+          courtCount: nextCourtCount,
+          courtPlayerCounts: nextCourtPlayerCounts,
+          idempotencyKey: createIdempotencyKey(idempotencyPrefix),
         });
         if (res.ok) {
           setCurrentSession(res.data.session);
-          setCourtConfigCourts(choice.courtCount);
-          setCourtConfigPlayerCounts(choice.courts);
+          setCourtConfigCourts(nextCourtCount);
+          setCourtConfigPlayerCounts(nextCourtPlayerCounts);
           clearLineupDraft(lineupDraftKey(prevSession.id));
           if (res.data.proposal) {
             setRegeneratedProposal(res.data.proposal);
@@ -588,6 +602,17 @@ export function SessionManagerClient({
         setError("Failed to update court configuration.");
       }
     });
+  };
+
+  const handleApplyCourtChoice = (choice: CourtChoice) => {
+    applyCourtConfiguration(choice.courtCount, choice.courts, "court_rebal");
+  };
+
+  const handleApplyCustomCourtAdjustment = (
+    nextCourtCount: number,
+    nextCourtPlayerCounts: (2 | 3 | 4)[]
+  ) => {
+    applyCourtConfiguration(nextCourtCount, nextCourtPlayerCounts, "court_custom");
   };
 
   const handleSaveCourtConfig = () => {
@@ -2348,70 +2373,39 @@ export function SessionManagerClient({
         <p role="alert" className="rounded-xl border-2 border-black bg-amber-50 p-4 font-bold">{initialProposalError}</p>
       )}
       {isOverCapacity && canManage && rebalanceChoices.length > 0 && (
-        <div
-          data-testid="main-guided-court-choice-card"
-          className="rounded-2xl border-2 border-black bg-amber-50 p-4 sm:p-5 shadow-[4px_4px_0px_0px_#000] space-y-3.5"
-        >
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-lg">⚠️</span>
-              <h4 className="font-display text-sm sm:text-base font-black uppercase tracking-wider text-black">
-                Courts Need Adjustment ({presentCount} Present Players)
-              </h4>
-            </div>
-            <p className="text-xs sm:text-sm font-bold text-amber-950 mt-1">
-              Your court configuration ({configCapacity} spots) exceeds the {presentCount} currently present players. Pick a setup to continue:
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {rebalanceChoices.map((choice) => (
-              <button
-                key={choice.id}
-                type="button"
-                onClick={() => handleApplyCourtChoice(choice)}
-                disabled={isPending || isCourtConfigPending}
-                data-testid={`main-guided-choice-${choice.id}`}
-                className="text-left p-3.5 rounded-xl border-2 border-black bg-white hover:bg-[#ccff00]/20 hover:border-black transition-all flex flex-col justify-between gap-2.5 cursor-pointer shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
-                    <span className="text-sm font-bold text-black">
-                      {choice.title}
-                    </span>
-                    <span
-                      className={`text-xs font-bold px-2 py-0.5 rounded-full border border-black ${
-                        choice.sitting === 0
-                          ? "bg-[#ccff00] text-black"
-                          : "bg-amber-100 text-amber-950"
-                      }`}
-                    >
-                      {choice.badge}
-                    </span>
-                  </div>
-                  <p className="text-xs font-bold text-neutral-800">{choice.summary}</p>
-                </div>
-                <div className="flex items-center justify-between text-xs font-bold text-neutral-600 pt-2 border-t border-neutral-200">
-                  <span>{choice.details}</span>
-                  <span className="font-black text-black">Apply &amp; Generate →</span>
-                </div>
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-between pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                setModalTab("court_config");
-                setShowSessionSettingsModal(true);
-              }}
-              className="text-sm font-bold text-neutral-800 hover:text-black underline cursor-pointer"
+        <>
+          <CourtAdjustmentModal
+            key={overCapacityKey ?? "closed"}
+            isOpen={isCourtAdjustmentModalOpen}
+            presentCount={presentCount}
+            courtCount={courtConfigCourts}
+            configCapacity={configCapacity}
+            initialCourtSizes={currentCourts}
+            choices={rebalanceChoices}
+            isPending={isPending || isCourtConfigPending}
+            onApplyChoice={handleApplyCourtChoice}
+            onApplyCustom={handleApplyCustomCourtAdjustment}
+            onClose={() => setDismissedOverCapacityKey(overCapacityKey)}
+          />
+          {!isCourtAdjustmentModalOpen && (
+            <div
+              data-testid="main-guided-court-choice-card"
+              className="rounded-xl border-2 border-[#111111] bg-[#FAF8F3] px-4 py-3 flex items-center justify-between gap-3"
             >
-              Customize court sizes manually →
-            </button>
-          </div>
-        </div>
+              <p className="text-xs sm:text-sm font-bold text-[#111111]">
+                {courtConfigCourts} {courtConfigCourts === 1 ? "court needs" : "courts need"} {configCapacity} spots ({presentCount} present).
+              </p>
+              <button
+                type="button"
+                onClick={() => setDismissedOverCapacityKey(null)}
+                data-testid="reopen-court-adjustment-button"
+                className="shrink-0 whitespace-nowrap rounded-lg bg-[#B8F226] border-2 border-[#111111] shadow-[2px_2px_0px_0px_#111111] px-3 py-1.5 text-xs font-black text-[#111111] cursor-pointer"
+              >
+                Adjust Courts
+              </button>
+            </div>
+          )}
+        </>
       )}
       {activeProposal?.sitting.length === 1 && (currentSession.stayTogetherPairs ?? []).some(pair => pair.includes(activeProposal.sitting[0]) && pair.every(id => currentAttendance.some(a => a.playerId === id && a.leftRound === null))) && <p role="status" className="rounded-xl border-2 border-black bg-amber-50 p-3 text-sm font-bold">{playerNames[activeProposal.sitting[0]]} is sitting this round to rotate playing time. Their Stay Together pairing is saved for later rounds.</p>}
       {error && (

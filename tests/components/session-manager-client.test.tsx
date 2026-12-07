@@ -1086,12 +1086,14 @@ describe("SessionManagerClient Component", () => {
       />
     );
 
-    expect(html).toContain('data-testid="main-guided-court-choice-card"');
-    expect(html).toContain("Courts Need Adjustment (5 Present Players)");
-    expect(html).toContain('data-testid="main-guided-choice-doubles_rotate"');
-    expect(html).toContain('data-testid="main-guided-choice-all_active"');
-    expect(html).toContain("Only Doubles Matchups");
+    expect(html).toContain('data-testid="court-adjustment-modal"');
+    expect(html).toContain("5 Players • Adjust Courts");
+    expect(html).toContain("2 courts need 8 spots. Pick a format:");
+    expect(html).toContain('data-testid="court-adjustment-choice-doubles_rotate"');
+    expect(html).toContain('data-testid="court-adjustment-choice-all_active"');
+    expect(html).toContain("Doubles Only");
     expect(html).toContain("Everyone Plays");
+    expect(html).toContain("Custom court setup →");
   });
 
   it("does not count cancelled games towards player games played or all-cancelled rounds towards round counts", () => {
