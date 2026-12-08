@@ -36,6 +36,7 @@ export async function recordResultAction(
       matchId: parsed.data.matchId,
       team1Score: parsed.data.team1Score,
       team2Score: parsed.data.team2Score,
+      matchVersion: parsed.data.matchVersion,
     });
     const sessionId =
       parsed.data.sessionId ??

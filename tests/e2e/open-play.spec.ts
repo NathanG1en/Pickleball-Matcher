@@ -26,14 +26,8 @@ test.describe("Open Play Workflow", () => {
     await expect(page.getByRole("heading", { name: "Predetermined Matchmaking" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Open Play", exact: true })).toBeVisible();
 
-    // Select Open Play format
+    // Select and start Open Play directly
     await page.click("[data-testid='select-open-play-button']");
-    await expect(page.locator("h1")).toContainText("Open Play Setup");
-
-    // Start Open Play session
-    const startOpenPlayBtn = page.locator("button[data-testid='start-open-play-button']");
-    await expect(startOpenPlayBtn).toBeVisible();
-    await startOpenPlayBtn.click();
     await expect(page).toHaveURL(new RegExp(`/g/${groupId}/sessions/session_`));
 
     // 6. Verify Open Play session page loaded with Host checked in
@@ -447,9 +441,6 @@ test.describe("Open Play Workflow", () => {
     // Host starts Open Play via Start New Session -> Open Play
     await page.click("[data-testid='start-new-session-button']");
     await page.click("[data-testid='select-open-play-button']");
-    const startOpenPlayBtn = page.locator("button[data-testid='start-open-play-button']");
-    await expect(startOpenPlayBtn).toBeVisible();
-    await startOpenPlayBtn.click();
     await expect(page).toHaveURL(new RegExp(`/g/${groupId}/sessions/session_`));
     const sessionUrl = page.url();
 
@@ -601,9 +592,6 @@ test.describe("Open Play Workflow", () => {
     // Host starts open play session via Start New Session -> Open Play
     await page.click("[data-testid='start-new-session-button']");
     await page.click("[data-testid='select-open-play-button']");
-    const startOpenPlayBtn = page.locator("button[data-testid='start-open-play-button']");
-    await expect(startOpenPlayBtn).toBeVisible();
-    await startOpenPlayBtn.click();
     await expect(page).toHaveURL(new RegExp(`/g/${groupId}/sessions/session_`));
 
     // Verify initial session name
@@ -700,7 +688,6 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     const { groupId } = await createTestGroup(page, `Open Play sign-off ${Date.now()}`);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-open-play-button").click();
-    await page.getByTestId("start-open-play-button").click();
     await page.waitForURL(/\/sessions\/session_/);
     await expect(page.getByTestId("end-session-button")).toBeVisible();
     await page.getByTestId("end-session-button").click();
@@ -730,6 +717,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     expect(await art.evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0);
     await page.reload();
     await expect(art).toHaveAttribute("data-motion", "still");
+    await expect(art.locator("..")).toHaveAttribute("data-hydrated", "true");
     expect(await page.evaluate(() => document.documentElement.dataset.sessionRolls)).toBeUndefined();
     if (reducedMotion === "no-preference") {
       const motion = await sampleReplayMotion(art, ".session-signoff-ball");
@@ -752,7 +740,6 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await createTestGroup(page, `Open Play pickle ${Date.now()}`);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-open-play-button").click();
-    await page.getByTestId("start-open-play-button").click();
     await page.waitForURL(/\/sessions\/session_/);
     await page.locator("#guest-name-input").fill("Pickle Guest");
     await page.locator("form").filter({ has: page.locator("#guest-name-input") }).getByRole("button", { name: "Add", exact: true }).click();
@@ -819,7 +806,6 @@ test("Open Play chemistry corrections replace the game's contribution", async ({
   await closeAddPlayerModal(page);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-open-play-button").click();
-  await page.getByRole("button", { name: "Start Open Play", exact: true }).click();
   for (const name of ["Blake Chemistry", "Casey Chemistry", "Drew Chemistry"]) {
     await page.getByRole("combobox", { name: "Add Existing Group Member", exact: true }).click();
     await page.getByRole("option").filter({ hasText: name }).click();

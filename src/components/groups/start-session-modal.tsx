@@ -2,17 +2,43 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { startOpenPlaySessionAction } from "@/app/actions/open-play";
 import { ZapIcon, UsersIcon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 
 export function StartSessionModal({ groupId }: { groupId: string }) {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+  const [isStartingOpenPlay, setIsStartingOpenPlay] = useState(false);
+  const [openPlayError, setOpenPlayError] = useState<string | null>(null);
+
+  const handleStartOpenPlay = async () => {
+    setOpenPlayError(null);
+    setIsStartingOpenPlay(true);
+    try {
+      const res = await startOpenPlaySessionAction({ groupId });
+      if (!res.ok) {
+        setOpenPlayError(res.error);
+        setIsStartingOpenPlay(false);
+        return;
+      }
+      setIsOpen(false);
+      router.push(`/g/${groupId}/sessions/${res.data.id}`);
+    } catch {
+      setOpenPlayError("Failed to start open play session.");
+      setIsStartingOpenPlay(false);
+    }
+  };
 
   return (
     <div className="w-full">
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
+        onClick={() => {
+          setOpenPlayError(null);
+          setIsOpen(true);
+        }}
         data-testid="start-new-session-button"
         className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-[3px] border-black text-base sm:text-lg font-black tracking-tight shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
       >
@@ -29,7 +55,9 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
 
       <BottomSheet
         isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
+        onClose={() => {
+          if (!isStartingOpenPlay) setIsOpen(false);
+        }}
         ariaLabel="Start New Session"
         dataTestId="start-session-sheet"
       >
@@ -44,6 +72,12 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
             Start a session with predetermined matchmaking or open play.
           </p>
         </div>
+
+        {openPlayError && (
+          <div role="alert" className="p-3 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-900 font-bold text-xs">
+            {openPlayError}
+          </div>
+        )}
 
         <div className="space-y-3 pt-1">
           {/* Option 1: Predetermined Matchmaking */}
@@ -82,14 +116,15 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
             <p className="text-xs font-semibold text-neutral-600 leading-relaxed">
               Drop-in play where players self-organize courts and record pickup games at their own pace.
             </p>
-            <Link
-              href={`/g/${groupId}/sessions/new?type=open_play`}
+            <button
+              type="button"
+              disabled={isStartingOpenPlay}
               data-testid="select-open-play-button"
-              onClick={() => setIsOpen(false)}
-              className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+              onClick={handleStartOpenPlay}
+              className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Select Open Play →
-            </Link>
+              {isStartingOpenPlay ? "Starting Open Play..." : "Start Open Play →"}
+            </button>
           </div>
         </div>
       </BottomSheet>

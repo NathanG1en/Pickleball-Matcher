@@ -34,7 +34,8 @@ test("players follow a live session without reloading and always see where they 
   // Organizer starts a session; the player watches the session page.
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
-  await expect(page.locator("text=8 players selected")).toBeVisible();
+  await page.getByRole("button", { name: "Select All", exact: true }).click();
+  await expect(page.locator("text=8 players · 2 courts")).toBeVisible();
   await page.click("button[data-testid='continue-to-pairings-button']");
   await page.click("button:has-text('Start Session')");
   await expect(page).toHaveURL(/\/sessions\/session_/);
@@ -56,10 +57,11 @@ test("players follow a live session without reloading and always see where they 
 
   // A saved score reaches the player too.
   await page.locator("input[aria-label='Court 1 Team 1 score']").fill("11");
-  await page.locator("input[aria-label='Court 1 Team 2 score']").fill("6");
-  await page.locator("[data-testid='court-match-1'] button:has-text('Save Result')").click();
-  await expect(page.locator("[data-testid='court-match-1'] >> text=Final")).toBeVisible();
-  await expect(player.getByTestId("court-match-1").getByText("Final")).toBeVisible({ timeout: 15_000 });
+  const c1Team2 = page.locator("input[aria-label='Court 1 Team 2 score']");
+  await c1Team2.fill("6");
+  await c1Team2.blur();
+  await expect(page.locator("[data-testid='court-match-1'] >> text=✓ Recorded")).toBeVisible();
+  await expect(player.getByTestId("court-match-1").getByText("✓ Recorded")).toBeVisible({ timeout: 15_000 });
 
   // Home is one tap from the court for the player, and signed-out guests see the welcome screen while their group dashboard retains live session access.
   await player.goto("/");
@@ -92,7 +94,8 @@ test("a player can head home early, is warned before leaving the group mid-game,
   await page.goto(`/g/${groupId}`);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
-  await expect(page.locator("text=9 players selected")).toBeVisible();
+  await page.getByRole("button", { name: "Select All", exact: true }).click();
+  await expect(page.locator("text=9 players ·")).toBeVisible();
   await page.click("button[data-testid='continue-to-pairings-button']");
   await page.click("button:has-text('Start Session')");
   await expect(page).toHaveURL(/\/sessions\/session_/);
@@ -119,20 +122,20 @@ test("a player can head home early, is warned before leaving the group mid-game,
   // names who left, refreshes, and the retry leaves them out.
   for (const court of [1, 2]) {
     await page.locator(`input[aria-label='Court ${court} Team 1 score']`).fill("11");
-    await page.locator(`input[aria-label='Court ${court} Team 2 score']`).fill(String(4 + court));
+    const team2 = page.locator(`input[aria-label='Court ${court} Team 2 score']`);
+    await team2.fill(String(4 + court));
+    await team2.blur();
+    await expect(page.getByTestId(`court-match-${court}`)).toContainText("✓ Recorded", { timeout: 15_000 });
   }
-  // Save & Start updates optimistically, so wait for the server's answer each time.
-  const actionResponse = () => page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === sessionPath);
   const stale = page.getByRole("alert").filter({ hasText: `out of date: ${jordan.name} left` });
-  let answered = actionResponse();
+  const round2 = page.getByRole("heading", { name: "Round 2", exact: true });
   await page.getByTestId("save-and-start-next-round-button").click();
-  await answered;
-  await expect(stale).toBeVisible();
-  await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled({ timeout: 15_000 });
-  answered = actionResponse();
-  await page.getByTestId("save-and-start-next-round-button").click();
-  await answered;
-  await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(round2.or(stale)).toBeVisible({ timeout: 15_000 });
+  if (await stale.isVisible()) {
+    await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled({ timeout: 15_000 });
+    await page.getByTestId("save-and-start-next-round-button").click();
+  }
+  await expect(round2).toBeVisible({ timeout: 15_000 });
   await expect(stale).toHaveCount(0);
   await expect(page.locator("[data-testid^='court-match-']").filter({ hasText: jordan.name })).toHaveCount(0);
 

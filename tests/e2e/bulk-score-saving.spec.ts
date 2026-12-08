@@ -7,6 +7,7 @@ test("Save All persists every court and rejects a stale tab without replacing ne
   await addGuestPlayersToRoster(page, Array.from({ length: 7 }, (_, i) => `Batch Guest ${i + 1}`));
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+  await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByTestId("start-session-button").click();
   // Exercise proposal preparation with the authorized session reused by the action.
@@ -26,21 +27,24 @@ test("Save All persists every court and rejects a stale tab without replacing ne
   try {
     await stale.goto(page.url());
     await expect(stale.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible();
-    for (const [tab, score] of [[page, "7"], [stale, "9"]] as const) {
-      for (let court = 1; court <= 2; court++) {
-        await tab.getByRole("spinbutton", { name: `Court ${court} Team 1 score`, exact: true }).fill("11");
-        await tab.getByRole("spinbutton", { name: `Court ${court} Team 2 score`, exact: true }).fill(score);
-      }
+    for (let court = 1; court <= 2; court++) {
+      await page.getByRole("spinbutton", { name: `Court ${court} Team 1 score`, exact: true }).fill("11");
+      const team2 = page.getByRole("spinbutton", { name: `Court ${court} Team 2 score`, exact: true });
+      await team2.fill("7");
+      await team2.blur();
+      await expect(page.getByTestId(`court-match-${court}`).getByText("✓ Recorded", { exact: true })).toBeVisible({ timeout: 15000 });
     }
-    await page.getByTestId("save-all-scores-button").click();
-    for (let court = 1; court <= 2; court++) await expect(page.getByTestId(`court-match-${court}`).getByText("Final", { exact: true })).toBeVisible();
+    for (let court = 1; court <= 2; court++) {
+      await stale.getByRole("spinbutton", { name: `Court ${court} Team 1 score`, exact: true }).fill("11");
+      await stale.getByRole("spinbutton", { name: `Court ${court} Team 2 score`, exact: true }).fill("9");
+    }
     await page.reload();
     for (let court = 1; court <= 2; court++) {
       await expect(page.getByRole("spinbutton", { name: `Court ${court} Team 2 score`, exact: true })).toHaveValue("7");
-      await expect(page.getByTestId(`court-match-${court}`).getByText("Final", { exact: true })).toBeVisible();
+      await expect(page.getByTestId(`court-match-${court}`).getByText("✓ Recorded", { exact: true })).toBeVisible();
     }
-    await stale.getByTestId("save-all-scores-button").click();
-    await expect(stale.getByRole("alert").filter({ hasText: /match changed/i })).toBeVisible();
+    await stale.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true }).blur();
+    await expect(stale.getByRole("alert").filter({ hasText: /match changed/i }).first()).toBeVisible();
     await expect(stale.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true })).toHaveValue("9");
     await stale.reload();
     for (let court = 1; court <= 2; court++) await expect(stale.getByRole("spinbutton", { name: `Court ${court} Team 2 score`, exact: true })).toHaveValue("7");

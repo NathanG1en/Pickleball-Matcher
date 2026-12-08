@@ -10,7 +10,7 @@ test.skip(
   "Session action resilience requires explicitly disposable loopback test_db; refusing fixture writes or failure triggers elsewhere."
 );
 
-const actions: SessionAction[] = ["start", "save", "next"];
+const actions: SessionAction[] = ["start", "next"];
 const isAction = (route: Route) => route.request().method() === "POST" && Boolean(route.request().headers()["next-action"]);
 
 /** Capture the actual submitted action without replacing the service or its replay logic. */
@@ -100,7 +100,7 @@ for (const action of actions) {
       // The gate is held while inspecting the actual disabled pending UI and database.
       const pendingButton = action === "start"
         ? page.getByRole("button", { name: "Start Round", exact: true })
-        : action === "next" ? page.locator(".mobile-action-bar button").last() : button;
+        : button;
       await expect(pendingButton).toBeDisabled();
       expect(await scopedState(fixture)).toEqual(before);
       release.resolve();
@@ -279,8 +279,6 @@ test("shared accounts scoring in two groups retain account, alias, snapshot and 
     const fixture = await createResilienceFixture(page, sql);
     await prepareAction(page, "save");
     const before = await scopedState(fixture);
-    await page.getByTestId("save-all-scores-button").click();
-    await waitForAction(page, "save");
     await page.getByTestId("save-and-start-next-round-button").click();
     await waitForAction(page, "next");
     const first = await assertCommitted(fixture, "next", before);
@@ -289,6 +287,7 @@ test("shared accounts scoring in two groups retain account, alias, snapshot and 
     await page.goto(`/g/${fixture.shadowGroupId}`);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
+    await page.getByRole("button", { name: "Select All", exact: true }).click();
     const shadowCourtDisplay = page.getByLabel("Court count", { exact: true });
     while ((await shadowCourtDisplay.textContent()) !== "3") {
       const current = Number(await shadowCourtDisplay.textContent());
@@ -302,8 +301,6 @@ test("shared accounts scoring in two groups retain account, alias, snapshot and 
     await page.getByRole("button", { name: "Start Session", exact: true }).click();
     await expect(page).toHaveURL(/\/sessions\/session_/);
     await prepareAction(page, "save");
-    await page.getByTestId("save-all-scores-button").click();
-    await waitForAction(page, "save");
     await page.getByTestId("save-and-start-next-round-button").click();
     await waitForAction(page, "next");
     const after = await scopedState(fixture);
@@ -353,7 +350,8 @@ test("combined Save & Start reconciles versions across consecutive rounds withou
   const sql = resilienceDatabase();
   try {
     const fixture = await createResilienceFixture(page, sql);
-    await prepareAction(page, "save");
+    await (await actionButton(page, "start")).click();
+    await waitForAction(page, "start");
     for (const roundNumber of [2, 3]) {
       await fillThreeScores(page);
       const response = page.waitForResponse(response => response.request().method() === "POST" && Boolean(response.request().headers()["next-action"]));

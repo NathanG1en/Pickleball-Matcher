@@ -3,6 +3,7 @@
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getCourtRebalanceChoices, type CourtChoice } from "@/lib/matchmaking/court-rebalance";
+import { CourtPresetCard } from "@/components/rounds/court-adjustment-modal";
 import { SetupCourtIllustration } from "@/components/attendance/setup-court-illustration";
 import { Button } from "@/components/ui/button";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
@@ -52,7 +53,7 @@ export function AttendanceManager({
   const pinnedPlayerIds = usePinnedPlayerIds(groupId);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(
-    new Set(initialSelected.length > 0 ? initialSelected : players.map((p) => p.id)),
+    new Set(initialSelected),
   );
 
   const sortedPlayers = useMemo(
@@ -66,11 +67,7 @@ export function AttendanceManager({
     return sortedPlayers.filter((p) => p.name.toLowerCase().includes(q));
   }, [sortedPlayers, searchQuery]);
 
-  const pinnedCount = useMemo(
-    () => players.filter((p) => pinnedPlayerIds.has(p.id)).length,
-    [players, pinnedPlayerIds],
-  );
-  const initialSelectedCount = initialSelected.length || players.length;
+  const initialSelectedCount = initialSelected.length;
   const initialIdealCourts = Math.min(
     maxCourts,
     Math.max(1, Math.floor(initialSelectedCount / 4) + (initialSelectedCount % 4 >= 2 ? 1 : 0))
@@ -87,6 +84,9 @@ export function AttendanceManager({
 
   const [courts, setCourts] = useState<number>(defaultCourtCount);
   const [courtPlayerCounts, setCourtPlayerCounts] = useState<(2 | 3 | 4)[]>(() => {
+    if (initialSelectedCount === 0) {
+      return Array.from({ length: defaultCourtCount }, () => 4 as const);
+    }
     let remaining = initialSelectedCount;
     return Array.from({ length: defaultCourtCount }, (_, idx) => {
       const courtsLeft = defaultCourtCount - idx - 1;
@@ -243,7 +243,6 @@ export function AttendanceManager({
 
   const count = selectedIds.size;
   const capacity = courtPlayerCounts.slice(0, courts).reduce((sum, size) => sum + size, 0);
-  const sittingCount = Math.max(0, count - capacity);
 
   const rebalanceChoices = useMemo(() => {
     return getCourtRebalanceChoices(count, courts, maxCourts);
@@ -260,115 +259,118 @@ export function AttendanceManager({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         {/* Court Count Card (Left column on desktop) */}
         <div className="lg:col-span-5 xl:col-span-5 space-y-6">
-          <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000]">
-            <div className="mb-1 flex items-center justify-between gap-3">
-              <h2 className="font-display text-xl sm:text-2xl font-black text-black">Available Courts</h2>
+          <section className="bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-2xl sm:text-3xl font-black uppercase text-[#111111]">
+                Courts
+              </h2>
               {!isEditingSession && <SetupCourtIllustration />}
             </div>
-            <p className="text-sm font-bold text-neutral-600 mb-4">
-              Choose each court&apos;s size. 3-player courts play 2v1 and keep scores without affecting ratings; a 2-player court also keeps scores without affecting ratings.
-            </p>
 
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                aria-label="Decrease courts"
-                disabled={courts <= 1}
-                onClick={decreaseCourts}
-                className="w-12 h-12 rounded-xl bg-white hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed text-2xl font-black text-black flex items-center justify-center border-2 border-black shadow-[3px_3px_0px_0px_#000] cursor-pointer"
-              >
-                -
-              </button>
-              <div className="text-center px-4">
-                <span
-                  aria-label="Court count"
-                  className="font-display text-4xl font-black text-black"
-                >
-                  {courts}
-                </span>
-                <span className="block text-xs font-bold text-neutral-600 mt-0.5">
-                  {courts === 1 ? "Court" : "Courts"}
-                </span>
-              </div>
-              <button
-                type="button"
-                aria-label="Increase courts"
-                disabled={courts >= Math.min(maxCourts, Math.floor(count / 2))}
-                onClick={increaseCourts}
-                className="w-12 h-12 rounded-xl bg-white hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed text-2xl font-black text-black flex items-center justify-center border-2 border-black shadow-[3px_3px_0px_0px_#000] cursor-pointer"
-              >
-                +
-              </button>
-
-            </div>
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {courtPlayerCounts.slice(0, courts).map((size, index) => (
-                <div key={index} className="flex items-center justify-between gap-1.5 rounded-xl border-2 border-black p-2 sm:p-2.5 font-bold bg-[#FFFDF7] shadow-[2px_2px_0px_0px_#000]">
-                  <span className="text-xs font-bold text-neutral-900 shrink-0">Court {index + 1}</span>
-                  <CustomDropdown
-                    ariaLabel={`Players on court ${index + 1}`}
-                    value={String(size)}
-                    onChange={(val) => setCourtPlayerCounts((previous) => previous.map((value, item) => item === index ? Number(val) as 2 | 3 | 4 : value))}
-                    align="right"
-                    options={[
-                      { value: "4", label: "4 players · 2v2" },
-                      { value: "3", label: "3 players · 2v1" },
-                      { value: "2", label: "2 players · 1v1" },
-                    ]}
-                    sizeVariant="xs"
-                    className="min-w-0 flex-1 max-w-[155px]"
-                    buttonClassName="w-full justify-between rounded-lg shadow-[1px_1px_0px_0px_#000] py-1 px-1.5 text-xs"
-                  />
-                </div>
-              ))}
-            </div>
+            {/* Quick Presets */}
             {rebalanceChoices.length > 1 && (
-              <div className="mt-4 p-3 bg-neutral-100 rounded-xl border-2 border-black space-y-2">
-                <span className="text-xs font-bold text-neutral-700 block">
-                  Quick Presets ({count} Players):
+              <div className="space-y-2.5">
+                <span className="font-display text-lg sm:text-xl font-black uppercase tracking-wider text-[#111111] block">
+                  Quick Presets ({count} Present)
                 </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="flex flex-col gap-2.5">
                   {rebalanceChoices.map((choice) => (
-                    <button
+                    <CourtPresetCard
                       key={choice.id}
-                      type="button"
+                      choice={choice}
+                      presentCount={count}
+                      courtCount={courts}
+                      isSelected={isChoiceCurrent(choice)}
+                      testId={`setup-preset-${choice.id}`}
                       onClick={() => {
                         setCourts(choice.courtCount);
                         setCourtPlayerCounts(choice.courts);
                       }}
-                      data-testid={`setup-preset-${choice.id}`}
-                      className={`px-3 py-2 rounded-lg border-2 border-black text-left cursor-pointer transition-all ${
-                        isChoiceCurrent(choice)
-                          ? "bg-white text-black shadow-[2px_2px_0px_0px_#000] ring-2 ring-black"
-                          : "bg-white text-neutral-800 hover:bg-neutral-50 shadow-[1px_1px_0px_0px_#000]"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold">{choice.title}</span>
-                        <span className="text-xs font-black">{choice.badge}</span>
-                      </div>
-                      <span className="text-xs font-bold text-neutral-600 block">{choice.summary}</span>
-                    </button>
+                    />
                   ))}
                 </div>
               </div>
             )}
-            {sittingCount > 0 && <p className="mt-3 rounded-lg border border-amber-800 bg-amber-100 px-3 py-2 text-sm font-bold text-amber-950">{sittingCount} {sittingCount === 1 ? "player" : "players"} will sit out each round.</p>}
+
+            {/* Active Courts Counter */}
+            <div className="flex items-center justify-between gap-3 pt-4 border-t border-[#E5E5E0]">
+              <div className="min-w-0">
+                <span className="font-display text-lg sm:text-xl font-black uppercase tracking-wider text-[#111111] block">
+                  Active Courts
+                </span>
+                  <span className="text-xs font-semibold text-neutral-500 block">
+                    3p (2v1) &amp; 2p (1v1) are unrated
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    aria-label="Decrease courts"
+                    disabled={courts <= 1}
+                    onClick={decreaseCourts}
+                    className="w-10 h-10 rounded-xl bg-white hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed text-lg font-black text-[#111111] flex items-center justify-center border-2 border-[#111111] shadow-[2px_2px_0px_0px_#111111] cursor-pointer"
+                  >
+                    -
+                  </button>
+                  <div className="text-center min-w-[44px]">
+                    <span
+                      aria-label="Court count"
+                      className="font-display text-xl font-black text-[#111111] leading-none block"
+                    >
+                      {courts}
+                    </span>
+                    <span className="block text-[11px] font-bold text-neutral-500 mt-0.5 leading-none">
+                      {courts === 1 ? "Court" : "Courts"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Increase courts"
+                    disabled={courts >= Math.min(maxCourts, Math.floor(count / 2))}
+                    onClick={increaseCourts}
+                    className="w-10 h-10 rounded-xl bg-white hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed text-lg font-black text-[#111111] flex items-center justify-center border-2 border-[#111111] shadow-[2px_2px_0px_0px_#111111] cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              {/* Individual Court Rows */}
+              <div className="divide-y divide-[#E5E5E0] border-t border-[#E5E5E0]">
+                {courtPlayerCounts.slice(0, courts).map((size, index) => (
+                  <div key={index} className="flex items-center justify-between gap-2 py-2.5 font-bold">
+                    <span className="text-sm font-bold text-[#111111] shrink-0">Court {index + 1}</span>
+                    <CustomDropdown
+                      ariaLabel={`Players on court ${index + 1}`}
+                      value={String(size)}
+                      onChange={(val) =>
+                        setCourtPlayerCounts((previous) =>
+                          previous.map((value, item) => (item === index ? (Number(val) as 2 | 3 | 4) : value))
+                        )
+                      }
+                      align="right"
+                      options={[
+                        { value: "4", label: "4 players · 2v2" },
+                        { value: "3", label: "3 players · 2v1" },
+                        { value: "2", label: "2 players · 1v1" },
+                      ]}
+                      sizeVariant="xs"
+                      className="min-w-0 flex-1 max-w-[175px]"
+                      buttonClassName="w-full justify-between rounded-xl py-2 px-3 text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
           </section>
         </div>
 
         {/* Players Section (Right column on desktop) */}
         <div className="lg:col-span-7 xl:col-span-7 space-y-6">
-          <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000]">
+          <section className="bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-5 sm:p-6">
             <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="font-display text-xl sm:text-2xl font-black text-black">Who is Playing Today?</h2>
-            <p className="text-sm font-black text-black mt-1">
-              <span className="bg-white px-2.5 py-0.5 border border-black rounded-md shadow-[1px_1px_0px_0px_#000]">
-                {count} players selected
-              </span>
-            </p>
-          </div>
+              <h2 className="font-display text-2xl sm:text-3xl font-black uppercase text-[#111111]">
+                Attendance
+              </h2>
           <div className="flex gap-2">
             <button
               type="button"
@@ -401,7 +403,7 @@ export function AttendanceManager({
               placeholder="Search players by name..."
               aria-label="Search players"
               data-testid="attendance-player-search"
-              className="w-full pl-9 pr-8 py-2 bg-neutral-50 border-2 border-black rounded-xl text-base font-bold text-black placeholder-neutral-400 shadow-[2px_2px_0px_0px_#000] focus:bg-white focus:outline-none focus:shadow-[4px_4px_0px_0px_#000] transition-shadow"
+              className="w-full pl-9 pr-8 py-2 bg-neutral-50 border-2 border-[#111111] rounded-xl text-base font-bold text-black placeholder-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#111111] transition-shadow"
             />
             {searchQuery && (
               <button
@@ -414,15 +416,6 @@ export function AttendanceManager({
               </button>
             )}
           </div>
-          {pinnedCount > 0 && (
-            <div
-              data-testid="attendance-pinned-badge"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border-2 border-black bg-neutral-100 text-xs font-black text-black shrink-0 shadow-[1px_1px_0px_0px_#000]"
-            >
-              <PinIcon className="w-3.5 h-3.5" filled />
-              <span>{pinnedCount} Pinned</span>
-            </div>
-          )}
         </div>
 
         {/* Player Roster Grid */}
@@ -451,7 +444,7 @@ export function AttendanceManager({
                   data-testid={`player-card-${player.name}`}
                   className={`flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all cursor-pointer select-none ${
                     isSelected
-                      ? "bg-white border-black text-black shadow-[3px_3px_0px_0px_#000]"
+                      ? "bg-white border-black text-black shadow-[2px_2px_0px_0px_#111111]"
                       : "bg-[#FFFDF7] border-neutral-300 text-neutral-700 hover:border-black"
                   }`}
                 >
@@ -496,7 +489,7 @@ export function AttendanceManager({
 
         {/* Add Guest / Quick Player Form */}
         <div className="mt-4 pt-4 border-t-2 border-neutral-100">
-          <div className="bg-neutral-50 rounded-xl border-2 border-black shadow-[3px_3px_0px_0px_#000] overflow-hidden">
+          <div className="bg-neutral-50 rounded-xl border-2 border-[#111111] overflow-hidden">
             <button
               type="button"
               onClick={() => setIsAddGuestOpen((prev) => !prev)}
@@ -566,29 +559,42 @@ export function AttendanceManager({
       </div>
 
       {/* Sticky Mobile Action Bar */}
-      <div className="mobile-action-bar sticky bottom-0 left-0 right-0 p-4 bg-[#FFFDF7]/95 backdrop-blur-md border-t-[3px] border-black z-40 shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
-        <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex items-center justify-between gap-4">
-          <div className="text-left">
-            <p className="text-xs font-bold text-neutral-600">Ready</p>
-            <p className="text-base font-bold text-black tracking-tight">
-              {count} players · {courts} court{courts > 1 ? "s" : ""}
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="primary"
-            size="lg"
-            disabled={count < 2 || capacity > count || isPending}
-            onClick={handleSubmit}
-            data-testid="continue-to-pairings-button"
-            className="flex-1 max-w-xs text-lg"
+      <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] bg-[#FFFDF7]/95 backdrop-blur-md border-t-2 border-[#111111] z-40">
+        {(capacity > count || count < 2) && (
+          <div
+            role="alert"
+            className="bg-rose-50 border-b border-rose-200 text-rose-900 px-4 py-2 text-xs sm:text-sm font-bold"
           >
-            {isPending
-              ? "Saving..."
-              : isEditingSession
-              ? "Update Attendance"
-              : submitLabel ?? "Continue to Pairings →"}
-          </Button>
+            <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto">
+              {count < 2
+                ? "⚠ Select at least 2 players to continue."
+                : `⚠ ${capacity} court spots vs. ${count} present — ${capacity - count} over`}
+            </div>
+          </div>
+        )}
+        <div className="p-4">
+          <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex items-center justify-between gap-4">
+            <div className="text-left">
+              <p className="text-base font-bold text-black tracking-tight">
+                {count} players · {courts} court{courts > 1 ? "s" : ""}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              disabled={count < 2 || capacity > count || isPending}
+              onClick={handleSubmit}
+              data-testid="continue-to-pairings-button"
+              className="flex-1 max-w-xs text-lg"
+            >
+              {isPending
+                ? "Saving..."
+                : isEditingSession
+                ? "Update Attendance"
+                : submitLabel ?? "Continue to Pairings →"}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

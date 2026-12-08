@@ -37,6 +37,7 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
     // 4. Start new session
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
     await expect(page).toHaveURL(/\/sessions\/new/);
     await expect(page.getByText("Step 2 of 3", { exact: true })).toBeVisible();
 
@@ -52,7 +53,7 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
     }
 
     // Verify 14 players selected
-    await expect(page.locator("text=14 players selected")).toBeVisible();
+    await expect(page.locator("text=14 players · 3 courts")).toBeVisible();
 
     // Start session
     await page.click("button[data-testid='continue-to-pairings-button']");
@@ -96,22 +97,22 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
     const court1Team2 = page.locator("input[aria-label='Court 1 Team 2 score']");
     await court1Team1.fill("11");
     await court1Team2.fill("7");
-    await page.locator("[data-testid='court-match-1'] button:has-text('Save Result')").click();
-    await expect(page.locator("[data-testid='court-match-1'] >> text=Final")).toBeVisible({ timeout: 15000 });
+    await court1Team2.blur();
+    await expect(page.locator("[data-testid='court-match-1'] >> text=✓ Recorded")).toBeVisible({ timeout: 15000 });
 
     const court2Team1 = page.locator("input[aria-label='Court 2 Team 1 score']");
     const court2Team2 = page.locator("input[aria-label='Court 2 Team 2 score']");
     await court2Team1.fill("11");
     await court2Team2.fill("9");
-    await page.locator("[data-testid='court-match-2'] button:has-text('Save Result')").click();
-    await expect(page.locator("[data-testid='court-match-2'] >> text=Final")).toBeVisible();
+    await court2Team2.blur();
+    await expect(page.locator("[data-testid='court-match-2'] >> text=✓ Recorded")).toBeVisible();
 
     const court3Team1 = page.locator("input[aria-label='Court 3 Team 1 score']");
     const court3Team2 = page.locator("input[aria-label='Court 3 Team 2 score']");
     await court3Team1.fill("9");
     await court3Team2.fill("11");
-    await page.locator("[data-testid='court-match-3'] button:has-text('Save Result')").click();
-    await expect(page.locator("[data-testid='court-match-3'] >> text=Final")).toBeVisible();
+    await court3Team2.blur();
+    await expect(page.locator("[data-testid='court-match-3'] >> text=✓ Recorded")).toBeVisible();
 
     // 7. Advance to Round 2
     await page.getByTestId("save-and-start-next-round-button").click();
@@ -123,7 +124,7 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
     await expect(page.getByTestId("court-match-3")).toBeVisible();
 
     // Prior sitters must NOT sit again in Round 2
-    const round2SitsSection = page.getByText("Sitting Out:", { exact: true }).locator("..");
+    const round2SitsSection = page.getByText("Sitting:", { exact: true }).locator("..");
     await expect(async () => {
       const round2Sitters = (await round2SitsSection.locator("span").last().innerText()).split(", ");
       expect(round2Sitters.length).toBeGreaterThanOrEqual(2);
@@ -136,6 +137,7 @@ test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
 
     // 8. End the session and verify completed session summary remains visible without returning to group
     const sessionUrl = page.url();
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await expect(page.getByTestId("end-session-dialog")).toBeVisible();
     await page.getByTestId("confirm-end-session-button").click();
@@ -389,6 +391,7 @@ test("round generation indicator follows pending requests and clears on success 
   await addGuestPlayersToRoster(page, ["Generation Blake", "Generation Casey", "Generation Drew"]);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
   await page.getByRole("button", { name: "Start Round", exact: true }).click();
@@ -415,8 +418,7 @@ test("round generation indicator follows pending requests and clears on success 
 
   const save = await pauseAction();
   try {
-    await page.getByRole("button", { name: "Save Result", exact: true }).click();
-    await expect(page.getByTestId("court-match-1").getByRole("button", { name: /Save Result|Saving\.\.\./ })).toBeDisabled();
+    await page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true }).blur();
     await expect(indicator).toHaveCount(0);
     save.release();
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled({ timeout: 15000 });
@@ -472,6 +474,7 @@ test("session setup court settles once without replaying during attendance or co
   await addGuestPlayersToRoster(page, ["Court Canvas Blake", "Court Canvas Casey", "Court Canvas Drew"]);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
   const court = page.getByTestId("setup-court");
   await expect(court).toBeVisible();
   await expect(court).toHaveAttribute("aria-hidden", "true");
@@ -483,7 +486,7 @@ test("session setup court settles once without replaying during attendance or co
   await page.getByRole("button", { name: "Decrease courts", exact: true }).click();
   const player = page.getByRole("checkbox", { name: /Court Canvas Blake/ });
   await player.uncheck();
-  await expect(page.getByText("3 players selected", { exact: true })).toBeVisible();
+  await expect(page.getByText("3 players · 1 court", { exact: true })).toBeVisible();
   await player.check();
   await page.getByRole("combobox", { name: "Players on court 1", exact: true }).selectOption("2");
   await page.getByRole("combobox", { name: "Players on court 1", exact: true }).selectOption("4");
@@ -503,6 +506,7 @@ test("session setup court settles once without replaying during attendance or co
   }
   await checkAnimationReplay(page, court, "Replay court animation", "courtSettles", { touch: Boolean(testInfo.project.use.hasTouch) });
   await page.screenshot({ path: testInfo.outputPath("setup-court.png"), fullPage: true });
+  await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible();
@@ -518,6 +522,7 @@ test("session setup court respects reduced motion and allows manual replay with 
   await createTestGroup(page, `Static court ${Date.now()}`);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
   const court = page.getByTestId("setup-court");
   await expect(court).toBeVisible();
   await expect(court).toHaveAttribute("data-motion", "still");
@@ -533,7 +538,7 @@ test("session setup court respects reduced motion and allows manual replay with 
   await expect(court).toHaveAttribute("data-motion", "still");
   expect(await court.evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0);
   await checkAnimationReplay(page, court, "Replay court animation", "courtSettles", { touch: Boolean(testInfo.project.use.hasTouch) });
-  await expect(page.getByRole("heading", { name: "Available Courts", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Courts", exact: true })).toBeVisible();
 });
 
 test("mobile group dashboard puts Start New Session above the roster", async ({ page }) => {

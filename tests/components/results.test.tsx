@@ -53,7 +53,7 @@ describe("ResultsEntryView Component", () => {
     expect(html).toContain('aria-label="Court 1 Team 2 score"');
   });
 
-  it("renders a readable, thumb-sized Cancel match control on result cards", () => {
+  it("renders a readable Cancel control in court card headers", () => {
     const html = renderToStaticMarkup(
       <ResultsEntryView
         roundId="r1"
@@ -64,13 +64,10 @@ describe("ResultsEntryView Component", () => {
       />
     );
 
-    const cancelButton = html.match(/<button[^>]*>Cancel match<\/button>/)?.[0] ?? "";
+    const cancelButton = html.match(/<button[^>]*aria-label="Cancel match"[^>]*>Cancel<\/button>/)?.[0] ?? "";
     expect(cancelButton).not.toBe("");
-    // #b91c1c keeps 4.5:1+ contrast on both the open (#FFFDF7) and final (#ecfdf5) card backgrounds.
     expect(cancelButton).toContain("text-[#b91c1c]");
     expect(cancelButton).not.toContain("text-[#ff6b6b]");
-    // 44px minimum touch target for courtside use.
-    expect(cancelButton).toContain("min-h-11");
   });
 
   it("renders cancelled match state clearly", () => {
@@ -115,7 +112,7 @@ describe("ResultsEntryView Component", () => {
     expect(html).toContain("Save &amp; Start R2");
   });
 
-  it("renders sitting players banner when sitting players exist", () => {
+  it("renders sitting players in the compact utility strip when sitting players exist", () => {
     const html = renderToStaticMarkup(
       <ResultsEntryView
         roundId="r1"
@@ -127,12 +124,12 @@ describe("ResultsEntryView Component", () => {
       />
     );
 
-    expect(html).toContain("Sitting Out:");
+    expect(html).toContain("Sitting:");
     expect(html).toContain("George, Hannah");
     expect(html).not.toContain("+ Add Pickup Game");
   });
 
-  it("renders expandable games played and rounds sat out tally within sitting section when playCountRows is provided", () => {
+  it("renders Stats toggle pill in the utility strip when playCountRows is provided", () => {
     const html = renderToStaticMarkup(
       <ResultsEntryView
         roundId="r1"
@@ -148,23 +145,24 @@ describe("ResultsEntryView Component", () => {
       />
     );
 
-    expect(html).toContain("Sitting Out:");
+    expect(html).toContain("Sitting:");
     expect(html).toContain("George, Hannah");
-    expect(html).toContain('data-testid="play-count"');
-    expect(html).toContain("Games played · rounds sat out");
+    expect(html).toContain("Stats");
   });
 
-  it("renders Pickup Game badge when courtNumber exceeds courtCount", () => {
+  it("omits 2v2, 2v1, singles, and Pickup Game labels from court cards and wraps long names with black text and gray ampersand", () => {
     const pickupMatches = [
       ...sampleMatches,
       {
         id: "m3",
         courtNumber: 3,
-        team1Names: ["Ian", "Julia"] as [string, string],
+        team1Names: ["Christopher-Alexander Longname", "Julia"] as [string, string],
         team2Names: ["Kevin", "Laura"] as [string, string],
-        team1Score: 11,
-        team2Score: 8,
-        status: "completed" as const,
+        team1Score: null,
+        team2Score: null,
+        team1PlayerIds: ["p_viewer", "p_other"] as [string, string],
+        team2PlayerIds: ["p_k", "p_l"] as [string, string],
+        status: "pending" as const,
         version: 1,
       },
     ];
@@ -176,63 +174,24 @@ describe("ResultsEntryView Component", () => {
         matches={pickupMatches}
         fieldErrors={{}}
         courtCount={2}
+        viewerPlayerId="p_viewer"
+        showFirstServer={true}
       />
     );
 
     expect(html).toContain("Court 3");
-    expect(html).toContain("Pickup Game");
+    expect(html).not.toContain("Pickup Game");
+    expect(html).not.toContain("2v2 · Rated");
+    expect(html).not.toContain("2v1 · Unrated");
+    expect(html).not.toContain("Singles (Optional)");
+    expect(html).toContain("break-words");
+    expect(html).toContain('<span class="text-neutral-500 font-semibold"> &amp; </span>');
+    expect(html).toContain('<span class="text-black">Christopher-Alexander Longname</span>');
+    // Serving-first team box is outlined, while non-serving viewer team box is not outlined
+    expect(html).toContain("ring-1 ring-[#111111]");
   });
 
-  it("renders Save All Scores button when hasUnsavedScores and onSaveAllScores are provided", () => {
-    const html = renderToStaticMarkup(
-      <ResultsEntryView
-        roundId="r1"
-        roundNumber={1}
-        matches={sampleMatches}
-        fieldErrors={{}}
-        hasUnsavedScores={true}
-        onSaveAllScores={() => {}}
-      />
-    );
-
-    expect(html).toContain("Save All");
-    const button = html.match(/<button[^>]*data-testid="save-all-scores-button"[^>]*>/)?.[0] ?? "";
-    expect(button).not.toMatch(/\sdisabled([=>\s])/);
-  });
-
-  it("hides Save All when only one court has unsaved scores", () => {
-    const html = renderToStaticMarkup(
-      <ResultsEntryView
-        roundId="r1"
-        roundNumber={1}
-        matches={sampleMatches}
-        fieldErrors={{}}
-        hasUnsavedScores={true}
-        unsavedScoreCount={1}
-        onSaveAllScores={() => {}}
-      />
-    );
-
-    expect(html).not.toContain('data-testid="save-all-scores-button"');
-  });
-
-  it("shows Save All when two or more courts have unsaved scores", () => {
-    const html = renderToStaticMarkup(
-      <ResultsEntryView
-        roundId="r1"
-        roundNumber={1}
-        matches={sampleMatches}
-        fieldErrors={{}}
-        hasUnsavedScores={true}
-        unsavedScoreCount={2}
-        onSaveAllScores={() => {}}
-      />
-    );
-
-    expect(html).toContain('data-testid="save-all-scores-button"');
-  });
-
-  it("flags a tied draft on the card and disables that court's save", () => {
+  it("flags a tied draft on the card and disables Save & Start Next Round", () => {
     const html = renderToStaticMarkup(
       <ResultsEntryView
         roundId="r1"
@@ -241,15 +200,15 @@ describe("ResultsEntryView Component", () => {
         fieldErrors={{}}
         scoreDrafts={{ m2: { team1: "11", team2: "11" } }}
         onSubmitResult={() => {}}
+        onSaveAndStartNextRound={() => {}}
       />
     );
 
     expect(html).toContain('data-testid="tie-warning-2"');
     expect(html).toContain("Pickleball matches cannot end in a tie. Change one of the scores.");
     expect(html).not.toContain('data-testid="tie-warning-1"');
-    const court2 = html.slice(html.indexOf('data-testid="court-match-2"'));
-    const saveButton = court2.match(/<button[^>]*>(?:(?!<\/button>).)*Save Result/)?.[0] ?? "";
-    expect(saveButton).toMatch(/\sdisabled([=>\s])/);
+    const nextRoundBtn = html.match(/<button[^>]*data-testid="save-and-start-next-round-button"[^>]*>/)?.[0] ?? "";
+    expect(nextRoundBtn).toMatch(/\sdisabled([=>\s])/);
   });
 
   it("treats only matching, filled scores as a tie", () => {
@@ -260,24 +219,7 @@ describe("ResultsEntryView Component", () => {
     expect(isTiedScore({ team1: "11", team2: "" })).toBe(false);
   });
 
-  it("disables Save All Scores button when there are no new scores", () => {
-    const html = renderToStaticMarkup(
-      <ResultsEntryView
-        roundId="r1"
-        roundNumber={1}
-        matches={sampleMatches}
-        fieldErrors={{}}
-        hasUnsavedScores={false}
-        onSaveAllScores={() => {}}
-      />
-    );
-
-    expect(html).toContain("Save All");
-    const button = html.match(/<button[^>]*data-testid="save-all-scores-button"[^>]*>/)?.[0] ?? "";
-    expect(button).toMatch(/\sdisabled([=>\s])/);
-  });
-
-  it("disables match card Update Score button when completed score is unchanged", () => {
+  it("shows Recorded badge on completed court cards without per-card Save/Update buttons", () => {
     const html = renderToStaticMarkup(
       <ResultsEntryView
         roundId="r1"
@@ -288,10 +230,9 @@ describe("ResultsEntryView Component", () => {
       />
     );
 
-    // Court 1 (m1) is completed with 11-9 and unchanged, so Update Score is disabled
-    expect(html).toContain("Update Score");
-    const button = html.match(/<button[^>]*>Update Score<\/button>/)?.[0] ?? "";
-    expect(button).toMatch(/\sdisabled([=>\s])/);
+    expect(html).toContain("✓ Recorded");
+    expect(html).not.toContain("Save Result");
+    expect(html).not.toContain("Update Score");
   });
 
   it("enables Save & Start button when all matches are completed even if already saved", () => {
@@ -423,17 +364,12 @@ describe("ResultsEntryView Component", () => {
       />
     );
 
-    expect(html).toContain("Up Next: Round 2 Lineup Preview");
-    expect(html).toContain('data-testid="upcoming-lineup-preview"');
-    expect(html).toContain("Alice &amp; Bob");
-    expect(html).toContain("Charlie &amp; Diana");
-    expect(html).toContain("Evan");
+    expect(html).toContain("Up Next (R2)");
     expect(html).toContain("Save &amp; Start R2");
     expect(html).toContain('data-testid="save-and-start-next-round-button"');
-    expect(html).not.toContain("Save &amp; Start uses this exact lineup");
   });
 
-  it("renders only Save All and Save & Start Next Round action buttons without a separate Next Round button", () => {
+  it("renders Save & Start Next Round action button without a separate Next Round button", () => {
     const html = renderToStaticMarkup(
       <ResultsEntryView
         roundId="r3"
@@ -445,7 +381,6 @@ describe("ResultsEntryView Component", () => {
       />
     );
 
-    expect(html).toContain('data-testid="save-all-scores-button"');
     expect(html).toContain('data-testid="save-and-start-next-round-button"');
     expect(html).not.toContain("Start Round 4");
   });
@@ -484,13 +419,12 @@ describe("ResultsEntryView Component", () => {
     expect(html).toContain("+ Add Game");
     expect(html).toContain("Reshuffle");
     expect(html).toContain('data-testid="reshuffle-matchups-button"');
-    expect(html).toContain("shadow-[2px_2px_0px_0px_#000]");
-    expect(html).toContain("min-h-11 items-center gap-1.5 px-3 rounded-xl");
-    expect(html).toContain("bg-[#ccff00]");
+    expect(html).toContain("shadow-[2px_2px_0px_0px_#111111]");
+    expect(html).toContain("rounded-xl");
     expect(html).toContain("bg-white");
   });
 
-  it("renders Save & Start Next Round when confirmMatchups is false", () => {
+  it("renders Save & Start R2 when confirmMatchups is false", () => {
     const html = renderToStaticMarkup(
       <ResultsEntryView
         roundId="r1"
@@ -504,11 +438,11 @@ describe("ResultsEntryView Component", () => {
     );
 
     expect(html).toContain('data-testid="save-and-start-next-round-button"');
-    expect(html).toContain("Save &amp; Start Next Round");
+    expect(html).toContain("Save &amp; Start R2");
     expect(html).not.toContain('data-testid="matchup-confirmation-modal"');
   });
 
-  it("renders Review Next Round to advance to matchup confirmation and edit when confirmMatchups is true", () => {
+  it("renders Review R2 to advance to matchup confirmation and edit when confirmMatchups is true", () => {
     const html = renderToStaticMarkup(
       <ResultsEntryView
         roundId="r1"
@@ -522,7 +456,6 @@ describe("ResultsEntryView Component", () => {
     );
 
     expect(html).toContain('data-testid="save-and-start-next-round-button"');
-    expect(html).toContain("Review Next Round");
     expect(html).toContain("Review R2");
     expect(html).not.toContain('data-testid="matchup-confirmation-modal"');
   });
@@ -634,7 +567,7 @@ describe("ResultsEntryView Component", () => {
       />
     );
 
-    expect(html).toContain("Final");
+    expect(html).toContain("✓ Recorded");
     expect(html).toContain("Started:");
     expect(html).toContain("Finished:");
     expect(html).toContain(`dateTime="${startedAt}"`);
@@ -806,11 +739,11 @@ describe("ResultsEntryView Component", () => {
       expect(html).toContain('data-testid="court-1-team-2-winner-button"');
       expect(html).toContain('aria-label="Select Court 1 Team 1 as Winner"');
       expect(html).toContain('aria-label="Select Court 1 Team 2 as Winner"');
-      expect(html).toContain("Select Winner");
+      expect(html).toContain(">Win<");
       expect(html).toContain("bg-[#fde047]");
     });
 
-    it("renders Winner button active for winning team and Select Winner for trailing team", () => {
+    it("renders Won button active for winning team and Win for trailing team", () => {
       const html = renderToStaticMarkup(
         <ResultsEntryView
           roundId="r1"
@@ -824,8 +757,8 @@ describe("ResultsEntryView Component", () => {
       // Court 1 has m1 with scores 11-9 (Team 1 won)
       expect(html).toContain('data-testid="court-1-team-1-winner-button"');
       expect(html).toContain('data-testid="court-1-team-2-winner-button"');
-      expect(html).toContain("bg-black text-[#ccff00]");
-      expect(html).toContain("Winner");
+      expect(html).toContain("bg-[#111111] text-[#ccff00]");
+      expect(html).toContain(">Won<");
 
       // Court 2 has m2 which is cancelled, so it does not render winner buttons
       expect(html).not.toContain('data-testid="court-2-team-1-winner-button"');

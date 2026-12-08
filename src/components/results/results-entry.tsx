@@ -1,14 +1,12 @@
 "use client";
 
-import React from "react";
-import { RoundGenerationIndicator } from "@/components/rounds/round-generation-indicator";
+import React, { useEffect, useRef, useState } from "react";
 import { PickleCelebration, isPickleScore } from "@/components/results/pickle-celebration";
+import { RoundGenerationIndicator } from "@/components/rounds/round-generation-indicator";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { CrownIcon, ShuffleIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, CrownIcon, ShuffleIcon } from "@/components/ui/icons";
 
 import { ClientTime } from "@/components/ui/client-date-time";
-import { PlayCountPanel } from "@/components/sessions/play-count-panel";
 import type { PlayCountRow } from "@/lib/sessions/play-count";
 import { getFirstServingTeam } from "@/lib/rounds/first-serve";
 
@@ -45,6 +43,7 @@ export interface ResultsEntryViewProps {
   readonly onCancelMatch?: (matchId: string) => void;
   readonly onNextRound?: () => void;
   readonly onReshuffleRound?: () => void;
+  readonly onRerollUpcoming?: () => void;
   readonly canManage?: boolean;
   readonly scoreDrafts?: ScoreDrafts;
   readonly hasUnsavedScores?: boolean;
@@ -238,15 +237,12 @@ export function ResultsEntryView({
   onCancelMatch,
   onNextRound,
   onReshuffleRound,
+  onRerollUpcoming,
   canManage = true,
   scoreDrafts = {},
-  hasUnsavedScores = false,
-  unsavedScoreCount,
   onScoreChange,
-  courtCount,
   sittingNames = [],
   onAddGame,
-  onSaveAllScores,
   onSaveAndStartNextRound,
   upcomingProposal,
   playerNames = {},
@@ -256,69 +252,95 @@ export function ResultsEntryView({
   playCountRows,
   showFirstServer = true,
 }: ResultsEntryViewProps) {
+  const [openDrawer, setOpenDrawer] = useState<"stats" | "up_next" | null>(null);
+  const autoSaveTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  useEffect(() => {
+    const timers = autoSaveTimers.current;
+    return () => {
+      Object.values(timers).forEach(clearTimeout);
+    };
+  }, []);
+
   const viewerState = getViewerRoundState(matches, viewerPlayerId, sittingPlayerIds);
   const getScores = (match: MatchScoreEntry) => scoreDrafts[match.id] ?? {
     team1: match.team1Score !== null ? String(match.team1Score) : "",
     team2: match.team2Score !== null ? String(match.team2Score) : "",
   };
 
-  const handleSaveMatch = (matchId: string) => {
-    const match = matches.find((entry) => entry.id === matchId);
-    if (!match) return;
-    const s = getScores(match);
-    const t1 = parseInt(s.team1, 10);
-    const t2 = parseInt(s.team2, 10);
-    if (!isNaN(t1) && !isNaN(t2) && onSubmitResult) {
-      onSubmitResult(matchId, t1, t2);
+  const isValidScorePair = (s: { team1: string; team2: string }) => {
+    if (!s.team1.trim() || !s.team2.trim()) return false;
+    const t1 = Number(s.team1);
+    const t2 = Number(s.team2);
+    return Number.isSafeInteger(t1) && Number.isSafeInteger(t2) && t1 !== t2 && t1 >= 0 && t2 >= 0;
+  };
+
+  const trySubmitScores = (match: MatchScoreEntry, s: { team1: string; team2: string }) => {
+    if (autoSaveTimers.current[match.id]) {
+      clearTimeout(autoSaveTimers.current[match.id]);
+      delete autoSaveTimers.current[match.id];
     }
+    if (!canManage || match.status === "cancelled" || !onSubmitResult) return;
+    if (savingMatchIds?.has(match.id)) return;
+    if (!isValidScorePair(s)) return;
+    const t1 = Number(s.team1);
+    const t2 = Number(s.team2);
+    if (match.status === "completed" && t1 === match.team1Score && t2 === match.team2Score) return;
+    onSubmitResult(match.id, t1, t2);
+  };
+
+  const scheduleAutoSave = (match: MatchScoreEntry, nextScores: { team1: string; team2: string }) => {
+    if (autoSaveTimers.current[match.id]) {
+      clearTimeout(autoSaveTimers.current[match.id]);
+    }
+    if (!isValidScorePair(nextScores)) return;
+    autoSaveTimers.current[match.id] = setTimeout(() => {
+      trySubmitScores(match, nextScores);
+    }, 550);
   };
 
   const allMatchesHaveScores = matches.length > 0 && matches.every((m) => {
     if (m.status === "cancelled") return true;
-    const s = getScores(m);
-    if (!s.team1 || !s.team2) return false;
-    const t1 = Number(s.team1);
-    const t2 = Number(s.team2);
-    return Number.isSafeInteger(t1) && Number.isSafeInteger(t2) && t1 !== t2 && t1 >= 0 && t2 >= 0;
+    return isValidScorePair(getScores(m));
   });
 
-  const hasDraftDiffs = matches.some((match) => {
-    const draft = scoreDrafts[match.id];
-    if (!draft || match.status === "cancelled") return false;
-    const team1 = draft.team1.trim() === "" ? null : Number(draft.team1);
-    const team2 = draft.team2.trim() === "" ? null : Number(draft.team2);
-    return team1 !== match.team1Score || team2 !== match.team2Score;
-  });
-
-  const hasValidSaveableScores = matches.some((match) => {
-    if (match.status === "cancelled") return false;
-    const s = getScores(match);
-    if (!s.team1 || !s.team2) return false;
-    const t1 = parseInt(s.team1, 10);
-    const t2 = parseInt(s.team2, 10);
-    if (isNaN(t1) || isNaN(t2) || t1 === t2 || t1 < 0 || t2 < 0) return false;
-    return t1 !== match.team1Score || t2 !== match.team2Score;
-  });
-
-  const hasNewScores = Boolean(hasUnsavedScores || hasValidSaveableScores || hasDraftDiffs);
   const isSaving = Boolean(savingMatchIds && savingMatchIds.size > 0);
   const hasScoreErrors = matches.some((m) => Boolean(fieldErrors[m.id]) || (m.status !== "cancelled" && isTiedScore(getScores(m))));
 
-  const isSaveDisabled = !hasNewScores || isPending || isSaving;
   const isSaveAndStartDisabled = !allMatchesHaveScores || hasScoreErrors || isPending || isGeneratingRound || isSaving;
   const saveAndStartBlockedReason = isPending || isGeneratingRound || isSaving
     ? null
     : saveAndStartBlocker(matches, getScores, hasScoreErrors);
 
+  const needingCourts = matches
+    .filter((m) => m.status !== "cancelled" && !isValidScorePair(getScores(m)))
+    .map((m) => m.courtNumber);
+
+  const conciseProgressHelper = hasScoreErrors
+    ? "Fix score errors above"
+    : needingCourts.length === 1
+    ? `Court ${needingCourts[0]} needs a score`
+    : needingCourts.length > 1
+    ? `Courts ${needingCourts.join(", ")} need scores`
+    : `All courts ready for Round ${roundNumber + 1}!`;
+
+  const doneCount = matches.filter((m) => m.status === "cancelled" || m.status === "completed" || isValidScorePair(getScores(m))).length;
+  const hasUtilityStrip = Boolean(
+    (sittingNames && sittingNames.length > 0) ||
+    (playCountRows && playCountRows.length > 0) ||
+    upcomingProposal
+  );
+
   return (
-    <div className="results-entry-view space-y-4 text-black">
+    <div className="results-entry-view space-y-4 text-[#111111]">
+      {/* Round Header */}
       <div className="flex items-center justify-between gap-2 flex-nowrap">
         <div className="flex items-center gap-2 min-w-0">
-          <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-tight text-black truncate shrink-0">
+          <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-tight text-[#111111] truncate shrink-0">
             Round {roundNumber}
           </h1>
           {!canManage && (
-            <span className="inline-block px-2 py-0.5 rounded-full text-xs sm:text-xs font-bold text-black bg-[#ccff00] border-2 border-black shadow-[1px_1px_0px_0px_#000] shrink-0">
+            <span className="inline-block px-2 py-0.5 rounded-lg text-xs font-bold text-[#111111] bg-[#ccff00] border border-[#111111] shrink-0">
               Live Games
             </span>
           )}
@@ -330,7 +352,7 @@ export function ResultsEntryView({
                 type="button"
                 onClick={onAddGame}
                 disabled={isPending || isGeneratingRound}
-                className="inline-flex min-h-11 items-center gap-1.5 px-3 rounded-xl bg-[#ccff00] border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
+                className="inline-flex min-h-10 sm:min-h-11 items-center gap-1 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
               >
                 <span>+ Add Game</span>
               </button>
@@ -341,9 +363,9 @@ export function ResultsEntryView({
                 onClick={onReshuffleRound}
                 disabled={isPending || isGeneratingRound}
                 data-testid="reshuffle-matchups-button"
-                className="inline-flex min-h-11 items-center gap-1.5 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
+                className="inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
               >
-                <ShuffleIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <ShuffleIcon className="h-3.5 w-3.5 shrink-0" />
                 <span>Reshuffle</span>
               </button>
             )}
@@ -360,42 +382,102 @@ export function ResultsEntryView({
         />
       )}
 
-      {/* Sitting Out Section */}
-      {((sittingNames && sittingNames.length > 0) || (playCountRows && playCountRows.length > 0)) && (
-        <div data-testid="sitting-out-panel" className="space-y-3 p-3.5 bg-neutral-50 border-2 border-black rounded-2xl shadow-[2px_2px_0px_0px_#000]">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold text-neutral-600">Sitting Out:</span>
-            <span className="text-xs font-black text-black">
-              {sittingNames && sittingNames.length > 0 ? sittingNames.join(", ") : "None"}
-            </span>
-          </div>
-          {playCountRows && playCountRows.length > 0 && (
-            <PlayCountPanel
-              rows={playCountRows}
-              playerNames={playerNames}
-              viewerPlayerId={viewerPlayerId}
-            />
-          )}
-        </div>
-      )}
-
-      {/* Up Next Preview (Optimistic Pre-Generation) */}
-      {upcomingProposal && (
-        <div className="p-3 bg-neutral-50 border-2 border-black rounded-2xl shadow-[2px_2px_0px_0px_#000]">
-          <details data-testid="upcoming-lineup-preview" className="group cursor-pointer">
-            <summary className="flex items-center justify-between font-bold text-sm text-neutral-800 select-none">
-              <span className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#ccff00] border-2 border-black inline-block motion-safe:animate-pulse" />
-                <span>Up Next: Round {roundNumber + 1} Lineup Preview</span>
+      {/* Single Compact Utility Strip */}
+      {hasUtilityStrip && (
+        <div
+          data-testid="sitting-out-panel"
+          className="bg-[#FFFDF7] border-2 border-[#111111] rounded-xl overflow-hidden shadow-[2px_2px_0px_0px_#111111]"
+        >
+          <div className="px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 min-w-0 text-xs">
+              <span className="font-bold text-neutral-600 shrink-0">Sitting:</span>
+              <span className="font-black text-[#111111] truncate">
+                {sittingNames && sittingNames.length > 0 ? sittingNames.join(", ") : "None"}
               </span>
-              <span className="text-neutral-600 group-open:rotate-180 transition-transform">▼</span>
-            </summary>
-            <div className="pt-3 space-y-2.5 border-t-2 border-neutral-200 mt-2.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {playCountRows && playCountRows.length > 0 && (
+                <button
+                  type="button"
+                  aria-expanded={openDrawer === "stats"}
+                  onClick={() => setOpenDrawer((prev) => (prev === "stats" ? null : "stats"))}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-[1.5px] border-[#111111] text-xs font-bold cursor-pointer transition-colors ${
+                    openDrawer === "stats" ? "bg-[#111111] text-[#ccff00]" : "bg-white text-[#111111] hover:bg-neutral-50"
+                  }`}
+                >
+                  <span>Stats</span>
+                  <ChevronDownIcon className={`h-3 w-3 transition-transform ${openDrawer === "stats" ? "rotate-180" : ""}`} />
+                </button>
+              )}
+              {upcomingProposal && (
+                <button
+                  type="button"
+                  aria-expanded={openDrawer === "up_next"}
+                  onClick={() => setOpenDrawer((prev) => (prev === "up_next" ? null : "up_next"))}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border-[1.5px] border-[#111111] text-xs font-bold cursor-pointer transition-colors ${
+                    openDrawer === "up_next" ? "bg-[#111111] text-[#ccff00]" : "bg-white text-[#111111] hover:bg-neutral-50"
+                  }`}
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#ccff00] border border-[#111111] shrink-0" />
+                  <span>Up Next (R{roundNumber + 1})</span>
+                  <ChevronDownIcon className={`h-3 w-3 transition-transform ${openDrawer === "up_next" ? "rotate-180" : ""}`} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Inline Collapsible Stats Drawer */}
+          {openDrawer === "stats" && playCountRows && playCountRows.length > 0 && (
+            <div className="border-t border-[#E5E5E0] px-3 py-2.5 bg-white">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-[#E5E5E0] text-left text-[11px] font-black uppercase tracking-wider text-neutral-500">
+                    <th className="py-1 pr-2">Player</th>
+                    <th className="py-1 px-2 text-right">Played</th>
+                    <th className="py-1 pl-2 text-right">Sat</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E5E5E0]">
+                  {playCountRows.map((row) => {
+                    const isViewer = Boolean(viewerPlayerId && row.playerId === viewerPlayerId);
+                    return (
+                      <tr key={row.playerId} className={isViewer ? "bg-[#ccff00]/20 font-black" : ""}>
+                        <td className="py-1.5 pr-2 font-bold text-[#111111]">
+                          {playerNames[row.playerId] ?? row.playerId}
+                          {isViewer && <span className="ml-1.5 text-[10px] font-black uppercase text-neutral-600">(You)</span>}
+                        </td>
+                        <td className="py-1.5 px-2 text-right font-bold tabular-nums">{row.played}</td>
+                        <td className="py-1.5 pl-2 text-right font-bold tabular-nums text-neutral-600">{row.sat}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Inline Collapsible Up Next Drawer */}
+          {openDrawer === "up_next" && upcomingProposal && (
+            <div data-testid="upcoming-lineup-preview" className="border-t border-[#E5E5E0] px-3 py-2.5 bg-white space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-black uppercase tracking-wider text-neutral-500">
+                  Round {roundNumber + 1} Lineup Preview
+                </span>
+                {onRerollUpcoming && (
+                  <button
+                    type="button"
+                    onClick={onRerollUpcoming}
+                    className="text-xs font-black text-[#111111] underline hover:no-underline cursor-pointer"
+                  >
+                    Reroll R{roundNumber + 1}
+                  </button>
+                )}
+              </div>
+              <div className="divide-y divide-[#E5E5E0]">
                 {upcomingProposal.courts.map((c) => (
-                  <div key={c.courtNumber} className="p-2.5 rounded-xl bg-[#FFFDF7] border-2 border-black shadow-[1px_1px_0px_0px_#000] text-xs">
-                    <span className="font-black text-black">Court {c.courtNumber}: </span>
-                    <span className="font-bold text-neutral-800">
+                  <div key={c.courtNumber} className="py-1.5 text-xs">
+                    <span className="font-black text-[#111111]">Court {c.courtNumber}: </span>
+                    <span className="font-semibold text-neutral-800">
                       {c.team1.map((id) => playerNames[id] ?? id).join(" & ")} vs{" "}
                       {c.team2.map((id) => playerNames[id] ?? id).join(" & ")}
                     </span>
@@ -403,24 +485,24 @@ export function ResultsEntryView({
                 ))}
               </div>
               {upcomingProposal.sitting.length > 0 && (
-                <p className="text-xs font-bold text-neutral-600">
-                  <span className="font-bold text-neutral-600">Sitting Next: </span>
+                <p className="text-xs font-semibold text-neutral-600 pt-1 border-t border-[#E5E5E0]">
+                  <span className="font-bold">Sitting Next: </span>
                   {upcomingProposal.sitting.map((id) => playerNames[id] ?? id).join(", ")}
                 </p>
               )}
             </div>
-          </details>
+          )}
         </div>
       )}
 
-      {/* Courts scoring grid: adapts to court count so 1-court and 2-court layouts feel intentional without excessive stretching */}
+      {/* Courts scoring grid */}
       <div
         className={
           matches.length === 1
             ? "grid grid-cols-1 max-w-2xl lg:max-w-3xl mx-auto gap-4"
             : matches.length === 2
-            ? "grid grid-cols-1 md:grid-cols-2 max-w-5xl xl:max-w-6xl mx-auto gap-4 lg:gap-6"
-            : "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-5"
+            ? "grid grid-cols-1 md:grid-cols-2 max-w-5xl xl:max-w-6xl mx-auto gap-4 lg:gap-5"
+            : "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
         }
       >
         {matches.map((match) => {
@@ -430,14 +512,13 @@ export function ResultsEntryView({
           const isCancelled = match.status === "cancelled";
           const isCompleted = match.status === "completed";
           const isMatchSaving = isPending || Boolean(savingMatchIds?.has(match.id));
-          const isPickup = courtCount !== undefined && match.courtNumber > courtCount;
-
           const isSingles = match.team1Names.length === 1 && match.team2Names.length === 1;
           const isViewerTeam1 = Boolean(viewerPlayerId && match.team1PlayerIds?.includes(viewerPlayerId));
           const isViewerTeam2 = Boolean(viewerPlayerId && match.team2PlayerIds?.includes(viewerPlayerId));
           const firstServingTeam =
             showFirstServer && !isCancelled && !isCompleted ? getFirstServingTeam(match.id) : null;
 
+          const hasRecordedResult = !isCancelled && isCompleted;
           const { isT1Winner, isT2Winner } = getMatchWinnerState(matchScores);
 
           const handleSelectWinner = (team: 1 | 2) => {
@@ -449,194 +530,166 @@ export function ResultsEntryView({
             if (next.team2 !== matchScores.team2) {
               onScoreChange?.(match.id, "team2", next.team2);
             }
+            if (isValidScorePair(next)) {
+              if (autoSaveTimers.current[match.id]) {
+                clearTimeout(autoSaveTimers.current[match.id]);
+              }
+              trySubmitScores(match, next);
+            }
+          };
+
+          const handleTeamScoreChange = (team: "team1" | "team2", val: string) => {
+            onScoreChange?.(match.id, team, val);
+            const nextScores = { ...matchScores, [team]: val };
+            scheduleAutoSave(match, nextScores);
+          };
+
+          const renderTeamRow = (team: 1 | 2) => {
+            const teamNames = team === 1 ? match.team1Names : match.team2Names;
+            const isViewer = team === 1 ? isViewerTeam1 : isViewerTeam2;
+            const isServing = firstServingTeam === team;
+            const scoreVal = team === 1 ? matchScores.team1 : matchScores.team2;
+            const isWinner = (team === 1 ? isT1Winner : isT2Winner) && !isCancelled && !isTie;
+            const bgClass = team === 1 ? "bg-[#E8F4FD]" : "bg-[#FEF7C3]";
+
+            return (
+              <div
+                data-viewer-team={isViewer ? "true" : undefined}
+                className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl ${bgClass} transition-all ${
+                  isWinner && hasRecordedResult ? "ring-2 ring-[#111111]" : isServing ? "ring-1 ring-[#111111]" : ""
+                }`}
+              >
+                <div className="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
+                  <span className="text-sm font-bold text-black break-words">
+                    {teamNames.map((name, idx) => (
+                      <React.Fragment key={`${name}-${idx}`}>
+                        {idx > 0 && <span className="text-neutral-500 font-semibold"> &amp; </span>}
+                        <span className="text-black">{name}</span>
+                      </React.Fragment>
+                    ))}
+                  </span>
+                  {isViewer && (
+                    <span className="rounded bg-[#111111] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#ccff00] shrink-0">
+                      YOU
+                    </span>
+                  )}
+                  {isServing && (
+                    <span
+                      data-testid={`court-${match.courtNumber}-team-${team}-server`}
+                      className="rounded-md border border-[#111111]/25 bg-white px-1.5 py-0.5 text-[11px] font-bold text-[#111111] shrink-0"
+                    >
+                      Serves first
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {canManage ? (
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      min={0}
+                      max={99}
+                      aria-label={`Court ${match.courtNumber} Team ${team} score`}
+                      disabled={isCancelled || isMatchSaving}
+                      value={scoreVal}
+                      onChange={(e) => handleTeamScoreChange(team === 1 ? "team1" : "team2", e.target.value)}
+                      onBlur={() => trySubmitScores(match, matchScores)}
+                      placeholder="–"
+                      className="w-12 h-9 bg-white border-[1.5px] border-[#111111] text-[#111111] rounded-lg text-base font-display font-black text-center focus:outline-none focus:ring-2 focus:ring-[#111111] disabled:opacity-40"
+                    />
+                  ) : scoreVal !== "" ? (
+                    <span className="w-12 h-9 bg-white border-[1.5px] border-[#111111] text-[#111111] rounded-lg text-base font-display font-black inline-flex items-center justify-center">
+                      {scoreVal}
+                    </span>
+                  ) : (
+                    <span className="text-xs font-bold text-neutral-600 italic px-1">
+                      In Play
+                    </span>
+                  )}
+                  {canManage && !isCancelled && (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectWinner(team)}
+                      disabled={isMatchSaving}
+                      data-testid={`court-${match.courtNumber}-team-${team}-winner-button`}
+                      aria-label={`Select Court ${match.courtNumber} Team ${team} as Winner`}
+                      className={`inline-flex h-9 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-[#111111] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-40 ${
+                        isWinner
+                          ? "bg-[#111111] text-[#ccff00]"
+                          : "bg-[#fde047] hover:bg-[#facc15] text-[#111111]"
+                      }`}
+                    >
+                      <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isWinner ? "fill-current" : ""}`} />
+                      <span>{isWinner ? "Won" : "Win"}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
           };
 
           return (
             <div
               key={match.id}
               data-testid={`court-match-${match.courtNumber}`}
-              className={`border-[3px] border-black rounded-2xl p-5 shadow-[6px_6px_0px_0px_#000] space-y-4 transition-all ${
+              className={`border-2 rounded-2xl p-4 shadow-[3px_3px_0px_0px_#111111] space-y-2.5 transition-all ${
                 isCancelled
                   ? "bg-neutral-100 opacity-60 border-neutral-400"
-                  : isCompleted
-                  ? "bg-[#ecfdf5]"
-                  : "bg-[#FFFDF7]"
+                  : hasRecordedResult
+                  ? "bg-[#ecfdf5] border-emerald-600"
+                  : "bg-[#FFFDF7] border-[#111111]"
               }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-neutral-100 pb-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-display text-2xl font-black uppercase text-black">
+              {/* Card Header */}
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E5E5E0]">
+                <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                  <span className="font-display text-xl sm:text-2xl font-black uppercase text-[#111111]">
                     Court {match.courtNumber}
                   </span>
-                  {isPickup && (
-                    <span className="text-xs font-bold text-black bg-[#ccff00] border border-black px-2 py-0.5 rounded-md shadow-[1px_1px_0px_0px_#000]">
-                      Pickup Game
-                    </span>
-                  )}
-                  {isSingles && (
-                    <span className="text-xs font-bold text-neutral-700 bg-neutral-200 px-2 py-0.5 rounded-md">
-                      Singles (Optional)
-                    </span>
-                  )}
                 </div>
-                <div>
+                <div className="flex items-center gap-2 shrink-0">
                   {isCancelled && <Badge variant="muted">{isSingles ? "Unrecorded" : "Cancelled"}</Badge>}
-                  {isCompleted && <Badge variant="success">Final</Badge>}
+                  {hasRecordedResult && !isCancelled && (
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 border border-emerald-700 px-2 py-0.5 text-xs font-bold text-emerald-900">
+                      ✓ Recorded
+                    </span>
+                  )}
+                  {canManage && !isCancelled && onCancelMatch && (
+                    <button
+                      type="button"
+                      onClick={() => onCancelMatch(match.id)}
+                      disabled={isMatchSaving}
+                      aria-label="Cancel match"
+                      className="text-xs font-bold text-[#b91c1c] hover:underline cursor-pointer px-1.5 py-1 disabled:opacity-40"
+                    >
+                      Cancel
+                    </button>
+                  )}
                 </div>
               </div>
 
-              {/* Match Score Input Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
-                {/* Team 1 */}
-                <div
-                  data-viewer-team={isViewerTeam1 ? "true" : undefined}
-                  className={`flex flex-col justify-between space-y-2 p-3 rounded-xl bg-white ${isViewerTeam1 ? "ring-2 ring-black" : ""}`}
-                >
-                  <div className="flex flex-wrap items-center gap-2 text-sm font-black text-black">
-                    <span>{match.team1Names.join(" & ")}</span>
-                    {isViewerTeam1 && (
-                      <span className="rounded-md border-2 border-black bg-black px-1.5 py-0.5 text-xs font-bold text-[#ccff00] shrink-0">You</span>
-                    )}
-                    {firstServingTeam === 1 && (
-                      <span
-                        data-testid={`court-${match.courtNumber}-team-1-server`}
-                        className="rounded-md border border-black/25 bg-neutral-100 px-1.5 py-0.5 text-xs font-bold text-neutral-800 shrink-0"
-                      >
-                        Serves first
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {canManage ? (
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        min={0}
-                        max={99}
-                        aria-label={`Court ${match.courtNumber} Team 1 score`}
-                        disabled={isCancelled || isMatchSaving}
-                        value={matchScores.team1}
-                        onChange={(e) =>
-                          onScoreChange?.(match.id, "team1", e.target.value)
-                        }
-                        placeholder="Score"
-                        className="w-24 bg-white border-2 border-black text-black rounded-xl px-3 py-2 text-2xl font-display font-black text-center shadow-[2px_2px_0px_0px_#000] focus:shadow-[4px_4px_0px_0px_#000] focus:outline-none transition-shadow disabled:opacity-40"
-                      />
-                    ) : (
-                      matchScores.team1 !== "" ? (
-                        <span className="w-24 bg-white border-2 border-black text-black rounded-xl px-3 py-2 text-2xl font-display font-black text-center shadow-[2px_2px_0px_0px_#000] inline-block">
-                          {matchScores.team1}
-                        </span>
-                      ) : (
-                        <span className="text-xs font-bold text-neutral-600 italic py-2">
-                          In Play
-                        </span>
-                      )
-                    )}
-                    {canManage && !isCancelled && (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectWinner(1)}
-                        disabled={isMatchSaving}
-                        data-testid={`court-${match.courtNumber}-team-1-winner-button`}
-                        aria-label={`Select Court ${match.courtNumber} Team 1 as Winner`}
-                        className={`inline-flex min-h-11 items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 whitespace-nowrap shrink-0 disabled:opacity-40 ${
-                          isT1Winner
-                            ? "bg-black text-[#ccff00]"
-                            : "bg-[#fde047] hover:bg-[#facc15] text-black"
-                        }`}
-                      >
-                        <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isT1Winner ? "fill-current" : ""}`} />
-                        <span>{isT1Winner ? "Winner" : "Select Winner"}</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Team 2 */}
-                <div
-                  data-viewer-team={isViewerTeam2 ? "true" : undefined}
-                  className={`flex flex-col justify-between space-y-2 p-3 rounded-xl bg-white ${isViewerTeam2 ? "ring-2 ring-black" : ""}`}
-                >
-                  <div className="flex flex-wrap items-center gap-2 text-sm font-black text-black">
-                    <span>{match.team2Names.join(" & ")}</span>
-                    {isViewerTeam2 && (
-                      <span className="rounded-md border-2 border-black bg-black px-1.5 py-0.5 text-xs font-bold text-[#ccff00] shrink-0">You</span>
-                    )}
-                    {firstServingTeam === 2 && (
-                      <span
-                        data-testid={`court-${match.courtNumber}-team-2-server`}
-                        className="rounded-md border border-black/25 bg-neutral-100 px-1.5 py-0.5 text-xs font-bold text-neutral-800 shrink-0"
-                      >
-                        Serves first
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {canManage ? (
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        min={0}
-                        max={99}
-                        aria-label={`Court ${match.courtNumber} Team 2 score`}
-                        disabled={isCancelled || isMatchSaving}
-                        value={matchScores.team2}
-                        onChange={(e) =>
-                          onScoreChange?.(match.id, "team2", e.target.value)
-                        }
-                        placeholder="Score"
-                        className="w-24 bg-white border-2 border-black text-black rounded-xl px-3 py-2 text-2xl font-display font-black text-center shadow-[2px_2px_0px_0px_#000] focus:shadow-[4px_4px_0px_0px_#000] focus:outline-none transition-shadow disabled:opacity-40"
-                      />
-                    ) : (
-                      matchScores.team2 !== "" ? (
-                        <span className="w-24 bg-white border-2 border-black text-black rounded-xl px-3 py-2 text-2xl font-display font-black text-center shadow-[2px_2px_0px_0px_#000] inline-block">
-                          {matchScores.team2}
-                        </span>
-                      ) : (
-                        <span className="text-xs font-bold text-neutral-600 italic py-2">
-                          In Play
-                        </span>
-                      )
-                    )}
-                    {canManage && !isCancelled && (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectWinner(2)}
-                        disabled={isMatchSaving}
-                        data-testid={`court-${match.courtNumber}-team-2-winner-button`}
-                        aria-label={`Select Court ${match.courtNumber} Team 2 as Winner`}
-                        className={`inline-flex min-h-11 items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 whitespace-nowrap shrink-0 disabled:opacity-40 ${
-                          isT2Winner
-                            ? "bg-black text-[#ccff00]"
-                            : "bg-[#fde047] hover:bg-[#facc15] text-black"
-                        }`}
-                      >
-                        <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isT2Winner ? "fill-current" : ""}`} />
-                        <span>{isT2Winner ? "Winner" : "Select Winner"}</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
+              {/* Single-Row Team Scoring Zones */}
+              <div className="space-y-2">
+                {renderTeamRow(1)}
+                {renderTeamRow(2)}
               </div>
 
               {/* Error message */}
               {isTie && !isCancelled && canManage && !err && (
-                <div role="alert" data-testid={`tie-warning-${match.courtNumber}`} className="p-2.5 rounded-lg bg-[#fde047] border-2 border-black shadow-[2px_2px_0px_0px_#000] text-black font-black text-xs">
+                <div role="alert" data-testid={`tie-warning-${match.courtNumber}`} className="p-2 rounded-lg bg-[#fde047] border-[1.5px] border-[#111111] text-[#111111] font-bold text-xs">
                   Pickleball matches cannot end in a tie. Change one of the scores.
                 </div>
               )}
               {err && (
-                <div role="alert" className="p-2.5 rounded-lg bg-[#ff6b6b] border-2 border-black shadow-[2px_2px_0px_0px_#000] text-black font-black text-xs">
+                <div role="alert" className="p-2 rounded-lg bg-[#ff6b6b] border-[1.5px] border-[#111111] text-[#111111] font-bold text-xs">
                   {err}
                 </div>
               )}
 
               {/* Match Timestamps */}
               {isCompleted && (match.startedAt || match.completedAt) && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-neutral-600 pt-1 border-t border-neutral-100">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-neutral-600 pt-1 border-t border-[#E5E5E0]">
                   {match.startedAt && (
                     <ClientTime
                       date={match.startedAt}
@@ -652,41 +705,6 @@ export function ResultsEntryView({
                 </div>
               )}
 
-              {/* Court Actions */}
-              {canManage && !isCancelled && (
-                <div className="flex items-center justify-between pt-2 border-t-2 border-neutral-100">
-                  {onCancelMatch && (
-                    <button
-                      type="button"
-                      onClick={() => onCancelMatch(match.id)}
-                      disabled={isMatchSaving}
-                      className="-ml-3 inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-[#b91c1c] hover:bg-[#fee2e2] hover:text-[#7f1d1d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black cursor-pointer disabled:opacity-40 disabled:hover:bg-transparent"
-                    >
-                      Cancel match
-                    </button>
-                  )}
-                  {onSubmitResult && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={isCompleted ? "secondary" : "primary"}
-                      onClick={() => handleSaveMatch(match.id)}
-                      disabled={
-                        isMatchSaving ||
-                        matchScores.team1 === "" ||
-                        matchScores.team2 === "" ||
-                        isTie ||
-                        (isCompleted &&
-                          Number(matchScores.team1) === match.team1Score &&
-                          Number(matchScores.team2) === match.team2Score)
-                      }
-                      className="ml-auto min-h-11 text-base"
-                    >
-                      {isMatchSaving ? "Saving..." : (isCompleted ? "Update Score" : "Save Result")}
-                    </Button>
-                  )}
-                </div>
-              )}
               {pickledMatchId === match.id && isCompleted && isPickleScore(match.team1Score, match.team2Score) && (
                 <PickleCelebration key={match.id} />
               )}
@@ -695,80 +713,63 @@ export function ResultsEntryView({
         })}
       </div>
 
-      {/* Persistent Bottom Mobile Action Area */}
+      {/* Single-Row Sticky Round Progress Footer */}
       {canManage && (
-        <div className="mobile-action-bar sticky bottom-0 left-0 right-0 px-3 py-2.5 sm:px-4 sm:py-3 bg-[#FFFDF7]/95 backdrop-blur-md border-t-[3px] border-black z-40 shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
-          {hasNewScores && (
-            <p id="unsaved-score-warning" role="status" className="max-w-xl mx-auto mb-1.5 text-xs font-bold text-black">
-              Save or revert your score changes before continuing.
-            </p>
-          )}
-          {saveAndStartBlockedReason && (onSaveAndStartNextRound || onNextRound) && (
-            <p
-              id="save-start-blocked-reason"
-              data-testid="save-start-blocked-reason"
-              role="status"
-              className="max-w-xl mx-auto mb-1.5 text-xs font-bold text-black"
-            >
-              {saveAndStartBlockedReason}
-            </p>
-          )}
-          <div className="max-w-xl mx-auto flex items-center justify-between gap-2.5">
-            <div className="text-left shrink-0">
-              <p className="text-xs sm:text-xs font-bold text-neutral-600 leading-none mb-0.5">Round Progress</p>
-              <p className="text-sm sm:text-base font-bold text-black tracking-tight leading-tight">
-                {matches.filter((m) => m.status !== "pending").length} of {matches.length} done
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-1 justify-end min-w-0">
-              {onSaveAllScores && (unsavedScoreCount === undefined || unsavedScoreCount >= 2) && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isSaveDisabled}
-                  onClick={onSaveAllScores}
-                  data-testid="save-all-scores-button"
-                  className="min-h-11 text-sm sm:text-sm px-2 py-1.5 shrink-0"
+        <div className="mobile-action-bar session-fixed-action-bar px-3 py-2.5 sm:px-4 sm:py-3 bg-[#FAF9F6]/95 backdrop-blur-md border-t-2 border-[#111111] shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
+          <div className="w-full flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-black uppercase tracking-wider text-neutral-600">
+                  Round Progress
+                </span>
+                <span className="rounded-md bg-neutral-200 px-1.5 py-0.5 text-[11px] font-bold text-[#111111]">
+                  {doneCount} of {matches.length} done
+                </span>
+              </div>
+              {saveAndStartBlockedReason ? (
+                <p
+                  id="save-start-blocked-reason"
+                  data-testid="save-start-blocked-reason"
+                  role="status"
+                  className="text-xs font-bold text-neutral-700 truncate mt-0.5"
                 >
-                  {isSaving ? "Saving..." : "Save All"}
-                </Button>
-              )}
-              {canManage && (onSaveAndStartNextRound || onNextRound) && (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  disabled={isSaveAndStartDisabled}
-                  aria-describedby={saveAndStartBlockedReason ? "save-start-blocked-reason" : undefined}
-                  onClick={() => {
-                    const startFn = onSaveAndStartNextRound ?? onNextRound;
-                    startFn?.();
-                  }}
-                  data-testid="save-and-start-next-round-button"
-                  title={
-                    confirmMatchups
-                      ? `Save all scores and review Round ${roundNumber + 1} matchups`
-                      : `Save all scores and start Round ${roundNumber + 1}`
-                  }
-                  className="min-h-11 text-sm sm:text-sm px-2.5 py-1.5 shrink-0 shadow-[2px_2px_0px_0px_#000] active:shadow-[1px_1px_0px_0px_#000] bg-[#ccff00] text-black"
-                >
-                  {isGeneratingRound ? (
-                    <RoundGenerationIndicator />
-                  ) : (
-                    <>
-                      <span className="sr-only">Next Round</span>
-                      <span className="sm:hidden">
-                        {confirmMatchups ? `Review R${roundNumber + 1}` : `Save & Start R${roundNumber + 1}`}
-                      </span>
-                      <span className="hidden sm:inline">
-                        {confirmMatchups ? "Review Next Round" : "Save & Start Next Round"}
-                      </span>
-                    </>
-                  )}
-                </Button>
+                  {conciseProgressHelper}
+                </p>
+              ) : (
+                <p className="text-xs font-bold text-emerald-800 truncate mt-0.5">
+                  All courts ready for Round {roundNumber + 1}!
+                </p>
               )}
             </div>
+            {(onSaveAndStartNextRound || onNextRound) && (
+              <button
+                type="button"
+                disabled={isSaveAndStartDisabled}
+                aria-describedby={saveAndStartBlockedReason ? "save-start-blocked-reason" : undefined}
+                onClick={() => {
+                  const startFn = onSaveAndStartNextRound ?? onNextRound;
+                  startFn?.();
+                }}
+                data-testid="save-and-start-next-round-button"
+                title={
+                  confirmMatchups
+                    ? `Save all scores and review Round ${roundNumber + 1} matchups`
+                    : `Save all scores and start Round ${roundNumber + 1}`
+                }
+                className={`h-10 px-3.5 rounded-xl border-2 text-xs sm:text-sm font-black whitespace-nowrap shrink-0 transition-all ${
+                  isSaveAndStartDisabled
+                    ? "bg-neutral-200 text-neutral-500 border-neutral-400 cursor-not-allowed"
+                    : "bg-[#ccff00] hover:bg-[#b8eb00] text-[#111111] border-[#111111] shadow-[2px_2px_0px_0px_#111111] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                }`}
+              >
+                <span className="sr-only">Next Round</span>
+                {isGeneratingRound
+                  ? <RoundGenerationIndicator />
+                  : confirmMatchups
+                  ? `Review R${roundNumber + 1} →`
+                  : `Save & Start R${roundNumber + 1} →`}
+              </button>
+            )}
           </div>
         </div>
       )}

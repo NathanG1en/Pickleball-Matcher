@@ -106,11 +106,12 @@ describe("CurrentRoundView Component", () => {
       <CurrentRoundView {...sampleProps} canManage={true} canRegenerate={true} />
     );
 
-    expect(html).toContain("Matchmaking Variety:");
+    expect(html).toContain("Variety");
     expect(html).toContain("Balanced");
     expect(html).toContain("Varied");
     expect(html).toContain("Wild");
     expect(html).toContain('aria-label="What is Matchmaking Variety?"');
+    expect(html).not.toContain("2v2 · Rated");
   });
 
   it("disables Start Round while round generation is active", () => {

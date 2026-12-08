@@ -371,11 +371,11 @@ function CurrentRoundEditor({
   };
 
   return (
-    <div className="current-round-view space-y-6 pb-28 text-black">
+    <div className="current-round-view space-y-4 sm:space-y-5 text-[#111111]">
       {/* Round Header */}
       <div className="flex items-center justify-between gap-2 flex-nowrap">
         <div className="flex items-center gap-2 min-w-0">
-          <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-tight text-black truncate shrink-0">
+          <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-tight text-[#111111] truncate shrink-0">
             Round {round.roundNumber}
           </h1>
         </div>
@@ -388,7 +388,7 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={onAddGame}
-                    className="inline-flex min-h-11 items-center gap-1.5 px-3 rounded-xl bg-[#ccff00] border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center gap-1 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
                   >
                     <span>+ Add Game</span>
                   </button>
@@ -397,18 +397,18 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={() => setIsUnlocked(false)}
-                    className="inline-flex min-h-11 items-center gap-1.5 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 rounded-xl bg-[#C8F82B] border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-[#b9ea1e] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
                   >
-                    <LockIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                    <LockIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>Lock</span>
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setShowUnlockModal(true)}
-                    className="inline-flex min-h-11 items-center gap-1.5 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
                   >
-                    <PencilIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                    <PencilIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>Manual Edit</span>
                   </button>
                 )}
@@ -422,22 +422,22 @@ function CurrentRoundEditor({
         </div>
       </div>
 
-      {/* Matchmaking Variety Control */}
+      {/* Inline Matchmaking Variety Bar */}
       {round.status === "proposed" && canManage && allowRegenerate && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white border-2 border-black rounded-xl shadow-[3px_3px_0px_0px_#000]">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-bold text-neutral-800">Matchmaking Variety:</span>
+        <div className="flex items-center justify-between gap-2 py-0.5">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="text-xs font-bold uppercase tracking-wider text-neutral-700">Variety</span>
             <button
               type="button"
               onClick={() => setShowVarietyInfo(true)}
               aria-label="What is Matchmaking Variety?"
               title="What is Matchmaking Variety?"
-              className="relative inline-flex items-center justify-center w-4 h-4 rounded-full border border-black bg-neutral-100 text-xs font-black text-black hover:bg-[#ccff00] cursor-pointer before:absolute before:-inset-3.5 before:content-['']"
+              className="relative inline-flex items-center justify-center w-4 h-4 rounded-full border border-[#111111] bg-white text-[10px] font-black text-[#111111] hover:bg-[#C8F82B] cursor-pointer before:absolute before:-inset-3 before:content-['']"
             >
               i
             </button>
           </div>
-          <div className="flex items-center gap-1 bg-neutral-100 p-1 rounded-lg border-2 border-black">
+          <div className="inline-flex items-center gap-0.5 bg-white p-0.5 rounded-xl border-2 border-[#111111]">
             {[
               { value: 0, label: "Balanced" },
               { value: 0.5, label: "Varied" },
@@ -448,10 +448,10 @@ function CurrentRoundEditor({
                 type="button"
                 disabled={isPending || isGeneratingRound}
                 onClick={() => onChangeMatchmakingVariety?.(opt.value)}
-                className={`min-h-11 px-3 rounded-md text-sm font-bold transition-all cursor-pointer ${
+                className={`min-h-8 sm:min-h-9 px-2.5 sm:px-3 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
                   (matchmakingVariety ?? 0) === opt.value
-                    ? "bg-black text-[#ccff00] border border-black"
-                    : "text-neutral-700 hover:text-black border border-transparent"
+                    ? "bg-[#111111] text-[#C8F82B]"
+                    : "text-neutral-700 hover:text-black"
                 }`}
               >
                 {opt.label}
@@ -555,42 +555,36 @@ function CurrentRoundEditor({
           return (
             <div
               key={court.courtNumber}
-              className={`court-card bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 shadow-[6px_6px_0px_0px_#000] text-black transition-all ${
+              className={`court-card bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-4 sm:p-5 shadow-[3px_3px_0px_0px_#111111] text-[#111111] transition-all ${
                 isUnbalanced ? "ring-4 ring-[#ff6b6b]" : ""
               }`}
             >
-              <div className="flex items-center justify-between mb-4 border-b-2 border-neutral-100 pb-3">
-                <span className="font-display text-2xl font-black uppercase text-black">
+              <div className="flex items-center justify-between mb-3 pb-2.5 border-b border-[#E5E5E0]">
+                <span className="font-display text-xl sm:text-2xl font-black uppercase text-[#111111]">
                   Court {court.courtNumber}
                 </span>
-                <span
-                  className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black border-2 border-black ${
-                    isUnbalanced
-                      ? "bg-[#ff6b6b]"
-                    : isSingles || isTeamVsOne
-                      ? "bg-white"
-                      : isEmpty
-                      ? "bg-neutral-200"
-                      : "bg-white"
-                  }`}
-                >
-                  {isUnbalanced
-                    ? `Unbalanced (${court.team1.length} vs ${court.team2.length})`
-                    : isTeamVsOne
-                    ? "2v1 · Scored, unrated"
-                    : isSingles
-                    ? "Singles • Unrated"
-                    : isEmpty
-                    ? "Inactive Court"
-                    : "Doubles Match"}
-                </span>
+                {(isUnbalanced || isEmpty) && (
+                  <span
+                    className={`inline-block px-2.5 py-0.5 rounded-lg text-xs font-bold text-[#111111] border-[1.5px] border-[#111111] ${
+                      isUnbalanced ? "bg-[#ff6b6b]" : "bg-neutral-200"
+                    }`}
+                  >
+                    {isUnbalanced
+                      ? `Unbalanced (${court.team1.length} vs ${court.team2.length})`
+                      : "Inactive Court"}
+                  </span>
+                )}
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {/* Team 1 */}
                 <div
-                  className={`p-3 bg-[#e0f2fe] rounded-xl border-2 border-black shadow-[3px_3px_0px_0px_#000] transition-colors ${
-                    activeDropZone === `court-${court.courtNumber}-t1` ? "bg-sky-200 ring-2 ring-black" : ""
+                  className={`p-3 bg-[#E8F4FD] rounded-xl transition-colors ${
+                    activeDropZone === `court-${court.courtNumber}-t1`
+                      ? "bg-sky-200 ring-2 ring-[#111111]"
+                      : firstServingTeam === 1
+                      ? "ring-1 ring-[#111111]"
+                      : ""
                   }`}
                   onDragOver={(e) => {
                     if (!isUnlocked) return;
@@ -614,21 +608,21 @@ function CurrentRoundEditor({
                     setDraggedPlayerId(null);
                   }}
                 >
-                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
-                    <span className="text-xs font-bold text-black block">
+                  <div className="flex items-center justify-between gap-1.5 mb-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-neutral-700 block">
                       {court.team1.length <= 1 && court.team2.length <= 1 ? "Player 1" : "Team 1"}
                     </span>
                     {firstServingTeam === 1 && (
                       <span
                         data-testid={`proposed-court-${court.courtNumber}-team-1-server`}
-                        className="mr-auto rounded-md border border-black/30 bg-white px-1.5 py-0.5 text-xs font-bold text-black"
+                        className="mr-auto rounded-full border border-[#111111]/30 bg-white px-2 py-0.5 text-[11px] font-bold text-[#111111]"
                       >
                         Serves first
                       </span>
                     )}
                     {Boolean(currentViewerPlayerId && court.team1.includes(currentViewerPlayerId) && court.team1.length === 2 && partnerSynergy && partnerSynergy.score !== undefined) && renderPartnerBadge(partnerSynergy)}
                     {Boolean(currentViewerPlayerId && court.team1.includes(currentViewerPlayerId) && court.team1.length === 2 && partnerSynergy?.score === undefined && playerAccounts && playerAccounts[court.team1.find((id) => id !== currentViewerPlayerId)!] === null) && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900 shadow-[1px_1px_0px_0px_#000]" title="Synergy cannot be calculated for guest players">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900" title="Synergy cannot be calculated for guest players">
                         <AlertTriangleIcon className="h-3 w-3 shrink-0" />
                         <span>Guest Partner</span>
                       </span>
@@ -672,9 +666,9 @@ function CurrentRoundEditor({
                             setDraggedPlayerId(null);
                           }}
                           onClick={() => handlePlayerClick(pId)}
-                          className={`flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-black font-black text-sm text-black transition-all ${
+                          className={`flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] font-bold text-sm text-[#111111] transition-all ${
                             isSelected
-                              ? "bg-[#ccff00] ring-4 ring-black scale-105"
+                              ? "bg-[#C8F82B] ring-2 ring-[#111111] scale-105"
                               : isUnlocked
                               ? "bg-white hover:bg-neutral-50 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
                               : "bg-white"
@@ -729,14 +723,18 @@ function CurrentRoundEditor({
                   </div>
                 </div>
 
-                <div className="text-center font-bold text-sm text-black my-1">
+                <div className="text-center font-bold text-xs uppercase tracking-widest text-neutral-500 my-0.5">
                   VS
                 </div>
 
                 {/* Team 2 */}
                 <div
-                  className={`p-3 bg-[#fef08a] rounded-xl border-2 border-black shadow-[3px_3px_0px_0px_#000] transition-colors ${
-                    activeDropZone === `court-${court.courtNumber}-t2` ? "bg-yellow-300 ring-2 ring-black" : ""
+                  className={`p-3 bg-[#FEF7C3] rounded-xl transition-colors ${
+                    activeDropZone === `court-${court.courtNumber}-t2`
+                      ? "bg-yellow-200 ring-2 ring-[#111111]"
+                      : firstServingTeam === 2
+                      ? "ring-1 ring-[#111111]"
+                      : ""
                   }`}
                   onDragOver={(e) => {
                     if (!isUnlocked) return;
@@ -760,21 +758,21 @@ function CurrentRoundEditor({
                     setDraggedPlayerId(null);
                   }}
                 >
-                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
-                    <span className="text-xs font-bold text-black block">
+                  <div className="flex items-center justify-between gap-1.5 mb-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-neutral-700 block">
                       {court.team1.length <= 1 && court.team2.length <= 1 ? "Player 2" : "Team 2"}
                     </span>
                     {firstServingTeam === 2 && (
                       <span
                         data-testid={`proposed-court-${court.courtNumber}-team-2-server`}
-                        className="mr-auto rounded-md border border-black/30 bg-white px-1.5 py-0.5 text-xs font-bold text-black"
+                        className="mr-auto rounded-full border border-[#111111]/30 bg-white px-2 py-0.5 text-[11px] font-bold text-[#111111]"
                       >
                         Serves first
                       </span>
                     )}
                     {Boolean(currentViewerPlayerId && court.team2.includes(currentViewerPlayerId) && court.team2.length === 2 && partnerSynergy && partnerSynergy.score !== undefined) && renderPartnerBadge(partnerSynergy)}
                     {Boolean(currentViewerPlayerId && court.team2.includes(currentViewerPlayerId) && court.team2.length === 2 && partnerSynergy?.score === undefined && playerAccounts && playerAccounts[court.team2.find((id) => id !== currentViewerPlayerId)!] === null) && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900 shadow-[1px_1px_0px_0px_#000]" title="Synergy cannot be calculated for guest players">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900" title="Synergy cannot be calculated for guest players">
                         <AlertTriangleIcon className="h-3 w-3 shrink-0" />
                         <span>Guest Partner</span>
                       </span>
@@ -818,9 +816,9 @@ function CurrentRoundEditor({
                             setDraggedPlayerId(null);
                           }}
                           onClick={() => handlePlayerClick(pId)}
-                          className={`flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-black font-black text-sm text-black transition-all ${
+                          className={`flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] font-bold text-sm text-[#111111] transition-all ${
                             isSelected
-                              ? "bg-[#ccff00] ring-4 ring-black scale-105"
+                              ? "bg-[#C8F82B] ring-2 ring-[#111111] scale-105"
                               : isUnlocked
                               ? "bg-white hover:bg-neutral-50 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
                               : "bg-white"
@@ -882,8 +880,8 @@ function CurrentRoundEditor({
 
       {/* Sitting Players Section */}
       <section
-        className={`bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 shadow-[6px_6px_0px_0px_#000] transition-colors ${
-          activeDropZone === "sitting-pool" ? "bg-amber-50 ring-4 ring-black" : ""
+        className={`bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-4 sm:p-5 shadow-[3px_3px_0px_0px_#111111] transition-colors ${
+          activeDropZone === "sitting-pool" ? "bg-amber-50 ring-2 ring-[#111111]" : ""
         }`}
         onDragOver={(e) => {
           if (!isUnlocked) return;
@@ -903,12 +901,12 @@ function CurrentRoundEditor({
           setDraggedPlayerId(null);
         }}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#E5E5E0]">
           <div>
-            <h2 className="font-display text-xl font-black uppercase tracking-wider text-black">
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-[#111111]">
               Sitting this round ({localSitting.length})
             </h2>
-            <p className="text-xs font-bold text-neutral-600">
+            <p className="text-xs font-semibold text-neutral-600 mt-0.5">
               {isUnlocked
                 ? "Drag players here to sit out, or drag sitting players to an active court."
                 : "These players are taking a break and will have highest priority next round."}
@@ -923,7 +921,7 @@ function CurrentRoundEditor({
                 moveToSitting(selectedPlayerId);
                 setSelectedPlayerId(null);
               }}
-              className="min-h-11 px-3 py-1.5 rounded-xl bg-[#fde047] border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000]"
+              className="min-h-10 sm:min-h-11 px-3 py-1.5 rounded-xl bg-[#FEF7C3] border-2 border-[#111111] font-bold text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111]"
             >
               Move {nameFor(selectedPlayerId)} to Sitting
             </button>
@@ -933,9 +931,9 @@ function CurrentRoundEditor({
         {/* Sitting Drop Zone Callout when dragging */}
         {isUnlocked && (
           <div
-            className={`mb-3 p-3 rounded-xl border-2 border-dashed border-black text-center text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+            className={`mb-3 p-3 rounded-xl border-[1.5px] border-dashed border-[#111111] text-center text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
               activeDropZone === "sitting-pool"
-                ? "bg-[#fde047] border-black scale-[1.01]"
+                ? "bg-[#FEF7C3] scale-[1.01]"
                 : "bg-neutral-50 text-neutral-600"
             }`}
           >
@@ -970,12 +968,12 @@ function CurrentRoundEditor({
                   setDraggedPlayerId(null);
                 }}
                 onClick={() => handlePlayerClick(id)}
-                className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-black text-black text-sm font-black transition-all ${
+                className={`inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] text-[#111111] text-sm font-bold transition-all ${
                   isSelected
-                    ? "bg-[#ccff00] ring-4 ring-black scale-105"
+                    ? "bg-[#C8F82B] ring-2 ring-[#111111] scale-105"
                     : isUnlocked
-                    ? "bg-[#fde047] hover:bg-yellow-300 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
-                    : "bg-[#fde047]"
+                    ? "bg-[#FEF7C3] hover:bg-yellow-200 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
+                    : "bg-[#FEF7C3]"
                 }`}
               >
                 {isUnlocked && <span className="text-neutral-600 select-none text-xs">⋮⋮</span>}
@@ -991,7 +989,7 @@ function CurrentRoundEditor({
         </div>
 
         {playCountRows && playCountRows.length > 0 && (
-          <div className="mt-4 pt-3 border-t-2 border-neutral-200">
+          <div className="mt-4 pt-3 border-t border-[#E5E5E0]">
             <PlayCountPanel
               rows={playCountRows}
               playerNames={playerNames}
@@ -1129,8 +1127,8 @@ function CurrentRoundEditor({
 
       {/* Persistent Bottom Mobile Action Area */}
       {canManage && (
-        <div className="mobile-action-bar sticky bottom-0 left-0 right-0 p-4 bg-white/95 backdrop-blur-md border-t-[3px] border-black z-40 shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
-          <div className="max-w-xl mx-auto flex items-center gap-3">
+        <div className="mobile-action-bar session-fixed-action-bar px-3 py-2.5 sm:px-4 sm:py-3 bg-[#FAF9F6]/95 backdrop-blur-md border-t-2 border-[#111111] shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
+          <div className="w-full flex items-center gap-2.5 sm:gap-3">
             {allowRegenerate && (
               <Button
                 type="button"
@@ -1139,13 +1137,13 @@ function CurrentRoundEditor({
                 onClick={onRegenerate}
                 disabled={isPending || isGeneratingRound}
                 data-testid="reshuffle-matchups-button"
-                className="flex-1 text-lg inline-flex items-center justify-center gap-2"
+                className="flex-1 h-12 py-0 px-3 bg-white text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-bold whitespace-nowrap inline-flex items-center justify-center gap-2"
               >
                 {isGeneratingRound ? (
                   <RoundGenerationIndicator />
                 ) : (
                   <>
-                    <ShuffleIcon className="h-5 w-5 shrink-0" />
+                    <ShuffleIcon className="h-4 w-4 shrink-0" />
                     <span>Reshuffle</span>
                   </>
                 )}
@@ -1166,7 +1164,7 @@ function CurrentRoundEditor({
                   }
                 }}
                 disabled={isPending || isGeneratingRound || !isValidLineup}
-                className="flex-1 text-lg"
+                className="flex-1 h-12 py-0 px-3 bg-[#C8F82B] hover:bg-[#b9ea1e] text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-black whitespace-nowrap"
               >
                 Start Round
               </Button>
@@ -1179,7 +1177,7 @@ function CurrentRoundEditor({
                 size="lg"
                 onClick={onEnterResults}
                 disabled={isPending}
-                className="flex-1 text-lg"
+                className="flex-1 h-12 py-0 px-3 bg-[#C8F82B] hover:bg-[#b9ea1e] text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-black whitespace-nowrap"
               >
                 Enter Scores
               </Button>

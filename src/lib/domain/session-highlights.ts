@@ -93,7 +93,11 @@ export function getSessionHighlights(
     }
   }
 
-  closestGames.sort((a, b) => a.roundNumber - b.roundNumber || a.courtNumber - b.courtNumber || a.id.localeCompare(b.id));
+  closestGames.sort((a, b) => {
+    const scoreDiff = Math.max(b.team1Score, b.team2Score) - Math.max(a.team1Score, a.team2Score);
+    if (scoreDiff !== 0) return scoreDiff;
+    return a.roundNumber - b.roundNumber || a.courtNumber - b.courtNumber || a.id.localeCompare(b.id);
+  });
   return {
     completedGames,
     closestGames,

@@ -12,9 +12,13 @@ import {
 import { formatSessionDate } from "@/lib/utils/date";
 import type { SessionRecord } from "@/lib/domain/types";
 import {
+  ArrowDownToLineIcon,
   ArrowLeftRightIcon,
-  PencilIcon,
+  CheckIcon,
   CopyIcon,
+  LinkIcon,
+  LogOutIcon,
+  PencilIcon,
   RotateCcwIcon,
   Trash2Icon,
 } from "@/components/ui/icons";
@@ -31,9 +35,13 @@ export interface SessionOptionsMenuProps {
   readonly onUndoLatestRound?: () => void;
   /** Sends the round in progress back to setup with its lineup unchanged. */
   readonly onEditLineup?: () => void;
+  readonly onEndSession?: () => void;
+  readonly onShareSession?: () => void;
+  readonly onExportResults?: () => void;
   readonly latestRoundNumber?: number;
   readonly dataTestId?: string;
   readonly variant?: "default" | "compact";
+  readonly buttonClassName?: string;
   readonly initialDeleteModalOpen?: boolean;
   readonly initialMenuOpen?: boolean;
 }
@@ -49,14 +57,19 @@ export function SessionOptionsMenu({
   onRenamed,
   onUndoLatestRound,
   onEditLineup,
+  onEndSession,
+  onShareSession,
+  onExportResults,
   latestRoundNumber,
   dataTestId = "session-options-menu-button",
   variant = "default",
+  buttonClassName,
   initialDeleteModalOpen = false,
   initialMenuOpen = false,
 }: SessionOptionsMenuProps) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(initialMenuOpen);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
   const [showRenameModal, setShowRenameModal] = useState(false);
   const [renameInput, setRenameInput] = useState(sessionName ?? "");
@@ -227,7 +240,9 @@ export function SessionOptionsMenu({
         aria-expanded={menuOpen}
         data-testid={dataTestId}
         className={
-          variant === "compact"
+          buttonClassName
+            ? buttonClassName
+            : variant === "compact"
             ? "flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-black text-base font-black leading-none select-none transition-colors"
             : "flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 select-none transition-colors"
         }
@@ -243,6 +258,44 @@ export function SessionOptionsMenu({
             openUpward ? "bottom-full mb-1.5 dropdown-animate-up" : "top-full mt-1.5 dropdown-animate"
           } z-40 w-[260px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 space-y-0.5`}
         >
+          {onShareSession && (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="share-session-menu-item"
+              onClick={() => {
+                onShareSession();
+                setLinkCopied(true);
+                setTimeout(() => {
+                  setLinkCopied(false);
+                  setMenuOpen(false);
+                }, 900);
+              }}
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+            >
+              {linkCopied ? (
+                <CheckIcon className="w-[18px] h-[18px] shrink-0 text-emerald-700 stroke-2" />
+              ) : (
+                <LinkIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+              )}
+              <span>{linkCopied ? "Link Copied!" : "Share Session Link"}</span>
+            </button>
+          )}
+          {onExportResults && (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="export-results-menu-item"
+              onClick={() => {
+                setMenuOpen(false);
+                onExportResults();
+              }}
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+            >
+              <ArrowDownToLineIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+              <span>Export Results</span>
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -294,6 +347,21 @@ export function SessionOptionsMenu({
             </button>
           ) : null}
           <div className="my-1 border-t border-neutral-300" role="separator" />
+          {onEndSession && (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="end-session-button"
+              onClick={() => {
+                setMenuOpen(false);
+                onEndSession();
+              }}
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-[#E32929] hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+            >
+              <LogOutIcon className="w-[18px] h-[18px] shrink-0 text-[#E32929] stroke-2" />
+              <span>End Session</span>
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
