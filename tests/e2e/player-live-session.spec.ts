@@ -122,7 +122,10 @@ test("a player can head home early, is warned before leaving the group mid-game,
   // names who left, refreshes, and the retry leaves them out.
   for (const court of [1, 2]) {
     await page.locator(`input[aria-label='Court ${court} Team 1 score']`).fill("11");
-    await page.locator(`input[aria-label='Court ${court} Team 2 score']`).fill(String(4 + court));
+    const team2 = page.locator(`input[aria-label='Court ${court} Team 2 score']`);
+    await team2.fill(String(4 + court));
+    await team2.blur();
+    await expect(page.getByTestId(`court-match-${court}`)).toContainText("✓ Recorded", { timeout: 15_000 });
   }
   const stale = page.getByRole("alert").filter({ hasText: `out of date: ${jordan.name} left` });
   const round2 = page.getByRole("heading", { name: "Round 2", exact: true });
