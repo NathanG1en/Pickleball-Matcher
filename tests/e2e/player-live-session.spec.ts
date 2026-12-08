@@ -125,12 +125,14 @@ test("a player can head home early, is warned before leaving the group mid-game,
     await page.locator(`input[aria-label='Court ${court} Team 2 score']`).fill(String(4 + court));
   }
   const stale = page.getByRole("alert").filter({ hasText: `out of date: ${jordan.name} left` });
+  const round2 = page.getByRole("heading", { name: "Round 2", exact: true });
   await page.getByTestId("save-and-start-next-round-button").click();
-  if (await stale.isVisible({ timeout: 2000 }).catch(() => false)) {
+  await expect(round2.or(stale)).toBeVisible({ timeout: 15_000 });
+  if (await stale.isVisible()) {
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled({ timeout: 15_000 });
     await page.getByTestId("save-and-start-next-round-button").click();
   }
-  await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(round2).toBeVisible({ timeout: 15_000 });
   await expect(stale).toHaveCount(0);
   await expect(page.locator("[data-testid^='court-match-']").filter({ hasText: jordan.name })).toHaveCount(0);
 
