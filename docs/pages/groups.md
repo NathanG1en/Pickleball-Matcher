@@ -97,8 +97,8 @@ Displays the regular players and skill ratings for the group.
   - Tapping a player across **Roster**, **Leaderboard**, or **Activity** (past session matches and sitting-out lists) opens a slide-up **Player Account Preview** bottom sheet without losing scroll position or active search/filter state.
   - Inner row controls (`...` menu, `@username` link, and `View profile` link) perform their action directly without triggering the preview sheet.
   - Displays the player's avatar, display name (promoting `@username` if display name is absent), `@username`, role badge (Host/Organizer), and 3 quick stat tiles (Rating, Games, and Group Rank, masked to `—` when profile/rating privacy restricts visibility).
-  - For linked accounts, provides a full-width `View Full Profile →` primary CTA plus secondary group management actions (`Pin / Unpin`, `Remove from Group` for authorized organizers).
-  - For unlinked guests, omits `View Full Profile` and provides organizer actions to `Link to Existing Account` or `Edit Player Details`, alongside `Pin / Unpin` and `Remove from Group`.
+  - For linked accounts, provides a full-width `View Full Profile →` primary CTA plus secondary group management actions (`Pin / Unpin`, `Remove` for authorized organizers).
+  - For unlinked guests, omits `View Full Profile` and provides organizer actions to `Link to Existing Account` or `Edit Player Details`, alongside `Pin / Unpin` and `Remove`.
   - Supports mobile dismissal via dimmed backdrop tap, swiping down on the drag handle, the top-right `×` button, or `Escape`.
 
 ## Add to Home Screen tip

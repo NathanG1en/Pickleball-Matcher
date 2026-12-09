@@ -135,7 +135,7 @@ export function BottomSheet({
 
         <Sheet.Content
           unstyled
-          scrollClassName="px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:px-6 md:pb-6 space-y-4"
+          scrollClassName="px-5 pt-2 pb-[calc(2rem+env(safe-area-inset-bottom))] md:px-6 md:pb-6 space-y-4"
         >
           {children}
         </Sheet.Content>
