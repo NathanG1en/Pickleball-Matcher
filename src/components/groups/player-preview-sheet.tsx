@@ -266,7 +266,7 @@ export function PlayerPreviewSheet({
                   className="flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-red-50 text-[#E32929] font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Trash2Icon className="w-4 h-4 shrink-0" />
-                  <span>{isPending ? "Removing…" : "Remove from Group"}</span>
+                  <span className="whitespace-nowrap">{isPending ? "Removing…" : "Remove"}</span>
                 </button>
               )}
             </div>
