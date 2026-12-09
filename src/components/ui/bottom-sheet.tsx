@@ -1,18 +1,34 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Sheet } from "react-modal-sheet";
 import { XIcon } from "@/components/ui/icons";
 
-const EXIT_DURATION_MS = 260;
+const DESKTOP_MEDIA_QUERY = "(min-width: 768px)";
+
+function subscribeMediaQuery(callback: () => void) {
+  const mql = window.matchMedia(DESKTOP_MEDIA_QUERY);
+  mql.addEventListener("change", callback);
+  return () => mql.removeEventListener("change", callback);
+}
+
+function getIsDesktopSnapshot() {
+  return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
+}
+
+function getIsDesktopServerSnapshot() {
+  return false;
+}
 
 export interface BottomSheetProps {
   isOpen: boolean;
   onClose: () => void;
+  onCloseEnd?: () => void;
   ariaLabel: string;
   dataTestId?: string;
   closeButtonTestId?: string;
   closeButtonAriaLabel?: string;
+  desktopVariant?: "center" | "right";
   children: React.ReactNode;
   className?: string;
 }
@@ -20,52 +36,32 @@ export interface BottomSheetProps {
 export function BottomSheet({
   isOpen,
   onClose,
+  onCloseEnd,
   ariaLabel,
   dataTestId,
   closeButtonTestId,
   closeButtonAriaLabel = "Close",
+  desktopVariant = "center",
   children,
   className = "",
 }: BottomSheetProps) {
-  const [isClosing, setIsClosing] = useState(false);
-  const [dragOffsetY, setDragOffsetY] = useState(0);
-  const [dragState, setDragState] = useState<"idle" | "dragging" | "snapping">("idle");
+  const [shouldRender, setShouldRender] = useState(isOpen);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
-  const touchStartYRef = useRef<number | null>(null);
-  const lastTouchYRef = useRef<number>(0);
-  const lastTouchTimeRef = useRef<number>(0);
-  const velocityRef = useRef<number>(0);
+  const isDesktop = useSyncExternalStore(
+    subscribeMediaQuery,
+    getIsDesktopSnapshot,
+    getIsDesktopServerSnapshot,
+  );
 
   if (isOpen !== prevIsOpen) {
     setPrevIsOpen(isOpen);
     if (isOpen) {
-      setIsClosing(false);
-      setDragOffsetY(0);
-      setDragState("idle");
-    } else {
-      setIsClosing(true);
-      setDragState("idle");
+      setShouldRender(true);
     }
   }
 
-  const shouldRender = isOpen || isClosing;
-
-  useEffect(() => {
-    if (isOpen || !isClosing) return;
-
-    const timer = setTimeout(() => {
-      setIsClosing(false);
-      setDragOffsetY(0);
-      setDragState("idle");
-    }, EXIT_DURATION_MS);
-
-    return () => clearTimeout(timer);
-  }, [isOpen, isClosing]);
-
   useEffect(() => {
     if (!isOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -75,128 +71,82 @@ export function BottomSheet({
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose]);
+
+  const handleCloseEnd = useCallback(() => {
+    if (!isOpen) {
+      setShouldRender(false);
+    }
+    onCloseEnd?.();
+  }, [isOpen, onCloseEnd]);
 
   if (!shouldRender) {
     return null;
   }
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length !== 1) return;
-    if ((e.target as HTMLElement | null)?.closest("button")) return;
-    const y = e.touches[0].clientY;
-    touchStartYRef.current = y;
-    lastTouchYRef.current = y;
-    lastTouchTimeRef.current = performance.now();
-    velocityRef.current = 0;
-    setDragState("dragging");
-  };
+  const desktopClasses =
+    desktopVariant === "right"
+      ? "md:max-w-[420px] md:border-l-[3px] md:border-y-0 md:border-r-0 md:rounded-none md:rounded-l-[24px] md:max-h-none md:h-full"
+      : "md:max-w-lg md:border-[3px] md:rounded-2xl md:max-h-[85vh]";
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (touchStartYRef.current === null || e.touches.length !== 1) return;
-    const y = e.touches[0].clientY;
-    const now = performance.now();
-    const dt = now - lastTouchTimeRef.current;
-    if (dt > 0) {
-      velocityRef.current = (y - lastTouchYRef.current) / dt;
-    }
-    lastTouchYRef.current = y;
-    lastTouchTimeRef.current = now;
+  const desktopContainerStyle: React.CSSProperties | undefined = isDesktop
+    ? desktopVariant === "right"
+      ? { left: "auto", right: 0, top: 0, bottom: 0 }
+      : { left: 0, right: 0, top: 0, bottom: 0, margin: "auto" }
+    : undefined;
 
-    const delta = y - touchStartYRef.current;
-    if (delta > 0) {
-      setDragOffsetY(delta);
-    } else {
-      // Subtle rubber-band resistance when dragging upward past the top edge
-      setDragOffsetY(delta * 0.15);
-    }
-  };
-
-  const handleTouchEnd = () => {
-    if (touchStartYRef.current === null) return;
-    const isFlickDown = velocityRef.current > 0.45 && dragOffsetY > 24;
-    const shouldClose = dragOffsetY > 80 || isFlickDown;
-    touchStartYRef.current = null;
-    if (shouldClose) {
-      setDragOffsetY(0);
-      setDragState("idle");
-      onClose();
-    } else if (dragOffsetY !== 0) {
-      setDragOffsetY(0);
-      setDragState("snapping");
-    } else {
-      setDragState("idle");
-    }
-  };
-
-  const dataState = isOpen ? "open" : "closing";
-  const dragClass =
-    dragState === "dragging"
-      ? "sheet-panel-dragging"
-      : dragState === "snapping"
-        ? "sheet-panel-snap-back"
-        : "";
-
-  const sheet = (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={ariaLabel}
-      data-testid={dataTestId}
-      data-state={dataState}
-      className={`sheet-backdrop fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4 bg-black/55 backdrop-blur-[2px] ${
-        !isOpen ? "pointer-events-none" : ""
-      }`}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          onClose();
-        }
-      }}
+  return (
+    <Sheet
+      isOpen={isOpen}
+      onClose={onClose}
+      onCloseEnd={handleCloseEnd}
+      detent={isDesktop && desktopVariant === "right" ? "full" : "content"}
+      disableDrag={isDesktop}
+      unstyled
+      style={{ zIndex: 50 }}
     >
-      <div
-        data-state={dataState}
-        style={
-          dragState === "dragging"
-            ? { transform: `translate3d(0, ${dragOffsetY}px, 0)` }
-            : dragState === "snapping"
-              ? { transform: "translate3d(0, 0, 0)" }
-              : undefined
-        }
-        onTransitionEnd={(e) => {
-          if (dragState === "snapping" && e.target === e.currentTarget && e.propertyName === "transform") {
-            setDragState("idle");
-          }
-        }}
-        className={`bottom-sheet-panel ${dragClass} w-full md:max-w-lg bg-[#FFFDF7] border-t-[3px] border-x-[3px] border-b-0 md:border-[3px] border-black rounded-t-[24px] md:rounded-2xl max-h-[85dvh] md:max-h-[85vh] flex flex-col overflow-hidden ${className}`}
+      <Sheet.Container
+        unstyled
+        role="dialog"
+        aria-modal="true"
+        aria-label={ariaLabel}
+        data-testid={dataTestId}
+        style={desktopContainerStyle}
+        className={`w-full bg-[#FFFDF7] border-t-[3px] border-x-[3px] border-b-0 border-black rounded-t-[24px] max-h-[85dvh] flex flex-col overflow-hidden ${desktopClasses} ${className}`}
       >
-        <div
-          className="relative shrink-0 flex items-center justify-center px-5 pt-3.5 pb-2 md:px-6 md:pt-6 md:pb-2 bg-[#FFFDF7] touch-none select-none cursor-grab active:cursor-grabbing md:cursor-default"
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-          onTouchCancel={handleTouchEnd}
+        <Sheet.Header
+          unstyled
+          className="relative shrink-0 flex items-center justify-center px-5 pt-3.5 pb-2 md:px-6 md:pt-6 md:pb-2 bg-[#FFFDF7] select-none cursor-grab active:cursor-grabbing md:cursor-default"
         >
           <div aria-hidden="true" className="w-12 h-1.5 rounded-full bg-neutral-300 md:hidden" />
           <button
             type="button"
             onClick={onClose}
+            onPointerDown={(e) => e.stopPropagation()}
             aria-label={closeButtonAriaLabel}
             data-testid={closeButtonTestId}
             className="absolute right-5 top-2.5 md:right-6 md:top-5 p-1.5 rounded-xl border-2 border-black bg-white text-black hover:bg-neutral-100 active:scale-95 transition-transform duration-100 cursor-pointer touch-manipulation"
           >
             <XIcon className="w-4 h-4" />
           </button>
-        </div>
+        </Sheet.Header>
 
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:px-6 md:pb-6 space-y-4">
+        <Sheet.Content
+          unstyled
+          scrollClassName="px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:px-6 md:pb-6 space-y-4"
+        >
           {children}
-        </div>
-      </div>
-    </div>
-  );
+        </Sheet.Content>
+      </Sheet.Container>
 
-  return typeof document !== "undefined" ? createPortal(sheet, document.body) : sheet;
+      <Sheet.Backdrop
+        unstyled
+        aria-label={closeButtonAriaLabel}
+        onClick={onClose}
+        className="bg-black/55 backdrop-blur-[2px] border-0"
+      />
+    </Sheet>
+  );
 }

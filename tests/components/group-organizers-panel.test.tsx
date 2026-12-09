@@ -123,12 +123,23 @@ const storageMock: Storage = {
 describe("GroupOrganizersPanel and Actions", () => {
   beforeEach(() => {
     storageMock.clear();
+    class MockResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    Object.defineProperty(globalThis, "ResizeObserver", {
+      value: MockResizeObserver,
+      writable: true,
+      configurable: true,
+    });
     Object.defineProperty(globalThis, "window", {
       value: {
         addEventListener: () => {},
         removeEventListener: () => {},
         dispatchEvent: () => true,
         localStorage: storageMock,
+        ResizeObserver: MockResizeObserver,
       },
       writable: true,
       configurable: true,
