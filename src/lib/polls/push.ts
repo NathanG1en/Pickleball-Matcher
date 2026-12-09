@@ -1,5 +1,9 @@
-import webpush from "web-push";
+import * as webpushNamespace from "web-push";
 import type { CourtPollRepository } from "./repository";
+
+const webpush =
+  (webpushNamespace as unknown as { default?: typeof webpushNamespace }).default ??
+  webpushNamespace;
 import type {
   CourtPollOptionRecord,
   CourtPollRecord,
