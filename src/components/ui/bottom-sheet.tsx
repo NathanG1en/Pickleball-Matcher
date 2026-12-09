@@ -118,7 +118,7 @@ export function BottomSheet({
       >
         <Sheet.Header
           unstyled
-          className="relative shrink-0 flex items-center justify-center px-5 pt-3.5 pb-2 md:px-6 md:pt-6 md:pb-2 bg-[#FFFDF7] select-none cursor-grab active:cursor-grabbing md:cursor-default"
+          className="relative z-10 shrink-0 flex items-center justify-center min-h-[44px] md:min-h-[56px] px-5 pt-3.5 pb-2 md:px-6 md:pt-5 md:pb-3 bg-[#FFFDF7] select-none cursor-grab active:cursor-grabbing md:cursor-default"
         >
           <div aria-hidden="true" className="w-12 h-1.5 rounded-full bg-neutral-300 md:hidden" />
           <button
@@ -127,7 +127,7 @@ export function BottomSheet({
             onPointerDown={(e) => e.stopPropagation()}
             aria-label={closeButtonAriaLabel}
             data-testid={closeButtonTestId}
-            className="absolute right-5 top-2.5 md:right-6 md:top-5 p-1.5 rounded-xl border-2 border-black bg-white text-black hover:bg-neutral-100 active:scale-95 transition-transform duration-100 cursor-pointer touch-manipulation"
+            className="absolute right-5 top-2.5 md:right-6 md:top-4 p-1.5 rounded-xl border-2 border-black bg-white text-black hover:bg-neutral-100 active:scale-95 transition-transform duration-100 cursor-pointer touch-manipulation"
           >
             <XIcon className="w-4 h-4" />
           </button>
