@@ -133,11 +133,10 @@ export function BottomSheet({
           </button>
         </Sheet.Header>
 
-        <Sheet.Content
-          unstyled
-          scrollClassName="px-5 pt-2 pb-[calc(2rem+env(safe-area-inset-bottom))] md:px-6 md:pb-6 space-y-4"
-        >
-          {children}
+        <Sheet.Content unstyled>
+          <div className="px-5 pt-2 pb-[calc(2rem+env(safe-area-inset-bottom))] md:px-6 md:pb-6 space-y-4">
+            {children}
+          </div>
         </Sheet.Content>
       </Sheet.Container>
 
