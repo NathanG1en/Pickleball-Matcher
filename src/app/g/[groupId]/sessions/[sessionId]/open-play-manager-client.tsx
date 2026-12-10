@@ -273,7 +273,7 @@ export function OpenPlayManagerClient({
     [localPlayers, presentPlayerIds],
   );
 
-  const pinnedPlayerIds = usePinnedPlayerIds(groupId);
+  const pinnedPlayerIds = usePinnedPlayerIds(groupId, localPlayers);
   const dismissedDuplicates = useDismissedDuplicates(session.id);
 
   const [pendingDuplicateSubmission, setPendingDuplicateSubmission] = useState<{

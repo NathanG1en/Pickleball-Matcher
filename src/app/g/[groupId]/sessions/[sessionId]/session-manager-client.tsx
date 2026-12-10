@@ -231,7 +231,7 @@ export function SessionManagerClient({
     stamp: liveStamp,
   });
 
-  const pinnedPlayerIds = usePinnedPlayerIds(groupId);
+  const pinnedPlayerIds = usePinnedPlayerIds(groupId, sessionPlayers);
   const [attendanceSearchQuery, setAttendanceSearchQuery] = useState("");
 
   const sortedPlayers = useMemo(

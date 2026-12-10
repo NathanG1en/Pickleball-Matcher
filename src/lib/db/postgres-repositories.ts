@@ -112,6 +112,7 @@ type PlayerRow = {
   visibility_settings?: unknown;
   avatar_color?: string | null;
   avatar_icon?: string | null;
+  pinned?: boolean;
 };
 
 type PlayerAccountRow = {
@@ -513,6 +514,7 @@ const mapPlayer = (row: PlayerRow): PlayerRecord => ({
     : undefined,
   avatarColor: row.avatar_color ?? null,
   avatarIcon: row.avatar_icon ?? null,
+  pinned: row.pinned ?? false,
 });
 
 const mapPlayerAccount = (row: PlayerAccountRow): PlayerAccountRecord => ({
@@ -1464,8 +1466,8 @@ export class PostgresRepositories implements DomainRepository {
 
   async createPlayer(player: PlayerRecord): Promise<void> {
     await this.query`
-      insert into players (id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id)
-      values (${player.id}, ${player.groupId}, ${player.name}, ${player.gender ?? null}, ${player.initialRating}, ${player.rating}, ${player.ratedGamesPlayed}, ${player.active}, ${player.accountId ?? null})
+      insert into players (id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, pinned)
+      values (${player.id}, ${player.groupId}, ${player.name}, ${player.gender ?? null}, ${player.initialRating}, ${player.rating}, ${player.ratedGamesPlayed}, ${player.active}, ${player.accountId ?? null}, ${player.pinned ?? false})
     `;
   }
 
@@ -1485,6 +1487,12 @@ export class PostgresRepositories implements DomainRepository {
     if (player.active !== undefined) {
       await this.query`
         update players set active = ${player.active}
+        where id = ${player.id} and group_id = ${player.groupId}
+      `;
+    }
+    if (player.pinned !== undefined) {
+      await this.query`
+        update players set pinned = ${player.pinned}
         where id = ${player.id} and group_id = ${player.groupId}
       `;
     }
@@ -1778,7 +1786,7 @@ export class PostgresRepositories implements DomainRepository {
           select p.id, p.group_id, coalesce(a.name, p.name) as name, coalesce(p.gender, a.gender) as gender, p.initial_rating,
                  coalesce(a.rating, p.rating) as rating,
                  coalesce(a.rated_games_played, p.rated_games_played) as rated_games_played,
-                 p.active, p.account_id,
+                 p.active, p.account_id, p.pinned,
                  a.username as username,
                  a.is_public as is_public,
                  a.visibility_settings as visibility_settings,
@@ -1793,7 +1801,7 @@ export class PostgresRepositories implements DomainRepository {
           select p.id, p.group_id, coalesce(a.name, p.name) as name, coalesce(p.gender, a.gender) as gender, p.initial_rating,
                  coalesce(a.rating, p.rating) as rating,
                  coalesce(a.rated_games_played, p.rated_games_played) as rated_games_played,
-                 p.active, p.account_id,
+                 p.active, p.account_id, p.pinned,
                  a.username as username,
                  a.is_public as is_public,
                  a.visibility_settings as visibility_settings,

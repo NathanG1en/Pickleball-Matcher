@@ -21,6 +21,7 @@ export interface AttendancePlayer {
   readonly name: string;
   readonly active: boolean;
   readonly rating: number;
+  readonly pinned?: boolean;
 }
 
 export interface AttendanceManagerProps {
@@ -50,7 +51,7 @@ export function AttendanceManager({
   onSubmit,
   onAddGuest,
 }: AttendanceManagerProps) {
-  const pinnedPlayerIds = usePinnedPlayerIds(groupId);
+  const pinnedPlayerIds = usePinnedPlayerIds(groupId, players);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(
     new Set(initialSelected),

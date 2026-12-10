@@ -151,6 +151,7 @@ export interface PlayerRecord {
   readonly visibilitySettings?: ProfileVisibilitySettings;
   readonly avatarColor?: string | null;
   readonly avatarIcon?: string | null;
+  readonly pinned?: boolean;
 }
 
 export type SessionType = "regular" | "open_play";

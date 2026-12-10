@@ -679,6 +679,7 @@ export class InMemoryRepositories implements DomainRepository {
       if (player.name !== undefined) Object.assign(existing, { name: player.name });
       if (player.gender !== undefined) Object.assign(existing, { gender: player.gender });
       if (player.active !== undefined) Object.assign(existing, { active: player.active });
+      if (player.pinned !== undefined) Object.assign(existing, { pinned: player.pinned });
       if (player.initialRating !== undefined) {
         Object.assign(existing, { initialRating: player.initialRating });
         if (existing.accountId) {
