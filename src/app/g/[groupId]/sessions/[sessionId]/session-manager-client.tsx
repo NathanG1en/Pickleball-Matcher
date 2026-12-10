@@ -2896,18 +2896,24 @@ export function SessionManagerClient({
                   <div
                     role="status"
                     data-testid="mid-round-join-prompt"
-                    className="mb-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border-2 border-black bg-[#FEF7C3] px-3.5 py-2.5"
+                    className="mb-3 flex items-center justify-between gap-2 rounded-xl border-2 border-black bg-[#F7FEE7] px-3.5 py-2"
                   >
-                    <p className="text-sm font-bold text-[#141414]">
-                      {midRoundJoinedLabel} joined — sitting this round. Edit Round {latestStarted.round.roundNumber} lineup?
-                    </p>
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 shrink-0 rounded-full border border-black bg-[#C8F82B]"
+                      />
+                      <p className="truncate text-sm font-bold text-[#141414]">
+                        {midRoundJoinedLabel} joined
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <button
                         type="button"
                         data-testid="mid-round-edit-lineup-button"
                         disabled={isPending || isGeneratingRound}
                         onClick={handleEditLineup}
-                        className="rounded-lg border-2 border-black bg-white px-3 py-1.5 text-xs font-extrabold text-[#141414] shadow-[2px_2px_0px_#000] transition-transform active:translate-y-0.5 disabled:opacity-50"
+                        className="rounded-lg border-2 border-black bg-white px-2.5 py-1 text-xs font-extrabold text-[#141414] shadow-[2px_2px_0px_#000] transition-transform active:translate-y-0.5 disabled:opacity-50"
                       >
                         Edit Lineup
                       </button>
@@ -2919,7 +2925,7 @@ export function SessionManagerClient({
                             ...new Set([...prev, ...midRoundJoinedEntries.map((e) => e.id)]),
                           ])
                         }
-                        className="rounded-lg border-2 border-black bg-white px-2 py-1.5 text-xs font-extrabold text-[#141414] shadow-[2px_2px_0px_#000] transition-transform active:translate-y-0.5"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg text-base font-bold text-[#141414]/60 transition-colors hover:bg-black/5 hover:text-[#141414]"
                       >
                         ×
                       </button>
