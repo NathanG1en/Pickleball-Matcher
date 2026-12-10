@@ -580,5 +580,44 @@ describe("SessionService", () => {
     expect(proposalIds.has(extraPlayer.id)).toBe(true);
     expect(proposalIds.has("player-1")).toBe(false);
   });
+
+  it("adds a mid-round joiner to active round sits and includes them when reshuffling the active round", async () => {
+    const finnick = {
+      id: "player-finnick",
+      groupId: "group-1",
+      name: "Finnick",
+      initialRating: 1000,
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+    };
+    await repository.createPlayer(finnick);
+
+    const session = await service.startSession({
+      groupId: "group-1",
+      courtCount: 2,
+      playerIds: players.slice(0, 8).map((player) => player.id),
+    });
+    const r1 = await service.startRound(session.id, await service.proposeRound(session.id, 1));
+
+    // Finnick arrives while Round 1 is active -> should be recorded as sitting in Round 1.
+    await service.changeAttendance({ sessionId: session.id, playerId: finnick.id, present: true });
+    const roundsAfterJoin = await repository.listStartedRounds(session.id);
+    expect(roundsAfterJoin[0].sits.some((s) => s.roundId === r1.id && s.playerId === finnick.id)).toBe(true);
+
+    // Reshuffling Round 1 should clamp Finnick's joinedRound to 1 and include him in the new proposal.
+    const reshuffled = await service.reshuffleRound(session.id, 42);
+    const reshuffledIds = new Set([
+      ...reshuffled.courts.flatMap((c) => [...c.team1, ...c.team2]),
+      ...reshuffled.sitting,
+    ]);
+    expect(reshuffledIds.has(finnick.id)).toBe(true);
+
+    const attendanceAfterReshuffle = await repository.listAttendance(session.id);
+    expect(attendanceAfterReshuffle.find((a) => a.playerId === finnick.id)).toMatchObject({
+      joinedRound: 1,
+      leftRound: null,
+    });
+  });
 });
 

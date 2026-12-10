@@ -40,6 +40,16 @@ describe("keptLineupFromRound", () => {
       sitting: ["g", "h"],
     });
   });
+
+  it("reconciles sitting players against presentPlayerIds when mid-round arrivals or departures occurred", () => {
+    expect(keptLineupFromRound(round, 2, ["a", "b", "c", "d", "e", "f", "g", "k"])).toEqual({
+      courts: [
+        { courtNumber: 1, team1: ["a", "b"], team2: ["c", "d"] },
+        { courtNumber: 2, team1: ["e"], team2: ["f"] },
+      ],
+      sitting: ["g", "k"],
+    });
+  });
 });
 
 describe("proposalFromKeptLineup", () => {

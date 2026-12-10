@@ -1478,6 +1478,21 @@ export class SqliteDomainRepository implements DomainRepository {
       );
   }
 
+  async addRoundSit(roundId: string, playerId: string): Promise<void> {
+    this.db
+      .prepare(
+        `INSERT OR IGNORE INTO round_sits (round_id, player_id)
+         VALUES (?, ?)`,
+      )
+      .run(roundId, playerId);
+  }
+
+  async removeRoundSit(roundId: string, playerId: string): Promise<void> {
+    this.db
+      .prepare("DELETE FROM round_sits WHERE round_id = ? AND player_id = ?")
+      .run(roundId, playerId);
+  }
+
   async insertStartedRound(record: StartedRoundRecord): Promise<void> {
     const existing = this.db
       .prepare("SELECT id FROM rounds WHERE id = ?")

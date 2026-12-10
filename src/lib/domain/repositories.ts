@@ -117,6 +117,8 @@ export interface DomainRepository {
   insertSession(session: SessionRecord, attendance: readonly AttendanceRecord[]): Promise<void>;
   updateSession(session: SessionRecord): Promise<void>;
   saveAttendance(attendance: AttendanceRecord): Promise<void>;
+  addRoundSit(roundId: string, playerId: string): Promise<void>;
+  removeRoundSit(roundId: string, playerId: string): Promise<void>;
   insertStartedRound(record: StartedRoundRecord): Promise<void>;
   insertMatch(match: MatchRecord, matchPlayers: readonly MatchPlayerRecord[]): Promise<void>;
   updateMatch(match: MatchRecord): Promise<void>;

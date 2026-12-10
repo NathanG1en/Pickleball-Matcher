@@ -968,6 +968,24 @@ export class InMemoryRepositories implements DomainRepository {
     this.writeCount += 1;
   }
 
+  async addRoundSit(roundId: string, playerId: string) {
+    const exists = this.state.roundSits.some(
+      (sit) => sit.roundId === roundId && sit.playerId === playerId,
+    );
+    if (!exists) {
+      this.state.roundSits.push({ roundId, playerId });
+      this.writeCount += 1;
+    }
+  }
+
+  async removeRoundSit(roundId: string, playerId: string) {
+    const before = this.state.roundSits.length;
+    this.state.roundSits = this.state.roundSits.filter(
+      (sit) => !(sit.roundId === roundId && sit.playerId === playerId),
+    );
+    if (this.state.roundSits.length !== before) this.writeCount += 1;
+  }
+
   async insertStartedRound(record: StartedRoundRecord) {
     this.state.rounds.push(structuredClone(record.round));
     this.state.matches.push(...structuredClone(record.matches));

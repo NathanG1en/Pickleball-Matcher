@@ -1972,6 +1972,21 @@ export class PostgresRepositories implements DomainRepository {
     `;
   }
 
+  async addRoundSit(roundId: string, playerId: string) {
+    await this.query`
+      insert into round_sits (round_id, player_id)
+      values (${roundId}, ${playerId})
+      on conflict (round_id, player_id) do nothing
+    `;
+  }
+
+  async removeRoundSit(roundId: string, playerId: string) {
+    await this.query`
+      delete from round_sits
+      where round_id = ${roundId} and player_id = ${playerId}
+    `;
+  }
+
   async insertStartedRound(record: StartedRoundRecord) {
     const existing = await this.query<{ id: string }[]>`
       select id from rounds where id = ${record.round.id}

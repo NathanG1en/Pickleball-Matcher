@@ -521,6 +521,7 @@ export function SessionManagerClient({
   const isOverCapacity = configCapacity > presentCount;
 
   const [showAttendanceRebalancePrompt, setShowAttendanceRebalancePrompt] = useState(false);
+  const [dismissedMidRoundPlayerIds, setDismissedMidRoundPlayerIds] = useState<string[]>([]);
   const overCapacityKey = isOverCapacity ? `${presentCount}:${configCapacity}` : null;
   const [dismissedOverCapacityKey, setDismissedOverCapacityKey] = useState<string | null>(null);
 
@@ -901,8 +902,17 @@ export function SessionManagerClient({
             temperature: matchmakingVariety,
           });
           startGeneratingRound(() => {
+            const nextRound = Math.max(0, currentSession.currentRoundNumber - 1) + 1;
             setRegeneratedProposal(res.data);
             setLocalStartedRounds((prev) => prev.filter((r) => r.round.id !== latestStarted.round.id));
+            setCurrentAttendance((prev) =>
+              prev.map((a) => ({
+                ...a,
+                joinedRound: Math.min(a.joinedRound, nextRound),
+                leftRound: a.leftRound !== null ? Math.min(a.leftRound, nextRound) : null,
+              })),
+            );
+            setDismissedMidRoundPlayerIds([]);
             setCurrentSession((prev) => ({
               ...prev,
               currentRoundNumber: Math.max(0, prev.currentRoundNumber - 1),
@@ -1468,7 +1478,10 @@ export function SessionManagerClient({
   const performEditLineup = () => {
     if (!latestStarted || isPending) return;
     setError(null);
-    const lineup = keptLineupFromRound(latestStarted, currentSession.courtCount);
+    const presentIds = currentAttendance
+      .filter((a) => a.leftRound === null && sessionPlayers.some((p) => p.id === a.playerId && p.active))
+      .map((a) => a.playerId);
+    const lineup = keptLineupFromRound(latestStarted, currentSession.courtCount, presentIds);
     startGeneratingRound(async () => {
       try {
         const res = await undoLatestRoundAction({
@@ -1499,6 +1512,7 @@ export function SessionManagerClient({
                 leftRound: a.leftRound !== null ? Math.min(a.leftRound, nextRound) : null,
               })),
             );
+            setDismissedMidRoundPlayerIds([]);
             setCurrentSession((prev) => ({
               ...prev,
               currentRoundNumber: Math.max(0, prev.currentRoundNumber - 1),
@@ -1545,6 +1559,7 @@ export function SessionManagerClient({
                 leftRound: a.leftRound !== null ? Math.min(a.leftRound, nextRound) : null,
               })),
             );
+            setDismissedMidRoundPlayerIds([]);
             setCurrentSession((prev) => ({
               ...prev,
               currentRoundNumber: Math.max(0, prev.currentRoundNumber - 1),
@@ -1702,6 +1717,32 @@ export function SessionManagerClient({
       });
       if (res.ok) {
         setShowAttendanceRebalancePrompt(true);
+        const existingRecord = currentAttendance.find((a) => a.playerId === playerId);
+        if (!currentlyPresent) {
+          setDismissedMidRoundPlayerIds((prev) => prev.filter((id) => id !== playerId));
+        }
+        if (isRoundInProgress && latestStarted) {
+          setLocalStartedRounds((prev) =>
+            prev.map((sr) => {
+              if (sr.round.id !== latestStarted.round.id) return sr;
+              const isPlaying = sr.matchPlayers.some((mp) => mp.playerId === playerId);
+              if (!currentlyPresent && !isPlaying) {
+                if (sr.sits.some((s) => s.playerId === playerId)) return sr;
+                return {
+                  ...sr,
+                  sits: [...sr.sits, { roundId: sr.round.id, playerId }],
+                };
+              }
+              if (currentlyPresent && existingRecord && existingRecord.joinedRound > sr.round.roundNumber) {
+                return {
+                  ...sr,
+                  sits: sr.sits.filter((s) => s.playerId !== playerId),
+                };
+              }
+              return sr;
+            }),
+          );
+        }
         setCurrentAttendance((prev) => {
           const exists = prev.find((a) => a.playerId === playerId);
           if (!exists) {
@@ -1759,6 +1800,16 @@ export function SessionManagerClient({
         setShowAttendanceRebalancePrompt(true);
         const newPlayer = res.data;
         setSessionPlayers((prev) => [...prev, newPlayer]);
+        setDismissedMidRoundPlayerIds((prev) => prev.filter((id) => id !== newPlayer.id));
+        if (isRoundInProgress && latestStarted) {
+          setLocalStartedRounds((prev) =>
+            prev.map((sr) =>
+              sr.round.id === latestStarted.round.id && !sr.sits.some((s) => s.playerId === newPlayer.id)
+                ? { ...sr, sits: [...sr.sits, { roundId: sr.round.id, playerId: newPlayer.id }] }
+                : sr,
+            ),
+          );
+        }
         setCurrentAttendance((prev) => [
           ...prev,
           {
@@ -2819,8 +2870,63 @@ export function SessionManagerClient({
               currentSession.status === "active" && localStartedRounds.length > 0
                 ? buildPlayCounts(localStartedRounds, currentAttendance)
                 : undefined;
+            const midRoundJoinedEntries =
+              isRoundInProgress && latestStarted && canManage && latestRoundSavedScores === 0 && !hasUnsavedScores
+                ? currentAttendance
+                    .filter(
+                      (a) =>
+                        a.leftRound === null &&
+                        a.joinedRound > latestStarted.round.roundNumber &&
+                        !latestStarted.matchPlayers.some((mp) => mp.playerId === a.playerId) &&
+                        !dismissedMidRoundPlayerIds.includes(a.playerId),
+                    )
+                    .map((a) => ({ id: a.playerId, name: playerNames[a.playerId] ?? a.playerId }))
+                : [];
+            const midRoundJoinedLabel =
+              midRoundJoinedEntries.length === 1
+                ? midRoundJoinedEntries[0].name
+                : midRoundJoinedEntries.length === 2
+                  ? `${midRoundJoinedEntries[0].name} & ${midRoundJoinedEntries[1].name}`
+                  : midRoundJoinedEntries.length > 2
+                    ? `${midRoundJoinedEntries[0].name} & ${midRoundJoinedEntries.length - 1} others`
+                    : "";
             return isRoundInProgress ? (
-              <ResultsEntryView
+              <>
+                {midRoundJoinedEntries.length > 0 && (
+                  <div
+                    role="status"
+                    data-testid="mid-round-join-prompt"
+                    className="mb-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border-2 border-black bg-[#FEF7C3] px-3.5 py-2.5"
+                  >
+                    <p className="text-sm font-bold text-[#141414]">
+                      {midRoundJoinedLabel} joined — sitting this round. Edit Round {latestStarted.round.roundNumber} lineup?
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        data-testid="mid-round-edit-lineup-button"
+                        disabled={isPending || isGeneratingRound}
+                        onClick={handleEditLineup}
+                        className="rounded-lg border-2 border-black bg-white px-3 py-1.5 text-xs font-extrabold text-[#141414] shadow-[2px_2px_0px_#000] transition-transform active:translate-y-0.5 disabled:opacity-50"
+                      >
+                        Edit Lineup
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Dismiss mid-round lineup prompt"
+                        onClick={() =>
+                          setDismissedMidRoundPlayerIds((prev) => [
+                            ...new Set([...prev, ...midRoundJoinedEntries.map((e) => e.id)]),
+                          ])
+                        }
+                        className="rounded-lg border-2 border-black bg-white px-2 py-1.5 text-xs font-extrabold text-[#141414] shadow-[2px_2px_0px_#000] transition-transform active:translate-y-0.5"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <ResultsEntryView
                 pickledMatchId={pickledMatchId}
                 roundId={latestStarted.round.id}
                 roundNumber={latestStarted.round.roundNumber}
@@ -2852,6 +2958,7 @@ export function SessionManagerClient({
                 playCountRows={playCountRows}
                 showFirstServer={showFirstServer}
               />
+              </>
             ) : activeProposal ? (
               <CurrentRoundView
                 draftKey={lineupDraftKey(session.id)}
