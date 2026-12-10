@@ -112,7 +112,7 @@ export class SessionService {
         ? {
             sessionId: input.sessionId,
             playerId: input.playerId,
-            joinedRound: existing?.leftRound === null ? existing.joinedRound : nextRound,
+            joinedRound: existing?.leftRound === null ? Math.min(existing.joinedRound, nextRound) : nextRound,
             leftRound: null,
           }
         : {
@@ -702,10 +702,24 @@ export class SessionService {
       const rounds = await repository.listStartedRounds(sessionId);
       const latest = rounds.toSorted((a, b) => b.round.roundNumber - a.round.roundNumber)[0];
       if (!latest) throw new DomainError("INVALID_STATE", "There is no round to undo.");
+      const nextCurrentRoundNumber = Math.max(0, session.currentRoundNumber - 1);
+      const nextRoundNumber = nextCurrentRoundNumber + 1;
+      const attendance = await repository.listAttendance(sessionId);
       await repository.deleteRound(latest.round.id);
+      for (const record of attendance) {
+        const clampedJoined = Math.min(record.joinedRound, nextRoundNumber);
+        const clampedLeft = record.leftRound !== null ? Math.min(record.leftRound, nextRoundNumber) : null;
+        if (clampedJoined !== record.joinedRound || clampedLeft !== record.leftRound) {
+          await repository.saveAttendance({
+            ...record,
+            joinedRound: clampedJoined,
+            leftRound: clampedLeft,
+          });
+        }
+      }
       await repository.updateSession({
         ...session,
-        currentRoundNumber: Math.max(0, session.currentRoundNumber - 1),
+        currentRoundNumber: nextCurrentRoundNumber,
         version: session.version + 1,
       });
       await replayRatingsAndSynergies(session.groupId, repository);

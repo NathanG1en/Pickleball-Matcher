@@ -1489,8 +1489,16 @@ export function SessionManagerClient({
             lineup,
           });
           startGeneratingRound(() => {
+            const nextRound = Math.max(0, currentSession.currentRoundNumber - 1) + 1;
             setRegeneratedProposal(proposalFromKeptLineup(lineup, latestStarted.round.seed));
             setLocalStartedRounds((prev) => prev.filter((r) => r.round.id !== latestStarted.round.id));
+            setCurrentAttendance((prev) =>
+              prev.map((a) => ({
+                ...a,
+                joinedRound: Math.min(a.joinedRound, nextRound),
+                leftRound: a.leftRound !== null ? Math.min(a.leftRound, nextRound) : null,
+              })),
+            );
             setCurrentSession((prev) => ({
               ...prev,
               currentRoundNumber: Math.max(0, prev.currentRoundNumber - 1),
@@ -1527,8 +1535,16 @@ export function SessionManagerClient({
         });
         if (res.ok) {
           startGeneratingRound(() => {
+            const nextRound = Math.max(0, currentSession.currentRoundNumber - 1) + 1;
             setRegeneratedProposal(null);
             setLocalStartedRounds((prev) => prev.filter((r) => r.round.id !== latestStarted.round.id));
+            setCurrentAttendance((prev) =>
+              prev.map((a) => ({
+                ...a,
+                joinedRound: Math.min(a.joinedRound, nextRound),
+                leftRound: a.leftRound !== null ? Math.min(a.leftRound, nextRound) : null,
+              })),
+            );
             setCurrentSession((prev) => ({
               ...prev,
               currentRoundNumber: Math.max(0, prev.currentRoundNumber - 1),
@@ -1703,6 +1719,11 @@ export function SessionManagerClient({
             a.playerId === playerId
               ? {
                   ...a,
+                  joinedRound: !currentlyPresent
+                    ? a.leftRound === null
+                      ? Math.min(a.joinedRound, currentSession.currentRoundNumber + 1)
+                      : currentSession.currentRoundNumber + 1
+                    : a.joinedRound,
                   leftRound: !currentlyPresent ? null : currentSession.currentRoundNumber + 1,
                 }
               : a,
