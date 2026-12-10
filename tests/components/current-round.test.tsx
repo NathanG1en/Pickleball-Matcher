@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { CurrentRoundView } from "@/components/rounds/current-round";
+import {
+  CurrentRoundView,
+  SKIP_CONFIRM_MANUAL_LINEUP_KEY,
+  SKIP_UNLOCK_MANUAL_EDIT_KEY,
+  readSkipPref,
+  writeSkipPref,
+} from "@/components/rounds/current-round";
 
 const sampleProps = {
   round: {
@@ -139,5 +145,38 @@ describe("CurrentRoundView Component", () => {
 
     const hiddenHtml = renderToStaticMarkup(<CurrentRoundView {...sampleProps} showFirstServer={false} />);
     expect(hiddenHtml).not.toContain("Serves first");
+  });
+
+  it("persists and clears Don't ask me again preferences for unlock and custom lineup dialogs", () => {
+    const store = new Map<string, string>();
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        localStorage: {
+          getItem: (key: string) => store.get(key) ?? null,
+          setItem: (key: string, val: string) => store.set(key, val),
+          removeItem: (key: string) => store.delete(key),
+        },
+      },
+    });
+    try {
+      expect(readSkipPref(SKIP_UNLOCK_MANUAL_EDIT_KEY)).toBe(false);
+      expect(readSkipPref(SKIP_CONFIRM_MANUAL_LINEUP_KEY)).toBe(false);
+
+      writeSkipPref(SKIP_UNLOCK_MANUAL_EDIT_KEY, true);
+      writeSkipPref(SKIP_CONFIRM_MANUAL_LINEUP_KEY, true);
+      expect(readSkipPref(SKIP_UNLOCK_MANUAL_EDIT_KEY)).toBe(true);
+      expect(readSkipPref(SKIP_CONFIRM_MANUAL_LINEUP_KEY)).toBe(true);
+
+      writeSkipPref(SKIP_UNLOCK_MANUAL_EDIT_KEY, false);
+      expect(readSkipPref(SKIP_UNLOCK_MANUAL_EDIT_KEY)).toBe(false);
+    } finally {
+      if (prevWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        Object.defineProperty(globalThis, "window", { configurable: true, value: prevWindow });
+      }
+    }
   });
 });

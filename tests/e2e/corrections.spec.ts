@@ -330,7 +330,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByTestId("confirm-reshuffle-round-button").click();
   await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Manual Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Unlock Manual Swaps", exact: true }).click();
+  await page.getByRole("button", { name: "Unlock", exact: true }).click();
 
   const arrangeTeam1 = async (desired: string[]) => {
     for (const name of desired) {
@@ -421,7 +421,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
   const names = async (number: number) => (await team(number).locator("[draggable] > span").allTextContents()).filter((value) => value !== "⋮⋮");
   const original = [await names(1), await names(2)];
   await page.getByRole("button", { name: "Manual Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Unlock Manual Swaps", exact: true }).click();
+  await page.getByRole("button", { name: "Unlock", exact: true }).click();
   await card.getByText(original[0][0], { exact: true }).click();
   await card.getByText(original[1][0], { exact: true }).click();
   let edited = [await names(1), await names(2)];
@@ -430,7 +430,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
   await expect(team(1).getByText(original[1][0], { exact: true })).toBeVisible();
   expect([await names(1), await names(2)]).toEqual(edited);
   await page.getByRole("button", { name: "Manual Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Unlock Manual Swaps", exact: true }).click();
+  await page.getByRole("button", { name: "Unlock", exact: true }).click();
   // Benching creates a definite override even if the new algorithm proposal matches the saved swap.
   await page.getByRole("button", { name: "Bench to sitting pool", exact: true }).first().click();
   await page.getByRole("button", { name: "↺ Reset to Algorithm", exact: true }).click();
@@ -440,12 +440,11 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible();
   const reset = [await names(1), await names(2)];
   await page.getByRole("button", { name: "Manual Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Unlock Manual Swaps", exact: true }).click();
+  await page.getByRole("button", { name: "Unlock", exact: true }).click();
   await card.getByText(reset[0][0], { exact: true }).click();
   await card.getByText(reset[1][0], { exact: true }).click();
   edited = [await names(1), await names(2)];
   await page.getByRole("button", { name: "Start Round", exact: true }).click();
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Confirm & Start", exact: true }).click();
   await expect(page.locator("h1")).toContainText("Round 1");
   await expect(page.getByRole("spinbutton", { name: "Court 1 Team 1 score", exact: true })).toBeVisible({ timeout: 15000 });
