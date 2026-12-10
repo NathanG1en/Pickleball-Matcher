@@ -112,7 +112,7 @@ export class SessionService {
         ? {
             sessionId: input.sessionId,
             playerId: input.playerId,
-            joinedRound: existing?.leftRound === null ? existing.joinedRound : nextRound,
+            joinedRound: existing?.leftRound === null ? Math.min(existing.joinedRound, nextRound) : nextRound,
             leftRound: null,
           }
         : {
@@ -122,6 +122,22 @@ export class SessionService {
             leftRound: nextRound,
           };
       await repository.saveAttendance(attendance);
+      const rounds = await repository.listStartedRounds(input.sessionId);
+      const latestStarted = rounds.toSorted((a, b) => b.round.roundNumber - a.round.roundNumber)[0];
+      if (latestStarted && latestStarted.round.status === "started") {
+        const isPlayingInRound = latestStarted.matchPlayers.some(
+          (mp) => mp.playerId === input.playerId,
+        );
+        if (input.present && !isPlayingInRound) {
+          await repository.addRoundSit(latestStarted.round.id, input.playerId);
+        } else if (
+          !input.present &&
+          existing &&
+          existing.joinedRound > latestStarted.round.roundNumber
+        ) {
+          await repository.removeRoundSit(latestStarted.round.id, input.playerId);
+        }
+      }
       return attendance;
     });
   }
@@ -702,10 +718,24 @@ export class SessionService {
       const rounds = await repository.listStartedRounds(sessionId);
       const latest = rounds.toSorted((a, b) => b.round.roundNumber - a.round.roundNumber)[0];
       if (!latest) throw new DomainError("INVALID_STATE", "There is no round to undo.");
+      const nextCurrentRoundNumber = Math.max(0, session.currentRoundNumber - 1);
+      const nextRoundNumber = nextCurrentRoundNumber + 1;
+      const attendance = await repository.listAttendance(sessionId);
       await repository.deleteRound(latest.round.id);
+      for (const record of attendance) {
+        const clampedJoined = Math.min(record.joinedRound, nextRoundNumber);
+        const clampedLeft = record.leftRound !== null ? Math.min(record.leftRound, nextRoundNumber) : null;
+        if (clampedJoined !== record.joinedRound || clampedLeft !== record.leftRound) {
+          await repository.saveAttendance({
+            ...record,
+            joinedRound: clampedJoined,
+            leftRound: clampedLeft,
+          });
+        }
+      }
       await repository.updateSession({
         ...session,
-        currentRoundNumber: Math.max(0, session.currentRoundNumber - 1),
+        currentRoundNumber: nextCurrentRoundNumber,
         version: session.version + 1,
       });
       await replayRatingsAndSynergies(session.groupId, repository);
@@ -731,9 +761,27 @@ export class SessionService {
         repository.listAttendance(sessionId),
       ]);
       const targetRoundNumber = Math.max(0, session.currentRoundNumber - 1);
+      const targetNextRound = targetRoundNumber + 1;
+      const clampedAttendance: AttendanceRecord[] = [];
+      for (const record of attendance) {
+        const clampedJoined = Math.min(record.joinedRound, targetNextRound);
+        const clampedLeft =
+          record.leftRound !== null ? Math.min(record.leftRound, targetNextRound) : null;
+        if (clampedJoined !== record.joinedRound || clampedLeft !== record.leftRound) {
+          const updatedRecord: AttendanceRecord = {
+            ...record,
+            joinedRound: clampedJoined,
+            leftRound: clampedLeft,
+          };
+          await repository.saveAttendance(updatedRecord);
+          clampedAttendance.push(updatedRecord);
+        } else {
+          clampedAttendance.push(record);
+        }
+      }
       const activePlayers = matchmakingPlayers(
         players,
-        attendance,
+        clampedAttendance,
         remainingRounds,
         targetRoundNumber,
         Boolean(session.stayTogetherPairs?.length),

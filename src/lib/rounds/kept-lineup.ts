@@ -7,7 +7,11 @@ import type { KeptLineup } from "@/lib/rounds/lineup-seed";
  * Pickup games (courts past the session's court count) are left out: they were
  * added on top of the round, not part of its lineup.
  */
-export function keptLineupFromRound(round: StartedRoundRecord, courtCount: number): KeptLineup {
+export function keptLineupFromRound(
+  round: StartedRoundRecord,
+  courtCount: number,
+  presentPlayerIds?: readonly string[],
+): KeptLineup {
   const courts = round.matches
     .filter((match) => match.courtNumber <= courtCount)
     .toSorted((a, b) => a.courtNumber - b.courtNumber)
@@ -20,7 +24,17 @@ export function keptLineupFromRound(round: StartedRoundRecord, courtCount: numbe
       };
     });
   const onCourt = new Set(courts.flatMap((court) => [...court.team1, ...court.team2]));
-  const sitting = [...new Set(round.sits.map((sit) => sit.playerId))].filter((id) => !onCourt.has(id));
+  const baseSitting = [...new Set(round.sits.map((sit) => sit.playerId))].filter((id) => !onCourt.has(id));
+  if (!presentPlayerIds) return { courts, sitting: baseSitting };
+  const presentSet = new Set(presentPlayerIds);
+  const sitting = baseSitting.filter((id) => presentSet.has(id));
+  const sittingSet = new Set(sitting);
+  for (const id of presentPlayerIds) {
+    if (!onCourt.has(id) && !sittingSet.has(id)) {
+      sitting.push(id);
+      sittingSet.add(id);
+    }
+  }
   return { courts, sitting };
 }
 

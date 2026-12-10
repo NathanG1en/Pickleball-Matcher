@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { CurrentRoundView } from "@/components/rounds/current-round";
+import {
+  DEFAULT_UI_PREFERENCES,
+  isPromptDismissed,
+  mergeUiPreferences,
+  parseUiPreferences,
+  readLocalUiPreferences,
+  writeLocalUiPreferences,
+} from "@/lib/preferences/ui-preferences";
 
 const sampleProps = {
   round: {
@@ -139,5 +147,50 @@ describe("CurrentRoundView Component", () => {
 
     const hiddenHtml = renderToStaticMarkup(<CurrentRoundView {...sampleProps} showFirstServer={false} />);
     expect(hiddenHtml).not.toContain("Serves first");
+  });
+
+  it("persists, merges, restores, and migrates ui_preferences prompt classes cleanly", () => {
+    const store = new Map<string, string>();
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        localStorage: {
+          getItem: (key: string) => store.get(key) ?? null,
+          setItem: (key: string, val: string) => store.set(key, val),
+          removeItem: (key: string) => store.delete(key),
+        },
+      },
+    });
+    try {
+      expect(readLocalUiPreferences()).toBeNull();
+
+      // Legacy per-dialog key automatically migrates into the unified manual_edit class
+      store.set("pickleball_skip_unlock_manual_edit", "true");
+      const migrated = readLocalUiPreferences();
+      expect(migrated).not.toBeNull();
+      expect(isPromptDismissed(migrated!, "manual_edit")).toBe(true);
+
+      // Merging & restoring works cleanly and deduplicates
+      const dismissed = mergeUiPreferences(DEFAULT_UI_PREFERENCES, {
+        dismissPrompt: "manual_edit",
+        confirmMatchups: true,
+      });
+      expect(isPromptDismissed(dismissed, "manual_edit")).toBe(true);
+      expect(dismissed.confirmMatchups).toBe(true);
+      writeLocalUiPreferences(dismissed);
+      expect(readLocalUiPreferences()).toEqual(dismissed);
+
+      const restored = mergeUiPreferences(dismissed, { restorePrompt: "manual_edit" });
+      expect(isPromptDismissed(restored, "manual_edit")).toBe(false);
+      expect(parseUiPreferences(JSON.stringify(restored))).toEqual(restored);
+      expect(parseUiPreferences("not-json")).toEqual(DEFAULT_UI_PREFERENCES);
+    } finally {
+      if (prevWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        Object.defineProperty(globalThis, "window", { configurable: true, value: prevWindow });
+      }
+    }
   });
 });

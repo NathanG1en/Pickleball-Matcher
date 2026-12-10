@@ -679,6 +679,10 @@ export class SqliteDomainRepository implements DomainRepository {
     // Avatar customization is not persisted in the simulation SQLite schema
   }
 
+  async updatePlayerAccountUiPreferences(): Promise<void> {
+    // UI preferences are not persisted in the simulation SQLite schema
+  }
+
   async updatePlayerPrivacy(accountId: string, isPublic: boolean, visibilitySettings?: ProfileVisibilitySettings): Promise<void> {
     if (visibilitySettings) {
       this.db.prepare("UPDATE player_accounts SET is_public = ?, visibility_settings = ? WHERE id = ?").run(isPublic ? 1 : 0, JSON.stringify(visibilitySettings), accountId);
@@ -1476,6 +1480,21 @@ export class SqliteDomainRepository implements DomainRepository {
         attendance.joinedRound,
         attendance.leftRound,
       );
+  }
+
+  async addRoundSit(roundId: string, playerId: string): Promise<void> {
+    this.db
+      .prepare(
+        `INSERT OR IGNORE INTO round_sits (round_id, player_id)
+         VALUES (?, ?)`,
+      )
+      .run(roundId, playerId);
+  }
+
+  async removeRoundSit(roundId: string, playerId: string): Promise<void> {
+    this.db
+      .prepare("DELETE FROM round_sits WHERE round_id = ? AND player_id = ?")
+      .run(roundId, playerId);
   }
 
   async insertStartedRound(record: StartedRoundRecord): Promise<void> {

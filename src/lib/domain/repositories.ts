@@ -55,6 +55,10 @@ export interface DomainRepository {
   updatePlayerAccountUsername(accountId: string, username: string): Promise<void>;
   updatePlayerAccountGender(accountId: string, gender: PlayerGender): Promise<void>;
   updatePlayerAccountAvatar(accountId: string, avatarColor: string | null, avatarIcon: string | null): Promise<void>;
+  updatePlayerAccountUiPreferences(
+    accountId: string,
+    uiPreferences: import("@/lib/preferences/ui-preferences").ResolvedUiPreferences,
+  ): Promise<void>;
   updatePlayerAccountEmail(accountId: string, email: string | null, emailVerified: boolean): Promise<void>;
   updatePlayerAccountPassword(accountId: string, passwordHash: string): Promise<void>;
   createPasswordResetToken(token: PasswordResetTokenRecord): Promise<void>;
@@ -117,6 +121,8 @@ export interface DomainRepository {
   insertSession(session: SessionRecord, attendance: readonly AttendanceRecord[]): Promise<void>;
   updateSession(session: SessionRecord): Promise<void>;
   saveAttendance(attendance: AttendanceRecord): Promise<void>;
+  addRoundSit(roundId: string, playerId: string): Promise<void>;
+  removeRoundSit(roundId: string, playerId: string): Promise<void>;
   insertStartedRound(record: StartedRoundRecord): Promise<void>;
   insertMatch(match: MatchRecord, matchPlayers: readonly MatchPlayerRecord[]): Promise<void>;
   updateMatch(match: MatchRecord): Promise<void>;

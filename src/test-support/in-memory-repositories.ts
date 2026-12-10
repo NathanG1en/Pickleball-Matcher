@@ -290,6 +290,19 @@ export class InMemoryRepositories implements DomainRepository {
     this.writeCount += 1;
   }
 
+  async updatePlayerAccountUiPreferences(
+    accountId: string,
+    uiPreferences: import("@/lib/preferences/ui-preferences").ResolvedUiPreferences,
+  ) {
+    const index = this.state.playerAccounts.findIndex((item) => item.id === accountId);
+    if (index === -1) return;
+    this.state.playerAccounts[index] = {
+      ...this.state.playerAccounts[index],
+      uiPreferences: structuredClone(uiPreferences),
+    };
+    this.writeCount += 1;
+  }
+
   async updatePlayerAccountEmail(accountId: string, email: string | null, emailVerified: boolean) {
     const account = this.state.playerAccounts.find((item) => item.id === accountId);
     if (!account) return;
@@ -666,6 +679,7 @@ export class InMemoryRepositories implements DomainRepository {
       if (player.name !== undefined) Object.assign(existing, { name: player.name });
       if (player.gender !== undefined) Object.assign(existing, { gender: player.gender });
       if (player.active !== undefined) Object.assign(existing, { active: player.active });
+      if (player.pinned !== undefined) Object.assign(existing, { pinned: player.pinned });
       if (player.initialRating !== undefined) {
         Object.assign(existing, { initialRating: player.initialRating });
         if (existing.accountId) {
@@ -966,6 +980,24 @@ export class InMemoryRepositories implements DomainRepository {
     if (index === -1) this.state.attendance.push(structuredClone(attendance));
     else this.state.attendance[index] = structuredClone(attendance);
     this.writeCount += 1;
+  }
+
+  async addRoundSit(roundId: string, playerId: string) {
+    const exists = this.state.roundSits.some(
+      (sit) => sit.roundId === roundId && sit.playerId === playerId,
+    );
+    if (!exists) {
+      this.state.roundSits.push({ roundId, playerId });
+      this.writeCount += 1;
+    }
+  }
+
+  async removeRoundSit(roundId: string, playerId: string) {
+    const before = this.state.roundSits.length;
+    this.state.roundSits = this.state.roundSits.filter(
+      (sit) => !(sit.roundId === roundId && sit.playerId === playerId),
+    );
+    if (this.state.roundSits.length !== before) this.writeCount += 1;
   }
 
   async insertStartedRound(record: StartedRoundRecord) {

@@ -45,7 +45,7 @@ export function PlayerPreviewProvider({
 }) {
   const router = useRouter();
   const canManage = isHost || isOrganizer;
-  const pinnedPlayerIds = usePinnedPlayerIds(groupId);
+  const pinnedPlayerIds = usePinnedPlayerIds(groupId, players);
 
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerRecord | null>(null);
   const [linkingPlayer, setLinkingPlayer] = useState<PlayerRecord | null>(null);

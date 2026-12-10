@@ -9,6 +9,13 @@ import type { PlayCountRow } from "@/lib/sessions/play-count";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import {
+  DEFAULT_UI_PREFERENCES,
+  isPromptDismissed,
+  mergeUiPreferences,
+  readLocalUiPreferences,
+  writeLocalUiPreferences,
+} from "@/lib/preferences/ui-preferences";
 import { buildCourtSynergies, type PairSynergiesMap } from "@/lib/synergy/lineup";
 import {
   LockIcon,
@@ -57,6 +64,8 @@ export interface CurrentRoundViewProps {
   readonly onChangeMatchmakingVariety?: (variety: number) => void;
   readonly onAddGame?: () => void;
   readonly confirmMatchups?: boolean;
+  readonly skipManualEditPrompts?: boolean;
+  readonly onDismissManualEditPrompts?: () => void;
   readonly playCountRows?: readonly PlayCountRow[];
   readonly showFirstServer?: boolean;
 }
@@ -92,6 +101,8 @@ function CurrentRoundEditor({
   onChangeMatchmakingVariety,
   onAddGame,
   confirmMatchups = false,
+  skipManualEditPrompts,
+  onDismissManualEditPrompts,
   playCountRows,
   showFirstServer = true,
 }: CurrentRoundViewProps & { restoreDraft: boolean }) {
@@ -134,7 +145,23 @@ function CurrentRoundEditor({
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [showUnlockModal, setShowUnlockModal] = useState(false);
   const [showConfirmStart, setShowConfirmStart] = useState(false);
-  const [acknowledgedOverride, setAcknowledgedOverride] = useState(false);
+  const [dontAskUnlockAgain, setDontAskUnlockAgain] = useState(false);
+  const [dontAskConfirmAgain, setDontAskConfirmAgain] = useState(false);
+
+  const shouldSkipManualEditPrompts = () => {
+    if (skipManualEditPrompts !== undefined) return skipManualEditPrompts;
+    const local = readLocalUiPreferences();
+    return local ? isPromptDismissed(local, "manual_edit") : false;
+  };
+
+  const dismissManualEditPrompts = () => {
+    if (onDismissManualEditPrompts) {
+      onDismissManualEditPrompts();
+      return;
+    }
+    const current = readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES;
+    writeLocalUiPreferences(mergeUiPreferences(current, { dismissPrompt: "manual_edit" }));
+  };
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [draggedPlayerId, setDraggedPlayerId] = useState<string | null>(null);
   const [activeDropZone, setActiveDropZone] = useState<string | null>(null);
@@ -353,7 +380,6 @@ function CurrentRoundEditor({
     );
     setLocalSitting([...sittingPlayerIds]);
     setSelectedPlayerId(null);
-    setAcknowledgedOverride(false);
   };
 
   const handleStartConfirm = () => {
@@ -405,7 +431,14 @@ function CurrentRoundEditor({
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setShowUnlockModal(true)}
+                    onClick={() => {
+                      if (shouldSkipManualEditPrompts()) {
+                        setIsUnlocked(true);
+                      } else {
+                        setDontAskUnlockAgain(false);
+                        setShowUnlockModal(true);
+                      }
+                    }}
                     className="inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
                   >
                     <PencilIcon className="h-3.5 w-3.5 shrink-0" />
@@ -999,131 +1032,122 @@ function CurrentRoundEditor({
         )}
       </section>
 
-      {/* Friction Modal 1: Unlock Confirmation Dialog */}
-      {showUnlockModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-6 max-w-md w-full space-y-4 shadow-[8px_8px_0px_0px_#000] text-black">
-            <div className="flex items-center gap-2.5">
-              <AlertTriangleIcon className="h-6 w-6 text-amber-600 shrink-0" />
-              <h3 className="font-display text-2xl font-black uppercase tracking-tight text-black">
-                Override Matchmaking Algorithm?
-              </h3>
-            </div>
-            <p className="text-sm font-bold text-neutral-700 leading-relaxed">
-              The matchmaking engine calculates optimal pairings for equal court time, skill balance, and partner variety.
-            </p>
-            <div className="p-3 bg-amber-50 rounded-xl border-2 border-black text-xs font-bold text-neutral-800 space-y-1">
-              <p>• Manual changes bypass fairness algorithms.</p>
-              <p>• Some players may end up playing or sitting more frequently.</p>
-              <p>• Singles courts remain unrated.</p>
-            </div>
-            <p className="text-sm font-bold text-black">
-              Are you sure you want to customize player court assignments?
-            </p>
-            <div className="flex gap-3 justify-end pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setShowUnlockModal(false)}
-                className=""
-              >
-                Keep Algorithm Lineup
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => {
-                  setShowUnlockModal(false);
-                  setIsUnlocked(true);
-                }}
-                className="bg-[#ccff00] text-black hover:bg-[#b8eb00]"
-              >
-                Unlock Manual Swaps
-              </Button>
-            </div>
+      {/* Unlock Manual Edit Confirmation */}
+      <Modal
+        isOpen={showUnlockModal}
+        onClose={() => setShowUnlockModal(false)}
+        size="sm"
+        role="alertdialog"
+        showCloseButton={false}
+      >
+        <div className="space-y-4">
+          <h3 className="font-display text-2xl font-black uppercase tracking-tight text-black">
+            Edit Lineup Manually?
+          </h3>
+          <p className="text-sm font-bold text-neutral-700">
+            This will override the suggested matchups for this round.
+          </p>
+          <label className="inline-flex items-center gap-2 text-xs font-bold text-neutral-600 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={dontAskUnlockAgain}
+              onChange={(e) => setDontAskUnlockAgain(e.target.checked)}
+              className="h-4 w-4 rounded border-2 border-black accent-black focus:ring-0 cursor-pointer"
+            />
+            <span>Don&apos;t ask me again</span>
+          </label>
+          <div className="flex gap-3 justify-end pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowUnlockModal(false)}
+              className="text-sm"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => {
+                if (dontAskUnlockAgain) dismissManualEditPrompts();
+                setShowUnlockModal(false);
+                setIsUnlocked(true);
+              }}
+              className="text-sm bg-[#C8F82B] text-[#111111] hover:bg-[#b9ea1e]"
+            >
+              Unlock
+            </Button>
           </div>
         </div>
-      )}
+      </Modal>
 
-      {/* Friction Modal 2: Start Round Confirmation Modal */}
-      {showConfirmStart && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-6 max-w-md w-full space-y-4 shadow-[8px_8px_0px_0px_#000] text-black">
-            <h3 className="font-display text-2xl font-black uppercase tracking-tight text-black">
-              {hasModifications ? "Confirm Manual Lineup?" : `Start Round ${round.roundNumber}?`}
-            </h3>
-
-            {hasModifications ? (
-              <div className="space-y-3">
-                <div className="p-3 bg-amber-100 rounded-xl border-2 border-black text-xs font-bold text-neutral-900 space-y-1 shadow-[2px_2px_0px_0px_#000]">
-                  <p className="font-bold text-amber-950 flex items-center gap-1.5">
-                    <AlertTriangleIcon className="h-4 w-4 shrink-0" />
-                    <span>Manual Overrides Active ({modificationCount} modifications)</span>
-                  </p>
-                  <p>
-                    You have manually changed court assignments from the recommended algorithm proposal.
-                  </p>
-                </div>
-
-                {/* Deliberate friction checkbox */}
-                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-neutral-50 border-2 border-black cursor-pointer text-xs font-bold text-neutral-800">
-                  <input
-                    type="checkbox"
-                    checked={acknowledgedOverride}
-                    onChange={(e) => setAcknowledgedOverride(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-2 border-black accent-black focus:ring-0 cursor-pointer"
-                  />
-                  <span>
-                    I confirm that I want to bypass algorithm recommendations and start this round with the custom lineup.
-                  </span>
-                </label>
-              </div>
-            ) : (
-              <p className="text-sm font-bold text-neutral-700">
-                Once started, court assignments and sitting players are locked in for tracking match results.
-              </p>
-            )}
-
-            <div className="flex flex-wrap gap-2 justify-end pt-2">
+      {/* Start Round / Custom Lineup Confirmation */}
+      <Modal
+        isOpen={showConfirmStart}
+        onClose={() => setShowConfirmStart(false)}
+        size="sm"
+        role="alertdialog"
+        showCloseButton={false}
+      >
+        <div className="space-y-4">
+          <h3 className="font-display text-2xl font-black uppercase tracking-tight text-black">
+            {hasModifications ? "Start Custom Lineup?" : `Start Round ${round.roundNumber}?`}
+          </h3>
+          <p className="text-sm font-bold text-neutral-700">
+            {hasModifications
+              ? `You made ${modificationCount} manual ${modificationCount === 1 ? "swap" : "swaps"} to the suggested matchups.`
+              : `Court assignments and sitting players will lock in for Round ${round.roundNumber}.`}
+          </p>
+          {hasModifications && (
+            <label className="inline-flex items-center gap-2 text-xs font-bold text-neutral-600 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={dontAskConfirmAgain}
+                onChange={(e) => setDontAskConfirmAgain(e.target.checked)}
+                className="h-4 w-4 rounded border-2 border-black accent-black focus:ring-0 cursor-pointer"
+              />
+              <span>Don&apos;t ask me again</span>
+            </label>
+          )}
+          <div className="flex flex-wrap gap-2 justify-end pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowConfirmStart(false)}
+              className="text-sm"
+            >
+              Cancel
+            </Button>
+            {hasModifications && (
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => {
+                  handleResetToAlgorithm();
                   setShowConfirmStart(false);
-                  setAcknowledgedOverride(false);
                 }}
                 className="text-sm"
               >
-                Cancel
+                Reset Lineup
               </Button>
-
-              {hasModifications && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    handleResetToAlgorithm();
-                    setShowConfirmStart(false);
-                  }}
-                  className="text-sm"
-                >
-                  Reset Lineup
-                </Button>
-              )}
-
-              <Button
-                type="button"
-                variant="primary"
-                onClick={handleStartConfirm}
-                disabled={isPending || isGeneratingRound || (hasModifications && !acknowledgedOverride) || !isValidLineup}
-                className="text-sm"
-              >
-                Confirm &amp; Start
-              </Button>
-            </div>
+            )}
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => {
+                if (hasModifications && dontAskConfirmAgain) {
+                  dismissManualEditPrompts();
+                }
+                handleStartConfirm();
+              }}
+              disabled={isPending || isGeneratingRound || !isValidLineup}
+              className="text-sm"
+            >
+              Confirm &amp; Start
+            </Button>
           </div>
         </div>
-      )}
+      </Modal>
 
       {/* Persistent Bottom Mobile Action Area */}
       {canManage && (
@@ -1156,8 +1180,9 @@ function CurrentRoundEditor({
                 variant="primary"
                 size="lg"
                 onClick={() => {
-                  setAcknowledgedOverride(false);
-                  if (confirmMatchups || hasModifications) {
+                  const shouldConfirmManual = hasModifications && !shouldSkipManualEditPrompts();
+                  if (confirmMatchups || shouldConfirmManual) {
+                    setDontAskConfirmAgain(false);
                     setShowConfirmStart(true);
                   } else {
                     handleStartConfirm();

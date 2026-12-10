@@ -124,7 +124,7 @@ export function GroupOrganizersPanel({
   type RosterFilterType = "all" | "pinned" | "organizers" | "members" | "guests";
   type RosterFilterGender = "all" | "male" | "female";
 
-  const pinnedPlayerIds = usePinnedPlayerIds(groupId);
+  const pinnedPlayerIds = usePinnedPlayerIds(groupId, players);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOption, setSortOption] = useState<RosterSortOption>("name_asc");
   const [filterType, setFilterType] = useState<RosterFilterType>("all");

@@ -498,7 +498,12 @@ export default async function GroupDashboardPage({
             />
           }
           leaderboardContent={
-            <GroupLeaderboard players={players} organizers={organizers} />
+            <GroupLeaderboard
+              players={players}
+              organizers={organizers}
+              currentAccountId={accountId}
+              isGroupMember={isPartOfGroup}
+            />
           }
           activityContent={
             isPartOfGroup ? (

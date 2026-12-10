@@ -163,11 +163,10 @@ export async function addSessionGuestAction(
     };
 
     await repository.createPlayer(guestPlayer);
-    await repository.saveAttendance({
+    await getActionSessionService().changeAttendance({
       sessionId: session.id,
       playerId: guestPlayer.id,
-      joinedRound: session.currentRoundNumber + 1,
-      leftRound: null,
+      present: true,
     });
 
     revalidatePath(`/g/${parsed.data.groupId}`);

@@ -25,6 +25,16 @@ import { getCourtRebalanceChoices, type CourtChoice } from "@/lib/matchmaking/co
 import { candidateKey } from "@/lib/matchmaking/generate-round";
 import { proposeRoundFromSnapshot } from "@/lib/matchmaking/proposal";
 import { cancelMatchAction, recordMultipleResultsAction, recordResultAction } from "@/app/actions/results";
+import { updateUiPreferencesAction } from "@/app/actions/player-account";
+import {
+  DEFAULT_UI_PREFERENCES,
+  isPromptDismissed,
+  mergeUiPreferences,
+  readLocalUiPreferences,
+  writeLocalUiPreferences,
+  type ResolvedUiPreferences,
+  type UiPreferencesPatch,
+} from "@/lib/preferences/ui-preferences";
 import { isPickleScore } from "@/components/results/pickle-celebration";
 import { RoundGenerationIndicator } from "@/components/rounds/round-generation-indicator";
 import { CurrentRoundView } from "@/components/rounds/current-round";
@@ -153,6 +163,7 @@ export interface SessionManagerClientProps {
   readonly initialOpenSettingsModal?: boolean;
   readonly initialSettingsModalTab?: SessionSettingsTab;
   readonly initialAddGuestOpen?: boolean;
+  readonly initialUiPreferences?: ResolvedUiPreferences | null;
 }
 
 export function SessionManagerClient({
@@ -174,6 +185,7 @@ export function SessionManagerClient({
   initialOpenSettingsModal = false,
   initialSettingsModalTab,
   initialAddGuestOpen = false,
+  initialUiPreferences = null,
 }: SessionManagerClientProps) {
   const router = useRouter();
   const isHydrated = useHydrated();
@@ -219,7 +231,7 @@ export function SessionManagerClient({
     stamp: liveStamp,
   });
 
-  const pinnedPlayerIds = usePinnedPlayerIds(groupId);
+  const pinnedPlayerIds = usePinnedPlayerIds(groupId, sessionPlayers);
   const [attendanceSearchQuery, setAttendanceSearchQuery] = useState("");
 
   const sortedPlayers = useMemo(
@@ -336,36 +348,72 @@ export function SessionManagerClient({
   }, [justEndedSession]);
   const [myAttendanceError, setMyAttendanceError] = useState<string | null>(null);
   const [historicalScores, setHistoricalScores] = useState<{ team1: string; team2: string }>({ team1: "", team2: "" });
-  const confirmMatchups = useSyncExternalStore(
+  const [accountUiPreferences, setAccountUiPreferences] = useState<ResolvedUiPreferences | null>(
+    initialUiPreferences,
+  );
+  const [guestUiPreferences, setGuestUiPreferences] = useState<ResolvedUiPreferences>(
+    () => readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES,
+  );
+  const localConfirmMatchups = useSyncExternalStore(
     (cb) => subscribeConfirmMatchups(groupId, cb),
     () => getConfirmMatchupsSnapshot(groupId),
     () => false
   );
-
-  const handleToggleConfirmMatchups = (enabled: boolean) => {
-    try {
-      window.localStorage.setItem(`${CONFIRM_MATCHUPS_STORAGE_KEY}_${groupId}`, String(enabled));
-      window.localStorage.setItem(CONFIRM_MATCHUPS_STORAGE_KEY, String(enabled));
-      window.dispatchEvent(new Event(`pickleball_confirm_matchups_changed_${groupId}`));
-    } catch {
-      // localStorage unavailable
-    }
-  };
-
-  const showFirstServer = useSyncExternalStore(
+  const localShowFirstServer = useSyncExternalStore(
     (cb) => subscribeShowFirstServer(groupId, cb),
     () => getShowFirstServerSnapshot(groupId),
     () => true
   );
 
-  const handleToggleShowFirstServer = (enabled: boolean) => {
-    try {
-      window.localStorage.setItem(`${SHOW_FIRST_SERVER_STORAGE_KEY}_${groupId}`, String(enabled));
-      window.localStorage.setItem(SHOW_FIRST_SERVER_STORAGE_KEY, String(enabled));
-      window.dispatchEvent(new Event(`pickleball_show_first_server_changed_${groupId}`));
-    } catch {
-      // localStorage unavailable
+  const applyUiPreferencesPatch = (patch: UiPreferencesPatch) => {
+    const base = accountUiPreferences ?? guestUiPreferences;
+    const next = mergeUiPreferences(base, patch);
+    if (accountUiPreferences) {
+      setAccountUiPreferences(next);
+    } else {
+      setGuestUiPreferences(next);
     }
+    writeLocalUiPreferences(next);
+    if (patch.confirmMatchups !== undefined) {
+      try {
+        window.localStorage.setItem(`${CONFIRM_MATCHUPS_STORAGE_KEY}_${groupId}`, String(patch.confirmMatchups));
+        window.localStorage.setItem(CONFIRM_MATCHUPS_STORAGE_KEY, String(patch.confirmMatchups));
+        window.dispatchEvent(new Event(`pickleball_confirm_matchups_changed_${groupId}`));
+      } catch {
+        // localStorage unavailable
+      }
+    }
+    if (patch.showFirstServer !== undefined) {
+      try {
+        window.localStorage.setItem(`${SHOW_FIRST_SERVER_STORAGE_KEY}_${groupId}`, String(patch.showFirstServer));
+        window.localStorage.setItem(SHOW_FIRST_SERVER_STORAGE_KEY, String(patch.showFirstServer));
+        window.dispatchEvent(new Event(`pickleball_show_first_server_changed_${groupId}`));
+      } catch {
+        // localStorage unavailable
+      }
+    }
+    if (accountUiPreferences) {
+      void updateUiPreferencesAction(patch);
+    }
+  };
+
+  const confirmMatchups = accountUiPreferences ? accountUiPreferences.confirmMatchups : localConfirmMatchups;
+  const showFirstServer = accountUiPreferences ? accountUiPreferences.showFirstServer : localShowFirstServer;
+  const skipManualEditPrompts = isPromptDismissed(
+    accountUiPreferences ?? guestUiPreferences,
+    "manual_edit",
+  );
+
+  const handleToggleConfirmMatchups = (enabled: boolean) => {
+    applyUiPreferencesPatch({ confirmMatchups: enabled });
+  };
+
+  const handleToggleShowFirstServer = (enabled: boolean) => {
+    applyUiPreferencesPatch({ showFirstServer: enabled });
+  };
+
+  const handleToggleManualEditPrompts = (enabled: boolean) => {
+    applyUiPreferencesPatch(enabled ? { restorePrompt: "manual_edit" } : { dismissPrompt: "manual_edit" });
   };
 
   const handlePickupGameAdded = (match: MatchRecord, matchPlayers: readonly MatchPlayerRecord[]) => {
@@ -521,6 +569,7 @@ export function SessionManagerClient({
   const isOverCapacity = configCapacity > presentCount;
 
   const [showAttendanceRebalancePrompt, setShowAttendanceRebalancePrompt] = useState(false);
+  const [pendingMidRoundReturnToSetup, setPendingMidRoundReturnToSetup] = useState(false);
   const overCapacityKey = isOverCapacity ? `${presentCount}:${configCapacity}` : null;
   const [dismissedOverCapacityKey, setDismissedOverCapacityKey] = useState<string | null>(null);
 
@@ -676,6 +725,7 @@ export function SessionManagerClient({
             setRegeneratedProposal(null);
           }
           showToast("Court configuration updated successfully.");
+          setPendingMidRoundReturnToSetup(false);
           setShowSessionSettingsModal(false);
         } else {
           setError(res.error);
@@ -901,8 +951,17 @@ export function SessionManagerClient({
             temperature: matchmakingVariety,
           });
           startGeneratingRound(() => {
+            const nextRound = Math.max(0, currentSession.currentRoundNumber - 1) + 1;
             setRegeneratedProposal(res.data);
             setLocalStartedRounds((prev) => prev.filter((r) => r.round.id !== latestStarted.round.id));
+            setCurrentAttendance((prev) =>
+              prev.map((a) => ({
+                ...a,
+                joinedRound: Math.min(a.joinedRound, nextRound),
+                leftRound: a.leftRound !== null ? Math.min(a.leftRound, nextRound) : null,
+              })),
+            );
+            setPendingMidRoundReturnToSetup(false);
             setCurrentSession((prev) => ({
               ...prev,
               currentRoundNumber: Math.max(0, prev.currentRoundNumber - 1),
@@ -1468,7 +1527,10 @@ export function SessionManagerClient({
   const performEditLineup = () => {
     if (!latestStarted || isPending) return;
     setError(null);
-    const lineup = keptLineupFromRound(latestStarted, currentSession.courtCount);
+    const presentIds = currentAttendance
+      .filter((a) => a.leftRound === null && sessionPlayers.some((p) => p.id === a.playerId && p.active))
+      .map((a) => a.playerId);
+    const lineup = keptLineupFromRound(latestStarted, currentSession.courtCount, presentIds);
     startGeneratingRound(async () => {
       try {
         const res = await undoLatestRoundAction({
@@ -1489,8 +1551,17 @@ export function SessionManagerClient({
             lineup,
           });
           startGeneratingRound(() => {
+            const nextRound = Math.max(0, currentSession.currentRoundNumber - 1) + 1;
             setRegeneratedProposal(proposalFromKeptLineup(lineup, latestStarted.round.seed));
             setLocalStartedRounds((prev) => prev.filter((r) => r.round.id !== latestStarted.round.id));
+            setCurrentAttendance((prev) =>
+              prev.map((a) => ({
+                ...a,
+                joinedRound: Math.min(a.joinedRound, nextRound),
+                leftRound: a.leftRound !== null ? Math.min(a.leftRound, nextRound) : null,
+              })),
+            );
+            setPendingMidRoundReturnToSetup(false);
             setCurrentSession((prev) => ({
               ...prev,
               currentRoundNumber: Math.max(0, prev.currentRoundNumber - 1),
@@ -1527,8 +1598,17 @@ export function SessionManagerClient({
         });
         if (res.ok) {
           startGeneratingRound(() => {
+            const nextRound = Math.max(0, currentSession.currentRoundNumber - 1) + 1;
             setRegeneratedProposal(null);
             setLocalStartedRounds((prev) => prev.filter((r) => r.round.id !== latestStarted.round.id));
+            setCurrentAttendance((prev) =>
+              prev.map((a) => ({
+                ...a,
+                joinedRound: Math.min(a.joinedRound, nextRound),
+                leftRound: a.leftRound !== null ? Math.min(a.leftRound, nextRound) : null,
+              })),
+            );
+            setPendingMidRoundReturnToSetup(false);
             setCurrentSession((prev) => ({
               ...prev,
               currentRoundNumber: Math.max(0, prev.currentRoundNumber - 1),
@@ -1672,6 +1752,22 @@ export function SessionManagerClient({
     }
   };
 
+  const closeSessionSettingsModal = () => {
+    setShowSessionSettingsModal(false);
+    if (
+      pendingMidRoundReturnToSetup &&
+      canManage &&
+      isRoundInProgress &&
+      latestStarted &&
+      latestRoundSavedScores === 0 &&
+      !hasUnsavedScores &&
+      latestRoundPickupGames === 0
+    ) {
+      setPendingMidRoundReturnToSetup(false);
+      performEditLineup();
+    }
+  };
+
   const handleToggleAttendance = async (playerId: string, currentlyPresent: boolean) => {
     setIsPending(true);
     setError(null);
@@ -1686,6 +1782,40 @@ export function SessionManagerClient({
       });
       if (res.ok) {
         setShowAttendanceRebalancePrompt(true);
+        const existingRecord = currentAttendance.find((a) => a.playerId === playerId);
+        if (isRoundInProgress && latestStarted) {
+          const isPlaying = latestStarted.matchPlayers.some((mp) => mp.playerId === playerId);
+          if (
+            !currentlyPresent &&
+            !isPlaying &&
+            canManage &&
+            latestRoundSavedScores === 0 &&
+            !hasUnsavedScores &&
+            latestRoundPickupGames === 0
+          ) {
+            setPendingMidRoundReturnToSetup(true);
+          }
+          setLocalStartedRounds((prev) =>
+            prev.map((sr) => {
+              if (sr.round.id !== latestStarted.round.id) return sr;
+              const playingInSr = sr.matchPlayers.some((mp) => mp.playerId === playerId);
+              if (!currentlyPresent && !playingInSr) {
+                if (sr.sits.some((s) => s.playerId === playerId)) return sr;
+                return {
+                  ...sr,
+                  sits: [...sr.sits, { roundId: sr.round.id, playerId }],
+                };
+              }
+              if (currentlyPresent && existingRecord && existingRecord.joinedRound > sr.round.roundNumber) {
+                return {
+                  ...sr,
+                  sits: sr.sits.filter((s) => s.playerId !== playerId),
+                };
+              }
+              return sr;
+            }),
+          );
+        }
         setCurrentAttendance((prev) => {
           const exists = prev.find((a) => a.playerId === playerId);
           if (!exists) {
@@ -1703,6 +1833,11 @@ export function SessionManagerClient({
             a.playerId === playerId
               ? {
                   ...a,
+                  joinedRound: !currentlyPresent
+                    ? a.leftRound === null
+                      ? Math.min(a.joinedRound, currentSession.currentRoundNumber + 1)
+                      : currentSession.currentRoundNumber + 1
+                    : a.joinedRound,
                   leftRound: !currentlyPresent ? null : currentSession.currentRoundNumber + 1,
                 }
               : a,
@@ -1738,6 +1873,18 @@ export function SessionManagerClient({
         setShowAttendanceRebalancePrompt(true);
         const newPlayer = res.data;
         setSessionPlayers((prev) => [...prev, newPlayer]);
+        if (isRoundInProgress && latestStarted) {
+          if (canManage && latestRoundSavedScores === 0 && !hasUnsavedScores && latestRoundPickupGames === 0) {
+            setPendingMidRoundReturnToSetup(true);
+          }
+          setLocalStartedRounds((prev) =>
+            prev.map((sr) =>
+              sr.round.id === latestStarted.round.id && !sr.sits.some((s) => s.playerId === newPlayer.id)
+                ? { ...sr, sits: [...sr.sits, { roundId: sr.round.id, playerId: newPlayer.id }] }
+                : sr,
+            ),
+          );
+        }
         setCurrentAttendance((prev) => [
           ...prev,
           {
@@ -2863,6 +3010,8 @@ export function SessionManagerClient({
                 onAddGame={canManage ? () => setShowAddPickupModal(true) : undefined}
                 showFirstServer={showFirstServer}
                 confirmMatchups={confirmMatchups}
+                skipManualEditPrompts={skipManualEditPrompts}
+                onDismissManualEditPrompts={() => handleToggleManualEditPrompts(false)}
                 playCountRows={playCountRows}
               />
             ) : (
@@ -2971,7 +3120,7 @@ export function SessionManagerClient({
                 </h3>
                 <button
                   type="button"
-                  onClick={() => setShowSessionSettingsModal(false)}
+                  onClick={closeSessionSettingsModal}
                   className="inline-flex items-center gap-1 text-neutral-600 hover:text-black hover:bg-neutral-100 active:bg-neutral-200 font-bold text-sm px-2.5 py-1 -mr-1.5 rounded-xl transition-colors cursor-pointer"
                 >
                   <XIcon className="h-4 w-4" />
@@ -3546,6 +3695,30 @@ export function SessionManagerClient({
                     <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[#111111] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#111111]" />
                   </label>
                 </div>
+                <div className="py-3.5 flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="manual-edit-prompts-toggle-pref"
+                      className="text-base font-black text-[#111111] block cursor-pointer"
+                    >
+                      Manual Edit Prompts
+                    </label>
+                    <p className="text-xs font-semibold text-neutral-600">
+                      Ask before unlocking Manual Edit or starting a custom lineup. Turn off to swap players and start custom lineups without extra prompts.
+                    </p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
+                    <input
+                      id="manual-edit-prompts-toggle-pref"
+                      type="checkbox"
+                      checked={!skipManualEditPrompts}
+                      onChange={(e) => handleToggleManualEditPrompts(e.target.checked)}
+                      data-testid="manual-edit-prompts-toggle"
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[#111111] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#111111]" />
+                  </label>
+                </div>
               </div>
             )}
 
@@ -3594,7 +3767,7 @@ export function SessionManagerClient({
                   if (modalTab === "court_config" && canManage) {
                     void handleSaveCourtConfig();
                   } else {
-                    setShowSessionSettingsModal(false);
+                    closeSessionSettingsModal();
                   }
                 }}
                 disabled={modalTab === "court_config" && canManage && (isPending || isOverCapacity || courtConfigCourts < 1)}

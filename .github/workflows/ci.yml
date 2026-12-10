@@ -110,7 +110,7 @@ jobs:
   # -------------------------------------------------------------
   e2e:
     name: Build & End-to-End Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     services:
       postgres:
@@ -162,7 +162,7 @@ jobs:
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-ubuntu-24.04-${{ hashFiles('package-lock.json') }}
 
       - name: Install Playwright Browsers (Cache Miss)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
