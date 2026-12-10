@@ -9,28 +9,13 @@ import type { PlayCountRow } from "@/lib/sessions/play-count";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-
-export const SKIP_UNLOCK_MANUAL_EDIT_KEY = "pickleball_skip_unlock_manual_edit";
-export const SKIP_CONFIRM_MANUAL_LINEUP_KEY = "pickleball_skip_confirm_manual_lineup";
-
-export function readSkipPref(key: string): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(key) === "true";
-  } catch {
-    return false;
-  }
-}
-
-export function writeSkipPref(key: string, value: boolean) {
-  if (typeof window === "undefined") return;
-  try {
-    if (value) window.localStorage.setItem(key, "true");
-    else window.localStorage.removeItem(key);
-  } catch {
-    // localStorage unavailable
-  }
-}
+import {
+  DEFAULT_UI_PREFERENCES,
+  isPromptDismissed,
+  mergeUiPreferences,
+  readLocalUiPreferences,
+  writeLocalUiPreferences,
+} from "@/lib/preferences/ui-preferences";
 import { buildCourtSynergies, type PairSynergiesMap } from "@/lib/synergy/lineup";
 import {
   LockIcon,
@@ -79,6 +64,8 @@ export interface CurrentRoundViewProps {
   readonly onChangeMatchmakingVariety?: (variety: number) => void;
   readonly onAddGame?: () => void;
   readonly confirmMatchups?: boolean;
+  readonly skipManualEditPrompts?: boolean;
+  readonly onDismissManualEditPrompts?: () => void;
   readonly playCountRows?: readonly PlayCountRow[];
   readonly showFirstServer?: boolean;
 }
@@ -114,6 +101,8 @@ function CurrentRoundEditor({
   onChangeMatchmakingVariety,
   onAddGame,
   confirmMatchups = false,
+  skipManualEditPrompts,
+  onDismissManualEditPrompts,
   playCountRows,
   showFirstServer = true,
 }: CurrentRoundViewProps & { restoreDraft: boolean }) {
@@ -158,6 +147,21 @@ function CurrentRoundEditor({
   const [showConfirmStart, setShowConfirmStart] = useState(false);
   const [dontAskUnlockAgain, setDontAskUnlockAgain] = useState(false);
   const [dontAskConfirmAgain, setDontAskConfirmAgain] = useState(false);
+
+  const shouldSkipManualEditPrompts = () => {
+    if (skipManualEditPrompts !== undefined) return skipManualEditPrompts;
+    const local = readLocalUiPreferences();
+    return local ? isPromptDismissed(local, "manual_edit") : false;
+  };
+
+  const dismissManualEditPrompts = () => {
+    if (onDismissManualEditPrompts) {
+      onDismissManualEditPrompts();
+      return;
+    }
+    const current = readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES;
+    writeLocalUiPreferences(mergeUiPreferences(current, { dismissPrompt: "manual_edit" }));
+  };
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [draggedPlayerId, setDraggedPlayerId] = useState<string | null>(null);
   const [activeDropZone, setActiveDropZone] = useState<string | null>(null);
@@ -428,7 +432,7 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={() => {
-                      if (readSkipPref(SKIP_UNLOCK_MANUAL_EDIT_KEY)) {
+                      if (shouldSkipManualEditPrompts()) {
                         setIsUnlocked(true);
                       } else {
                         setDontAskUnlockAgain(false);
@@ -1065,7 +1069,7 @@ function CurrentRoundEditor({
               type="button"
               variant="primary"
               onClick={() => {
-                if (dontAskUnlockAgain) writeSkipPref(SKIP_UNLOCK_MANUAL_EDIT_KEY, true);
+                if (dontAskUnlockAgain) dismissManualEditPrompts();
                 setShowUnlockModal(false);
                 setIsUnlocked(true);
               }}
@@ -1132,7 +1136,7 @@ function CurrentRoundEditor({
               variant="primary"
               onClick={() => {
                 if (hasModifications && dontAskConfirmAgain) {
-                  writeSkipPref(SKIP_CONFIRM_MANUAL_LINEUP_KEY, true);
+                  dismissManualEditPrompts();
                 }
                 handleStartConfirm();
               }}
@@ -1176,7 +1180,7 @@ function CurrentRoundEditor({
                 variant="primary"
                 size="lg"
                 onClick={() => {
-                  const shouldConfirmManual = hasModifications && !readSkipPref(SKIP_CONFIRM_MANUAL_LINEUP_KEY);
+                  const shouldConfirmManual = hasModifications && !shouldSkipManualEditPrompts();
                   if (confirmMatchups || shouldConfirmManual) {
                     setDontAskConfirmAgain(false);
                     setShowConfirmStart(true);

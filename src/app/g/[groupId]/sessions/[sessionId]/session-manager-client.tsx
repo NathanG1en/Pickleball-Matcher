@@ -25,6 +25,16 @@ import { getCourtRebalanceChoices, type CourtChoice } from "@/lib/matchmaking/co
 import { candidateKey } from "@/lib/matchmaking/generate-round";
 import { proposeRoundFromSnapshot } from "@/lib/matchmaking/proposal";
 import { cancelMatchAction, recordMultipleResultsAction, recordResultAction } from "@/app/actions/results";
+import { updateUiPreferencesAction } from "@/app/actions/player-account";
+import {
+  DEFAULT_UI_PREFERENCES,
+  isPromptDismissed,
+  mergeUiPreferences,
+  readLocalUiPreferences,
+  writeLocalUiPreferences,
+  type ResolvedUiPreferences,
+  type UiPreferencesPatch,
+} from "@/lib/preferences/ui-preferences";
 import { isPickleScore } from "@/components/results/pickle-celebration";
 import { RoundGenerationIndicator } from "@/components/rounds/round-generation-indicator";
 import { CurrentRoundView } from "@/components/rounds/current-round";
@@ -153,6 +163,7 @@ export interface SessionManagerClientProps {
   readonly initialOpenSettingsModal?: boolean;
   readonly initialSettingsModalTab?: SessionSettingsTab;
   readonly initialAddGuestOpen?: boolean;
+  readonly initialUiPreferences?: ResolvedUiPreferences | null;
 }
 
 export function SessionManagerClient({
@@ -174,6 +185,7 @@ export function SessionManagerClient({
   initialOpenSettingsModal = false,
   initialSettingsModalTab,
   initialAddGuestOpen = false,
+  initialUiPreferences = null,
 }: SessionManagerClientProps) {
   const router = useRouter();
   const isHydrated = useHydrated();
@@ -336,36 +348,72 @@ export function SessionManagerClient({
   }, [justEndedSession]);
   const [myAttendanceError, setMyAttendanceError] = useState<string | null>(null);
   const [historicalScores, setHistoricalScores] = useState<{ team1: string; team2: string }>({ team1: "", team2: "" });
-  const confirmMatchups = useSyncExternalStore(
+  const [accountUiPreferences, setAccountUiPreferences] = useState<ResolvedUiPreferences | null>(
+    initialUiPreferences,
+  );
+  const [guestUiPreferences, setGuestUiPreferences] = useState<ResolvedUiPreferences>(
+    () => readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES,
+  );
+  const localConfirmMatchups = useSyncExternalStore(
     (cb) => subscribeConfirmMatchups(groupId, cb),
     () => getConfirmMatchupsSnapshot(groupId),
     () => false
   );
-
-  const handleToggleConfirmMatchups = (enabled: boolean) => {
-    try {
-      window.localStorage.setItem(`${CONFIRM_MATCHUPS_STORAGE_KEY}_${groupId}`, String(enabled));
-      window.localStorage.setItem(CONFIRM_MATCHUPS_STORAGE_KEY, String(enabled));
-      window.dispatchEvent(new Event(`pickleball_confirm_matchups_changed_${groupId}`));
-    } catch {
-      // localStorage unavailable
-    }
-  };
-
-  const showFirstServer = useSyncExternalStore(
+  const localShowFirstServer = useSyncExternalStore(
     (cb) => subscribeShowFirstServer(groupId, cb),
     () => getShowFirstServerSnapshot(groupId),
     () => true
   );
 
-  const handleToggleShowFirstServer = (enabled: boolean) => {
-    try {
-      window.localStorage.setItem(`${SHOW_FIRST_SERVER_STORAGE_KEY}_${groupId}`, String(enabled));
-      window.localStorage.setItem(SHOW_FIRST_SERVER_STORAGE_KEY, String(enabled));
-      window.dispatchEvent(new Event(`pickleball_show_first_server_changed_${groupId}`));
-    } catch {
-      // localStorage unavailable
+  const applyUiPreferencesPatch = (patch: UiPreferencesPatch) => {
+    const base = accountUiPreferences ?? guestUiPreferences;
+    const next = mergeUiPreferences(base, patch);
+    if (accountUiPreferences) {
+      setAccountUiPreferences(next);
+    } else {
+      setGuestUiPreferences(next);
     }
+    writeLocalUiPreferences(next);
+    if (patch.confirmMatchups !== undefined) {
+      try {
+        window.localStorage.setItem(`${CONFIRM_MATCHUPS_STORAGE_KEY}_${groupId}`, String(patch.confirmMatchups));
+        window.localStorage.setItem(CONFIRM_MATCHUPS_STORAGE_KEY, String(patch.confirmMatchups));
+        window.dispatchEvent(new Event(`pickleball_confirm_matchups_changed_${groupId}`));
+      } catch {
+        // localStorage unavailable
+      }
+    }
+    if (patch.showFirstServer !== undefined) {
+      try {
+        window.localStorage.setItem(`${SHOW_FIRST_SERVER_STORAGE_KEY}_${groupId}`, String(patch.showFirstServer));
+        window.localStorage.setItem(SHOW_FIRST_SERVER_STORAGE_KEY, String(patch.showFirstServer));
+        window.dispatchEvent(new Event(`pickleball_show_first_server_changed_${groupId}`));
+      } catch {
+        // localStorage unavailable
+      }
+    }
+    if (accountUiPreferences) {
+      void updateUiPreferencesAction(patch);
+    }
+  };
+
+  const confirmMatchups = accountUiPreferences ? accountUiPreferences.confirmMatchups : localConfirmMatchups;
+  const showFirstServer = accountUiPreferences ? accountUiPreferences.showFirstServer : localShowFirstServer;
+  const skipManualEditPrompts = isPromptDismissed(
+    accountUiPreferences ?? guestUiPreferences,
+    "manual_edit",
+  );
+
+  const handleToggleConfirmMatchups = (enabled: boolean) => {
+    applyUiPreferencesPatch({ confirmMatchups: enabled });
+  };
+
+  const handleToggleShowFirstServer = (enabled: boolean) => {
+    applyUiPreferencesPatch({ showFirstServer: enabled });
+  };
+
+  const handleToggleManualEditPrompts = (enabled: boolean) => {
+    applyUiPreferencesPatch(enabled ? { restorePrompt: "manual_edit" } : { dismissPrompt: "manual_edit" });
   };
 
   const handlePickupGameAdded = (match: MatchRecord, matchPlayers: readonly MatchPlayerRecord[]) => {
@@ -2962,6 +3010,8 @@ export function SessionManagerClient({
                 onAddGame={canManage ? () => setShowAddPickupModal(true) : undefined}
                 showFirstServer={showFirstServer}
                 confirmMatchups={confirmMatchups}
+                skipManualEditPrompts={skipManualEditPrompts}
+                onDismissManualEditPrompts={() => handleToggleManualEditPrompts(false)}
                 playCountRows={playCountRows}
               />
             ) : (
@@ -3640,6 +3690,30 @@ export function SessionManagerClient({
                       checked={showFirstServer}
                       onChange={(e) => handleToggleShowFirstServer(e.target.checked)}
                       data-testid="show-first-server-toggle"
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[#111111] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#111111]" />
+                  </label>
+                </div>
+                <div className="py-3.5 flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="manual-edit-prompts-toggle-pref"
+                      className="text-base font-black text-[#111111] block cursor-pointer"
+                    >
+                      Manual Edit Prompts
+                    </label>
+                    <p className="text-xs font-semibold text-neutral-600">
+                      Ask before unlocking Manual Edit or starting a custom lineup. Turn off to swap players and start custom lineups without extra prompts.
+                    </p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
+                    <input
+                      id="manual-edit-prompts-toggle-pref"
+                      type="checkbox"
+                      checked={!skipManualEditPrompts}
+                      onChange={(e) => handleToggleManualEditPrompts(e.target.checked)}
+                      data-testid="manual-edit-prompts-toggle"
                       className="sr-only peer"
                     />
                     <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[#111111] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#111111]" />

@@ -290,6 +290,19 @@ export class InMemoryRepositories implements DomainRepository {
     this.writeCount += 1;
   }
 
+  async updatePlayerAccountUiPreferences(
+    accountId: string,
+    uiPreferences: import("@/lib/preferences/ui-preferences").ResolvedUiPreferences,
+  ) {
+    const index = this.state.playerAccounts.findIndex((item) => item.id === accountId);
+    if (index === -1) return;
+    this.state.playerAccounts[index] = {
+      ...this.state.playerAccounts[index],
+      uiPreferences: structuredClone(uiPreferences),
+    };
+    this.writeCount += 1;
+  }
+
   async updatePlayerAccountEmail(accountId: string, email: string | null, emailVerified: boolean) {
     const account = this.state.playerAccounts.find((item) => item.id === accountId);
     if (!account) return;

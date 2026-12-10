@@ -94,9 +94,10 @@ export default async function ActiveSessionPage({
   }
 
   const accountIds = [...new Set(players.flatMap((player) => player.accountId ? [player.accountId] : []))];
-  const [allRequests, rawPairSynergies] = await Promise.all([
+  const [allRequests, rawPairSynergies, viewerAccount] = await Promise.all([
     repository.listPartnerRequests(sessionId),
     accountIds.length >= 2 ? repository.listPairSynergies(accountIds) : Promise.resolve([]),
+    accountId ? repository.getPlayerAccount(accountId) : Promise.resolve(null),
   ]);
   const partnerRequests = isOrganizer ? allRequests : allRequests.filter(request => request.requesterPlayerId === viewerPlayer?.id || request.partnerPlayerId === viewerPlayer?.id);
   const pairSynergies = buildPairSynergies(rawPairSynergies);
@@ -140,6 +141,7 @@ export default async function ActiveSessionPage({
         isOrganizer={isOrganizer}
         isHost={isHost}
         isFromProfile={isFromProfile}
+        initialUiPreferences={viewerAccount?.uiPreferences ?? null}
       />
     </main>
   );

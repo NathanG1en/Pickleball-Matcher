@@ -1,5 +1,6 @@
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import type { GeneratedRound, ScoreBreakdown } from "@/lib/matchmaking/types";
+import type { ResolvedUiPreferences } from "@/lib/preferences/ui-preferences";
 
 export type GroupOrganizerPermissionKey =
   | "edit_group_name"
@@ -68,6 +69,7 @@ export interface PlayerAccountRecord {
   emailVerified?: boolean;
   avatarColor?: string | null;
   avatarIcon?: string | null;
+  readonly uiPreferences?: ResolvedUiPreferences;
   readonly createdAt: Date;
 }
 

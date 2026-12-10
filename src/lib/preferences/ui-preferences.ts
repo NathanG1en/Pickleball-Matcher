@@ -1,0 +1,114 @@
+import { z } from "zod";
+
+/**
+ * Classes of non-destructive workflow guardrail prompts that users can
+ * permanently dismiss ("Don't ask me again") and re-enable in Prefs.
+ * Destructive confirmations (End Session, Undo Round, Cancel Match, etc.)
+ * are intentionally excluded.
+ */
+export const DISMISSIBLE_PROMPT_CLASSES = ["manual_edit", "synergy_notice"] as const;
+export type DismissiblePromptClass = (typeof DISMISSIBLE_PROMPT_CLASSES)[number];
+
+export const uiPreferencesSchema = z.object({
+  dismissedPrompts: z.array(z.enum(DISMISSIBLE_PROMPT_CLASSES)).optional(),
+  confirmMatchups: z.boolean().optional(),
+  showFirstServer: z.boolean().optional(),
+});
+
+export type UiPreferences = z.infer<typeof uiPreferencesSchema>;
+
+export interface ResolvedUiPreferences {
+  readonly dismissedPrompts: readonly DismissiblePromptClass[];
+  readonly confirmMatchups: boolean;
+  readonly showFirstServer: boolean;
+}
+
+export const uiPreferencesPatchSchema = z.object({
+  dismissPrompt: z.enum(DISMISSIBLE_PROMPT_CLASSES).optional(),
+  restorePrompt: z.enum(DISMISSIBLE_PROMPT_CLASSES).optional(),
+  confirmMatchups: z.boolean().optional(),
+  showFirstServer: z.boolean().optional(),
+});
+
+export type UiPreferencesPatch = z.infer<typeof uiPreferencesPatchSchema>;
+
+export const DEFAULT_UI_PREFERENCES: ResolvedUiPreferences = {
+  dismissedPrompts: [],
+  confirmMatchups: false,
+  showFirstServer: true,
+};
+
+function safeJsonParse(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function parseUiPreferences(raw: unknown): ResolvedUiPreferences {
+  const input = typeof raw === "string" ? safeJsonParse(raw) : raw;
+  const parsed = uiPreferencesSchema.safeParse(input);
+  if (!parsed.success) return { ...DEFAULT_UI_PREFERENCES };
+  return {
+    dismissedPrompts: [...new Set(parsed.data.dismissedPrompts ?? [])],
+    confirmMatchups: parsed.data.confirmMatchups ?? DEFAULT_UI_PREFERENCES.confirmMatchups,
+    showFirstServer: parsed.data.showFirstServer ?? DEFAULT_UI_PREFERENCES.showFirstServer,
+  };
+}
+
+export function mergeUiPreferences(
+  current: ResolvedUiPreferences,
+  patch: UiPreferencesPatch,
+): ResolvedUiPreferences {
+  const prompts = new Set<DismissiblePromptClass>(current.dismissedPrompts);
+  if (patch.dismissPrompt) prompts.add(patch.dismissPrompt);
+  if (patch.restorePrompt) prompts.delete(patch.restorePrompt);
+  return {
+    dismissedPrompts: [...prompts],
+    confirmMatchups: patch.confirmMatchups ?? current.confirmMatchups,
+    showFirstServer: patch.showFirstServer ?? current.showFirstServer,
+  };
+}
+
+export function isPromptDismissed(
+  prefs: Pick<ResolvedUiPreferences, "dismissedPrompts">,
+  promptClass: DismissiblePromptClass,
+): boolean {
+  return prefs.dismissedPrompts.includes(promptClass);
+}
+
+const LOCAL_UI_PREFS_KEY = "pickleball_ui_preferences_v1";
+const LEGACY_SKIP_UNLOCK_KEY = "pickleball_skip_unlock_manual_edit";
+const LEGACY_SKIP_CONFIRM_KEY = "pickleball_skip_confirm_manual_lineup";
+
+/** Reads cached/guest UI preferences from localStorage (migrating any legacy keys). */
+export function readLocalUiPreferences(): ResolvedUiPreferences | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(LOCAL_UI_PREFS_KEY);
+    if (raw) return parseUiPreferences(raw);
+
+    // Seamless one-time migration from legacy per-dialog skip keys
+    const skipUnlock = window.localStorage.getItem(LEGACY_SKIP_UNLOCK_KEY) === "true";
+    const skipConfirm = window.localStorage.getItem(LEGACY_SKIP_CONFIRM_KEY) === "true";
+    if (skipUnlock || skipConfirm) {
+      return {
+        ...DEFAULT_UI_PREFERENCES,
+        dismissedPrompts: ["manual_edit"],
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeLocalUiPreferences(prefs: ResolvedUiPreferences): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(LOCAL_UI_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // localStorage unavailable
+  }
+}
