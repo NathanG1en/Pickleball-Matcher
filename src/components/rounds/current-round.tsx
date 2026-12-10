@@ -1041,7 +1041,7 @@ function CurrentRoundEditor({
             Edit Lineup Manually?
           </h3>
           <p className="text-sm font-bold text-neutral-700">
-            Manual swaps override the suggested matchups for this round.
+            This will override the suggested matchups for this round.
           </p>
           <label className="inline-flex items-center gap-2 text-xs font-bold text-neutral-600 cursor-pointer select-none">
             <input
