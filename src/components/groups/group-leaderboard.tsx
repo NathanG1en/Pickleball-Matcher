@@ -5,20 +5,27 @@ import Link from "next/link";
 import type { GroupOrganizerRecord, PlayerRecord } from "@/lib/domain/types";
 import {
   getGroupLeaderboardPlayers,
+  getGroupLeaderboardRankMap,
   MIN_GROUP_LEADERBOARD_GAMES,
 } from "@/lib/domain/leaderboard";
 import { formatDupr } from "@/lib/domain/rating-display";
+import { canViewGroupPlayerDetails } from "./player-preview-sheet";
 import { usePlayerPreview } from "./player-preview-provider";
 
 export function GroupLeaderboard({
   players,
   organizers,
+  currentAccountId,
+  isGroupMember = true,
 }: {
   players: readonly PlayerRecord[];
   organizers: readonly GroupOrganizerRecord[];
+  currentAccountId?: string | null;
+  isGroupMember?: boolean;
 }) {
   const playerPreview = usePlayerPreview();
   const sortedPlayers = useMemo(() => getGroupLeaderboardPlayers(players), [players]);
+  const rankByPlayerId = useMemo(() => getGroupLeaderboardRankMap(players), [players]);
 
   if (players.length === 0) {
     return (
@@ -48,10 +55,11 @@ export function GroupLeaderboard({
     <section aria-label="Group leaderboard" className="rounded-2xl border-[3px] border-black bg-white overflow-hidden min-w-0">
       <ul className="divide-y divide-neutral-200" data-testid="group-leaderboard-list">
         {sortedPlayers.map((player, index) => {
-          const rank = index + 1;
+          const rank = rankByPlayerId.get(player.id) ?? index + 1;
           const organizer = player.accountId ? organizers.find((o) => o.accountId === player.accountId) : undefined;
           const playerUsername = player.username || organizer?.username;
           const gamesCount = player.ratedGamesPlayed ?? 0;
+          const showRating = canViewGroupPlayerDetails(player, currentAccountId, isGroupMember);
 
           return (
             <li
@@ -104,7 +112,7 @@ export function GroupLeaderboard({
               {/* Rating */}
               <div className="shrink-0 text-right">
                 <div className="text-sm sm:text-base font-black text-black font-mono">
-                  {formatDupr(player.rating)}
+                  {showRating ? formatDupr(player.rating) : "—"}
                 </div>
                 <div className="text-[11px] font-bold text-neutral-500">
                   Rating
