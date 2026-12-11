@@ -64,9 +64,9 @@ Clicking the **Edit Profile** button switches the header into in-page edit mode:
 
 ## User Settings Modal (`···` Options Menu)
 
-Clicking the three dots (`···`) in the profile header opens the account actions dropdown, offering **Settings** and **Log Out**. Selecting **Settings** opens the User Settings Modal. It's styled like the Group Settings dialog: a fixed header, pill tabs and a scrolling content area. The header holds just **Settings** and a round **×** close button, which stays in view at any width. Clicking outside the dialog or pressing Escape also closes it. It's organized into tabs:
+Clicking the three dots (`···`) in the profile header opens the account actions dropdown, offering **Settings** and **Log Out**. Selecting **Settings** opens the User Settings Modal. It's styled like the Session Settings and Group Settings dialogs: a fixed header with **Settings**, a gear icon, a **Close** button, full-width underline tabs (**Account** and **Privacy**), and a scrolling content area. Clicking outside the dialog or pressing Escape also closes it. It's organized into tabs:
 
-### 1. Account & Security Tab
+### 1. Account Tab
 - **Email**:
   - **Header:** **Email**, with a small **Change** link on the right (**Add** when there's no email).
   - **Address:** the email itself, or "No email yet", followed by its status: a lime **✓ Verified** tag, or a yellow **Not verified** tag. Both are square-ish and black-bordered, like the rest of the app.

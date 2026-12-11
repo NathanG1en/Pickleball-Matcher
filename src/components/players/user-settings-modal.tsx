@@ -443,7 +443,7 @@ export function UserSettingsModal({
         }
       }}
     >
-      <div className="relative flex flex-col w-full max-w-2xl max-h-[88vh] rounded-2xl border-2 border-[#111111] bg-[#FFFDF7] text-[#111111] shadow-[6px_6px_0px_0px_#111111] overflow-hidden">
+      <div className="relative flex flex-col w-full max-w-lg max-h-[88vh] rounded-2xl border-2 border-[#111111] bg-[#FFFDF7] text-[#111111] shadow-[6px_6px_0px_0px_#111111] overflow-hidden">
         {/* Fixed Header & Underline Tabs */}
         <div className="pt-5 px-5 pb-0 shrink-0 bg-[#FFFDF7]">
           <div className="flex items-center justify-between gap-3 pb-3">
@@ -486,7 +486,7 @@ export function UserSettingsModal({
                   : "border-transparent text-neutral-500 font-bold hover:text-[#111111]"
               }`}
             >
-              Account & Security
+              Account
             </button>
 
             <button
