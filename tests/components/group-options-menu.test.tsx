@@ -167,7 +167,7 @@ describe("Group Navigation and Options Menu", () => {
       expect(html).toContain('aria-label="Group options"');
     });
 
-    it("renders Group Settings modal with tab navigation when open for host/organizer", () => {
+    it("renders dropdown options including Settings with a gear icon when open for host/organizer", () => {
       const html = renderToStaticMarkup(
         <GroupOptionsMenu
           groupId="g1"
@@ -178,13 +178,13 @@ describe("Group Navigation and Options Menu", () => {
         />
       );
 
-      expect(html).toContain("Group Settings");
-      expect(html).toContain('data-testid="settings-tab-general"');
-      expect(html).toContain('data-testid="settings-tab-organizers"');
-      expect(html).toContain('data-testid="settings-tab-permissions"');
-      expect(html).toContain('data-testid="settings-tab-danger"');
-      expect(html).toContain('data-testid="delete-group-menu-item"');
-      expect(html).toContain("Delete Group");
+      expect(html).toContain('data-testid="group-roster-menu-item"');
+      expect(html).toContain("Manage Roster");
+      expect(html).toContain('data-testid="group-organizers-menu-item"');
+      expect(html).toContain("Organizers");
+      expect(html).toContain('data-testid="group-settings-menu-item"');
+      expect(html).toContain("<span>Settings</span>");
+      expect(html).not.toContain('data-testid="leave-group-menu-item"');
     });
 
     it("renders Leave Group option with standard styling for non-organizers when open", () => {

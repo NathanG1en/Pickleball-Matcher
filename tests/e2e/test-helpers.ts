@@ -60,6 +60,7 @@ export async function setGroupVisibilityViaSettings(
   isPublic: boolean,
 ) {
   await page.getByRole("button", { name: "Group options" }).click({ force: true });
+  await page.getByTestId("group-settings-menu-item").click({ force: true });
   const modal = page.getByRole("dialog");
   await expect(modal).toBeVisible();
   const targetBtn = modal.getByTestId(

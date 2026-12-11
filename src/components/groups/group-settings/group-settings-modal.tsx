@@ -7,6 +7,7 @@ import type {
   PlayerRecord,
 } from "@/lib/domain/types";
 import { evaluateGroupPermissions } from "@/lib/auth/group-permissions";
+import { GearIcon, XIcon } from "@/components/ui/icons";
 import { GeneralTab } from "./general-tab";
 import { OrganizersTab } from "./organizers-tab";
 import { PermissionsTab } from "./permissions-tab";
@@ -86,6 +87,13 @@ export function GroupSettingsModal({
   }, [permissions]);
 
   const [selectedTab, setSelectedTab] = useState<GroupSettingsTabId>(initialTab);
+  const [prevOpen, setPrevOpen] = useState(isOpen);
+  if (isOpen && !prevOpen) {
+    setPrevOpen(true);
+    setSelectedTab(initialTab);
+  } else if (!isOpen && prevOpen) {
+    setPrevOpen(false);
+  }
   const activeTab = availableTabs.some((t) => t.id === selectedTab)
     ? selectedTab
     : availableTabs[0]?.id ?? "general";
@@ -118,37 +126,44 @@ export function GroupSettingsModal({
       }}
     >
       <div
-        className="relative flex flex-col w-full max-w-2xl max-h-[90vh] rounded-3xl border-[3px] border-black bg-[#FFFDF7] text-black shadow-[8px_8px_0px_0px_#000] overflow-hidden"
+        className="relative flex flex-col w-full max-w-2xl max-h-[88vh] rounded-2xl border-2 border-[#111111] bg-[#FFFDF7] text-[#111111] shadow-[6px_6px_0px_0px_#111111] overflow-hidden"
       >
-        {/* Fixed Header */}
-        <div className="flex items-center justify-between border-b-[2.5px] border-black px-6 py-4 sm:px-7 sm:py-5 bg-[#FFFDF7] shrink-0">
-          <div>
-            <h2
-              id={titleId}
-              className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-black"
+        {/* Fixed Header & Underline Tabs */}
+        <div className="pt-5 px-5 pb-0 shrink-0 bg-[#FFFDF7]">
+          <div className="flex items-center justify-between gap-3 pb-3">
+            <div className="min-w-0">
+              <h2
+                id={titleId}
+                className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-[#111111] flex items-center gap-2"
+              >
+                <GearIcon className="h-5 w-5 text-[#111111] shrink-0" />
+                <span className="truncate">Group Settings</span>
+              </h2>
+              <p className="text-xs font-bold text-neutral-600 truncate max-w-md mt-0.5">
+                {currentName}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close settings dialog"
+              className="inline-flex shrink-0 items-center gap-1 text-neutral-600 hover:text-black hover:bg-neutral-100 active:bg-neutral-200 font-bold text-sm px-2.5 py-1 -mr-1.5 rounded-xl transition-colors cursor-pointer"
             >
-              Group Settings
-            </h2>
-            <p className="text-xs font-bold text-neutral-600 truncate max-w-md">
-              {currentName}
-            </p>
+              <XIcon className="h-4 w-4" />
+              <span>Close</span>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close settings dialog"
-            className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-black bg-white text-lg font-black leading-none hover:bg-[#fde047] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer transition-colors"
-          >
-            ×
-          </button>
-        </div>
 
-        {/* Fixed Tab Navigation */}
-        <div className="border-b-2 border-black bg-neutral-100/70 px-6 py-2 sm:px-7 shrink-0 overflow-x-auto no-scrollbar">
-          <nav
+          <div
             role="tablist"
             aria-label="Group settings sections"
-            className="flex items-center gap-2 min-w-max"
+            className={`grid ${
+              availableTabs.length === 4
+                ? "grid-cols-4"
+                : availableTabs.length === 3
+                  ? "grid-cols-3"
+                  : "grid-cols-2"
+            } border-b border-[#E5E5E0] -mx-5 px-2`}
           >
             {availableTabs.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -157,27 +172,28 @@ export function GroupSettingsModal({
               return (
                 <button
                   key={tab.id}
+                  type="button"
                   role="tab"
                   id={`settings-tab-${tab.id}`}
                   aria-selected={isActive}
                   aria-controls={`settings-tabpanel-${tab.id}`}
                   onClick={() => setActiveTab(tab.id)}
                   data-testid={`settings-tab-${tab.id}`}
-                  className={`px-3.5 py-1.5 text-sm font-bold rounded-xl transition-all cursor-pointer ${
+                  className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
                     isActive
                       ? isDanger
-                        ? "bg-[#E32929] text-white border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-                        : "bg-[#ccff00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
+                        ? "border-[#E32929] text-[#E32929] font-black"
+                        : "border-[#111111] text-[#111111] font-black"
                       : isDanger
-                      ? "text-red-700 hover:bg-red-100 border-2 border-transparent"
-                      : "text-neutral-700 hover:text-black hover:bg-neutral-200 border-2 border-transparent"
+                        ? "border-transparent text-red-700/80 font-bold hover:text-[#E32929]"
+                        : "border-transparent text-neutral-500 font-bold hover:text-[#111111]"
                   }`}
                 >
                   {tab.label}
                 </button>
               );
             })}
-          </nav>
+          </div>
         </div>
 
         {/* Scrollable Content Area */}
