@@ -592,6 +592,66 @@ describe("Open Play Server Actions", () => {
       expect(syncRes.error).toBe("Open play session not found.");
     }
   });
+
+  it("submits and updates 2v1 open play games without affecting ratings or synergy", async () => {
+    const startRes = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(startRes.ok).toBe(true);
+    if (!startRes.ok) return;
+
+    await repository.saveAttendance({ sessionId: startRes.data.id, playerId: "p-user2", joinedRound: 1, leftRound: null });
+    await repository.saveAttendance({ sessionId: startRes.data.id, playerId: "p-user3", joinedRound: 1, leftRound: null });
+
+    const gameRes = await submitOpenPlayGameAction({
+      groupId: "g1",
+      sessionId: startRes.data.id,
+      team1PlayerIds: ["p-host", "p-user2"],
+      team2PlayerIds: ["p-user3"],
+      team1Score: 11,
+      team2Score: 8,
+    });
+
+    expect(gameRes.ok).toBe(true);
+    if (!gameRes.ok) return;
+
+    expect(gameRes.data.rated).toBe(false);
+
+    const playersAfter = await repository.listPlayers("g1", { includeInactive: false });
+    for (const pid of ["p-host", "p-user2", "p-user3"]) {
+      const player = playersAfter.find((p) => p.id === pid);
+      expect(player?.rating).toBe(player?.initialRating);
+      expect(player?.ratedGamesPlayed).toBe(0);
+    }
+
+    expect(await repository.getPairSynergy("acc-host", "acc-user2")).toBeNull();
+
+    const lastGame = await getPlayerLastOpenPlayGameAction({
+      groupId: "g1",
+      sessionId: startRes.data.id,
+      playerId: "p-host",
+    });
+    expect(lastGame.ok).toBe(true);
+    if (lastGame.ok) {
+      expect(lastGame.data).toEqual({
+        matchType: "2v1",
+        team1PlayerIds: ["p-host", "p-user2"],
+        team2PlayerIds: ["p-user3"],
+      });
+    }
+
+    const updateRes = await updateOpenPlayGameAction({
+      groupId: "g1",
+      sessionId: startRes.data.id,
+      matchId: gameRes.data.id,
+      team1PlayerIds: ["p-user3"],
+      team2PlayerIds: ["p-host", "p-user2"],
+      team1Score: 11,
+      team2Score: 9,
+    });
+    expect(updateRes.ok).toBe(true);
+    if (updateRes.ok) {
+      expect(updateRes.data.rated).toBe(false);
+    }
+  });
 });
 
 

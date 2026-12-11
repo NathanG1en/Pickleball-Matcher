@@ -82,7 +82,7 @@ export interface OpenPlayManagerClientProps {
   readonly isMember?: boolean;
   readonly currentViewerPlayerId?: string | null;
   readonly isFromProfile?: boolean;
-  readonly initialMatchType?: "doubles" | "singles";
+  readonly initialMatchType?: "doubles" | "singles" | "2v1";
 }
 
 function ReviseSessionContainer({
@@ -468,7 +468,10 @@ export function OpenPlayManagerClient({
     currentViewerPlayerId && presentPlayerIds.has(currentViewerPlayerId),
   );
 
-  const [matchType, setMatchType] = useState<"doubles" | "singles">(initialMatchType);
+  const [matchType, setMatchType] = useState<"doubles" | "singles" | "2v1">(initialMatchType);
+  const [twoVOneSoloTeam, setTwoVOneSoloTeam] = useState<1 | 2>(2);
+  const hasT1P2 = matchType === "doubles" || (matchType === "2v1" && twoVOneSoloTeam === 2);
+  const hasT2P2 = matchType === "doubles" || (matchType === "2v1" && twoVOneSoloTeam === 1);
   const [t1p1, setT1p1] = useState(() => (isViewerPresent && currentViewerPlayerId ? currentViewerPlayerId : ""));
   const [t1p2, setT1p2] = useState("");
   const [t2p1, setT2p1] = useState("");
@@ -479,7 +482,7 @@ export function OpenPlayManagerClient({
 
   // Local record of the most recent game submitted by this user/device in this session
   const [lastSubmittedGame, setLastSubmittedGame] = useState<{
-    matchType: "doubles" | "singles";
+    matchType: "doubles" | "singles" | "2v1";
     team1PlayerIds: string[];
     team2PlayerIds: string[];
   } | null>(null);
@@ -523,9 +526,9 @@ export function OpenPlayManagerClient({
   ) => {
     if (!playerId) return false;
     if (currentSlot !== "t1p1" && t1p1 === playerId) return true;
-    if (currentSlot !== "t1p2" && matchType === "doubles" && t1p2 === playerId) return true;
+    if (currentSlot !== "t1p2" && hasT1P2 && t1p2 === playerId) return true;
     if (currentSlot !== "t2p1" && t2p1 === playerId) return true;
-    if (currentSlot !== "t2p2" && matchType === "doubles" && t2p2 === playerId) return true;
+    if (currentSlot !== "t2p2" && hasT2P2 && t2p2 === playerId) return true;
     return false;
   };
 
@@ -951,16 +954,16 @@ export function OpenPlayManagerClient({
     showToast("Partners rotated!");
   };
 
-  // Swap sides for singles and doubles
+  // Swap sides for singles, doubles, and 2v1
   const canSwapSides =
-    matchType === "doubles"
+    matchType === "singles"
       ? Boolean(
-          (t1p1 || t1p2 || t2p1 || t2p2) ||
-            (lastSubmittedGame && lastSubmittedGame.matchType === "doubles")
-        )
-      : Boolean(
           (t1p1 && t2p1) ||
             (lastSubmittedGame && lastSubmittedGame.matchType === "singles")
+        )
+      : Boolean(
+          (t1p1 || t1p2 || t2p1 || t2p2) ||
+            (lastSubmittedGame && lastSubmittedGame.matchType === matchType)
         );
 
   const handleSwapSides = () => {
@@ -989,6 +992,33 @@ export function OpenPlayManagerClient({
       setT1p2(t2_2);
       setT2p1(t1_1);
       setT2p2(t1_2);
+    } else if (matchType === "2v1") {
+      let t1_1 = t1p1;
+      let t1_2 = t1p2;
+      let t2_1 = t2p1;
+      let t2_2 = t2p2;
+      let soloTeam = twoVOneSoloTeam;
+
+      if (
+        !t1_1 &&
+        !t1_2 &&
+        !t2_1 &&
+        !t2_2 &&
+        lastSubmittedGame &&
+        lastSubmittedGame.matchType === "2v1"
+      ) {
+        t1_1 = lastSubmittedGame.team1PlayerIds[0] ?? "";
+        t1_2 = lastSubmittedGame.team1PlayerIds[1] ?? "";
+        t2_1 = lastSubmittedGame.team2PlayerIds[0] ?? "";
+        t2_2 = lastSubmittedGame.team2PlayerIds[1] ?? "";
+        soloTeam = lastSubmittedGame.team1PlayerIds.length === 1 ? 1 : 2;
+      }
+
+      setT1p1(t2_1);
+      setT1p2(t2_2);
+      setT2p1(t1_1);
+      setT2p2(t1_2);
+      setTwoVOneSoloTeam(soloTeam === 2 ? 1 : 2);
     } else {
       let t1_1 = t1p1;
       let t2_1 = t2p1;
@@ -1020,6 +1050,7 @@ export function OpenPlayManagerClient({
     setT2p2("");
     setT1Score("");
     setT2Score("");
+    setTwoVOneSoloTeam(2);
     setRotateBase(null);
   };
 
@@ -1032,8 +1063,8 @@ export function OpenPlayManagerClient({
       return;
     }
 
-    const team1Ids = matchType === "doubles" ? [t1p1, t1p2] : [t1p1];
-    const team2Ids = matchType === "doubles" ? [t2p1, t2p2] : [t2p1];
+    const team1Ids = hasT1P2 ? [t1p1, t1p2] : [t1p1];
+    const team2Ids = hasT2P2 ? [t2p1, t2p2] : [t2p1];
 
     if (team1Ids.some((id) => !id) || team2Ids.some((id) => !id)) {
       setError("Please select all players for both teams.");
@@ -1118,7 +1149,7 @@ export function OpenPlayManagerClient({
       team2Score: s2,
       completedAt: new Date(),
       version: 1,
-      rated: true,
+      rated: team1Ids.length === 2 && team2Ids.length === 2,
     };
 
     const optimisticMatchPlayers: MatchPlayerRecord[] = [
@@ -1266,7 +1297,10 @@ export function OpenPlayManagerClient({
 
   // Edit match state and handlers
   const [editingMatchId, setEditingMatchId] = useState<string | null>(null);
-  const [editMatchType, setEditMatchType] = useState<"doubles" | "singles">("doubles");
+  const [editMatchType, setEditMatchType] = useState<"doubles" | "singles" | "2v1">("doubles");
+  const [editTwoVOneSoloTeam, setEditTwoVOneSoloTeam] = useState<1 | 2>(2);
+  const editHasT1P2 = editMatchType === "doubles" || (editMatchType === "2v1" && editTwoVOneSoloTeam === 2);
+  const editHasT2P2 = editMatchType === "doubles" || (editMatchType === "2v1" && editTwoVOneSoloTeam === 1);
   const [editT1p1, setEditT1p1] = useState("");
   const [editT1p2, setEditT1p2] = useState("");
   const [editT2p1, setEditT2p1] = useState("");
@@ -1277,8 +1311,18 @@ export function OpenPlayManagerClient({
 
   const handleStartEdit = (match: (typeof allMatches)[number]) => {
     setEditingMatchId(match.id);
-    const isSingles = match.team1PlayerIds.length === 1 && match.team2PlayerIds.length === 1;
-    setEditMatchType(isSingles ? "singles" : "doubles");
+    const t1Len = match.team1PlayerIds.length;
+    const t2Len = match.team2PlayerIds.length;
+    if (t1Len === 1 && t2Len === 1) {
+      setEditMatchType("singles");
+      setEditTwoVOneSoloTeam(2);
+    } else if (t1Len + t2Len === 3) {
+      setEditMatchType("2v1");
+      setEditTwoVOneSoloTeam(t1Len === 1 ? 1 : 2);
+    } else {
+      setEditMatchType("doubles");
+      setEditTwoVOneSoloTeam(2);
+    }
     setEditT1p1(match.team1PlayerIds[0] ?? "");
     setEditT1p2(match.team1PlayerIds[1] ?? "");
     setEditT2p1(match.team2PlayerIds[0] ?? "");
@@ -1299,9 +1343,9 @@ export function OpenPlayManagerClient({
   ) => {
     if (!playerId) return false;
     if (currentSlot !== "t1p1" && editT1p1 === playerId) return true;
-    if (currentSlot !== "t1p2" && editMatchType === "doubles" && editT1p2 === playerId) return true;
+    if (currentSlot !== "t1p2" && editHasT1P2 && editT1p2 === playerId) return true;
     if (currentSlot !== "t2p1" && editT2p1 === playerId) return true;
-    if (currentSlot !== "t2p2" && editMatchType === "doubles" && editT2p2 === playerId) return true;
+    if (currentSlot !== "t2p2" && editHasT2P2 && editT2p2 === playerId) return true;
     return false;
   };
 
@@ -1352,8 +1396,8 @@ export function OpenPlayManagerClient({
     if (!editingMatchId) return;
     setError(null);
 
-    const team1Ids = editMatchType === "doubles" ? [editT1p1, editT1p2] : [editT1p1];
-    const team2Ids = editMatchType === "doubles" ? [editT2p1, editT2p2] : [editT2p1];
+    const team1Ids = editHasT1P2 ? [editT1p1, editT1p2] : [editT1p1];
+    const team2Ids = editHasT2P2 ? [editT2p1, editT2p2] : [editT2p1];
 
     if (team1Ids.some((id) => !id) || team2Ids.some((id) => !id)) {
       setError("Please select all players for both teams.");
@@ -1411,7 +1455,7 @@ export function OpenPlayManagerClient({
             ...sr,
             matches: sr.matches.map((m) =>
               m.id === updatedMatchId
-                ? { ...m, team1Score: s1, team2Score: s2 }
+                ? { ...m, team1Score: s1, team2Score: s2, rated: team1Ids.length === 2 && team2Ids.length === 2 }
                 : m
             ),
             matchPlayers: [
@@ -2116,7 +2160,7 @@ export function OpenPlayManagerClient({
               }
               data-testid="submit-game-card"
             >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black">
               {isSessionActive ? "Submit Game" : "Add Game"}
             </h2>
@@ -2127,7 +2171,7 @@ export function OpenPlayManagerClient({
                 <button
                   type="button"
                   onClick={() => setMatchType("doubles")}
-                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold whitespace-nowrap ${
+                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer ${
                     matchType === "doubles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
                   }`}
                 >
@@ -2140,11 +2184,26 @@ export function OpenPlayManagerClient({
                     setT1p2("");
                     setT2p2("");
                   }}
-                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold border-l-2 border-black whitespace-nowrap ${
+                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
                     matchType === "singles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
                   }`}
                 >
                   Singles (1v1)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (matchType !== "2v1") {
+                      setMatchType("2v1");
+                      setTwoVOneSoloTeam(2);
+                      setT2p2("");
+                    }
+                  }}
+                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
+                    matchType === "2v1" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
+                  }`}
+                >
+                  2v1
                 </button>
               </div>
             )}
@@ -2167,9 +2226,9 @@ export function OpenPlayManagerClient({
                 </button>
               )}
             </div>
-          ) : selectableGamePlayers.length < (matchType === "doubles" ? 4 : 2) ? (
+          ) : selectableGamePlayers.length < (matchType === "doubles" ? 4 : matchType === "2v1" ? 3 : 2) ? (
             <p className="text-xs font-bold text-neutral-600 bg-neutral-100 p-3 rounded-xl border border-neutral-300">
-              Need at least {matchType === "doubles" ? "4 players" : "2 players"} to record a {matchType} game. Add or join players above!
+              Need at least {matchType === "doubles" ? "4 players" : matchType === "2v1" ? "3 players" : "2 players"} to record a {matchType} game. Add or join players above!
             </p>
           ) : (
             <form onSubmit={handleSubmitGame} className="space-y-4">
@@ -2194,9 +2253,9 @@ export function OpenPlayManagerClient({
                   disabled={!canSwapSides}
                   data-testid="swap-sides-button"
                   title={
-                    matchType === "doubles"
-                      ? "Swap sides between Team 1 and Team 2"
-                      : "Swap sides between Player 1 and Player 2"
+                    matchType === "singles"
+                      ? "Swap sides between Player 1 and Player 2"
+                      : "Swap sides between Team 1 and Team 2"
                   }
                   className="inline-flex items-center gap-1 sm:gap-1.5 py-1.5 px-2 sm:px-3 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-black text-xs sm:text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all whitespace-nowrap"
                 >
@@ -2246,7 +2305,7 @@ export function OpenPlayManagerClient({
                       dataTestId="select-team-1-player-1"
                     />
 
-                    {matchType === "doubles" && (
+                    {hasT1P2 && (
                       <FilterablePlayerSelect
                         ariaLabel="Team 1 Player 2"
                         placeholder="Select Player 2..."
@@ -2307,7 +2366,7 @@ export function OpenPlayManagerClient({
                       dataTestId="select-team-2-player-1"
                     />
 
-                    {matchType === "doubles" && (
+                    {hasT2P2 && (
                       <FilterablePlayerSelect
                         ariaLabel="Team 2 Player 2"
                         placeholder="Select Player 2..."
@@ -2413,7 +2472,7 @@ export function OpenPlayManagerClient({
                         <button
                           type="button"
                           onClick={() => setEditMatchType("doubles")}
-                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold whitespace-nowrap ${
+                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold whitespace-nowrap cursor-pointer ${
                             editMatchType === "doubles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
                           }`}
                         >
@@ -2426,11 +2485,26 @@ export function OpenPlayManagerClient({
                             setEditT1p2("");
                             setEditT2p2("");
                           }}
-                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold border-l-2 border-black whitespace-nowrap ${
+                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
                             editMatchType === "singles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
                           }`}
                         >
                           Singles
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editMatchType !== "2v1") {
+                              setEditMatchType("2v1");
+                              setEditTwoVOneSoloTeam(2);
+                              setEditT2p2("");
+                            }
+                          }}
+                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
+                            editMatchType === "2v1" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
+                          }`}
+                        >
+                          2v1
                         </button>
                       </div>
                     </div>
@@ -2450,7 +2524,7 @@ export function OpenPlayManagerClient({
                           sizeVariant="sm"
                           dataTestId={`select-edit-team-1-player-1-${m.id}`}
                         />
-                        {editMatchType === "doubles" && (
+                        {editHasT1P2 && (
                           <FilterablePlayerSelect
                             ariaLabel="Edit Team 1 Player 2"
                             placeholder="Select Player 2..."
@@ -2490,7 +2564,7 @@ export function OpenPlayManagerClient({
                           sizeVariant="sm"
                           dataTestId={`select-edit-team-2-player-1-${m.id}`}
                         />
-                        {editMatchType === "doubles" && (
+                        {editHasT2P2 && (
                           <FilterablePlayerSelect
                             ariaLabel="Edit Team 2 Player 2"
                             placeholder="Select Player 2..."

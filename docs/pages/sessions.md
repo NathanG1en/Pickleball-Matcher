@@ -103,7 +103,7 @@ Open Play allows participants to check in, self-organize matches, and record res
 
 ### Recording Games
 - **Check-in Requirement:** Players must be checked in to the Open Play session to record games or be selected as participants.
-- **Match Types:** Supports both Doubles and Singles formats.
+- **Match Types:** Supports Doubles (2v2), Singles (1v1), and 2v1 formats (Singles and 2v1 games are unrated).
 - **Winner Selection:** Quick winner selection buttons automatically set the winning team's score to 11.
 - **Duplicate Game Prevention:**
   - When submitting a game, if an existing completed game in the session has the exact same players and score (independent of player ordering within teams or which side is designated Team 1 vs Team 2), a confirmation modal appears:

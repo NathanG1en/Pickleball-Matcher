@@ -338,6 +338,12 @@ export async function removeOpenPlayPlayerAction(
   }
 }
 
+function resolveOpenPlayMatchType(team1Count: number, team2Count: number): "doubles" | "singles" | "2v1" {
+  if (team1Count === 2 && team2Count === 2) return "doubles";
+  if (team1Count === 1 && team2Count === 1) return "singles";
+  return "2v1";
+}
+
 const submitOpenPlayGameSchema = z
   .object({
     groupId: z.string().min(1),
@@ -347,9 +353,6 @@ const submitOpenPlayGameSchema = z
     team1Score: z.number().int().min(0, "Score cannot be negative"),
     team2Score: z.number().int().min(0, "Score cannot be negative"),
     courtNumber: z.number().int().min(1).optional(),
-  })
-  .refine((data) => data.team1PlayerIds.length === data.team2PlayerIds.length, {
-    message: "Both teams must have the same number of players (singles or doubles).",
   })
   .refine((data) => data.team1Score !== data.team2Score, {
     message: "Scores cannot be tied. Enter two different scores.",
@@ -460,7 +463,7 @@ export async function submitOpenPlayGameAction(
         team2Score: parsed.data.team2Score,
         completedAt: defaultDependencies.now(),
         version: 1,
-        rated: true,
+        rated: parsed.data.team1PlayerIds.length === 2 && parsed.data.team2PlayerIds.length === 2,
       };
 
       const matchPlayers: MatchPlayerRecord[] = [
@@ -510,9 +513,6 @@ const updateOpenPlayGameSchema = z
     team2PlayerIds: z.array(z.string().min(1)).min(1).max(2),
     team1Score: z.number().int().min(0, "Score cannot be negative"),
     team2Score: z.number().int().min(0, "Score cannot be negative"),
-  })
-  .refine((data) => data.team1PlayerIds.length === data.team2PlayerIds.length, {
-    message: "Both teams must have the same number of players (singles or doubles).",
   })
   .refine((data) => data.team1Score !== data.team2Score, {
     message: "Scores cannot be tied. Enter two different scores.",
@@ -607,6 +607,7 @@ export async function updateOpenPlayGameAction(
         status: "completed",
         version: match.version + 1,
         completedAt: match.completedAt ?? defaultDependencies.now(),
+        rated: parsed.data.team1PlayerIds.length === 2 && parsed.data.team2PlayerIds.length === 2,
       };
       await repository.updateMatch(updatedMatch);
 
@@ -720,7 +721,7 @@ const getPlayerLastOpenPlayGameSchema = z.object({
 export async function getPlayerLastOpenPlayGameAction(
   input: unknown,
 ): Promise<ActionResult<{
-  matchType: "doubles" | "singles";
+  matchType: "doubles" | "singles" | "2v1";
   team1PlayerIds: string[];
   team2PlayerIds: string[];
 } | null>> {
@@ -760,7 +761,7 @@ export async function getPlayerLastOpenPlayGameAction(
       return {
         ok: true,
         data: {
-          matchType: t1.length === 2 && t2.length === 2 ? "doubles" : "singles",
+          matchType: resolveOpenPlayMatchType(t1.length, t2.length),
           team1PlayerIds: t1,
           team2PlayerIds: t2,
         },
@@ -798,7 +799,7 @@ export async function getPlayerLastOpenPlayGameAction(
         return {
           ok: true,
           data: {
-            matchType: t1.length === 2 && t2.length === 2 ? "doubles" : "singles",
+            matchType: resolveOpenPlayMatchType(t1.length, t2.length),
             team1PlayerIds: t1,
             team2PlayerIds: t2,
           },

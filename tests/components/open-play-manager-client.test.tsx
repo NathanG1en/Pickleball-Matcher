@@ -100,9 +100,10 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    // Verify both Doubles and Singles options are rendered
+    // Verify Doubles, Singles, and 2v1 options are rendered
     expect(html).toContain("Doubles (2v2)");
     expect(html).toContain("Singles (1v1)");
+    expect(html).toContain("2v1");
 
     // Verify smaller text and shrink-0 classes are applied for mobile fit
     // 12px minimum text; verified in a browser that "Singles (1v1)" fits at 320px wide
@@ -112,6 +113,32 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain("whitespace-nowrap");
     expect(html).not.toContain("Record a match played between session players.");
     expect(html).not.toContain("Record an additional match for this ended session.");
+  });
+
+  it("renders 2v1 player slots when initialMatchType is 2v1", () => {
+    const threePlayers = players.slice(0, 3);
+    const threeAttendance = attendance.slice(0, 3);
+    const html = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={session}
+        players={threePlayers}
+        attendance={threeAttendance}
+        startedRounds={[]}
+        isOrganizer={true}
+        isHost={true}
+        isMember={true}
+        currentViewerPlayerId="p1"
+        initialMatchType="2v1"
+      />
+    );
+
+    expect(html).toContain('data-testid="select-team-1-player-1"');
+    expect(html).toContain('data-testid="select-team-1-player-2"');
+    expect(html).toContain('data-testid="select-team-2-player-1"');
+    expect(html).not.toContain('data-testid="select-team-2-player-2"');
+    expect(html).not.toContain("Need at least 3 players to record a 2v1 game.");
   });
 
   it("renders the three dots options menu inside the session card matching normal sessions", () => {

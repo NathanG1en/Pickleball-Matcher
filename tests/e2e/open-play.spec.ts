@@ -90,19 +90,21 @@ test.describe("Open Play Workflow", () => {
     // Verify that Bob (on roster but not checked in) is not selectable in games
     const doublesBtn = page.locator("button:text-is('Doubles (2v2)')");
     const singlesBtn = page.locator("button:text-is('Singles (1v1)')");
+    const twoVOneBtn = page.locator("button:text-is('2v1')");
     await expect(doublesBtn).toBeVisible();
     await expect(singlesBtn).toBeVisible();
+    await expect(twoVOneBtn).toBeVisible();
 
-    // Verify both match type options fit inside the submit game card horizontally without being cut off
+    // Verify all match type options fit inside the submit game card horizontally without being cut off
     const initialCardBox = await page.locator("[data-testid='submit-game-card']").boundingBox();
-    const initialSinglesBox = await singlesBtn.boundingBox();
+    const initialTwoVOneBox = await twoVOneBtn.boundingBox();
     const initialDoublesBox = await doublesBtn.boundingBox();
     expect(initialCardBox).not.toBeNull();
-    expect(initialSinglesBox).not.toBeNull();
+    expect(initialTwoVOneBox).not.toBeNull();
     expect(initialDoublesBox).not.toBeNull();
-    if (initialCardBox && initialSinglesBox && initialDoublesBox) {
+    if (initialCardBox && initialTwoVOneBox && initialDoublesBox) {
       expect(initialDoublesBox.x).toBeGreaterThanOrEqual(initialCardBox.x);
-      expect(initialSinglesBox.x + initialSinglesBox.width).toBeLessThanOrEqual(initialCardBox.x + initialCardBox.width + 1);
+      expect(initialTwoVOneBox.x + initialTwoVOneBox.width).toBeLessThanOrEqual(initialCardBox.x + initialCardBox.width + 1);
     }
 
     await singlesBtn.click();
