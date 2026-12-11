@@ -171,13 +171,13 @@ export function PermissionsTab({
                       data-testid={`permission-toggle-${def.key}`}
                       onClick={() => handleToggle(def.key)}
                       disabled={saving}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-black transition-colors duration-200 ease-in-out focus:outline-none ${
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-black transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-1 ${
                         isEnabled ? "bg-[#ccff00]" : "bg-neutral-200"
                       }`}
                     >
                       <span
                         className={`pointer-events-none inline-block h-4 w-4 transform rounded-full border border-black bg-white shadow-[1px_1px_0px_0px_#000] transition duration-200 ease-in-out ${
-                          isEnabled ? "translate-x-5" : "translate-x-0.5"
+                          isEnabled ? "translate-x-[22px]" : "translate-x-0.5"
                         }`}
                       />
                     </button>
