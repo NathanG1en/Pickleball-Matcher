@@ -21,6 +21,7 @@ Shows public groups and lets players search them. Requires a signed-in player ac
 
 Requires a signed-in player account. The creator becomes the host and is added to the roster automatically.
 
+- **Layout:** centered card fitting within the viewport without scrolling on mobile and desktop, with a top-right close button (`×`) returning to `/players`.
 - **Fields:** Group name (case-sensitive, must be unique, up to 80 characters) and a checkbox to make the group public.
 - **Submit:** **Create Group** stays disabled until a name is entered, and shows “Creating…” while saving. On success the page goes to the new group's dashboard.
 - **Errors:** messages appear above the form, and the entered name and visibility are kept so the organizer can retry.
