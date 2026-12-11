@@ -27,6 +27,7 @@ export async function createAndSignInPlayer(
   }
   await page.locator("#player-gender").selectOption({ value: "male" });
   await page.fill("#player-password", password);
+  await page.fill("#player-confirm-password", password);
   await page.click("button[type='submit']");
 
   // Wait for client-side navigation to /setup

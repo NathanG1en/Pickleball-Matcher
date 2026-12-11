@@ -28,7 +28,9 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
   const [email, setEmail] = useState("");
   const [gender, setGender] = useState<"male" | "female">("male");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
   const [signupRating, setSignupRating] = useState(3.5);
   const [customRating, setCustomRating] = useState(false);
   const [customDuprInput, setCustomDuprInput] = useState("3.5");
@@ -42,6 +44,17 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
     setError(null);
     setFieldErrors({});
 
+    if (!confirmPassword) {
+      setFieldErrors({ confirmPassword: ["Confirm your password."] });
+      setPending(false);
+      return;
+    }
+    if (password !== confirmPassword) {
+      setFieldErrors({ confirmPassword: ["Passwords do not match."] });
+      setPending(false);
+      return;
+    }
+
     const duprValue = customRating ? Number(customDuprInput) : signupRating;
     if (customRating && (!customDuprInput.trim() || !Number.isFinite(duprValue) || duprValue < 2 || duprValue > 8)) {
       setFieldErrors({ initialRating: ["Enter a rating between 2.0 and 8.0."] });
@@ -51,8 +64,6 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
     const initialRatingElo = duprToElo(duprValue);
     const skillLevel: "beginner" | "intermediate" | "advanced" =
       duprValue < 3.0 ? "beginner" : duprValue < 4.0 ? "intermediate" : "advanced";
-
-    setSignupRating(3.5);
 
     const result = await playerSignupAction({
       username,
@@ -195,6 +206,33 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
             visible={passwordVisible}
             onToggle={() => setPasswordVisible((visible) => !visible)}
             label="password"
+          />
+        </div>
+      </FormField>
+
+      <FormField
+        id="player-confirm-password"
+        label="Confirm password"
+        error={fieldErrors.confirmPassword?.[0]}
+      >
+        <div className="relative">
+          <Input
+            id="player-confirm-password"
+            required
+            minLength={10}
+            maxLength={72}
+            type={confirmPasswordVisible ? "text" : "password"}
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            hasError={Boolean(fieldErrors.confirmPassword?.length)}
+            aria-describedby={fieldErrors.confirmPassword?.length ? "player-confirm-password-error" : undefined}
+            className="pr-14"
+          />
+          <VisibilityToggle
+            visible={confirmPasswordVisible}
+            onToggle={() => setConfirmPasswordVisible((visible) => !visible)}
+            label="confirm password"
           />
         </div>
       </FormField>
