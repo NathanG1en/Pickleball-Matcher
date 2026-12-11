@@ -158,6 +158,7 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain("7");
     expect(html).toContain("← Back to Group");
     expect(html).not.toContain('0<section data-testid="partner-requests"');
+    expect(html).not.toContain('data-viewer-highlight="true"');
   });
 
   it("renders personal session view in session summary when a player is signed in", () => {
@@ -188,6 +189,7 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain("game");
     expect(html).toContain("All (1)");
     expect(html).toContain("My Games");
+    expect(html).toContain('data-viewer-highlight="true"');
     expect(html).not.toContain("Games Won");
     expect(html).not.toContain("You won 1 game and lost 0 games.");
   });

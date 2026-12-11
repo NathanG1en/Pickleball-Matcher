@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useTransition, useSyncExternalStore } from "react";
 import { PartnerRequests } from "@/components/sessions/partner-requests";
+import { MatchTeamNames } from "@/components/sessions/match-team-names";
 import { StayTogetherEditor } from "@/components/attendance/stay-together-editor";
 import { canonicalPairs } from "@/lib/matchmaking/stay-together";
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
@@ -2164,10 +2165,16 @@ export function SessionManagerClient({
   ) => {
     const t1 = (sr.matchPlayers ?? [])
       .filter((mp) => mp.matchId === m.id && mp.team === 1)
-      .map((mp) => toTitleCase(playerNames[mp.playerId] ?? mp.playerId));
+      .map((mp) => ({
+        id: mp.playerId,
+        name: toTitleCase(playerNames[mp.playerId] ?? mp.playerId),
+      }));
     const t2 = (sr.matchPlayers ?? [])
       .filter((mp) => mp.matchId === m.id && mp.team === 2)
-      .map((mp) => toTitleCase(playerNames[mp.playerId] ?? mp.playerId));
+      .map((mp) => ({
+        id: mp.playerId,
+        name: toTitleCase(playerNames[mp.playerId] ?? mp.playerId),
+      }));
     const isEditing = editingHistoricalMatchId === m.id;
     const isT1Winner =
       m.team1Score !== null &&
@@ -2277,7 +2284,11 @@ export function SessionManagerClient({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className={isT1Winner ? "font-black text-black" : "font-medium text-neutral-700"}>
-              {t1.join(" & ") || "Team 1"}
+              <MatchTeamNames
+                players={t1}
+                viewerPlayerId={currentViewerPlayerId}
+                fallbackLabel="Team 1"
+              />
             </span>
             <span
               className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-[#111] font-black tabular-nums ${
@@ -2289,7 +2300,11 @@ export function SessionManagerClient({
           </div>
           <div className="flex items-center justify-between gap-2">
             <span className={isT2Winner ? "font-black text-black" : "font-medium text-neutral-700"}>
-              {t2.join(" & ") || "Team 2"}
+              <MatchTeamNames
+                players={t2}
+                viewerPlayerId={currentViewerPlayerId}
+                fallbackLabel="Team 2"
+              />
             </span>
             <span
               className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-[#111] font-black tabular-nums ${
