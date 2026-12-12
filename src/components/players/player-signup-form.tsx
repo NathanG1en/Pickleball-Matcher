@@ -76,7 +76,7 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
       initialRating: initialRatingElo,
     });
     if (result.ok) {
-      router.push(initialNext ?? getReturnPath() ?? "/players/groups");
+      router.push(initialNext ?? getReturnPath() ?? "/tutorial");
       router.refresh();
       return;
     }

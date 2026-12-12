@@ -1,11 +1,24 @@
+export type TutorialSandboxView =
+  | "groups"
+  | "group-dashboard"
+  | "create-group"
+  | "normal-session"
+  | "open-play";
+
+export type TooltipPlacement = "bottom" | "top" | "right" | "left" | "center";
+
 export interface OnboardingStep {
   readonly id: string;
   /** Route to navigate to when stepping to this step (omit to stay on the current route). */
   readonly route?: string;
+  /** Which view the /tutorial interactive sandbox renders for this step. */
+  readonly sandboxView?: TutorialSandboxView;
   /** Ordered list of CSS selectors to anchor the tooltip to; first visible element wins. */
   readonly targetSelectors?: readonly string[];
+  /** Preferred side relative to the target element when space allows. */
+  readonly preferredPlacement?: TooltipPlacement;
   readonly title: string;
-  /** Keep strictly to a single short sentence (~6-12 words) so each tooltip stays tiny. */
+  /** Keep strictly to a single short sentence so each tooltip stays tiny. */
   readonly description: string;
   /** When true, clicking the highlighted target element automatically advances to the next step. */
   readonly advanceOnTargetClick?: boolean;
@@ -15,116 +28,145 @@ export interface OnboardingStep {
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   {
     id: "find-groups-search",
-    route: "/players/groups",
-    targetSelectors: ['[data-tour="group-search"]', "#group-search", '[data-tour="home-find-groups"]'],
+    route: "/tutorial",
+    sandboxView: "groups",
+    targetSelectors: ['[data-tour="group-search"]', "#tutorial-group-search"],
+    preferredPlacement: "bottom",
     title: "Find groups",
     description: "Search public groups by name here.",
   },
   {
-    id: "private-groups-invite",
-    route: "/players/groups",
-    targetSelectors: ['[data-tour="group-search"]', "#group-search"],
-    title: "Private groups",
-    description: "Ask an organizer for an invite link to join private groups.",
-  },
-  {
     id: "groups-filter",
-    route: "/players/groups",
+    route: "/tutorial",
+    sandboxView: "groups",
     targetSelectors: ['[data-tour="group-filter"]'],
-    title: "All & My Groups",
-    description: "Switch between public groups and ones you've joined.",
+    preferredPlacement: "bottom",
+    title: "Your groups",
+    description: "View your groups.",
     advanceOnTargetClick: true,
   },
   {
     id: "join-group-action",
-    route: "/players/groups",
-    targetSelectors: ['[data-tour="join-group-btn"]', '[data-tour="group-list"]'],
-    title: "Join in one tap",
-    description: "Tap Join to enter a public group's roster.",
+    route: "/tutorial",
+    sandboxView: "groups",
+    targetSelectors: ['[data-tour="join-group-btn"]'],
+    preferredPlacement: "top",
+    title: "Join a group",
+    description: "Join a group.",
+    advanceOnTargetClick: true,
   },
   {
     id: "open-group-card",
-    route: "/players/groups",
-    targetSelectors: ['[data-tour="group-card"]', '[data-tour="group-list"]'],
+    route: "/tutorial",
+    sandboxView: "groups",
+    targetSelectors: ['[data-tour="group-card"]'],
+    preferredPlacement: "bottom",
     title: "Open a group",
-    description: "Tap any group card to view its dashboard.",
+    description: "Tap a group card to view its dashboard.",
+    advanceOnTargetClick: true,
   },
   {
     id: "explore-group-tabs",
-    targetSelectors: ['[data-tour="group-tabs"]', '[data-tour="nav-groups"]'],
+    route: "/tutorial",
+    sandboxView: "group-dashboard",
+    targetSelectors: ['[data-tour="group-tabs"]'],
+    preferredPlacement: "bottom",
     title: "Group tabs",
-    description: "Browse Roster, Leaderboard, and Activity inside a group.",
+    description: "Browse Roster, Leaderboard, and Activity here.",
   },
   {
     id: "explore-group-live",
-    targetSelectors: ['[data-tour="group-tabs"]', '[data-tour="nav-groups"]'],
+    route: "/tutorial",
+    sandboxView: "group-dashboard",
+    targetSelectors: ['[data-tour="active-session-card"]'],
+    preferredPlacement: "bottom",
     title: "Live sessions",
-    description: "Active games appear at the top of the group page.",
+    description: "Active games appear at the top of the group.",
   },
   {
     id: "create-group-trigger",
-    route: "/players/groups",
+    route: "/tutorial",
+    sandboxView: "groups",
     targetSelectors: ['[data-tour="create-group-btn"]'],
+    preferredPlacement: "bottom",
     title: "Create a group",
     description: "Tap + Create Group to host your own games.",
     advanceOnTargetClick: true,
   },
   {
     id: "create-group-setup",
-    route: "/setup",
-    targetSelectors: ['[data-tour="create-group-form"]', "#group-name"],
+    route: "/tutorial",
+    sandboxView: "create-group",
+    targetSelectors: ['[data-tour="create-group-form"]'],
+    preferredPlacement: "bottom",
     title: "Group setup",
-    description: "Pick a name and choose Public or invite-only.",
+    description: "Pick a name and set Public or invite-only.",
   },
   {
     id: "session-type-normal",
+    route: "/tutorial",
+    sandboxView: "group-dashboard",
     targetSelectors: ['[data-tour="start-session-btn"]'],
+    preferredPlacement: "top",
     title: "Normal sessions",
-    description: "Auto-balanced 2v2 rounds with fair sit-out rotation.",
+    description: "Auto-balanced 2v2 rounds with fair sit-outs.",
   },
   {
     id: "record-normal-games",
+    route: "/tutorial",
+    sandboxView: "normal-session",
     targetSelectors: ['[data-tour="score-card"]'],
+    preferredPlacement: "bottom",
     title: "Scoring rounds",
     description: "Type court scores or tap Win—results auto-save.",
   },
   {
     id: "session-type-open-play",
-    targetSelectors: ['[data-tour="start-session-btn"]'],
+    route: "/tutorial",
+    sandboxView: "open-play",
+    targetSelectors: ['[data-tour="open-play-checkin"]'],
+    preferredPlacement: "bottom",
     title: "Open Play",
     description: "Drop-in play where players self-organize courts.",
   },
   {
     id: "record-open-play-games",
-    targetSelectors: ['[data-tour="score-card"]'],
+    route: "/tutorial",
+    sandboxView: "open-play",
+    targetSelectors: ['[data-tour="open-play-score-card"]'],
+    preferredPlacement: "top",
     title: "Logging Open Play",
-    description: "Check in, pick players, then tap a winner or enter scores.",
+    description: "Pick players, then tap a winner or enter scores.",
   },
   {
     id: "player-profile",
     route: "/players",
     targetSelectors: ['[data-tour="profile-header"]', '[data-tour="nav-profile"]'],
+    preferredPlacement: "bottom",
     title: "Your profile",
-    description: "Check your rating, stats, chemistry, and settings here.",
+    description: "Check your rating, stats, chemistry, and settings.",
   },
   {
     id: "training-hub",
     route: "/training",
     targetSelectors: ['[data-tour="training-tabs"]', '[data-tour="nav-training"]'],
+    preferredPlacement: "bottom",
     title: "Training",
-    description: "Log drills and weekly plans without affecting your rating.",
+    description: "Log drills and weekly plans with no rating impact.",
   },
   {
     id: "tour-complete",
     route: "/players/groups",
     targetSelectors: ['[data-tour="nav-groups"]'],
+    preferredPlacement: "bottom",
     title: "Ready to play!",
-    description: "Join a group to start, or replay anytime from ···.",
+    description: "Join a group to start, or replay from ···.",
     primaryLabel: "Let's Play →",
   },
 ];
 
 export const START_ONBOARDING_TOUR_EVENT = "pickleball:start-onboarding-tour";
+export const ONBOARDING_STEP_CHANGE_EVENT = "pickleball:onboarding-step-change";
 const ACTIVE_TOUR_STORAGE_KEY = "pickleball_onboarding_active_v1";
 
 export interface ActiveTourSessionState {
@@ -135,6 +177,11 @@ export interface ActiveTourSessionState {
 export function dispatchStartOnboardingTour(): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(START_ONBOARDING_TOUR_EVENT));
+}
+
+export function dispatchOnboardingStepChange(stepIndex: number): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(ONBOARDING_STEP_CHANGE_EVENT, { detail: { stepIndex } }));
 }
 
 export function loadActiveTourState(): ActiveTourSessionState | null {
@@ -185,8 +232,6 @@ export interface TourRect {
   readonly bottom: number;
 }
 
-export type TooltipPlacement = "bottom" | "top" | "right" | "left" | "center";
-
 export interface TourPopoverLayout {
   readonly left: number;
   readonly top: number;
@@ -200,16 +245,17 @@ export const TOUR_POPOVER_MAX_WIDTH = 224;
 
 /**
  * Computes compact, viewport-clamped fixed coordinates for an onboarding tooltip anchored to a
- * target rect (or centered when no target rect is present), reserving clearance for the sticky
- * top bar and mobile bottom navigation.
+ * target rect (or centered when no target rect is present), respecting preferredPlacement when
+ * space permits and reserving clearance for the sticky top bar and mobile bottom navigation.
  */
 export function computeTourPopoverLayout(
   targetRect: TourRect | null,
   popoverSize: { width: number; height: number },
   viewport: { width: number; height: number },
+  preferredPlacement?: TooltipPlacement,
 ): TourPopoverLayout {
   const margin = 12;
-  const gap = 10;
+  const gap = 14;
   const topSafe = viewport.width >= 768 ? 72 : 60;
   const bottomSafe = viewport.width >= 768 ? 16 : 84;
   const maxWidth = Math.min(TOUR_POPOVER_MAX_WIDTH, viewport.width - margin * 2);
@@ -228,14 +274,24 @@ export function computeTourPopoverLayout(
   const spaceRight = viewport.width - margin - targetRect.right;
   const spaceLeft = targetRect.left - margin;
 
+  const fits = (side: TooltipPlacement): boolean => {
+    if (side === "bottom") return spaceBelow >= height + gap;
+    if (side === "top") return spaceAbove >= height + gap;
+    if (side === "right") return viewport.width >= 768 && spaceRight >= width + gap;
+    if (side === "left") return viewport.width >= 768 && spaceLeft >= width + gap;
+    return false;
+  };
+
   let placement: TooltipPlacement = "bottom";
-  if (spaceBelow >= height + gap) {
+  if (preferredPlacement && fits(preferredPlacement)) {
+    placement = preferredPlacement;
+  } else if (fits("bottom")) {
     placement = "bottom";
-  } else if (spaceAbove >= height + gap) {
+  } else if (fits("top")) {
     placement = "top";
-  } else if (viewport.width >= 768 && spaceRight >= width + gap) {
+  } else if (fits("right")) {
     placement = "right";
-  } else if (viewport.width >= 768 && spaceLeft >= width + gap) {
+  } else if (fits("left")) {
     placement = "left";
   } else {
     placement = spaceBelow >= spaceAbove ? "bottom" : "top";
@@ -280,12 +336,7 @@ export function computeTourPopoverLayout(
   return { left: clampedLeft, top: clampedTop, width, placement, arrowOffset };
 }
 
-/** Routes where a brand-new user's pending onboarding tutorial auto-starts. */
-export function shouldAutoStartOnboarding(pathname: string, search: string): boolean {
-  if (pathname === "/players/groups") {
-    const params = new URLSearchParams(search);
-    // Do not interrupt explicit group search links (?q=...)
-    return !params.get("q");
-  }
-  return pathname === "/";
+/** Routes where the onboarding tutorial auto-starts. */
+export function shouldAutoStartOnboarding(pathname: string): boolean {
+  return pathname === "/tutorial";
 }

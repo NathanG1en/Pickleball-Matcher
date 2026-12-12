@@ -12,20 +12,40 @@ import {
 } from "@/lib/preferences/ui-preferences";
 
 describe("Onboarding tutorial steps & layout", () => {
-  it("uses focused single-sentence micro-steps prioritizing joining groups and covering every area", () => {
+  it("runs the group walkthrough in the /tutorial sandbox with exact copy and placement", () => {
     const ids = ONBOARDING_STEPS.map((s) => s.id);
-    // First steps focus on discovering, filtering, joining, and opening groups
-    expect(ids.slice(0, 5)).toEqual([
+    // Removed private-groups step; starts with search, filter, join, open, group tabs, live session
+    expect(ids.slice(0, 6)).toEqual([
       "find-groups-search",
-      "private-groups-invite",
       "groups-filter",
       "join-group-action",
       "open-group-card",
+      "explore-group-tabs",
+      "explore-group-live",
     ]);
 
-    // Covers group dashboard, group creation, both session types, recording in both, profile, and training
-    expect(ids).toContain("explore-group-tabs");
-    expect(ids).toContain("explore-group-live");
+    const filterStep = ONBOARDING_STEPS.find((s) => s.id === "groups-filter");
+    expect(filterStep?.description).toBe("View your groups.");
+    expect(filterStep?.sandboxView).toBe("groups");
+
+    const joinStep = ONBOARDING_STEPS.find((s) => s.id === "join-group-action");
+    expect(joinStep?.description).toBe("Join a group.");
+    expect(joinStep?.targetSelectors).toEqual(['[data-tour="join-group-btn"]']);
+    expect(joinStep?.preferredPlacement).toBe("top");
+
+    const openStep = ONBOARDING_STEPS.find((s) => s.id === "open-group-card");
+    expect(openStep?.targetSelectors).toEqual(['[data-tour="group-card"]']);
+    expect(openStep?.preferredPlacement).toBe("bottom");
+
+    const tabsStep = ONBOARDING_STEPS.find((s) => s.id === "explore-group-tabs");
+    expect(tabsStep?.sandboxView).toBe("group-dashboard");
+    expect(tabsStep?.targetSelectors).toEqual(['[data-tour="group-tabs"]']);
+
+    const liveStep = ONBOARDING_STEPS.find((s) => s.id === "explore-group-live");
+    expect(liveStep?.sandboxView).toBe("group-dashboard");
+    expect(liveStep?.targetSelectors).toEqual(['[data-tour="active-session-card"]']);
+
+    // Covers create group, both session formats, recording games, profile, and training
     expect(ids).toContain("create-group-trigger");
     expect(ids).toContain("create-group-setup");
     expect(ids).toContain("session-type-normal");
@@ -47,54 +67,45 @@ describe("Onboarding tutorial steps & layout", () => {
     }
   });
 
-  it("auto-starts only on the default post-signup routes without interrupting search or setup links", () => {
-    expect(shouldAutoStartOnboarding("/players/groups", "")).toBe(true);
-    expect(shouldAutoStartOnboarding("/players/groups", "?filter=my-groups")).toBe(true);
-    expect(shouldAutoStartOnboarding("/", "")).toBe(true);
+  it("auto-starts on /tutorial without hijacking real app routes", () => {
+    expect(shouldAutoStartOnboarding("/tutorial")).toBe(true);
 
-    expect(shouldAutoStartOnboarding("/players/groups", "?q=tuesday")).toBe(false);
-    expect(shouldAutoStartOnboarding("/setup", "")).toBe(false);
-    expect(shouldAutoStartOnboarding("/g/grp_123/join", "")).toBe(false);
-    expect(shouldAutoStartOnboarding("/players", "")).toBe(false);
-    expect(shouldAutoStartOnboarding("/training", "")).toBe(false);
+    expect(shouldAutoStartOnboarding("/players/groups")).toBe(false);
+    expect(shouldAutoStartOnboarding("/")).toBe(false);
+    expect(shouldAutoStartOnboarding("/setup")).toBe(false);
+    expect(shouldAutoStartOnboarding("/players")).toBe(false);
+    expect(shouldAutoStartOnboarding("/training")).toBe(false);
   });
 
-  it("keeps the tooltip compact and centered when no target element is present", () => {
+  it("respects preferredPlacement='top' so the Join tooltip stays above group cards", () => {
+    const viewport = { width: 390, height: 844 };
+    const joinBtnRect = { left: 290, top: 270, width: 64, height: 34, right: 354, bottom: 304 };
+
     const layout = computeTourPopoverLayout(
-      null,
+      joinBtnRect,
       { width: 224, height: 112 },
-      { width: 1280, height: 800 },
+      viewport,
+      "top",
     );
 
-    expect(layout.placement).toBe("center");
+    expect(layout.placement).toBe("top");
+    expect(layout.top + 112).toBeLessThanOrEqual(joinBtnRect.top);
     expect(layout.width).toBeLessThanOrEqual(TOUR_POPOVER_MAX_WIDTH);
-    expect(layout.left).toBe(528);
-    expect(layout.top).toBeGreaterThanOrEqual(72);
-    expect(layout.top + 112).toBeLessThanOrEqual(800 - 16);
   });
 
-  it("anchors below a target near the top and flips above a target near the bottom on mobile", () => {
-    const mobileViewport = { width: 375, height: 667 };
+  it("respects preferredPlacement='bottom' so the group card tooltip sits below the card", () => {
+    const viewport = { width: 390, height: 844 };
+    const cardRect = { left: 16, top: 240, width: 358, height: 86, right: 374, bottom: 326 };
 
-    const topTargetLayout = computeTourPopoverLayout(
-      { left: 16, top: 80, width: 343, height: 44, right: 359, bottom: 124 },
+    const layout = computeTourPopoverLayout(
+      cardRect,
       { width: 224, height: 112 },
-      mobileViewport,
+      viewport,
+      "bottom",
     );
-    expect(topTargetLayout.placement).toBe("bottom");
-    expect(topTargetLayout.width).toBeLessThanOrEqual(TOUR_POPOVER_MAX_WIDTH);
-    expect(topTargetLayout.left).toBeGreaterThanOrEqual(12);
-    expect(topTargetLayout.left + topTargetLayout.width).toBeLessThanOrEqual(375 - 12);
-    expect(topTargetLayout.top).toBe(134);
 
-    const bottomTargetLayout = computeTourPopoverLayout(
-      { left: 20, top: 560, width: 100, height: 44, right: 120, bottom: 604 },
-      { width: 224, height: 112 },
-      mobileViewport,
-    );
-    expect(bottomTargetLayout.placement).toBe("top");
-    expect(bottomTargetLayout.top).toBeGreaterThanOrEqual(60);
-    expect(bottomTargetLayout.top + 112).toBeLessThanOrEqual(560);
+    expect(layout.placement).toBe("bottom");
+    expect(layout.top).toBeGreaterThanOrEqual(cardRect.bottom + 14);
   });
 });
 

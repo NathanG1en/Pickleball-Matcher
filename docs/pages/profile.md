@@ -64,7 +64,7 @@ Clicking the **Edit Profile** button switches the header into in-page edit mode:
 
 ## User Settings Modal (`···` Options Menu)
 
-Clicking the three dots (`···`) in the profile header opens the account actions dropdown, offering **Settings**, **Replay Tutorial** (re-launches the interactive onboarding walkthrough from `/players/groups`), and **Log Out**. Selecting **Settings** opens the User Settings Modal. It's styled like the Session Settings and Group Settings dialogs: a fixed header with **Settings**, a gear icon, a **Close** button, full-width underline tabs (**Account** and **Privacy**), and a scrolling content area. Clicking outside the dialog or pressing Escape also closes it. It's organized into tabs:
+Clicking the three dots (`···`) in the profile header opens the account actions dropdown, offering **Settings**, **Replay Tutorial** (re-launches the interactive onboarding walkthrough in `/tutorial`), and **Log Out**. Selecting **Settings** opens the User Settings Modal. It's styled like the Session Settings and Group Settings dialogs: a fixed header with **Settings**, a gear icon, a **Close** button, full-width underline tabs (**Account** and **Privacy**), and a scrolling content area. Clicking outside the dialog or pressing Escape also closes it. It's organized into tabs:
 
 ### 1. Account Tab
 - **Email**:

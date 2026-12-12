@@ -12,6 +12,7 @@ import {
 import {
   clearActiveTourState,
   computeTourPopoverLayout,
+  dispatchOnboardingStepChange,
   loadActiveTourState,
   ONBOARDING_STEPS,
   saveActiveTourState,
@@ -91,7 +92,7 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
       setTargetRect(null);
       clearActiveTourState();
       persistStatus(status);
-      if (navigateToGroups && pathname !== "/players/groups") {
+      if ((navigateToGroups || pathname === "/tutorial") && pathname !== "/players/groups") {
         router.push("/players/groups");
       }
     },
@@ -108,6 +109,7 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
       const nextStep = ONBOARDING_STEPS[nextIndex];
       setStepIndex(nextIndex);
       saveActiveTourState({ active: true, stepIndex: nextIndex });
+      dispatchOnboardingStepChange(nextIndex);
       if (nextStep.route && pathname !== nextStep.route) {
         router.push(nextStep.route);
       }
@@ -122,32 +124,37 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
       if (saved?.active) {
         setStepIndex(saved.stepIndex);
         setIsActive(true);
+        dispatchOnboardingStepChange(saved.stepIndex);
         autoStartCheckedRef.current = true;
         return;
       }
 
       if (autoStartCheckedRef.current) return;
-      if (initialOnboardingStatus !== "pending") return;
 
+      const onTutorialRoute = shouldAutoStartOnboarding(pathname);
+      if (!onTutorialRoute) return;
+
+      // Auto-start immediately when visiting /tutorial (either from fresh signup or direct link)
       const local = readLocalUiPreferences();
-      if (local && local.onboardingStatus !== "pending") {
+      const alreadyDone =
+        initialOnboardingStatus !== "pending" &&
+        (!local || local.onboardingStatus !== "pending");
+      if (alreadyDone && pathname !== "/tutorial") {
         autoStartCheckedRef.current = true;
         return;
       }
 
-      const search = window.location.search;
-      if (shouldAutoStartOnboarding(pathname, search)) {
-        autoStartCheckedRef.current = true;
-        setStepIndex(0);
-        setIsActive(true);
-        saveActiveTourState({ active: true, stepIndex: 0 });
-      }
+      autoStartCheckedRef.current = true;
+      setStepIndex(0);
+      setIsActive(true);
+      saveActiveTourState({ active: true, stepIndex: 0 });
+      dispatchOnboardingStepChange(0);
     });
 
     return () => {
       window.cancelAnimationFrame(rafId);
     };
-  }, [initialOnboardingStatus, pathname]);
+  }, [initialOnboardingStatus, pathname, router]);
 
   // Allow replaying the tour from anywhere via the custom event.
   useEffect(() => {
@@ -156,8 +163,10 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
       setStepIndex(0);
       setIsActive(true);
       saveActiveTourState({ active: true, stepIndex: 0 });
-      if (pathname !== "/players/groups") {
-        router.push("/players/groups");
+      dispatchOnboardingStepChange(0);
+      const firstRoute = ONBOARDING_STEPS[0]?.route ?? "/tutorial";
+      if (pathname !== firstRoute) {
+        router.push(firstRoute);
       }
     };
     window.addEventListener(START_ONBOARDING_TOUR_EVENT, handleStart);
@@ -225,10 +234,15 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
       ? { width: popoverEl.offsetWidth, height: popoverEl.offsetHeight }
       : { width: 224, height: 112 };
 
-    const layout = computeTourPopoverLayout(nextRect, popoverSize, {
-      width: window.innerWidth,
-      height: window.innerHeight,
-    });
+    const layout = computeTourPopoverLayout(
+      nextRect,
+      popoverSize,
+      {
+        width: window.innerWidth,
+        height: window.innerHeight,
+      },
+      currentStep.preferredPlacement,
+    );
 
     setPopoverLayout((prev) => {
       if (
@@ -242,7 +256,13 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
       }
       return layout;
     });
-  }, [currentStep.id, currentStep.targetSelectors, isActive, pathname]);
+  }, [
+    currentStep.id,
+    currentStep.preferredPlacement,
+    currentStep.targetSelectors,
+    isActive,
+    pathname,
+  ]);
 
   useIsomorphicLayoutEffect(() => {
     if (!isActive) return;
@@ -281,6 +301,7 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
       if (nextIndex < ONBOARDING_STEPS.length) {
         setStepIndex(nextIndex);
         saveActiveTourState({ active: true, stepIndex: nextIndex });
+        dispatchOnboardingStepChange(nextIndex);
       }
     };
 
