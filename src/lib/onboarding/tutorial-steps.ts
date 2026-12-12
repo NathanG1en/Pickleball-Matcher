@@ -5,7 +5,7 @@ export interface OnboardingStep {
   /** Ordered list of CSS selectors to anchor the tooltip to; first visible element wins. */
   readonly targetSelectors?: readonly string[];
   readonly title: string;
-  /** Keep strictly to a single short sentence so the tooltip stays compact. */
+  /** Keep strictly to a single short sentence (~6-12 words) so each tooltip stays tiny. */
   readonly description: string;
   /** When true, clicking the highlighted target element automatically advances to the next step. */
   readonly advanceOnTargetClick?: boolean;
@@ -17,15 +17,22 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     id: "find-groups-search",
     route: "/players/groups",
     targetSelectors: ['[data-tour="group-search"]', "#group-search", '[data-tour="home-find-groups"]'],
-    title: "Find a group",
-    description: "Search public groups by name, or use an invite link for private groups.",
+    title: "Find groups",
+    description: "Search public groups by name here.",
+  },
+  {
+    id: "private-groups-invite",
+    route: "/players/groups",
+    targetSelectors: ['[data-tour="group-search"]', "#group-search"],
+    title: "Private groups",
+    description: "Ask an organizer for an invite link to join private groups.",
   },
   {
     id: "groups-filter",
     route: "/players/groups",
     targetSelectors: ['[data-tour="group-filter"]'],
     title: "All & My Groups",
-    description: "Switch between All public groups and My Groups you've joined.",
+    description: "Switch between public groups and ones you've joined.",
     advanceOnTargetClick: true,
   },
   {
@@ -33,20 +40,33 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     route: "/players/groups",
     targetSelectors: ['[data-tour="join-group-btn"]', '[data-tour="group-list"]'],
     title: "Join in one tap",
-    description: "Tap Join to enter a group's roster, or open a card to view it.",
+    description: "Tap Join to enter a public group's roster.",
   },
   {
-    id: "explore-group",
-    targetSelectors: ['[data-tour="group-tabs"]', '[data-tour="group-card"]', '[data-tour="nav-groups"]'],
-    title: "Inside a group",
-    description: "Check Roster, Leaderboard, Activity, and live sessions in any group.",
+    id: "open-group-card",
+    route: "/players/groups",
+    targetSelectors: ['[data-tour="group-card"]', '[data-tour="group-list"]'],
+    title: "Open a group",
+    description: "Tap any group card to view its dashboard.",
+  },
+  {
+    id: "explore-group-tabs",
+    targetSelectors: ['[data-tour="group-tabs"]', '[data-tour="nav-groups"]'],
+    title: "Group tabs",
+    description: "Browse Roster, Leaderboard, and Activity inside a group.",
+  },
+  {
+    id: "explore-group-live",
+    targetSelectors: ['[data-tour="group-tabs"]', '[data-tour="nav-groups"]'],
+    title: "Live sessions",
+    description: "Active games appear at the top of the group page.",
   },
   {
     id: "create-group-trigger",
     route: "/players/groups",
     targetSelectors: ['[data-tour="create-group-btn"]'],
     title: "Create a group",
-    description: "Tap + Create Group anytime to host games and invite players.",
+    description: "Tap + Create Group to host your own games.",
     advanceOnTargetClick: true,
   },
   {
@@ -54,40 +74,52 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     route: "/setup",
     targetSelectors: ['[data-tour="create-group-form"]', "#group-name"],
     title: "Group setup",
-    description: "Name your group and choose Public (searchable) or Private (invite only).",
+    description: "Pick a name and choose Public or invite-only.",
   },
   {
-    id: "session-types",
+    id: "session-type-normal",
     targetSelectors: ['[data-tour="start-session-btn"]'],
-    title: "Session types",
-    description: "Run auto-balanced Normal Sessions or flexible drop-in Open Play.",
+    title: "Normal sessions",
+    description: "Auto-balanced 2v2 rounds with fair sit-out rotation.",
   },
   {
-    id: "recording-games",
+    id: "record-normal-games",
     targetSelectors: ['[data-tour="score-card"]'],
-    title: "Record games",
-    description: "Enter scores or tap Win in Normal Sessions, or check in to log Open Play games.",
+    title: "Scoring rounds",
+    description: "Type court scores or tap Win—results auto-save.",
+  },
+  {
+    id: "session-type-open-play",
+    targetSelectors: ['[data-tour="start-session-btn"]'],
+    title: "Open Play",
+    description: "Drop-in play where players self-organize courts.",
+  },
+  {
+    id: "record-open-play-games",
+    targetSelectors: ['[data-tour="score-card"]'],
+    title: "Logging Open Play",
+    description: "Check in, pick players, then tap a winner or enter scores.",
   },
   {
     id: "player-profile",
     route: "/players",
     targetSelectors: ['[data-tour="profile-header"]', '[data-tour="nav-profile"]'],
     title: "Your profile",
-    description: "View your rating, stats, partner chemistry, and privacy settings here.",
+    description: "Check your rating, stats, chemistry, and settings here.",
   },
   {
     id: "training-hub",
     route: "/training",
     targetSelectors: ['[data-tour="training-tabs"]', '[data-tour="nav-training"]'],
     title: "Training",
-    description: "Log solo or partner drills, build a weekly plan, and track personal bests.",
+    description: "Log drills and weekly plans without affecting your rating.",
   },
   {
     id: "tour-complete",
     route: "/players/groups",
     targetSelectors: ['[data-tour="nav-groups"]'],
     title: "Ready to play!",
-    description: "Join a group to get started, or replay this tour anytime from ···.",
+    description: "Join a group to start, or replay anytime from ···.",
     primaryLabel: "Let's Play →",
   },
 ];
@@ -164,7 +196,7 @@ export interface TourPopoverLayout {
   readonly arrowOffset: number;
 }
 
-export const TOUR_POPOVER_MAX_WIDTH = 268;
+export const TOUR_POPOVER_MAX_WIDTH = 224;
 
 /**
  * Computes compact, viewport-clamped fixed coordinates for an onboarding tooltip anchored to a
@@ -182,7 +214,7 @@ export function computeTourPopoverLayout(
   const bottomSafe = viewport.width >= 768 ? 16 : 84;
   const maxWidth = Math.min(TOUR_POPOVER_MAX_WIDTH, viewport.width - margin * 2);
   const width = Math.min(maxWidth, popoverSize.width > 0 ? popoverSize.width : maxWidth);
-  const height = popoverSize.height > 0 ? popoverSize.height : 132;
+  const height = popoverSize.height > 0 ? popoverSize.height : 112;
 
   if (!targetRect) {
     const left = Math.max(margin, Math.round((viewport.width - width) / 2));
@@ -235,7 +267,7 @@ export function computeTourPopoverLayout(
   const maxTop = Math.max(topSafe, viewport.height - bottomSafe - height);
   const clampedTop = Math.round(Math.max(topSafe, Math.min(top, maxTop)));
 
-  const arrowPadding = 20;
+  const arrowPadding = 18;
   const arrowOffset =
     placement === "bottom" || placement === "top"
       ? Math.round(

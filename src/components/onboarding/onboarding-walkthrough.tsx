@@ -69,9 +69,9 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
   const [popoverLayout, setPopoverLayout] = useState<TourPopoverLayout>({
     left: 16,
     top: 84,
-    width: 268,
+    width: 224,
     placement: "center",
-    arrowOffset: 134,
+    arrowOffset: 112,
   });
 
   const currentStep = ONBOARDING_STEPS[stepIndex] ?? ONBOARDING_STEPS[0];
@@ -223,7 +223,7 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
     const popoverEl = popoverRef.current;
     const popoverSize = popoverEl
       ? { width: popoverEl.offsetWidth, height: popoverEl.offsetHeight }
-      : { width: 268, height: 132 };
+      : { width: 224, height: 112 };
 
     const layout = computeTourPopoverLayout(nextRect, popoverSize, {
       width: window.innerWidth,
@@ -362,17 +362,17 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
         {/* Inner wrapper keeps rounded clipping clean while arrow stays visible */}
         <div className="rounded-[10px] overflow-hidden">
           {/* Compact lime green + black header bar */}
-          <div className="bg-[#ccff00] border-b-2 border-black px-3 py-2 flex items-center justify-between gap-2">
+          <div className="bg-[#ccff00] border-b-2 border-black px-2.5 py-1.5 flex items-center justify-between gap-1.5">
             <h2
               id="onboarding-tour-title"
-              className="font-display text-base font-black uppercase tracking-tight leading-none text-black truncate"
+              className="font-display text-sm font-black uppercase tracking-tight leading-none text-black truncate"
             >
               {currentStep.title}
             </h2>
             <div className="flex items-center gap-1 shrink-0">
               <span
                 data-testid="onboarding-step-counter"
-                className="rounded-md bg-black px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none text-[#ccff00]"
+                className="rounded bg-black px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-[#ccff00]"
               >
                 {stepIndex + 1}/{totalSteps}
               </span>
@@ -381,9 +381,9 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
                 onClick={() => finishTour("skipped")}
                 aria-label="Skip tutorial"
                 data-testid="onboarding-close-button"
-                className="flex h-6 w-6 items-center justify-center rounded-md border-[1.5px] border-black bg-[#FFFDF7] text-black hover:bg-black hover:text-[#ccff00] transition-colors cursor-pointer"
+                className="flex h-5 w-5 items-center justify-center rounded border-[1.5px] border-black bg-[#FFFDF7] text-black hover:bg-black hover:text-[#ccff00] transition-colors cursor-pointer"
               >
-                <XIcon className="h-3 w-3 stroke-[2.5]" />
+                <XIcon className="h-2.5 w-2.5 stroke-[2.5]" />
               </button>
             </div>
           </div>
@@ -397,39 +397,40 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
           </div>
 
           {/* Compact cream body */}
-          <div className="bg-[#FFFDF7] px-3 py-2.5">
-            <p className="text-xs font-semibold text-neutral-900 leading-snug">
+          <div className="bg-[#FFFDF7] px-2.5 py-2">
+            <p className="text-[11px] font-semibold text-neutral-900 leading-snug">
               {currentStep.description}
             </p>
           </div>
 
           {/* Compact cream footer with Skip, Back, and Next / Finish */}
-          <div className="bg-[#f7f4ee] border-t border-black/15 px-3 py-2 flex items-center justify-between gap-2">
+          <div className="bg-[#f7f4ee] border-t border-black/15 px-2.5 py-1.5 flex items-center justify-between gap-1.5">
             <button
               type="button"
               onClick={() => finishTour("skipped")}
               data-testid="onboarding-skip-button"
-              className="text-[11px] font-bold text-neutral-700 hover:text-black underline-offset-2 hover:underline py-0.5 cursor-pointer"
+              className="text-[11px] font-bold text-neutral-700 hover:text-black underline-offset-2 hover:underline cursor-pointer"
             >
               Skip
             </button>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               {!isFirstStep && (
                 <button
                   type="button"
                   onClick={() => goToStep(stepIndex - 1)}
+                  aria-label="Previous step"
                   data-testid="onboarding-back-button"
-                  className="rounded-lg border-2 border-black bg-[#FFFDF7] hover:bg-white px-2.5 py-1 text-[11px] font-bold text-black shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                  className="rounded-md border-[1.5px] border-black bg-[#FFFDF7] hover:bg-white px-2 py-0.5 text-[11px] font-bold text-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
                 >
-                  ← Back
+                  ←
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => (isLastStep ? finishTour("completed", true) : goToStep(stepIndex + 1))}
                 data-testid="onboarding-next-button"
-                className="rounded-lg border-2 border-black bg-black hover:bg-neutral-900 px-2.5 py-1 text-[11px] font-bold text-[#ccff00] shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                className="rounded-md border-[1.5px] border-black bg-black hover:bg-neutral-900 px-2.5 py-0.5 text-[11px] font-bold text-[#ccff00] shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
               >
                 {currentStep.primaryLabel ?? "Next →"}
               </button>

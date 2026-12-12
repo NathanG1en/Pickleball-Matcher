@@ -12,42 +12,39 @@ import {
 } from "@/lib/preferences/ui-preferences";
 
 describe("Onboarding tutorial steps & layout", () => {
-  it("prioritizes joining groups and covers all major product areas in one short sentence each", () => {
+  it("uses focused single-sentence micro-steps prioritizing joining groups and covering every area", () => {
     const ids = ONBOARDING_STEPS.map((s) => s.id);
-    // First steps focus on discovering, filtering, joining, and exploring groups
-    expect(ids.slice(0, 4)).toEqual([
+    // First steps focus on discovering, filtering, joining, and opening groups
+    expect(ids.slice(0, 5)).toEqual([
       "find-groups-search",
+      "private-groups-invite",
       "groups-filter",
       "join-group-action",
-      "explore-group",
+      "open-group-card",
     ]);
 
-    // Covers group creation, session types, recording games, profile, and training
+    // Covers group dashboard, group creation, both session types, recording in both, profile, and training
+    expect(ids).toContain("explore-group-tabs");
+    expect(ids).toContain("explore-group-live");
     expect(ids).toContain("create-group-trigger");
     expect(ids).toContain("create-group-setup");
-    expect(ids).toContain("session-types");
-    expect(ids).toContain("recording-games");
+    expect(ids).toContain("session-type-normal");
+    expect(ids).toContain("record-normal-games");
+    expect(ids).toContain("session-type-open-play");
+    expect(ids).toContain("record-open-play-games");
     expect(ids).toContain("player-profile");
     expect(ids).toContain("training-hub");
     expect(ids).toContain("tour-complete");
 
-    // Every tooltip description stays strictly to 1 concise sentence
+    // Every tooltip description stays strictly to 1 very short sentence
     for (const step of ONBOARDING_STEPS) {
       const sentenceCount = step.description
         .split(/[.!?]+/)
         .map((s) => s.trim())
         .filter(Boolean).length;
       expect(sentenceCount, `Step "${step.id}" should be a single sentence`).toBe(1);
-      expect(step.description.length, `Step "${step.id}" should be concise`).toBeLessThanOrEqual(90);
+      expect(step.description.length, `Step "${step.id}" should be brief`).toBeLessThanOrEqual(65);
     }
-
-    const sessionStep = ONBOARDING_STEPS.find((s) => s.id === "session-types");
-    expect(sessionStep?.description).toContain("Normal Sessions");
-    expect(sessionStep?.description).toContain("Open Play");
-
-    const recordStep = ONBOARDING_STEPS.find((s) => s.id === "recording-games");
-    expect(recordStep?.description).toContain("Normal Sessions");
-    expect(recordStep?.description).toContain("Open Play");
   });
 
   it("auto-starts only on the default post-signup routes without interrupting search or setup links", () => {
@@ -65,15 +62,15 @@ describe("Onboarding tutorial steps & layout", () => {
   it("keeps the tooltip compact and centered when no target element is present", () => {
     const layout = computeTourPopoverLayout(
       null,
-      { width: 268, height: 132 },
+      { width: 224, height: 112 },
       { width: 1280, height: 800 },
     );
 
     expect(layout.placement).toBe("center");
     expect(layout.width).toBeLessThanOrEqual(TOUR_POPOVER_MAX_WIDTH);
-    expect(layout.left).toBe(506);
+    expect(layout.left).toBe(528);
     expect(layout.top).toBeGreaterThanOrEqual(72);
-    expect(layout.top + 132).toBeLessThanOrEqual(800 - 16);
+    expect(layout.top + 112).toBeLessThanOrEqual(800 - 16);
   });
 
   it("anchors below a target near the top and flips above a target near the bottom on mobile", () => {
@@ -81,7 +78,7 @@ describe("Onboarding tutorial steps & layout", () => {
 
     const topTargetLayout = computeTourPopoverLayout(
       { left: 16, top: 80, width: 343, height: 44, right: 359, bottom: 124 },
-      { width: 268, height: 132 },
+      { width: 224, height: 112 },
       mobileViewport,
     );
     expect(topTargetLayout.placement).toBe("bottom");
@@ -92,12 +89,12 @@ describe("Onboarding tutorial steps & layout", () => {
 
     const bottomTargetLayout = computeTourPopoverLayout(
       { left: 20, top: 560, width: 100, height: 44, right: 120, bottom: 604 },
-      { width: 268, height: 132 },
+      { width: 224, height: 112 },
       mobileViewport,
     );
     expect(bottomTargetLayout.placement).toBe("top");
     expect(bottomTargetLayout.top).toBeGreaterThanOrEqual(60);
-    expect(bottomTargetLayout.top + 132).toBeLessThanOrEqual(560);
+    expect(bottomTargetLayout.top + 112).toBeLessThanOrEqual(560);
   });
 });
 
