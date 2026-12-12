@@ -170,7 +170,7 @@ export function ShareGroupButton({
         type="button"
         onClick={() => setIsOpen(true)}
         aria-label="Share group link and QR code"
-        className={`h-10 px-3.5 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1.5 cursor-pointer ${className}`}
+        className={`min-h-10 py-2 px-3.5 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1.5 cursor-pointer ${className}`}
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"

@@ -399,14 +399,14 @@ function CurrentRoundEditor({
   return (
     <div className="current-round-view space-y-4 sm:space-y-5 text-[#111111]">
       {/* Round Header */}
-      <div className="flex items-center justify-between gap-2 flex-nowrap">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-tight text-[#111111] truncate shrink-0">
+          <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-tight text-[#111111] truncate">
             Round {round.roundNumber}
           </h1>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {round.status === "proposed" && (
             canManage ? (
               <>
@@ -414,7 +414,7 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={onAddGame}
-                    className="inline-flex min-h-10 sm:min-h-11 items-center gap-1 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer touch-manipulation select-none"
                   >
                     <span>+ Add Game</span>
                   </button>
@@ -423,7 +423,7 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={() => setIsUnlocked(false)}
-                    className="inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 rounded-xl bg-[#C8F82B] border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-[#b9ea1e] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#C8F82B] border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-[#b9ea1e] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer touch-manipulation select-none"
                   >
                     <LockIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>Lock</span>
@@ -439,7 +439,7 @@ function CurrentRoundEditor({
                         setShowUnlockModal(true);
                       }
                     }}
-                    className="inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer touch-manipulation select-none"
                   >
                     <PencilIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>Manual Edit</span>
@@ -457,7 +457,7 @@ function CurrentRoundEditor({
 
       {/* Inline Matchmaking Variety Bar */}
       {round.status === "proposed" && canManage && allowRegenerate && (
-        <div className="flex items-center justify-between gap-2 py-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-0.5">
           <div className="flex items-center gap-1.5 shrink-0">
             <span className="text-xs font-bold uppercase tracking-wider text-neutral-700">Variety</span>
             <button
@@ -470,7 +470,7 @@ function CurrentRoundEditor({
               i
             </button>
           </div>
-          <div className="inline-flex items-center gap-0.5 bg-white p-0.5 rounded-xl border-2 border-[#111111]">
+          <div className="inline-flex flex-wrap items-center gap-0.5 bg-white p-0.5 rounded-xl border-2 border-[#111111]">
             {[
               { value: 0, label: "Balanced" },
               { value: 0.5, label: "Varied" },
@@ -481,7 +481,7 @@ function CurrentRoundEditor({
                 type="button"
                 disabled={isPending || isGeneratingRound}
                 onClick={() => onChangeMatchmakingVariety?.(opt.value)}
-                className={`min-h-8 sm:min-h-9 px-2.5 sm:px-3 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                className={`min-h-8 sm:min-h-9 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold leading-tight transition-colors cursor-pointer ${
                   (matchmakingVariety ?? 0) === opt.value
                     ? "bg-[#111111] text-[#C8F82B]"
                     : "text-neutral-700 hover:text-black"
@@ -1152,7 +1152,7 @@ function CurrentRoundEditor({
       {/* Persistent Bottom Mobile Action Area */}
       {canManage && (
         <div className="mobile-action-bar session-fixed-action-bar px-3 py-2.5 sm:px-4 sm:py-3 bg-[#FAF9F6]/95 backdrop-blur-md border-t-2 border-[#111111] shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
-          <div className="w-full flex items-center gap-2.5 sm:gap-3">
+          <div className="w-full flex flex-wrap items-center gap-2.5 sm:gap-3">
             {allowRegenerate && (
               <Button
                 type="button"
@@ -1161,7 +1161,7 @@ function CurrentRoundEditor({
                 onClick={onRegenerate}
                 disabled={isPending || isGeneratingRound}
                 data-testid="reshuffle-matchups-button"
-                className="flex-1 h-12 py-0 px-3 bg-white text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-bold whitespace-nowrap inline-flex items-center justify-center gap-2"
+                className="flex-1 min-h-12 py-2 px-3 bg-white text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2"
               >
                 {isGeneratingRound ? (
                   <RoundGenerationIndicator />
@@ -1189,7 +1189,7 @@ function CurrentRoundEditor({
                   }
                 }}
                 disabled={isPending || isGeneratingRound || !isValidLineup}
-                className="flex-1 h-12 py-0 px-3 bg-[#C8F82B] hover:bg-[#b9ea1e] text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-black whitespace-nowrap"
+                className="flex-1 min-h-12 py-2 px-3 bg-[#C8F82B] hover:bg-[#b9ea1e] text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-black"
               >
                 Start Round
               </Button>
@@ -1202,7 +1202,7 @@ function CurrentRoundEditor({
                 size="lg"
                 onClick={onEnterResults}
                 disabled={isPending}
-                className="flex-1 h-12 py-0 px-3 bg-[#C8F82B] hover:bg-[#b9ea1e] text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-black whitespace-nowrap"
+                className="flex-1 min-h-12 py-2 px-3 bg-[#C8F82B] hover:bg-[#b9ea1e] text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-black"
               >
                 Enter Scores
               </Button>

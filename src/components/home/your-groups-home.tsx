@@ -68,7 +68,7 @@ export function YourGroupsHome({ groups }: { groups: readonly HomeGroupSummary[]
           <li key={group.id}>
             <IntentPrefetchLink
               href={`/g/${group.id}`}
-              className="flex min-h-12 items-center justify-between gap-3 rounded-xl border-2 border-black bg-white px-4 py-2.5 hover:bg-neutral-50 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+              className="flex flex-wrap min-h-12 items-center justify-between gap-x-3 gap-y-2 rounded-xl border-2 border-black bg-white px-4 py-2.5 hover:bg-neutral-50 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
             >
               <span className="min-w-0 font-display text-lg font-black uppercase text-black break-words">{group.name}</span>
               <span className="shrink-0 text-xs font-bold text-black bg-[#fde047] border border-black px-2.5 py-1 rounded-lg">Open →</span>

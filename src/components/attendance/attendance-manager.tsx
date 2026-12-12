@@ -574,8 +574,8 @@ export function AttendanceManager({
           </div>
         )}
         <div className="p-4">
-          <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex items-center justify-between gap-4">
-            <div className="text-left">
+          <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 text-left">
               <p className="text-base font-bold text-black tracking-tight">
                 {count} players · {courts} court{courts > 1 ? "s" : ""}
               </p>
@@ -587,7 +587,7 @@ export function AttendanceManager({
               disabled={count < 2 || capacity > count || isPending}
               onClick={handleSubmit}
               data-testid="continue-to-pairings-button"
-              className="flex-1 max-w-xs text-lg"
+              className="flex-1 min-w-[11rem] max-w-xs text-lg"
             >
               {isPending
                 ? "Saving..."

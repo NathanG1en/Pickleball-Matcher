@@ -458,7 +458,7 @@ export function PlayerRoster({
                       </div>
                     )}
                   </div>
-                  <div className="w-[70px] shrink-0 flex items-center justify-end gap-1.5">
+                  <div className="shrink-0 flex items-center justify-end gap-1.5">
                     {canManage && (
                       <button
                         type="button"

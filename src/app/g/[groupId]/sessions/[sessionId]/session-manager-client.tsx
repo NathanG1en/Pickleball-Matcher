@@ -2467,7 +2467,7 @@ export function SessionManagerClient({
       />
 
       {/* Top Header Controls */}
-      <div className="flex items-center justify-between gap-2 flex-nowrap">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <BackButton
           href={isFromProfile ? "/players" : `/g/${groupId}`}
           label={
@@ -2477,7 +2477,7 @@ export function SessionManagerClient({
             </>
           }
           ariaLabel={isFromProfile ? "Go back to profile" : "Go back"}
-          className="inline-flex items-center shrink-0 h-11 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
+          className="inline-flex items-center shrink-0 min-h-11 py-2 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-sm leading-tight text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
         />
         {isCompletedSession ? (
           canManage ? (
@@ -2493,12 +2493,12 @@ export function SessionManagerClient({
             </div>
           ) : null
         ) : (
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => openSessionSettingsModal("attendance")}
               aria-label="Session Settings"
-              className="inline-flex items-center gap-1.5 shrink-0 h-11 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-11 py-2 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-sm leading-tight text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
             >
               <GearIcon className="h-4 w-4 shrink-0" />
               <span>
@@ -3030,7 +3030,7 @@ export function SessionManagerClient({
                     <Button type="button" variant="primary" onClick={() => handleRegenerate()} disabled={isPending} className="text-lg">
                       {isGeneratingRound ? <RoundGenerationIndicator /> : `Generate Round ${(latestStarted?.round.roundNumber ?? 0) + 1}`}
                     </Button>
-                    <Button type="button" variant="secondary" onClick={() => setShowAddPickupModal(true)} disabled={isPending} className="text-lg whitespace-nowrap shrink-0">
+                    <Button type="button" variant="secondary" onClick={() => setShowAddPickupModal(true)} disabled={isPending} className="text-lg shrink-0">
                       + Add Game
                     </Button>
                   </div>
@@ -3348,8 +3348,8 @@ export function SessionManagerClient({
                 className="space-y-4"
               >
                 {/* Same-row Search + Add Guest Trigger */}
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative flex-1 min-w-[10rem]">
                     <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-500">
                       <SearchIcon className="w-4 h-4" />
                     </span>
@@ -3360,7 +3360,7 @@ export function SessionManagerClient({
                       placeholder="Search attendance by name..."
                       aria-label="Search attendance"
                       data-testid="session-attendance-search"
-                      className="w-full h-10 pl-9 pr-8 bg-white border-[1.5px] border-[#111111] rounded-xl text-sm font-bold text-[#111111] placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#111111]/20"
+                      className="w-full min-h-10 py-2 pl-9 pr-8 bg-white border-[1.5px] border-[#111111] rounded-xl text-sm font-bold text-[#111111] placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#111111]/20"
                     />
                     {attendanceSearchQuery && (
                       <button
@@ -3380,7 +3380,7 @@ export function SessionManagerClient({
                       aria-expanded={isAddGuestOpen}
                       aria-controls="session-add-guest-form"
                       data-testid="toggle-session-add-guest"
-                      className={`h-10 px-3 rounded-xl border-[1.5px] border-[#111111] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                      className={`min-h-10 py-2 px-3 rounded-xl border-[1.5px] border-[#111111] text-xs font-bold leading-tight shrink-0 cursor-pointer transition-colors ${
                         isAddGuestOpen ? "bg-[#C8F82B] text-[#111111]" : "bg-white text-[#111111] hover:bg-neutral-50"
                       }`}
                     >
