@@ -1852,7 +1852,7 @@ export class PostgresRepositories implements DomainRepository {
               'rating_before', mp.rating_before,
               'rating_after', mp.rating_after
             )
-            order by m.completed_at nulls last, m.court_number, mp.match_id, mp.team, mp.player_id
+            order by mp.match_id, mp.team, mp.player_id
           )
           from match_players mp join matches m on m.id = mp.match_id
           where m.round_id = r.id
