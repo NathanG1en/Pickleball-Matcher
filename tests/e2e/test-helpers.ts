@@ -11,12 +11,30 @@ export interface TestPlayerAccount {
  */
 export async function createAndSignInPlayer(
   page: Page,
-  options?: { username?: string; name?: string; password?: string; email?: string }
+  options?: { username?: string; name?: string; password?: string; email?: string; keepOnboarding?: boolean }
 ): Promise<TestPlayerAccount> {
   const ts = Date.now();
   const username = options?.username ?? `user_${ts}_${Math.floor(Math.random() * 1000)}`;
   const name = options?.name ?? `Test Player ${ts}`;
   const password = options?.password ?? "ValidPassword123!";
+
+  if (!options?.keepOnboarding) {
+    await page.addInitScript(() => {
+      try {
+        const key = "pickleball_ui_preferences_v1";
+        const existing = window.localStorage.getItem(key);
+        const parsed = existing ? JSON.parse(existing) : {};
+        if (!parsed.onboardingStatus) {
+          window.localStorage.setItem(
+            key,
+            JSON.stringify({ ...parsed, onboardingStatus: "skipped" }),
+          );
+        }
+      } catch {
+        // Ignore storage errors in restricted contexts
+      }
+    });
+  }
 
   await page.goto("/player-signup?next=%2Fsetup");
   await page.waitForSelector("form[data-hydrated='true']");

@@ -129,15 +129,21 @@ export function OnboardingWalkthrough({
   // Trigger per-page tips the first time a user visits each page while onboarding is pending.
   useEffect(() => {
     const checkPageTips = () => {
-      if (status !== "pending") {
+      const local = readLocalUiPreferences();
+      const effectiveStatus = local ? local.onboardingStatus : status;
+      if (effectiveStatus !== "pending") {
         setActivePageKey(null);
         setPageSteps([]);
         return;
       }
 
+      const effectiveSeen = local
+        ? [...new Set([...seenPages, ...local.seenOnboardingPages])]
+        : seenPages;
+
       const search = typeof window !== "undefined" ? window.location.search : "";
       const pageKey = resolveOnboardingPageKey(pathname, search);
-      if (!pageKey || seenPages.includes(pageKey)) {
+      if (!pageKey || effectiveSeen.includes(pageKey)) {
         setActivePageKey(null);
         setPageSteps([]);
         return;
@@ -285,10 +291,16 @@ export function OnboardingWalkthrough({
     if (!isActive) return;
 
     measureAndPosition();
-    const rafId = requestAnimationFrame(measureAndPosition);
+    let scheduledRaf: number | null = requestAnimationFrame(measureAndPosition);
     const t1 = window.setTimeout(measureAndPosition, 120);
 
-    const handleUpdate = () => measureAndPosition();
+    const handleUpdate = () => {
+      if (scheduledRaf !== null) return;
+      scheduledRaf = requestAnimationFrame(() => {
+        scheduledRaf = null;
+        measureAndPosition();
+      });
+    };
     window.addEventListener("resize", handleUpdate);
     window.addEventListener("scroll", handleUpdate, { passive: true, capture: true });
 
@@ -296,7 +308,7 @@ export function OnboardingWalkthrough({
     observer.observe(document.body, { childList: true, subtree: true });
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (scheduledRaf !== null) cancelAnimationFrame(scheduledRaf);
       window.clearTimeout(t1);
       window.removeEventListener("resize", handleUpdate);
       window.removeEventListener("scroll", handleUpdate, true);
@@ -323,7 +335,7 @@ export function OnboardingWalkthrough({
         <div
           aria-hidden="true"
           data-testid="onboarding-spotlight"
-          className="fixed z-[60] pointer-events-none rounded-2xl border-[3px] border-black transition-[left,top,width,height] duration-200 ease-out"
+          className="fixed z-[25] pointer-events-none rounded-2xl border-[3px] border-black transition-[left,top,width,height] duration-200 ease-out"
           style={{
             left: `${Math.round(targetRect.left - pad)}px`,
             top: `${Math.round(targetRect.top - pad)}px`,
@@ -337,12 +349,11 @@ export function OnboardingWalkthrough({
       {/* Compact lime green, black, and cream accented contextual tooltip (unnumbered) */}
       <div
         ref={popoverRef}
-        role="dialog"
-        aria-modal="false"
+        role="region"
         aria-labelledby="onboarding-tour-title"
         data-testid="onboarding-tooltip"
         data-step-id={currentStep.id}
-        className="fixed z-[70] rounded-xl border-2 border-black bg-[#FFFDF7] text-black overflow-visible transition-[left,top] duration-200 ease-out"
+        className="fixed z-30 rounded-xl border-2 border-black bg-[#FFFDF7] text-black overflow-visible transition-[left,top] duration-200 ease-out"
         style={{
           left: `${popoverLayout.left}px`,
           top: `${popoverLayout.top}px`,
