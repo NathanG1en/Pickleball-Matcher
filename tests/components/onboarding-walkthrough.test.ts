@@ -45,13 +45,27 @@ describe("Onboarding tutorial steps & layout", () => {
     expect(liveStep?.sandboxView).toBe("group-dashboard");
     expect(liveStep?.targetSelectors).toEqual(['[data-tour="active-session-card"]']);
 
-    // Covers create group, both session formats, recording games, profile, and training
-    expect(ids).toContain("create-group-trigger");
-    expect(ids).toContain("create-group-setup");
-    expect(ids).toContain("session-type-normal");
-    expect(ids).toContain("record-normal-games");
-    expect(ids).toContain("session-type-open-play");
-    expect(ids).toContain("record-open-play-games");
+    // Covers create group → host group dashboard → session format picker → Normal & Open Play scoring
+    expect(ids.slice(6, 13)).toEqual([
+      "create-group-trigger",
+      "create-group-setup",
+      "host-start-session",
+      "session-type-normal",
+      "record-normal-games",
+      "session-type-open-play",
+      "record-open-play-games",
+    ]);
+
+    const hostStep = ONBOARDING_STEPS.find((s) => s.id === "host-start-session");
+    expect(hostStep?.sandboxView).toBe("host-dashboard");
+    expect(hostStep?.targetSelectors).toEqual(['[data-tour="start-session-btn"]']);
+
+    const normalPickerStep = ONBOARDING_STEPS.find((s) => s.id === "session-type-normal");
+    expect(normalPickerStep?.sandboxView).toBe("host-session-picker");
+
+    const openPlayPickerStep = ONBOARDING_STEPS.find((s) => s.id === "session-type-open-play");
+    expect(openPlayPickerStep?.sandboxView).toBe("host-session-picker");
+
     expect(ids).toContain("player-profile");
     expect(ids).toContain("training-hub");
     expect(ids).toContain("tour-complete");

@@ -14,6 +14,7 @@ import {
   computeTourPopoverLayout,
   dispatchOnboardingStepChange,
   loadActiveTourState,
+  ONBOARDING_STEP_CHANGE_EVENT,
   ONBOARDING_STEPS,
   saveActiveTourState,
   shouldAutoStartOnboarding,
@@ -169,9 +170,21 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
         router.push(firstRoute);
       }
     };
+    const handleStepSync = (event: Event) => {
+      const detail = (event as CustomEvent<{ stepIndex?: number }>).detail;
+      if (
+        typeof detail?.stepIndex === "number" &&
+        detail.stepIndex >= 0 &&
+        detail.stepIndex < ONBOARDING_STEPS.length
+      ) {
+        setStepIndex(detail.stepIndex);
+      }
+    };
     window.addEventListener(START_ONBOARDING_TOUR_EVENT, handleStart);
+    window.addEventListener(ONBOARDING_STEP_CHANGE_EVENT, handleStepSync);
     return () => {
       window.removeEventListener(START_ONBOARDING_TOUR_EVENT, handleStart);
+      window.removeEventListener(ONBOARDING_STEP_CHANGE_EVENT, handleStepSync);
     };
   }, [pathname, router]);
 

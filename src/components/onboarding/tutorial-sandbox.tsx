@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  dispatchOnboardingStepChange,
   loadActiveTourState,
   ONBOARDING_STEP_CHANGE_EVENT,
   ONBOARDING_STEPS,
+  saveActiveTourState,
   type TutorialSandboxView,
 } from "@/lib/onboarding/tutorial-steps";
 import { ChevronLeftIcon, ChevronRightIcon, SearchIcon, XIcon } from "@/components/ui/icons";
@@ -39,10 +41,10 @@ export function TutorialSandbox() {
   const [activeGroupId, setActiveGroupId] = useState<string>("demo-sunny");
   const [groupTab, setGroupTab] = useState<"roster" | "leaderboard" | "activity">("roster");
 
-  // Fake create-group form state
-  const [newGroupName, setNewGroupName] = useState("");
+  // Fake create-group form state (pre-filled so users can create immediately or customize)
+  const [newGroupName, setNewGroupName] = useState("Sunday Morning Doubles");
   const [newGroupPublic, setNewGroupPublic] = useState(true);
-  const [createdNotice, setCreatedNotice] = useState<string | null>(null);
+  const [createdGroupName, setCreatedGroupName] = useState("Sunday Morning Doubles");
 
   // Fake Normal Session scorecard state
   const [courtTeam1Score, setCourtTeam1Score] = useState("11");
@@ -123,12 +125,14 @@ export function TutorialSandbox() {
 
   const handleCreateDemoGroup = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = newGroupName.trim();
-    if (!trimmed) return;
-    const id = `demo-${Date.now()}`;
-    setGroups((prev) => [{ id, name: trimmed, playerCount: 1, joined: true }, ...prev]);
-    setNewGroupName("");
-    setCreatedNotice(`Created "${trimmed}" in practice mode.`);
+    const trimmed = newGroupName.trim() || "Sunday Morning Doubles";
+    setCreatedGroupName(trimmed);
+    setView("host-dashboard");
+    const hostStepIdx = ONBOARDING_STEPS.findIndex((s) => s.id === "host-start-session");
+    if (hostStepIdx >= 0) {
+      saveActiveTourState({ active: true, stepIndex: hostStepIdx });
+      dispatchOnboardingStepChange(hostStepIdx);
+    }
   };
 
   return (
@@ -157,10 +161,7 @@ export function TutorialSandbox() {
               <button
                 type="button"
                 data-tour="create-group-btn"
-                onClick={() => {
-                  setCreatedNotice(null);
-                  setView("create-group");
-                }}
+                onClick={() => setView("create-group")}
                 className="inline-flex shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-3.5 py-2 text-sm font-bold shadow-[2.5px_2.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer whitespace-nowrap"
               >
                 + Create Group
@@ -278,7 +279,7 @@ export function TutorialSandbox() {
         )}
 
         {/* ================================================================
-            VIEW 2: FAKE GROUP DASHBOARD (WITH ACTIVE SESSION + TABS)
+            VIEW 2: FAKE GROUP DASHBOARD (MEMBER VIEW WITH ACTIVE SESSION)
            ================================================================ */}
         {view === "group-dashboard" && (
           <section className="space-y-4">
@@ -294,7 +295,7 @@ export function TutorialSandbox() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-5 items-start">
-              {/* Left column: Group Header + Active Session + Start Session */}
+              {/* Left column: Group Header + Active Session */}
               <div className="space-y-4">
                 <div className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-2">
                   <h1 className="font-display text-3xl font-black uppercase text-black leading-none">
@@ -336,15 +337,6 @@ export function TutorialSandbox() {
                     View Live Session →
                   </button>
                 </div>
-
-                <button
-                  type="button"
-                  data-tour="start-session-btn"
-                  onClick={() => setView("normal-session")}
-                  className="w-full py-3 px-5 rounded-2xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
-                >
-                  Start New Session
-                </button>
               </div>
 
               {/* Right column: Roster / Leaderboard / Activity tabs */}
@@ -459,12 +451,6 @@ export function TutorialSandbox() {
               </button>
             </div>
 
-            {createdNotice && (
-              <div className="rounded-xl border-2 border-black bg-[#ccff00] px-3 py-2 text-xs font-bold text-black">
-                {createdNotice}
-              </div>
-            )}
-
             <form
               onSubmit={handleCreateDemoGroup}
               data-tour="create-group-form"
@@ -506,17 +492,152 @@ export function TutorialSandbox() {
         )}
 
         {/* ================================================================
-            VIEW 4: FAKE NORMAL SESSION SCORECARD
+            VIEW 4 & 5: NEWLY CREATED HOST GROUP DASHBOARD + SESSION FORMAT PICKER
+           ================================================================ */}
+        {(view === "host-dashboard" || view === "host-session-picker") && (
+          <section className="space-y-4">
+            <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-5 items-start">
+              {/* Left column: Newly Created Group Header + Start New Session CTA */}
+              <div className="space-y-4">
+                <div className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h1 className="font-display text-3xl font-black uppercase text-black leading-none">
+                      {createdGroupName}
+                    </h1>
+                    <span className="rounded-md border-2 border-black bg-[#fde047] px-1.5 py-0.5 text-xs font-bold text-black">
+                      Host
+                    </span>
+                  </div>
+                  <p className="text-xs font-bold text-neutral-700">
+                    {newGroupPublic ? "Public Group" : "Private Group"} · 6 players on roster
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  data-tour="start-session-btn"
+                  onClick={() => setView("host-session-picker")}
+                  className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-[3px] border-black text-base font-black tracking-tight shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="w-6 h-6 rounded-full bg-black text-[#ccff00] flex items-center justify-center shrink-0"
+                  >
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="w-3 h-3 ml-0.5">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                  </span>
+                  <span>Start New Session</span>
+                </button>
+              </div>
+
+              {/* Right column: Either Choose Session Format panel or Ready Roster */}
+              <div className="space-y-4 min-w-0">
+                {view === "host-session-picker" ? (
+                  <div className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-4">
+                    <h2 className="font-display text-2xl font-black uppercase text-black leading-none">
+                      Choose Session Format
+                    </h2>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div
+                        data-tour="choose-normal-session"
+                        onClick={() => setView("normal-session")}
+                        className="rounded-2xl border-2 border-black bg-white p-4 space-y-3 cursor-pointer hover:bg-[#fff9e6] transition-colors"
+                      >
+                        <h3 className="font-display text-xl font-black uppercase text-black">
+                          Normal Session
+                        </h3>
+                        <p className="text-xs font-semibold text-neutral-700">
+                          Balanced 2v2 pairings, fair sit-out rotation, and synced rounds.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setView("normal-session");
+                          }}
+                          className="w-full rounded-xl border-2 border-black bg-black text-white py-2 text-xs font-bold shadow-[2px_2px_0px_0px_#000] cursor-pointer"
+                        >
+                          Start Normal Session →
+                        </button>
+                      </div>
+
+                      <div
+                        data-tour="choose-open-play"
+                        onClick={() => setView("open-play")}
+                        className="rounded-2xl border-2 border-black bg-white p-4 space-y-3 cursor-pointer hover:bg-[#fff9e6] transition-colors"
+                      >
+                        <h3 className="font-display text-xl font-black uppercase text-black">
+                          Open Play
+                        </h3>
+                        <p className="text-xs font-semibold text-neutral-700">
+                          Drop-in play where players check in, pick courts, and log games anytime.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setView("open-play");
+                          }}
+                          className="w-full rounded-xl border-2 border-black bg-black text-white py-2 text-xs font-bold shadow-[2px_2px_0px_0px_#000] cursor-pointer"
+                        >
+                          Start Open Play →
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border-2 border-black bg-[#FEF7C3] p-4 space-y-2">
+                    <p className="text-xs font-extrabold uppercase tracking-wide text-black">
+                      Your Roster
+                    </p>
+                    <div className="flex items-center justify-between rounded-xl border-2 border-black bg-[#fff9e6] px-3.5 py-2.5">
+                      <div>
+                        <p className="text-sm font-bold text-black">You</p>
+                        <p className="text-xs font-semibold text-neutral-600">Host</p>
+                      </div>
+                      <span className="rounded-md border border-black bg-[#fde047] px-2 py-0.5 text-[11px] font-bold text-black">
+                        Host
+                      </span>
+                    </div>
+                    {DEMO_ROSTER.slice(0, 3).map((player) => (
+                      <div
+                        key={player.username}
+                        className="flex items-center justify-between rounded-xl border-2 border-black bg-white px-3.5 py-2.5"
+                      >
+                        <div>
+                          <p className="text-sm font-bold text-black">{player.name}</p>
+                          <p className="text-xs font-semibold text-neutral-600">
+                            @{player.username} · {player.rating}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ================================================================
+            VIEW 6: FAKE NORMAL SESSION SCORECARD
            ================================================================ */}
         {view === "normal-session" && (
           <section className="mx-auto max-w-md space-y-4">
             <div className="flex items-center justify-between">
-              <h1 className="font-display text-2xl font-black uppercase text-black">
-                Round 2 · Normal Session
-              </h1>
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-wide text-neutral-600">
+                  {createdGroupName}
+                </p>
+                <h1 className="font-display text-2xl font-black uppercase text-black">
+                  Round 1 · Normal Session
+                </h1>
+              </div>
               <button
                 type="button"
-                onClick={() => setView("group-dashboard")}
+                onClick={() => setView("host-session-picker")}
                 className="rounded-xl border-2 border-black bg-white px-3 py-1 text-xs font-bold text-black cursor-pointer"
               >
                 Back
@@ -600,13 +721,27 @@ export function TutorialSandbox() {
         )}
 
         {/* ================================================================
-            VIEW 5: FAKE OPEN PLAY VIEW
+            VIEW 7: FAKE OPEN PLAY VIEW
            ================================================================ */}
         {view === "open-play" && (
           <section className="mx-auto max-w-md space-y-4">
-            <h1 className="font-display text-2xl font-black uppercase text-black">
-              Open Play · Drop-In
-            </h1>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-wide text-neutral-600">
+                  {createdGroupName}
+                </p>
+                <h1 className="font-display text-2xl font-black uppercase text-black">
+                  Open Play · Drop-In
+                </h1>
+              </div>
+              <button
+                type="button"
+                onClick={() => setView("host-session-picker")}
+                className="rounded-xl border-2 border-black bg-white px-3 py-1 text-xs font-bold text-black cursor-pointer"
+              >
+                Back
+              </button>
+            </div>
 
             <div
               data-tour="open-play-checkin"

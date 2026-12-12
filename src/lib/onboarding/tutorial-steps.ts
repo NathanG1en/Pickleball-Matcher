@@ -2,6 +2,8 @@ export type TutorialSandboxView =
   | "groups"
   | "group-dashboard"
   | "create-group"
+  | "host-dashboard"
+  | "host-session-picker"
   | "normal-session"
   | "open-play";
 
@@ -100,16 +102,27 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     targetSelectors: ['[data-tour="create-group-form"]'],
     preferredPlacement: "bottom",
     title: "Group setup",
-    description: "Pick a name and set Public or invite-only.",
+    description: "Name your group and tap Create Group.",
+  },
+  {
+    id: "host-start-session",
+    route: "/tutorial",
+    sandboxView: "host-dashboard",
+    targetSelectors: ['[data-tour="start-session-btn"]'],
+    preferredPlacement: "bottom",
+    title: "Start a session",
+    description: "Your group is ready—tap Start New Session to play.",
+    advanceOnTargetClick: true,
   },
   {
     id: "session-type-normal",
     route: "/tutorial",
-    sandboxView: "group-dashboard",
-    targetSelectors: ['[data-tour="start-session-btn"]'],
-    preferredPlacement: "top",
+    sandboxView: "host-session-picker",
+    targetSelectors: ['[data-tour="choose-normal-session"]'],
+    preferredPlacement: "bottom",
     title: "Normal sessions",
     description: "Auto-balanced 2v2 rounds with fair sit-outs.",
+    advanceOnTargetClick: true,
   },
   {
     id: "record-normal-games",
@@ -123,11 +136,12 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   {
     id: "session-type-open-play",
     route: "/tutorial",
-    sandboxView: "open-play",
-    targetSelectors: ['[data-tour="open-play-checkin"]'],
-    preferredPlacement: "bottom",
+    sandboxView: "host-session-picker",
+    targetSelectors: ['[data-tour="choose-open-play"]'],
+    preferredPlacement: "top",
     title: "Open Play",
     description: "Drop-in play where players self-organize courts.",
+    advanceOnTargetClick: true,
   },
   {
     id: "record-open-play-games",
@@ -136,7 +150,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     targetSelectors: ['[data-tour="open-play-score-card"]'],
     preferredPlacement: "top",
     title: "Logging Open Play",
-    description: "Pick players, then tap a winner or enter scores.",
+    description: "Check in, pick players, then log your score.",
   },
   {
     id: "player-profile",
