@@ -1,94 +1,69 @@
 import { describe, expect, it } from "vitest";
 import {
   computeTourPopoverLayout,
-  ONBOARDING_STEPS,
-  shouldAutoStartOnboarding,
+  ONBOARDING_PAGE_STEPS,
+  resolveOnboardingPageKey,
   TOUR_POPOVER_MAX_WIDTH,
 } from "@/lib/onboarding/tutorial-steps";
 import {
   DEFAULT_UI_PREFERENCES,
   mergeUiPreferences,
+  ONBOARDING_PAGE_KEYS,
   parseUiPreferences,
 } from "@/lib/preferences/ui-preferences";
 
-describe("Onboarding tutorial steps & layout", () => {
-  it("runs the group walkthrough in the /tutorial sandbox with exact copy and placement", () => {
-    const ids = ONBOARDING_STEPS.map((s) => s.id);
-    // Removed private-groups step; starts with search, filter, join, open, group tabs, live session
-    expect(ids.slice(0, 6)).toEqual([
+describe("Contextual per-page onboarding tips & layout", () => {
+  it("defines concise single-sentence tooltips for every major page area", () => {
+    for (const pageKey of ONBOARDING_PAGE_KEYS) {
+      const steps = ONBOARDING_PAGE_STEPS[pageKey];
+      expect(steps.length, `Page "${pageKey}" should have at least 1 tip`).toBeGreaterThan(0);
+
+      for (const step of steps) {
+        const sentenceCount = step.description
+          .split(/[.!?]+/)
+          .map((s) => s.trim())
+          .filter(Boolean).length;
+        expect(sentenceCount, `Step "${step.id}" should be a single sentence`).toBe(1);
+        expect(step.description.length, `Step "${step.id}" should be brief`).toBeLessThanOrEqual(65);
+      }
+    }
+
+    // Groups page covers search, filter ("View your groups."), join ("Join a group."), open card, create group
+    const groupIds = ONBOARDING_PAGE_STEPS.groups.map((s) => s.id);
+    expect(groupIds).toEqual([
       "find-groups-search",
       "groups-filter",
       "join-group-action",
       "open-group-card",
-      "explore-group-tabs",
-      "explore-group-live",
-    ]);
-
-    const filterStep = ONBOARDING_STEPS.find((s) => s.id === "groups-filter");
-    expect(filterStep?.description).toBe("View your groups.");
-    expect(filterStep?.sandboxView).toBe("groups");
-
-    const joinStep = ONBOARDING_STEPS.find((s) => s.id === "join-group-action");
-    expect(joinStep?.description).toBe("Join a group.");
-    expect(joinStep?.targetSelectors).toEqual(['[data-tour="join-group-btn"]']);
-    expect(joinStep?.preferredPlacement).toBe("top");
-
-    const openStep = ONBOARDING_STEPS.find((s) => s.id === "open-group-card");
-    expect(openStep?.targetSelectors).toEqual(['[data-tour="group-card"]']);
-    expect(openStep?.preferredPlacement).toBe("bottom");
-
-    const tabsStep = ONBOARDING_STEPS.find((s) => s.id === "explore-group-tabs");
-    expect(tabsStep?.sandboxView).toBe("group-dashboard");
-    expect(tabsStep?.targetSelectors).toEqual(['[data-tour="group-tabs"]']);
-
-    const liveStep = ONBOARDING_STEPS.find((s) => s.id === "explore-group-live");
-    expect(liveStep?.sandboxView).toBe("group-dashboard");
-    expect(liveStep?.targetSelectors).toEqual(['[data-tour="active-session-card"]']);
-
-    // Covers create group → host group dashboard → session format picker → Normal & Open Play scoring
-    expect(ids.slice(6, 13)).toEqual([
       "create-group-trigger",
-      "create-group-setup",
-      "host-start-session",
-      "session-type-normal",
-      "record-normal-games",
-      "session-type-open-play",
-      "record-open-play-games",
     ]);
+    expect(ONBOARDING_PAGE_STEPS.groups[1].description).toBe("View your groups.");
+    expect(ONBOARDING_PAGE_STEPS.groups[2].description).toBe("Join a group.");
+    expect(ONBOARDING_PAGE_STEPS.groups[2].preferredPlacement).toBe("top");
+    expect(ONBOARDING_PAGE_STEPS.groups[3].preferredPlacement).toBe("bottom");
 
-    const hostStep = ONBOARDING_STEPS.find((s) => s.id === "host-start-session");
-    expect(hostStep?.sandboxView).toBe("host-dashboard");
-    expect(hostStep?.targetSelectors).toEqual(['[data-tour="start-session-btn"]']);
-
-    const normalPickerStep = ONBOARDING_STEPS.find((s) => s.id === "session-type-normal");
-    expect(normalPickerStep?.sandboxView).toBe("host-session-picker");
-
-    const openPlayPickerStep = ONBOARDING_STEPS.find((s) => s.id === "session-type-open-play");
-    expect(openPlayPickerStep?.sandboxView).toBe("host-session-picker");
-
-    expect(ids).toContain("player-profile");
-    expect(ids).toContain("training-hub");
-    expect(ids).toContain("tour-complete");
-
-    // Every tooltip description stays strictly to 1 very short sentence
-    for (const step of ONBOARDING_STEPS) {
-      const sentenceCount = step.description
-        .split(/[.!?]+/)
-        .map((s) => s.trim())
-        .filter(Boolean).length;
-      expect(sentenceCount, `Step "${step.id}" should be a single sentence`).toBe(1);
-      expect(step.description.length, `Step "${step.id}" should be brief`).toBeLessThanOrEqual(65);
-    }
+    // Group dashboard covers joining, live session, starting a session, tabs, and options/leaving
+    const dashboardIds = ONBOARDING_PAGE_STEPS["group-dashboard"].map((s) => s.id);
+    expect(dashboardIds).toEqual([
+      "group-join",
+      "group-live-session",
+      "group-start-session",
+      "group-tabs",
+      "group-options",
+    ]);
   });
 
-  it("auto-starts on /tutorial without hijacking real app routes", () => {
-    expect(shouldAutoStartOnboarding("/tutorial")).toBe(true);
-
-    expect(shouldAutoStartOnboarding("/players/groups")).toBe(false);
-    expect(shouldAutoStartOnboarding("/")).toBe(false);
-    expect(shouldAutoStartOnboarding("/setup")).toBe(false);
-    expect(shouldAutoStartOnboarding("/players")).toBe(false);
-    expect(shouldAutoStartOnboarding("/training")).toBe(false);
+  it("maps routes to their contextual onboarding page key", () => {
+    expect(resolveOnboardingPageKey("/players/groups", "")).toBe("groups");
+    expect(resolveOnboardingPageKey("/players/groups", "?q=tuesday")).toBeNull();
+    expect(resolveOnboardingPageKey("/g/grp_123")).toBe("group-dashboard");
+    expect(resolveOnboardingPageKey("/g/grp_123/players")).toBeNull();
+    expect(resolveOnboardingPageKey("/setup")).toBe("create-group");
+    expect(resolveOnboardingPageKey("/g/grp_123/sessions/new")).toBe("session-new");
+    expect(resolveOnboardingPageKey("/g/grp_123/sessions/ses_456")).toBe("session-live");
+    expect(resolveOnboardingPageKey("/players")).toBe("profile");
+    expect(resolveOnboardingPageKey("/training")).toBe("training");
+    expect(resolveOnboardingPageKey("/")).toBeNull();
   });
 
   it("respects preferredPlacement='top' so the Join tooltip stays above group cards", () => {
@@ -123,22 +98,29 @@ describe("Onboarding tutorial steps & layout", () => {
   });
 });
 
-describe("UI preferences onboarding status", () => {
-  it("defaults legacy preferences without onboardingStatus to completed", () => {
+describe("UI preferences onboarding status & seen pages", () => {
+  it("defaults legacy preferences without onboarding fields to completed and empty seen pages", () => {
     expect(parseUiPreferences(null).onboardingStatus).toBe("completed");
-    expect(parseUiPreferences({ confirmMatchups: true }).onboardingStatus).toBe("completed");
+    expect(parseUiPreferences(null).seenOnboardingPages).toEqual([]);
     expect(DEFAULT_UI_PREFERENCES.onboardingStatus).toBe("completed");
+    expect(DEFAULT_UI_PREFERENCES.seenOnboardingPages).toEqual([]);
   });
 
-  it("parses and merges pending, skipped, and completed statuses", () => {
+  it("tracks seen pages individually and resets cleanly on replay", () => {
     const pending = parseUiPreferences({ onboardingStatus: "pending" });
-    expect(pending.onboardingStatus).toBe("pending");
+    const afterGroups = mergeUiPreferences(pending, { markOnboardingPageSeen: "groups" });
+    expect(afterGroups.seenOnboardingPages).toEqual(["groups"]);
 
-    const skipped = mergeUiPreferences(pending, { onboardingStatus: "skipped" });
-    expect(skipped.onboardingStatus).toBe("skipped");
-    expect(skipped.showFirstServer).toBe(true);
+    const afterDashboard = mergeUiPreferences(afterGroups, {
+      markOnboardingPageSeen: "group-dashboard",
+    });
+    expect(afterDashboard.seenOnboardingPages).toEqual(["groups", "group-dashboard"]);
 
-    const completed = mergeUiPreferences(skipped, { onboardingStatus: "completed" });
-    expect(completed.onboardingStatus).toBe("completed");
+    const replayed = mergeUiPreferences(afterDashboard, {
+      onboardingStatus: "pending",
+      resetOnboardingPages: true,
+    });
+    expect(replayed.onboardingStatus).toBe("pending");
+    expect(replayed.seenOnboardingPages).toEqual([]);
   });
 });

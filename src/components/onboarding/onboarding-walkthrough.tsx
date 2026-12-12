@@ -7,19 +7,15 @@ import {
   DEFAULT_UI_PREFERENCES,
   readLocalUiPreferences,
   writeLocalUiPreferences,
+  type OnboardingPageKey,
   type OnboardingStatus,
 } from "@/lib/preferences/ui-preferences";
 import {
-  clearActiveTourState,
   computeTourPopoverLayout,
-  dispatchOnboardingStepChange,
-  loadActiveTourState,
-  ONBOARDING_STEP_CHANGE_EVENT,
-  ONBOARDING_STEPS,
-  saveActiveTourState,
-  shouldAutoStartOnboarding,
+  ONBOARDING_PAGE_STEPS,
+  resolveOnboardingPageKey,
   START_ONBOARDING_TOUR_EVENT,
-  STOP_ONBOARDING_TOUR_EVENT,
+  type OnboardingStep,
   type TourPopoverLayout,
   type TourRect,
 } from "@/lib/onboarding/tutorial-steps";
@@ -27,8 +23,8 @@ import { XIcon } from "@/components/ui/icons";
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-function findVisibleTarget(selectors?: readonly string[]): HTMLElement | null {
-  if (typeof document === "undefined" || !selectors?.length) return null;
+function findVisibleTarget(selectors: readonly string[]): HTMLElement | null {
+  if (typeof document === "undefined" || !selectors.length) return null;
   for (const selector of selectors) {
     const matches = document.querySelectorAll<HTMLElement>(selector);
     for (const el of matches) {
@@ -57,16 +53,22 @@ function toTourRect(rect: DOMRect): TourRect {
 
 export interface OnboardingWalkthroughProps {
   readonly initialOnboardingStatus: OnboardingStatus;
+  readonly initialSeenPages: readonly OnboardingPageKey[];
 }
 
-export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWalkthroughProps) {
+export function OnboardingWalkthrough({
+  initialOnboardingStatus,
+  initialSeenPages,
+}: OnboardingWalkthroughProps) {
   const pathname = usePathname();
   const router = useRouter();
   const popoverRef = useRef<HTMLDivElement | null>(null);
-  const autoStartCheckedRef = useRef(false);
   const lastScrolledKeyRef = useRef<string | null>(null);
 
-  const [isActive, setIsActive] = useState(false);
+  const [status, setStatus] = useState<OnboardingStatus>(initialOnboardingStatus);
+  const [seenPages, setSeenPages] = useState<readonly OnboardingPageKey[]>(initialSeenPages);
+  const [activePageKey, setActivePageKey] = useState<OnboardingPageKey | null>(null);
+  const [pageSteps, setPageSteps] = useState<readonly OnboardingStep[]>([]);
   const [stepIndex, setStepIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<TourRect | null>(null);
   const [popoverLayout, setPopoverLayout] = useState<TourPopoverLayout>({
@@ -77,140 +79,142 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
     arrowOffset: 112,
   });
 
-  const currentStep = ONBOARDING_STEPS[stepIndex] ?? ONBOARDING_STEPS[0];
-  const totalSteps = ONBOARDING_STEPS.length;
-  const isFirstStep = stepIndex === 0;
-  const isLastStep = stepIndex === totalSteps - 1;
-
-  const persistStatus = useCallback((status: OnboardingStatus) => {
-    const local = readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES;
-    writeLocalUiPreferences({ ...local, onboardingStatus: status });
-    void updateUiPreferencesAction({ onboardingStatus: status }).catch(() => {});
-  }, []);
-
-  const finishTour = useCallback(
-    (status: "completed" | "skipped", navigateToGroups = false) => {
-      setIsActive(false);
-      setTargetRect(null);
-      clearActiveTourState();
-      persistStatus(status);
-      if ((navigateToGroups || pathname === "/tutorial") && pathname !== "/players/groups") {
-        router.push("/players/groups");
-      }
-    },
-    [pathname, persistStatus, router],
-  );
-
-  const goToStep = useCallback(
-    (nextIndex: number) => {
-      if (nextIndex < 0) return;
-      if (nextIndex >= ONBOARDING_STEPS.length) {
-        finishTour("completed", true);
-        return;
-      }
-      const nextStep = ONBOARDING_STEPS[nextIndex];
-      setStepIndex(nextIndex);
-      saveActiveTourState({ active: true, stepIndex: nextIndex });
-      dispatchOnboardingStepChange(nextIndex);
-      if (nextStep.route && pathname !== nextStep.route) {
-        router.push(nextStep.route);
-      }
-    },
-    [finishTour, pathname, router],
-  );
-
-  // Resume an in-progress tour across route navigations, or auto-start for brand-new users.
+  // Sync with any newer localStorage cache on first client mount.
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
-      const saved = loadActiveTourState();
-      if (saved?.active) {
-        setStepIndex(saved.stepIndex);
-        setIsActive(true);
-        dispatchOnboardingStepChange(saved.stepIndex);
-        autoStartCheckedRef.current = true;
-        return;
-      }
-
-      if (autoStartCheckedRef.current) return;
-
-      const onTutorialRoute = shouldAutoStartOnboarding(pathname);
-      if (!onTutorialRoute) return;
-
-      // Auto-start immediately when visiting /tutorial (either from fresh signup or direct link)
       const local = readLocalUiPreferences();
-      const alreadyDone =
-        initialOnboardingStatus !== "pending" &&
-        (!local || local.onboardingStatus !== "pending");
-      if (alreadyDone && pathname !== "/tutorial") {
-        autoStartCheckedRef.current = true;
+      if (!local) return;
+      if (local.onboardingStatus !== initialOnboardingStatus) {
+        setStatus(local.onboardingStatus);
+      }
+      if (local.seenOnboardingPages.length > 0) {
+        setSeenPages((prev) => [...new Set([...prev, ...local.seenOnboardingPages])]);
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [initialOnboardingStatus]);
+
+  const currentStep = pageSteps[stepIndex] ?? null;
+  const isActive = Boolean(status === "pending" && activePageKey && currentStep);
+  const isFirstStep = stepIndex === 0;
+  const isLastStep = stepIndex >= pageSteps.length - 1;
+
+  const markPageSeen = useCallback((pageKey: OnboardingPageKey) => {
+    setSeenPages((prev) => (prev.includes(pageKey) ? prev : [...prev, pageKey]));
+    setActivePageKey(null);
+    setPageSteps([]);
+    setStepIndex(0);
+    setTargetRect(null);
+
+    const local = readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES;
+    const nextSeen = local.seenOnboardingPages.includes(pageKey)
+      ? local.seenOnboardingPages
+      : [...local.seenOnboardingPages, pageKey];
+    writeLocalUiPreferences({ ...local, seenOnboardingPages: nextSeen });
+    void updateUiPreferencesAction({ markOnboardingPageSeen: pageKey }).catch(() => {});
+  }, []);
+
+  const skipAllTips = useCallback(() => {
+    setStatus("skipped");
+    setActivePageKey(null);
+    setPageSteps([]);
+    setStepIndex(0);
+    setTargetRect(null);
+
+    const local = readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES;
+    writeLocalUiPreferences({ ...local, onboardingStatus: "skipped" });
+    void updateUiPreferencesAction({ onboardingStatus: "skipped" }).catch(() => {});
+  }, []);
+
+  // Trigger per-page tips the first time a user visits each page while onboarding is pending.
+  useEffect(() => {
+    const checkPageTips = () => {
+      if (status !== "pending") {
+        setActivePageKey(null);
+        setPageSteps([]);
         return;
       }
 
-      autoStartCheckedRef.current = true;
+      const search = typeof window !== "undefined" ? window.location.search : "";
+      const pageKey = resolveOnboardingPageKey(pathname, search);
+      if (!pageKey || seenPages.includes(pageKey)) {
+        setActivePageKey(null);
+        setPageSteps([]);
+        return;
+      }
+
+      const candidates = ONBOARDING_PAGE_STEPS[pageKey] ?? [];
+      const available = candidates.filter((step) => findVisibleTarget(step.targetSelectors) !== null);
+      if (available.length === 0) {
+        setActivePageKey(null);
+        setPageSteps([]);
+        return;
+      }
+
+      setActivePageKey(pageKey);
+      setPageSteps(available);
       setStepIndex(0);
-      setIsActive(true);
-      saveActiveTourState({ active: true, stepIndex: 0 });
-      dispatchOnboardingStepChange(0);
-    });
+      lastScrolledKeyRef.current = null;
+    };
+
+    const rafId = window.requestAnimationFrame(checkPageTips);
+    const timer = window.setTimeout(checkPageTips, 220);
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timer);
     };
-  }, [initialOnboardingStatus, pathname, router]);
+  }, [pathname, seenPages, status]);
 
-  // Allow replaying the tour from anywhere via the custom event.
+  // Replay Tutorial: reset seen pages & status to pending and navigate to /players/groups.
   useEffect(() => {
-    const handleStart = () => {
+    const handleReplay = () => {
       lastScrolledKeyRef.current = null;
+      setStatus("pending");
+      setSeenPages([]);
+      setActivePageKey(null);
+      setPageSteps([]);
       setStepIndex(0);
-      setIsActive(true);
-      saveActiveTourState({ active: true, stepIndex: 0 });
-      dispatchOnboardingStepChange(0);
-      const firstRoute = ONBOARDING_STEPS[0]?.route ?? "/tutorial";
-      if (pathname !== firstRoute) {
-        router.push(firstRoute);
-      }
-    };
-    const handleStepSync = (event: Event) => {
-      const detail = (event as CustomEvent<{ stepIndex?: number }>).detail;
-      if (
-        typeof detail?.stepIndex === "number" &&
-        detail.stepIndex >= 0 &&
-        detail.stepIndex < ONBOARDING_STEPS.length
-      ) {
-        setStepIndex(detail.stepIndex);
-      }
-    };
-    const handleStop = () => {
-      finishTour("skipped", false);
-    };
-    window.addEventListener(START_ONBOARDING_TOUR_EVENT, handleStart);
-    window.addEventListener(ONBOARDING_STEP_CHANGE_EVENT, handleStepSync);
-    window.addEventListener(STOP_ONBOARDING_TOUR_EVENT, handleStop);
-    return () => {
-      window.removeEventListener(START_ONBOARDING_TOUR_EVENT, handleStart);
-      window.removeEventListener(ONBOARDING_STEP_CHANGE_EVENT, handleStepSync);
-      window.removeEventListener(STOP_ONBOARDING_TOUR_EVENT, handleStop);
-    };
-  }, [finishTour, pathname, router]);
 
-  // Escape key skips the tour cleanly.
+      const local = readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES;
+      writeLocalUiPreferences({
+        ...local,
+        onboardingStatus: "pending",
+        seenOnboardingPages: [],
+      });
+      void updateUiPreferencesAction({
+        onboardingStatus: "pending",
+        resetOnboardingPages: true,
+      }).catch(() => {});
+
+      if (pathname !== "/players/groups") {
+        router.push("/players/groups");
+      }
+    };
+
+    window.addEventListener(START_ONBOARDING_TOUR_EVENT, handleReplay);
+    return () => {
+      window.removeEventListener(START_ONBOARDING_TOUR_EVENT, handleReplay);
+    };
+  }, [pathname, router]);
+
+  // Escape key skips the tutorial cleanly.
   useEffect(() => {
     if (!isActive) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        finishTour("skipped");
+        skipAllTips();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [finishTour, isActive]);
+  }, [isActive, skipAllTips]);
 
-  // Measure target element, scroll it into view, and position the anchored tooltip.
+  // Measure target element, scroll into view if needed, and position the anchored tooltip.
   const measureAndPosition = useCallback(() => {
-    if (!isActive || typeof window === "undefined") return;
+    if (!isActive || !currentStep || typeof window === "undefined") return;
 
     const targetEl = findVisibleTarget(currentStep.targetSelectors);
     const nextRect = targetEl ? toTourRect(targetEl.getBoundingClientRect()) : null;
@@ -275,22 +279,14 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
       }
       return layout;
     });
-  }, [
-    currentStep.id,
-    currentStep.preferredPlacement,
-    currentStep.targetSelectors,
-    isActive,
-    pathname,
-  ]);
+  }, [currentStep, isActive, pathname]);
 
   useIsomorphicLayoutEffect(() => {
     if (!isActive) return;
 
     measureAndPosition();
     const rafId = requestAnimationFrame(measureAndPosition);
-    // Re-measure briefly after route transitions so lazily mounted targets lock in.
     const t1 = window.setTimeout(measureAndPosition, 120);
-    const t2 = window.setTimeout(measureAndPosition, 350);
 
     const handleUpdate = () => measureAndPosition();
     window.addEventListener("resize", handleUpdate);
@@ -302,38 +298,23 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
     return () => {
       cancelAnimationFrame(rafId);
       window.clearTimeout(t1);
-      window.clearTimeout(t2);
       window.removeEventListener("resize", handleUpdate);
       window.removeEventListener("scroll", handleUpdate, true);
       observer.disconnect();
     };
   }, [isActive, measureAndPosition, stepIndex, pathname]);
 
-  // Advance automatically when the user clicks an interactive target button.
-  useEffect(() => {
-    if (!isActive || !currentStep.advanceOnTargetClick) return;
-    const targetEl = findVisibleTarget(currentStep.targetSelectors);
-    if (!targetEl) return;
+  if (!isActive || !currentStep || !activePageKey) return null;
 
-    const handleTargetClick = () => {
-      const nextIndex = stepIndex + 1;
-      if (nextIndex < ONBOARDING_STEPS.length) {
-        setStepIndex(nextIndex);
-        saveActiveTourState({ active: true, stepIndex: nextIndex });
-        dispatchOnboardingStepChange(nextIndex);
-      }
-    };
-
-    targetEl.addEventListener("click", handleTargetClick, { passive: true });
-    return () => {
-      targetEl.removeEventListener("click", handleTargetClick);
-    };
-  }, [currentStep.advanceOnTargetClick, currentStep.targetSelectors, isActive, pathname, stepIndex]);
-
-  if (!isActive) return null;
-
-  const progressPercent = Math.round(((stepIndex + 1) / totalSteps) * 100);
   const pad = 6;
+
+  const handleNext = () => {
+    if (isLastStep) {
+      markPageSeen(activePageKey);
+    } else {
+      setStepIndex((prev) => prev + 1);
+    }
+  };
 
   return (
     <>
@@ -353,7 +334,7 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
         />
       )}
 
-      {/* Compact lime green, black, and cream accented walkthrough tooltip */}
+      {/* Compact lime green, black, and cream accented contextual tooltip (unnumbered) */}
       <div
         ref={popoverRef}
         role="dialog"
@@ -401,7 +382,7 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
 
         {/* Inner wrapper keeps rounded clipping clean while arrow stays visible */}
         <div className="rounded-[10px] overflow-hidden">
-          {/* Compact lime green + black header bar */}
+          {/* Compact lime green + black header bar (unnumbered) */}
           <div className="bg-[#ccff00] border-b-2 border-black px-2.5 py-1.5 flex items-center justify-between gap-1.5">
             <h2
               id="onboarding-tour-title"
@@ -409,31 +390,15 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
             >
               {currentStep.title}
             </h2>
-            <div className="flex items-center gap-1 shrink-0">
-              <span
-                data-testid="onboarding-step-counter"
-                className="rounded bg-black px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-[#ccff00]"
-              >
-                {stepIndex + 1}/{totalSteps}
-              </span>
-              <button
-                type="button"
-                onClick={() => finishTour("skipped")}
-                aria-label="Skip tutorial"
-                data-testid="onboarding-close-button"
-                className="flex h-5 w-5 items-center justify-center rounded border-[1.5px] border-black bg-[#FFFDF7] text-black hover:bg-black hover:text-[#ccff00] transition-colors cursor-pointer"
-              >
-                <XIcon className="h-2.5 w-2.5 stroke-[2.5]" />
-              </button>
-            </div>
-          </div>
-
-          {/* Slim progress strip */}
-          <div className="h-1 w-full bg-black/15" aria-hidden="true">
-            <div
-              className="h-full bg-black transition-[width] duration-200 ease-out"
-              style={{ width: `${progressPercent}%` }}
-            />
+            <button
+              type="button"
+              onClick={skipAllTips}
+              aria-label="Skip tutorial"
+              data-testid="onboarding-close-button"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded border-[1.5px] border-black bg-[#FFFDF7] text-black hover:bg-black hover:text-[#ccff00] transition-colors cursor-pointer"
+            >
+              <XIcon className="h-2.5 w-2.5 stroke-[2.5]" />
+            </button>
           </div>
 
           {/* Compact cream body */}
@@ -443,11 +408,11 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
             </p>
           </div>
 
-          {/* Compact cream footer with Skip, Back, and Next / Finish */}
+          {/* Compact cream footer with Skip, Back, and Next / Got it */}
           <div className="bg-[#f7f4ee] border-t border-black/15 px-2.5 py-1.5 flex items-center justify-between gap-1.5">
             <button
               type="button"
-              onClick={() => finishTour("skipped")}
+              onClick={skipAllTips}
               data-testid="onboarding-skip-button"
               className="text-[11px] font-bold text-neutral-700 hover:text-black underline-offset-2 hover:underline cursor-pointer"
             >
@@ -458,8 +423,8 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
               {!isFirstStep && (
                 <button
                   type="button"
-                  onClick={() => goToStep(stepIndex - 1)}
-                  aria-label="Previous step"
+                  onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
+                  aria-label="Previous tip"
                   data-testid="onboarding-back-button"
                   className="rounded-md border-[1.5px] border-black bg-[#FFFDF7] hover:bg-white px-2 py-0.5 text-[11px] font-bold text-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
                 >
@@ -468,11 +433,11 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
               )}
               <button
                 type="button"
-                onClick={() => (isLastStep ? finishTour("completed", true) : goToStep(stepIndex + 1))}
+                onClick={handleNext}
                 data-testid="onboarding-next-button"
                 className="rounded-md border-[1.5px] border-black bg-black hover:bg-neutral-900 px-2.5 py-0.5 text-[11px] font-bold text-[#ccff00] shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
               >
-                {currentStep.primaryLabel ?? "Next →"}
+                {isLastStep ? "Got it" : "Next →"}
               </button>
             </div>
           </div>

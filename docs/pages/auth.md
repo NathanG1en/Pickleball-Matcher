@@ -25,7 +25,7 @@ The authentication and account recovery system uses **Neon Auth** (with built-in
   - **Display name:** pre-filled from Google.
   - **Gender:** **Male** / **Female** buttons with no default. Submitting without one says "Choose male or female."
   - **Starting skill level:** the same slider as sign-up, with "I know my exact rating" for a typed rating.
-  - **Let's play →:** creates the account with the Google email, already verified, and no password; signs the player in; then continues to `?next=` (default `/tutorial`). The email always comes from the signed cookie, never from the form.
+  - **Let's play →:** creates the account with the Google email, already verified, and no password; signs the player in; then continues to `?next=` (default `/players/groups`). The email always comes from the signed cookie, never from the form.
   - **No pending Google sign-in:** visiting without one, or after it expires, returns to `/player-login` with "Your Google sign-in timed out. Please try again."
 - **Recovery Email Banner (`RecoveryEmailBanner`)**: A short notice on `/` and `/players`. It's hidden once the recovery email is verified.
   - **Layout:** one compact strip. On desktop: an envelope icon tile, the title with the email under it, small links under that, and the main button on the right. On a phone, the links and the button share one row under the icon and text.

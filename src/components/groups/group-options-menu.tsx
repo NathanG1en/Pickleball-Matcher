@@ -127,6 +127,7 @@ export function GroupOptionsMenu({
         onClick={handleClickButton}
         aria-label="Group options"
         aria-expanded={menuOpen}
+        data-tour="group-options-btn"
         className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 transition-colors"
       >
         ···

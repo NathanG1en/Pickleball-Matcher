@@ -61,7 +61,7 @@ export function FinishGoogleSignupForm({
       initialRating: duprToElo(dupr),
     });
     if (result.ok) {
-      router.push(next ?? "/tutorial");
+      router.push(next ?? "/players/groups");
       router.refresh();
       return;
     }
