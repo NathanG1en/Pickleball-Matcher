@@ -452,37 +452,38 @@ export function ScoreHistoryChart({
         )}
       </div>
 
-      <div
-        role="group"
-        aria-label="Filter rating timeline"
-        data-testid="rating-timeline-filter"
-        className={`absolute right-0 ${
-          title ? "top-12 sm:top-0" : "top-0"
-        } z-20 inline-flex items-center rounded-xl border-2 border-black bg-neutral-100 p-0.5 sm:p-1`}
-      >
-        {RATING_TIME_RANGES.map((item) => {
-          const isActive = timeRange === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleRangeChange(item.id)}
-              disabled={history.length === 0}
-              aria-pressed={isActive}
-              aria-label={item.label}
-              data-testid={`rating-range-${item.id}`}
-              className={`rounded-lg px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                isActive
-                  ? "bg-[#ccff00] text-black border-2 border-black shadow-[1.5px_1.5px_0px_0px_#000]"
-                  : "border-2 border-transparent text-neutral-600 hover:text-black hover:bg-black/5"
-              } disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:cursor-not-allowed`}
-            >
-              <span className="sm:hidden">{item.shortLabel}</span>
-              <span className="hidden sm:inline">{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {history.length >= 2 && (
+        <div
+          role="group"
+          aria-label="Filter rating timeline"
+          data-testid="rating-timeline-filter"
+          className={`absolute right-0 ${
+            title ? "top-12 sm:top-0" : "top-0"
+          } z-20 inline-flex items-center rounded-xl border-2 border-black bg-neutral-100 p-0.5 sm:p-1`}
+        >
+          {RATING_TIME_RANGES.map((item) => {
+            const isActive = timeRange === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleRangeChange(item.id)}
+                aria-pressed={isActive}
+                aria-label={item.label}
+                data-testid={`rating-range-${item.id}`}
+                className={`rounded-lg px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                  isActive
+                    ? "bg-[#ccff00] text-black border-2 border-black shadow-[1.5px_1.5px_0px_0px_#000]"
+                    : "border-2 border-transparent text-neutral-600 hover:text-black hover:bg-black/5"
+                }`}
+              >
+                <span className="sm:hidden">{item.shortLabel}</span>
+                <span className="hidden sm:inline">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {history.length === 0 ? (
         <p className="text-xs font-semibold text-neutral-600">
