@@ -2,14 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   DUPR_PRESETS,
   SKILL_TIERS,
+  computeViewerRatingChange,
   duprToElo,
   eloToDupr,
   formatDupr,
   formatDuprDelta,
   formatDuprValue,
+  formatSessionDuprDelta,
   getSkillTier,
   normalizeInitialRating,
 } from "@/lib/domain/rating-display";
+import type { StartedRoundRecord } from "@/lib/domain/types";
 
 describe("rating-display", () => {
   describe("eloToDupr", () => {
@@ -155,6 +158,136 @@ describe("rating-display", () => {
 
     it("exports 9 tiers in SKILL_TIERS catalog", () => {
       expect(SKILL_TIERS).toHaveLength(9);
+    });
+  });
+
+  describe("formatSessionDuprDelta", () => {
+    it("formats positive and negative deltas with 3 decimals", () => {
+      expect(formatSessionDuprDelta(20)).toEqual({
+        formatted: "+0.050",
+        isPositive: true,
+        isNegative: false,
+      });
+      expect(formatSessionDuprDelta(-10)).toEqual({
+        formatted: "-0.025",
+        isPositive: false,
+        isNegative: true,
+      });
+    });
+
+    it("normalizes tiny negative floating-point noise to +0.000", () => {
+      expect(formatSessionDuprDelta(-0.04)).toEqual({
+        formatted: "+0.000",
+        isPositive: false,
+        isNegative: false,
+      });
+    });
+  });
+
+  describe("computeViewerRatingChange", () => {
+    const makeRound = (
+      roundNumber: number,
+      matches: StartedRoundRecord["matches"],
+      matchPlayers: StartedRoundRecord["matchPlayers"],
+    ): StartedRoundRecord => ({
+      round: {
+        id: `rnd_${roundNumber}`,
+        sessionId: "ses_1",
+        roundNumber,
+        status: "completed",
+        seed: 1,
+        scoreBreakdown: {
+          playingTime: 0,
+          consecutiveSit: 0,
+          partnerRepeat: 0,
+          skillBalance: 0,
+          opponentRepeat: 0,
+          tieBreak: 0,
+          total: 0,
+        },
+        createdAt: new Date("2026-10-10T12:00:00.000Z"),
+        startedAt: new Date("2026-10-10T12:00:00.000Z"),
+        completedAt: null,
+        version: 1,
+      },
+      matches,
+      matchPlayers,
+      sits: [],
+    });
+
+    it("orders matches chronologically even when matchPlayers are sorted by random UUID matchId", () => {
+      // Simulate 5 wins in an open-play round where match_id UUIDs sort out of chronological order
+      const chronological = [
+        { id: "m_z_game1", courtNumber: 1, completedAt: new Date("2026-10-10T12:10:00Z"), before: 1000, after: 1010 },
+        { id: "m_c_game2", courtNumber: 2, completedAt: new Date("2026-10-10T12:20:00Z"), before: 1010, after: 1020 },
+        { id: "m_m_game3", courtNumber: 3, completedAt: new Date("2026-10-10T12:30:00Z"), before: 1020, after: 1030 },
+        { id: "m_b_game4", courtNumber: 4, completedAt: new Date("2026-10-10T12:40:00Z"), before: 1030, after: 1040 },
+        { id: "m_a_game5", courtNumber: 5, completedAt: new Date("2026-10-10T12:50:00Z"), before: 1040, after: 1050 },
+      ];
+
+      const matches: StartedRoundRecord["matches"] = chronological.map((g) => ({
+        id: g.id,
+        roundId: "rnd_1",
+        courtNumber: g.courtNumber,
+        status: "completed",
+        team1Score: 11,
+        team2Score: 5,
+        completedAt: g.completedAt,
+        version: 1,
+        rated: true,
+      }));
+
+      // Deliberately sort matchPlayers by matchId (putting game 5 first and game 1 last)
+      const matchPlayers: StartedRoundRecord["matchPlayers"] = [...chronological]
+        .sort((a, b) => a.id.localeCompare(b.id))
+        .map((g) => ({
+          matchId: g.id,
+          playerId: "p1",
+          team: 1,
+          ratingBefore: g.before,
+          ratingAfter: g.after,
+        }));
+
+      const change = computeViewerRatingChange([makeRound(1, matches, matchPlayers)], "p1");
+      expect(change).toEqual({ before: 1000, after: 1050 });
+    });
+
+    it("excludes deleted or non-completed matches", () => {
+      const matches: StartedRoundRecord["matches"] = [
+        {
+          id: "m1",
+          roundId: "rnd_1",
+          courtNumber: 1,
+          status: "completed",
+          team1Score: 11,
+          team2Score: 5,
+          completedAt: new Date("2026-10-10T12:10:00Z"),
+          version: 1,
+          rated: true,
+        },
+        {
+          id: "m2",
+          roundId: "rnd_1",
+          courtNumber: 2,
+          status: "completed",
+          team1Score: 11,
+          team2Score: 7,
+          completedAt: new Date("2026-10-10T12:20:00Z"),
+          version: 1,
+          rated: true,
+        },
+      ];
+      const matchPlayers: StartedRoundRecord["matchPlayers"] = [
+        { matchId: "m1", playerId: "p1", team: 1, ratingBefore: 1000, ratingAfter: 1010 },
+        { matchId: "m2", playerId: "p1", team: 1, ratingBefore: 1010, ratingAfter: 1020 },
+      ];
+
+      const change = computeViewerRatingChange(
+        [makeRound(1, matches, matchPlayers)],
+        "p1",
+        new Set(["m2"]),
+      );
+      expect(change).toEqual({ before: 1000, after: 1010 });
     });
   });
 });
