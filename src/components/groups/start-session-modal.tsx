@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startOpenPlaySessionAction } from "@/app/actions/open-play";
+import { buildSessionDateFromInput, toLocalDateInputValue } from "@/lib/utils/date";
 import { ZapIcon, UsersIcon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 
@@ -12,12 +13,24 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isStartingOpenPlay, setIsStartingOpenPlay] = useState(false);
   const [openPlayError, setOpenPlayError] = useState<string | null>(null);
+  const [openPlayDate, setOpenPlayDate] = useState(() => toLocalDateInputValue());
+  const todayStr = toLocalDateInputValue();
 
   const handleStartOpenPlay = async () => {
     setOpenPlayError(null);
     setIsStartingOpenPlay(true);
     try {
-      const res = await startOpenPlaySessionAction({ groupId });
+      let startedAt: string | undefined;
+      if (openPlayDate && openPlayDate !== todayStr) {
+        const parsed = buildSessionDateFromInput(openPlayDate);
+        if (!parsed) {
+          setOpenPlayError("Enter a valid session date.");
+          setIsStartingOpenPlay(false);
+          return;
+        }
+        startedAt = parsed.toISOString();
+      }
+      const res = await startOpenPlaySessionAction({ groupId, startedAt });
       if (!res.ok) {
         setOpenPlayError(res.error);
         setIsStartingOpenPlay(false);
@@ -37,6 +50,7 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
         type="button"
         onClick={() => {
           setOpenPlayError(null);
+          setOpenPlayDate(toLocalDateInputValue());
           setIsOpen(true);
         }}
         data-testid="start-new-session-button"
@@ -116,6 +130,24 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
             <p className="text-xs font-semibold text-neutral-600 leading-relaxed">
               Drop-in play where players self-organize courts and record pickup games at their own pace.
             </p>
+            <div>
+              <label
+                htmlFor="open-play-start-date"
+                className="block text-xs font-bold text-neutral-700 mb-1"
+              >
+                Session Date
+              </label>
+              <input
+                id="open-play-start-date"
+                type="date"
+                max={todayStr}
+                value={openPlayDate}
+                onChange={(e) => setOpenPlayDate(e.target.value)}
+                disabled={isStartingOpenPlay}
+                data-testid="open-play-date-input"
+                className="w-full h-11 px-3 text-base sm:text-sm font-bold rounded-xl border-2 border-black/20 focus:border-black focus:outline-none bg-white"
+              />
+            </div>
             <button
               type="button"
               disabled={isStartingOpenPlay}

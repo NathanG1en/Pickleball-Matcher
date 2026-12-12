@@ -1844,12 +1844,18 @@ export class PostgresRepositories implements DomainRepository {
           ) child
         ), '[]'::jsonb) as match_rows,
         coalesce((
-          select jsonb_agg(to_jsonb(child) order by child.match_id, child.team, child.player_id)
-          from (
-            select mp.match_id, mp.player_id, mp.team, mp.rating_before, mp.rating_after
-            from match_players mp join matches m on m.id = mp.match_id
-            where m.round_id = r.id
-          ) child
+          select jsonb_agg(
+            jsonb_build_object(
+              'match_id', mp.match_id,
+              'player_id', mp.player_id,
+              'team', mp.team,
+              'rating_before', mp.rating_before,
+              'rating_after', mp.rating_after
+            )
+            order by m.completed_at nulls last, m.court_number, mp.match_id, mp.team, mp.player_id
+          )
+          from match_players mp join matches m on m.id = mp.match_id
+          where m.round_id = r.id
         ), '[]'::jsonb) as member_rows,
         coalesce((
           select jsonb_agg(to_jsonb(child) order by child.player_id)
@@ -1970,7 +1976,7 @@ export class PostgresRepositories implements DomainRepository {
     const rows = await this.query<{ id: string }[]>`
       update sessions set
         court_count = ${session.courtCount}, court_player_counts = ${session.courtPlayerCounts ?? []}, stay_together_pairs = ${this.query.json((session.stayTogetherPairs ?? []).map(pair => [...pair]))}, status = ${session.status},
-        current_round_number = ${session.currentRoundNumber}, ended_at = ${session.endedAt},
+        current_round_number = ${session.currentRoundNumber}, started_at = ${session.startedAt}, ended_at = ${session.endedAt},
         version = ${session.version}, name = ${session.name ?? null}
       where id = ${session.id} and version = ${session.version - 1}
       returning id
@@ -2167,7 +2173,7 @@ export class PostgresRepositories implements DomainRepository {
   async updateRound(round: RoundRecord) {
     const rows = await this.query<{ id: string }[]>`
       update rounds set
-        status = ${round.status}, completed_at = ${round.completedAt}, version = ${round.version}
+        status = ${round.status}, created_at = ${round.createdAt}, started_at = ${round.startedAt}, completed_at = ${round.completedAt}, version = ${round.version}
       where id = ${round.id} and version = ${round.version - 1}
       returning id
     `;

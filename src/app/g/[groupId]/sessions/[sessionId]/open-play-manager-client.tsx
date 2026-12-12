@@ -11,7 +11,12 @@ import { PickleCelebration, isPickleScore } from "@/components/results/pickle-ce
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
 import { FilterablePlayerSelect } from "@/components/groups/filterable-player-select";
-import { eloToDupr, ELO_PER_DUPR, formatDupr } from "@/lib/domain/rating-display";
+import {
+  computeViewerRatingChange,
+  eloToDupr,
+  formatDupr,
+  formatSessionDuprDelta,
+} from "@/lib/domain/rating-display";
 import { toTitleCase } from "@/lib/utils/format-name";
 import { SessionHighlights } from "@/components/sessions/session-highlights";
 import { MatchTeamNames } from "@/components/sessions/match-team-names";
@@ -239,7 +244,7 @@ export function OpenPlayManagerClient({
     setCurrentSession(session);
   }
   const [sessionName, setSessionName] = useState(session.name ?? null);
-  const formattedDate = isHydrated ? formatSessionDate(session.startedAt) : "";
+  const formattedDate = isHydrated ? formatSessionDate(currentSession.startedAt) : "";
   const initialSessionName = sessionName || formattedDate;
 
   const [prevPlayers, setPrevPlayers] = useState(players);
@@ -447,30 +452,18 @@ export function OpenPlayManagerClient({
       }
     : null;
 
-  const viewerRatingChange = useMemo(() => {
-    if (!currentViewerPlayerId) return null;
-    const rated = [...localStartedRounds]
-      .sort((a, b) => a.round.roundNumber - b.round.roundNumber)
-      .flatMap((sr) =>
-        (sr.matchPlayers ?? []).filter((mp) => !deletedMatchIds.has(mp.matchId)),
-      )
-      .filter(
-        (mp) =>
-          mp.playerId === currentViewerPlayerId &&
-          mp.ratingBefore !== null &&
-          mp.ratingAfter !== null,
-      );
-    if (rated.length === 0) return null;
-    return { before: rated[0]!.ratingBefore!, after: rated.at(-1)!.ratingAfter! };
-  }, [localStartedRounds, deletedMatchIds, currentViewerPlayerId]);
+  const viewerRatingChange = useMemo(
+    () => computeViewerRatingChange(localStartedRounds, currentViewerPlayerId, deletedMatchIds),
+    [localStartedRounds, deletedMatchIds, currentViewerPlayerId],
+  );
 
   const [showReviseSession, setShowReviseSession] = useState(false);
   const [reviseTab, setReviseTab] = useState<"game" | "players">("game");
 
   let durationFormatted: string | null = null;
-  if (session.endedAt && session.startedAt) {
-    const startMs = new Date(session.startedAt).getTime();
-    const endMs = new Date(session.endedAt).getTime();
+  if (currentSession.endedAt && currentSession.startedAt) {
+    const startMs = new Date(currentSession.startedAt).getTime();
+    const endMs = new Date(currentSession.endedAt).getTime();
     const diffMinutes = Math.max(1, Math.round((endMs - startMs) / (1000 * 60)));
     const hours = Math.floor(diffMinutes / 60);
     const mins = diffMinutes % 60;
@@ -1613,9 +1606,11 @@ export function OpenPlayManagerClient({
               groupId={groupId}
               sessionId={session.id}
               sessionName={sessionName}
-              sessionDate={session.startedAt}
+              sessionDate={currentSession.startedAt}
+              sessionType="open_play"
               redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
               onRenamed={(newName) => setSessionName(newName)}
+              onDateUpdated={(updated) => setCurrentSession(updated)}
             />
           </div>
         ) : null}
@@ -1648,7 +1643,7 @@ export function OpenPlayManagerClient({
             {sessionName && (
               <p className="text-sm font-bold text-neutral-800">
                 <ClientDate
-                  date={session.startedAt}
+                  date={currentSession.startedAt}
                   options={{
                     weekday: "long",
                     year: "numeric",
@@ -1659,11 +1654,11 @@ export function OpenPlayManagerClient({
               </p>
             )}
             <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-neutral-700">
-              <ClientTime date={session.startedAt} />
-              {session.endedAt && (
+              <ClientTime date={currentSession.startedAt} />
+              {currentSession.endedAt && (
                 <>
                   <span aria-hidden="true">–</span>
-                  <ClientTime date={session.endedAt} />
+                  <ClientTime date={currentSession.endedAt} />
                 </>
               )}
               {durationFormatted && (
@@ -1714,10 +1709,9 @@ export function OpenPlayManagerClient({
                 </div>
               </div>
               {viewerRatingChange ? (() => {
-                const deltaDupr = (viewerRatingChange.after - viewerRatingChange.before) / ELO_PER_DUPR;
-                const deltaFormatted = (deltaDupr >= 0 ? "+" : "") + deltaDupr.toFixed(3);
-                const isPositive = deltaDupr > 0;
-                const isNegative = deltaDupr < 0;
+                const { formatted: deltaFormatted, isPositive, isNegative } = formatSessionDuprDelta(
+                  viewerRatingChange.after - viewerRatingChange.before,
+                );
                 return (
                   <div data-testid="personal-rating-change" className="flex items-baseline gap-2 flex-wrap pt-1 border-t border-black/10">
                     <span className="text-xs font-black uppercase tracking-wider text-neutral-600">
@@ -1773,7 +1767,7 @@ export function OpenPlayManagerClient({
                 {sessionName ? (
                   <>
                     {" · Started "}
-                    <ClientDate date={session.startedAt} />
+                    <ClientDate date={currentSession.startedAt} />
                   </>
                 ) : null}
               </p>
@@ -1784,9 +1778,11 @@ export function OpenPlayManagerClient({
                   groupId={groupId}
                   sessionId={session.id}
                   sessionName={sessionName}
-                  sessionDate={session.startedAt}
+                  sessionDate={currentSession.startedAt}
+                  sessionType="open_play"
                   redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
                   onRenamed={(newName) => setSessionName(newName)}
+                  onDateUpdated={(updated) => setCurrentSession(updated)}
                 />
               </div>
             )}

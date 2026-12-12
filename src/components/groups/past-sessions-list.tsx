@@ -77,6 +77,7 @@ export function PastSessionsList({
 }: PastSessionsListProps) {
   const isHydrated = useHydrated();
   const [renamedSessionNames, setRenamedSessionNames] = useState<Record<string, string>>({});
+  const [updatedSessionDates, setUpdatedSessionDates] = useState<Record<string, string>>({});
   const [summarySession, setSummarySession] = useState<PastSessionData | null>(null);
 
   if (sessions.length === 0) {
@@ -92,9 +93,10 @@ export function PastSessionsList({
       <div className="divide-y divide-neutral-200" data-testid="past-sessions-list">
         {sessions.map((session) => {
           const currentName = renamedSessionNames[session.id] ?? session.name;
-          const formattedDate = isHydrated ? formatSessionDate(session.startedAt) : "";
+          const currentStartedAt = updatedSessionDates[session.id] ?? session.startedAt;
+          const formattedDate = isHydrated ? formatSessionDate(currentStartedAt) : "";
           const shortDate = isHydrated
-            ? new Date(session.startedAt).toLocaleDateString("en-US", {
+            ? new Date(currentStartedAt).toLocaleDateString("en-US", {
                 month: "short",
                 day: "numeric",
               })
@@ -148,7 +150,8 @@ export function PastSessionsList({
                     groupId={groupId}
                     sessionId={session.id}
                     sessionName={currentName}
-                    sessionDate={session.startedAt}
+                    sessionDate={currentStartedAt}
+                    sessionType={session.type}
                     redirectTo={`/g/${groupId}`}
                     variant="compact"
                     dataTestId={`session-options-menu-button-${session.id}`}
@@ -156,6 +159,12 @@ export function PastSessionsList({
                       setRenamedSessionNames((prev) => ({
                         ...prev,
                         [session.id]: newName,
+                      }));
+                    }}
+                    onDateUpdated={(updated) => {
+                      setUpdatedSessionDates((prev) => ({
+                        ...prev,
+                        [session.id]: updated.startedAt.toISOString(),
                       }));
                     }}
                   />
