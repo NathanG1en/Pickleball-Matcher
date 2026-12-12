@@ -69,9 +69,9 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
   const [popoverLayout, setPopoverLayout] = useState<TourPopoverLayout>({
     left: 16,
     top: 84,
-    width: 360,
+    width: 268,
     placement: "center",
-    arrowOffset: 180,
+    arrowOffset: 134,
   });
 
   const currentStep = ONBOARDING_STEPS[stepIndex] ?? ONBOARDING_STEPS[0];
@@ -223,7 +223,7 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
     const popoverEl = popoverRef.current;
     const popoverSize = popoverEl
       ? { width: popoverEl.offsetWidth, height: popoverEl.offsetHeight }
-      : { width: 360, height: 240 };
+      : { width: 268, height: 132 };
 
     const layout = computeTourPopoverLayout(nextRect, popoverSize, {
       width: window.innerWidth,
@@ -313,7 +313,7 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
         />
       )}
 
-      {/* Lime green, black, and cream accented walkthrough tooltip */}
+      {/* Compact lime green, black, and cream accented walkthrough tooltip */}
       <div
         ref={popoverRef}
         role="dialog"
@@ -321,7 +321,7 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
         aria-labelledby="onboarding-tour-title"
         data-testid="onboarding-tooltip"
         data-step-id={currentStep.id}
-        className="fixed z-[70] rounded-2xl border-[3px] border-black bg-[#FFFDF7] text-black overflow-visible transition-[left,top] duration-200 ease-out"
+        className="fixed z-[70] rounded-xl border-2 border-black bg-[#FFFDF7] text-black overflow-visible transition-[left,top] duration-200 ease-out"
         style={{
           left: `${popoverLayout.left}px`,
           top: `${popoverLayout.top}px`,
@@ -333,46 +333,46 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
         {popoverLayout.placement === "bottom" && (
           <div
             aria-hidden="true"
-            className="absolute -top-[9px] h-4 w-4 rotate-45 border-l-[3px] border-t-[3px] border-black bg-[#ccff00]"
-            style={{ left: `${popoverLayout.arrowOffset - 8}px` }}
+            className="absolute -top-[7px] h-3 w-3 rotate-45 border-l-2 border-t-2 border-black bg-[#ccff00]"
+            style={{ left: `${popoverLayout.arrowOffset - 6}px` }}
           />
         )}
         {popoverLayout.placement === "top" && (
           <div
             aria-hidden="true"
-            className="absolute -bottom-[9px] h-4 w-4 rotate-45 border-r-[3px] border-b-[3px] border-black bg-[#f7f4ee]"
-            style={{ left: `${popoverLayout.arrowOffset - 8}px` }}
+            className="absolute -bottom-[7px] h-3 w-3 rotate-45 border-r-2 border-b-2 border-black bg-[#f7f4ee]"
+            style={{ left: `${popoverLayout.arrowOffset - 6}px` }}
           />
         )}
         {popoverLayout.placement === "right" && (
           <div
             aria-hidden="true"
-            className="absolute -left-[9px] h-4 w-4 rotate-45 border-l-[3px] border-b-[3px] border-black bg-[#FFFDF7]"
-            style={{ top: `${popoverLayout.arrowOffset - 8}px` }}
+            className="absolute -left-[7px] h-3 w-3 rotate-45 border-l-2 border-b-2 border-black bg-[#FFFDF7]"
+            style={{ top: `${popoverLayout.arrowOffset - 6}px` }}
           />
         )}
         {popoverLayout.placement === "left" && (
           <div
             aria-hidden="true"
-            className="absolute -right-[9px] h-4 w-4 rotate-45 border-r-[3px] border-t-[3px] border-black bg-[#FFFDF7]"
-            style={{ top: `${popoverLayout.arrowOffset - 8}px` }}
+            className="absolute -right-[7px] h-3 w-3 rotate-45 border-r-2 border-t-2 border-black bg-[#FFFDF7]"
+            style={{ top: `${popoverLayout.arrowOffset - 6}px` }}
           />
         )}
 
         {/* Inner wrapper keeps rounded clipping clean while arrow stays visible */}
-        <div className="rounded-[13px] overflow-hidden">
-          {/* Lime green + black header bar */}
-          <div className="bg-[#ccff00] border-b-2 border-black px-4 py-3 flex items-center justify-between gap-2.5">
+        <div className="rounded-[10px] overflow-hidden">
+          {/* Compact lime green + black header bar */}
+          <div className="bg-[#ccff00] border-b-2 border-black px-3 py-2 flex items-center justify-between gap-2">
             <h2
               id="onboarding-tour-title"
-              className="font-display text-xl font-black uppercase tracking-tight leading-tight text-black"
+              className="font-display text-base font-black uppercase tracking-tight leading-none text-black truncate"
             >
               {currentStep.title}
             </h2>
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               <span
                 data-testid="onboarding-step-counter"
-                className="rounded-lg bg-black px-2 py-0.5 font-mono text-xs font-bold text-[#ccff00]"
+                className="rounded-md bg-black px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none text-[#ccff00]"
               >
                 {stepIndex + 1}/{totalSteps}
               </span>
@@ -381,72 +381,46 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
                 onClick={() => finishTour("skipped")}
                 aria-label="Skip tutorial"
                 data-testid="onboarding-close-button"
-                className="flex h-7 w-7 items-center justify-center rounded-lg border-2 border-black bg-[#FFFDF7] text-black hover:bg-black hover:text-[#ccff00] transition-colors cursor-pointer"
+                className="flex h-6 w-6 items-center justify-center rounded-md border-[1.5px] border-black bg-[#FFFDF7] text-black hover:bg-black hover:text-[#ccff00] transition-colors cursor-pointer"
               >
-                <XIcon className="h-3.5 w-3.5 stroke-[2.5]" />
+                <XIcon className="h-3 w-3 stroke-[2.5]" />
               </button>
             </div>
           </div>
 
-          {/* Progress strip */}
-          <div className="h-1.5 w-full bg-black/15" aria-hidden="true">
+          {/* Slim progress strip */}
+          <div className="h-1 w-full bg-black/15" aria-hidden="true">
             <div
               className="h-full bg-black transition-[width] duration-200 ease-out"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
 
-          {/* Cream body */}
-          <div className="bg-[#FFFDF7] px-4 py-3.5 space-y-3">
-            <p className="text-sm font-semibold text-neutral-900 leading-relaxed">
+          {/* Compact cream body */}
+          <div className="bg-[#FFFDF7] px-3 py-2.5">
+            <p className="text-xs font-semibold text-neutral-900 leading-snug">
               {currentStep.description}
             </p>
-
-            {currentStep.details && currentStep.details.length > 0 && (
-              <ul className="space-y-2">
-                {currentStep.details.map((item) => (
-                  <li
-                    key={item.label}
-                    className="rounded-xl border-2 border-black bg-white px-3 py-2 text-xs leading-snug"
-                  >
-                    <span className="inline-block rounded bg-black px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#ccff00] mr-1.5">
-                      {item.label}
-                    </span>
-                    <span className="font-semibold text-neutral-800">{item.text}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {currentStep.actionHint && (
-              <p className="flex items-center gap-2 text-xs font-bold text-neutral-700">
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-black bg-[#ccff00]"
-                />
-                <span>{currentStep.actionHint}</span>
-              </p>
-            )}
           </div>
 
-          {/* Cream/off-white footer with Skip, Back, and Next / Finish */}
-          <div className="bg-[#f7f4ee] border-t-2 border-black/15 px-4 py-2.5 flex items-center justify-between gap-2">
+          {/* Compact cream footer with Skip, Back, and Next / Finish */}
+          <div className="bg-[#f7f4ee] border-t border-black/15 px-3 py-2 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => finishTour("skipped")}
               data-testid="onboarding-skip-button"
-              className="text-xs font-bold text-neutral-700 hover:text-black underline-offset-2 hover:underline px-1 py-1.5 cursor-pointer"
+              className="text-[11px] font-bold text-neutral-700 hover:text-black underline-offset-2 hover:underline py-0.5 cursor-pointer"
             >
               Skip
             </button>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               {!isFirstStep && (
                 <button
                   type="button"
                   onClick={() => goToStep(stepIndex - 1)}
                   data-testid="onboarding-back-button"
-                  className="rounded-xl border-2 border-black bg-[#FFFDF7] hover:bg-white px-3 py-1.5 text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                  className="rounded-lg border-2 border-black bg-[#FFFDF7] hover:bg-white px-2.5 py-1 text-[11px] font-bold text-black shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
                 >
                   ← Back
                 </button>
@@ -455,7 +429,7 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
                 type="button"
                 onClick={() => (isLastStep ? finishTour("completed", true) : goToStep(stepIndex + 1))}
                 data-testid="onboarding-next-button"
-                className="rounded-xl border-2 border-black bg-black hover:bg-neutral-900 px-3.5 py-1.5 text-xs font-bold text-[#ccff00] shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                className="rounded-lg border-2 border-black bg-black hover:bg-neutral-900 px-2.5 py-1 text-[11px] font-bold text-[#ccff00] shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
               >
                 {currentStep.primaryLabel ?? "Next →"}
               </button>
