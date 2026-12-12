@@ -555,6 +555,11 @@ export function UserSettingsModal({
                     </span>
                   ))}
               </div>
+              {!currentEmail && !isEditingEmail && (
+                <p className="mt-1.5 text-xs font-bold text-neutral-600">
+                  You don&apos;t have a way to recover your account if you forget your password.
+                </p>
+              )}
             </div>
 
             {currentEmail && !isEmailVerified && (

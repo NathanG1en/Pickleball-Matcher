@@ -36,6 +36,7 @@ export interface RatingSliderProps {
   readonly id?: string;
   readonly name?: string;
   readonly label?: string;
+  readonly required?: boolean;
   readonly dataTestId?: string;
   readonly disabled?: boolean;
   readonly showDescription?: boolean;
@@ -48,6 +49,7 @@ export function RatingSlider({
   id = "rating-slider",
   name,
   label = "Rating",
+  required = false,
   dataTestId = "rating-slider",
   disabled = false,
   showDescription = true,
@@ -237,6 +239,7 @@ export function RatingSlider({
       {label && (
         <label htmlFor={id} className="block text-xs font-bold text-black">
           {label}
+          {required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}
         </label>
       )}
 

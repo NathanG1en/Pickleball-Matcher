@@ -7,6 +7,7 @@ import {
 import {
   PlayerProfileHeader,
 } from "@/components/players/player-profile-controls";
+import { RecoveryEmailBanner } from "@/components/players/recovery-email-banner";
 import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
 import { ScoreHistoryChart } from "@/components/players/score-history-chart";
 import { SynergyExplainerButton } from "@/components/players/synergy-explainer";
@@ -265,6 +266,13 @@ export default async function PlayerPublicProfilePage({
             </div>
           )}
         </header>
+
+        {isOwner && (
+          <RecoveryEmailBanner
+            currentEmail={targetAccount.email}
+            isVerified={targetAccount.emailVerified}
+          />
+        )}
 
         {/* Overall Stats Card (Above Partner Chemistry) */}
         {canViewRatingStats ? (

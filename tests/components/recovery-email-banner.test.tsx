@@ -5,10 +5,12 @@ import { RecoveryEmailBanner } from "@/components/players/recovery-email-banner"
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\u2011/g, "-").replace(/\s+/g, " ").trim();
 
 describe("RecoveryEmailBanner", () => {
-  it("asks for a recovery email in one short line when none is connected", () => {
+  it("warns that there is no way to recover the account when no email is connected", () => {
     const html = renderToStaticMarkup(<RecoveryEmailBanner currentEmail={null} isVerified={false} />);
 
-    expect(text(html)).toBe("Add a recovery email So you can reset your password if you forget it. Not now Add email →");
+    expect(text(html)).toBe(
+      "No recovery email You don&#x27;t have a way to recover your account if you forget your password. Not now Add email →",
+    );
   });
 
   it("is one compact strip: title, the email, two small links and Enter code", () => {

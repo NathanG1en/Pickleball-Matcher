@@ -80,7 +80,7 @@ export function FinishGoogleSignupForm({
         </Alert>
       )}
 
-      <FormField id="finish-username" label="Username" error={fieldErrors.username?.[0]}>
+      <FormField id="finish-username" label="Username" required error={fieldErrors.username?.[0]}>
         <Input
           id="finish-username"
           required
@@ -96,7 +96,7 @@ export function FinishGoogleSignupForm({
         />
       </FormField>
 
-      <FormField id="finish-name" label="Display name" error={fieldErrors.name?.[0]}>
+      <FormField id="finish-name" label="Display name" required error={fieldErrors.name?.[0]}>
         <Input
           id="finish-name"
           required
@@ -111,7 +111,10 @@ export function FinishGoogleSignupForm({
       </FormField>
 
       <fieldset className="space-y-1.5" aria-describedby={fieldErrors.gender?.length ? "finish-gender-error" : undefined}>
-        <legend className="mb-1.5 block text-xs font-bold text-black">Gender</legend>
+        <legend className="mb-1.5 block text-xs font-bold text-black">
+          Gender
+          <span className="ml-1 text-red-600" aria-hidden="true">*</span>
+        </legend>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Gender">
           {GENDERS.map((option) => {
             const selected = gender === option.value;
@@ -144,6 +147,7 @@ export function FinishGoogleSignupForm({
         <RatingSlider
           id="finish-skill"
           label="Starting skill level"
+          required={!customRating}
           value={rating}
           onChange={(value) => {
             setRating(value);
@@ -169,7 +173,7 @@ export function FinishGoogleSignupForm({
       </label>
 
       {customRating && (
-        <FormField id="finish-custom-rating" label="Rating (2.0 – 8.0)" error={fieldErrors.initialRating?.[0]}>
+        <FormField id="finish-custom-rating" label="Rating (2.0 – 8.0)" required error={fieldErrors.initialRating?.[0]}>
           <Input
             id="finish-custom-rating"
             type="number"
