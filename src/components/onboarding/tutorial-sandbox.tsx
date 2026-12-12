@@ -10,7 +10,15 @@ import {
   saveActiveTourState,
   type TutorialSandboxView,
 } from "@/lib/onboarding/tutorial-steps";
-import { ChevronLeftIcon, ChevronRightIcon, SearchIcon, XIcon } from "@/components/ui/icons";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  SearchIcon,
+  UsersIcon,
+  XIcon,
+  ZapIcon,
+} from "@/components/ui/icons";
 
 interface DemoGroup {
   readonly id: string;
@@ -45,6 +53,7 @@ export function TutorialSandbox() {
   const [newGroupName, setNewGroupName] = useState("Sunday Morning Doubles");
   const [newGroupPublic, setNewGroupPublic] = useState(true);
   const [createdGroupName, setCreatedGroupName] = useState("Sunday Morning Doubles");
+  const [openPlayDate, setOpenPlayDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   // Fake Normal Session scorecard state
   const [courtTeam1Score, setCourtTeam1Score] = useState("11");
@@ -53,7 +62,7 @@ export function TutorialSandbox() {
 
   // Fake Open Play state
   const [checkedIn, setCheckedIn] = useState(true);
-  const [openPlayFormat, setOpenPlayFormat] = useState<"2v2" | "1v1" | "2v1">("2v2");
+  const [openPlayFormat, setOpenPlayFormat] = useState<"doubles" | "singles" | "2v1">("doubles");
   const [openPlayT1, setOpenPlayT1] = useState("11");
   const [openPlayT2, setOpenPlayT2] = useState("7");
   const [openPlayLogged, setOpenPlayLogged] = useState<
@@ -137,7 +146,7 @@ export function TutorialSandbox() {
 
   return (
     <main className="min-h-screen p-4 sm:p-6 lg:p-8" data-testid="tutorial-sandbox">
-      <div className="mx-auto max-w-4xl space-y-4">
+      <div className="mx-auto max-w-[1200px] space-y-4">
         {/* Compact practice-mode notice bar */}
         <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2 text-xs font-bold text-black">
           <span>Practice mode — play around freely, nothing saves to real groups.</span>
@@ -150,7 +159,7 @@ export function TutorialSandbox() {
         </div>
 
         {/* ================================================================
-            VIEW 1: FAKE GROUPS DIRECTORY
+            VIEW 1: FAKE GROUPS DIRECTORY (matches /players/groups)
            ================================================================ */}
         {view === "groups" && (
           <section className="space-y-4">
@@ -279,60 +288,93 @@ export function TutorialSandbox() {
         )}
 
         {/* ================================================================
-            VIEW 2: FAKE GROUP DASHBOARD (MEMBER VIEW WITH ACTIVE SESSION)
+            VIEW 2: FAKE GROUP DASHBOARD (matches /g/[groupId] member view)
            ================================================================ */}
         {view === "group-dashboard" && (
           <section className="space-y-4">
+            {/* Top App Bar */}
             <div className="flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setView("groups")}
-                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 px-3 py-1.5 text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] cursor-pointer"
+                aria-label="Back to groups"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white hover:bg-neutral-100 shadow-[2px_2px_0px_0px_#000] cursor-pointer"
               >
-                <ChevronLeftIcon className="w-4 h-4 stroke-[2.5]" />
-                <span>Groups</span>
+                <ChevronLeftIcon className="w-5 h-5 stroke-[2.5]" />
               </button>
+              <div className="flex items-center gap-2">
+                <span className="rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black">
+                  Share
+                </span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white text-base font-black text-black">
+                  ···
+                </span>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-5 items-start">
-              {/* Left column: Group Header + Active Session */}
+            <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-5 items-start">
+              {/* Left column: Group Header Card + Active Session Card */}
               <div className="space-y-4">
-                <div className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-2">
-                  <h1 className="font-display text-3xl font-black uppercase text-black leading-none">
-                    {activeGroup.name}
-                  </h1>
-                  <p className="text-xs font-bold text-neutral-700">
-                    Public Group · {activeGroup.playerCount} players on roster
-                  </p>
+                <div className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-2.5">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] text-lg font-black">
+                      🏓
+                    </span>
+                    <h1 className="font-display text-3xl font-black uppercase text-black leading-none">
+                      {activeGroup.name}
+                    </h1>
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="rounded-full bg-[#dcfce7] px-2.5 py-0.5 text-xs font-bold text-emerald-900">
+                      Public Group
+                    </span>
+                    <span className="text-xs font-bold text-neutral-600">
+                      {activeGroup.playerCount} players on roster
+                    </span>
+                  </div>
                 </div>
 
-                {/* Active Session Card */}
+                {/* Active Session Card (matches actual dashboard layout) */}
                 <div
                   data-tour="active-session-card"
                   className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 space-y-3"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-[#ccff00] px-2.5 py-0.5 text-xs font-bold text-black">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
                       <span
+                        className="inline-block h-2.5 w-2.5 rounded-full bg-[#C8F82B] border border-[#111111] shrink-0"
                         aria-hidden="true"
-                        className="h-2 w-2 rounded-full bg-emerald-600 motion-safe:animate-ping"
                       />
-                      Live now · Round 2
-                    </span>
-                    <span className="text-xs font-bold text-neutral-600">3 courts</span>
-                  </div>
-                  <div>
-                    <h2 className="font-display text-xl font-black uppercase text-black leading-tight">
-                      Saturday Morning Play
-                    </h2>
-                    <p className="text-xs font-semibold text-neutral-700 mt-0.5">
-                      Court 1: Maya &amp; You vs Jordan &amp; Sam
+                      <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
+                        Session In Progress
+                      </h2>
+                    </div>
+                    <p className="text-xs sm:text-sm font-bold text-neutral-600">
+                      Started Today · 2 courts · Round 2
                     </p>
                   </div>
+
+                  <div className="space-y-2 pt-2 border-t-2 border-neutral-200">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-neutral-600">
+                      Current Matchups
+                    </h3>
+                    <div className="p-3 rounded-xl text-xs bg-white ring-2 ring-black space-y-0.5">
+                      <span className="font-black text-black flex items-center gap-2">
+                        Court 1
+                        <span className="rounded-md border-2 border-black bg-[#ccff00] px-1.5 py-0.5 text-xs font-bold text-black">
+                          You&apos;re here
+                        </span>
+                      </span>
+                      <span className="block font-bold text-neutral-800">
+                        Maya &amp; You vs Jordan &amp; Sam
+                      </span>
+                    </div>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => setView("normal-session")}
-                    className="w-full rounded-xl border-2 border-black bg-black hover:bg-neutral-900 py-2.5 px-4 text-sm font-bold text-[#ccff00] shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                    className="w-full rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] py-2.5 px-4 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
                   >
                     View Live Session →
                   </button>
@@ -345,7 +387,7 @@ export function TutorialSandbox() {
                   role="tablist"
                   aria-label="Group sections"
                   data-tour="group-tabs"
-                  className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl border-2 border-black bg-white"
+                  className="flex items-center gap-2 overflow-x-auto pb-0.5 lg:grid lg:grid-flow-col lg:auto-cols-fr lg:w-full lg:gap-1.5 lg:p-1.5 lg:rounded-2xl lg:border-[3px] lg:border-black lg:bg-white lg:overflow-visible"
                 >
                   {(
                     [
@@ -360,10 +402,10 @@ export function TutorialSandbox() {
                       role="tab"
                       aria-selected={groupTab === tab.id}
                       onClick={() => setGroupTab(tab.id)}
-                      className={`py-2 px-3 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
+                      className={`inline-flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 lg:rounded-xl lg:py-2.5 transition-all cursor-pointer whitespace-nowrap ${
                         groupTab === tab.id
-                          ? "bg-black text-white"
-                          : "text-neutral-800 hover:bg-neutral-100"
+                          ? "bg-black text-white border-black"
+                          : "bg-white text-neutral-800 border-neutral-300 hover:border-black lg:border-transparent lg:bg-transparent lg:hover:bg-neutral-100"
                       }`}
                     >
                       {tab.label}
@@ -433,23 +475,27 @@ export function TutorialSandbox() {
         )}
 
         {/* ================================================================
-            VIEW 3: FAKE CREATE GROUP FORM
+            VIEW 3: FAKE CREATE GROUP FORM (matches /setup)
            ================================================================ */}
         {view === "create-group" && (
-          <section className="mx-auto max-w-md rounded-3xl border-2 border-black bg-[#FFFDF7] p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h1 className="font-display text-3xl font-black uppercase text-black">
+          <section className="mx-auto max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 sm:p-8 space-y-5 relative">
+            <button
+              type="button"
+              onClick={() => setView("groups")}
+              aria-label="Back to demo groups"
+              className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black bg-[#FFFDF7] hover:bg-[#fde047] cursor-pointer"
+            >
+              <XIcon className="h-4 w-4 stroke-[2.5]" />
+            </button>
+
+            <header className="space-y-1.5 text-center">
+              <h1 className="font-display text-4xl font-black uppercase tracking-tight text-black">
                 Create Group
               </h1>
-              <button
-                type="button"
-                onClick={() => setView("groups")}
-                aria-label="Back to demo groups"
-                className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-black bg-white hover:bg-[#fde047] cursor-pointer"
-              >
-                <XIcon className="h-4 w-4 stroke-[2.5]" />
-              </button>
-            </div>
+              <p className="text-sm font-bold text-neutral-700">
+                You&apos;ll be the host. You can invite other player accounts to organize with you.
+              </p>
+            </header>
 
             <form
               onSubmit={handleCreateDemoGroup}
@@ -465,12 +511,12 @@ export function TutorialSandbox() {
                   type="text"
                   value={newGroupName}
                   onChange={(e) => setNewGroupName(e.target.value)}
-                  placeholder="e.g. Sunday Morning Doubles"
-                  className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black"
+                  placeholder="e.g. Tuesday Morning Doubles"
+                  className="w-full rounded-xl border-2 border-black bg-white px-3 py-2.5 text-sm font-bold text-black"
                 />
               </div>
 
-              <label className="flex items-start gap-2.5 rounded-xl border-2 border-black bg-neutral-50 p-3 text-xs font-bold">
+              <label className="flex items-start gap-2.5 rounded-xl border-2 border-black bg-neutral-50 p-3.5 text-xs font-bold">
                 <input
                   type="checkbox"
                   checked={newGroupPublic}
@@ -483,7 +529,7 @@ export function TutorialSandbox() {
               <button
                 type="submit"
                 disabled={!newGroupName.trim()}
-                className="w-full rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] disabled:bg-neutral-200 disabled:text-neutral-500 py-2.5 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] cursor-pointer"
+                className="w-full rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] disabled:bg-neutral-200 disabled:text-neutral-500 py-3 text-base font-bold text-black shadow-[3px_3px_0px_0px_#000] cursor-pointer"
               >
                 Create Group
               </button>
@@ -492,38 +538,62 @@ export function TutorialSandbox() {
         )}
 
         {/* ================================================================
-            VIEW 4 & 5: NEWLY CREATED HOST GROUP DASHBOARD + SESSION FORMAT PICKER
+            VIEW 4 & 5: HOST GROUP DASHBOARD + REAL START NEW SESSION SHEET
            ================================================================ */}
         {(view === "host-dashboard" || view === "host-session-picker") && (
           <section className="space-y-4">
-            <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-5 items-start">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setView("groups")}
+                aria-label="Back to groups"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white hover:bg-neutral-100 shadow-[2px_2px_0px_0px_#000] cursor-pointer"
+              >
+                <ChevronLeftIcon className="w-5 h-5 stroke-[2.5]" />
+              </button>
+              <div className="flex items-center gap-2">
+                <span className="rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black">
+                  Share
+                </span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white text-base font-black text-black">
+                  ···
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-5 items-start">
               {/* Left column: Newly Created Group Header + Start New Session CTA */}
               <div className="space-y-4">
-                <div className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-2">
-                  <div className="flex items-center gap-2 flex-wrap">
+                <div className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-2.5">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] text-lg font-black">
+                      🏓
+                    </span>
                     <h1 className="font-display text-3xl font-black uppercase text-black leading-none">
                       {createdGroupName}
                     </h1>
-                    <span className="rounded-md border-2 border-black bg-[#fde047] px-1.5 py-0.5 text-xs font-bold text-black">
-                      Host
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="rounded-full bg-[#dcfce7] px-2.5 py-0.5 text-xs font-bold text-emerald-900">
+                      {newGroupPublic ? "Public Group" : "Private Group"}
+                    </span>
+                    <span className="text-xs font-bold text-neutral-600">
+                      6 players on roster
                     </span>
                   </div>
-                  <p className="text-xs font-bold text-neutral-700">
-                    {newGroupPublic ? "Public Group" : "Private Group"} · 6 players on roster
-                  </p>
                 </div>
 
                 <button
                   type="button"
                   data-tour="start-session-btn"
                   onClick={() => setView("host-session-picker")}
-                  className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-[3px] border-black text-base font-black tracking-tight shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+                  className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-[3px] border-black text-base sm:text-lg font-black tracking-tight shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center justify-center gap-2.5 cursor-pointer"
                 >
                   <span
                     aria-hidden="true"
-                    className="w-6 h-6 rounded-full bg-black text-[#ccff00] flex items-center justify-center shrink-0"
+                    className="w-7 h-7 rounded-full bg-black text-[#ccff00] flex items-center justify-center shrink-0"
                   >
-                    <svg viewBox="0 0 24 24" fill="currentColor" className="w-3 h-3 ml-0.5">
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 ml-0.5">
                       <path d="M8 5v14l11-7z" />
                     </svg>
                   </span>
@@ -531,146 +601,257 @@ export function TutorialSandbox() {
                 </button>
               </div>
 
-              {/* Right column: Either Choose Session Format panel or Ready Roster */}
+              {/* Right column: Standard Group Tabs + Roster */}
               <div className="space-y-4 min-w-0">
-                {view === "host-session-picker" ? (
-                  <div className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-4">
-                    <h2 className="font-display text-2xl font-black uppercase text-black leading-none">
-                      Choose Session Format
-                    </h2>
+                <div
+                  role="tablist"
+                  aria-label="Host group sections"
+                  className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl border-[3px] border-black bg-white"
+                >
+                  <span className="inline-flex items-center justify-center rounded-xl bg-black text-white py-2 text-xs sm:text-sm font-black">
+                    Roster (6)
+                  </span>
+                  <span className="inline-flex items-center justify-center rounded-xl text-neutral-700 py-2 text-xs sm:text-sm font-black">
+                    Leaderboard
+                  </span>
+                  <span className="inline-flex items-center justify-center rounded-xl text-neutral-700 py-2 text-xs sm:text-sm font-black">
+                    Activity
+                  </span>
+                </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div
-                        data-tour="choose-normal-session"
-                        onClick={() => setView("normal-session")}
-                        className="rounded-2xl border-2 border-black bg-white p-4 space-y-3 cursor-pointer hover:bg-[#fff9e6] transition-colors"
-                      >
-                        <h3 className="font-display text-xl font-black uppercase text-black">
-                          Normal Session
-                        </h3>
-                        <p className="text-xs font-semibold text-neutral-700">
-                          Balanced 2v2 pairings, fair sit-out rotation, and synced rounds.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setView("normal-session");
-                          }}
-                          className="w-full rounded-xl border-2 border-black bg-black text-white py-2 text-xs font-bold shadow-[2px_2px_0px_0px_#000] cursor-pointer"
-                        >
-                          Start Normal Session →
-                        </button>
-                      </div>
-
-                      <div
-                        data-tour="choose-open-play"
-                        onClick={() => setView("open-play")}
-                        className="rounded-2xl border-2 border-black bg-white p-4 space-y-3 cursor-pointer hover:bg-[#fff9e6] transition-colors"
-                      >
-                        <h3 className="font-display text-xl font-black uppercase text-black">
-                          Open Play
-                        </h3>
-                        <p className="text-xs font-semibold text-neutral-700">
-                          Drop-in play where players check in, pick courts, and log games anytime.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setView("open-play");
-                          }}
-                          className="w-full rounded-xl border-2 border-black bg-black text-white py-2 text-xs font-bold shadow-[2px_2px_0px_0px_#000] cursor-pointer"
-                        >
-                          Start Open Play →
-                        </button>
-                      </div>
+                <div className="rounded-2xl border-2 border-black bg-[#FEF7C3] p-4 space-y-2">
+                  <div className="flex items-center justify-between rounded-xl border-2 border-black bg-[#fff9e6] px-3.5 py-2.5">
+                    <div>
+                      <p className="text-sm font-bold text-black">You</p>
+                      <p className="text-xs font-semibold text-neutral-600">Host · 3.50</p>
                     </div>
+                    <span className="rounded-md border border-black bg-[#fde047] px-2 py-0.5 text-[11px] font-bold text-black">
+                      Host
+                    </span>
                   </div>
-                ) : (
-                  <div className="rounded-2xl border-2 border-black bg-[#FEF7C3] p-4 space-y-2">
-                    <p className="text-xs font-extrabold uppercase tracking-wide text-black">
-                      Your Roster
-                    </p>
-                    <div className="flex items-center justify-between rounded-xl border-2 border-black bg-[#fff9e6] px-3.5 py-2.5">
+                  {DEMO_ROSTER.slice(0, 3).map((player) => (
+                    <div
+                      key={player.username}
+                      className="flex items-center justify-between rounded-xl border-2 border-black bg-white px-3.5 py-2.5"
+                    >
                       <div>
-                        <p className="text-sm font-bold text-black">You</p>
-                        <p className="text-xs font-semibold text-neutral-600">Host</p>
+                        <p className="text-sm font-bold text-black">{player.name}</p>
+                        <p className="text-xs font-semibold text-neutral-600">
+                          @{player.username} · {player.rating}
+                        </p>
                       </div>
-                      <span className="rounded-md border border-black bg-[#fde047] px-2 py-0.5 text-[11px] font-bold text-black">
-                        Host
-                      </span>
                     </div>
-                    {DEMO_ROSTER.slice(0, 3).map((player) => (
-                      <div
-                        key={player.username}
-                        className="flex items-center justify-between rounded-xl border-2 border-black bg-white px-3.5 py-2.5"
-                      >
-                        <div>
-                          <p className="text-sm font-bold text-black">{player.name}</p>
-                          <p className="text-xs font-semibold text-neutral-600">
-                            @{player.username} · {player.rating}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                  ))}
+                </div>
               </div>
             </div>
+
+            {/* Real Start New Session BottomSheet / Modal (matches start-session-modal.tsx) */}
+            <BottomSheet
+              isOpen={view === "host-session-picker"}
+              onClose={() => setView("host-dashboard")}
+              ariaLabel="Start New Session"
+              dataTestId="tutorial-start-session-sheet"
+            >
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
+                  Start New Session
+                </h2>
+                <p className="text-sm font-bold text-neutral-700 leading-snug mt-1">
+                  Start a session with predetermined matchmaking or open play.
+                </p>
+              </div>
+
+              <div className="space-y-3 pt-1">
+                {/* Option 1: Predetermined Matchmaking */}
+                <div
+                  data-tour="choose-normal-session"
+                  onClick={() => setView("normal-session")}
+                  className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5 cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg border-2 border-black bg-[#ccff00] flex items-center justify-center shrink-0">
+                      <ZapIcon className="w-4 h-4 text-black" />
+                    </div>
+                    <h3 className="font-display text-base sm:text-lg font-black uppercase text-black">
+                      Predetermined Matchmaking
+                    </h3>
+                  </div>
+                  <p className="text-xs font-semibold text-neutral-600 leading-relaxed">
+                    Algorithmic pairings balanced by skill rating, fair sit-outs, and official round progression.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setView("normal-session");
+                    }}
+                    className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                  >
+                    Select Matchmaking →
+                  </button>
+                </div>
+
+                {/* Option 2: Open Play */}
+                <div
+                  data-tour="choose-open-play"
+                  onClick={() => setView("open-play")}
+                  className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5 cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg border-2 border-black bg-[#bae6fd] flex items-center justify-center shrink-0">
+                      <UsersIcon className="w-4 h-4 text-black" />
+                    </div>
+                    <h3 className="font-display text-base sm:text-lg font-black uppercase text-black">
+                      Open Play
+                    </h3>
+                  </div>
+                  <p className="text-xs font-semibold text-neutral-600 leading-relaxed">
+                    Drop-in play where players self-organize courts and record pickup games at their own pace.
+                  </p>
+                  <div>
+                    <label
+                      htmlFor="tutorial-open-play-date"
+                      className="block text-xs font-bold text-neutral-700 mb-1"
+                    >
+                      Session Date
+                    </label>
+                    <input
+                      id="tutorial-open-play-date"
+                      type="date"
+                      value={openPlayDate}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => setOpenPlayDate(e.target.value)}
+                      className="w-full h-11 px-3 text-base sm:text-sm font-bold rounded-xl border-2 border-black/20 focus:border-black focus:outline-none bg-white"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setView("open-play");
+                    }}
+                    className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                  >
+                    Start Open Play →
+                  </button>
+                </div>
+              </div>
+            </BottomSheet>
           </section>
         )}
 
         {/* ================================================================
-            VIEW 6: FAKE NORMAL SESSION SCORECARD
+            VIEW 6: LIVE NORMAL SESSION (matches session-manager-client.tsx)
            ================================================================ */}
         {view === "normal-session" && (
-          <section className="mx-auto max-w-md space-y-4">
+          <section className="mx-auto max-w-2xl space-y-4">
+            {/* Top 2-sided bar: Back | Settings + ··· */}
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-extrabold uppercase tracking-wide text-neutral-600">
-                  {createdGroupName}
-                </p>
-                <h1 className="font-display text-2xl font-black uppercase text-black">
-                  Round 1 · Normal Session
-                </h1>
-              </div>
               <button
                 type="button"
                 onClick={() => setView("host-session-picker")}
-                className="rounded-xl border-2 border-black bg-white px-3 py-1 text-xs font-bold text-black cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] cursor-pointer"
               >
-                Back
+                <ChevronLeftIcon className="w-4 h-4 stroke-[2.5]" />
+                <span>Back</span>
               </button>
+              <div className="flex items-center gap-1.5">
+                <span className="rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black">
+                  Settings
+                </span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-black bg-white text-sm font-black text-black">
+                  ···
+                </span>
+              </div>
             </div>
 
+            {/* Unboxed session header */}
+            <div className="space-y-1">
+              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-neutral-700">
+                <span className="inline-block h-2 w-2 rounded-full bg-[#C8F82B] border border-black" />
+                {createdGroupName}
+              </p>
+              <h1 className="font-display text-3xl font-black uppercase text-black leading-none">
+                Session In Progress
+              </h1>
+            </div>
+
+            {/* Round header + compact utility strip */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-2xl font-black uppercase text-black">
+                  ROUND 1
+                </h2>
+                <div className="flex items-center gap-1.5">
+                  <span className="rounded-xl border-2 border-black bg-white px-2.5 py-1 text-xs font-bold text-black">
+                    + Add Game
+                  </span>
+                  <span className="rounded-xl border-2 border-black bg-white px-2.5 py-1 text-xs font-bold text-black">
+                    Reshuffle
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-xs font-bold text-neutral-700 border-y border-black/15 py-1.5">
+                <span>Sitting: Taylor, Alex</span>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-lg border border-black/20 bg-white px-2 py-0.5 text-black">
+                    Stats
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-black/20 bg-white px-2 py-0.5 text-black">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#C8F82B] border border-black" />
+                    Up Next (R2)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Court 1 Card (exact pastel team zones + auto-save score inputs + Win toggle) */}
             <div
               data-tour="score-card"
-              className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 space-y-3"
+              className={`rounded-2xl border-2 p-4 space-y-2.5 ${
+                courtWinner
+                  ? "border-emerald-700 bg-emerald-50/70"
+                  : "border-black bg-[#FFFDF7]"
+              }`}
             >
               <div className="flex items-center justify-between">
                 <span className="font-display text-lg font-black uppercase text-black">
-                  Court 1
+                  COURT 1
                 </span>
-                {courtWinner && (
-                  <span className="rounded-md border border-black bg-[#ccff00] px-2 py-0.5 text-xs font-bold text-black">
-                    ✓ Recorded
-                  </span>
-                )}
+                <div className="flex items-center gap-2">
+                  {courtWinner && (
+                    <span className="rounded-md border border-emerald-800 bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-900">
+                      ✓ Recorded
+                    </span>
+                  )}
+                  <span className="text-xs font-bold text-rose-600">Cancel</span>
+                </div>
               </div>
 
               <div
                 className={`flex items-center justify-between gap-2 rounded-xl bg-[#E8F4FD] px-3 py-2.5 ${
-                  courtWinner === 1 ? "ring-2 ring-black" : ""
+                  courtWinner === 1 ? "ring-2 ring-black" : "ring-1 ring-black/40"
                 }`}
               >
-                <span className="text-sm font-bold text-black">Maya &amp; You</span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap text-sm font-bold text-black">
+                  <span>Maya</span>
+                  <span className="text-neutral-500">&amp;</span>
+                  <span>You</span>
+                  <span className="rounded bg-black px-1.5 py-0.5 text-[10px] font-black text-[#ccff00]">
+                    YOU
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
                   <input
                     type="number"
-                    aria-label="Team 1 score"
+                    aria-label="Court 1 Team 1 score"
                     value={courtTeam1Score}
-                    onChange={(e) => setCourtTeam1Score(e.target.value)}
+                    onChange={(e) => {
+                      setCourtTeam1Score(e.target.value);
+                      if (Number(e.target.value) > Number(courtTeam2Score)) setCourtWinner(1);
+                      else if (Number(e.target.value) < Number(courtTeam2Score)) setCourtWinner(2);
+                    }}
                     className="w-12 h-9 rounded-lg border-2 border-black bg-white text-center font-mono text-sm font-bold"
                   />
                   <button
@@ -680,7 +861,7 @@ export function TutorialSandbox() {
                       setCourtTeam1Score("11");
                     }}
                     className={`h-9 px-2.5 rounded-lg border-2 border-black text-xs font-bold cursor-pointer ${
-                      courtWinner === 1 ? "bg-black text-[#ccff00]" : "bg-[#FDE047] text-black"
+                      courtWinner === 1 ? "bg-[#111111] text-[#ccff00]" : "bg-[#FDE047] text-black"
                     }`}
                   >
                     {courtWinner === 1 ? "Won" : "Win"}
@@ -693,13 +874,21 @@ export function TutorialSandbox() {
                   courtWinner === 2 ? "ring-2 ring-black" : ""
                 }`}
               >
-                <span className="text-sm font-bold text-black">Jordan &amp; Sam</span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap text-sm font-bold text-black">
+                  <span>Jordan</span>
+                  <span className="text-neutral-500">&amp;</span>
+                  <span>Sam</span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
                   <input
                     type="number"
-                    aria-label="Team 2 score"
+                    aria-label="Court 1 Team 2 score"
                     value={courtTeam2Score}
-                    onChange={(e) => setCourtTeam2Score(e.target.value)}
+                    onChange={(e) => {
+                      setCourtTeam2Score(e.target.value);
+                      if (Number(e.target.value) > Number(courtTeam1Score)) setCourtWinner(2);
+                      else if (Number(e.target.value) < Number(courtTeam1Score)) setCourtWinner(1);
+                    }}
                     className="w-12 h-9 rounded-lg border-2 border-black bg-white text-center font-mono text-sm font-bold"
                   />
                   <button
@@ -709,7 +898,7 @@ export function TutorialSandbox() {
                       setCourtTeam2Score("11");
                     }}
                     className={`h-9 px-2.5 rounded-lg border-2 border-black text-xs font-bold cursor-pointer ${
-                      courtWinner === 2 ? "bg-black text-[#ccff00]" : "bg-[#FDE047] text-black"
+                      courtWinner === 2 ? "bg-[#111111] text-[#ccff00]" : "bg-[#FDE047] text-black"
                     }`}
                   >
                     {courtWinner === 2 ? "Won" : "Win"}
@@ -717,114 +906,180 @@ export function TutorialSandbox() {
                 </div>
               </div>
             </div>
+
+            {/* Round Progress footer bar */}
+            <div className="rounded-2xl border-2 border-black bg-[#FFFDF7] px-4 py-3 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600">
+                  ROUND PROGRESS · {courtWinner ? "1 of 1 done" : "0 of 1 done"}
+                </p>
+                <p className="text-xs font-bold text-black">
+                  {courtWinner ? "All courts ready for Round 2!" : "Court 1 needs a score"}
+                </p>
+              </div>
+              <span
+                className={`inline-flex h-10 items-center rounded-xl border-2 border-black px-3.5 text-xs font-bold shrink-0 ${
+                  courtWinner ? "bg-[#ccff00] text-black" : "bg-neutral-200 text-neutral-500"
+                }`}
+              >
+                Save &amp; Start R2 →
+              </span>
+            </div>
           </section>
         )}
 
         {/* ================================================================
-            VIEW 7: FAKE OPEN PLAY VIEW
+            VIEW 7: LIVE OPEN PLAY (matches open-play-manager-client.tsx)
            ================================================================ */}
         {view === "open-play" && (
-          <section className="mx-auto max-w-md space-y-4">
+          <section className="mx-auto max-w-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-extrabold uppercase tracking-wide text-neutral-600">
-                  {createdGroupName}
-                </p>
-                <h1 className="font-display text-2xl font-black uppercase text-black">
-                  Open Play · Drop-In
-                </h1>
-              </div>
               <button
                 type="button"
                 onClick={() => setView("host-session-picker")}
-                className="rounded-xl border-2 border-black bg-white px-3 py-1 text-xs font-bold text-black cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] cursor-pointer"
               >
-                Back
+                <ChevronLeftIcon className="w-4 h-4 stroke-[2.5]" />
+                <span>Back</span>
               </button>
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-black bg-white text-sm font-black text-black">
+                ···
+              </span>
             </div>
 
+            <div className="space-y-1">
+              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-neutral-700">
+                <span className="inline-block h-2 w-2 rounded-full bg-[#C8F82B] border border-black" />
+                {createdGroupName}
+              </p>
+              <h1 className="font-display text-3xl font-black uppercase text-black leading-none">
+                Open Play
+              </h1>
+            </div>
+
+            {/* Join Open Play / Checked-in attendance strip */}
             <div
               data-tour="open-play-checkin"
               className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 flex items-center justify-between gap-3"
             >
               <div>
-                <p className="text-sm font-bold text-black">Your check-in</p>
+                <p className="text-sm font-bold text-black">
+                  {checkedIn ? "Checked in · 6 players here" : "Join Open Play"}
+                </p>
                 <p className="text-xs font-semibold text-neutral-600">
-                  Check in to join courts and log games.
+                  {checkedIn
+                    ? "You can select players and record games below."
+                    : "Join Open Play to record games in this session."}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCheckedIn((prev) => !prev)}
-                className={`rounded-xl border-2 border-black px-3 py-1.5 text-xs font-bold cursor-pointer ${
-                  checkedIn ? "bg-[#ccff00] text-black" : "bg-white text-black"
+                className={`rounded-xl border-2 border-black px-3 py-1.5 text-xs font-bold cursor-pointer shrink-0 ${
+                  checkedIn ? "bg-[#ccff00] text-black" : "bg-black text-[#ccff00]"
                 }`}
               >
-                {checkedIn ? "Checked In ✓" : "Check In"}
+                {checkedIn ? "Checked In ✓" : "Join Open Play"}
               </button>
             </div>
 
+            {/* Submit Game card */}
             <div
               data-tour="open-play-score-card"
               className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 space-y-3"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-black">Record a game</span>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h2 className="font-display text-xl font-black uppercase text-black">
+                  Submit Game
+                </h2>
                 <div className="flex gap-1">
-                  {(["2v2", "1v1", "2v1"] as const).map((fmt) => (
+                  {(
+                    [
+                      { id: "doubles", label: "Doubles (2v2)" },
+                      { id: "singles", label: "Singles (1v1)" },
+                      { id: "2v1", label: "2v1" },
+                    ] as const
+                  ).map((fmt) => (
                     <button
-                      key={fmt}
+                      key={fmt.id}
                       type="button"
-                      onClick={() => setOpenPlayFormat(fmt)}
-                      className={`rounded-lg border-2 border-black px-2 py-0.5 text-xs font-bold cursor-pointer ${
-                        openPlayFormat === fmt ? "bg-black text-[#ccff00]" : "bg-white text-black"
+                      onClick={() => setOpenPlayFormat(fmt.id)}
+                      className={`rounded-lg border-2 border-black px-2 py-1 text-xs font-bold cursor-pointer ${
+                        openPlayFormat === fmt.id ? "bg-black text-[#ccff00]" : "bg-white text-black"
                       }`}
                     >
-                      {fmt}
+                      {fmt.label}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-xl bg-[#E8F4FD] p-2.5 space-y-1.5">
-                  <p className="text-xs font-bold text-black">Team 1 (You)</p>
-                  <input
-                    type="number"
-                    aria-label="Open Play Team 1 score"
-                    value={openPlayT1}
-                    onChange={(e) => setOpenPlayT1(e.target.value)}
-                    className="w-full h-9 rounded-lg border-2 border-black bg-white text-center font-mono text-sm font-bold"
-                  />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="rounded-xl bg-[#E8F4FD] p-3 space-y-2">
+                  <p className="text-xs font-extrabold uppercase text-black">
+                    Team 1 · You {openPlayFormat !== "singles" ? "& Maya" : ""}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      aria-label="Open Play Team 1 score"
+                      value={openPlayT1}
+                      onChange={(e) => setOpenPlayT1(e.target.value)}
+                      className="w-16 h-9 rounded-lg border-2 border-black bg-white text-center font-mono text-sm font-bold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setOpenPlayT1("11")}
+                      className="flex-1 h-9 rounded-lg border-2 border-black bg-[#FDE047] text-xs font-bold text-black cursor-pointer"
+                    >
+                      Team 1 Won (11)
+                    </button>
+                  </div>
                 </div>
-                <div className="rounded-xl bg-[#FEF7C3] p-2.5 space-y-1.5">
-                  <p className="text-xs font-bold text-black">Team 2</p>
-                  <input
-                    type="number"
-                    aria-label="Open Play Team 2 score"
-                    value={openPlayT2}
-                    onChange={(e) => setOpenPlayT2(e.target.value)}
-                    className="w-full h-9 rounded-lg border-2 border-black bg-white text-center font-mono text-sm font-bold"
-                  />
+                <div className="rounded-xl bg-[#FEF7C3] p-3 space-y-2">
+                  <p className="text-xs font-extrabold uppercase text-black">
+                    Team 2 · Jordan {openPlayFormat === "doubles" ? "& Sam" : ""}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      aria-label="Open Play Team 2 score"
+                      value={openPlayT2}
+                      onChange={(e) => setOpenPlayT2(e.target.value)}
+                      className="w-16 h-9 rounded-lg border-2 border-black bg-white text-center font-mono text-sm font-bold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setOpenPlayT2("11")}
+                      className="flex-1 h-9 rounded-lg border-2 border-black bg-[#FDE047] text-xs font-bold text-black cursor-pointer"
+                    >
+                      Team 2 Won (11)
+                    </button>
+                  </div>
                 </div>
               </div>
 
               <button
                 type="button"
+                disabled={!checkedIn}
                 onClick={() =>
                   setOpenPlayLogged((prev) => [
-                    { id: Date.now(), format: openPlayFormat, score: `${openPlayT1}–${openPlayT2}` },
+                    {
+                      id: Date.now(),
+                      format: openPlayFormat === "doubles" ? "2v2" : openPlayFormat === "singles" ? "1v1" : "2v1",
+                      score: `${openPlayT1}–${openPlayT2}`,
+                    },
                     ...prev,
                   ])
                 }
-                className="w-full rounded-xl border-2 border-black bg-black hover:bg-neutral-900 py-2 text-xs font-bold text-[#ccff00] shadow-[2px_2px_0px_0px_#000] cursor-pointer"
+                className="w-full rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] disabled:bg-neutral-200 disabled:text-neutral-500 py-2.5 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] cursor-pointer"
               >
-                Log Game
+                Record Game Result
               </button>
 
               {openPlayLogged.length > 0 && (
                 <div className="rounded-xl border border-black/20 bg-white px-3 py-2 text-xs font-bold text-black">
-                  Logged: {openPlayLogged[0].format} ({openPlayLogged[0].score})
+                  Games Played: {openPlayLogged[0].format} ({openPlayLogged[0].score})
                 </div>
               )}
             </div>
