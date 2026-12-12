@@ -261,6 +261,7 @@ export default async function HomePage() {
           {/* Action 1: Find Groups */}
           <Link
             href="/players/groups"
+            data-tour="home-find-groups"
             className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
           >
             <div>

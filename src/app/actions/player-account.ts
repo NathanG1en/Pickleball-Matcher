@@ -120,6 +120,13 @@ export async function playerSignupAction(input: unknown): Promise<PlayerActionRe
       createdAt: new Date(),
     };
     await repository.createPlayerAccount(account);
+    const { DEFAULT_UI_PREFERENCES } = await import("@/lib/preferences/ui-preferences");
+    await repository
+      .updatePlayerAccountUiPreferences(accountId, {
+        ...DEFAULT_UI_PREFERENCES,
+        onboardingStatus: "pending",
+      })
+      .catch(() => {});
 
     if (emailToSave) {
       const rawToken = randomBytes(32).toString("hex");
@@ -200,6 +207,13 @@ export async function completeGoogleSignupAction(input: unknown): Promise<Player
       emailVerified: true,
       createdAt: new Date(),
     });
+    const { DEFAULT_UI_PREFERENCES } = await import("@/lib/preferences/ui-preferences");
+    await repository
+      .updatePlayerAccountUiPreferences(accountId, {
+        ...DEFAULT_UI_PREFERENCES,
+        onboardingStatus: "pending",
+      })
+      .catch(() => {});
     await clearPendingGoogleSignup();
     const token = await createPlayerSession(accountId);
     (await cookies()).set(PLAYER_SESSION_COOKIE, token, playerSessionCookieOptions);

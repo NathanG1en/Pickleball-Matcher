@@ -100,9 +100,10 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    // Verify both Doubles and Singles options are rendered
+    // Verify Doubles, Singles, and 2v1 options are rendered
     expect(html).toContain("Doubles (2v2)");
     expect(html).toContain("Singles (1v1)");
+    expect(html).toContain("2v1");
 
     // Verify smaller text and shrink-0 classes are applied for mobile fit
     // 12px minimum text; verified in a browser that "Singles (1v1)" fits at 320px wide
@@ -112,6 +113,32 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain("whitespace-nowrap");
     expect(html).not.toContain("Record a match played between session players.");
     expect(html).not.toContain("Record an additional match for this ended session.");
+  });
+
+  it("renders 2v1 player slots when initialMatchType is 2v1", () => {
+    const threePlayers = players.slice(0, 3);
+    const threeAttendance = attendance.slice(0, 3);
+    const html = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={session}
+        players={threePlayers}
+        attendance={threeAttendance}
+        startedRounds={[]}
+        isOrganizer={true}
+        isHost={true}
+        isMember={true}
+        currentViewerPlayerId="p1"
+        initialMatchType="2v1"
+      />
+    );
+
+    expect(html).toContain('data-testid="select-team-1-player-1"');
+    expect(html).toContain('data-testid="select-team-1-player-2"');
+    expect(html).toContain('data-testid="select-team-2-player-1"');
+    expect(html).not.toContain('data-testid="select-team-2-player-2"');
+    expect(html).not.toContain("Need at least 3 players to record a 2v1 game.");
   });
 
   it("renders the three dots options menu inside the session card matching normal sessions", () => {
@@ -1036,6 +1063,102 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain("It&#x27;s a New Game");
     expect(html).toContain('data-testid="duplicate-modal-cancel-button"');
     expect(html).toContain('data-testid="duplicate-modal-confirm-button"');
+  });
+
+  it("renders All / My Games filter tabs and highlights viewer name in Games Played when signed in", () => {
+    const completedSession: SessionRecord = {
+      ...session,
+      status: "completed",
+      endedAt: new Date("2026-10-10T16:00:00.000Z"),
+    };
+
+    const startedRoundsWithGames: StartedRoundRecord[] = [
+      {
+        round: {
+          id: "rnd_1",
+          sessionId,
+          roundNumber: 1,
+          status: "completed",
+          seed: 1,
+          scoreBreakdown: { playingTime: 0, consecutiveSit: 0, partnerRepeat: 0, skillBalance: 0, opponentRepeat: 0, tieBreak: 0, total: 0 },
+          createdAt: new Date("2026-10-10T14:00:00.000Z"),
+          startedAt: new Date("2026-10-10T14:00:00.000Z"),
+          completedAt: new Date("2026-10-10T16:00:00.000Z"),
+          version: 1,
+        },
+        matches: [
+          {
+            id: "m_1",
+            roundId: "rnd_1",
+            courtNumber: 1,
+            team1Score: 11,
+            team2Score: 7,
+            status: "completed",
+            completedAt: new Date("2026-10-10T14:20:00.000Z"),
+            version: 1,
+          },
+          {
+            id: "m_2",
+            roundId: "rnd_1",
+            courtNumber: 1,
+            team1Score: 11,
+            team2Score: 9,
+            status: "completed",
+            completedAt: new Date("2026-10-10T14:40:00.000Z"),
+            version: 1,
+          },
+        ],
+        matchPlayers: [
+          { matchId: "m_1", playerId: "p1", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_1", playerId: "p2", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_1", playerId: "p3", team: 2, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_1", playerId: "p4", team: 2, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_2", playerId: "p2", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_2", playerId: "p3", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_2", playerId: "p4", team: 2, ratingBefore: null, ratingAfter: null },
+        ],
+        sits: [],
+      },
+    ];
+
+    const signedInHtml = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={completedSession}
+        players={players}
+        attendance={attendance}
+        startedRounds={startedRoundsWithGames}
+        isOrganizer={false}
+        isHost={false}
+        isMember={true}
+        currentViewerPlayerId="p1"
+      />
+    );
+
+    expect(signedInHtml).toContain('aria-label="Filter games"');
+    expect(signedInHtml).toContain("All (2)");
+    expect(signedInHtml).toContain("My Games");
+    expect(signedInHtml).toContain('data-viewer-highlight="true"');
+    expect(signedInHtml).toContain(">Alice<");
+
+    const signedOutHtml = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={completedSession}
+        players={players}
+        attendance={attendance}
+        startedRounds={startedRoundsWithGames}
+        isOrganizer={false}
+        isHost={false}
+        isMember={false}
+        currentViewerPlayerId={null}
+      />
+    );
+
+    expect(signedOutHtml).not.toContain("My Games");
+    expect(signedOutHtml).not.toContain('data-viewer-highlight="true"');
   });
 });
 

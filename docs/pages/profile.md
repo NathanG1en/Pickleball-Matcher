@@ -16,7 +16,7 @@ The player profile page is where athletes can review their rating, track their g
    - **Metadata Row**: Displays `@username`, gender (`Male` or `Female`), and the account visibility pill (`Everyone`, `Group Members Only`, or `Only You`) with its info tooltip trigger inline.
    - **Skill Tier & Rating Footer**: Separated by a thin divider at the bottom of the header card, showing `Skill Tier` on the left and a lime-filled `Rating` pill on the right (hidden if rating is private).
    - **Recovery email banner:** on one's own profile, while no recovery email is on file or it isn't verified yet. The unverified version is one compact strip: a yellow envelope tile, **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →**. Hidden once verified. See [auth.md](auth.md).
-   - **Owner Controls**: "Edit Profile" button to enter edit mode, and three-dot options menu (`···`) with "Settings" and "Log Out".
+   - **Owner Controls**: "Edit Profile" button to enter edit mode, and three-dot options menu (`···`) with "Settings", "Replay Tutorial", and "Log Out".
 2. **Overall Stats** (above Partner Chemistry):
    - Unified 3-column stat bar showing total **Sessions**, **Wins**, and **Losses** across all groups, paired with a bottom **Win Rate** percentage and lime progress bar.
    - **Privacy fallback**: Displays a locked notice ("Stats Private") if the player has hidden rating & stats.
@@ -64,9 +64,9 @@ Clicking the **Edit Profile** button switches the header into in-page edit mode:
 
 ## User Settings Modal (`···` Options Menu)
 
-Clicking the three dots (`···`) in the profile header opens the account actions dropdown, offering **Settings** and **Log Out**. Selecting **Settings** opens the User Settings Modal. It's styled like the Group Settings dialog: a fixed header, pill tabs and a scrolling content area. The header holds just **Settings** and a round **×** close button, which stays in view at any width. Clicking outside the dialog or pressing Escape also closes it. It's organized into tabs:
+Clicking the three dots (`···`) in the profile header opens the account actions dropdown, offering **Settings**, **Replay Tutorial** (resets first-visit tooltips and starts again on `/players/groups`), and **Log Out**. Selecting **Settings** opens the User Settings Modal. It's styled like the Session Settings and Group Settings dialogs: a fixed header with **Settings**, a gear icon, a **Close** button, full-width underline tabs (**Account** and **Privacy**), and a scrolling content area. Clicking outside the dialog or pressing Escape also closes it. It's organized into tabs:
 
-### 1. Account & Security Tab
+### 1. Account Tab
 - **Email**:
   - **Header:** **Email**, with a small **Change** link on the right (**Add** when there's no email).
   - **Address:** the email itself, or "No email yet", followed by its status: a lime **✓ Verified** tag, or a yellow **Not verified** tag. Both are square-ish and black-bordered, like the rest of the app.

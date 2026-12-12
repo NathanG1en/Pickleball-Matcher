@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useTransition, useSyncExternalStore } from "react";
 import { PartnerRequests } from "@/components/sessions/partner-requests";
+import { MatchTeamNames } from "@/components/sessions/match-team-names";
 import { StayTogetherEditor } from "@/components/attendance/stay-together-editor";
 import { canonicalPairs } from "@/lib/matchmaking/stay-together";
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
@@ -46,7 +47,12 @@ import { markSessionEnded } from "@/lib/animations/session-signoff";
 import { Button, Badge, CustomDropdown, RatingSlider, Toast } from "@/components/ui";
 import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { BackButton } from "@/components/groups/back-button";
-import { eloToDupr, ELO_PER_DUPR, formatDupr } from "@/lib/domain/rating-display";
+import {
+  computeViewerRatingChange,
+  eloToDupr,
+  formatDupr,
+  formatSessionDuprDelta,
+} from "@/lib/domain/rating-display";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { GearIcon, PencilIcon, PinIcon, SearchIcon, XIcon } from "@/components/ui/icons";
@@ -2126,20 +2132,7 @@ export function SessionManagerClient({
     : null;
 
   // The viewer's rating before their first rated game and after their last one this session.
-  const viewerRatingChange = (() => {
-    if (!currentViewerPlayerId) return null;
-    const rated = [...localStartedRounds]
-      .sort((a, b) => a.round.roundNumber - b.round.roundNumber)
-      .flatMap((sr) => {
-        const completedIds = new Set(
-          sr.matches.filter((m) => m.status === "completed").map((m) => m.id),
-        );
-        return sr.matchPlayers.filter((mp) => completedIds.has(mp.matchId));
-      })
-      .filter((mp) => mp.playerId === currentViewerPlayerId && mp.ratingBefore !== null && mp.ratingAfter !== null);
-    if (rated.length === 0) return null;
-    return { before: rated[0]!.ratingBefore!, after: rated.at(-1)!.ratingAfter! };
-  })();
+  const viewerRatingChange = computeViewerRatingChange(localStartedRounds, currentViewerPlayerId);
 
   let durationFormatted: string | null = null;
   if (session.endedAt && session.startedAt) {
@@ -2164,10 +2157,16 @@ export function SessionManagerClient({
   ) => {
     const t1 = (sr.matchPlayers ?? [])
       .filter((mp) => mp.matchId === m.id && mp.team === 1)
-      .map((mp) => toTitleCase(playerNames[mp.playerId] ?? mp.playerId));
+      .map((mp) => ({
+        id: mp.playerId,
+        name: toTitleCase(playerNames[mp.playerId] ?? mp.playerId),
+      }));
     const t2 = (sr.matchPlayers ?? [])
       .filter((mp) => mp.matchId === m.id && mp.team === 2)
-      .map((mp) => toTitleCase(playerNames[mp.playerId] ?? mp.playerId));
+      .map((mp) => ({
+        id: mp.playerId,
+        name: toTitleCase(playerNames[mp.playerId] ?? mp.playerId),
+      }));
     const isEditing = editingHistoricalMatchId === m.id;
     const isT1Winner =
       m.team1Score !== null &&
@@ -2277,7 +2276,11 @@ export function SessionManagerClient({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className={isT1Winner ? "font-black text-black" : "font-medium text-neutral-700"}>
-              {t1.join(" & ") || "Team 1"}
+              <MatchTeamNames
+                players={t1}
+                viewerPlayerId={currentViewerPlayerId}
+                fallbackLabel="Team 1"
+              />
             </span>
             <span
               className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-[#111] font-black tabular-nums ${
@@ -2289,7 +2292,11 @@ export function SessionManagerClient({
           </div>
           <div className="flex items-center justify-between gap-2">
             <span className={isT2Winner ? "font-black text-black" : "font-medium text-neutral-700"}>
-              {t2.join(" & ") || "Team 2"}
+              <MatchTeamNames
+                players={t2}
+                viewerPlayerId={currentViewerPlayerId}
+                fallbackLabel="Team 2"
+              />
             </span>
             <span
               className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-[#111] font-black tabular-nums ${
@@ -2724,10 +2731,9 @@ export function SessionManagerClient({
                 </div>
               </div>
               {viewerRatingChange ? (() => {
-                const deltaDupr = (viewerRatingChange.after - viewerRatingChange.before) / ELO_PER_DUPR;
-                const deltaFormatted = (deltaDupr >= 0 ? "+" : "") + deltaDupr.toFixed(3);
-                const isPositive = deltaDupr > 0;
-                const isNegative = deltaDupr < 0;
+                const { formatted: deltaFormatted, isPositive, isNegative } = formatSessionDuprDelta(
+                  viewerRatingChange.after - viewerRatingChange.before,
+                );
                 return (
                   <div data-testid="personal-rating-change" className="flex items-baseline gap-2 flex-wrap pt-1 border-t border-black/10">
                     <span className="text-xs font-black uppercase tracking-wider text-neutral-600">

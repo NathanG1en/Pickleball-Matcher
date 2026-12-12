@@ -97,6 +97,7 @@ export function PublicGroupList({
           </span>
           <input
             id="group-search"
+            data-tour="group-search"
             name="q"
             type="text"
             value={searchQuery}
@@ -121,6 +122,7 @@ export function PublicGroupList({
         <div
           role="tablist"
           aria-label="Filter groups"
+          data-tour="group-filter"
           className="flex items-center gap-1 p-1 bg-neutral-100 rounded-xl border-2 border-black w-fit"
         >
           <button
@@ -221,7 +223,7 @@ export function PublicGroupList({
           />
         )
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div data-tour="group-list" className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {filteredGroups.map((group) => {
             const isMemberOrHost = Boolean(group.isMember || group.isHost || group.isOrganizer);
 
@@ -229,6 +231,7 @@ export function PublicGroupList({
               <article
                 key={group.id}
                 data-testid={`group-card-${group.id}`}
+                data-tour="group-card"
                 className="group relative flex items-center justify-between gap-3.5 rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 sm:p-5 shadow-[3px_3px_0px_0px_#000] hover:bg-[#fff9e6] hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all cursor-pointer"
               >
                 <Link
@@ -270,6 +273,7 @@ export function PublicGroupList({
                     {isSignedIn ? (
                       <button
                         type="button"
+                        data-tour="join-group-btn"
                         onClick={(e) => {
                           e.stopPropagation();
                           join(group.id, group.name);

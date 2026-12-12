@@ -16,11 +16,13 @@ Shows public groups and lets players search them. Requires a signed-in player ac
   - *A search with no results* names the query (“No groups match “…””), notes that private groups never appear in search, suggests checking spelling or trying another name, and offers **Clear search**; signed-out visitors also get **Create an account** (signed-in players use the header's **+ Create Group**).
   - *No groups in My Groups* informs the user they haven't joined or hosted any groups yet, with a button to discover groups under **All**.
   - *No public groups at all* (no search entered) shows “No public groups yet”, suggests asking an organizer for an invite link, with no extra button for signed-in players (the page header's **+ Create Group** already covers it). Signed-out visitors get **Create an account**, which leads to signup and then on to `/setup`.
+- **First-visit contextual tooltips:** newly created player accounts see compact, unnumbered lime-green, black, and cream tooltips the first time they visit each major page (`/players/groups`, `/g/[groupId]`, `/setup`, `/g/[groupId]/sessions/new`, `/g/[groupId]/sessions/[sessionId]`, `/players`, and `/training`). Each page only shows tips for controls currently visible on screen (for example, joining, viewing live sessions, starting a session, Roster/Leaderboard/Activity tabs, and the `···` group menu to adjust settings or leave). Players can click **Skip** (or press `Escape`) at any time to dismiss tooltips across all pages, or choose **Replay Tutorial** in the account `···` menu to reset seen pages and start again from `/players/groups`.
 
 ## Create group — `/setup`
 
 Requires a signed-in player account. The creator becomes the host and is added to the roster automatically.
 
+- **Layout:** centered card fitting within the viewport without scrolling on mobile and desktop, with a top-right close button (`×`) returning to `/players`.
 - **Fields:** Group name (case-sensitive, must be unique, up to 80 characters) and a checkbox to make the group public.
 - **Submit:** **Create Group** stays disabled until a name is entered, and shows “Creating…” while saving. On success the page goes to the new group's dashboard.
 - **Errors:** messages appear above the form, and the entered name and visibility are kept so the organizer can retry.
@@ -33,7 +35,7 @@ Requires a signed-in player account. The creator becomes the host and is added t
 - **Responsive Layout:**
   - **Mobile:** single-column vertical flow (Top App Bar → Header Card → Primary Session CTA / Active Session → Pill Tabs → Active Tab Content).
   - **Desktop (`lg:`, `max-w-[1200px]`):** 2-column grid (`360px` sticky left column containing the Group Header Card and Primary Session CTA / Active Session; `1fr` right main column containing the full-width segmented tab bar and active tab content).
-- **Top App Bar:** positioned directly above the header card with a chevron back button (`←` / `ChevronLeftIcon`) linking to `/players/groups` (Find Groups) and action controls (**Share** and **Group options** menu). The options menu is shown to organizers and to signed-in members who aren't the host.
+- **Top App Bar:** positioned directly above the header card with a chevron back button (`←` / `ChevronLeftIcon`) linking to `/players/groups` (Find Groups) and action controls (**Share** and **Group options** menu). The options menu is shown to organizers and to signed-in members who aren't the host; clicking `···` opens an actions menu with **Manage Roster**, **Organizers** (when permitted), **Settings** (with a gear icon opening the Group Settings modal), and **Leave** (for non-host members).
 - **Group Header Card:** styled with a `16px–20px` border radius (`rounded-2xl`) and crisp black border.
   - A small rounded-square green badge containing the reusable animated paddle-and-ball icon (`AnimatedSessionSignOffIcon`) sits directly to the left of the uppercase group name; clicking it replays the ball roll animation and nudges the group name sideways.
   - Directly under the title sits static metadata: a soft mint privacy pill (`Public Group` / `Private Group`) with no heavy button-like border, and the active roster count (`X players on roster`).
@@ -43,7 +45,7 @@ Requires a signed-in player account. The creator becomes the host and is added t
   - When a session is active, the **Active Session** card displays a lime live dot next to the session title (`Session In Progress` or custom name), a concise single-line subtitle (`Started [Date] · N courts` and `· Round N` once play begins, without a separate "Lineup being set" badge), and current matchups. Organizers get **Resume Session** (or **Manage Open Play**) and **End**; players get **View Live Session** (or **View Open Play**).
   - When no session is active and the viewer is an organizer, a single full-width bright lime-green button (**Start New Session** with a circular play icon) sits directly below the header card. Tapping it opens a slide-up bottom sheet on mobile (or centered modal on desktop) offering session format choices:
     - **Predetermined Matchmaking:** algorithmic pairings balanced by skill rating and fair sit-outs.
-    - **Open Play:** drop-in format where players self-organize games (tapping **Start Open Play →** creates and opens the Open Play manager page directly).
+    - **Open Play:** drop-in format where players self-organize games, with an optional **Session Date** picker (defaulting to today, max today) to backdate the session before tapping **Start Open Play →** to create and open the Open Play manager page directly.
   - When a recent completed session exists, a subtle footer strip inside the header card (`Last session · [Date]` / `See summary →`) opens the **Session Summary** bottom sheet on mobile (or centered modal on desktop) showing Players, Games, Court Time, Top Duo, Closest Matches, and a link to the full session page.
   - When no session is active and the viewer is not an organizer, a clean "No Active Session" card explains that games will appear when an organizer starts play.
   - When the viewer is not a group member, the **Join Group** card is shown.

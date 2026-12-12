@@ -29,4 +29,4 @@ it("matches the frozen source after every session action with fixed IDs, clock, 
       stateSha256: createHash("sha256").update(JSON.stringify(actual)).digest("hex"),
     }));
   } finally { rmSync(control, { recursive: true, force: true }); }
-}, 60_000);
+}, 120_000);

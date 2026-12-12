@@ -24,9 +24,16 @@ import type {
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import { normalizeInitialRating } from "@/lib/domain/rating-display";
 
+const BACKDATE_THRESHOLD_MS = 18 * 60 * 60 * 1000;
+
+function isBackdatedOpenPlaySession(session: SessionRecord, now: Date): boolean {
+  return now.getTime() - session.startedAt.getTime() > BACKDATE_THRESHOLD_MS;
+}
+
 const startOpenPlaySessionSchema = z.object({
   groupId: z.string().min(1),
   name: z.string().trim().max(100).optional(),
+  startedAt: z.string().min(1).optional(),
 });
 
 export async function startOpenPlaySessionAction(
@@ -41,6 +48,19 @@ export async function startOpenPlaySessionAction(
     await requireOrganizer(parsed.data.groupId);
     const repository = getActionRepository();
 
+    const now = defaultDependencies.now();
+    let sessionStartedAt = now;
+    if (parsed.data.startedAt) {
+      const parsedDate = new Date(parsed.data.startedAt);
+      if (Number.isNaN(parsedDate.getTime())) {
+        return { ok: false, error: "Invalid session date." };
+      }
+      if (parsedDate.getTime() > now.getTime() + 60_000) {
+        return { ok: false, error: "Session date cannot be in the future." };
+      }
+      sessionStartedAt = parsedDate;
+    }
+
     const existingSessions = await repository.listSessions(parsed.data.groupId);
     const activeSession = existingSessions.find((s) => s.status === "active");
     if (activeSession) {
@@ -53,7 +73,6 @@ export async function startOpenPlaySessionAction(
       ? groupPlayers.find((p) => p.accountId === callerAccountId)
       : null;
 
-    const now = defaultDependencies.now();
     const sessionId = defaultDependencies.nextId("session");
 
     const session: SessionRecord = {
@@ -64,7 +83,7 @@ export async function startOpenPlaySessionAction(
       courtPlayerCounts: [4],
       status: "active",
       currentRoundNumber: 1,
-      startedAt: now,
+      startedAt: sessionStartedAt,
       endedAt: null,
       version: 1,
       type: "open_play",
@@ -93,8 +112,8 @@ export async function startOpenPlaySessionAction(
           tieBreak: 0,
           total: 0,
         },
-        createdAt: now,
-        startedAt: now,
+        createdAt: sessionStartedAt,
+        startedAt: sessionStartedAt,
         completedAt: null,
         version: 1,
       },
@@ -338,6 +357,12 @@ export async function removeOpenPlayPlayerAction(
   }
 }
 
+function resolveOpenPlayMatchType(team1Count: number, team2Count: number): "doubles" | "singles" | "2v1" {
+  if (team1Count === 2 && team2Count === 2) return "doubles";
+  if (team1Count === 1 && team2Count === 1) return "singles";
+  return "2v1";
+}
+
 const submitOpenPlayGameSchema = z
   .object({
     groupId: z.string().min(1),
@@ -347,9 +372,6 @@ const submitOpenPlayGameSchema = z
     team1Score: z.number().int().min(0, "Score cannot be negative"),
     team2Score: z.number().int().min(0, "Score cannot be negative"),
     courtNumber: z.number().int().min(1).optional(),
-  })
-  .refine((data) => data.team1PlayerIds.length === data.team2PlayerIds.length, {
-    message: "Both teams must have the same number of players (singles or doubles).",
   })
   .refine((data) => data.team1Score !== data.team2Score, {
     message: "Scores cannot be tied. Enter two different scores.",
@@ -413,10 +435,13 @@ export async function submitOpenPlayGameAction(
 
     const saved = await repository.transaction(async repository => {
       await repository.lockSynergyState();
+      const now = defaultDependencies.now();
+      const useSessionAnchor = isCompleted || isBackdatedOpenPlaySession(session, now);
       const startedRounds = await repository.listStartedRounds(session.id);
       let targetRound = startedRounds[0]?.round;
       if (!targetRound) {
         const newRoundId = defaultDependencies.nextId("round");
+        const roundTimestamp = useSessionAnchor ? session.startedAt : now;
         const newRound: StartedRoundRecord = {
           round: {
             id: newRoundId,
@@ -433,8 +458,8 @@ export async function submitOpenPlayGameAction(
               tieBreak: 0,
               total: 0,
             },
-            createdAt: defaultDependencies.now(),
-            startedAt: defaultDependencies.now(),
+            createdAt: roundTimestamp,
+            startedAt: roundTimestamp,
             completedAt: null,
             version: 1,
           },
@@ -450,6 +475,15 @@ export async function submitOpenPlayGameAction(
       const maxCourt = existingMatches.reduce((max, m) => Math.max(max, m.courtNumber), 0);
       const courtNumber = parsed.data.courtNumber ?? (maxCourt + 1);
 
+      const matchCompletedAt = useSessionAnchor
+        ? new Date(
+            existingMatches.reduce(
+              (max, m) => Math.max(max, m.completedAt?.getTime() ?? 0),
+              session.startedAt.getTime(),
+            ) + 60_000,
+          )
+        : now;
+
       const matchId = defaultDependencies.nextId("match");
       const match: MatchRecord = {
         id: matchId,
@@ -458,9 +492,9 @@ export async function submitOpenPlayGameAction(
         status: "completed",
         team1Score: parsed.data.team1Score,
         team2Score: parsed.data.team2Score,
-        completedAt: defaultDependencies.now(),
+        completedAt: matchCompletedAt,
         version: 1,
-        rated: true,
+        rated: parsed.data.team1PlayerIds.length === 2 && parsed.data.team2PlayerIds.length === 2,
       };
 
       const matchPlayers: MatchPlayerRecord[] = [
@@ -510,9 +544,6 @@ const updateOpenPlayGameSchema = z
     team2PlayerIds: z.array(z.string().min(1)).min(1).max(2),
     team1Score: z.number().int().min(0, "Score cannot be negative"),
     team2Score: z.number().int().min(0, "Score cannot be negative"),
-  })
-  .refine((data) => data.team1PlayerIds.length === data.team2PlayerIds.length, {
-    message: "Both teams must have the same number of players (singles or doubles).",
   })
   .refine((data) => data.team1Score !== data.team2Score, {
     message: "Scores cannot be tied. Enter two different scores.",
@@ -607,6 +638,7 @@ export async function updateOpenPlayGameAction(
         status: "completed",
         version: match.version + 1,
         completedAt: match.completedAt ?? defaultDependencies.now(),
+        rated: parsed.data.team1PlayerIds.length === 2 && parsed.data.team2PlayerIds.length === 2,
       };
       await repository.updateMatch(updatedMatch);
 
@@ -673,13 +705,30 @@ export async function endOpenPlaySessionAction(
         return session;
       }
 
+      const now = defaultDependencies.now();
       const startedRounds = await transaction.listStartedRounds(session.id);
+      const endedAt = isBackdatedOpenPlaySession(session, now)
+        ? new Date(
+            Math.max(
+              session.startedAt.getTime() + 60_000,
+              startedRounds.reduce(
+                (max, sr) =>
+                  sr.matches.reduce(
+                    (mMax, m) => Math.max(mMax, m.completedAt?.getTime() ?? 0),
+                    max,
+                  ),
+                session.startedAt.getTime(),
+              ),
+            ),
+          )
+        : now;
+
       for (const sr of startedRounds) {
         if (sr.round.status === "started") {
           await transaction.updateRound({
             ...sr.round,
             status: "completed",
-            completedAt: defaultDependencies.now(),
+            completedAt: endedAt,
             version: sr.round.version + 1,
           });
         }
@@ -688,7 +737,7 @@ export async function endOpenPlaySessionAction(
       const updatedSession: SessionRecord = {
         ...session,
         status: "completed",
-        endedAt: defaultDependencies.now(),
+        endedAt,
         version: session.version + 1,
       };
       await transaction.updateSession(updatedSession);
@@ -720,7 +769,7 @@ const getPlayerLastOpenPlayGameSchema = z.object({
 export async function getPlayerLastOpenPlayGameAction(
   input: unknown,
 ): Promise<ActionResult<{
-  matchType: "doubles" | "singles";
+  matchType: "doubles" | "singles" | "2v1";
   team1PlayerIds: string[];
   team2PlayerIds: string[];
 } | null>> {
@@ -760,7 +809,7 @@ export async function getPlayerLastOpenPlayGameAction(
       return {
         ok: true,
         data: {
-          matchType: t1.length === 2 && t2.length === 2 ? "doubles" : "singles",
+          matchType: resolveOpenPlayMatchType(t1.length, t2.length),
           team1PlayerIds: t1,
           team2PlayerIds: t2,
         },
@@ -798,7 +847,7 @@ export async function getPlayerLastOpenPlayGameAction(
         return {
           ok: true,
           data: {
-            matchType: t1.length === 2 && t2.length === 2 ? "doubles" : "singles",
+            matchType: resolveOpenPlayMatchType(t1.length, t2.length),
             team1PlayerIds: t1,
             team2PlayerIds: t2,
           },
@@ -922,6 +971,91 @@ export async function syncOpenPlaySessionAction(
     return {
       ok: false,
       error: err instanceof Error ? err.message : "Failed to sync open play session",
+    };
+  }
+}
+
+const updateOpenPlaySessionDateSchema = z.object({
+  groupId: z.string().min(1),
+  sessionId: z.string().min(1),
+  startedAt: z.string().min(1),
+});
+
+export async function updateOpenPlaySessionDateAction(
+  input: unknown,
+): Promise<ActionResult<SessionRecord>> {
+  const parsed = updateOpenPlaySessionDateSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid parameters" };
+  }
+
+  try {
+    await requireOrganizer(parsed.data.groupId);
+    const newStartedAt = new Date(parsed.data.startedAt);
+    if (Number.isNaN(newStartedAt.getTime())) {
+      return { ok: false, error: "Invalid session date." };
+    }
+    const now = defaultDependencies.now();
+    if (newStartedAt.getTime() > now.getTime() + 60_000) {
+      return { ok: false, error: "Session date cannot be in the future." };
+    }
+
+    const repository = getActionRepository();
+    const updatedSession = await repository.transaction(async (transaction) => {
+      await transaction.lockSynergyState();
+      const session = await transaction.getSession(parsed.data.sessionId);
+      if (!session || session.groupId !== parsed.data.groupId) {
+        throw new Error("Open play session not found.");
+      }
+      if (session.type !== "open_play") {
+        throw new Error("Only Open Play sessions can be backdated here.");
+      }
+
+      const deltaMs = newStartedAt.getTime() - session.startedAt.getTime();
+      if (deltaMs === 0) {
+        return session;
+      }
+
+      const nextSession: SessionRecord = {
+        ...session,
+        startedAt: newStartedAt,
+        endedAt: session.endedAt ? new Date(session.endedAt.getTime() + deltaMs) : null,
+        version: session.version + 1,
+      };
+      await transaction.updateSession(nextSession);
+
+      const startedRounds = await transaction.listStartedRounds(session.id);
+      for (const sr of startedRounds) {
+        await transaction.updateRound({
+          ...sr.round,
+          createdAt: new Date(sr.round.createdAt.getTime() + deltaMs),
+          startedAt: sr.round.startedAt ? new Date(sr.round.startedAt.getTime() + deltaMs) : newStartedAt,
+          completedAt: sr.round.completedAt ? new Date(sr.round.completedAt.getTime() + deltaMs) : null,
+          version: sr.round.version + 1,
+        });
+        if (sr.matches.length > 0) {
+          const updatedMatches = sr.matches.map((m) => ({
+            ...m,
+            completedAt: m.completedAt ? new Date(m.completedAt.getTime() + deltaMs) : null,
+            version: m.version + 1,
+          }));
+          await transaction.updateMatches(updatedMatches);
+        }
+      }
+
+      await replayRatingsAndSynergies(parsed.data.groupId, transaction);
+      return nextSession;
+    });
+
+    revalidatePath(`/g/${parsed.data.groupId}`);
+    revalidatePath(`/g/${parsed.data.groupId}/sessions/${updatedSession.id}`);
+    revalidatePath("/players");
+    revalidatePath("/players/groups");
+    return { ok: true, data: updatedSession };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Failed to update session date",
     };
   }
 }
