@@ -45,7 +45,6 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     preferredPlacement: "bottom",
     title: "Your groups",
     description: "View your groups.",
-    advanceOnTargetClick: true,
   },
   {
     id: "join-group-action",
@@ -55,7 +54,6 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     preferredPlacement: "top",
     title: "Join a group",
     description: "Join a group.",
-    advanceOnTargetClick: true,
   },
   {
     id: "open-group-card",
@@ -65,7 +63,6 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     preferredPlacement: "bottom",
     title: "Open a group",
     description: "Tap a group card to view its dashboard.",
-    advanceOnTargetClick: true,
   },
   {
     id: "explore-group-tabs",
@@ -93,7 +90,6 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     preferredPlacement: "bottom",
     title: "Create a group",
     description: "Tap + Create Group to host your own games.",
-    advanceOnTargetClick: true,
   },
   {
     id: "create-group-setup",
@@ -112,7 +108,6 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     preferredPlacement: "bottom",
     title: "Start a session",
     description: "Your group is ready—tap Start New Session to play.",
-    advanceOnTargetClick: true,
   },
   {
     id: "session-type-normal",
@@ -122,7 +117,6 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     preferredPlacement: "bottom",
     title: "Normal sessions",
     description: "Auto-balanced 2v2 rounds with fair sit-outs.",
-    advanceOnTargetClick: true,
   },
   {
     id: "record-normal-games",
@@ -141,7 +135,6 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     preferredPlacement: "top",
     title: "Open Play",
     description: "Drop-in play where players self-organize courts.",
-    advanceOnTargetClick: true,
   },
   {
     id: "record-open-play-games",
@@ -181,6 +174,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
 
 export const START_ONBOARDING_TOUR_EVENT = "pickleball:start-onboarding-tour";
 export const ONBOARDING_STEP_CHANGE_EVENT = "pickleball:onboarding-step-change";
+export const STOP_ONBOARDING_TOUR_EVENT = "pickleball:stop-onboarding-tour";
 const ACTIVE_TOUR_STORAGE_KEY = "pickleball_onboarding_active_v1";
 
 export interface ActiveTourSessionState {
@@ -191,6 +185,11 @@ export interface ActiveTourSessionState {
 export function dispatchStartOnboardingTour(): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(START_ONBOARDING_TOUR_EVENT));
+}
+
+export function dispatchStopOnboardingTour(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(STOP_ONBOARDING_TOUR_EVENT));
 }
 
 export function dispatchOnboardingStepChange(stepIndex: number): void {

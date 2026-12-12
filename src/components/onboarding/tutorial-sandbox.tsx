@@ -4,10 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   dispatchOnboardingStepChange,
+  dispatchStopOnboardingTour,
   loadActiveTourState,
   ONBOARDING_STEP_CHANGE_EVENT,
   ONBOARDING_STEPS,
   saveActiveTourState,
+  STOP_ONBOARDING_TOUR_EVENT,
   type TutorialSandboxView,
 } from "@/lib/onboarding/tutorial-steps";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -43,6 +45,7 @@ const DEMO_ROSTER = [
 
 export function TutorialSandbox() {
   const [view, setView] = useState<TutorialSandboxView>("groups");
+  const [activeStepId, setActiveStepId] = useState<string | null>(null);
   const [groups, setGroups] = useState<readonly DemoGroup[]>(INITIAL_DEMO_GROUPS);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterTab, setFilterTab] = useState<"public" | "my-groups">("public");
@@ -69,42 +72,60 @@ export function TutorialSandbox() {
     Array<{ id: number; format: string; score: string }>
   >([]);
 
+  const advanceToStep = (stepId: string) => {
+    const idx = ONBOARDING_STEPS.findIndex((s) => s.id === stepId);
+    if (idx < 0) return;
+    const step = ONBOARDING_STEPS[idx];
+    setActiveStepId(step.id);
+    if (step.sandboxView) setView(step.sandboxView);
+    saveActiveTourState({ active: true, stepIndex: idx });
+    dispatchOnboardingStepChange(idx);
+  };
+
   // Sync the sandbox screen whenever the walkthrough step changes.
   useEffect(() => {
-    const syncFromStep = (stepIndex: number) => {
+    const applyStep = (stepIndex: number) => {
       const step = ONBOARDING_STEPS[stepIndex];
-      if (step?.sandboxView) {
+      if (!step) return;
+      setActiveStepId(step.id);
+      if (step.sandboxView) {
         setView(step.sandboxView);
-        if (step.sandboxView === "groups") {
-          setFilterTab("public");
-        }
+      }
+      if (step.id === "join-group-action") {
+        setFilterTab("public");
+        setSearchQuery("");
+        setGroups((prev) =>
+          prev.some((g) => !g.joined)
+            ? prev
+            : prev.map((g, i) => (i === 0 ? { ...g, joined: false } : g)),
+        );
+      } else if (step.id === "open-group-card") {
+        setFilterTab("public");
+        setSearchQuery("");
       }
     };
 
     const saved = loadActiveTourState();
-    if (saved?.active) {
-      const raf = window.requestAnimationFrame(() => syncFromStep(saved.stepIndex));
-      return () => window.cancelAnimationFrame(raf);
-    }
-    return undefined;
-  }, []);
+    const raf = saved?.active
+      ? window.requestAnimationFrame(() => applyStep(saved.stepIndex))
+      : null;
 
-  useEffect(() => {
     const handleStepChange = (event: Event) => {
       const detail = (event as CustomEvent<{ stepIndex?: number }>).detail;
       if (typeof detail?.stepIndex === "number") {
-        const step = ONBOARDING_STEPS[detail.stepIndex];
-        if (step?.sandboxView) {
-          setView(step.sandboxView);
-          if (step.sandboxView === "groups") {
-            setFilterTab("public");
-          }
-        }
+        applyStep(detail.stepIndex);
       }
     };
+    const handleStop = () => {
+      setActiveStepId(null);
+    };
+
     window.addEventListener(ONBOARDING_STEP_CHANGE_EVENT, handleStepChange);
+    window.addEventListener(STOP_ONBOARDING_TOUR_EVENT, handleStop);
     return () => {
+      if (raf !== null) window.cancelAnimationFrame(raf);
       window.removeEventListener(ONBOARDING_STEP_CHANGE_EVENT, handleStepChange);
+      window.removeEventListener(STOP_ONBOARDING_TOUR_EVENT, handleStop);
     };
   }, []);
 
@@ -125,23 +146,72 @@ export function TutorialSandbox() {
         g.id === id ? { ...g, joined: true, playerCount: g.joined ? g.playerCount : g.playerCount + 1 } : g,
       ),
     );
+    if (activeStepId === "join-group-action") {
+      advanceToStep("open-group-card");
+    }
   };
 
   const handleOpenGroup = (id: string) => {
+    if (activeStepId && activeStepId !== "open-group-card") return;
     setActiveGroupId(id);
-    setView("group-dashboard");
+    if (activeStepId === "open-group-card") {
+      advanceToStep("explore-group-tabs");
+    } else {
+      setView("group-dashboard");
+    }
+  };
+
+  const handleOpenCreateGroup = () => {
+    if (activeStepId && activeStepId !== "create-group-trigger") return;
+    if (activeStepId === "create-group-trigger") {
+      advanceToStep("create-group-setup");
+    } else {
+      setView("create-group");
+    }
   };
 
   const handleCreateDemoGroup = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newGroupName.trim() || "Sunday Morning Doubles";
     setCreatedGroupName(trimmed);
-    setView("host-dashboard");
-    const hostStepIdx = ONBOARDING_STEPS.findIndex((s) => s.id === "host-start-session");
-    if (hostStepIdx >= 0) {
-      saveActiveTourState({ active: true, stepIndex: hostStepIdx });
-      dispatchOnboardingStepChange(hostStepIdx);
+    if (activeStepId === "create-group-setup") {
+      advanceToStep("host-start-session");
+    } else {
+      setView("host-dashboard");
     }
+  };
+
+  const handleStartNewSessionClick = () => {
+    if (activeStepId && activeStepId !== "host-start-session") return;
+    if (activeStepId === "host-start-session") {
+      advanceToStep("session-type-normal");
+    } else {
+      setView("host-session-picker");
+    }
+  };
+
+  const handleSelectNormalSession = () => {
+    if (activeStepId && activeStepId !== "session-type-normal") return;
+    if (activeStepId === "session-type-normal") {
+      advanceToStep("record-normal-games");
+    } else {
+      setView("normal-session");
+    }
+  };
+
+  const handleSelectOpenPlay = () => {
+    if (activeStepId && activeStepId !== "session-type-open-play") return;
+    if (activeStepId === "session-type-open-play") {
+      advanceToStep("record-open-play-games");
+    } else {
+      setView("open-play");
+    }
+  };
+
+  const handleSafeBack = (fallbackView: TutorialSandboxView) => {
+    // Prevent stray Back clicks from desyncing the active walkthrough step
+    if (activeStepId) return;
+    setView(fallbackView);
   };
 
   return (
@@ -152,6 +222,7 @@ export function TutorialSandbox() {
           <span>Practice mode — play around freely, nothing saves to real groups.</span>
           <Link
             href="/players/groups"
+            onClick={() => dispatchStopOnboardingTour()}
             className="shrink-0 rounded-lg border-2 border-black bg-white hover:bg-[#ccff00] px-2.5 py-1 text-xs font-bold text-black transition-colors"
           >
             Exit →
@@ -170,7 +241,7 @@ export function TutorialSandbox() {
               <button
                 type="button"
                 data-tour="create-group-btn"
-                onClick={() => setView("create-group")}
+                onClick={handleOpenCreateGroup}
                 className="inline-flex shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-3.5 py-2 text-sm font-bold shadow-[2.5px_2.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer whitespace-nowrap"
               >
                 + Create Group
@@ -296,7 +367,7 @@ export function TutorialSandbox() {
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setView("groups")}
+                onClick={() => handleSafeBack("groups")}
                 aria-label="Back to groups"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white hover:bg-neutral-100 shadow-[2px_2px_0px_0px_#000] cursor-pointer"
               >
@@ -373,7 +444,7 @@ export function TutorialSandbox() {
 
                   <button
                     type="button"
-                    onClick={() => setView("normal-session")}
+                    onClick={() => handleSafeBack("normal-session")}
                     className="w-full rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] py-2.5 px-4 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
                   >
                     View Live Session →
@@ -481,7 +552,7 @@ export function TutorialSandbox() {
           <section className="mx-auto max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 sm:p-8 space-y-5 relative">
             <button
               type="button"
-              onClick={() => setView("groups")}
+              onClick={() => handleSafeBack("groups")}
               aria-label="Back to demo groups"
               className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black bg-[#FFFDF7] hover:bg-[#fde047] cursor-pointer"
             >
@@ -545,7 +616,7 @@ export function TutorialSandbox() {
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setView("groups")}
+                onClick={() => handleSafeBack("groups")}
                 aria-label="Back to groups"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white hover:bg-neutral-100 shadow-[2px_2px_0px_0px_#000] cursor-pointer"
               >
@@ -586,7 +657,7 @@ export function TutorialSandbox() {
                 <button
                   type="button"
                   data-tour="start-session-btn"
-                  onClick={() => setView("host-session-picker")}
+                  onClick={handleStartNewSessionClick}
                   className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-[3px] border-black text-base sm:text-lg font-black tracking-tight shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center justify-center gap-2.5 cursor-pointer"
                 >
                   <span
@@ -649,7 +720,7 @@ export function TutorialSandbox() {
             {/* Real Start New Session BottomSheet / Modal (matches start-session-modal.tsx) */}
             <BottomSheet
               isOpen={view === "host-session-picker"}
-              onClose={() => setView("host-dashboard")}
+              onClose={() => handleSafeBack("host-dashboard")}
               ariaLabel="Start New Session"
               dataTestId="tutorial-start-session-sheet"
             >
@@ -666,7 +737,7 @@ export function TutorialSandbox() {
                 {/* Option 1: Predetermined Matchmaking */}
                 <div
                   data-tour="choose-normal-session"
-                  onClick={() => setView("normal-session")}
+                  onClick={handleSelectNormalSession}
                   className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5 cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
@@ -684,7 +755,7 @@ export function TutorialSandbox() {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      setView("normal-session");
+                      handleSelectNormalSession();
                     }}
                     className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
                   >
@@ -695,7 +766,7 @@ export function TutorialSandbox() {
                 {/* Option 2: Open Play */}
                 <div
                   data-tour="choose-open-play"
-                  onClick={() => setView("open-play")}
+                  onClick={handleSelectOpenPlay}
                   className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5 cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
@@ -729,7 +800,7 @@ export function TutorialSandbox() {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      setView("open-play");
+                      handleSelectOpenPlay();
                     }}
                     className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
                   >
@@ -750,7 +821,7 @@ export function TutorialSandbox() {
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setView("host-session-picker")}
+                onClick={() => handleSafeBack("host-session-picker")}
                 className="inline-flex items-center gap-1 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] cursor-pointer"
               >
                 <ChevronLeftIcon className="w-4 h-4 stroke-[2.5]" />
@@ -936,7 +1007,7 @@ export function TutorialSandbox() {
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setView("host-session-picker")}
+                onClick={() => handleSafeBack("host-session-picker")}
                 className="inline-flex items-center gap-1 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] cursor-pointer"
               >
                 <ChevronLeftIcon className="w-4 h-4 stroke-[2.5]" />

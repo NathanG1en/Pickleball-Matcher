@@ -19,6 +19,7 @@ import {
   saveActiveTourState,
   shouldAutoStartOnboarding,
   START_ONBOARDING_TOUR_EVENT,
+  STOP_ONBOARDING_TOUR_EVENT,
   type TourPopoverLayout,
   type TourRect,
 } from "@/lib/onboarding/tutorial-steps";
@@ -180,13 +181,18 @@ export function OnboardingWalkthrough({ initialOnboardingStatus }: OnboardingWal
         setStepIndex(detail.stepIndex);
       }
     };
+    const handleStop = () => {
+      finishTour("skipped", false);
+    };
     window.addEventListener(START_ONBOARDING_TOUR_EVENT, handleStart);
     window.addEventListener(ONBOARDING_STEP_CHANGE_EVENT, handleStepSync);
+    window.addEventListener(STOP_ONBOARDING_TOUR_EVENT, handleStop);
     return () => {
       window.removeEventListener(START_ONBOARDING_TOUR_EVENT, handleStart);
       window.removeEventListener(ONBOARDING_STEP_CHANGE_EVENT, handleStepSync);
+      window.removeEventListener(STOP_ONBOARDING_TOUR_EVENT, handleStop);
     };
-  }, [pathname, router]);
+  }, [finishTour, pathname, router]);
 
   // Escape key skips the tour cleanly.
   useEffect(() => {
