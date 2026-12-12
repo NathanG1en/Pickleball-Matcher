@@ -54,6 +54,7 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
           setIsOpen(true);
         }}
         data-testid="start-new-session-button"
+        data-tour="start-session-btn"
         className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-[3px] border-black text-base sm:text-lg font-black tracking-tight shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
       >
         <span

@@ -17,6 +17,8 @@ import "@fontsource/jetbrains-mono/700.css";
 import "@fontsource/jetbrains-mono/800.css";
 import { getActivePlayerAccountId, getCachedPlayerAccount } from "@/app/actions/action-context";
 import { ResponsiveNavigation } from "@/components/navigation/responsive-navigation";
+import { OnboardingWalkthrough } from "@/components/onboarding/onboarding-walkthrough";
+import { DEFAULT_UI_PREFERENCES, type OnboardingStatus } from "@/lib/preferences/ui-preferences";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -48,6 +50,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     name?: string;
     avatarColor?: string | null;
     avatarIcon?: string | null;
+    onboardingStatus: OnboardingStatus;
   } | null = null;
   try {
     const accountId = await getActivePlayerAccountId();
@@ -59,6 +62,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           name: account.name,
           avatarColor: account.avatarColor ?? null,
           avatarIcon: account.avatarIcon ?? null,
+          onboardingStatus:
+            account.uiPreferences?.onboardingStatus ?? DEFAULT_UI_PREFERENCES.onboardingStatus,
         };
       }
     }
@@ -70,6 +75,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en">
       <body className="min-h-screen min-h-[100svh] flex flex-col">
         <ResponsiveNavigation playerAccount={playerAccount} />
+        {playerAccount && (
+          <OnboardingWalkthrough initialOnboardingStatus={playerAccount.onboardingStatus} />
+        )}
         {/* Main layout container expands to fill available height */}
         <div
           className={`flex-1 flex flex-col min-w-0 w-full max-w-full ${

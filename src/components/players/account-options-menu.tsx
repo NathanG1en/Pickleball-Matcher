@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { playerLogoutAction } from "@/app/actions/player-account";
 import { clearRecentGroups } from "@/lib/storage/recent-groups";
-import { GearIcon, LogOutIcon } from "@/components/ui/icons";
+import { GearIcon, InfoIcon, LogOutIcon } from "@/components/ui/icons";
+import { dispatchStartOnboardingTour } from "@/lib/onboarding/tutorial-steps";
 
 export interface AccountOptionsMenuProps {
   className?: string;
@@ -97,6 +98,19 @@ export function AccountOptionsMenu({
           >
             <GearIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
             <span>Settings</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="replay-tutorial-menu-item"
+            onClick={() => {
+              setMenuOpen(false);
+              dispatchStartOnboardingTour();
+            }}
+            className="flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+          >
+            <InfoIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+            <span>Replay Tutorial</span>
           </button>
           <button
             type="button"

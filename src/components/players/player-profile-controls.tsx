@@ -273,7 +273,7 @@ export function PlayerProfileHeader({
   const avatarBgClass = getAvatarBgClass(name, avatarColor);
 
   return (
-    <div className="min-w-0 flex-1 space-y-3">
+    <div data-tour="profile-header" className="min-w-0 flex-1 space-y-3">
       {/* Top Header Bar: Avatar/Back Button & Actions */}
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="min-w-0">

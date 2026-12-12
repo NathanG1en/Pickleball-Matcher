@@ -9,10 +9,14 @@ import { z } from "zod";
 export const DISMISSIBLE_PROMPT_CLASSES = ["manual_edit", "synergy_notice"] as const;
 export type DismissiblePromptClass = (typeof DISMISSIBLE_PROMPT_CLASSES)[number];
 
+export const ONBOARDING_STATUSES = ["pending", "completed", "skipped"] as const;
+export type OnboardingStatus = (typeof ONBOARDING_STATUSES)[number];
+
 export const uiPreferencesSchema = z.object({
   dismissedPrompts: z.array(z.enum(DISMISSIBLE_PROMPT_CLASSES)).optional(),
   confirmMatchups: z.boolean().optional(),
   showFirstServer: z.boolean().optional(),
+  onboardingStatus: z.enum(ONBOARDING_STATUSES).optional(),
 });
 
 export type UiPreferences = z.infer<typeof uiPreferencesSchema>;
@@ -21,6 +25,7 @@ export interface ResolvedUiPreferences {
   readonly dismissedPrompts: readonly DismissiblePromptClass[];
   readonly confirmMatchups: boolean;
   readonly showFirstServer: boolean;
+  readonly onboardingStatus: OnboardingStatus;
 }
 
 export const uiPreferencesPatchSchema = z.object({
@@ -28,6 +33,7 @@ export const uiPreferencesPatchSchema = z.object({
   restorePrompt: z.enum(DISMISSIBLE_PROMPT_CLASSES).optional(),
   confirmMatchups: z.boolean().optional(),
   showFirstServer: z.boolean().optional(),
+  onboardingStatus: z.enum(ONBOARDING_STATUSES).optional(),
 });
 
 export type UiPreferencesPatch = z.infer<typeof uiPreferencesPatchSchema>;
@@ -36,6 +42,7 @@ export const DEFAULT_UI_PREFERENCES: ResolvedUiPreferences = {
   dismissedPrompts: [],
   confirmMatchups: false,
   showFirstServer: true,
+  onboardingStatus: "completed",
 };
 
 function safeJsonParse(raw: string): unknown {
@@ -54,6 +61,7 @@ export function parseUiPreferences(raw: unknown): ResolvedUiPreferences {
     dismissedPrompts: [...new Set(parsed.data.dismissedPrompts ?? [])],
     confirmMatchups: parsed.data.confirmMatchups ?? DEFAULT_UI_PREFERENCES.confirmMatchups,
     showFirstServer: parsed.data.showFirstServer ?? DEFAULT_UI_PREFERENCES.showFirstServer,
+    onboardingStatus: parsed.data.onboardingStatus ?? DEFAULT_UI_PREFERENCES.onboardingStatus,
   };
 }
 
@@ -68,6 +76,7 @@ export function mergeUiPreferences(
     dismissedPrompts: [...prompts],
     confirmMatchups: patch.confirmMatchups ?? current.confirmMatchups,
     showFirstServer: patch.showFirstServer ?? current.showFirstServer,
+    onboardingStatus: patch.onboardingStatus ?? current.onboardingStatus,
   };
 }
 

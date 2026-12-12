@@ -31,7 +31,12 @@ export function CreateGroupForm() {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-5" data-hydrated={mounted ? "true" : undefined}>
+    <form
+      onSubmit={submit}
+      className="space-y-5"
+      data-hydrated={mounted ? "true" : undefined}
+      data-tour="create-group-form"
+    >
       {error && (
         <Alert variant="danger-soft" size="md">
           {error}
