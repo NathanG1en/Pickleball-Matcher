@@ -7,6 +7,7 @@ import {
 import {
   PlayerProfileHeader,
 } from "@/components/players/player-profile-controls";
+import { RecoveryEmailBanner } from "@/components/players/recovery-email-banner";
 import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
 import { ScoreHistoryChart } from "@/components/players/score-history-chart";
 import { SynergyExplainerButton } from "@/components/players/synergy-explainer";
@@ -266,31 +267,38 @@ export default async function PlayerPublicProfilePage({
           )}
         </header>
 
+        {isOwner && (
+          <RecoveryEmailBanner
+            currentEmail={targetAccount.email}
+            isVerified={targetAccount.emailVerified}
+          />
+        )}
+
         {/* Overall Stats Card (Above Partner Chemistry) */}
         {canViewRatingStats ? (
           <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-white overflow-hidden">
             <div className="grid grid-cols-3 divide-x-2 divide-black/15 text-center">
-              <div className="py-4 px-2">
+              <div className="min-w-0 py-4 px-1">
                 <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
                   {sessionCount}
                 </div>
-                <div className="text-xs font-bold text-neutral-600 mt-1">
+                <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
                   Sessions
                 </div>
               </div>
-              <div className="py-4 px-2">
+              <div className="min-w-0 py-4 px-1">
                 <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
                   {wins}
                 </div>
-                <div className="text-xs font-bold text-neutral-600 mt-1">
+                <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
                   Wins
                 </div>
               </div>
-              <div className="py-4 px-2">
+              <div className="min-w-0 py-4 px-1">
                 <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
                   {losses}
                 </div>
-                <div className="text-xs font-bold text-neutral-600 mt-1">
+                <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
                   Losses
                 </div>
               </div>
@@ -405,14 +413,14 @@ export default async function PlayerPublicProfilePage({
               </section>
             ) : (
               <section className="rounded-2xl border-2 border-black bg-white p-5">
-                <div className="mb-3 flex items-center justify-between gap-3">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
                     {isOwner ? "My Groups" : "Groups"}
                   </h2>
                   {isOwner && (
-                    <div className="flex gap-2">
-                      <Link href="/setup" className="rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Create</Link>
-                      <Link href="/players/groups" className="rounded-xl border-2 border-black bg-white px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Find groups</Link>
+                    <div className="flex flex-wrap gap-2">
+                      <Link href="/setup" className="inline-flex items-center justify-center text-center leading-tight rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Create</Link>
+                      <Link href="/players/groups" className="inline-flex items-center justify-center text-center leading-tight rounded-xl border-2 border-black bg-white px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Find groups</Link>
                     </div>
                   )}
                 </div>

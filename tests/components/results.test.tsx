@@ -385,7 +385,7 @@ describe("ResultsEntryView Component", () => {
     expect(html).not.toContain("Start Round 4");
   });
 
-  it("renders Add Game button with single-line whitespace-nowrap and shrink-0 classes to prevent squishing on mobile", () => {
+  it("renders Add Game button with vertical padding and wrapping support for larger mobile font sizes", () => {
     const html = renderToStaticMarkup(
       <ResultsEntryView
         roundId="r1"
@@ -398,9 +398,11 @@ describe("ResultsEntryView Component", () => {
     );
 
     expect(html).toContain("+ Add Game");
-    expect(html).toContain("whitespace-nowrap shrink-0");
     const addGameButton = html.match(/<button[^>]*>[^<]*<span[^>]*>\+ Add Game<\/span><\/button>/)?.[0] ?? "";
-    expect(addGameButton).toContain("whitespace-nowrap");
+    expect(addGameButton).toContain("min-h-10");
+    expect(addGameButton).toContain("py-2");
+    expect(addGameButton).toContain("leading-tight");
+    expect(addGameButton).not.toContain("whitespace-nowrap");
   });
 
   it("renders Add Game and Reshuffle with matching matchup confirmation pill styling", () => {
@@ -493,7 +495,7 @@ describe("ResultsEntryView Component", () => {
     expect(html).toContain("Live Games");
   });
 
-  it("renders Round heading, Add Game, and Reshuffle inline in header on one line", () => {
+  it("renders Round heading, Add Game, and Reshuffle in a wrapping header row", () => {
     const html = renderToStaticMarkup(
       <ResultsEntryView
         roundId="r3"
@@ -509,7 +511,7 @@ describe("ResultsEntryView Component", () => {
     expect(html).toContain("Round 3");
     expect(html).toContain("+ Add Game");
     expect(html).toContain("Reshuffle");
-    expect(html).toContain("flex items-center justify-between gap-2 flex-nowrap");
+    expect(html).toContain("flex flex-wrap items-center justify-between gap-2");
   });
 
   it("does not render an In Play badge for pending matches in score entry", () => {

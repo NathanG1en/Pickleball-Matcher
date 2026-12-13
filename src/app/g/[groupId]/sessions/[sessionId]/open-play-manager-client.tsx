@@ -1578,7 +1578,7 @@ export function OpenPlayManagerClient({
       )}
 
       {/* Top Header Controls */}
-      <div className="flex items-center justify-between gap-1.5 sm:gap-2 flex-nowrap">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
         <BackButton
           href={isFromProfile ? "/players" : `/g/${groupId}`}
           label={
@@ -1588,7 +1588,7 @@ export function OpenPlayManagerClient({
             </>
           }
           ariaLabel={isFromProfile ? "Go back to profile" : "Go back"}
-          className="inline-flex items-center shrink-0 h-11 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
+          className="inline-flex items-center shrink-0 min-h-11 py-2 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
         />
         {isSessionActive && canManage ? (
           <button
@@ -1596,7 +1596,7 @@ export function OpenPlayManagerClient({
             onClick={handleEndSession}
             disabled={isEnding}
             data-testid="end-session-button"
-            className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ff6b6b] px-3 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ff5252] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+            className="inline-flex min-h-11 py-2 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ff6b6b] px-3 text-sm font-bold leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ff5252] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-60"
           >
             {isEnding ? "Ending..." : "End session"}
           </button>

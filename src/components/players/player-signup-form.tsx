@@ -20,6 +20,42 @@ import { GoogleAuthButton } from "@/components/players/google-auth-button";
 
 const emptySubscribe = () => () => {};
 
+export function validatePlayerSignupClientFields(input: {
+  username: string;
+  name: string;
+  gender: string;
+  password: string;
+  confirmPassword: string;
+  customRating: boolean;
+  customDuprInput: string;
+}): Record<string, string[]> {
+  const errors: Record<string, string[]> = {};
+  if (!input.username.trim()) {
+    errors.username = ["Username is required."];
+  }
+  if (!input.name.trim()) {
+    errors.name = ["Display name is required."];
+  }
+  if (!input.gender) {
+    errors.gender = ["Choose male or female."];
+  }
+  if (!input.password) {
+    errors.password = ["Password is required."];
+  }
+  if (!input.confirmPassword) {
+    errors.confirmPassword = ["Confirm your password."];
+  } else if (input.password && input.password !== input.confirmPassword) {
+    errors.confirmPassword = ["Passwords do not match."];
+  }
+  if (input.customRating) {
+    const duprValue = Number(input.customDuprInput);
+    if (!input.customDuprInput.trim() || !Number.isFinite(duprValue) || duprValue < 2 || duprValue > 8) {
+      errors.initialRating = ["Enter a rating between 2.0 and 8.0."];
+    }
+  }
+  return errors;
+}
+
 export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {}) {
   const router = useRouter();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
@@ -44,23 +80,22 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
     setError(null);
     setFieldErrors({});
 
-    if (!confirmPassword) {
-      setFieldErrors({ confirmPassword: ["Confirm your password."] });
-      setPending(false);
-      return;
-    }
-    if (password !== confirmPassword) {
-      setFieldErrors({ confirmPassword: ["Passwords do not match."] });
+    const clientErrors = validatePlayerSignupClientFields({
+      username,
+      name,
+      gender,
+      password,
+      confirmPassword,
+      customRating,
+      customDuprInput,
+    });
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors);
       setPending(false);
       return;
     }
 
     const duprValue = customRating ? Number(customDuprInput) : signupRating;
-    if (customRating && (!customDuprInput.trim() || !Number.isFinite(duprValue) || duprValue < 2 || duprValue > 8)) {
-      setFieldErrors({ initialRating: ["Enter a rating between 2.0 and 8.0."] });
-      setPending(false);
-      return;
-    }
     const initialRatingElo = duprToElo(duprValue);
     const skillLevel: "beginner" | "intermediate" | "advanced" =
       duprValue < 3.0 ? "beginner" : duprValue < 4.0 ? "intermediate" : "advanced";
@@ -105,6 +140,7 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
       <FormField
         id="player-username"
         label="Username"
+        required
         error={fieldErrors.username?.[0]}
       >
         <Input
@@ -125,6 +161,7 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
       <FormField
         id="player-name"
         label="Display name"
+        required
         error={fieldErrors.name?.[0]}
       >
         <Input
@@ -143,7 +180,7 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
       <FormField
         id="player-email"
         label="Recovery Email"
-        hint="Used to reset your password if you ever forget it."
+        hint="Not required, but lets you recover your account if you forget your password."
         error={fieldErrors.email?.[0]}
       >
         <Input
@@ -153,7 +190,7 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
           autoComplete="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="you@example.com (recommended)"
+          placeholder="you@example.com"
           hasError={Boolean(fieldErrors.email?.length)}
           aria-describedby={fieldErrors.email?.length ? "player-email-error" : "player-email-hint"}
         />
@@ -162,6 +199,7 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
       <FormField
         id="player-gender"
         label="Gender"
+        required
         error={fieldErrors.gender?.[0]}
       >
         <CustomDropdown
@@ -185,6 +223,7 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
       <FormField
         id="player-password"
         label="Password"
+        required
         hint="At least 10 characters."
         error={fieldErrors.password?.[0]}
       >
@@ -213,6 +252,7 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
       <FormField
         id="player-confirm-password"
         label="Confirm password"
+        required
         error={fieldErrors.confirmPassword?.[0]}
       >
         <div className="relative">
@@ -241,6 +281,7 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
         <RatingSlider
           id="player-skill"
           label="Starting skill level"
+          required={!customRating}
           value={signupRating}
           onChange={(val) => {
             setSignupRating(val);
@@ -274,6 +315,7 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
         <FormField
           id="custom-rating"
           label="Custom rating (2.0 – 8.0)"
+          required
           error={fieldErrors.initialRating?.[0]}
         >
           <Input

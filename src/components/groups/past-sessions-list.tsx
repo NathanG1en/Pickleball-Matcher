@@ -106,7 +106,7 @@ export function PastSessionsList({
           return (
             <div
               key={session.id}
-              className="py-3.5 flex items-center justify-between gap-3"
+              className="py-3.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
               data-testid={`past-session-item-${session.id}`}
             >
               <button

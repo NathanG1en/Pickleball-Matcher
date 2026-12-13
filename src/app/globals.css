@@ -30,6 +30,8 @@ html {
   scroll-padding-top: 5rem;
   scroll-padding-bottom: 6rem;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 @media (display-mode: standalone) {
@@ -50,11 +52,11 @@ html {
   }
 }
 
-/* Ensure inputs, selects, and textareas have at least 16px font-size to prevent iOS Safari auto-zoom */
+/* Ensure inputs, selects, and textareas stay at least 16px (preventing iOS Safari auto-zoom) while still scaling with larger root font sizes */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 select,
 textarea {
-  font-size: 16px;
+  font-size: max(16px, 1rem);
 }
 
 /* Placeholder text stays legible in sun: neutral-500 is 4.7:1 on the app's white inputs.

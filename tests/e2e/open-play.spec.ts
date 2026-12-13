@@ -387,15 +387,10 @@ test.describe("Open Play Workflow", () => {
     await expect(page.getByText("Rating", { exact: true })).toBeVisible();
     await expect(page.locator("text=starting rating")).toHaveCount(0);
 
-    // Verify rating over time chart hover and click tooltip
-    await expect(page.locator("h2:has-text('Rating over time')")).toBeVisible();
-    await expect(page.locator("[data-testid='rating-timeline-filter']")).toBeVisible();
-    await expect(page.locator("[data-testid='rating-range-all']")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("[data-testid='rating-range-week']")).toBeVisible();
-    await expect(page.locator("[data-testid='rating-range-month']")).toBeVisible();
-    await expect(page.locator("[data-testid='rating-range-year']")).toBeVisible();
-    // One session is shown as a starting point rather than a one-dot chart
+    // One session is shown as a starting point rather than a one-dot chart, so W/M/Y/All filter tabs stay hidden
     // (hover, pin and Escape on chart points are covered in rating-history.spec.ts).
+    await expect(page.locator("h2:has-text('Rating over time')")).toBeVisible();
+    await expect(page.locator("[data-testid='rating-timeline-filter']")).toHaveCount(0);
     await expect(page.getByTestId("rating-chart-first-session")).toContainText("rating after your first session.");
 
     // Session must be listed with (Open Play) next to group name

@@ -15,7 +15,7 @@ The player profile page is where athletes can review their rating, track their g
    - **Avatar & Display Name**: A circular pastel avatar displaying the player's initials (or chosen icon) sits in the top-left of the profile header above the uppercase display name. In owner mode, a small black pencil button in a white circle on the bottom-right corner of the avatar opens a customization sheet (bottom sheet on mobile, centered modal on desktop) where the player can choose between their initials or an icon and pick a pastel background color.
    - **Metadata Row**: Displays `@username`, gender (`Male` or `Female`), and the account visibility pill (`Everyone`, `Group Members Only`, or `Only You`) with its info tooltip trigger inline.
    - **Skill Tier & Rating Footer**: Separated by a thin divider at the bottom of the header card, showing `Skill Tier` on the left and a lime-filled `Rating` pill on the right (hidden if rating is private).
-   - **Recovery email banner:** on one's own profile, while no recovery email is on file or it isn't verified yet. The unverified version is one compact strip: a yellow envelope tile, **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →**. Hidden once verified. See [auth.md](auth.md).
+   - **Recovery email banner:** on one's own profile (`/players` and `/players/[username]` in owner mode), while no recovery email is on file or it isn't verified yet. When no recovery email is attached, an attention strip displays a yellow envelope-with-alert tile, **No recovery email**, "You don't have a way to recover your account if you forget your password.", **Not now**, and **Add email →**. The unverified version shows **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →**. Hidden once verified. See [auth.md](auth.md).
    - **Owner Controls**: "Edit Profile" button to enter edit mode, and three-dot options menu (`···`) with "Settings", "Replay Tutorial", and "Log Out".
 2. **Overall Stats** (above Partner Chemistry):
    - Unified 3-column stat bar showing total **Sessions**, **Wins**, and **Losses** across all groups, paired with a bottom **Win Rate** percentage and lime progress bar.
@@ -45,7 +45,7 @@ The player profile page is where athletes can review their rating, track their g
    - Footer: "Last practiced N days ago" (or "No drills logged yet.").
 6. **Score History Chart**:
    - Visual trend of rating progression over time across completed sessions. Hidden if rating & stats are private.
-   - Week, Month, Year and All filters. Under the chart, a line reads "from → to rating" for the selected range. For **All**, "from" is the player's starting rating, so the line shows a change even after the first session.
+   - Week, Month, Year and All filters appear once the player has at least two sessions (hidden when there is no rating-over-time chart yet). Under the chart, a line reads "from → to rating" for the selected range. For **All**, "from" is the player's starting rating, so the line shows a change even after the first session.
    - **First session:** with exactly one session in range, there's no one-dot chart. A short note reads "[starting] → [current] rating after your first session." with "Play another session to see your rating trend over time." The chart appears from the second session.
    - **Interactive Swiping & Scrubbing**: Athletes can swipe across the rating timeline on touch devices or hover/drag on desktop to scrub through ratings over time without needing to tap individual dots. As you swipe across the chart, a vertical dashed guide line follows the gesture, highlighting the nearest session dot with an active ring, displaying a floating tooltip with the exact DUPR rating and session date, and updating active details under the chart. Tapping or releasing a swipe keeps the session pinned; clicking outside or pressing Escape dismisses the detail.
 7. **Past Sessions**:
@@ -69,7 +69,7 @@ Clicking the three dots (`···`) in the profile header opens the account actio
 ### 1. Account Tab
 - **Email**:
   - **Header:** **Email**, with a small **Change** link on the right (**Add** when there's no email).
-  - **Address:** the email itself, or "No email yet", followed by its status: a lime **✓ Verified** tag, or a yellow **Not verified** tag. Both are square-ish and black-bordered, like the rest of the app.
+  - **Address:** the email itself, or "No email yet" (with a note that you don't have a way to recover your account if you forget your password), followed by its status: a lime **✓ Verified** tag, or a yellow **Not verified** tag. Both are square-ish and black-bordered, like the rest of the app.
   - **Unverified email:** "Enter the 6-digit code we sent." with the code boxes from Verify Email right in the section.
     - **Checking:** a complete code is checked straight away. A right code switches the tag to **Verified**, hides the boxes and shows an "Email verified" toast. A wrong one shakes the boxes and says "That code didn't work. Check it, or send a new one."
     - **Didn't get it? Resend code:** sits under the boxes. It sends a fresh code, empties the boxes and changes to "New code sent."

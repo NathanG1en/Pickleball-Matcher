@@ -368,7 +368,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   aria-label={item.label}
                   aria-current={item.active ? "page" : undefined}
                   onClick={() => handleTabClick(item.id)}
-                  className={`flex flex-col items-center justify-center py-1 standalone:py-1.5 standalone:min-h-[48px] px-1 rounded-xl transition-transform duration-100 active:scale-95 select-none [-webkit-touch-callout:none] touch-manipulation ${
+                  className={`flex flex-col items-center justify-center min-w-0 py-1 standalone:py-1.5 standalone:min-h-[48px] px-1 rounded-xl transition-transform duration-100 active:scale-95 select-none [-webkit-touch-callout:none] touch-manipulation ${
                     item.active
                       ? "text-black"
                       : "text-neutral-500 hover:text-black"
@@ -384,7 +384,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                     <Icon className="w-4 h-4 standalone:w-[18px] standalone:h-[18px] stroke-[2.2]" />
                   </span>
                   <span
-                    className={`text-[11px] mt-0.5 leading-tight ${
+                    className={`max-w-full truncate text-[11px] mt-0.5 leading-tight ${
                       item.active ? "font-bold text-black" : "font-medium text-neutral-500"
                     }`}
                   >

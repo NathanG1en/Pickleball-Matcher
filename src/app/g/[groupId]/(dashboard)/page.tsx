@@ -516,12 +516,12 @@ export default async function GroupDashboardPage({
                   lastResults={trainingLastResults}
                 />
                 <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
-                  <div className="flex items-center justify-between mb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <h2 className="font-display text-xl font-black uppercase text-black">Tournaments</h2>
                     {isOrganizer && (
                       <Link
                         href={`/g/${groupId}/tournaments/new`}
-                        className="px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+                        className="inline-flex items-center justify-center text-center leading-tight px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
                       >
                         + Create Tournament
                       </Link>
