@@ -20,6 +20,42 @@ import { GoogleAuthButton } from "@/components/players/google-auth-button";
 
 const emptySubscribe = () => () => {};
 
+export function validatePlayerSignupClientFields(input: {
+  username: string;
+  name: string;
+  gender: string;
+  password: string;
+  confirmPassword: string;
+  customRating: boolean;
+  customDuprInput: string;
+}): Record<string, string[]> {
+  const errors: Record<string, string[]> = {};
+  if (!input.username.trim()) {
+    errors.username = ["Username is required."];
+  }
+  if (!input.name.trim()) {
+    errors.name = ["Display name is required."];
+  }
+  if (!input.gender) {
+    errors.gender = ["Choose male or female."];
+  }
+  if (!input.password) {
+    errors.password = ["Password is required."];
+  }
+  if (!input.confirmPassword) {
+    errors.confirmPassword = ["Confirm your password."];
+  } else if (input.password && input.password !== input.confirmPassword) {
+    errors.confirmPassword = ["Passwords do not match."];
+  }
+  if (input.customRating) {
+    const duprValue = Number(input.customDuprInput);
+    if (!input.customDuprInput.trim() || !Number.isFinite(duprValue) || duprValue < 2 || duprValue > 8) {
+      errors.initialRating = ["Enter a rating between 2.0 and 8.0."];
+    }
+  }
+  return errors;
+}
+
 export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {}) {
   const router = useRouter();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
@@ -44,23 +80,22 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
     setError(null);
     setFieldErrors({});
 
-    if (!confirmPassword) {
-      setFieldErrors({ confirmPassword: ["Confirm your password."] });
-      setPending(false);
-      return;
-    }
-    if (password !== confirmPassword) {
-      setFieldErrors({ confirmPassword: ["Passwords do not match."] });
+    const clientErrors = validatePlayerSignupClientFields({
+      username,
+      name,
+      gender,
+      password,
+      confirmPassword,
+      customRating,
+      customDuprInput,
+    });
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors);
       setPending(false);
       return;
     }
 
     const duprValue = customRating ? Number(customDuprInput) : signupRating;
-    if (customRating && (!customDuprInput.trim() || !Number.isFinite(duprValue) || duprValue < 2 || duprValue > 8)) {
-      setFieldErrors({ initialRating: ["Enter a rating between 2.0 and 8.0."] });
-      setPending(false);
-      return;
-    }
     const initialRatingElo = duprToElo(duprValue);
     const skillLevel: "beginner" | "intermediate" | "advanced" =
       duprValue < 3.0 ? "beginner" : duprValue < 4.0 ? "intermediate" : "advanced";

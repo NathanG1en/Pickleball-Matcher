@@ -42,13 +42,22 @@ export function FinishGoogleSignupForm({
     setError(null);
     setFieldErrors({});
 
+    const clientErrors: Record<string, string[]> = {};
+    if (!username.trim()) {
+      clientErrors.username = ["Username is required."];
+    }
+    if (!name.trim()) {
+      clientErrors.name = ["Display name is required."];
+    }
     if (!gender) {
-      setFieldErrors({ gender: ["Choose male or female."] });
-      return;
+      clientErrors.gender = ["Choose male or female."];
     }
     const dupr = customRating ? Number(customDuprInput) : rating;
     if (customRating && (!customDuprInput.trim() || !Number.isFinite(dupr) || dupr < 2 || dupr > 8)) {
-      setFieldErrors({ initialRating: ["Enter a rating between 2.0 and 8.0."] });
+      clientErrors.initialRating = ["Enter a rating between 2.0 and 8.0."];
+    }
+    if (Object.keys(clientErrors).length > 0 || !gender) {
+      setFieldErrors(clientErrors);
       return;
     }
 
@@ -126,8 +135,12 @@ export function FinishGoogleSignupForm({
                 aria-checked={selected}
                 data-testid={`finish-gender-${option.value}`}
                 onClick={() => setGender(option.value)}
-                className={`min-h-11 rounded-xl border-2 border-black px-3 text-base font-bold text-black transition-[transform,box-shadow,background-color] ${
-                  selected ? "bg-[#ccff00] shadow-[3px_3px_0px_0px_#000] -translate-y-0.5" : "bg-white hover:bg-neutral-100"
+                className={`min-h-11 rounded-xl border-2 px-3 text-base font-bold text-black transition-[transform,box-shadow,background-color] ${
+                  selected
+                    ? "border-black bg-[#ccff00] shadow-[3px_3px_0px_0px_#000] -translate-y-0.5"
+                    : fieldErrors.gender?.length
+                    ? "border-red-600 bg-red-50 hover:bg-red-100"
+                    : "border-black bg-white hover:bg-neutral-100"
                 }`}
               >
                 {option.label}

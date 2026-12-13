@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PlayerSignupForm } from "@/components/players/player-signup-form";
+import { PlayerSignupForm, validatePlayerSignupClientFields } from "@/components/players/player-signup-form";
 import { FinishGoogleSignupForm } from "@/components/players/finish-google-signup-form";
 
 vi.mock("next/navigation", () => ({
@@ -44,6 +44,43 @@ describe("PlayerSignupForm", () => {
     expect(html).not.toContain("(recommended)");
     expect(html).not.toContain("(optional)");
     expect(html).toContain("Not required, but lets you recover your account if you forget your password.");
+  });
+
+  it("highlights all missing required fields on submit instead of stopping at confirm password", () => {
+    const errors = validatePlayerSignupClientFields({
+      username: "   ",
+      name: "",
+      gender: "",
+      password: "",
+      confirmPassword: "",
+      customRating: false,
+      customDuprInput: "3.5",
+    });
+
+    expect(errors.username).toEqual(["Username is required."]);
+    expect(errors.name).toEqual(["Display name is required."]);
+    expect(errors.gender).toEqual(["Choose male or female."]);
+    expect(errors.password).toEqual(["Password is required."]);
+    expect(errors.confirmPassword).toEqual(["Confirm your password."]);
+  });
+
+  it("flags password mismatch and invalid custom ratings without false positives when required fields are filled", () => {
+    const errors = validatePlayerSignupClientFields({
+      username: "alex_p",
+      name: "Alex",
+      gender: "male",
+      password: "ValidPassword123!",
+      confirmPassword: "DifferentPassword!",
+      customRating: true,
+      customDuprInput: "9.5",
+    });
+
+    expect(errors.username).toBeUndefined();
+    expect(errors.name).toBeUndefined();
+    expect(errors.gender).toBeUndefined();
+    expect(errors.password).toBeUndefined();
+    expect(errors.confirmPassword).toEqual(["Passwords do not match."]);
+    expect(errors.initialRating).toEqual(["Enter a rating between 2.0 and 8.0."]);
   });
 });
 
