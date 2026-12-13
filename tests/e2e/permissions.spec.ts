@@ -584,10 +584,10 @@ test.describe("Permissions and Security Workflow", () => {
   test.setTimeout(45000);
   await page.goto("/player-signup?next=%2Fsetup");
   await page.waitForSelector("form[data-hydrated='true']");
-  await page.getByLabel("Username", { exact: true }).fill(`rating_${Date.now()}`);
-  await page.getByLabel("Display name", { exact: true }).fill("Custom Rating Tester");
-  await page.getByLabel("Password", { exact: true }).fill("ValidPassword123!");
-  await page.getByLabel("Confirm password", { exact: true }).fill("ValidPassword123!");
+  await page.getByLabel(/^Username/).fill(`rating_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+  await page.getByLabel(/^Display name/).fill("Custom Rating Tester");
+  await page.getByLabel(/^Password/).fill("ValidPassword123!");
+  await page.getByLabel(/^Confirm password/).fill("ValidPassword123!");
   await page.getByRole("checkbox", { name: /Enter custom rating/ }).check();
   const rating = page.getByRole("spinbutton", { name: "Custom rating (2.0 – 8.0)" });
   for (const invalid of ["9", "1.9", ""]) {
