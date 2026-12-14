@@ -260,25 +260,25 @@ function YearIntroPage({
           <div className="recap-poster-panel recap-anim-2 grid grid-cols-3 divide-x-2 divide-black text-center">
             <div className="recap-anim-score-left py-2.5">
               <p className="font-display text-2xl font-black leading-none text-black">{page.wins}</p>
-              <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Wins</p>
+              <p className="mt-1 font-mono text-[11px] font-extrabold uppercase text-black">Wins</p>
             </div>
             <div className="recap-anim-score-right py-2.5">
               <p className="font-display text-2xl font-black leading-none text-black">{page.losses}</p>
-              <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Losses</p>
+              <p className="mt-1 font-mono text-[11px] font-extrabold uppercase text-black">Losses</p>
             </div>
             <div className="py-2.5">
               <p className="font-display text-2xl font-black leading-none text-black">{page.winRatePercent}%</p>
-              <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Win Rate</p>
+              <p className="mt-1 font-mono text-[11px] font-extrabold uppercase text-black">Win Rate</p>
             </div>
           </div>
 
           <div className="recap-anim-3">
             <PosterSplitBar
-              leftLabel="W"
+              leftLabel="Wins"
               leftValue={page.wins}
-              middleLabel={page.ties > 0 ? "T" : undefined}
+              middleLabel={page.ties > 0 ? "Ties" : undefined}
               middleValue={page.ties}
-              rightLabel="L"
+              rightLabel="Losses"
               rightValue={page.losses}
               leftClassName="bg-black"
               rightClassName="bg-[#FFFDF7]"
