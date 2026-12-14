@@ -1,7 +1,7 @@
 import type { RecapPageData } from "./recap-engine";
 
 export type WrapRecapPage = Extract<RecapPageData, { kind: "wrap" }>;
-export type RecapShareResult = "shared" | "downloaded" | "copied" | "failed";
+export type RecapShareResult = "shared" | "preview" | "downloaded" | "copied" | "failed";
 
 const CARD_WIDTH = 1080;
 const CARD_HEIGHT = 1440;
@@ -253,7 +253,33 @@ function copyTextFallback(text: string): boolean {
   return ok;
 }
 
-function downloadImageBlob(blob: Blob, filename: string): boolean {
+export function copyRecapText(text: string): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    return navigator.clipboard
+      .writeText(text)
+      .then(() => true)
+      .catch(() => copyTextFallback(text));
+  }
+  return Promise.resolve(copyTextFallback(text));
+}
+
+export async function copyRecapImageBlob(blob: Blob): Promise<boolean> {
+  if (
+    typeof navigator === "undefined" ||
+    !navigator.clipboard?.write ||
+    typeof ClipboardItem === "undefined"
+  ) {
+    return false;
+  }
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function downloadRecapImageBlob(blob: Blob, filename: string): boolean {
   if (typeof document === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") {
     return false;
   }
@@ -270,14 +296,19 @@ function downloadImageBlob(blob: Blob, filename: string): boolean {
 }
 
 /**
- * Synchronously renders a PNG image of the closing recap slide and immediately
- * invokes the native OS share sheet (iOS/Android) within the user gesture,
- * falling back to downloading the PNG or copying the text summary.
+ * Synchronously renders a PNG image of the closing recap slide and invokes the
+ * native OS share sheet when file sharing is supported (iOS/Android). Returns
+ * `{ status: "preview", blob, filename }` on desktop browsers so the UI can
+ * show the rendered image with Download / Copy Image / Copy Text actions.
  */
 export async function shareRecapWrapSlide(
   page: WrapRecapPage,
   renderImage: (page: WrapRecapPage) => Blob | null = renderRecapWrapImageBlobSync,
-): Promise<RecapShareResult> {
+): Promise<
+  | { readonly status: "shared" }
+  | { readonly status: "preview"; readonly blob: Blob | null; readonly filename: string }
+  | { readonly status: "copied" | "failed" }
+> {
   const title = `${page.playerName}'s ${page.year} Pickleball Recap`;
   const filename = `pickleball-recap-${page.year}.png`;
   let blob: Blob | null = null;
@@ -290,51 +321,33 @@ export async function shareRecapWrapSlide(
   if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
     if (blob && typeof File !== "undefined") {
       const file = new File([blob], filename, { type: "image/png" });
-      const canShareFiles = typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] });
+      const canShareFiles = typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
       if (canShareFiles) {
         try {
           await navigator.share({ files: [file], title, text: page.shareText });
-          return "shared";
+          return { status: "shared" };
         } catch (error) {
           if (error instanceof DOMException && error.name === "AbortError") {
-            return "shared";
+            return { status: "shared" };
           }
           // Some browsers reject mixing text with files; retry with the image file alone.
           try {
             await navigator.share({ files: [file] });
-            return "shared";
+            return { status: "shared" };
           } catch (retryError) {
             if (retryError instanceof DOMException && retryError.name === "AbortError") {
-              return "shared";
+              return { status: "shared" };
             }
           }
         }
       }
     }
-
-    // Native share without file attachment support
-    try {
-      await navigator.share({ title, text: page.shareText });
-      return "shared";
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
-        return "shared";
-      }
-    }
   }
 
-  if (blob && downloadImageBlob(blob, filename)) {
-    return "downloaded";
+  if (blob) {
+    return { status: "preview", blob, filename };
   }
 
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(page.shareText);
-      return "copied";
-    } catch {
-      // Fall through to legacy textarea copy.
-    }
-  }
-
-  return copyTextFallback(page.shareText) ? "copied" : "failed";
+  const copied = await copyRecapText(page.shareText);
+  return { status: copied ? "copied" : "failed" };
 }

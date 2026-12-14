@@ -1,10 +1,16 @@
 "use client";
 
-import { useState, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useState, type MouseEvent, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import type { RecapPageData } from "@/lib/recap/recap-engine";
-import { shareRecapWrapSlide, type RecapShareResult } from "@/lib/recap/share-card";
+import {
+  copyRecapImageBlob,
+  copyRecapText,
+  downloadRecapImageBlob,
+  shareRecapWrapSlide,
+} from "@/lib/recap/share-card";
 import { formatSynergyPercent } from "@/lib/synergy/display";
 import { bouncingBallAnimation } from "./bouncing-ball-animation";
 import { RecapLottie } from "./recap-lottie";
@@ -753,7 +759,23 @@ function WrapPage({
   page: Extract<RecapPageData, { kind: "wrap" }>;
   pageNumber: number;
 }) {
-  const [shareStatus, setShareStatus] = useState<"idle" | "sharing" | Exclude<RecapShareResult, "shared">>("idle");
+  const [shareStatus, setShareStatus] = useState<"idle" | "sharing" | "copied" | "failed">("idle");
+  const [preview, setPreview] = useState<{ blob: Blob; url: string; filename: string } | null>(null);
+  const [modalFeedback, setModalFeedback] = useState<"idle" | "downloaded" | "image-copied" | "text-copied" | "failed">("idle");
+
+  useEffect(() => {
+    if (!preview) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPreview(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      URL.revokeObjectURL(preview.url);
+    };
+  }, [preview]);
 
   const stopBookGesture = (event: PointerEvent<HTMLButtonElement>) => {
     event.stopPropagation();
@@ -763,13 +785,38 @@ function WrapPage({
     event.stopPropagation();
     if (shareStatus === "sharing") return;
     setShareStatus("sharing");
-    const result = await shareRecapWrapSlide(page);
-    if (result === "shared") {
+    const outcome = await shareRecapWrapSlide(page);
+    if (outcome.status === "shared") {
+      setShareStatus("idle");
+    } else if (outcome.status === "preview" && outcome.blob) {
+      const url = URL.createObjectURL(outcome.blob);
+      setModalFeedback("idle");
+      setPreview({ blob: outcome.blob, url, filename: outcome.filename });
       setShareStatus("idle");
     } else {
-      setShareStatus(result);
+      setShareStatus(outcome.status === "copied" ? "copied" : "failed");
       setTimeout(() => setShareStatus("idle"), 2000);
     }
+  };
+
+  const handleDownload = () => {
+    if (!preview) return;
+    const ok = downloadRecapImageBlob(preview.blob, preview.filename);
+    setModalFeedback(ok ? "downloaded" : "failed");
+    setTimeout(() => setModalFeedback("idle"), 2000);
+  };
+
+  const handleCopyImage = async () => {
+    if (!preview) return;
+    const ok = await copyRecapImageBlob(preview.blob);
+    setModalFeedback(ok ? "image-copied" : "failed");
+    setTimeout(() => setModalFeedback("idle"), 2000);
+  };
+
+  const handleCopyText = async () => {
+    const ok = await copyRecapText(page.shareText);
+    setModalFeedback(ok ? "text-copied" : "failed");
+    setTimeout(() => setModalFeedback("idle"), 2000);
   };
 
   return (
@@ -800,15 +847,79 @@ function WrapPage({
       >
         {shareStatus === "sharing"
           ? "Preparing..."
-          : shareStatus === "downloaded"
-            ? "Image saved!"
-            : shareStatus === "copied"
-              ? "Copied to clipboard!"
-              : shareStatus === "failed"
-                ? "Could not share recap"
-                : "Share Recap"}
+          : shareStatus === "copied"
+            ? "Copied to clipboard!"
+            : shareStatus === "failed"
+              ? "Could not share recap"
+              : "Share Recap"}
       </button>
       <PageFooter pageNumber={pageNumber} />
+
+      {preview &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Share your recap"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            onClick={() => setPreview(null)}
+          >
+            <div
+              className="w-full max-w-sm rounded-2xl border-2 border-black bg-[#FFFDF7] p-5"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-display text-2xl font-black uppercase leading-none text-black">Share Recap</h3>
+                <button
+                  type="button"
+                  onClick={() => setPreview(null)}
+                  aria-label="Close share dialog"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white text-base font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer"
+                >
+                  ×
+                </button>
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={preview.url}
+                alt={`${page.playerName}'s ${page.year} Pickleball Recap card`}
+                className="mt-4 aspect-[3/4] w-full rounded-xl border-2 border-black object-contain bg-[#f7f4ee]"
+              />
+              <div className="mt-4 space-y-2.5">
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  className="w-full rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                >
+                  {modalFeedback === "downloaded" ? "Image Saved!" : "Download Image"}
+                </button>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleCopyImage}
+                    className="rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                  >
+                    {modalFeedback === "image-copied" ? "Copied!" : "Copy Image"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyText}
+                    className="rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                  >
+                    {modalFeedback === "text-copied" ? "Copied!" : "Copy Text"}
+                  </button>
+                </div>
+                {modalFeedback === "failed" && (
+                  <p className="text-center font-mono text-xs font-bold text-rose-700">
+                    Could not copy in this browser. Use Download Image instead.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

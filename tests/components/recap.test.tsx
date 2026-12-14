@@ -675,7 +675,7 @@ describe("Pickleball Recap", () => {
     } as const;
 
     const result = await shareRecapWrapSlide(wrapPage, () => fakeBlob);
-    expect(result).toBe("shared");
+    expect(result).toEqual({ status: "shared" });
     expect(canShare).toHaveBeenCalledOnce();
     expect(share).toHaveBeenCalledOnce();
     const sharePayload = share.mock.calls[0]?.[0] as { files?: File[]; title?: string; text?: string };
@@ -686,10 +686,33 @@ describe("Pickleball Recap", () => {
     vi.unstubAllGlobals();
   });
 
-  it("falls back to clipboard when native share rejects and image download is unavailable", async () => {
-    const share = vi.fn().mockRejectedValue(new Error("NotAllowedError"));
+  it("returns the rendered image preview for the desktop share dialog when native file share is unavailable", async () => {
+    vi.stubGlobal("navigator", {});
+    const fakeBlob = new Blob(["png-bytes"], { type: "image/png" });
+    const wrapPage = {
+      kind: "wrap",
+      key: "wrap",
+      label: "Wrap",
+      headline: "That's a Wrap",
+      playerName: "Robin",
+      year: 2026,
+      archetype: "Strategist",
+      totalMatches: 148,
+      winRatePercent: 65,
+      topPartnerName: "Jordan",
+      ratingHighlight: "3.65 DUPR",
+      shareText: "148 matches!",
+    } as const;
+
+    const result = await shareRecapWrapSlide(wrapPage, () => fakeBlob);
+    expect(result).toEqual({ status: "preview", blob: fakeBlob, filename: "pickleball-recap-2026.png" });
+
+    vi.unstubAllGlobals();
+  });
+
+  it("falls back to clipboard when native share is unavailable and no image blob is generated", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal("navigator", { share, clipboard: { writeText } });
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
 
     const wrapPage = {
       kind: "wrap",
@@ -707,8 +730,7 @@ describe("Pickleball Recap", () => {
     } as const;
 
     const result = await shareRecapWrapSlide(wrapPage, () => null);
-    expect(result).toBe("copied");
-    expect(share).toHaveBeenCalledOnce();
+    expect(result).toEqual({ status: "copied" });
     expect(writeText).toHaveBeenCalledWith("148 matches!");
 
     vi.unstubAllGlobals();
