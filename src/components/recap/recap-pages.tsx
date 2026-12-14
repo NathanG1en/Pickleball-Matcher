@@ -227,19 +227,6 @@ function YearIntroPage({
             </div>
           </div>
 
-          <div className="recap-anim-3">
-            <PosterSplitBar
-              leftLabel="Wins"
-              leftValue={page.wins}
-              middleLabel={page.ties > 0 ? "Ties" : undefined}
-              middleValue={page.ties}
-              rightLabel="Losses"
-              rightValue={page.losses}
-              leftClassName="bg-black"
-              rightClassName="bg-[#FFFDF7]"
-            />
-          </div>
-
           {page.ratingDeltaDupr && (
             <p className="recap-anim-3 text-center font-mono text-xs font-extrabold uppercase text-neutral-700">
               Rating shift: <span className="text-black">{page.ratingDeltaDupr} DUPR</span>

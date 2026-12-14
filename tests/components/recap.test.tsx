@@ -566,7 +566,29 @@ describe("Pickleball Recap", () => {
         pageNumber={1}
       />,
     );
-    expect(yearIntro).toContain('data-testid="recap-split-graph"');
+    expect(yearIntro).not.toContain('data-testid="recap-split-graph"');
+
+    const nemesis = renderToStaticMarkup(
+      <RecapChapterPage
+        page={{
+          kind: "nemesis",
+          key: "nemesis",
+          label: "Nemesis",
+          headline: "Nemesis",
+          subtitle: "Sub",
+          opponentName: "Taylor",
+          opponentUsername: "baseline_bandit",
+          avatarColor: null,
+          avatarIcon: null,
+          matchesAgainst: 10,
+          winsAgainst: 4,
+          lossesAgainst: 6,
+          recordStatus: "losing",
+        }}
+        pageNumber={2}
+      />,
+    );
+    expect(nemesis).toContain('data-testid="recap-split-graph"');
 
     const giantSlayer = renderToStaticMarkup(
       <RecapChapterPage
