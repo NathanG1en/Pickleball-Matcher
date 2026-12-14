@@ -200,7 +200,7 @@ export default async function RecapDesignPreview({ searchParams }: RecapDesignPr
   const activeAccountId = await getActivePlayerAccountId();
   const signedInAccount = activeAccountId ? await repository.getPlayerAccount(activeAccountId) : null;
 
-  if (!isDev && (!signedInAccount || !canViewRecap(signedInAccount.username))) {
+  if (!isDev || (!signedInAccount || !canViewRecap(signedInAccount.username))) {
     notFound();
   }
 
