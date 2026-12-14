@@ -19,7 +19,7 @@ export default async function RecapPage() {
 
   return (
     <main className="min-h-screen overflow-x-hidden p-4 pb-24 sm:p-6">
-      <div className="mx-auto max-w-sm">
+      <div className="recap-reader-width mx-auto">
         <Link href="/players" className="text-sm font-bold text-black underline underline-offset-4">
           Back to profile
         </Link>

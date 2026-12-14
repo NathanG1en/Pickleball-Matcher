@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
 import RecapPage from "@/app/recap/page";
+import RecapDesignPreview from "@/app/recap-design-preview/page";
 import PlayerProfilePage from "@/app/players/(own)/page";
 import { RecapBook } from "@/components/recap/recap-book";
 import { RecapChapterPage } from "@/components/recap/recap-pages";
@@ -63,6 +64,17 @@ describe("Pickleball Recap", () => {
   afterEach(() => {
     setActionRepository(null);
     vi.clearAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("only exposes the fictional design preview in development", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    expect(() => RecapDesignPreview()).toThrow(NotFoundError);
+    vi.stubEnv("NODE_ENV", "development");
+    const html = renderToStaticMarkup(RecapDesignPreview());
+    expect(html).toContain("Design preview · sample data");
+    expect(html).toContain("Robin");
+    expect(actionContext.getActivePlayerAccountId).not.toHaveBeenCalled();
   });
 
   it("returns 404 when signed out", async () => {
@@ -106,6 +118,7 @@ describe("Pickleball Recap", () => {
     expect(html).toMatch(/<section aria-label="Cover" aria-hidden="false"/);
     expect(html).toMatch(/<section aria-label="Page 1" aria-hidden="true" inert=""/);
     expect(html).toContain(">Open<");
+    expect(html).toContain('class="sr-only">2026</span>');
     expect(html).toMatch(/aria-label="Cover"[^>]*data-current="true"/);
     expect(html).not.toMatch(/aria-label="Page 2"[^>]*data-current="true"/);
     expect(html).toContain("No chemistry partner yet");
@@ -136,6 +149,7 @@ describe("Pickleball Recap", () => {
     } as const;
     const withMatches = renderToStaticMarkup(<RecapChapterPage page={yearIntro} pageNumber={1} />);
     expect(withMatches).toContain('data-testid="recap-rally"');
+    expect(withMatches).toContain('tabindex="0" role="region" aria-label="Your Year"');
     expect(withMatches.match(/recap-rally-ball-x/g)?.length).toBe(2);
     expect(withMatches).toContain("recap-rally-paddle-left");
     expect(withMatches).toContain("recap-rally-paddle-right");
@@ -156,6 +170,22 @@ describe("Pickleball Recap", () => {
 
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_other");
     expect(renderToStaticMarkup(await PlayerProfilePage())).not.toContain('href="/recap"');
+  });
+
+  it("keeps complete personal details and labeled statistics on the closing poster", () => {
+    const html = renderToStaticMarkup(<RecapChapterPage page={{
+      kind: "wrap", key: "wrap", label: "Wrap", headline: "That's a Wrap",
+      playerName: "Alexandria Montgomery-Wellington", year: 2026, archetype: "The Social Butterfly",
+      totalMatches: 1234, winRatePercent: 68, topPartnerName: "Christopher de la Cruz-Wellington",
+      ratingHighlight: "+0.420 DUPR this season", shareText: "My season",
+    }} pageNumber={15} />);
+    expect(html).toContain("Alexandria Montgomery-Wellington");
+    expect(html).toContain("Christopher de la Cruz-Wellington");
+    expect(html).toContain("+0.420 DUPR this season");
+    expect(html).toContain("<dt>Win Rate</dt><dd>68%</dd>");
+    expect(html).toContain("<dt>Top Partner</dt>");
+    expect(html).not.toContain("truncate");
+    expect(html).toContain("Share Recap");
   });
 
   it("renders page-specific animation hooks for every chapter type", () => {
@@ -481,7 +511,7 @@ describe("Pickleball Recap", () => {
           ratingHighlight: "3.65 DUPR",
           shareText: "My recap",
         },
-        "recap-anim-corner-fold",
+        "recap-keepsake",
       ],
     ];
 

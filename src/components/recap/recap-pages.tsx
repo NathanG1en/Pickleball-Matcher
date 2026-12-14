@@ -11,17 +11,17 @@ import { RecapRally } from "./recap-rally";
 
 export function CoverPage({ year, playerName }: { year: number; playerName: string }) {
   return (
-    <div className="recap-cover flex h-full flex-col justify-between rounded-r-2xl rounded-l-md border-2 border-black bg-[#ccff00] p-6">
-      <p className="font-subtitle text-xs font-extrabold text-black">{playerName}&apos;s</p>
-      <div>
-        <RecapLottie animationData={bouncingBallAnimation} className="mx-auto h-28 w-28" />
-        <h1 className="mt-2 font-display text-5xl font-black uppercase leading-[0.9] text-black">
-          Pickleball
-          <br />
-          Recap
-        </h1>
+    <div className="recap-cover recap-poster-cover" tabIndex={0} role="region" aria-label="Recap cover">
+      <h1 className="recap-cover-title font-display">Pickleball<br />Recap <span className="sr-only">{year}</span></h1>
+      <div className="recap-cover-court" aria-hidden="true">
+        <span className="recap-cover-net" />
+        <RecapLottie animationData={bouncingBallAnimation} className="recap-cover-ball" />
+        <p className="recap-cover-year font-display">{year}</p>
       </div>
-      <p className="font-display text-6xl font-black leading-none text-black">{year}</p>
+      <div className="recap-cover-signature">
+        <p className="font-display">{playerName}&apos;s season.</p>
+        <p className="font-mono">Every game. Every connection.</p>
+      </div>
     </div>
   );
 }
@@ -88,7 +88,7 @@ export function RecapChapterPage({ page, pageNumber }: { page: RecapPageData; pa
 }
 
 function PageFooter({ pageNumber }: { pageNumber: number }) {
-  return <p className="mt-auto pt-2 font-mono text-xs font-black uppercase text-neutral-500">{pageNumber}</p>;
+  return <p className="recap-poster-footer font-mono"><span>Pickleball Recap</span><span>{String(pageNumber).padStart(2, "0")}</span></p>;
 }
 
 function YearIntroPage({
@@ -99,21 +99,21 @@ function YearIntroPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-3 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
 
       {page.hasMatches ? (
         <div className="mt-5 flex min-h-0 flex-1 flex-col justify-center gap-3">
           <RecapRally />
-          <div className="recap-anim-1 rounded-xl border-2 border-black bg-[#ccff00] px-4 py-3 text-center">
-            <p className="font-display text-5xl font-black leading-none text-black">{page.totalMatches}</p>
-            <p className="mt-1 font-mono text-xs font-black uppercase text-black">
+          <div className="recap-anim-1 recap-season-total">
+            <p className="recap-poster-number font-display">{page.totalMatches}</p>
+            <p className="font-display recap-season-label">
               {page.totalMatches === 1 ? "Match Played" : "Matches Played"}
             </p>
           </div>
 
-          <div className="recap-anim-2 grid grid-cols-3 divide-x-2 divide-black rounded-xl border-2 border-black bg-white text-center">
+          <div className="recap-poster-panel recap-anim-2 grid grid-cols-3 divide-x-2 divide-black text-center">
             <div className="recap-anim-score-left py-2.5">
               <p className="font-display text-2xl font-black leading-none text-black">{page.wins}</p>
               <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Wins</p>
@@ -160,12 +160,12 @@ function RegularPage({
   const maxMonth = Math.max(1, ...page.monthlyCounts.map((m) => m.count));
 
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
 
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-3">
+        <div className="recap-poster-panel recap-anim-1 p-3">
           <div className="flex h-24 items-end gap-1" aria-hidden="true">
             {page.monthlyCounts.map((m, idx) => {
               const heightPct = m.count > 0 ? Math.max(14, Math.round((m.count / maxMonth) * 100)) : 6;
@@ -190,15 +190,15 @@ function RegularPage({
         </div>
 
         <div className="recap-anim-2 grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl border-2 border-black bg-white px-2 py-2.5">
+          <div className="recap-poster-panel px-2 py-2.5">
             <p className="font-display text-xl font-black leading-none text-black">{page.activeWeeks}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Active Wks</p>
           </div>
-          <div className="rounded-xl border-2 border-black bg-white px-2 py-2.5">
+          <div className="recap-poster-panel px-2 py-2.5">
             <p className="font-display text-xl font-black leading-none text-black">{page.avgMatchesPerWeek}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Matches / Wk</p>
           </div>
-          <div className="rounded-xl border-2 border-black bg-white px-2 py-2.5">
+          <div className="recap-poster-panel px-2 py-2.5">
             <p className="font-display text-xl font-black leading-none text-black">{page.uniquePartners}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Partners</p>
           </div>
@@ -218,13 +218,13 @@ function PersonalityPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-2xl font-black uppercase leading-none text-black">
         Your Pickleball Personality
       </h2>
 
       <div className="mt-4 flex flex-1 flex-col items-center justify-center text-center">
-        <div className="recap-anim-stamp -rotate-2 rounded-2xl border-2 border-black bg-[#fde047] px-5 py-5">
+        <div className="recap-poster-panel recap-personality-title recap-anim-stamp px-5 py-5">
           <p className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.archetype}</p>
           <p className="mt-2 font-subtitle text-xs font-extrabold text-neutral-900">{page.headline}</p>
         </div>
@@ -236,7 +236,7 @@ function PersonalityPage({
             {page.traits.map((trait) => (
               <span
                 key={trait}
-                className="rounded-full border-2 border-black bg-white px-3 py-1 font-mono text-xs font-extrabold uppercase text-black"
+                className="recap-personality-trait font-mono"
               >
                 {trait}
               </span>
@@ -258,13 +258,13 @@ function WinningNumbersPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
 
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-anim-1 grid grid-cols-2 gap-2.5">
-          <div className="relative rounded-xl border-2 border-black bg-white p-3 text-center">
+          <div className="recap-poster-panel relative p-3 text-center">
             {!page.mostDominantWin && (
               <span
                 aria-hidden="true"
@@ -277,7 +277,7 @@ function WinningNumbersPage({
               <p className="mt-0.5 font-mono text-[10px] font-bold text-neutral-500">{page.streakDateRange}</p>
             )}
           </div>
-          <div className="rounded-xl border-2 border-black bg-white p-3 text-center">
+          <div className="recap-poster-panel p-3 text-center">
             <p className="font-display text-3xl font-black leading-none text-black">
               {page.avgPointDiff > 0 ? `+${page.avgPointDiff}` : page.avgPointDiff}
             </p>
@@ -286,7 +286,7 @@ function WinningNumbersPage({
         </div>
 
         {page.mostDominantWin && (
-          <div className="recap-anim-2 relative rounded-xl border-2 border-black bg-[#ccff00] p-4 text-center">
+          <div className="recap-poster-feature recap-poster-panel recap-anim-2 relative p-4 text-center">
             <span
               aria-hidden="true"
               className="recap-anim-lime-ring pointer-events-none absolute -inset-1.5 rounded-2xl border-[3px] border-[#ccff00]"
@@ -316,13 +316,13 @@ function PartnerPage({
   const hasPartner = Boolean(page.partnerName);
 
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-none text-black">{page.headline}</h2>
 
       {hasPartner ? (
         <div className="recap-popup-scene mt-3 flex flex-1 flex-col items-center justify-center text-center">
           {/* A pop-up book flap: folds up out of the crease, then the avatar springs up on a paper strip. */}
-          <div className="recap-popup-hinge flex flex-col items-center" data-testid="recap-popup">
+          <div className="recap-popup-hinge flex min-w-0 max-w-full flex-col items-center" data-testid="recap-popup">
             <div
               aria-hidden="true"
               className={`recap-popup-avatar relative z-10 flex h-20 w-20 items-center justify-center rounded-full border-2 border-black ${getAvatarBgClass(page.partnerName, page.avatarColor)} font-display text-2xl font-black text-black`}
@@ -341,7 +341,7 @@ function PartnerPage({
                 strokeLinejoin="round"
               />
             </svg>
-            <div className="-mt-0.5 -rotate-2 rounded-xl border-2 border-black bg-white px-6 py-3">
+            <div className="recap-partner-name -mt-0.5 px-1 py-3">
               <p className="font-display text-3xl font-black uppercase leading-none text-black">{page.partnerName}</p>
               {page.partnerUsername && (
                 <p className="mt-1 font-mono text-sm font-bold text-neutral-700">@{page.partnerUsername}</p>
@@ -396,12 +396,12 @@ function NemesisPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
 
       <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-3">
-        <div className="flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-black bg-white p-4">
+        <div className="recap-poster-panel flex w-full items-center justify-between gap-2 p-4">
           <div className="recap-anim-vs-left flex flex-col items-center text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-black bg-[#ccff00] font-display text-lg font-black text-black">
               YOU
@@ -448,12 +448,12 @@ function GiantSlayerPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
 
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-4">
+        <div className="recap-poster-panel recap-anim-1 p-4">
           <div className="recap-anim-drop-short flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Your Squad</p>
@@ -471,7 +471,7 @@ function GiantSlayerPage({
           </div>
         </div>
 
-        <div className="recap-anim-2 flex items-center justify-between rounded-xl border-2 border-black bg-[#ff5d8f] px-4 py-3 text-black">
+        <div className="recap-poster-panel recap-anim-2 flex items-center justify-between px-4 py-3 text-black">
           <div>
             <p className="font-mono text-[10px] font-black uppercase">Rating Gap</p>
             <p className="font-display text-2xl font-black leading-none">{page.gapDupr} DUPR</p>
@@ -512,18 +512,16 @@ function RatingJourneyPage({
   const lastCoord = coords[coords.length - 1];
 
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
-      <div className="recap-anim-1 inline-block self-start rounded-full border-2 border-black bg-[#ccff00] px-3 py-0.5 font-mono text-xs font-black uppercase text-black">
-        {page.arcTitle}
-      </div>
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="mt-2 font-display text-3xl font-black uppercase leading-[0.95] text-black">
         Your Rating Journey
       </h2>
+      <p className="recap-rating-caption font-mono">{page.arcTitle}</p>
       <p className="mt-2 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
 
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-3">
-          <svg viewBox={`0 0 ${width} ${height}`} className="h-20 w-full" aria-hidden="true">
+        <div className="recap-poster-panel recap-anim-1 p-3">
+          <svg viewBox={`0 0 ${width} ${height}`} className="recap-journey-chart w-full" aria-hidden="true">
             <polyline
               className="recap-anim-line"
               pathLength={100}
@@ -548,7 +546,7 @@ function RatingJourneyPage({
           </svg>
         </div>
 
-        <div className="recap-anim-2 grid grid-cols-3 divide-x-2 divide-black rounded-xl border-2 border-black bg-white text-center">
+        <div className="recap-poster-panel recap-anim-2 grid grid-cols-3 divide-x-2 divide-black text-center">
           <div className="py-2.5">
             <p className="font-display text-xl font-black leading-none text-black">{page.startDupr}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Start</p>
@@ -577,12 +575,12 @@ function GroupIdentityPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-2xl font-black uppercase leading-none text-black">Your Group Identity</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
 
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+        <div className="recap-poster-panel recap-anim-1 p-4 text-center">
           <p className="recap-anim-piece-tl font-display text-2xl font-black uppercase leading-tight text-black">
             {page.topGroupName}
           </p>
@@ -592,11 +590,11 @@ function GroupIdentityPage({
         </div>
 
         <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-2xl font-black leading-none text-black">{page.topGroupMatches}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Matches Here</p>
           </div>
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-2xl font-black leading-none text-black">{page.topGroupWinRate}%</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Group Win Rate</p>
           </div>
@@ -642,51 +640,31 @@ function WrapPage({
   };
 
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
-      <h2 className="font-display text-3xl font-black uppercase leading-none text-black">{page.headline}</h2>
-
-      <div className="recap-perspective-sm mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 recap-anim-corner-fold overflow-hidden rounded-2xl border-2 border-black bg-white">
-          <div className="border-b-2 border-black bg-[#ccff00] px-4 py-2.5">
-            <p className="font-display text-lg font-black uppercase leading-none text-black">
-              {page.playerName} · {page.year}
-            </p>
-            {page.archetype && <p className="mt-0.5 font-mono text-xs font-extrabold text-black">{page.archetype}</p>}
-          </div>
-          <div className="grid grid-cols-2 divide-x-2 divide-y-2 divide-black/15 text-center">
-            <div className="p-3">
-              <p className="font-display text-2xl font-black leading-none text-black">{page.totalMatches}</p>
-              <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Matches</p>
-            </div>
-            <div className="p-3">
-              <p className="font-display text-2xl font-black leading-none text-black">{page.winRatePercent}%</p>
-              <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Win Rate</p>
-            </div>
-            <div className="p-3">
-              <p className="truncate font-display text-base font-black leading-tight text-black">
-                {page.topPartnerName ?? "Solo / Open"}
-              </p>
-              <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Top Partner</p>
-            </div>
-            <div className="p-3">
-              <p className="truncate font-mono text-xs font-black leading-tight text-black">
-                {page.ratingHighlight ?? "Unrated"}
-              </p>
-              <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Rating</p>
-            </div>
-          </div>
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
+      <h2 className="font-display">{page.headline}</h2>
+      <div className="recap-keepsake recap-anim-1">
+        <div className="recap-keepsake-name">
+          <p className="font-display">{page.playerName}</p>
+          <p className="font-mono">{page.year}{page.archetype ? ` · ${page.archetype}` : ""}</p>
         </div>
-
-        <button
-          type="button"
-          onPointerDown={stopBookGesture}
-          onClick={handleShare}
-          className="recap-anim-2 w-full rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
-        >
-          {copied ? "Copied to clipboard!" : "Share Recap"}
-        </button>
+        <div className="recap-keepsake-total">
+          <p className="recap-poster-number font-display">{page.totalMatches}</p>
+          <p className="font-display">Matches<br />played.</p>
+        </div>
+        <dl className="recap-keepsake-details">
+          <div><dt>Win Rate</dt><dd>{page.winRatePercent}%</dd></div>
+          <div><dt>Top Partner</dt><dd>{page.topPartnerName ?? "Solo / Open"}</dd></div>
+          <div><dt>Rating</dt><dd>{page.ratingHighlight ?? "Unrated"}</dd></div>
+        </dl>
       </div>
-
+      <button
+        type="button"
+        onPointerDown={stopBookGesture}
+        onClick={handleShare}
+        className="recap-share-button w-full rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+      >
+        {copied ? "Copied to clipboard!" : "Share Recap"}
+      </button>
       <PageFooter pageNumber={pageNumber} />
     </div>
   );
@@ -735,8 +713,8 @@ function SparklineCard({
     .join(" ");
 
   return (
-    <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-3">
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-20 w-full" aria-hidden="true">
+    <div className="recap-poster-panel recap-anim-1 p-3">
+      <svg viewBox={`0 0 ${width} ${height}`} className="recap-journey-chart w-full" aria-hidden="true">
         {mode === "comeback" ? (
           <>
             <polyline
@@ -799,11 +777,11 @@ function ItsComplicatedPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 rounded-2xl border-2 border-black bg-[#fde047] p-4 text-center">
+        <div className="recap-poster-feature recap-poster-panel recap-anim-1 p-4 text-center">
           <p className="recap-anim-tangle-left font-display text-3xl font-black uppercase leading-none text-black">
             {page.partnerName}
           </p>
@@ -812,11 +790,11 @@ function ItsComplicatedPage({
           </p>
         </div>
         <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-2xl font-black leading-none text-black">{page.gamesTogether}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Games Together</p>
           </div>
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-2xl font-black leading-none text-black">{page.winRatePercent}%</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Win Rate</p>
           </div>
@@ -835,11 +813,11 @@ function UnfinishedBusinessPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 rounded-2xl border-2 border-black bg-white p-4 text-center">
+        <div className="recap-poster-feature recap-poster-panel recap-anim-1 p-4 text-center">
           <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Still Undefeated Against You</p>
           <p className="mt-1 font-display text-3xl font-black uppercase leading-none text-black">{page.opponentName}</p>
           <svg viewBox="0 0 120 4" className="mx-auto mt-2 h-1 w-28" aria-hidden="true" fill="none">
@@ -858,11 +836,11 @@ function UnfinishedBusinessPage({
           </svg>
         </div>
         <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-2xl font-black leading-none text-black">{page.attempts}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Attempts</p>
           </div>
-          <div className="rounded-xl border-2 border-black bg-[#ff5d8f] p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-2xl font-black leading-none text-black">{page.closestScoreLine}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-black">Closest Match</p>
           </div>
@@ -881,12 +859,12 @@ function RevengeTourPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div
-          className="recap-anim-1 recap-anim-route-step rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center"
+          className="recap-poster-panel recap-anim-1 recap-anim-route-step p-4 text-center"
           style={{ ["--recap-step-delay" as string]: "500ms" }}
         >
           <p className="font-display text-4xl font-black leading-none text-black">{page.revengeWinsCount}</p>
@@ -895,7 +873,7 @@ function RevengeTourPage({
           </p>
         </div>
         <div
-          className="recap-anim-2 recap-anim-route-step rounded-xl border-2 border-black bg-white p-4 text-center"
+          className="recap-poster-panel recap-anim-2 recap-anim-route-step p-4 text-center"
           style={{ ["--recap-step-delay" as string]: "550ms" }}
         >
           <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Sweetest Rematch</p>
@@ -917,22 +895,22 @@ function PowerCouplePage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-stamp -rotate-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+        <div className="recap-poster-feature recap-poster-panel recap-anim-stamp -rotate-1 p-4 text-center">
           <p className="font-display text-3xl font-black uppercase leading-none text-black">
             <span className="recap-anim-couple-left inline-block">You</span> &amp;{" "}
             <span className="recap-anim-couple-right inline-block">{page.partnerName}</span>
           </p>
         </div>
         <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.winRatePercent}%</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Win Rate</p>
           </div>
-          <div className="recap-anim-scale-settle rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel recap-anim-scale-settle p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.gamesTogether}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Games Together</p>
           </div>
@@ -951,20 +929,20 @@ function PeoplesChampionPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 recap-anim-crown rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+        <div className="recap-poster-feature recap-poster-panel recap-anim-1 recap-anim-crown p-4 text-center">
           <p className="font-display text-5xl font-black leading-none text-black">{page.groupCoveragePercent}%</p>
           <p className="mt-1 font-mono text-xs font-black uppercase text-black">Of Your Group Played With</p>
         </div>
         <div className="recap-anim-2 recap-anim-audience grid grid-cols-2 gap-2.5 text-center">
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-2xl font-black leading-none text-black">{page.uniquePartners}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Unique Partners</p>
           </div>
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-2xl font-black leading-none text-black">{page.uniqueOpponents}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Unique Opponents</p>
           </div>
@@ -983,20 +961,20 @@ function ChronicallyBookedPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-anim-1 grid grid-cols-2 gap-2.5 text-center">
           <div
-            className="recap-anim-cal-dot rounded-xl border-2 border-black bg-[#fde047] p-3"
+            className="recap-poster-panel recap-anim-cal-dot p-3"
             style={{ ["--recap-dot-delay" as string]: "500ms" }}
           >
             <p className="font-display text-3xl font-black leading-none text-black">{page.maxGamesInWeek}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-black">Best Week</p>
           </div>
           <div
-            className="recap-anim-cal-dot rounded-xl border-2 border-black bg-[#ccff00] p-3"
+            className="recap-poster-panel recap-anim-cal-dot p-3"
             style={{ ["--recap-dot-delay" as string]: "535ms" }}
           >
             <p className="font-display text-3xl font-black leading-none text-black">{page.maxGamesInDay}</p>
@@ -1004,7 +982,7 @@ function ChronicallyBookedPage({
           </div>
         </div>
         <div
-          className="recap-anim-2 recap-anim-cal-dot rounded-xl border-2 border-black bg-white p-3 text-center"
+          className="recap-poster-panel recap-anim-2 recap-anim-cal-dot p-3 text-center"
           style={{ ["--recap-dot-delay" as string]: "570ms" }}
         >
           <p className="font-display text-3xl font-black leading-none text-black">{page.activeDays}</p>
@@ -1024,21 +1002,21 @@ function PlotArmorPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-anim-1 grid grid-cols-2 gap-2.5 text-center">
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.closeWins}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Close Wins</p>
           </div>
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.closeWinRatePercent}%</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Clutch Rate</p>
           </div>
         </div>
-        <div className="recap-anim-2 relative rounded-xl border-2 border-black bg-[#ccff00] p-4 text-center">
+        <div className="recap-poster-panel recap-anim-2 relative p-4 text-center">
           <svg
             aria-hidden="true"
             viewBox="0 0 120 56"
@@ -1073,15 +1051,15 @@ function AlmostTherePage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-4 text-center">
+        <div className="recap-poster-panel recap-anim-1 p-4 text-center">
           <p className="font-display text-4xl font-black leading-none text-black">{page.narrowLosses}</p>
           <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Narrow Losses</p>
         </div>
-        <div className="recap-anim-2 recap-anim-almost-marker rounded-xl border-2 border-black bg-[#fde047] p-4 text-center">
+        <div className="recap-poster-panel recap-anim-2 recap-anim-almost-marker p-4 text-center">
           <p className="font-mono text-[10px] font-black uppercase text-black">Closest Loss</p>
           <p className="mt-1 font-display text-3xl font-black leading-none text-black">{page.closestLossScore}</p>
           <p className="mt-1 text-xs font-bold text-black">vs. {page.closestLossOpponent}</p>
@@ -1100,15 +1078,15 @@ function GroupMenacePage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 recap-anim-menace-tilt rounded-2xl border-2 border-black bg-[#ff5d8f] p-4 text-center">
+        <div className="recap-poster-feature recap-poster-panel recap-anim-1 recap-anim-menace-tilt p-4 text-center">
           <p className="font-display text-5xl font-black leading-none text-black">{page.uniqueOpponentsDefeated}</p>
           <p className="mt-1 font-mono text-xs font-black uppercase text-black">Different Opponents Defeated</p>
         </div>
-        <div className="recap-anim-2 rounded-xl border-2 border-black bg-white p-3 text-center">
+        <div className="recap-poster-panel recap-anim-2 p-3 text-center">
           <p className="font-display text-2xl font-black leading-none text-black">{page.totalWins}</p>
           <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Total Wins</p>
         </div>
@@ -1126,20 +1104,20 @@ function SerialRematcherPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="recap-perspective-sm mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 recap-anim-flip-target rounded-2xl border-2 border-black bg-white p-4 text-center">
+        <div className="recap-poster-feature recap-poster-panel recap-anim-1 recap-anim-flip-target p-4 text-center">
           <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Most Repeated Matchup</p>
           <p className="mt-1 font-display text-3xl font-black uppercase text-black">{page.opponentName}</p>
         </div>
         <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
-          <div className="rounded-xl border-2 border-black bg-[#ccff00] p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.matchesCount}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-black">Matches</p>
           </div>
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.recordLabel}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Head-to-Head</p>
           </div>
@@ -1158,11 +1136,11 @@ function LoyaltyAwardPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-stamp -rotate-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+        <div className="recap-poster-feature recap-poster-panel recap-anim-stamp -rotate-1 p-4 text-center">
           <p className="font-display text-3xl font-black uppercase leading-none text-black">{page.partnerName}</p>
           <svg viewBox="0 0 120 4" className="mx-auto mt-2 h-1 w-24" aria-hidden="true" fill="none">
             <line
@@ -1179,11 +1157,11 @@ function LoyaltyAwardPage({
           </svg>
         </div>
         <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.sharePercent}%</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Of Your Games</p>
           </div>
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.gamesTogether}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Played Together</p>
           </div>
@@ -1202,15 +1180,13 @@ function GlowUpPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
-      <div className="recap-anim-1 inline-block self-start rounded-full border-2 border-black bg-[#ccff00] px-3 py-0.5 font-mono text-xs font-black uppercase text-black">
-        The Glow-Up · {page.netDeltaDupr}
-      </div>
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="mt-2 font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="recap-rating-caption font-mono">The Glow-Up · {page.netDeltaDupr}</p>
       <p className="mt-2 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <SparklineCard points={page.points} mode="glow-up" />
-        <div className="recap-anim-2 grid grid-cols-3 divide-x-2 divide-black rounded-xl border-2 border-black bg-white text-center">
+        <div className="recap-poster-panel recap-anim-2 grid grid-cols-3 divide-x-2 divide-black text-center">
           <div className="py-2.5">
             <p className="font-display text-xl font-black leading-none text-black">{page.startDupr}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Start</p>
@@ -1238,15 +1214,13 @@ function ComebackArcPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
-      <div className="recap-anim-1 inline-block self-start rounded-full border-2 border-black bg-[#fde047] px-3 py-0.5 font-mono text-xs font-black uppercase text-black">
-        The Comeback Arc
-      </div>
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="mt-2 font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
+      <p className="recap-rating-caption font-mono">The Comeback Arc</p>
       <p className="mt-2 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <SparklineCard points={page.points} dotColor="#fde047" mode="comeback" />
-        <div className="recap-anim-2 grid grid-cols-2 divide-x-2 divide-black rounded-xl border-2 border-black bg-white text-center">
+        <div className="recap-poster-panel recap-anim-2 grid grid-cols-2 divide-x-2 divide-black text-center">
           <div className="py-2.5">
             <p className="font-display text-xl font-black leading-none text-black">{page.startDupr}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Start</p>
@@ -1270,21 +1244,21 @@ function GroupCelebrityPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-anim-1 recap-anim-celeb-fan grid grid-cols-2 gap-2.5 text-center">
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.uniquePartners}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Partners</p>
           </div>
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.uniqueOpponents}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Opponents</p>
           </div>
         </div>
-        <div className="recap-anim-2 rounded-xl border-2 border-black bg-[#ccff00] p-4 text-center">
+        <div className="recap-poster-panel recap-anim-2 p-4 text-center">
           <p className="font-mono text-[10px] font-black uppercase text-black">Most Familiar Face</p>
           <p className="mt-1 font-display text-2xl font-black uppercase text-black">{page.topPersonName}</p>
           <p className="mt-0.5 font-mono text-xs font-bold text-black">{page.topPersonMatches} matches</p>
@@ -1303,11 +1277,11 @@ function DynamicDuoPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-stamp -rotate-1 rounded-2xl border-2 border-black bg-[#ccff00] p-4 text-center">
+        <div className="recap-poster-feature recap-poster-panel recap-anim-stamp -rotate-1 p-4 text-center">
           <p className="font-mono text-[10px] font-black uppercase text-black">Group&apos;s Top Pairing</p>
           <p className="mt-1 font-display text-2xl font-black uppercase leading-tight text-black">{page.pairLabel}</p>
           <svg viewBox="0 0 120 10" className="mx-auto mt-1.5 h-2.5 w-24" aria-hidden="true" fill="none">
@@ -1322,11 +1296,11 @@ function DynamicDuoPage({
           </svg>
         </div>
         <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
-          <div className="recap-anim-duo-left rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel recap-anim-duo-left p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.gamesTogether}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Games Together</p>
           </div>
-          <div className="recap-anim-duo-right rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel recap-anim-duo-right p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.winRatePercent}%</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Combined Win %</p>
           </div>
@@ -1345,18 +1319,18 @@ function UpsetOfTheSeasonPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-4 text-center">
+        <div className="recap-poster-panel recap-anim-1 p-4 text-center">
           <p className="recap-anim-upset-winner font-display text-xl font-black uppercase text-black">
             {page.winnersLabel}
           </p>
           <p className="my-1 font-mono text-[10px] font-black uppercase text-neutral-500">defeated</p>
           <p className="font-display text-xl font-black uppercase text-black">{page.opponentsLabel}</p>
         </div>
-        <div className="recap-anim-2 recap-anim-upset-gap flex items-center justify-between rounded-xl border-2 border-black bg-[#ff5d8f] px-4 py-3 text-black">
+        <div className="recap-poster-panel recap-anim-2 recap-anim-upset-gap flex items-center justify-between px-4 py-3 text-black">
           <div>
             <p className="font-mono text-[10px] font-black uppercase">Rating Gap</p>
             <p className="font-display text-2xl font-black leading-none">{page.gapDupr} DUPR</p>
@@ -1380,20 +1354,20 @@ function GroupVillainPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 recap-anim-villain-tag -rotate-1 rounded-2xl border-2 border-black bg-[#ff5d8f] p-4 text-center">
+        <div className="recap-poster-feature recap-poster-panel recap-anim-1 recap-anim-villain-tag -rotate-1 p-4 text-center">
           <p className="font-mono text-[10px] font-black uppercase text-black">Group Villain</p>
           <p className="mt-1 font-display text-3xl font-black uppercase leading-none text-black">{page.playerName}</p>
         </div>
         <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.uniquePlayersDefeated}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Players Defeated</p>
           </div>
-          <div className="rounded-xl border-2 border-black bg-white p-3">
+          <div className="recap-poster-panel p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.totalWins}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Total Wins</p>
           </div>
@@ -1412,15 +1386,15 @@ function PlotTwistPage({
   pageNumber: number;
 }) {
   return (
-    <div className="recap-paper flex h-full flex-col rounded-r-2xl rounded-l-md border-2 border-black p-6">
+    <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 rounded-xl border-2 border-black bg-white p-4 text-center">
+        <div className="recap-poster-panel recap-anim-1 p-4 text-center">
           <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Unexpected Loss vs.</p>
           <p className="mt-1 font-display text-2xl font-black uppercase text-black">{page.opponentLabel}</p>
         </div>
-        <div className="recap-anim-2 recap-perspective-sm flex items-center justify-between rounded-xl border-2 border-black bg-[#fde047] px-4 py-3 text-black">
+        <div className="recap-poster-panel recap-anim-2 recap-perspective-sm flex items-center justify-between px-4 py-3 text-black">
           <div>
             <p className="font-mono text-[10px] font-black uppercase">Favored By</p>
             <p className="font-display text-2xl font-black leading-none">{page.gapDupr} DUPR</p>

@@ -148,6 +148,8 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Nested scroll regions and controls own their keys (Space scrolls the poster).
+    if (event.target !== event.currentTarget) return;
     if (event.key === "ArrowRight") goNext();
     if (event.key === "ArrowLeft") goBack();
     if (event.key === " ") {
@@ -157,8 +159,8 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
   };
 
   return (
-    <div className="flex flex-col items-center gap-6" data-hydrated={hydrated ? "true" : undefined}>
-      <div className="flex w-full max-w-sm items-center gap-2.5">
+    <div className="recap-reader flex flex-col items-center" data-hydrated={hydrated ? "true" : undefined}>
+      <div className="flex recap-reader-width items-center gap-2.5">
         <div aria-hidden="true" data-testid="recap-progress" className="flex flex-1 items-center gap-1.5">
           {pages.map((page, index) => {
             const fill = getRecapSegmentFill(index, current, progress);
@@ -175,13 +177,13 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
           aria-pressed={isPausedByUser}
           aria-label={isPausedByUser ? "Resume auto page turn" : "Pause auto page turn"}
           title={isPausedByUser ? "Resume" : "Pause"}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-black bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-black bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
         >
           {isPausedByUser ? <PlayIcon className="h-3.5 w-3.5" /> : <PauseIcon className="h-3.5 w-3.5" />}
         </button>
       </div>
 
-      <div className="recap-stage w-full max-w-sm">
+      <div className="recap-stage recap-reader-width">
         <div
           role="region"
           aria-roledescription="book"
@@ -220,7 +222,7 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
         </div>
       </div>
 
-      <nav aria-label="Recap pages" className="flex w-full max-w-sm items-center justify-between gap-3">
+      <nav aria-label="Recap pages" className="flex recap-reader-width items-center justify-between gap-3">
         <button
           type="button"
           onClick={goBack}
