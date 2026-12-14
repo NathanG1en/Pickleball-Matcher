@@ -1,9 +1,14 @@
 import { notFound } from "next/navigation";
+import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
 import { RecapBook } from "@/components/recap/recap-book";
+import { canViewRecap, RECAP_PREVIEW_USERNAMES, RECAP_YEAR } from "@/lib/recap/access";
+import { loadPlayerRecap } from "@/lib/recap/recap-data";
 import type { RecapPageData } from "@/lib/recap/recap-engine";
 
-// Fictional data only. This route never loads a player's recap or bypasses its access gate.
-const pages: readonly RecapPageData[] = [
+export const dynamic = "force-dynamic";
+
+// Fictional fallback deck for `?sample=1` or when no database player is available.
+const samplePages: readonly RecapPageData[] = [
   {
     kind: "year-intro", key: "year-intro", label: "Your Year",
     headline: "You lived on the court in 2026", subtitle: "148 matches, 65% wins — you brought serious heat this season.",
@@ -183,12 +188,67 @@ const pages: readonly RecapPageData[] = [
   },
 ];
 
-export default function RecapDesignPreview() {
-  // if (process.env.NODE_ENV !== "development") notFound();
+interface RecapDesignPreviewProps {
+  readonly searchParams?: Promise<{ readonly username?: string; readonly sample?: string }>;
+}
+
+export default async function RecapDesignPreview({ searchParams }: RecapDesignPreviewProps = {}) {
+  const isDev = process.env.NODE_ENV === "development";
+  const resolvedParams = searchParams ? await searchParams : {};
+  const repository = getActionRepository();
+  const activeAccountId = await getActivePlayerAccountId();
+  const signedInAccount = activeAccountId ? await repository.getPlayerAccount(activeAccountId) : null;
+
+  if (!isDev && (!signedInAccount || !canViewRecap(signedInAccount.username))) {
+    notFound();
+  }
+
+  if (resolvedParams.sample === "1") {
+    return (
+      <main className="p-4 pb-8">
+        <p className="recap-reader-width mx-auto mb-3 text-xs">Design preview · sample data</p>
+        <RecapBook year={RECAP_YEAR} playerName="Robin" recapPages={samplePages} />
+      </main>
+    );
+  }
+
+  let targetAccount = signedInAccount;
+
+  if (isDev && resolvedParams.username) {
+    const requested = await repository.getPlayerAccountByUsername(resolvedParams.username.trim().toLowerCase());
+    if (requested) targetAccount = requested;
+  }
+
+  if (!targetAccount && isDev) {
+    for (const username of RECAP_PREVIEW_USERNAMES) {
+      const candidate = await repository.getPlayerAccountByUsername(username);
+      if (candidate) {
+        targetAccount = candidate;
+        break;
+      }
+    }
+    if (!targetAccount) {
+      const listed = await repository.listPlayerAccounts(undefined, 1);
+      targetAccount = listed[0] ?? null;
+    }
+  }
+
+  if (targetAccount) {
+    const recap = await loadPlayerRecap(repository, targetAccount, RECAP_YEAR);
+    return (
+      <main className="p-4 pb-8">
+        <p className="recap-reader-width mx-auto mb-3 text-xs">
+          Design preview · @{targetAccount.username} (live DB)
+        </p>
+        <RecapBook year={recap.year} playerName={recap.playerName} recapPages={recap.pages} />
+      </main>
+    );
+  }
+
   return (
     <main className="p-4 pb-8">
       <p className="recap-reader-width mx-auto mb-3 text-xs">Design preview · sample data</p>
-      <RecapBook year={2026} playerName="Robin" recapPages={pages} />
+      <RecapBook year={RECAP_YEAR} playerName="Robin" recapPages={samplePages} />
     </main>
   );
 }

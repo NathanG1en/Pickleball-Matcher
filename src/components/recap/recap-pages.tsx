@@ -1227,6 +1227,9 @@ function PeoplesChampionPage({
 }
 
 const CALENDAR_MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] as const;
+const CALENDAR_MONTH_SHORT = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"] as const;
+const APP_LAUNCH_YEAR = 2026;
+const APP_LAUNCH_MONTH_INDEX = 9; // October 2026
 
 function YearCalendarHeatmap({
   year,
@@ -1240,18 +1243,20 @@ function YearCalendarHeatmap({
     countsByDay.set(entry.day, entry.count);
   }
 
-  const jan1 = new Date(Date.UTC(year, 0, 1));
-  const dec31 = new Date(Date.UTC(year, 11, 31));
-  const totalDays = Math.round((dec31.getTime() - jan1.getTime()) / 86_400_000) + 1;
-  const jan1Dow = jan1.getUTCDay();
+  const isLaunchYear = year === APP_LAUNCH_YEAR;
+  const startMonth = isLaunchYear ? APP_LAUNCH_MONTH_INDEX : 0;
+  const startDate = new Date(Date.UTC(year, startMonth, 1));
+  const endDate = new Date(Date.UTC(year, 11, 31));
+  const totalDays = Math.round((endDate.getTime() - startDate.getTime()) / 86_400_000) + 1;
+  const startDow = startDate.getUTCDay();
 
   const cells: { key: string; col: number; row: number; count: number }[] = [];
   const monthCols: number[] = Array.from({ length: 12 }, () => -1);
 
   for (let i = 0; i < totalDays; i++) {
-    const date = new Date(Date.UTC(year, 0, 1 + i));
-    const col = Math.floor((jan1Dow + i) / 7);
-    const row = (jan1Dow + i) % 7;
+    const date = new Date(Date.UTC(year, startMonth, 1 + i));
+    const col = Math.floor((startDow + i) / 7);
+    const row = (startDow + i) % 7;
     const month = date.getUTCMonth();
     if (monthCols[month] === -1) {
       monthCols[month] = col;
@@ -1260,18 +1265,23 @@ function YearCalendarHeatmap({
     cells.push({ key, col, row, count: countsByDay.get(key) ?? 0 });
   }
 
-  const step = 6;
-  const size = 4.6;
-  const topOffset = 13;
-  const cols = Math.floor((jan1Dow + totalDays - 1) / 7) + 1;
-  const width = cols * step + 2;
-  const height = topOffset + 7 * step + 1;
+  const step = isLaunchYear ? 13 : 6;
+  const size = isLaunchYear ? 10.5 : 4.6;
+  const radius = isLaunchYear ? 2 : 1;
+  const topOffset = isLaunchYear ? 16 : 13;
+  const leftOffset = isLaunchYear ? 22 : 1;
+  const cols = Math.floor((startDow + totalDays - 1) / 7) + 1;
+  const gridHeight = 7 * step;
+  const width = leftOffset + cols * step + 2;
+  const height = topOffset + gridHeight + 2;
+  const launchLineX = 16;
+  const launchLabelY = topOffset + gridHeight / 2;
 
   const getCellStyle = (count: number) => {
     if (count <= 0) return { fill: "#e8e3d8", stroke: "none", strokeWidth: 0 };
-    if (count <= 2) return { fill: "#ccff00", stroke: "#000000", strokeWidth: 0.55 };
-    if (count <= 4) return { fill: "#65a30d", stroke: "#000000", strokeWidth: 0.55 };
-    return { fill: "#000000", stroke: "#000000", strokeWidth: 0.55 };
+    if (count <= 2) return { fill: "#ccff00", stroke: "#000000", strokeWidth: isLaunchYear ? 1 : 0.55 };
+    if (count <= 4) return { fill: "#65a30d", stroke: "#000000", strokeWidth: isLaunchYear ? 1 : 0.55 };
+    return { fill: "#000000", stroke: "#000000", strokeWidth: isLaunchYear ? 1 : 0.55 };
   };
 
   return (
@@ -1288,18 +1298,45 @@ function YearCalendarHeatmap({
         </span>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full" aria-hidden="true">
+        {isLaunchYear && (
+          <g data-testid="recap-calendar-launch-marker">
+            <text
+              x={7}
+              y={launchLabelY}
+              transform={`rotate(-90 7 ${launchLabelY})`}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize="6.5"
+              fontWeight="800"
+              letterSpacing="0.8"
+              fill="#737373"
+              fontFamily="var(--font-mono, ui-monospace, monospace)"
+            >
+              APP LAUNCH
+            </text>
+            <line
+              x1={launchLineX}
+              y1={topOffset - 2}
+              x2={launchLineX}
+              y2={topOffset + gridHeight - 2}
+              stroke="#737373"
+              strokeWidth="1.2"
+              strokeDasharray="3 2.5"
+            />
+          </g>
+        )}
         {monthCols.map((col, monthIdx) =>
           col >= 0 ? (
             <text
               key={monthIdx}
-              x={col * step + 1}
-              y={8.5}
-              fontSize="7"
+              x={leftOffset + col * step}
+              y={isLaunchYear ? 10 : 8.5}
+              fontSize={isLaunchYear ? "8" : "7"}
               fontWeight="800"
               fill="#404040"
               fontFamily="var(--font-mono, ui-monospace, monospace)"
             >
-              {CALENDAR_MONTH_LETTERS[monthIdx]}
+              {isLaunchYear ? CALENDAR_MONTH_SHORT[monthIdx] : CALENDAR_MONTH_LETTERS[monthIdx]}
             </text>
           ) : null,
         )}
@@ -1308,11 +1345,11 @@ function YearCalendarHeatmap({
           return (
             <rect
               key={cell.key}
-              x={cell.col * step + 1}
+              x={leftOffset + cell.col * step}
               y={topOffset + cell.row * step}
               width={size}
               height={size}
-              rx={1}
+              rx={radius}
               fill={style.fill}
               stroke={style.stroke}
               strokeWidth={style.strokeWidth}

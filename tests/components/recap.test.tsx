@@ -68,14 +68,21 @@ describe("Pickleball Recap", () => {
     vi.unstubAllEnvs();
   });
 
-  it("only exposes the fictional design preview in development", () => {
+  it("loads live database data in the design preview while gating production to preview users", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    expect(() => RecapDesignPreview()).toThrow(NotFoundError);
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(null);
+    await expect(RecapDesignPreview()).rejects.toBeInstanceOf(NotFoundError);
+
     vi.stubEnv("NODE_ENV", "development");
-    const html = renderToStaticMarkup(RecapDesignPreview());
-    expect(html).toContain("Design preview · sample data");
-    expect(html).toContain("Robin");
-    expect(actionContext.getActivePlayerAccountId).not.toHaveBeenCalled();
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
+    const liveHtml = renderToStaticMarkup(await RecapDesignPreview());
+    expect(liveHtml).toContain("Design preview · @kitchen_queen (live DB)");
+    expect(liveHtml).toContain("Robin");
+
+    const sampleHtml = renderToStaticMarkup(
+      await RecapDesignPreview({ searchParams: Promise.resolve({ sample: "1" }) }),
+    );
+    expect(sampleHtml).toContain("Design preview · sample data");
   });
 
   it("returns 404 when signed out", async () => {
@@ -651,6 +658,10 @@ describe("Pickleball Recap", () => {
     );
     expect(chronicallyBooked).toContain('data-testid="recap-calendar-graph"');
     expect(chronicallyBooked).toContain("2026 Court Calendar");
+    expect(chronicallyBooked).toContain('data-testid="recap-calendar-launch-marker"');
+    expect(chronicallyBooked).toContain("APP LAUNCH");
+    expect(chronicallyBooked).toContain(">OCT<");
+    expect(chronicallyBooked).not.toContain(">JAN<");
   });
 
   it("shares a PNG image of the wrap slide through the native share dialog when supported", async () => {
