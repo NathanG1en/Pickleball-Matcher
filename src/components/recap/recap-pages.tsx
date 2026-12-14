@@ -1427,24 +1427,26 @@ function PlotArmorPage({
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Clutch Rate</p>
           </div>
         </div>
-        <div className="recap-poster-panel recap-anim-2 relative p-4 text-center">
+        <div className="recap-poster-panel recap-anim-2 relative flex min-h-[116px] flex-col items-center justify-center px-8 py-7 text-center">
           <svg
             aria-hidden="true"
-            viewBox="0 0 120 56"
-            className="pointer-events-none absolute inset-0 m-auto h-[84%] w-[60%]"
+            viewBox="0 0 220 96"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-2 h-[calc(100%-16px)] w-[calc(100%-16px)]"
             fill="none"
           >
             <path
-              d="M14 6 H106 V26 C106 40 60 50 60 50 C60 50 14 40 14 26 Z"
+              d="M8 6 H212 V54 C212 76 110 90 110 90 C110 90 8 76 8 54 Z"
               stroke="#000"
               strokeWidth="2.5"
               strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
               pathLength={100}
               className="recap-anim-shield opacity-20"
             />
           </svg>
           <p className="relative font-mono text-[10px] font-black uppercase text-black">Closest Victory</p>
-          <p className="relative mt-1 font-display text-4xl font-black leading-none text-black">
+          <p className="relative mt-1.5 font-display text-4xl font-black leading-none text-black">
             {page.closestVictoryScore}
           </p>
         </div>
