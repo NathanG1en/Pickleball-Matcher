@@ -1506,16 +1506,6 @@ function GroupCelebrityPage({
           <p className="mt-1 font-display text-2xl font-black uppercase text-black">{page.topPersonName}</p>
           <p className="mt-0.5 font-mono text-xs font-bold text-black">{page.topPersonMatches} matches</p>
         </div>
-        <div className="recap-anim-3">
-          <PosterSplitBar
-            leftLabel="Partners"
-            leftValue={page.uniquePartners}
-            rightLabel="Opponents"
-            rightValue={page.uniqueOpponents}
-            leftClassName="bg-[#ccff00]"
-            rightClassName="bg-black"
-          />
-        </div>
       </div>
       <PageFooter pageNumber={pageNumber} />
     </div>
