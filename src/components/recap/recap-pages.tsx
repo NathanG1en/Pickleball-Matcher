@@ -1164,6 +1164,104 @@ function PeoplesChampionPage({
   );
 }
 
+const CALENDAR_MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] as const;
+
+function YearCalendarHeatmap({
+  year,
+  dailyCounts,
+}: {
+  year: number;
+  dailyCounts: readonly { readonly day: string; readonly count: number }[];
+}) {
+  const countsByDay = new Map<string, number>();
+  for (const entry of dailyCounts) {
+    countsByDay.set(entry.day, entry.count);
+  }
+
+  const jan1 = new Date(Date.UTC(year, 0, 1));
+  const dec31 = new Date(Date.UTC(year, 11, 31));
+  const totalDays = Math.round((dec31.getTime() - jan1.getTime()) / 86_400_000) + 1;
+  const jan1Dow = jan1.getUTCDay();
+
+  const cells: { key: string; col: number; row: number; count: number }[] = [];
+  const monthCols: number[] = Array.from({ length: 12 }, () => -1);
+
+  for (let i = 0; i < totalDays; i++) {
+    const date = new Date(Date.UTC(year, 0, 1 + i));
+    const col = Math.floor((jan1Dow + i) / 7);
+    const row = (jan1Dow + i) % 7;
+    const month = date.getUTCMonth();
+    if (monthCols[month] === -1) {
+      monthCols[month] = col;
+    }
+    const key = date.toISOString().slice(0, 10);
+    cells.push({ key, col, row, count: countsByDay.get(key) ?? 0 });
+  }
+
+  const step = 6;
+  const size = 4.6;
+  const topOffset = 13;
+  const cols = Math.floor((jan1Dow + totalDays - 1) / 7) + 1;
+  const width = cols * step + 2;
+  const height = topOffset + 7 * step + 1;
+
+  const getCellStyle = (count: number) => {
+    if (count <= 0) return { fill: "#e8e3d8", stroke: "none", strokeWidth: 0 };
+    if (count <= 2) return { fill: "#ccff00", stroke: "#000000", strokeWidth: 0.55 };
+    if (count <= 4) return { fill: "#65a30d", stroke: "#000000", strokeWidth: 0.55 };
+    return { fill: "#000000", stroke: "#000000", strokeWidth: 0.55 };
+  };
+
+  return (
+    <div className="recap-graph-card" data-testid="recap-calendar-graph">
+      <div className="mb-1.5 flex items-center justify-between gap-2 font-mono text-[10px] font-extrabold uppercase text-neutral-800">
+        <span>{year} Court Calendar</span>
+        <span className="flex items-center gap-1 text-[9px] text-neutral-600" aria-hidden="true">
+          <span>Less</span>
+          <span className="inline-block h-2 w-2 rounded-[2px] bg-[#e8e3d8]" />
+          <span className="inline-block h-2 w-2 rounded-[2px] border border-black bg-[#ccff00]" />
+          <span className="inline-block h-2 w-2 rounded-[2px] border border-black bg-[#65a30d]" />
+          <span className="inline-block h-2 w-2 rounded-[2px] bg-black" />
+          <span>More</span>
+        </span>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full" aria-hidden="true">
+        {monthCols.map((col, monthIdx) =>
+          col >= 0 ? (
+            <text
+              key={monthIdx}
+              x={col * step + 1}
+              y={8.5}
+              fontSize="7"
+              fontWeight="800"
+              fill="#404040"
+              fontFamily="var(--font-mono, ui-monospace, monospace)"
+            >
+              {CALENDAR_MONTH_LETTERS[monthIdx]}
+            </text>
+          ) : null,
+        )}
+        {cells.map((cell) => {
+          const style = getCellStyle(cell.count);
+          return (
+            <rect
+              key={cell.key}
+              x={cell.col * step + 1}
+              y={topOffset + cell.row * step}
+              width={size}
+              height={size}
+              rx={1}
+              fill={style.fill}
+              stroke={style.stroke}
+              strokeWidth={style.strokeWidth}
+            />
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
 function ChronicallyBookedPage({
   page,
   pageNumber,
@@ -1176,7 +1274,10 @@ function ChronicallyBookedPage({
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-anim-1 grid grid-cols-2 gap-2.5 text-center">
+        <div className="recap-anim-1">
+          <YearCalendarHeatmap year={page.calendarYear ?? 2026} dailyCounts={page.dailyCounts ?? []} />
+        </div>
+        <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
           <div
             className="recap-poster-panel recap-anim-cal-dot p-3"
             style={{ ["--recap-dot-delay" as string]: "500ms" }}
@@ -1193,7 +1294,7 @@ function ChronicallyBookedPage({
           </div>
         </div>
         <div
-          className="recap-poster-panel recap-anim-2 recap-anim-cal-dot p-3 text-center"
+          className="recap-poster-panel recap-anim-3 recap-anim-cal-dot p-3 text-center"
           style={{ ["--recap-dot-delay" as string]: "570ms" }}
         >
           <p className="font-display text-3xl font-black leading-none text-black">{page.activeDays}</p>

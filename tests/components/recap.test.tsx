@@ -605,6 +605,29 @@ describe("Pickleball Recap", () => {
       />,
     );
     expect(powerCouple).toContain('data-testid="recap-meter-graph"');
+
+    const chronicallyBooked = renderToStaticMarkup(
+      <RecapChapterPage
+        page={{
+          kind: "chronically-booked",
+          key: "chronically-booked",
+          label: "Chronically Booked",
+          headline: "Do you do anything besides play pickleball?",
+          subtitle: "Sub",
+          maxGamesInWeek: 8,
+          maxGamesInDay: 4,
+          activeDays: 18,
+          calendarYear: 2026,
+          dailyCounts: [
+            { day: "2026-06-15", count: 2 },
+            { day: "2026-07-11", count: 5 },
+          ],
+        }}
+        pageNumber={4}
+      />,
+    );
+    expect(chronicallyBooked).toContain('data-testid="recap-calendar-graph"');
+    expect(chronicallyBooked).toContain("2026 Court Calendar");
   });
 
   it("falls back to clipboard when native share rejects", async () => {

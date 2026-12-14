@@ -196,6 +196,8 @@ export type RecapPageData =
       readonly maxGamesInWeek: number;
       readonly maxGamesInDay: number;
       readonly activeDays: number;
+      readonly calendarYear?: number;
+      readonly dailyCounts?: readonly { readonly day: string; readonly count: number }[];
     }
   | {
       readonly kind: "plot-armor";
@@ -1281,6 +1283,10 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
         maxGamesInWeek,
         maxGamesInDay,
         activeDays: activeDayCounts.size,
+        calendarYear: year,
+        dailyCounts: [...activeDayCounts.entries()]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([day, count]) => ({ day, count })),
       },
     });
   }
