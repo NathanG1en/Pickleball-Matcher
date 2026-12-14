@@ -913,6 +913,9 @@ export async function updateUiPreferencesAction(
     const current = parseUiPreferences(account.uiPreferences);
     const updated = mergeUiPreferences(current, parsed.data);
     await repository.updatePlayerAccountUiPreferences(accountId, updated);
+    if (parsed.data.markRecapYearSeen !== undefined) {
+      revalidatePath("/");
+    }
     return { ok: true, data: updated };
   } catch (error) {
     return {

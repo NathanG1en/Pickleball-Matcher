@@ -1242,3 +1242,106 @@ summary::-webkit-details-marker {
   80% { transform: rotate(14deg); }
   100% { transform: rotate(-16deg); }
 }
+
+/* Home screen first-launch transformation into the Pickleball Recap portal. */
+.home-recap-portal-shell {
+  display: grid;
+}
+
+.home-recap-portal-backdrop,
+.home-recap-portal-stage {
+  grid-area: 1 / 1;
+}
+
+.home-recap-portal-backdrop[data-portal-backdrop="portal"],
+.home-recap-portal-backdrop[data-portal-backdrop="entering-recap"] {
+  opacity: 0;
+  pointer-events: none;
+  max-height: calc(100svh - 6rem);
+  overflow: hidden;
+}
+
+.home-recap-portal-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100svh - 9rem);
+  padding: 1.5rem 1rem 2rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-recap-portal-backdrop[data-portal-backdrop="portal"] {
+    animation: home-portal-recede 620ms var(--ease-out) both;
+  }
+
+  .home-recap-portal-stage[data-portal-stage="portal"] .home-recap-portal-card {
+    animation: home-portal-emerge 560ms var(--ease-out) 180ms both;
+  }
+
+  .home-recap-portal-stage[data-portal-stage="entering-recap"] .home-recap-portal-card {
+    animation: home-portal-launch 200ms var(--ease-out) forwards;
+  }
+
+  .home-recap-portal-stage[data-portal-stage="exiting-portal"] .home-recap-portal-card {
+    animation: home-portal-dismiss 220ms var(--ease-out) forwards;
+  }
+
+  .home-recap-portal-backdrop[data-portal-backdrop="exiting-portal"] {
+    animation: home-portal-restore 260ms var(--ease-out) both;
+  }
+}
+
+@keyframes home-portal-recede {
+  0%, 28% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes home-portal-emerge {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.93);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes home-portal-launch {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes home-portal-dismiss {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+}
+
+@keyframes home-portal-restore {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

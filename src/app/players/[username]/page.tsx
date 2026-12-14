@@ -17,6 +17,7 @@ import { ClientDate } from "@/components/ui/client-date-time";
 import { canViewPortion, parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
+import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
 
 export async function generateMetadata({
   params,
@@ -321,6 +322,18 @@ export default async function PlayerPublicProfilePage({
             <h2 className="font-display text-lg font-black uppercase text-neutral-800">Stats Private</h2>
             <p className="text-xs font-bold text-neutral-600">Performance stats are hidden by player.</p>
           </section>
+        )}
+
+        {isOwner && canViewRecap(targetAccount.username) && (
+          <Link
+            href="/recap"
+            className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-[#ccff00] px-5 py-4 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+          >
+            <span className="font-display text-xl font-black uppercase leading-none text-black">
+              Your {RECAP_YEAR} Recap
+            </span>
+            <ChevronRightIcon className="w-5 h-5 stroke-[2.5] text-black group-hover:translate-x-0.5 transition-transform" />
+          </Link>
         )}
 
         {/* Partner Chemistry Spotlight */}

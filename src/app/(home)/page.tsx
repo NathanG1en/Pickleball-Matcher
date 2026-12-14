@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HomePickleball } from "@/components/home/home-pickleball";
+import { HomeRecapCard, HomeRecapPortal } from "@/components/home/home-recap-portal";
 import {
   getActiveOrganizerSession,
   getActivePlayerAccountId,
@@ -13,6 +14,8 @@ import {
 } from "@/components/home/your-groups-home";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { GroupRecord, PlayerAccountRecord } from "@/lib/domain/types";
+import { hasSeenRecapYear } from "@/lib/preferences/ui-preferences";
+import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
 import { UsersIcon, SearchIcon, ZapIcon } from "@/components/ui/icons";
 
 
@@ -158,7 +161,11 @@ export default async function HomePage() {
     );
   }
 
-  return (
+  const recapAvailable = canViewRecap(playerAccount.username);
+  const showRecapPortal =
+    recapAvailable && !hasSeenRecapYear(playerAccount.uiPreferences, RECAP_YEAR);
+
+  const homeContent = (
     <main className="min-h-full px-4 py-6 sm:py-8 max-w-4xl mx-auto space-y-6 sm:space-y-8">
       {/* 1. Live Sessions Banner (if any live games in progress) */}
       <LiveSessionsHome groups={homeGroups} />
@@ -252,7 +259,10 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 4. Your Groups Section */}
+      {/* 4. Pickleball Recap Entry Card */}
+      {recapAvailable && <HomeRecapCard year={RECAP_YEAR} />}
+
+      {/* 5. Your Groups Section */}
       <YourGroupsHome groups={homeGroups} />
 
       {/* 6. Main Action Cards: Cohesive, Refined 3-Card Layout */}
@@ -341,4 +351,14 @@ export default async function HomePage() {
 
     </main>
   );
+
+  if (showRecapPortal) {
+    return (
+      <HomeRecapPortal year={RECAP_YEAR} playerName={playerAccount.name}>
+        {homeContent}
+      </HomeRecapPortal>
+    );
+  }
+
+  return homeContent;
 }

@@ -5,12 +5,13 @@ A year-end recap of the player's season, shown as a collection of matchday poste
 ## Access
 
 - **Preview only**: The route is gated on the server by `RECAP_PREVIEW_USERNAMES` in `src/lib/recap/access.ts`. Signed-out visitors and any signed-in player not on that list get the standard 404 page.
-- **Entry point**: Allowed players see a lime **Your 2026 Recap** link card on their own profile (`/players`), between Overall Stats and the Chemistry Spotlight. Nobody else sees it. See [profile.md](profile.md).
+- **First-launch home portal**: If an eligible player has not yet seen the current recap year (`uiPreferences.seenRecapYears`), launching `/` transforms their home screen into a centered **Pickleball Recap** portal with an **Open Your 2026 Recap →** action and a **Go to Home** escape hatch. Opening `/recap` (on client mount, so route prefetching never marks it seen) or dismissing the portal records the year as seen. See [home.md](home.md).
+- **Persistent entry points**: Afterwards, allowed players can reopen their recap anytime from the lime **Your 2026 Recap** card on the home screen (`/`, linking to `/recap?from=home`) or on their own player profile (`/players` and own `/players/[username]`, between Overall Stats and the Chemistry Spotlight). Nobody else sees these entry points. See [profile.md](profile.md).
 - **At launch**: Remove the allowlist so `canViewRecap` allows every signed-in player.
 
 ## Layout & Motion
 
-- A **Back to profile** text link sits above the book.
+- A **Back to profile** text link sits above the book (or **Back to home** linking to `/` when opened with `?from=home`).
 - **Pop-out**: On load the book rises from below, tilted and small, and springs up to full size (about 0.9s).
 - **Page flips**: Each page turns over on its left edge (about 0.7s) and swings away; going back turns it back into place.
 - **Poster styling**: The recap shares the roster/group screens' Barlow Condensed display type, cream stock, black borders, and lime accent. Each leaf uses one flat color field: lime for annual totals and wins, sky for relationships, yellow for personality/activity, coral for rivalry/upsets, and cream for rating journeys and the final keepsake. Hero callouts sit between crisp black rules, supporting numbers sit inside framed 2px black stat boxes and divided grids, and chapters include inline graphs (win/loss and head-to-head split bars, percentage meters, monthly bar charts, a court calendar heatmap on *Chronically Booked* starting from the October 2026 app launch with a dashed vertical `APP LAUNCH` marker, and gridlined rating sparklines) wherever the stats support them. Static poster surfaces have no shadows.

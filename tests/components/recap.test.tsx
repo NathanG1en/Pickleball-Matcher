@@ -3,9 +3,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
 import RecapPage from "@/app/recap/page";
 import RecapDesignPreview from "@/app/recap-design-preview/page";
+import HomePage from "@/app/(home)/page";
 import PlayerProfilePage from "@/app/players/(own)/page";
+import PublicPlayerProfilePage from "@/app/players/[username]/page";
 import { RecapBook } from "@/components/recap/recap-book";
 import { RecapChapterPage } from "@/components/recap/recap-pages";
+import {
+  DEFAULT_UI_PREFERENCES,
+  hasSeenRecapYear,
+  mergeUiPreferences,
+  parseUiPreferences,
+} from "@/lib/preferences/ui-preferences";
 import { shareRecapWrapSlide } from "@/lib/recap/share-card";
 import * as actionContext from "@/app/actions/action-context";
 import { setActionRepository } from "@/app/actions/action-context";
@@ -24,7 +32,13 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/app/actions/action-context", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/app/actions/action-context")>();
-  return { ...actual, getActivePlayerAccountId: vi.fn(), requirePlayer: vi.fn() };
+  return {
+    ...actual,
+    getActivePlayerAccountId: vi.fn(),
+    getActiveOrganizerSession: vi.fn().mockResolvedValue(null),
+    getCachedPlayerAccount: vi.fn((id: string) => actual.getActionRepository().getPlayerAccount(id)),
+    requirePlayer: vi.fn(),
+  };
 });
 
 // Keep real preview usernames out of tests: allow one made-up player instead.
@@ -750,5 +764,80 @@ describe("Pickleball Recap", () => {
     expect(writeText).toHaveBeenCalledWith("148 matches!");
 
     vi.unstubAllGlobals();
+  });
+
+  it("tracks seen recap years in uiPreferences cleanly", () => {
+    expect(hasSeenRecapYear(DEFAULT_UI_PREFERENCES, 2026)).toBe(false);
+    expect(parseUiPreferences({}).seenRecapYears).toEqual([]);
+
+    const afterSeen = mergeUiPreferences(DEFAULT_UI_PREFERENCES, { markRecapYearSeen: 2026 });
+    expect(afterSeen.seenRecapYears).toEqual([2026]);
+    expect(hasSeenRecapYear(afterSeen, 2026)).toBe(true);
+    expect(hasSeenRecapYear(afterSeen, 2027)).toBe(false);
+
+    const deduped = mergeUiPreferences(afterSeen, { markRecapYearSeen: 2026 });
+    expect(deduped.seenRecapYears).toEqual([2026]);
+  });
+
+  it("transforms the home screen into a recap portal on first launch when unseen, then shows the home recap card afterwards", async () => {
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
+
+    // Unseen: home screen transforms into the Recap portal on first launch
+    const firstLaunchHtml = renderToStaticMarkup(await HomePage());
+    expect(firstLaunchHtml).toContain('data-testid="home-recap-portal"');
+    expect(firstLaunchHtml).toContain("Open Your 2026 Recap");
+    expect(firstLaunchHtml).toContain("Go to Home");
+    expect(firstLaunchHtml).toContain("Robin&#x27;s season is ready.");
+    expect(firstLaunchHtml).toContain('data-portal-backdrop="portal"');
+
+    // Mark 2026 recap as seen in repository
+    const repo = actionContext.getActionRepository();
+    await repo.updatePlayerAccountUiPreferences(
+      "usr_preview",
+      mergeUiPreferences(DEFAULT_UI_PREFERENCES, { markRecapYearSeen: 2026 }),
+    );
+
+    // Subsequent visits: regular home screen with persistent home recap card
+    const returnHtml = renderToStaticMarkup(await HomePage());
+    expect(returnHtml).not.toContain('data-testid="home-recap-portal"');
+    expect(returnHtml).toContain('data-testid="home-recap-card"');
+    expect(returnHtml).toContain('href="/recap?from=home"');
+    expect(returnHtml).toContain("Your 2026 Recap");
+
+    // Ineligible player sees neither the portal nor the home recap card
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_other");
+    const otherHtml = renderToStaticMarkup(await HomePage());
+    expect(otherHtml).not.toContain('data-testid="home-recap-portal"');
+    expect(otherHtml).not.toContain('data-testid="home-recap-card"');
+  });
+
+  it("shows Back to home on /recap when launched from the home screen, and Back to profile otherwise", async () => {
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
+
+    const fromHomeHtml = renderToStaticMarkup(
+      await RecapPage({ searchParams: Promise.resolve({ from: "home" }) }),
+    );
+    expect(fromHomeHtml).toContain('href="/"');
+    expect(fromHomeHtml).toContain("Back to home");
+
+    const defaultHtml = renderToStaticMarkup(await RecapPage());
+    expect(defaultHtml).toContain('href="/players"');
+    expect(defaultHtml).toContain("Back to profile");
+  });
+
+  it("shows the recap entry point on /players/[username] only for the eligible owner", async () => {
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
+    const ownerHtml = renderToStaticMarkup(
+      await PublicPlayerProfilePage({ params: Promise.resolve({ username: "kitchen_queen" }) }),
+    );
+    expect(ownerHtml).toContain('href="/recap"');
+    expect(ownerHtml).toContain("Your 2026 Recap");
+
+    // Another viewer looking at the preview player's profile should not see the recap link
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_other");
+    const visitorHtml = renderToStaticMarkup(
+      await PublicPlayerProfilePage({ params: Promise.resolve({ username: "kitchen_queen" }) }),
+    );
+    expect(visitorHtml).not.toContain('href="/recap"');
   });
 });
