@@ -300,11 +300,20 @@ export function downloadRecapImageBlob(blob: Blob, filename: string): boolean {
   return true;
 }
 
+function shouldUseNativeShare(): boolean {
+  if (typeof navigator === "undefined" || typeof navigator.share !== "function") return false;
+  if (typeof window === "undefined") return true;
+  if (typeof window.matchMedia === "function") {
+    return window.matchMedia("(pointer: coarse)").matches;
+  }
+  return (navigator.maxTouchPoints ?? 0) > 0;
+}
+
 /**
  * Synchronously renders a PNG image of the closing recap slide and invokes the
- * native OS share sheet when file sharing is supported (iOS/Android). Returns
- * `{ status: "preview", blob, filename }` on desktop browsers so the UI can
- * show the rendered image with Download / Copy Image / Copy Text actions.
+ * native OS share sheet on touch/mobile devices when file sharing is supported.
+ * On desktop browsers, returns `{ status: "preview", blob, dataUrl, filename }`
+ * so the UI shows the rendered image with Download / Copy Image / Copy Text actions.
  */
 export async function shareRecapWrapSlide(
   page: WrapRecapPage,
@@ -330,7 +339,7 @@ export async function shareRecapWrapSlide(
     dataUrl = null;
   }
 
-  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+  if (shouldUseNativeShare()) {
     if (blob && typeof File !== "undefined") {
       const file = new File([blob], filename, { type: "image/png" });
       const canShareFiles = typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });

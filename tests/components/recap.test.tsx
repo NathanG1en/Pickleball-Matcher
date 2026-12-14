@@ -686,8 +686,11 @@ describe("Pickleball Recap", () => {
     vi.unstubAllGlobals();
   });
 
-  it("returns the rendered image preview for the desktop share dialog when native file share is unavailable", async () => {
-    vi.stubGlobal("navigator", {});
+  it("returns the rendered image preview for the desktop share dialog even when desktop navigator.share exists", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    const canShare = vi.fn().mockReturnValue(true);
+    vi.stubGlobal("navigator", { share, canShare });
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
     const fakeBlob = new Blob(["png-bytes"], { type: "image/png" });
     const wrapPage = {
       kind: "wrap",
@@ -706,6 +709,7 @@ describe("Pickleball Recap", () => {
 
     const result = await shareRecapWrapSlide(wrapPage, () => fakeBlob);
     expect(result).toEqual({ status: "preview", blob: fakeBlob, dataUrl: null, filename: "pickleball-recap-2026.png" });
+    expect(share).not.toHaveBeenCalled();
 
     vi.unstubAllGlobals();
   });
