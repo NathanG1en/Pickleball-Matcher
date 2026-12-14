@@ -109,62 +109,68 @@ export function HomeRecapPortal({ year, playerName, children }: HomeRecapPortalP
 
       {/* Centered Recap Portal */}
       <div
-        className="home-recap-portal-stage"
+        className="home-recap-portal-stage relative z-10"
         data-portal-stage={phase}
       >
-        <section
-          aria-labelledby="home-recap-portal-title"
-          data-testid="home-recap-portal"
-          className="home-recap-portal-card w-full max-w-md rounded-3xl border-[3px] border-black bg-[#ccff00] p-6 sm:p-8 text-center"
-        >
-          <h1
-            id="home-recap-portal-title"
-            className="font-display text-5xl sm:text-6xl font-black uppercase tracking-tight leading-[0.88] text-black"
+        <div className="relative w-full max-w-md">
+          <div
+            className="home-recap-portal-shockwave pointer-events-none absolute inset-0 rounded-3xl border-[3px] border-black"
+            aria-hidden="true"
+          />
+          <section
+            aria-labelledby="home-recap-portal-title"
+            data-testid="home-recap-portal"
+            className="home-recap-portal-card relative w-full rounded-3xl border-[3px] border-black bg-[#ccff00] p-6 sm:p-8 text-center"
           >
-            Pickleball
-            <br />
-            Recap <span className="sr-only">{year}</span>
-          </h1>
+            <h1
+              id="home-recap-portal-title"
+              className="font-display text-5xl sm:text-6xl font-black uppercase tracking-tight leading-[0.88] text-black"
+            >
+              Pickleball
+              <br />
+              Recap <span className="sr-only">{year}</span>
+            </h1>
 
-          <div className="my-5 sm:my-6 rounded-2xl border-[2.5px] border-black bg-[#FFFDF7] px-5 py-6 relative overflow-hidden">
-            <div
-              className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-black/20"
-              aria-hidden="true"
-            />
-            <div className="relative flex flex-col items-center">
-              <div className="h-14 w-14 flex items-center justify-center" aria-hidden="true">
-                <RecapLottie animationData={bouncingBallAnimation} className="h-14 w-14" />
-              </div>
-              <p
-                className="mt-1 font-display text-6xl sm:text-7xl font-black leading-none tracking-tight text-black"
+            <div className="my-5 sm:my-6 rounded-2xl border-[2.5px] border-black bg-[#FFFDF7] px-5 py-6 relative overflow-hidden">
+              <div
+                className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-black/20"
                 aria-hidden="true"
-              >
-                {year}
-              </p>
-              <p className="mt-3 text-sm sm:text-base font-bold text-neutral-900">
-                {playerName}&apos;s season is ready.
-              </p>
+              />
+              <div className="relative flex flex-col items-center">
+                <div className="h-14 w-14 flex items-center justify-center" aria-hidden="true">
+                  <RecapLottie animationData={bouncingBallAnimation} className="h-14 w-14" />
+                </div>
+                <p
+                  className="mt-1 font-display text-6xl sm:text-7xl font-black leading-none tracking-tight text-black"
+                  aria-hidden="true"
+                >
+                  {year}
+                </p>
+                <p className="mt-3 text-sm sm:text-base font-bold text-neutral-900">
+                  {playerName}&apos;s season is ready.
+                </p>
+              </div>
             </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={handleOpenRecap}
-            disabled={phase !== "portal"}
-            className="w-full py-4 px-6 rounded-2xl bg-black hover:bg-neutral-900 text-[#ccff00] font-display text-xl sm:text-2xl font-black uppercase tracking-wide border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,0.3)] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer disabled:opacity-80"
-          >
-            Open Your {year} Recap →
-          </button>
+            <button
+              type="button"
+              onClick={handleOpenRecap}
+              disabled={phase !== "portal"}
+              className="w-full py-4 px-6 rounded-2xl bg-black hover:bg-neutral-900 text-[#ccff00] font-display text-xl sm:text-2xl font-black uppercase tracking-wide border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,0.3)] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer disabled:opacity-80"
+            >
+              Open Your {year} Recap →
+            </button>
 
-          <button
-            type="button"
-            onClick={handleSkipToHome}
-            disabled={phase !== "portal"}
-            className="mt-3 inline-flex min-h-[44px] items-center justify-center px-4 py-2 text-sm font-bold text-black/80 hover:text-black underline underline-offset-4 cursor-pointer transition-colors"
-          >
-            Go to Home
-          </button>
-        </section>
+            <button
+              type="button"
+              onClick={handleSkipToHome}
+              disabled={phase !== "portal"}
+              className="mt-3 inline-flex min-h-[44px] items-center justify-center px-4 py-2 text-sm font-bold text-black/80 hover:text-black underline underline-offset-4 cursor-pointer transition-colors"
+            >
+              Go to Home
+            </button>
+          </section>
+        </div>
       </div>
     </div>
   );

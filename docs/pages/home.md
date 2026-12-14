@@ -53,7 +53,7 @@ The hero section introduces the application's core identity with balanced, refin
 
 For signed-in players eligible for the current year's Pickleball Recap (see [recap.md](recap.md)):
 
-- **First-launch portal transformation**: If the player has not yet seen the current recap year (`seenRecapYears` in `uiPreferences`), the home screen recedes and transforms into a centered lime-and-cream **Pickleball Recap** portal featuring the court-line frame, bouncing pickleball, and personalized ready message.
+- **First-launch portal transformation**: If the player has not yet seen the current recap year (`seenRecapYears` in `uiPreferences`), the home screen displays first for 500ms, then a centered lime-and-cream **Pickleball Recap** portal slams in with an impact shockwave ring and replaces the home screen.
   - **Open Your 2026 Recap →**: Marks the recap year as seen and launches `/recap?from=home`.
   - **Go to Home** (or pressing `Escape`): Marks the recap year as seen and restores the normal home screen immediately.
   - Under `prefers-reduced-motion: reduce`, the portal displays immediately without entrance or exit motion.

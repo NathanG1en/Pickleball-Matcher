@@ -1269,13 +1269,22 @@ summary::-webkit-details-marker {
   padding: 1.5rem 1rem 2rem;
 }
 
+.home-recap-portal-shockwave {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  /* Hold the regular home screen for 500ms, then knock it back as the portal slams in. */
   .home-recap-portal-backdrop[data-portal-backdrop="portal"] {
-    animation: home-portal-recede 620ms var(--ease-out) both;
+    animation: home-portal-recede 260ms var(--ease-out) 500ms both;
   }
 
   .home-recap-portal-stage[data-portal-stage="portal"] .home-recap-portal-card {
-    animation: home-portal-emerge 560ms var(--ease-out) 180ms both;
+    animation: home-portal-slam 520ms cubic-bezier(0.22, 1, 0.36, 1) 500ms both;
+  }
+
+  .home-recap-portal-stage[data-portal-stage="portal"] .home-recap-portal-shockwave {
+    animation: home-portal-shockwave 400ms var(--ease-out) 640ms both;
   }
 
   .home-recap-portal-stage[data-portal-stage="entering-recap"] .home-recap-portal-card {
@@ -1292,24 +1301,43 @@ summary::-webkit-details-marker {
 }
 
 @keyframes home-portal-recede {
-  0%, 28% {
+  0% {
     opacity: 1;
-    transform: scale(1);
+    transform: scale(1) translateY(0);
   }
   100% {
     opacity: 0;
-    transform: scale(0.94);
+    transform: scale(0.93) translateY(10px);
   }
 }
 
-@keyframes home-portal-emerge {
+@keyframes home-portal-slam {
   0% {
     opacity: 0;
-    transform: translateY(18px) scale(0.93);
+    transform: translateY(-34px) scale(1.16) rotate(-2.5deg);
+  }
+  34% {
+    opacity: 1;
+    transform: translateY(5px) scale(0.96) rotate(0.8deg);
+  }
+  64% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.015) rotate(-0.3deg);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes home-portal-shockwave {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
   }
 }
 

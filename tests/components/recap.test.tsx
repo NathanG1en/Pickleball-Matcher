@@ -782,9 +782,10 @@ describe("Pickleball Recap", () => {
   it("transforms the home screen into a recap portal on first launch when unseen, then shows the home recap card afterwards", async () => {
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
 
-    // Unseen: home screen transforms into the Recap portal on first launch
+    // Unseen: home screen shows first, then transforms via the slam portal on first launch
     const firstLaunchHtml = renderToStaticMarkup(await HomePage());
     expect(firstLaunchHtml).toContain('data-testid="home-recap-portal"');
+    expect(firstLaunchHtml).toContain("home-recap-portal-shockwave");
     expect(firstLaunchHtml).toContain("Open Your 2026 Recap");
     expect(firstLaunchHtml).toContain("Go to Home");
     expect(firstLaunchHtml).toContain("Robin&#x27;s season is ready.");
