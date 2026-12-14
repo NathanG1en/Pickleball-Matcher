@@ -66,10 +66,25 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
+function dataUrlToBlob(dataUrl: string): Blob | null {
+  const parts = dataUrl.split(",");
+  if (parts.length !== 2) return null;
+  const mimeMatch = parts[0].match(/data:([^;]+);base64/);
+  const mime = mimeMatch?.[1] ?? "image/png";
+  const binary = atob(parts[1]);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mime });
+}
+
 /**
- * Renders the closing "That's a Wrap" keepsake poster into a high-resolution PNG blob.
+ * Synchronously renders the closing "That's a Wrap" keepsake poster into a
+ * high-resolution PNG blob so mobile browsers (especially iOS Safari) keep
+ * their user-gesture activation when invoking `navigator.share`.
  */
-export async function renderRecapWrapImageBlob(page: WrapRecapPage): Promise<Blob | null> {
+export function renderRecapWrapImageBlobSync(page: WrapRecapPage): Blob | null {
   if (typeof document === "undefined") return null;
 
   const canvas = document.createElement("canvas");
@@ -206,9 +221,15 @@ export async function renderRecapWrapImageBlob(page: WrapRecapPage): Promise<Blo
   ctx.textAlign = "right";
   ctx.fillText(String(page.year), innerX + innerW, footerY + 26);
 
-  return new Promise<Blob | null>((resolve) => {
-    canvas.toBlob((blob) => resolve(blob), "image/png");
-  });
+  try {
+    return dataUrlToBlob(canvas.toDataURL("image/png"));
+  } catch {
+    return null;
+  }
+}
+
+export async function renderRecapWrapImageBlob(page: WrapRecapPage): Promise<Blob | null> {
+  return renderRecapWrapImageBlobSync(page);
 }
 
 function copyTextFallback(text: string): boolean {
@@ -240,25 +261,31 @@ function downloadImageBlob(blob: Blob, filename: string): boolean {
   const link = document.createElement("a");
   link.href = objectUrl;
   link.download = filename;
+  link.rel = "noopener";
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
   return true;
 }
 
 /**
- * Generates a PNG image of the closing recap slide and opens the native OS share
- * dialog when supported (iOS/Android), falling back to downloading the PNG or
- * copying the text summary.
+ * Synchronously renders a PNG image of the closing recap slide and immediately
+ * invokes the native OS share sheet (iOS/Android) within the user gesture,
+ * falling back to downloading the PNG or copying the text summary.
  */
 export async function shareRecapWrapSlide(
   page: WrapRecapPage,
-  renderImage: (page: WrapRecapPage) => Promise<Blob | null> = renderRecapWrapImageBlob,
+  renderImage: (page: WrapRecapPage) => Blob | null = renderRecapWrapImageBlobSync,
 ): Promise<RecapShareResult> {
   const title = `${page.playerName}'s ${page.year} Pickleball Recap`;
   const filename = `pickleball-recap-${page.year}.png`;
-  const blob = await renderImage(page).catch(() => null);
+  let blob: Blob | null = null;
+  try {
+    blob = renderImage(page);
+  } catch {
+    blob = null;
+  }
 
   if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
     if (blob && typeof File !== "undefined") {

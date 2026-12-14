@@ -674,7 +674,7 @@ describe("Pickleball Recap", () => {
       shareText: "148 matches!",
     } as const;
 
-    const result = await shareRecapWrapSlide(wrapPage, async () => fakeBlob);
+    const result = await shareRecapWrapSlide(wrapPage, () => fakeBlob);
     expect(result).toBe("shared");
     expect(canShare).toHaveBeenCalledOnce();
     expect(share).toHaveBeenCalledOnce();
@@ -706,7 +706,7 @@ describe("Pickleball Recap", () => {
       shareText: "148 matches!",
     } as const;
 
-    const result = await shareRecapWrapSlide(wrapPage, async () => null);
+    const result = await shareRecapWrapSlide(wrapPage, () => null);
     expect(result).toBe("copied");
     expect(share).toHaveBeenCalledOnce();
     expect(writeText).toHaveBeenCalledWith("148 matches!");
