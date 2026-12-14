@@ -811,14 +811,14 @@ describe("Pickleball Recap", () => {
     expect(otherHtml).not.toContain('data-testid="home-recap-card"');
   });
 
-  it("shows Back to home on /recap when launched from the home screen, and Back to profile otherwise", async () => {
+  it("omits the back link section on /recap when launched from the home screen, and shows Back to profile otherwise", async () => {
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
 
     const fromHomeHtml = renderToStaticMarkup(
       await RecapPage({ searchParams: Promise.resolve({ from: "home" }) }),
     );
-    expect(fromHomeHtml).toContain('href="/"');
-    expect(fromHomeHtml).toContain("Back to home");
+    expect(fromHomeHtml).not.toContain("Back to home");
+    expect(fromHomeHtml).not.toContain("Back to profile");
 
     const defaultHtml = renderToStaticMarkup(await RecapPage());
     expect(defaultHtml).toContain('href="/players"');

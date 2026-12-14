@@ -31,15 +31,17 @@ export default async function RecapPage({
   return (
     <main className="min-h-screen overflow-x-hidden p-4 pb-24 sm:p-6">
       <RecapSeenMarker year={recap.year} alreadySeen={alreadySeen} />
-      <div className="recap-reader-width mx-auto">
-        <Link
-          href={fromHome ? "/" : "/players"}
-          className="text-sm font-bold text-black underline underline-offset-4"
-        >
-          {fromHome ? "Back to home" : "Back to profile"}
-        </Link>
-      </div>
-      <div className="mt-6">
+      {!fromHome && (
+        <div className="recap-reader-width mx-auto">
+          <Link
+            href="/players"
+            className="text-sm font-bold text-black underline underline-offset-4"
+          >
+            Back to profile
+          </Link>
+        </div>
+      )}
+      <div className={fromHome ? "" : "mt-6"}>
         <RecapBook year={recap.year} playerName={recap.playerName} recapPages={recap.pages} />
       </div>
     </main>
