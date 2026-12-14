@@ -39,7 +39,6 @@ export function NewSessionClient({
     selectedPlayerIds: string[];
   } | null>(null);
   const [stayTogetherPairs, setStayTogetherPairs] = useState<readonly StayTogetherPair[]>([]);
-  const [openPlayName, setOpenPlayName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
@@ -118,7 +117,6 @@ export function NewSessionClient({
     try {
       const res = await startOpenPlaySessionAction({
         groupId,
-        name: openPlayName.trim() || undefined,
       });
 
       if (!res.ok) {
@@ -134,7 +132,7 @@ export function NewSessionClient({
     }
   };
 
-  if (!selectedFormat) {
+  if (selectedFormat !== "normal") {
     return (
       <main className="min-h-screen p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl mx-auto space-y-6 text-black">
         <div className="flex items-center justify-between">
@@ -167,7 +165,7 @@ export function NewSessionClient({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Card 1: Normal Session */}
           <div
-            className="bg-white border-[3px] border-black rounded-3xl p-6 shadow-[6px_6px_0px_0px_#000] space-y-4 transition-all flex flex-col justify-between"
+            className="bg-white border-2 border-[#111111] rounded-2xl p-5 sm:p-6 space-y-4 transition-all flex flex-col justify-between"
           >
             <div>
               <h2 className="font-display text-xl sm:text-2xl font-black text-black">
@@ -194,7 +192,7 @@ export function NewSessionClient({
               type="button"
               data-testid="select-normal-session-button"
               onClick={() => handleSelectFormat("normal")}
-              className="w-full py-3.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-white text-base font-bold shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)] transition-transform active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+              className="w-full py-3.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-white text-base font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] transition-transform active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
             >
               Select Normal Session →
             </button>
@@ -202,7 +200,7 @@ export function NewSessionClient({
 
           {/* Card 2: Open Play Session */}
           <div
-            className="bg-white border-[3px] border-black rounded-3xl p-6 shadow-[6px_6px_0px_0px_#000] space-y-4 transition-all flex flex-col justify-between"
+            className="bg-white border-2 border-[#111111] rounded-2xl p-5 sm:p-6 space-y-4 transition-all flex flex-col justify-between"
           >
             <div>
               <h2 className="font-display text-xl sm:text-2xl font-black text-black">
@@ -227,21 +225,26 @@ export function NewSessionClient({
 
             <button
               type="button"
+              disabled={isPending}
               data-testid="select-open-play-button"
-              onClick={() => handleSelectFormat("open_play")}
-              className="w-full py-3.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-white text-base font-bold shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)] transition-transform active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+              onClick={handleStartOpenPlay}
+              className="w-full py-3.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-white text-base font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] transition-transform active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Select Open Play →
+              {isPending ? "Starting Open Play..." : "Start Open Play →"}
             </button>
           </div>
         </div>
+        {error && (
+          <div role="alert" className="p-4 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-900 font-bold text-sm">
+            {error}
+          </div>
+        )}
       </main>
     );
   }
 
-  if (selectedFormat === "normal") {
-    if (normalStep === "stay_together" && normalConfig) {
-      return (
+  if (normalStep === "stay_together" && normalConfig) {
+    return (
         <main className="min-h-screen p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
           <div className="flex items-center justify-between">
             <button
@@ -252,7 +255,7 @@ export function NewSessionClient({
             >
               ← Back to Players
             </button>
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-black shadow-[2px_2px_0px_0px_#000]">
+            <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-[#111111]">
               Step 3 of 3
             </span>
           </div>
@@ -283,10 +286,9 @@ export function NewSessionClient({
           </div>
 
           {/* Sticky Mobile Action Bar */}
-          <div className="mobile-action-bar sticky bottom-0 left-0 right-0 p-4 bg-white/95 backdrop-blur-md border-t-[3px] border-black z-40 shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
+          <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] p-4 bg-white/95 backdrop-blur-md border-t-2 border-[#111111] z-40">
             <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex items-center justify-between gap-4">
               <div className="text-left">
-                <p className="text-xs font-bold text-neutral-600">Ready</p>
                 <p className="text-base font-bold text-black tracking-tight">
                   {normalConfig.selectedPlayerIds.length} players · {stayTogetherPairs.length} {stayTogetherPairs.length === 1 ? "pair" : "pairs"}
                 </p>
@@ -368,86 +370,4 @@ export function NewSessionClient({
         </div>
       </main>
     );
-  }
-
-  return (
-    <main className="min-h-screen p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl mx-auto space-y-6 text-black">
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => handleSelectFormat(null)}
-          className="px-3 py-1.5 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
-        >
-          ← Change Format
-        </button>
-        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-black shadow-[2px_2px_0px_0px_#000]">
-          Step 2 of 2
-        </span>
-      </div>
-
-      <header>
-        <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight text-black">
-          Open Play Setup
-        </h1>
-        <p className="text-sm font-bold text-neutral-700 mt-1">
-          Flexible games where players can join, leave, and upload matches anytime.
-        </p>
-      </header>
-
-      <div className="space-y-4">
-        {error && (
-          <div role="alert" className="p-4 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-sm">
-            {error}
-          </div>
-        )}
-
-        <div className="bg-white border-[3px] border-black rounded-3xl p-6 shadow-[6px_6px_0px_0px_#000] space-y-5">
-          <div>
-            <label htmlFor="open-play-name-input" className="block text-xs font-bold text-black mb-1.5">
-              Session Name (Optional)
-            </label>
-            <input
-              id="open-play-name-input"
-              type="text"
-              value={openPlayName}
-              onChange={(e) => setOpenPlayName(e.target.value)}
-              placeholder="e.g. Wednesday Night Open Play"
-              maxLength={100}
-              className="w-full px-4 py-3 rounded-xl border-2 border-black font-bold text-sm text-black placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[#ccff00]"
-            />
-          </div>
-
-          <div className="space-y-3 p-4 bg-neutral-50 rounded-2xl border-2 border-black/10">
-            <h3 className="text-xs font-black uppercase tracking-wider text-black">
-              How Open Play Works
-            </h3>
-            <ul className="text-xs font-bold text-neutral-800 space-y-2">
-              <li className="flex items-start gap-2">
-                <span className="text-[#65a30d] font-black">1.</span>
-                <span><strong>Drop-in Attendance:</strong> Players can check themselves in upon arrival and check out whenever they leave.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-[#65a30d] font-black">2.</span>
-                <span><strong>Self-Reported Matches:</strong> Checked-in players choose 1v1 singles or 2v2 doubles and submit their own scores.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-[#65a30d] font-black">3.</span>
-                <span><strong>Live Ratings:</strong> Every completed match instantly counts toward group standings and ratings.</span>
-              </li>
-            </ul>
-          </div>
-
-          <button
-            type="button"
-            disabled={isPending}
-            data-testid="start-open-play-button"
-            onClick={handleStartOpenPlay}
-            className="w-full py-4 px-6 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-lg font-bold shadow-[4px_4px_0px_0px_#000] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200"
-          >
-            {isPending ? "Starting Open Play..." : "Start Open Play"}
-          </button>
-        </div>
-      </div>
-    </main>
-  );
 }

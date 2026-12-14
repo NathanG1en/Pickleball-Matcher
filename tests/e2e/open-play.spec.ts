@@ -26,14 +26,8 @@ test.describe("Open Play Workflow", () => {
     await expect(page.getByRole("heading", { name: "Predetermined Matchmaking" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Open Play", exact: true })).toBeVisible();
 
-    // Select Open Play format
+    // Select and start Open Play directly
     await page.click("[data-testid='select-open-play-button']");
-    await expect(page.locator("h1")).toContainText("Open Play Setup");
-
-    // Start Open Play session
-    const startOpenPlayBtn = page.locator("button[data-testid='start-open-play-button']");
-    await expect(startOpenPlayBtn).toBeVisible();
-    await startOpenPlayBtn.click();
     await expect(page).toHaveURL(new RegExp(`/g/${groupId}/sessions/session_`));
 
     // 6. Verify Open Play session page loaded with Host checked in
@@ -96,19 +90,21 @@ test.describe("Open Play Workflow", () => {
     // Verify that Bob (on roster but not checked in) is not selectable in games
     const doublesBtn = page.locator("button:text-is('Doubles (2v2)')");
     const singlesBtn = page.locator("button:text-is('Singles (1v1)')");
+    const twoVOneBtn = page.locator("button:text-is('2v1')");
     await expect(doublesBtn).toBeVisible();
     await expect(singlesBtn).toBeVisible();
+    await expect(twoVOneBtn).toBeVisible();
 
-    // Verify both match type options fit inside the submit game card horizontally without being cut off
+    // Verify all match type options fit inside the submit game card horizontally without being cut off
     const initialCardBox = await page.locator("[data-testid='submit-game-card']").boundingBox();
-    const initialSinglesBox = await singlesBtn.boundingBox();
+    const initialTwoVOneBox = await twoVOneBtn.boundingBox();
     const initialDoublesBox = await doublesBtn.boundingBox();
     expect(initialCardBox).not.toBeNull();
-    expect(initialSinglesBox).not.toBeNull();
+    expect(initialTwoVOneBox).not.toBeNull();
     expect(initialDoublesBox).not.toBeNull();
-    if (initialCardBox && initialSinglesBox && initialDoublesBox) {
+    if (initialCardBox && initialTwoVOneBox && initialDoublesBox) {
       expect(initialDoublesBox.x).toBeGreaterThanOrEqual(initialCardBox.x);
-      expect(initialSinglesBox.x + initialSinglesBox.width).toBeLessThanOrEqual(initialCardBox.x + initialCardBox.width + 1);
+      expect(initialTwoVOneBox.x + initialTwoVOneBox.width).toBeLessThanOrEqual(initialCardBox.x + initialCardBox.width + 1);
     }
 
     await singlesBtn.click();
@@ -391,15 +387,10 @@ test.describe("Open Play Workflow", () => {
     await expect(page.getByText("Rating", { exact: true })).toBeVisible();
     await expect(page.locator("text=starting rating")).toHaveCount(0);
 
-    // Verify rating over time chart hover and click tooltip
-    await expect(page.locator("h2:has-text('Rating over time')")).toBeVisible();
-    await expect(page.locator("[data-testid='rating-timeline-filter']")).toBeVisible();
-    await expect(page.locator("[data-testid='rating-range-all']")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("[data-testid='rating-range-week']")).toBeVisible();
-    await expect(page.locator("[data-testid='rating-range-month']")).toBeVisible();
-    await expect(page.locator("[data-testid='rating-range-year']")).toBeVisible();
-    // One session is shown as a starting point rather than a one-dot chart
+    // One session is shown as a starting point rather than a one-dot chart, so W/M/Y/All filter tabs stay hidden
     // (hover, pin and Escape on chart points are covered in rating-history.spec.ts).
+    await expect(page.locator("h2:has-text('Rating over time')")).toBeVisible();
+    await expect(page.locator("[data-testid='rating-timeline-filter']")).toHaveCount(0);
     await expect(page.getByTestId("rating-chart-first-session")).toContainText("rating after your first session.");
 
     // Session must be listed with (Open Play) next to group name
@@ -447,9 +438,6 @@ test.describe("Open Play Workflow", () => {
     // Host starts Open Play via Start New Session -> Open Play
     await page.click("[data-testid='start-new-session-button']");
     await page.click("[data-testid='select-open-play-button']");
-    const startOpenPlayBtn = page.locator("button[data-testid='start-open-play-button']");
-    await expect(startOpenPlayBtn).toBeVisible();
-    await startOpenPlayBtn.click();
     await expect(page).toHaveURL(new RegExp(`/g/${groupId}/sessions/session_`));
     const sessionUrl = page.url();
 
@@ -601,9 +589,6 @@ test.describe("Open Play Workflow", () => {
     // Host starts open play session via Start New Session -> Open Play
     await page.click("[data-testid='start-new-session-button']");
     await page.click("[data-testid='select-open-play-button']");
-    const startOpenPlayBtn = page.locator("button[data-testid='start-open-play-button']");
-    await expect(startOpenPlayBtn).toBeVisible();
-    await startOpenPlayBtn.click();
     await expect(page).toHaveURL(new RegExp(`/g/${groupId}/sessions/session_`));
 
     // Verify initial session name
@@ -700,7 +685,6 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     const { groupId } = await createTestGroup(page, `Open Play sign-off ${Date.now()}`);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-open-play-button").click();
-    await page.getByTestId("start-open-play-button").click();
     await page.waitForURL(/\/sessions\/session_/);
     await expect(page.getByTestId("end-session-button")).toBeVisible();
     await page.getByTestId("end-session-button").click();
@@ -730,6 +714,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     expect(await art.evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0);
     await page.reload();
     await expect(art).toHaveAttribute("data-motion", "still");
+    await expect(art.locator("..")).toHaveAttribute("data-hydrated", "true");
     expect(await page.evaluate(() => document.documentElement.dataset.sessionRolls)).toBeUndefined();
     if (reducedMotion === "no-preference") {
       const motion = await sampleReplayMotion(art, ".session-signoff-ball");
@@ -752,7 +737,6 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await createTestGroup(page, `Open Play pickle ${Date.now()}`);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-open-play-button").click();
-    await page.getByTestId("start-open-play-button").click();
     await page.waitForURL(/\/sessions\/session_/);
     await page.locator("#guest-name-input").fill("Pickle Guest");
     await page.locator("form").filter({ has: page.locator("#guest-name-input") }).getByRole("button", { name: "Add", exact: true }).click();
@@ -819,7 +803,6 @@ test("Open Play chemistry corrections replace the game's contribution", async ({
   await closeAddPlayerModal(page);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-open-play-button").click();
-  await page.getByRole("button", { name: "Start Open Play", exact: true }).click();
   for (const name of ["Blake Chemistry", "Casey Chemistry", "Drew Chemistry"]) {
     await page.getByRole("combobox", { name: "Add Existing Group Member", exact: true }).click();
     await page.getByRole("option").filter({ hasText: name }).click();

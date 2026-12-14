@@ -68,14 +68,16 @@ export function PartnerRequests({ groupId, session, players, presentPlayerIds, c
     // run captures the current session version and the parent's current preview callback.
   });
 
-  const buttonClass = "rounded-lg border-2 border-black px-3 py-2 text-xs font-black disabled:opacity-50";
+  const buttonClass = "rounded-xl border-2 border-[#111111] bg-white px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 disabled:opacity-50 cursor-pointer";
   const locked = disabled || busy;
-  return <section data-testid="partner-requests" className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-5 space-y-3 shadow-[4px_4px_0px_0px_#000]">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="font-display text-2xl font-black uppercase">Partner requests {canManage && <span className="font-sans text-xs normal-case">{pending.length} pending</span>}</h2>
-      <button type="button" disabled={locked} className={buttonClass} onClick={() => void run(() => listPartnerRequestsAction(context))}>Refresh requests</button>
+  return <section data-testid="partner-requests" className="border-t border-[#E5E5E0] pt-4 space-y-3">
+    <div className="flex items-center justify-between gap-2">
+      <h2 className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-black">
+        Partner requests {canManage && <span className="font-sans text-xs font-semibold normal-case text-neutral-500 ml-1">{pending.length} pending</span>}
+      </h2>
+      <button type="button" disabled={locked} aria-label="Refresh requests" className={buttonClass} onClick={() => void run(() => listPartnerRequestsAction(context))}>Refresh</button>
     </div>
-    <p className="text-sm text-neutral-600">{canManage ? "Approve a pair for future rounds. Approving also declines competing requests involving either player." : "Ask an organizer to keep you with a friend for this session. Your friend does not need to confirm."}</p>
+    <p className="text-xs sm:text-sm text-neutral-600">{canManage ? "Approve a pair for future rounds. Approving also declines competing requests involving either player." : "Ask an organizer to keep you with a friend for this session. Your friend does not need to confirm."}</p>
     {!active && <p className="text-sm font-bold">This session has ended. Pending requests can no longer be approved.</p>}
     {canRequest && <form onSubmit={event => { event.preventDefault(); if (available.some(player => player.id === partnerId)) void run(() => submitPartnerRequestAction({ ...context, partnerPlayerId: partnerId })); }} className="space-y-2">
       <CustomDropdown
@@ -92,14 +94,18 @@ export function PartnerRequests({ groupId, session, players, presentPlayerIds, c
         className="w-full"
         buttonClassName="w-full justify-between"
       />
-      <button type="submit" disabled={locked || !available.some(player => player.id === partnerId)} className={`${buttonClass} bg-[#ccff00]`}>Request Stay Together</button>
+      <button type="submit" disabled={locked || !available.some(player => player.id === partnerId)} className={`${buttonClass} bg-[#C8F82B]`}>Request Stay Together</button>
       {!available.length && <p className="text-sm">No unpaired friends are currently attending.</p>}
     </form>}
     {!canManage && active && currentViewerPlayerId && paired.has(currentViewerPlayerId) && <p className="text-sm font-bold">You already have a Stay Together partner. Ask an organizer if you want to change partners.</p>}
     {!canManage && active && !currentPresentIds.includes(currentViewerPlayerId ?? "") && <p className="text-sm">Join this session before requesting a partner.</p>}
     {error && <p role="alert" className="text-sm font-bold text-red-700">{error}</p>}
     {busy && <p role="status" className="text-sm font-bold">Updating requests…</p>}
-    {!displayed.length ? <p className="text-sm text-neutral-600">No partner requests yet.</p> : <ul className="space-y-2">{displayed.map(request => {
+    {!displayed.length ? (
+      <div className="rounded-xl border border-dashed border-neutral-300 py-5 px-4 text-center text-xs font-semibold text-neutral-500">
+        No partner requests yet.
+      </div>
+    ) : <ul className="space-y-2">{displayed.map(request => {
       const requester = names.get(request.requesterPlayerId) ?? "Former player";
       const partner = names.get(request.partnerPlayerId) ?? "Former player";
       return <li key={request.id} className="rounded-xl border-2 border-black bg-neutral-50 p-3 space-y-2">

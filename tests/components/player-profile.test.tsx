@@ -993,7 +993,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
     expect(html).not.toContain('data-testid="privacy-controls-section"');
   });
 
-  it("UserSettingsModal renders tabbable categories: Account & Security and Privacy", () => {
+  it("UserSettingsModal renders tabbable categories: Account and Privacy", () => {
     const html = renderToStaticMarkup(
       <UserSettingsModal
         isOpen={true}
@@ -1005,7 +1005,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
     expect(html).toContain('role="tablist"');
     expect(html).toContain('data-testid="tab-account"');
     expect(html).toContain('data-testid="tab-privacy"');
-    expect(html).toContain("Account &amp; Security");
+    expect(html).toContain("Account");
     expect(html).toContain("Privacy");
   });
 
@@ -1090,6 +1090,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
       <UserSettingsModal isOpen={true} onClose={() => {}} initialTab="account" initialEmail="" hasPassword={true} />
     );
     expect(htmlNoEmail).toContain("No email yet");
+    expect(htmlNoEmail).toContain("recover your account if you forget your password.");
     expect(htmlNoEmail).toMatch(/data-testid="settings-change-email-button"[^>]*>Add</);
     expect(htmlNoEmail).not.toContain('data-testid="settings-email-verify"');
   });

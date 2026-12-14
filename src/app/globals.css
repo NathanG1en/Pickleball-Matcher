@@ -31,6 +31,8 @@ html {
   scroll-padding-top: 5rem;
   scroll-padding-bottom: 6rem;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 @media (display-mode: standalone) {
@@ -51,11 +53,11 @@ html {
   }
 }
 
-/* Ensure inputs, selects, and textareas have at least 16px font-size to prevent iOS Safari auto-zoom */
+/* Ensure inputs, selects, and textareas stay at least 16px (preventing iOS Safari auto-zoom) while still scaling with larger root font sizes */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 select,
 textarea {
-  font-size: 16px;
+  font-size: max(16px, 1rem);
 }
 
 /* Placeholder text stays legible in sun: neutral-500 is 4.7:1 on the app's white inputs.
@@ -192,8 +194,24 @@ body {
 
 /* On large screens the round actions sit after the courts instead of floating over them. */
 @media (min-width: 1024px) {
-  .mobile-action-bar {
+  .mobile-action-bar:not(.session-fixed-action-bar) {
     position: static;
+  }
+}
+
+.session-fixed-action-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 767px) {
+  body:has(nav[aria-label="Mobile bottom navigation"]) .session-fixed-action-bar {
+    bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 0.75rem;
   }
 }
 
@@ -639,143 +657,7 @@ body {
   animation-fill-mode: forwards;
 }
 
-/* Pure CSS sheet & modal transitions (compositor-only transform & opacity) */
-@keyframes sheet-backdrop-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes sheet-backdrop-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes sheet-slide-up {
-  from {
-    transform: translate3d(0, 100%, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes sheet-slide-down {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 100%, 0);
-  }
-}
-
-@keyframes sheet-slide-left {
-  from {
-    transform: translate3d(100%, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes sheet-slide-right {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(100%, 0, 0);
-  }
-}
-
-@keyframes sheet-modal-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes sheet-modal-out {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.97);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .sheet-backdrop[data-state="open"] {
-    animation: sheet-backdrop-in 280ms var(--ease-drawer) both;
-  }
-
-  .sheet-backdrop[data-state="closing"] {
-    animation: sheet-backdrop-out 220ms var(--ease-out) both;
-  }
-
-  .bottom-sheet-panel[data-state="open"] {
-    animation: sheet-slide-up 380ms var(--ease-drawer) both;
-  }
-
-  .bottom-sheet-panel[data-state="closing"] {
-    animation: sheet-slide-down 250ms var(--ease-out) both;
-  }
-
-  .side-sheet-panel[data-state="open"] {
-    animation: sheet-slide-up 380ms var(--ease-drawer) both;
-  }
-
-  .side-sheet-panel[data-state="closing"] {
-    animation: sheet-slide-down 250ms var(--ease-out) both;
-  }
-
-  @media (min-width: 768px) {
-    .bottom-sheet-panel[data-state="open"] {
-      animation: sheet-modal-in 260ms var(--ease-out) both;
-    }
-
-    .bottom-sheet-panel[data-state="closing"] {
-      animation: sheet-modal-out 200ms var(--ease-out) both;
-    }
-
-    .side-sheet-panel[data-state="open"] {
-      animation: sheet-slide-left 360ms var(--ease-drawer) both;
-    }
-
-    .side-sheet-panel[data-state="closing"] {
-      animation: sheet-slide-right 240ms var(--ease-out) both;
-    }
-  }
-}
-
-.sheet-panel-dragging {
-  animation: none !important;
-  transition: none !important;
-}
-
-.sheet-panel-snap-back {
-  animation: none !important;
-  transition: transform 280ms var(--ease-drawer);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .bottom-sheet-panel,
-  .side-sheet-panel {
-    transform: none !important;
-  }
-
   *,
   *::before,
   *::after {

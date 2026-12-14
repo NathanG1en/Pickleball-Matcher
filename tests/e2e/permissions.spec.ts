@@ -423,6 +423,7 @@ test.describe("Permissions and Security Workflow", () => {
 
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
+    await page.getByRole("button", { name: "Select All", exact: true }).click();
     await expect(page).toHaveURL(/\/sessions\/new/);
     await page.click("button[data-testid='continue-to-pairings-button']");
     await page.click("button:has-text('Start Session')");
@@ -583,9 +584,10 @@ test.describe("Permissions and Security Workflow", () => {
   test.setTimeout(45000);
   await page.goto("/player-signup?next=%2Fsetup");
   await page.waitForSelector("form[data-hydrated='true']");
-  await page.getByLabel("Username", { exact: true }).fill(`rating_${Date.now()}`);
-  await page.getByLabel("Display name", { exact: true }).fill("Custom Rating Tester");
-  await page.getByLabel("Password", { exact: true }).fill("ValidPassword123!");
+  await page.getByLabel(/^Username/).fill(`rating_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+  await page.getByLabel(/^Display name/).fill("Custom Rating Tester");
+  await page.getByLabel(/^Password/).fill("ValidPassword123!");
+  await page.getByLabel(/^Confirm password/).fill("ValidPassword123!");
   await page.getByRole("checkbox", { name: /Enter custom rating/ }).check();
   const rating = page.getByRole("spinbutton", { name: "Custom rating (2.0 – 8.0)" });
   for (const invalid of ["9", "1.9", ""]) {
@@ -614,6 +616,7 @@ test("home lists only groups the player has joined, not ones they only looked at
 
   // Open Group Settings modal
   await page.getByRole("button", { name: "Group options" }).click();
+  await page.getByTestId("group-settings-menu-item").click();
   const modal = page.getByRole("dialog");
   await expect(modal).toBeVisible();
 

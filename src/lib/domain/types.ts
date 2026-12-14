@@ -1,5 +1,6 @@
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import type { GeneratedRound, ScoreBreakdown } from "@/lib/matchmaking/types";
+import type { ResolvedUiPreferences } from "@/lib/preferences/ui-preferences";
 
 export type GroupOrganizerPermissionKey =
   | "edit_group_name"
@@ -68,6 +69,7 @@ export interface PlayerAccountRecord {
   emailVerified?: boolean;
   avatarColor?: string | null;
   avatarIcon?: string | null;
+  readonly uiPreferences?: ResolvedUiPreferences;
   readonly createdAt: Date;
 }
 
@@ -149,6 +151,7 @@ export interface PlayerRecord {
   readonly visibilitySettings?: ProfileVisibilitySettings;
   readonly avatarColor?: string | null;
   readonly avatarIcon?: string | null;
+  readonly pinned?: boolean;
 }
 
 export type SessionType = "regular" | "open_play";
@@ -367,6 +370,7 @@ export interface RecordResultInput {
   readonly matchId: string;
   readonly team1Score: number;
   readonly team2Score: number;
+  readonly matchVersion?: number;
 }
 
 export interface BatchRecordResultInput extends RecordResultInput {

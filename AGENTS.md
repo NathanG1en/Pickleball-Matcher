@@ -33,10 +33,12 @@ When making changes to:
 - **Session & Matchmaking Workflows** (e.g. `/sessions/new`, court counts, attendance, round generation, scoring, attendance adjustments, round undo).
 - **Accessibility & ARIA Attributes** (e.g. labels, roles, Axe audits).
 
-**CRITICAL: Do NOT run the full 8-minute Playwright suite (`npm run test:e2e`).**
-- Running the full suite takes 8+ minutes and is forbidden during standard iterative tasks.
+**CRITICAL: Do NOT run the full Playwright suite (`npm run test:e2e`) during standard iterative tasks.**
 - Verify changes using static inspection, `npm run typecheck`, `npm run lint`, and fast Vitest unit/component tests (`npm test`, ~4s).
-- If you specifically need to verify an E2E test case, run ONLY that single targeted line (e.g. `npx playwright test tests/e2e/permissions.spec.ts:498`), never the whole suite.
+- If you specifically need to verify an E2E test case, run ONLY that single targeted file or line (e.g. `npx playwright test tests/e2e/permissions.spec.ts:498`), never the whole suite.
+- **Playwright Worker Parallelism**: When running multiple E2E tests or an on-demand suite, pass `--workers=4` (e.g. `npx playwright test --workers=4` or `npm run test:e2e -- --workers=4`) instead of the `playwright.config.ts` default (`1` locally / `2` in CI). Do **not** exceed 4 workers and do **not** pass `--fully-parallel`:
+  - `src/lib/db/server-database.ts` shares a single `max: 10` Postgres connection pool on the local `next dev` server, and multi-user/multi-tab specs open 2+ browser contexts per worker—4 workers maximizes spec-level parallelism without exhausting DB connections or overloading `next dev`.
+  - Keeping `fullyParallel: false` ensures tests within each spec file run sequentially, preventing intra-file race conditions.
 
 Key E2E specs for reference:
 - `tests/e2e/acceptance.spec.ts` (PRD acceptance: group creation, roster setup, court generation, match scoring, round progression)
@@ -53,7 +55,7 @@ Key E2E specs for reference:
   - `npm run typecheck` (TypeScript)
   - `npm test` (Fast Vitest unit and component tests)
   - `npm run test:simulation` (When rating or matchmaking algorithms are modified)
-  - `npm run test:e2e` (Optional / on-demand only; update relevant tests before running, and do not run automatically every time)
+  - `npm run test:e2e -- --workers=4` (Optional / on-demand only; update relevant tests before running, and do not run automatically every time)
 
 ## 3. UI, Copy & Design Guidelines
 - **No Unnecessary or Redundant Labels / Badges**: Do not add useless eyebrow pills, redundant category badges, or decorative status tags in modals, cards, or dialogs (e.g. adding a "Possible Duplicate" badge right above a clear title like "Same game?"). Keep dialogs, headers, and UI copy clean, direct, and uncluttered.

@@ -38,7 +38,7 @@ export function PlayerRoster({
   type PlayerRosterFilterType = "all" | "pinned" | "members" | "guests";
   type PlayerRosterFilterGender = "all" | "male" | "female";
 
-  const pinnedPlayerIds = usePinnedPlayerIds(groupId);
+  const pinnedPlayerIds = usePinnedPlayerIds(groupId, players);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOption, setSortOption] = useState<PlayerRosterSortOption>("name_asc");
   const [filterType, setFilterType] = useState<PlayerRosterFilterType>("all");
@@ -458,7 +458,7 @@ export function PlayerRoster({
                       </div>
                     )}
                   </div>
-                  <div className="w-[70px] shrink-0 flex items-center justify-end gap-1.5">
+                  <div className="shrink-0 flex items-center justify-end gap-1.5">
                     {canManage && (
                       <button
                         type="button"

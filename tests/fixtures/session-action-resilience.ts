@@ -79,6 +79,7 @@ export async function createResilienceFixture(page: Page, sql: postgres.Sql): Pr
   await expect(page.getByRole("status")).toContainText("Player is now a group organizer.");
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+  await page.getByRole("button", { name: "Select All", exact: true }).click();
   // Ensure session has THREE doubles courts.
   const courtDisplay = page.getByLabel("Court count", { exact: true });
   while ((await courtDisplay.textContent()) !== "3") {
@@ -120,7 +121,10 @@ export async function secondaryOrganizer(browser: Browser, fixture: ResilienceFi
 export async function fillThreeScores(page: Page, reverse = false) {
   for (let court = 1; court <= 3; court++) {
     await page.getByRole("spinbutton", { name: `Court ${court} Team 1 score`, exact: true }).fill(reverse ? "5" : "11");
-    await page.getByRole("spinbutton", { name: `Court ${court} Team 2 score`, exact: true }).fill(reverse ? "11" : "5");
+    const team2 = page.getByRole("spinbutton", { name: `Court ${court} Team 2 score`, exact: true });
+    await team2.fill(reverse ? "11" : "5");
+    await team2.blur();
+    await expect(page.getByTestId(`court-match-${court}`)).toContainText("✓ Recorded", { timeout: 30_000 });
   }
 }
 
@@ -128,7 +132,7 @@ export async function actionButton(page: Page, action: SessionAction): Promise<L
   if (action === "start") {
     return page.getByRole("button", { name: "Start Round", exact: true });
   }
-  return action === "save" ? page.getByTestId("save-all-scores-button") : page.getByTestId("save-and-start-next-round-button");
+  return page.getByTestId("save-and-start-next-round-button");
 }
 
 export async function prepareAction(page: Page, action: SessionAction) {
@@ -148,7 +152,7 @@ export async function waitForAction(page: Page, action: SessionAction) {
     await expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-testid^="court-match-"]')).toHaveCount(3);
     if (action === "save") for (let court = 1; court <= 3; court++) {
-      await expect(page.getByTestId(`court-match-${court}`)).toContainText("Final", { timeout: 30_000 });
+      await expect(page.getByTestId(`court-match-${court}`)).toContainText("✓ Recorded", { timeout: 30_000 });
     }
   }
 }

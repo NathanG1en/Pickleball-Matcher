@@ -158,6 +158,7 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain("7");
     expect(html).toContain("← Back to Group");
     expect(html).not.toContain('0<section data-testid="partner-requests"');
+    expect(html).not.toContain('data-viewer-highlight="true"');
   });
 
   it("renders personal session view in session summary when a player is signed in", () => {
@@ -188,6 +189,7 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain("game");
     expect(html).toContain("All (1)");
     expect(html).toContain("My Games");
+    expect(html).toContain('data-viewer-highlight="true"');
     expect(html).not.toContain("Games Won");
     expect(html).not.toContain("You won 1 game and lost 0 games.");
   });
@@ -691,10 +693,10 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain("Cancelled");
     // In-progress warning modal should not be visible when no pending games remain
     expect(html).not.toContain('data-testid="end-session-dialog"');
-    // End session button is visible in the top bar next to Session Settings
-    expect(html).toContain('data-testid="end-session-button"');
-    expect(html).toContain("End session");
-    expect(html.indexOf('data-testid="end-session-button"')).toBeLessThan(html.indexOf('aria-label="Session Settings"'));
+    // Settings pill and overflow menu button are grouped in the top bar
+    expect(html).toContain('aria-label="Session Settings"');
+    expect(html).toContain('data-testid="session-options-menu-button"');
+    expect(html.indexOf('aria-label="Session Settings"')).toBeLessThan(html.indexOf('data-testid="session-options-menu-button"'));
   });
 
   it("renders unified attendance toggle for managers and badges for non-managers", () => {
@@ -752,7 +754,7 @@ describe("SessionManagerClient Component", () => {
     expect(managerHtml).toContain('id="tab-preferences"');
 
     // Manager can add a guest mid-session through attendance tab (collapsible, closed by default)
-    expect(managerHtml).toContain("Add Guest Player");
+    expect(managerHtml).toContain("+ Guest");
     expect(managerHtml).toContain('data-testid="toggle-session-add-guest"');
     expect(managerHtml).toContain('aria-expanded="false"');
     expect(managerHtml).not.toContain('id="session-guest-name"');
@@ -848,8 +850,9 @@ describe("SessionManagerClient Component", () => {
       />
     );
 
-    // Pin button is styled black when pinned
-    expect(html).toMatch(/<button[^>]*data-testid="pin-player-Alice"[^>]*class="[^"]*bg-black/);
+    // Pin button shows Unpin Alice and pin badge on avatar when pinned
+    expect(html).toContain('data-testid="pin-player-Alice"');
+    expect(html).toContain('aria-label="Unpin Alice"');
 
     // No little pin icon or text label next to Alice's name
     expect(html).not.toContain('data-testid="pinned-indicator-Alice"');
@@ -884,13 +887,18 @@ describe("SessionManagerClient Component", () => {
     expect(managerHtml).toContain('id="tab-attendance"');
     expect(managerHtml).toContain('id="tab-court-config"');
     expect(managerHtml).toContain('id="tab-partners"');
+    expect(managerHtml).toContain('id="tab-preferences"');
+    expect(managerHtml).toContain(">Attendance<");
+    expect(managerHtml).toContain(">Courts<");
+    expect(managerHtml).toContain(">Partners<");
+    expect(managerHtml).toContain(">Prefs<");
     expect(managerHtml).not.toContain('id="tab-synergies"');
 
     // Verify modal header & tabs container is static (shrink-0) and tab content container is scrollable (overflow-y-auto flex-1)
-    expect(managerHtml).toContain("shrink-0 space-y-4 bg-[#FFFDF7]");
+    expect(managerHtml).toContain("shrink-0 bg-[#FFFDF7]");
     expect(managerHtml).toContain("flex-1 overflow-y-auto space-y-4");
 
-    // Verify exact ordering in HTML: attendance -> court_config -> partners
+    // Verify exact ordering in HTML: attendance -> court_config -> partners -> preferences
     const attendanceIndex = managerHtml.indexOf('id="tab-attendance"');
     const courtConfigIndex = managerHtml.indexOf('id="tab-court-config"');
     const partnersIndex = managerHtml.indexOf('id="tab-partners"');
@@ -935,12 +943,11 @@ describe("SessionManagerClient Component", () => {
       />
     );
     expect(courtConfigPanelHtml).toContain('id="tabpanel-court-config"');
-    expect(courtConfigPanelHtml).toContain("Save Court Configuration");
-    expect(courtConfigPanelHtml).toContain("Changes save automatically.");
+    expect(courtConfigPanelHtml).toContain('data-testid="courts-live-capacity-banner"');
+    expect(courtConfigPanelHtml).toContain("Active Courts");
+    expect(courtConfigPanelHtml).toContain(">Done<");
     expect(courtConfigPanelHtml).toContain('aria-label="Players on court 1"');
-    expect(courtConfigPanelHtml).toContain("font-bold text-black");
-    expect(courtConfigPanelHtml).toContain("Matchup Confirmation");
-    expect(courtConfigPanelHtml).toContain('data-testid="confirm-matchups-toggle"');
+    expect(courtConfigPanelHtml).not.toContain('data-testid="confirm-matchups-toggle"');
 
     const partnersPanelHtml = renderToStaticMarkup(
       <SessionManagerClient
@@ -1081,12 +1088,14 @@ describe("SessionManagerClient Component", () => {
       />
     );
 
-    expect(html).toContain('data-testid="main-guided-court-choice-card"');
-    expect(html).toContain("Courts Need Adjustment (5 Present Players)");
-    expect(html).toContain('data-testid="main-guided-choice-doubles_rotate"');
-    expect(html).toContain('data-testid="main-guided-choice-all_active"');
-    expect(html).toContain("Only Doubles Matchups");
-    expect(html).toContain("Everyone Plays");
+    expect(html).toContain('data-testid="court-adjustment-modal"');
+    expect(html).toContain("5 PLAYERS · 2 COURTS");
+    expect(html).toContain("Choose a format");
+    expect(html).toContain('data-testid="court-adjustment-choice-doubles_rotate"');
+    expect(html).toContain('data-testid="court-adjustment-choice-all_active"');
+    expect(html).toContain("Doubles");
+    expect(html).toContain("2v1 + Singles");
+    expect(html).toContain("Custom court setup →");
   });
 
   it("does not count cancelled games towards player games played or all-cancelled rounds towards round counts", () => {

@@ -306,32 +306,31 @@ export default async function GroupDashboardPage({
               </p>
             </div>
           ) : (
-            <>
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-neutral-100 px-2.5 py-0.5 text-xs font-bold text-black">
-                  <span className="h-2 w-2 rounded-full bg-[#65a30d]" />
-                  {activeSession.currentRoundNumber > 0 ? `Round ${activeSession.currentRoundNumber}` : "Lineup being set"}
-                </span>
-              </div>
-              <div>
-                <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black mb-1">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-block h-2.5 w-2.5 rounded-full bg-[#C8F82B] border border-[#111111] shrink-0"
+                  aria-hidden="true"
+                />
+                <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
                   {activeSession.name || "Session In Progress"}
                 </h2>
-                <p className="text-sm font-bold text-neutral-600">
-                  <ClientDate
-                    date={activeSession.startedAt}
-                    prefix="Started "
-                    options={{
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    }}
-                  />
-                  {" · "}
-                  Running on {activeSession.courtCount} court{activeSession.courtCount > 1 ? "s" : ""}.
-                </p>
               </div>
-            </>
+              <p className="text-xs sm:text-sm font-bold text-neutral-600">
+                <ClientDate
+                  date={activeSession.startedAt}
+                  prefix="Started "
+                  options={{
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  }}
+                />
+                {" · "}
+                {activeSession.courtCount} court{activeSession.courtCount > 1 ? "s" : ""}
+                {activeSession.currentRoundNumber > 0 ? ` · Round ${activeSession.currentRoundNumber}` : ""}
+              </p>
+            </div>
           )}
 
           {activeSession.type === "open_play" ? (
@@ -499,7 +498,12 @@ export default async function GroupDashboardPage({
             />
           }
           leaderboardContent={
-            <GroupLeaderboard players={players} organizers={organizers} />
+            <GroupLeaderboard
+              players={players}
+              organizers={organizers}
+              currentAccountId={accountId}
+              isGroupMember={isPartOfGroup}
+            />
           }
           activityContent={
             isPartOfGroup ? (
@@ -512,12 +516,12 @@ export default async function GroupDashboardPage({
                   lastResults={trainingLastResults}
                 />
                 <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
-                  <div className="flex items-center justify-between mb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <h2 className="font-display text-xl font-black uppercase text-black">Tournaments</h2>
                     {isOrganizer && (
                       <Link
                         href={`/g/${groupId}/tournaments/new`}
-                        className="px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+                        className="inline-flex items-center justify-center text-center leading-tight px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
                       >
                         + Create Tournament
                       </Link>

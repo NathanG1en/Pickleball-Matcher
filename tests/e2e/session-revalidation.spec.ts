@@ -7,6 +7,7 @@ test("session mutations render fresh state in the action response without an ext
   await addGuestPlayersToRoster(page, Array.from({ length: 7 }, (_, i) => `Refresh Guest ${i + 1}`));
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+  await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByTestId("start-session-button").click();
   await expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible();
@@ -46,9 +47,10 @@ test("session mutations render fresh state in the action response without an ext
     await measure("cancel", () => page.getByTestId("confirm-cancel-match").click(),
       () => expect(court(2).getByText("Cancelled", { exact: true })).toBeVisible());
     await page.getByRole("spinbutton", { name: "Court 1 Team 1 score", exact: true }).fill("11");
-    await page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true }).fill("7");
-    await measure("save-score-control", () => court(1).getByRole("button", { name: "Save Result", exact: true }).click(),
-      () => expect(court(1).getByText("Final", { exact: true })).toBeVisible(), 0);
+    const team2Input = page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true });
+    await team2Input.fill("7");
+    await measure("save-score-control", () => team2Input.blur(),
+      () => expect(court(1).getByText("✓ Recorded", { exact: true })).toBeVisible(), 0);
     await measure("advance", () => page.getByTestId("save-and-start-next-round-button").click(),
       () => expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible());
     await measure("prepare-second", async () => {
@@ -75,10 +77,9 @@ test("session mutations render fresh state in the action response without an ext
       () => expect(guest.getByTestId("attendance-left-Refresh Guest 1")).toHaveAttribute("aria-pressed", "true"));
     await measure("attendance-present", () => guest.getByTestId("attendance-present-Refresh Guest 1").click(),
       () => expect(guest.getByTestId("attendance-present-Refresh Guest 1")).toHaveAttribute("aria-pressed", "true"));
-    await page.getByRole("tab", { name: "Court Configuration", exact: true }).click();
-    await measure("court-config", () => page.getByRole("button", { name: "Save Court Configuration", exact: true }).click(),
+    await page.getByRole("tab", { name: "Courts", exact: true }).click();
+    await measure("court-config", () => page.getByRole("button", { name: "Done", exact: true }).click(),
       () => expect(page.getByText("Court configuration updated successfully.", { exact: true })).toBeVisible());
-    await page.getByRole("button", { name: "Close", exact: true }).click();
     await measure("start-second", () => page.getByRole("button", { name: "Start Round", exact: true }).click(),
       () => expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible());
     await measure("reshuffle-active", async () => {

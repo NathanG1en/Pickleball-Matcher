@@ -12,6 +12,7 @@ import {
   submitOpenPlayGameAction,
   syncOpenPlaySessionAction,
   updateOpenPlayGameAction,
+  updateOpenPlaySessionDateAction,
 } from "@/app/actions/open-play";
 import { setActionRepository } from "@/app/actions/action-context";
 import { replaySynergies } from "@/lib/domain/synergy-replay";
@@ -591,6 +592,200 @@ describe("Open Play Server Actions", () => {
     if (!syncRes.ok) {
       expect(syncRes.error).toBe("Open play session not found.");
     }
+  });
+
+  it("submits and updates 2v1 open play games without affecting ratings or synergy", async () => {
+    const startRes = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(startRes.ok).toBe(true);
+    if (!startRes.ok) return;
+
+    await repository.saveAttendance({ sessionId: startRes.data.id, playerId: "p-user2", joinedRound: 1, leftRound: null });
+    await repository.saveAttendance({ sessionId: startRes.data.id, playerId: "p-user3", joinedRound: 1, leftRound: null });
+
+    const gameRes = await submitOpenPlayGameAction({
+      groupId: "g1",
+      sessionId: startRes.data.id,
+      team1PlayerIds: ["p-host", "p-user2"],
+      team2PlayerIds: ["p-user3"],
+      team1Score: 11,
+      team2Score: 8,
+    });
+
+    expect(gameRes.ok).toBe(true);
+    if (!gameRes.ok) return;
+
+    expect(gameRes.data.rated).toBe(false);
+
+    const playersAfter = await repository.listPlayers("g1", { includeInactive: false });
+    for (const pid of ["p-host", "p-user2", "p-user3"]) {
+      const player = playersAfter.find((p) => p.id === pid);
+      expect(player?.rating).toBe(player?.initialRating);
+      expect(player?.ratedGamesPlayed).toBe(0);
+    }
+
+    expect(await repository.getPairSynergy("acc-host", "acc-user2")).toBeNull();
+
+    const lastGame = await getPlayerLastOpenPlayGameAction({
+      groupId: "g1",
+      sessionId: startRes.data.id,
+      playerId: "p-host",
+    });
+    expect(lastGame.ok).toBe(true);
+    if (lastGame.ok) {
+      expect(lastGame.data).toEqual({
+        matchType: "2v1",
+        team1PlayerIds: ["p-host", "p-user2"],
+        team2PlayerIds: ["p-user3"],
+      });
+    }
+
+    const updateRes = await updateOpenPlayGameAction({
+      groupId: "g1",
+      sessionId: startRes.data.id,
+      matchId: gameRes.data.id,
+      team1PlayerIds: ["p-user3"],
+      team2PlayerIds: ["p-host", "p-user2"],
+      team1Score: 11,
+      team2Score: 9,
+    });
+    expect(updateRes.ok).toBe(true);
+    if (updateRes.ok) {
+      expect(updateRes.data.rated).toBe(false);
+    }
+  });
+
+  it("supports starting a backdated Open Play session and anchors game and end timestamps", async () => {
+    const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    const startRes = await startOpenPlaySessionAction({
+      groupId: "g1",
+      startedAt: threeDaysAgo.toISOString(),
+    });
+    expect(startRes.ok).toBe(true);
+    if (!startRes.ok) return;
+
+    expect(startRes.data.startedAt.getTime()).toBe(threeDaysAgo.getTime());
+
+    await addOpenPlayPlayerAction({ groupId: "g1", sessionId: startRes.data.id, playerId: "p-user2" });
+    await addOpenPlayPlayerAction({ groupId: "g1", sessionId: startRes.data.id, playerId: "p-user3" });
+    await addOpenPlayPlayerAction({ groupId: "g1", sessionId: startRes.data.id, playerId: "p-user4" });
+
+    const gameRes = await submitOpenPlayGameAction({
+      groupId: "g1",
+      sessionId: startRes.data.id,
+      team1PlayerIds: ["p-host", "p-user2"],
+      team2PlayerIds: ["p-user3", "p-user4"],
+      team1Score: 11,
+      team2Score: 7,
+    });
+    expect(gameRes.ok).toBe(true);
+    if (!gameRes.ok) return;
+
+    // Match should be anchored to the backdated session date, not today
+    expect(gameRes.data.completedAt?.getTime()).toBe(threeDaysAgo.getTime() + 60_000);
+
+    const endRes = await endOpenPlaySessionAction({
+      groupId: "g1",
+      sessionId: startRes.data.id,
+    });
+    expect(endRes.ok).toBe(true);
+    if (!endRes.ok) return;
+
+    expect(endRes.data.endedAt?.getTime()).toBe(threeDaysAgo.getTime() + 60_000);
+  });
+
+  it("rejects future session dates when starting or updating an Open Play session", async () => {
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const startFuture = await startOpenPlaySessionAction({
+      groupId: "g1",
+      startedAt: tomorrow.toISOString(),
+    });
+    expect(startFuture.ok).toBe(false);
+
+    const startRes = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(startRes.ok).toBe(true);
+    if (!startRes.ok) return;
+
+    const updateFuture = await updateOpenPlaySessionDateAction({
+      groupId: "g1",
+      sessionId: startRes.data.id,
+      startedAt: tomorrow.toISOString(),
+    });
+    expect(updateFuture.ok).toBe(false);
+  });
+
+  it("backdates an existing completed Open Play session and shifts rounds, matches, and replays", async () => {
+    const startRes = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(startRes.ok).toBe(true);
+    if (!startRes.ok) return;
+
+    await addOpenPlayPlayerAction({ groupId: "g1", sessionId: startRes.data.id, playerId: "p-user2" });
+    await addOpenPlayPlayerAction({ groupId: "g1", sessionId: startRes.data.id, playerId: "p-user3" });
+    await addOpenPlayPlayerAction({ groupId: "g1", sessionId: startRes.data.id, playerId: "p-user4" });
+
+    const gameRes = await submitOpenPlayGameAction({
+      groupId: "g1",
+      sessionId: startRes.data.id,
+      team1PlayerIds: ["p-host", "p-user2"],
+      team2PlayerIds: ["p-user3", "p-user4"],
+      team1Score: 11,
+      team2Score: 5,
+    });
+    expect(gameRes.ok).toBe(true);
+    if (!gameRes.ok) return;
+
+    const endRes = await endOpenPlaySessionAction({ groupId: "g1", sessionId: startRes.data.id });
+    expect(endRes.ok).toBe(true);
+    if (!endRes.ok) return;
+
+    const originalStart = endRes.data.startedAt.getTime();
+    const originalEnd = endRes.data.endedAt!.getTime();
+    const originalMatchCompleted = gameRes.data.completedAt!.getTime();
+
+    const fiveDaysAgo = new Date(originalStart - 5 * 24 * 60 * 60 * 1000);
+    const backdateRes = await updateOpenPlaySessionDateAction({
+      groupId: "g1",
+      sessionId: startRes.data.id,
+      startedAt: fiveDaysAgo.toISOString(),
+    });
+    expect(backdateRes.ok).toBe(true);
+    if (!backdateRes.ok) return;
+
+    const expectedDelta = fiveDaysAgo.getTime() - originalStart;
+    expect(backdateRes.data.startedAt.getTime()).toBe(fiveDaysAgo.getTime());
+    expect(backdateRes.data.endedAt?.getTime()).toBe(originalEnd + expectedDelta);
+
+    const rounds = await repository.listStartedRounds(startRes.data.id);
+    expect(rounds[0]?.round.startedAt?.getTime()).toBe(fiveDaysAgo.getTime());
+    expect(rounds[0]?.matches[0]?.completedAt?.getTime()).toBe(originalMatchCompleted + expectedDelta);
+
+    const synergy = await repository.getPairSynergy("acc-host", "acc-user2");
+    expect(synergy?.updatedAt.getTime()).toBe(originalMatchCompleted + expectedDelta);
+  });
+
+  it("rejects backdating non-open-play sessions via updateOpenPlaySessionDateAction", async () => {
+    const regularId = "ses_regular_1";
+    await repository.insertSession(
+      {
+        id: regularId,
+        groupId: "g1",
+        courtCount: 1,
+        courtPlayerCounts: [4],
+        status: "completed",
+        currentRoundNumber: 1,
+        startedAt: new Date(),
+        endedAt: new Date(),
+        version: 1,
+        type: "regular",
+      },
+      [],
+    );
+
+    const res = await updateOpenPlaySessionDateAction({
+      groupId: "g1",
+      sessionId: regularId,
+      startedAt: new Date(Date.now() - 86_400_000).toISOString(),
+    });
+    expect(res.ok).toBe(false);
   });
 });
 

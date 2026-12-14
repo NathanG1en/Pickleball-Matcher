@@ -228,9 +228,9 @@ export default async function HomePage() {
         {/* Subtle, horizontally aligned profile footer row */}
         <div
           aria-label="Account status"
-          className="pt-1.5 sm:pt-2 flex items-center justify-between gap-3 sm:gap-4 w-full max-w-3xl mx-auto px-1 sm:px-2"
+          className="pt-1.5 sm:pt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-3.5 sm:gap-4 w-full max-w-3xl mx-auto px-1 sm:px-2"
         >
-          <div className="flex items-center gap-2.5 text-left min-w-0">
+          <div className="flex items-center gap-2.5 text-left min-w-[120px] flex-1">
             <span className="w-8 h-8 rounded-full bg-[#ccff00] border-2 border-black flex items-center justify-center font-display font-black text-sm text-black shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
               {playerAccount.username.charAt(0).toUpperCase()}
             </span>
@@ -245,7 +245,7 @@ export default async function HomePage() {
           </div>
           <Link
             href="/players"
-            className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black font-bold text-sm sm:text-sm border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center text-center leading-tight px-3.5 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black font-bold text-sm sm:text-sm border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all shrink-0 cursor-pointer"
           >
             View Profile →
           </Link>
@@ -261,6 +261,7 @@ export default async function HomePage() {
           {/* Action 1: Find Groups */}
           <Link
             href="/players/groups"
+            data-tour="home-find-groups"
             className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
           >
             <div>

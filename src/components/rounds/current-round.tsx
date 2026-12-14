@@ -9,6 +9,13 @@ import type { PlayCountRow } from "@/lib/sessions/play-count";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import {
+  DEFAULT_UI_PREFERENCES,
+  isPromptDismissed,
+  mergeUiPreferences,
+  readLocalUiPreferences,
+  writeLocalUiPreferences,
+} from "@/lib/preferences/ui-preferences";
 import { buildCourtSynergies, type PairSynergiesMap } from "@/lib/synergy/lineup";
 import {
   LockIcon,
@@ -57,6 +64,8 @@ export interface CurrentRoundViewProps {
   readonly onChangeMatchmakingVariety?: (variety: number) => void;
   readonly onAddGame?: () => void;
   readonly confirmMatchups?: boolean;
+  readonly skipManualEditPrompts?: boolean;
+  readonly onDismissManualEditPrompts?: () => void;
   readonly playCountRows?: readonly PlayCountRow[];
   readonly showFirstServer?: boolean;
 }
@@ -92,6 +101,8 @@ function CurrentRoundEditor({
   onChangeMatchmakingVariety,
   onAddGame,
   confirmMatchups = false,
+  skipManualEditPrompts,
+  onDismissManualEditPrompts,
   playCountRows,
   showFirstServer = true,
 }: CurrentRoundViewProps & { restoreDraft: boolean }) {
@@ -134,7 +145,23 @@ function CurrentRoundEditor({
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [showUnlockModal, setShowUnlockModal] = useState(false);
   const [showConfirmStart, setShowConfirmStart] = useState(false);
-  const [acknowledgedOverride, setAcknowledgedOverride] = useState(false);
+  const [dontAskUnlockAgain, setDontAskUnlockAgain] = useState(false);
+  const [dontAskConfirmAgain, setDontAskConfirmAgain] = useState(false);
+
+  const shouldSkipManualEditPrompts = () => {
+    if (skipManualEditPrompts !== undefined) return skipManualEditPrompts;
+    const local = readLocalUiPreferences();
+    return local ? isPromptDismissed(local, "manual_edit") : false;
+  };
+
+  const dismissManualEditPrompts = () => {
+    if (onDismissManualEditPrompts) {
+      onDismissManualEditPrompts();
+      return;
+    }
+    const current = readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES;
+    writeLocalUiPreferences(mergeUiPreferences(current, { dismissPrompt: "manual_edit" }));
+  };
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [draggedPlayerId, setDraggedPlayerId] = useState<string | null>(null);
   const [activeDropZone, setActiveDropZone] = useState<string | null>(null);
@@ -353,7 +380,6 @@ function CurrentRoundEditor({
     );
     setLocalSitting([...sittingPlayerIds]);
     setSelectedPlayerId(null);
-    setAcknowledgedOverride(false);
   };
 
   const handleStartConfirm = () => {
@@ -371,16 +397,16 @@ function CurrentRoundEditor({
   };
 
   return (
-    <div className="current-round-view space-y-6 pb-28 text-black">
+    <div className="current-round-view space-y-4 sm:space-y-5 text-[#111111]">
       {/* Round Header */}
-      <div className="flex items-center justify-between gap-2 flex-nowrap">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-tight text-black truncate shrink-0">
+          <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-tight text-[#111111] truncate">
             Round {round.roundNumber}
           </h1>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {round.status === "proposed" && (
             canManage ? (
               <>
@@ -388,7 +414,7 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={onAddGame}
-                    className="inline-flex min-h-11 items-center gap-1.5 px-3 rounded-xl bg-[#ccff00] border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer touch-manipulation select-none"
                   >
                     <span>+ Add Game</span>
                   </button>
@@ -397,18 +423,25 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={() => setIsUnlocked(false)}
-                    className="inline-flex min-h-11 items-center gap-1.5 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#C8F82B] border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-[#b9ea1e] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer touch-manipulation select-none"
                   >
-                    <LockIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                    <LockIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>Lock</span>
                   </button>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setShowUnlockModal(true)}
-                    className="inline-flex min-h-11 items-center gap-1.5 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation select-none"
+                    onClick={() => {
+                      if (shouldSkipManualEditPrompts()) {
+                        setIsUnlocked(true);
+                      } else {
+                        setDontAskUnlockAgain(false);
+                        setShowUnlockModal(true);
+                      }
+                    }}
+                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer touch-manipulation select-none"
                   >
-                    <PencilIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                    <PencilIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>Manual Edit</span>
                   </button>
                 )}
@@ -422,22 +455,22 @@ function CurrentRoundEditor({
         </div>
       </div>
 
-      {/* Matchmaking Variety Control */}
+      {/* Inline Matchmaking Variety Bar */}
       {round.status === "proposed" && canManage && allowRegenerate && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white border-2 border-black rounded-xl shadow-[3px_3px_0px_0px_#000]">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-bold text-neutral-800">Matchmaking Variety:</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 py-0.5">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="text-xs font-bold uppercase tracking-wider text-neutral-700">Variety</span>
             <button
               type="button"
               onClick={() => setShowVarietyInfo(true)}
               aria-label="What is Matchmaking Variety?"
               title="What is Matchmaking Variety?"
-              className="relative inline-flex items-center justify-center w-4 h-4 rounded-full border border-black bg-neutral-100 text-xs font-black text-black hover:bg-[#ccff00] cursor-pointer before:absolute before:-inset-3.5 before:content-['']"
+              className="relative inline-flex items-center justify-center w-4 h-4 rounded-full border border-[#111111] bg-white text-[10px] font-black text-[#111111] hover:bg-[#C8F82B] cursor-pointer before:absolute before:-inset-3 before:content-['']"
             >
               i
             </button>
           </div>
-          <div className="flex items-center gap-1 bg-neutral-100 p-1 rounded-lg border-2 border-black">
+          <div className="inline-flex flex-wrap items-center gap-0.5 bg-white p-0.5 rounded-xl border-2 border-[#111111]">
             {[
               { value: 0, label: "Balanced" },
               { value: 0.5, label: "Varied" },
@@ -448,10 +481,10 @@ function CurrentRoundEditor({
                 type="button"
                 disabled={isPending || isGeneratingRound}
                 onClick={() => onChangeMatchmakingVariety?.(opt.value)}
-                className={`min-h-11 px-3 rounded-md text-sm font-bold transition-all cursor-pointer ${
+                className={`min-h-8 sm:min-h-9 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold leading-tight transition-colors cursor-pointer ${
                   (matchmakingVariety ?? 0) === opt.value
-                    ? "bg-black text-[#ccff00] border border-black"
-                    : "text-neutral-700 hover:text-black border border-transparent"
+                    ? "bg-[#111111] text-[#C8F82B]"
+                    : "text-neutral-700 hover:text-black"
                 }`}
               >
                 {opt.label}
@@ -555,42 +588,36 @@ function CurrentRoundEditor({
           return (
             <div
               key={court.courtNumber}
-              className={`court-card bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 shadow-[6px_6px_0px_0px_#000] text-black transition-all ${
+              className={`court-card bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-4 sm:p-5 shadow-[3px_3px_0px_0px_#111111] text-[#111111] transition-all ${
                 isUnbalanced ? "ring-4 ring-[#ff6b6b]" : ""
               }`}
             >
-              <div className="flex items-center justify-between mb-4 border-b-2 border-neutral-100 pb-3">
-                <span className="font-display text-2xl font-black uppercase text-black">
+              <div className="flex items-center justify-between mb-3 pb-2.5 border-b border-[#E5E5E0]">
+                <span className="font-display text-xl sm:text-2xl font-black uppercase text-[#111111]">
                   Court {court.courtNumber}
                 </span>
-                <span
-                  className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black border-2 border-black ${
-                    isUnbalanced
-                      ? "bg-[#ff6b6b]"
-                    : isSingles || isTeamVsOne
-                      ? "bg-white"
-                      : isEmpty
-                      ? "bg-neutral-200"
-                      : "bg-white"
-                  }`}
-                >
-                  {isUnbalanced
-                    ? `Unbalanced (${court.team1.length} vs ${court.team2.length})`
-                    : isTeamVsOne
-                    ? "2v1 · Scored, unrated"
-                    : isSingles
-                    ? "Singles • Unrated"
-                    : isEmpty
-                    ? "Inactive Court"
-                    : "Doubles Match"}
-                </span>
+                {(isUnbalanced || isEmpty) && (
+                  <span
+                    className={`inline-block px-2.5 py-0.5 rounded-lg text-xs font-bold text-[#111111] border-[1.5px] border-[#111111] ${
+                      isUnbalanced ? "bg-[#ff6b6b]" : "bg-neutral-200"
+                    }`}
+                  >
+                    {isUnbalanced
+                      ? `Unbalanced (${court.team1.length} vs ${court.team2.length})`
+                      : "Inactive Court"}
+                  </span>
+                )}
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {/* Team 1 */}
                 <div
-                  className={`p-3 bg-[#e0f2fe] rounded-xl border-2 border-black shadow-[3px_3px_0px_0px_#000] transition-colors ${
-                    activeDropZone === `court-${court.courtNumber}-t1` ? "bg-sky-200 ring-2 ring-black" : ""
+                  className={`p-3 bg-[#E8F4FD] rounded-xl transition-colors ${
+                    activeDropZone === `court-${court.courtNumber}-t1`
+                      ? "bg-sky-200 ring-2 ring-[#111111]"
+                      : firstServingTeam === 1
+                      ? "ring-1 ring-[#111111]"
+                      : ""
                   }`}
                   onDragOver={(e) => {
                     if (!isUnlocked) return;
@@ -614,21 +641,21 @@ function CurrentRoundEditor({
                     setDraggedPlayerId(null);
                   }}
                 >
-                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
-                    <span className="text-xs font-bold text-black block">
+                  <div className="flex items-center justify-between gap-1.5 mb-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-neutral-700 block">
                       {court.team1.length <= 1 && court.team2.length <= 1 ? "Player 1" : "Team 1"}
                     </span>
                     {firstServingTeam === 1 && (
                       <span
                         data-testid={`proposed-court-${court.courtNumber}-team-1-server`}
-                        className="mr-auto rounded-md border border-black/30 bg-white px-1.5 py-0.5 text-xs font-bold text-black"
+                        className="mr-auto rounded-full border border-[#111111]/30 bg-white px-2 py-0.5 text-[11px] font-bold text-[#111111]"
                       >
                         Serves first
                       </span>
                     )}
                     {Boolean(currentViewerPlayerId && court.team1.includes(currentViewerPlayerId) && court.team1.length === 2 && partnerSynergy && partnerSynergy.score !== undefined) && renderPartnerBadge(partnerSynergy)}
                     {Boolean(currentViewerPlayerId && court.team1.includes(currentViewerPlayerId) && court.team1.length === 2 && partnerSynergy?.score === undefined && playerAccounts && playerAccounts[court.team1.find((id) => id !== currentViewerPlayerId)!] === null) && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900 shadow-[1px_1px_0px_0px_#000]" title="Synergy cannot be calculated for guest players">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900" title="Synergy cannot be calculated for guest players">
                         <AlertTriangleIcon className="h-3 w-3 shrink-0" />
                         <span>Guest Partner</span>
                       </span>
@@ -672,9 +699,9 @@ function CurrentRoundEditor({
                             setDraggedPlayerId(null);
                           }}
                           onClick={() => handlePlayerClick(pId)}
-                          className={`flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-black font-black text-sm text-black transition-all ${
+                          className={`flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] font-bold text-sm text-[#111111] transition-all ${
                             isSelected
-                              ? "bg-[#ccff00] ring-4 ring-black scale-105"
+                              ? "bg-[#C8F82B] ring-2 ring-[#111111] scale-105"
                               : isUnlocked
                               ? "bg-white hover:bg-neutral-50 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
                               : "bg-white"
@@ -729,14 +756,18 @@ function CurrentRoundEditor({
                   </div>
                 </div>
 
-                <div className="text-center font-bold text-sm text-black my-1">
+                <div className="text-center font-bold text-xs uppercase tracking-widest text-neutral-500 my-0.5">
                   VS
                 </div>
 
                 {/* Team 2 */}
                 <div
-                  className={`p-3 bg-[#fef08a] rounded-xl border-2 border-black shadow-[3px_3px_0px_0px_#000] transition-colors ${
-                    activeDropZone === `court-${court.courtNumber}-t2` ? "bg-yellow-300 ring-2 ring-black" : ""
+                  className={`p-3 bg-[#FEF7C3] rounded-xl transition-colors ${
+                    activeDropZone === `court-${court.courtNumber}-t2`
+                      ? "bg-yellow-200 ring-2 ring-[#111111]"
+                      : firstServingTeam === 2
+                      ? "ring-1 ring-[#111111]"
+                      : ""
                   }`}
                   onDragOver={(e) => {
                     if (!isUnlocked) return;
@@ -760,21 +791,21 @@ function CurrentRoundEditor({
                     setDraggedPlayerId(null);
                   }}
                 >
-                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
-                    <span className="text-xs font-bold text-black block">
+                  <div className="flex items-center justify-between gap-1.5 mb-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-neutral-700 block">
                       {court.team1.length <= 1 && court.team2.length <= 1 ? "Player 2" : "Team 2"}
                     </span>
                     {firstServingTeam === 2 && (
                       <span
                         data-testid={`proposed-court-${court.courtNumber}-team-2-server`}
-                        className="mr-auto rounded-md border border-black/30 bg-white px-1.5 py-0.5 text-xs font-bold text-black"
+                        className="mr-auto rounded-full border border-[#111111]/30 bg-white px-2 py-0.5 text-[11px] font-bold text-[#111111]"
                       >
                         Serves first
                       </span>
                     )}
                     {Boolean(currentViewerPlayerId && court.team2.includes(currentViewerPlayerId) && court.team2.length === 2 && partnerSynergy && partnerSynergy.score !== undefined) && renderPartnerBadge(partnerSynergy)}
                     {Boolean(currentViewerPlayerId && court.team2.includes(currentViewerPlayerId) && court.team2.length === 2 && partnerSynergy?.score === undefined && playerAccounts && playerAccounts[court.team2.find((id) => id !== currentViewerPlayerId)!] === null) && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900 shadow-[1px_1px_0px_0px_#000]" title="Synergy cannot be calculated for guest players">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900" title="Synergy cannot be calculated for guest players">
                         <AlertTriangleIcon className="h-3 w-3 shrink-0" />
                         <span>Guest Partner</span>
                       </span>
@@ -818,9 +849,9 @@ function CurrentRoundEditor({
                             setDraggedPlayerId(null);
                           }}
                           onClick={() => handlePlayerClick(pId)}
-                          className={`flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-black font-black text-sm text-black transition-all ${
+                          className={`flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] font-bold text-sm text-[#111111] transition-all ${
                             isSelected
-                              ? "bg-[#ccff00] ring-4 ring-black scale-105"
+                              ? "bg-[#C8F82B] ring-2 ring-[#111111] scale-105"
                               : isUnlocked
                               ? "bg-white hover:bg-neutral-50 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
                               : "bg-white"
@@ -882,8 +913,8 @@ function CurrentRoundEditor({
 
       {/* Sitting Players Section */}
       <section
-        className={`bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 shadow-[6px_6px_0px_0px_#000] transition-colors ${
-          activeDropZone === "sitting-pool" ? "bg-amber-50 ring-4 ring-black" : ""
+        className={`bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-4 sm:p-5 shadow-[3px_3px_0px_0px_#111111] transition-colors ${
+          activeDropZone === "sitting-pool" ? "bg-amber-50 ring-2 ring-[#111111]" : ""
         }`}
         onDragOver={(e) => {
           if (!isUnlocked) return;
@@ -903,12 +934,12 @@ function CurrentRoundEditor({
           setDraggedPlayerId(null);
         }}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#E5E5E0]">
           <div>
-            <h2 className="font-display text-xl font-black uppercase tracking-wider text-black">
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-[#111111]">
               Sitting this round ({localSitting.length})
             </h2>
-            <p className="text-xs font-bold text-neutral-600">
+            <p className="text-xs font-semibold text-neutral-600 mt-0.5">
               {isUnlocked
                 ? "Drag players here to sit out, or drag sitting players to an active court."
                 : "These players are taking a break and will have highest priority next round."}
@@ -923,7 +954,7 @@ function CurrentRoundEditor({
                 moveToSitting(selectedPlayerId);
                 setSelectedPlayerId(null);
               }}
-              className="min-h-11 px-3 py-1.5 rounded-xl bg-[#fde047] border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000]"
+              className="min-h-10 sm:min-h-11 px-3 py-1.5 rounded-xl bg-[#FEF7C3] border-2 border-[#111111] font-bold text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111]"
             >
               Move {nameFor(selectedPlayerId)} to Sitting
             </button>
@@ -933,9 +964,9 @@ function CurrentRoundEditor({
         {/* Sitting Drop Zone Callout when dragging */}
         {isUnlocked && (
           <div
-            className={`mb-3 p-3 rounded-xl border-2 border-dashed border-black text-center text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+            className={`mb-3 p-3 rounded-xl border-[1.5px] border-dashed border-[#111111] text-center text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
               activeDropZone === "sitting-pool"
-                ? "bg-[#fde047] border-black scale-[1.01]"
+                ? "bg-[#FEF7C3] scale-[1.01]"
                 : "bg-neutral-50 text-neutral-600"
             }`}
           >
@@ -970,12 +1001,12 @@ function CurrentRoundEditor({
                   setDraggedPlayerId(null);
                 }}
                 onClick={() => handlePlayerClick(id)}
-                className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-black text-black text-sm font-black transition-all ${
+                className={`inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] text-[#111111] text-sm font-bold transition-all ${
                   isSelected
-                    ? "bg-[#ccff00] ring-4 ring-black scale-105"
+                    ? "bg-[#C8F82B] ring-2 ring-[#111111] scale-105"
                     : isUnlocked
-                    ? "bg-[#fde047] hover:bg-yellow-300 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
-                    : "bg-[#fde047]"
+                    ? "bg-[#FEF7C3] hover:bg-yellow-200 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
+                    : "bg-[#FEF7C3]"
                 }`}
               >
                 {isUnlocked && <span className="text-neutral-600 select-none text-xs">⋮⋮</span>}
@@ -991,7 +1022,7 @@ function CurrentRoundEditor({
         </div>
 
         {playCountRows && playCountRows.length > 0 && (
-          <div className="mt-4 pt-3 border-t-2 border-neutral-200">
+          <div className="mt-4 pt-3 border-t border-[#E5E5E0]">
             <PlayCountPanel
               rows={playCountRows}
               playerNames={playerNames}
@@ -1001,136 +1032,127 @@ function CurrentRoundEditor({
         )}
       </section>
 
-      {/* Friction Modal 1: Unlock Confirmation Dialog */}
-      {showUnlockModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-6 max-w-md w-full space-y-4 shadow-[8px_8px_0px_0px_#000] text-black">
-            <div className="flex items-center gap-2.5">
-              <AlertTriangleIcon className="h-6 w-6 text-amber-600 shrink-0" />
-              <h3 className="font-display text-2xl font-black uppercase tracking-tight text-black">
-                Override Matchmaking Algorithm?
-              </h3>
-            </div>
-            <p className="text-sm font-bold text-neutral-700 leading-relaxed">
-              The matchmaking engine calculates optimal pairings for equal court time, skill balance, and partner variety.
-            </p>
-            <div className="p-3 bg-amber-50 rounded-xl border-2 border-black text-xs font-bold text-neutral-800 space-y-1">
-              <p>• Manual changes bypass fairness algorithms.</p>
-              <p>• Some players may end up playing or sitting more frequently.</p>
-              <p>• Singles courts remain unrated.</p>
-            </div>
-            <p className="text-sm font-bold text-black">
-              Are you sure you want to customize player court assignments?
-            </p>
-            <div className="flex gap-3 justify-end pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setShowUnlockModal(false)}
-                className=""
-              >
-                Keep Algorithm Lineup
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => {
-                  setShowUnlockModal(false);
-                  setIsUnlocked(true);
-                }}
-                className="bg-[#ccff00] text-black hover:bg-[#b8eb00]"
-              >
-                Unlock Manual Swaps
-              </Button>
-            </div>
+      {/* Unlock Manual Edit Confirmation */}
+      <Modal
+        isOpen={showUnlockModal}
+        onClose={() => setShowUnlockModal(false)}
+        size="sm"
+        role="alertdialog"
+        showCloseButton={false}
+      >
+        <div className="space-y-4">
+          <h3 className="font-display text-2xl font-black uppercase tracking-tight text-black">
+            Edit Lineup Manually?
+          </h3>
+          <p className="text-sm font-bold text-neutral-700">
+            This will override the suggested matchups for this round.
+          </p>
+          <label className="inline-flex items-center gap-2 text-xs font-bold text-neutral-600 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={dontAskUnlockAgain}
+              onChange={(e) => setDontAskUnlockAgain(e.target.checked)}
+              className="h-4 w-4 rounded border-2 border-black accent-black focus:ring-0 cursor-pointer"
+            />
+            <span>Don&apos;t ask me again</span>
+          </label>
+          <div className="flex gap-3 justify-end pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowUnlockModal(false)}
+              className="text-sm"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => {
+                if (dontAskUnlockAgain) dismissManualEditPrompts();
+                setShowUnlockModal(false);
+                setIsUnlocked(true);
+              }}
+              className="text-sm bg-[#C8F82B] text-[#111111] hover:bg-[#b9ea1e]"
+            >
+              Unlock
+            </Button>
           </div>
         </div>
-      )}
+      </Modal>
 
-      {/* Friction Modal 2: Start Round Confirmation Modal */}
-      {showConfirmStart && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-6 max-w-md w-full space-y-4 shadow-[8px_8px_0px_0px_#000] text-black">
-            <h3 className="font-display text-2xl font-black uppercase tracking-tight text-black">
-              {hasModifications ? "Confirm Manual Lineup?" : `Start Round ${round.roundNumber}?`}
-            </h3>
-
-            {hasModifications ? (
-              <div className="space-y-3">
-                <div className="p-3 bg-amber-100 rounded-xl border-2 border-black text-xs font-bold text-neutral-900 space-y-1 shadow-[2px_2px_0px_0px_#000]">
-                  <p className="font-bold text-amber-950 flex items-center gap-1.5">
-                    <AlertTriangleIcon className="h-4 w-4 shrink-0" />
-                    <span>Manual Overrides Active ({modificationCount} modifications)</span>
-                  </p>
-                  <p>
-                    You have manually changed court assignments from the recommended algorithm proposal.
-                  </p>
-                </div>
-
-                {/* Deliberate friction checkbox */}
-                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-neutral-50 border-2 border-black cursor-pointer text-xs font-bold text-neutral-800">
-                  <input
-                    type="checkbox"
-                    checked={acknowledgedOverride}
-                    onChange={(e) => setAcknowledgedOverride(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-2 border-black accent-black focus:ring-0 cursor-pointer"
-                  />
-                  <span>
-                    I confirm that I want to bypass algorithm recommendations and start this round with the custom lineup.
-                  </span>
-                </label>
-              </div>
-            ) : (
-              <p className="text-sm font-bold text-neutral-700">
-                Once started, court assignments and sitting players are locked in for tracking match results.
-              </p>
-            )}
-
-            <div className="flex flex-wrap gap-2 justify-end pt-2">
+      {/* Start Round / Custom Lineup Confirmation */}
+      <Modal
+        isOpen={showConfirmStart}
+        onClose={() => setShowConfirmStart(false)}
+        size="sm"
+        role="alertdialog"
+        showCloseButton={false}
+      >
+        <div className="space-y-4">
+          <h3 className="font-display text-2xl font-black uppercase tracking-tight text-black">
+            {hasModifications ? "Start Custom Lineup?" : `Start Round ${round.roundNumber}?`}
+          </h3>
+          <p className="text-sm font-bold text-neutral-700">
+            {hasModifications
+              ? `You made ${modificationCount} manual ${modificationCount === 1 ? "swap" : "swaps"} to the suggested matchups.`
+              : `Court assignments and sitting players will lock in for Round ${round.roundNumber}.`}
+          </p>
+          {hasModifications && (
+            <label className="inline-flex items-center gap-2 text-xs font-bold text-neutral-600 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={dontAskConfirmAgain}
+                onChange={(e) => setDontAskConfirmAgain(e.target.checked)}
+                className="h-4 w-4 rounded border-2 border-black accent-black focus:ring-0 cursor-pointer"
+              />
+              <span>Don&apos;t ask me again</span>
+            </label>
+          )}
+          <div className="flex flex-wrap gap-2 justify-end pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowConfirmStart(false)}
+              className="text-sm"
+            >
+              Cancel
+            </Button>
+            {hasModifications && (
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => {
+                  handleResetToAlgorithm();
                   setShowConfirmStart(false);
-                  setAcknowledgedOverride(false);
                 }}
                 className="text-sm"
               >
-                Cancel
+                Reset Lineup
               </Button>
-
-              {hasModifications && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    handleResetToAlgorithm();
-                    setShowConfirmStart(false);
-                  }}
-                  className="text-sm"
-                >
-                  Reset Lineup
-                </Button>
-              )}
-
-              <Button
-                type="button"
-                variant="primary"
-                onClick={handleStartConfirm}
-                disabled={isPending || isGeneratingRound || (hasModifications && !acknowledgedOverride) || !isValidLineup}
-                className="text-sm"
-              >
-                Confirm &amp; Start
-              </Button>
-            </div>
+            )}
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => {
+                if (hasModifications && dontAskConfirmAgain) {
+                  dismissManualEditPrompts();
+                }
+                handleStartConfirm();
+              }}
+              disabled={isPending || isGeneratingRound || !isValidLineup}
+              className="text-sm"
+            >
+              Confirm &amp; Start
+            </Button>
           </div>
         </div>
-      )}
+      </Modal>
 
       {/* Persistent Bottom Mobile Action Area */}
       {canManage && (
-        <div className="mobile-action-bar sticky bottom-0 left-0 right-0 p-4 bg-white/95 backdrop-blur-md border-t-[3px] border-black z-40 shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
-          <div className="max-w-xl mx-auto flex items-center gap-3">
+        <div className="mobile-action-bar session-fixed-action-bar px-3 py-2.5 sm:px-4 sm:py-3 bg-[#FAF9F6]/95 backdrop-blur-md border-t-2 border-[#111111] shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
+          <div className="w-full flex flex-wrap items-center gap-2.5 sm:gap-3">
             {allowRegenerate && (
               <Button
                 type="button"
@@ -1139,13 +1161,13 @@ function CurrentRoundEditor({
                 onClick={onRegenerate}
                 disabled={isPending || isGeneratingRound}
                 data-testid="reshuffle-matchups-button"
-                className="flex-1 text-lg inline-flex items-center justify-center gap-2"
+                className="flex-1 min-h-12 py-2 px-3 bg-white text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2"
               >
                 {isGeneratingRound ? (
                   <RoundGenerationIndicator />
                 ) : (
                   <>
-                    <ShuffleIcon className="h-5 w-5 shrink-0" />
+                    <ShuffleIcon className="h-4 w-4 shrink-0" />
                     <span>Reshuffle</span>
                   </>
                 )}
@@ -1158,15 +1180,16 @@ function CurrentRoundEditor({
                 variant="primary"
                 size="lg"
                 onClick={() => {
-                  setAcknowledgedOverride(false);
-                  if (confirmMatchups || hasModifications) {
+                  const shouldConfirmManual = hasModifications && !shouldSkipManualEditPrompts();
+                  if (confirmMatchups || shouldConfirmManual) {
+                    setDontAskConfirmAgain(false);
                     setShowConfirmStart(true);
                   } else {
                     handleStartConfirm();
                   }
                 }}
                 disabled={isPending || isGeneratingRound || !isValidLineup}
-                className="flex-1 text-lg"
+                className="flex-1 min-h-12 py-2 px-3 bg-[#C8F82B] hover:bg-[#b9ea1e] text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-black"
               >
                 Start Round
               </Button>
@@ -1179,7 +1202,7 @@ function CurrentRoundEditor({
                 size="lg"
                 onClick={onEnterResults}
                 disabled={isPending}
-                className="flex-1 text-lg"
+                className="flex-1 min-h-12 py-2 px-3 bg-[#C8F82B] hover:bg-[#b9ea1e] text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-black"
               >
                 Enter Scores
               </Button>

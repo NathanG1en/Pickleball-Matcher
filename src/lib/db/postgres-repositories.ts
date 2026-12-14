@@ -3,6 +3,7 @@ import type postgres from "postgres";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
 import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
+import { parseUiPreferences, type ResolvedUiPreferences } from "@/lib/preferences/ui-preferences";
 import {
   type AttendanceRecord,
   type EmailVerificationTokenRecord,
@@ -114,6 +115,7 @@ type PlayerRow = {
   visibility_settings?: unknown;
   avatar_color?: string | null;
   avatar_icon?: string | null;
+  pinned?: boolean;
 };
 
 type PlayerAccountRow = {
@@ -132,6 +134,7 @@ type PlayerAccountRow = {
   email_verified?: boolean;
   avatar_color?: string | null;
   avatar_icon?: string | null;
+  ui_preferences?: unknown;
   created_at: Date;
 };
 
@@ -514,6 +517,7 @@ const mapPlayer = (row: PlayerRow): PlayerRecord => ({
     : undefined,
   avatarColor: row.avatar_color ?? null,
   avatarIcon: row.avatar_icon ?? null,
+  pinned: row.pinned ?? false,
 });
 
 const mapPlayerAccount = (row: PlayerAccountRow): PlayerAccountRecord => ({
@@ -532,6 +536,7 @@ const mapPlayerAccount = (row: PlayerAccountRow): PlayerAccountRecord => ({
   emailVerified: row.email_verified ?? false,
   avatarColor: row.avatar_color ?? null,
   avatarIcon: row.avatar_icon ?? null,
+  uiPreferences: parseUiPreferences(row.ui_preferences),
   createdAt: row.created_at,
 });
 
@@ -770,7 +775,7 @@ export class PostgresRepositories implements DomainRepository {
 
   async getPlayerAccount(accountId: string): Promise<PlayerAccountRecord | null> {
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, created_at
+      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
       from player_accounts where id = ${accountId}
     `;
     return rows[0] ? mapPlayerAccount(rows[0]) : null;
@@ -778,7 +783,7 @@ export class PostgresRepositories implements DomainRepository {
 
   async getPlayerAccountByUsername(username: string): Promise<PlayerAccountRecord | null> {
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, created_at
+      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
       from player_accounts where username = ${username.trim().toLowerCase()}
     `;
     return rows[0] ? mapPlayerAccount(rows[0]) : null;
@@ -786,7 +791,7 @@ export class PostgresRepositories implements DomainRepository {
 
   async getPlayerAccountByEmail(email: string): Promise<PlayerAccountRecord | null> {
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, created_at
+      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
       from player_accounts where lower(trim(email)) = ${email.trim().toLowerCase()}
     `;
     return rows[0] ? mapPlayerAccount(rows[0]) : null;
@@ -922,6 +927,14 @@ export class PostgresRepositories implements DomainRepository {
       update player_accounts
       set avatar_color = ${avatarColor},
           avatar_icon = ${avatarIcon}
+      where id = ${accountId}
+    `;
+  }
+
+  async updatePlayerAccountUiPreferences(accountId: string, uiPreferences: ResolvedUiPreferences): Promise<void> {
+    await this.query`
+      update player_accounts
+      set ui_preferences = ${JSON.stringify(uiPreferences)}::jsonb
       where id = ${accountId}
     `;
   }
@@ -1075,7 +1088,7 @@ export class PostgresRepositories implements DomainRepository {
     if (!trimmed) return [];
     const searchTerm = `%${trimmed}%`;
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, created_at
+      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
       from player_accounts
       where (username ilike ${searchTerm} or name ilike ${searchTerm})
       order by (username = ${trimmed}) desc, username asc
@@ -1088,7 +1101,7 @@ export class PostgresRepositories implements DomainRepository {
     const trimmed = search.trim().toLowerCase().replace(/^@/, "");
     const searchTerm = `%${trimmed}%`;
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, created_at
+      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
       from player_accounts
       where (${trimmed} = '' or username ilike ${searchTerm} or name ilike ${searchTerm})
       order by (${trimmed} != '' and username = ${trimmed}) desc, name asc, username asc
@@ -1128,7 +1141,7 @@ export class PostgresRepositories implements DomainRepository {
       const txRepo = tx as PostgresRepositories;
       // Keep the baseline stable through linking/replay, including maintenance corrections.
       const accountRows = await txRepo.query<PlayerAccountRow[]>`
-        select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, created_at
+        select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
         from player_accounts
         where id = ${accountId}
         for update
@@ -1651,8 +1664,8 @@ export class PostgresRepositories implements DomainRepository {
 
   async createPlayer(player: PlayerRecord): Promise<void> {
     await this.query`
-      insert into players (id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id)
-      values (${player.id}, ${player.groupId}, ${player.name}, ${player.gender ?? null}, ${player.initialRating}, ${player.rating}, ${player.ratedGamesPlayed}, ${player.active}, ${player.accountId ?? null})
+      insert into players (id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, pinned)
+      values (${player.id}, ${player.groupId}, ${player.name}, ${player.gender ?? null}, ${player.initialRating}, ${player.rating}, ${player.ratedGamesPlayed}, ${player.active}, ${player.accountId ?? null}, ${player.pinned ?? false})
     `;
   }
 
@@ -1672,6 +1685,12 @@ export class PostgresRepositories implements DomainRepository {
     if (player.active !== undefined) {
       await this.query`
         update players set active = ${player.active}
+        where id = ${player.id} and group_id = ${player.groupId}
+      `;
+    }
+    if (player.pinned !== undefined) {
+      await this.query`
+        update players set pinned = ${player.pinned}
         where id = ${player.id} and group_id = ${player.groupId}
       `;
     }
@@ -1965,7 +1984,7 @@ export class PostgresRepositories implements DomainRepository {
           select p.id, p.group_id, coalesce(a.name, p.name) as name, coalesce(p.gender, a.gender) as gender, p.initial_rating,
                  coalesce(a.rating, p.rating) as rating,
                  coalesce(a.rated_games_played, p.rated_games_played) as rated_games_played,
-                 p.active, p.account_id,
+                 p.active, p.account_id, p.pinned,
                  a.username as username,
                  a.is_public as is_public,
                  a.visibility_settings as visibility_settings,
@@ -1980,7 +1999,7 @@ export class PostgresRepositories implements DomainRepository {
           select p.id, p.group_id, coalesce(a.name, p.name) as name, coalesce(p.gender, a.gender) as gender, p.initial_rating,
                  coalesce(a.rating, p.rating) as rating,
                  coalesce(a.rated_games_played, p.rated_games_played) as rated_games_played,
-                 p.active, p.account_id,
+                 p.active, p.account_id, p.pinned,
                  a.username as username,
                  a.is_public as is_public,
                  a.visibility_settings as visibility_settings,
@@ -2023,12 +2042,18 @@ export class PostgresRepositories implements DomainRepository {
           ) child
         ), '[]'::jsonb) as match_rows,
         coalesce((
-          select jsonb_agg(to_jsonb(child) order by child.match_id, child.team, child.player_id)
-          from (
-            select mp.match_id, mp.player_id, mp.team, mp.rating_before, mp.rating_after
-            from match_players mp join matches m on m.id = mp.match_id
-            where m.round_id = r.id
-          ) child
+          select jsonb_agg(
+            jsonb_build_object(
+              'match_id', mp.match_id,
+              'player_id', mp.player_id,
+              'team', mp.team,
+              'rating_before', mp.rating_before,
+              'rating_after', mp.rating_after
+            )
+            order by mp.match_id, mp.team, mp.player_id
+          )
+          from match_players mp join matches m on m.id = mp.match_id
+          where m.round_id = r.id
         ), '[]'::jsonb) as member_rows,
         coalesce((
           select jsonb_agg(to_jsonb(child) order by child.player_id)
@@ -2149,7 +2174,7 @@ export class PostgresRepositories implements DomainRepository {
     const rows = await this.query<{ id: string }[]>`
       update sessions set
         court_count = ${session.courtCount}, court_player_counts = ${session.courtPlayerCounts ?? []}, stay_together_pairs = ${this.query.json((session.stayTogetherPairs ?? []).map(pair => [...pair]))}, status = ${session.status},
-        current_round_number = ${session.currentRoundNumber}, ended_at = ${session.endedAt},
+        current_round_number = ${session.currentRoundNumber}, started_at = ${session.startedAt}, ended_at = ${session.endedAt},
         version = ${session.version}, name = ${session.name ?? null}
       where id = ${session.id} and version = ${session.version - 1}
       returning id
@@ -2167,6 +2192,21 @@ export class PostgresRepositories implements DomainRepository {
       on conflict (session_id, player_id) do update set
         joined_round = excluded.joined_round,
         left_round = excluded.left_round
+    `;
+  }
+
+  async addRoundSit(roundId: string, playerId: string) {
+    await this.query`
+      insert into round_sits (round_id, player_id)
+      values (${roundId}, ${playerId})
+      on conflict (round_id, player_id) do nothing
+    `;
+  }
+
+  async removeRoundSit(roundId: string, playerId: string) {
+    await this.query`
+      delete from round_sits
+      where round_id = ${roundId} and player_id = ${playerId}
     `;
   }
 
@@ -2331,7 +2371,7 @@ export class PostgresRepositories implements DomainRepository {
   async updateRound(round: RoundRecord) {
     const rows = await this.query<{ id: string }[]>`
       update rounds set
-        status = ${round.status}, completed_at = ${round.completedAt}, version = ${round.version}
+        status = ${round.status}, created_at = ${round.createdAt}, started_at = ${round.startedAt}, completed_at = ${round.completedAt}, version = ${round.version}
       where id = ${round.id} and version = ${round.version - 1}
       returning id
     `;

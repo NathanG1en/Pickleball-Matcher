@@ -186,6 +186,21 @@ describe("SessionOptionsMenu Component", () => {
     expect(html).toContain("rounded-[20px]");
     expect(html).toContain("border-[2.5px]");
     expect(html).toContain("bg-[#FFFDF6]");
+    expect(html).not.toContain('data-testid="change-session-date-menu-item"');
+  });
+
+  it("renders Change Date menu item only for open_play sessions", () => {
+    const html = renderToStaticMarkup(
+      <SessionOptionsMenu
+        groupId={groupId}
+        sessionId={sessionId}
+        sessionType="open_play"
+        initialMenuOpen={true}
+      />
+    );
+
+    expect(html).toContain('data-testid="change-session-date-menu-item"');
+    expect(html).toContain("Change Date");
   });
 });
 

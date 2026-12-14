@@ -11,9 +11,15 @@ import { PickleCelebration, isPickleScore } from "@/components/results/pickle-ce
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
 import { FilterablePlayerSelect } from "@/components/groups/filterable-player-select";
-import { eloToDupr, ELO_PER_DUPR, formatDupr } from "@/lib/domain/rating-display";
+import {
+  computeViewerRatingChange,
+  eloToDupr,
+  formatDupr,
+  formatSessionDuprDelta,
+} from "@/lib/domain/rating-display";
 import { toTitleCase } from "@/lib/utils/format-name";
 import { SessionHighlights } from "@/components/sessions/session-highlights";
+import { MatchTeamNames } from "@/components/sessions/match-team-names";
 import {
   sortPlayersWithPinned,
   usePinnedPlayerIds,
@@ -82,7 +88,7 @@ export interface OpenPlayManagerClientProps {
   readonly isMember?: boolean;
   readonly currentViewerPlayerId?: string | null;
   readonly isFromProfile?: boolean;
-  readonly initialMatchType?: "doubles" | "singles";
+  readonly initialMatchType?: "doubles" | "singles" | "2v1";
 }
 
 function ReviseSessionContainer({
@@ -182,7 +188,7 @@ export function DuplicateWarningModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="duplicate-game-title"
-        className="w-full max-w-md space-y-4 rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 sm:p-7 shadow-[8px_8px_0px_0px_#000]"
+        className="w-full max-w-md space-y-4 rounded-2xl border-2 border-[#111] bg-[#FFFDF7] p-6 sm:p-7 shadow-[4px_4px_0px_0px_#111]"
       >
         <h2 id="duplicate-game-title" className="font-display text-2xl font-black uppercase tracking-tight">
           Same game?
@@ -195,7 +201,7 @@ export function DuplicateWarningModal({
             type="button"
             onClick={onCancel}
             data-testid="duplicate-modal-cancel-button"
-            className="rounded-2xl border-2 border-black bg-white hover:bg-neutral-100 px-4 py-3 text-center text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            className="rounded-2xl border-2 border-black bg-white hover:bg-neutral-100 px-4 py-3 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
           >
             It&apos;s a Duplicate
           </button>
@@ -203,7 +209,7 @@ export function DuplicateWarningModal({
             type="button"
             onClick={onConfirm}
             data-testid="duplicate-modal-confirm-button"
-            className="rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3 text-center text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            className="rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
           >
             It&apos;s a New Game
           </button>
@@ -238,7 +244,7 @@ export function OpenPlayManagerClient({
     setCurrentSession(session);
   }
   const [sessionName, setSessionName] = useState(session.name ?? null);
-  const formattedDate = isHydrated ? formatSessionDate(session.startedAt) : "";
+  const formattedDate = isHydrated ? formatSessionDate(currentSession.startedAt) : "";
   const initialSessionName = sessionName || formattedDate;
 
   const [prevPlayers, setPrevPlayers] = useState(players);
@@ -273,7 +279,7 @@ export function OpenPlayManagerClient({
     [localPlayers, presentPlayerIds],
   );
 
-  const pinnedPlayerIds = usePinnedPlayerIds(groupId);
+  const pinnedPlayerIds = usePinnedPlayerIds(groupId, localPlayers);
   const dismissedDuplicates = useDismissedDuplicates(session.id);
 
   const [pendingDuplicateSubmission, setPendingDuplicateSubmission] = useState<{
@@ -336,6 +342,7 @@ export function OpenPlayManagerClient({
   }
 
   const [deletedMatchIds, setDeletedMatchIds] = useState<Set<string>>(() => new Set());
+  const [gamesFilter, setGamesFilter] = useState<"all" | "my_games">("all");
 
   // Games list from started rounds (excludes deleted/cancelled games)
   const allMatches = useMemo(() => localStartedRounds.flatMap((sr) =>
@@ -360,6 +367,22 @@ export function OpenPlayManagerClient({
     () => allMatches.filter((m) => m.status === "completed"),
     [allMatches],
   );
+
+  const numberedMatches = useMemo(
+    () => allMatches.map((m, idx) => ({ match: m, gameNumber: idx + 1 })),
+    [allMatches],
+  );
+
+  const visibleMatches = useMemo(() => {
+    if (gamesFilter === "my_games" && currentViewerPlayerId) {
+      return numberedMatches.filter(
+        ({ match }) =>
+          match.team1PlayerIds.includes(currentViewerPlayerId) ||
+          match.team2PlayerIds.includes(currentViewerPlayerId),
+      );
+    }
+    return numberedMatches;
+  }, [numberedMatches, gamesFilter, currentViewerPlayerId]);
 
   const duplicateMatchPairs = useMemo(() => {
     const candidates = allMatches
@@ -429,30 +452,18 @@ export function OpenPlayManagerClient({
       }
     : null;
 
-  const viewerRatingChange = useMemo(() => {
-    if (!currentViewerPlayerId) return null;
-    const rated = [...localStartedRounds]
-      .sort((a, b) => a.round.roundNumber - b.round.roundNumber)
-      .flatMap((sr) =>
-        (sr.matchPlayers ?? []).filter((mp) => !deletedMatchIds.has(mp.matchId)),
-      )
-      .filter(
-        (mp) =>
-          mp.playerId === currentViewerPlayerId &&
-          mp.ratingBefore !== null &&
-          mp.ratingAfter !== null,
-      );
-    if (rated.length === 0) return null;
-    return { before: rated[0]!.ratingBefore!, after: rated.at(-1)!.ratingAfter! };
-  }, [localStartedRounds, deletedMatchIds, currentViewerPlayerId]);
+  const viewerRatingChange = useMemo(
+    () => computeViewerRatingChange(localStartedRounds, currentViewerPlayerId, deletedMatchIds),
+    [localStartedRounds, deletedMatchIds, currentViewerPlayerId],
+  );
 
   const [showReviseSession, setShowReviseSession] = useState(false);
   const [reviseTab, setReviseTab] = useState<"game" | "players">("game");
 
   let durationFormatted: string | null = null;
-  if (session.endedAt && session.startedAt) {
-    const startMs = new Date(session.startedAt).getTime();
-    const endMs = new Date(session.endedAt).getTime();
+  if (currentSession.endedAt && currentSession.startedAt) {
+    const startMs = new Date(currentSession.startedAt).getTime();
+    const endMs = new Date(currentSession.endedAt).getTime();
     const diffMinutes = Math.max(1, Math.round((endMs - startMs) / (1000 * 60)));
     const hours = Math.floor(diffMinutes / 60);
     const mins = diffMinutes % 60;
@@ -468,7 +479,10 @@ export function OpenPlayManagerClient({
     currentViewerPlayerId && presentPlayerIds.has(currentViewerPlayerId),
   );
 
-  const [matchType, setMatchType] = useState<"doubles" | "singles">(initialMatchType);
+  const [matchType, setMatchType] = useState<"doubles" | "singles" | "2v1">(initialMatchType);
+  const [twoVOneSoloTeam, setTwoVOneSoloTeam] = useState<1 | 2>(2);
+  const hasT1P2 = matchType === "doubles" || (matchType === "2v1" && twoVOneSoloTeam === 2);
+  const hasT2P2 = matchType === "doubles" || (matchType === "2v1" && twoVOneSoloTeam === 1);
   const [t1p1, setT1p1] = useState(() => (isViewerPresent && currentViewerPlayerId ? currentViewerPlayerId : ""));
   const [t1p2, setT1p2] = useState("");
   const [t2p1, setT2p1] = useState("");
@@ -479,7 +493,7 @@ export function OpenPlayManagerClient({
 
   // Local record of the most recent game submitted by this user/device in this session
   const [lastSubmittedGame, setLastSubmittedGame] = useState<{
-    matchType: "doubles" | "singles";
+    matchType: "doubles" | "singles" | "2v1";
     team1PlayerIds: string[];
     team2PlayerIds: string[];
   } | null>(null);
@@ -523,9 +537,9 @@ export function OpenPlayManagerClient({
   ) => {
     if (!playerId) return false;
     if (currentSlot !== "t1p1" && t1p1 === playerId) return true;
-    if (currentSlot !== "t1p2" && matchType === "doubles" && t1p2 === playerId) return true;
+    if (currentSlot !== "t1p2" && hasT1P2 && t1p2 === playerId) return true;
     if (currentSlot !== "t2p1" && t2p1 === playerId) return true;
-    if (currentSlot !== "t2p2" && matchType === "doubles" && t2p2 === playerId) return true;
+    if (currentSlot !== "t2p2" && hasT2P2 && t2p2 === playerId) return true;
     return false;
   };
 
@@ -951,16 +965,16 @@ export function OpenPlayManagerClient({
     showToast("Partners rotated!");
   };
 
-  // Swap sides for singles and doubles
+  // Swap sides for singles, doubles, and 2v1
   const canSwapSides =
-    matchType === "doubles"
+    matchType === "singles"
       ? Boolean(
-          (t1p1 || t1p2 || t2p1 || t2p2) ||
-            (lastSubmittedGame && lastSubmittedGame.matchType === "doubles")
-        )
-      : Boolean(
           (t1p1 && t2p1) ||
             (lastSubmittedGame && lastSubmittedGame.matchType === "singles")
+        )
+      : Boolean(
+          (t1p1 || t1p2 || t2p1 || t2p2) ||
+            (lastSubmittedGame && lastSubmittedGame.matchType === matchType)
         );
 
   const handleSwapSides = () => {
@@ -989,6 +1003,33 @@ export function OpenPlayManagerClient({
       setT1p2(t2_2);
       setT2p1(t1_1);
       setT2p2(t1_2);
+    } else if (matchType === "2v1") {
+      let t1_1 = t1p1;
+      let t1_2 = t1p2;
+      let t2_1 = t2p1;
+      let t2_2 = t2p2;
+      let soloTeam = twoVOneSoloTeam;
+
+      if (
+        !t1_1 &&
+        !t1_2 &&
+        !t2_1 &&
+        !t2_2 &&
+        lastSubmittedGame &&
+        lastSubmittedGame.matchType === "2v1"
+      ) {
+        t1_1 = lastSubmittedGame.team1PlayerIds[0] ?? "";
+        t1_2 = lastSubmittedGame.team1PlayerIds[1] ?? "";
+        t2_1 = lastSubmittedGame.team2PlayerIds[0] ?? "";
+        t2_2 = lastSubmittedGame.team2PlayerIds[1] ?? "";
+        soloTeam = lastSubmittedGame.team1PlayerIds.length === 1 ? 1 : 2;
+      }
+
+      setT1p1(t2_1);
+      setT1p2(t2_2);
+      setT2p1(t1_1);
+      setT2p2(t1_2);
+      setTwoVOneSoloTeam(soloTeam === 2 ? 1 : 2);
     } else {
       let t1_1 = t1p1;
       let t2_1 = t2p1;
@@ -1020,6 +1061,7 @@ export function OpenPlayManagerClient({
     setT2p2("");
     setT1Score("");
     setT2Score("");
+    setTwoVOneSoloTeam(2);
     setRotateBase(null);
   };
 
@@ -1032,8 +1074,8 @@ export function OpenPlayManagerClient({
       return;
     }
 
-    const team1Ids = matchType === "doubles" ? [t1p1, t1p2] : [t1p1];
-    const team2Ids = matchType === "doubles" ? [t2p1, t2p2] : [t2p1];
+    const team1Ids = hasT1P2 ? [t1p1, t1p2] : [t1p1];
+    const team2Ids = hasT2P2 ? [t2p1, t2p2] : [t2p1];
 
     if (team1Ids.some((id) => !id) || team2Ids.some((id) => !id)) {
       setError("Please select all players for both teams.");
@@ -1118,7 +1160,7 @@ export function OpenPlayManagerClient({
       team2Score: s2,
       completedAt: new Date(),
       version: 1,
-      rated: true,
+      rated: team1Ids.length === 2 && team2Ids.length === 2,
     };
 
     const optimisticMatchPlayers: MatchPlayerRecord[] = [
@@ -1266,7 +1308,10 @@ export function OpenPlayManagerClient({
 
   // Edit match state and handlers
   const [editingMatchId, setEditingMatchId] = useState<string | null>(null);
-  const [editMatchType, setEditMatchType] = useState<"doubles" | "singles">("doubles");
+  const [editMatchType, setEditMatchType] = useState<"doubles" | "singles" | "2v1">("doubles");
+  const [editTwoVOneSoloTeam, setEditTwoVOneSoloTeam] = useState<1 | 2>(2);
+  const editHasT1P2 = editMatchType === "doubles" || (editMatchType === "2v1" && editTwoVOneSoloTeam === 2);
+  const editHasT2P2 = editMatchType === "doubles" || (editMatchType === "2v1" && editTwoVOneSoloTeam === 1);
   const [editT1p1, setEditT1p1] = useState("");
   const [editT1p2, setEditT1p2] = useState("");
   const [editT2p1, setEditT2p1] = useState("");
@@ -1277,8 +1322,18 @@ export function OpenPlayManagerClient({
 
   const handleStartEdit = (match: (typeof allMatches)[number]) => {
     setEditingMatchId(match.id);
-    const isSingles = match.team1PlayerIds.length === 1 && match.team2PlayerIds.length === 1;
-    setEditMatchType(isSingles ? "singles" : "doubles");
+    const t1Len = match.team1PlayerIds.length;
+    const t2Len = match.team2PlayerIds.length;
+    if (t1Len === 1 && t2Len === 1) {
+      setEditMatchType("singles");
+      setEditTwoVOneSoloTeam(2);
+    } else if (t1Len + t2Len === 3) {
+      setEditMatchType("2v1");
+      setEditTwoVOneSoloTeam(t1Len === 1 ? 1 : 2);
+    } else {
+      setEditMatchType("doubles");
+      setEditTwoVOneSoloTeam(2);
+    }
     setEditT1p1(match.team1PlayerIds[0] ?? "");
     setEditT1p2(match.team1PlayerIds[1] ?? "");
     setEditT2p1(match.team2PlayerIds[0] ?? "");
@@ -1299,9 +1354,9 @@ export function OpenPlayManagerClient({
   ) => {
     if (!playerId) return false;
     if (currentSlot !== "t1p1" && editT1p1 === playerId) return true;
-    if (currentSlot !== "t1p2" && editMatchType === "doubles" && editT1p2 === playerId) return true;
+    if (currentSlot !== "t1p2" && editHasT1P2 && editT1p2 === playerId) return true;
     if (currentSlot !== "t2p1" && editT2p1 === playerId) return true;
-    if (currentSlot !== "t2p2" && editMatchType === "doubles" && editT2p2 === playerId) return true;
+    if (currentSlot !== "t2p2" && editHasT2P2 && editT2p2 === playerId) return true;
     return false;
   };
 
@@ -1352,8 +1407,8 @@ export function OpenPlayManagerClient({
     if (!editingMatchId) return;
     setError(null);
 
-    const team1Ids = editMatchType === "doubles" ? [editT1p1, editT1p2] : [editT1p1];
-    const team2Ids = editMatchType === "doubles" ? [editT2p1, editT2p2] : [editT2p1];
+    const team1Ids = editHasT1P2 ? [editT1p1, editT1p2] : [editT1p1];
+    const team2Ids = editHasT2P2 ? [editT2p1, editT2p2] : [editT2p1];
 
     if (team1Ids.some((id) => !id) || team2Ids.some((id) => !id)) {
       setError("Please select all players for both teams.");
@@ -1411,7 +1466,7 @@ export function OpenPlayManagerClient({
             ...sr,
             matches: sr.matches.map((m) =>
               m.id === updatedMatchId
-                ? { ...m, team1Score: s1, team2Score: s2 }
+                ? { ...m, team1Score: s1, team2Score: s2, rated: team1Ids.length === 2 && team2Ids.length === 2 }
                 : m
             ),
             matchPlayers: [
@@ -1523,7 +1578,7 @@ export function OpenPlayManagerClient({
       )}
 
       {/* Top Header Controls */}
-      <div className="flex items-center justify-between gap-1.5 sm:gap-2 flex-nowrap">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
         <BackButton
           href={isFromProfile ? "/players" : `/g/${groupId}`}
           label={
@@ -1533,7 +1588,7 @@ export function OpenPlayManagerClient({
             </>
           }
           ariaLabel={isFromProfile ? "Go back to profile" : "Go back"}
-          className="inline-flex items-center shrink-0 h-11 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
+          className="inline-flex items-center shrink-0 min-h-11 py-2 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
         />
         {isSessionActive && canManage ? (
           <button
@@ -1541,7 +1596,7 @@ export function OpenPlayManagerClient({
             onClick={handleEndSession}
             disabled={isEnding}
             data-testid="end-session-button"
-            className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ff6b6b] px-3 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ff5252] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+            className="inline-flex min-h-11 py-2 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ff6b6b] px-3 text-sm font-bold leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ff5252] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-60"
           >
             {isEnding ? "Ending..." : "End session"}
           </button>
@@ -1551,9 +1606,11 @@ export function OpenPlayManagerClient({
               groupId={groupId}
               sessionId={session.id}
               sessionName={sessionName}
-              sessionDate={session.startedAt}
+              sessionDate={currentSession.startedAt}
+              sessionType="open_play"
               redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
               onRenamed={(newName) => setSessionName(newName)}
+              onDateUpdated={(updated) => setCurrentSession(updated)}
             />
           </div>
         ) : null}
@@ -1586,7 +1643,7 @@ export function OpenPlayManagerClient({
             {sessionName && (
               <p className="text-sm font-bold text-neutral-800">
                 <ClientDate
-                  date={session.startedAt}
+                  date={currentSession.startedAt}
                   options={{
                     weekday: "long",
                     year: "numeric",
@@ -1597,11 +1654,11 @@ export function OpenPlayManagerClient({
               </p>
             )}
             <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-neutral-700">
-              <ClientTime date={session.startedAt} />
-              {session.endedAt && (
+              <ClientTime date={currentSession.startedAt} />
+              {currentSession.endedAt && (
                 <>
                   <span aria-hidden="true">–</span>
-                  <ClientTime date={session.endedAt} />
+                  <ClientTime date={currentSession.endedAt} />
                 </>
               )}
               {durationFormatted && (
@@ -1652,10 +1709,9 @@ export function OpenPlayManagerClient({
                 </div>
               </div>
               {viewerRatingChange ? (() => {
-                const deltaDupr = (viewerRatingChange.after - viewerRatingChange.before) / ELO_PER_DUPR;
-                const deltaFormatted = (deltaDupr >= 0 ? "+" : "") + deltaDupr.toFixed(3);
-                const isPositive = deltaDupr > 0;
-                const isNegative = deltaDupr < 0;
+                const { formatted: deltaFormatted, isPositive, isNegative } = formatSessionDuprDelta(
+                  viewerRatingChange.after - viewerRatingChange.before,
+                );
                 return (
                   <div data-testid="personal-rating-change" className="flex items-baseline gap-2 flex-wrap pt-1 border-t border-black/10">
                     <span className="text-xs font-black uppercase tracking-wider text-neutral-600">
@@ -1694,7 +1750,7 @@ export function OpenPlayManagerClient({
           )}
         </div>
       ) : (
-        <header className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] space-y-4">
+        <header className="bg-[#FFFDF7] border-2 border-[#111] rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-1">
               <SessionNameEditor
@@ -1711,7 +1767,7 @@ export function OpenPlayManagerClient({
                 {sessionName ? (
                   <>
                     {" · Started "}
-                    <ClientDate date={session.startedAt} />
+                    <ClientDate date={currentSession.startedAt} />
                   </>
                 ) : null}
               </p>
@@ -1722,9 +1778,11 @@ export function OpenPlayManagerClient({
                   groupId={groupId}
                   sessionId={session.id}
                   sessionName={sessionName}
-                  sessionDate={session.startedAt}
+                  sessionDate={currentSession.startedAt}
+                  sessionType="open_play"
                   redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
                   onRenamed={(newName) => setSessionName(newName)}
+                  onDateUpdated={(updated) => setCurrentSession(updated)}
                 />
               </div>
             )}
@@ -1743,7 +1801,7 @@ export function OpenPlayManagerClient({
       )}
 
       {session.status === "completed" && openPlayPlayerStats.length > 0 && (
-        <section className="bg-white border-2 border-[#111] rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-[4px_4px_0_#111] space-y-4">
+        <section className="bg-white border-2 border-[#111] rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
               <span
@@ -1780,7 +1838,7 @@ export function OpenPlayManagerClient({
 
       {/* Prominent Join Open Play Banner for group members not checked in */}
       {isSessionActive && isMember && !isViewerCheckedIn && (
-        <section className="bg-[#ccff00] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <section className="bg-[#ccff00] border-2 border-[#111] rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-1">
             <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black tracking-tight">
               Join Open Play
@@ -1794,7 +1852,7 @@ export function OpenPlayManagerClient({
             onClick={handleJoin}
             disabled={isJoining}
             data-testid="join-open-play-button"
-            className="py-3 px-6 rounded-2xl bg-black hover:bg-neutral-800 text-white text-sm sm:text-sm font-bold border-2 border-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer shrink-0 transition-transform"
+            className="py-3 px-6 rounded-2xl bg-black hover:bg-neutral-800 text-white text-sm sm:text-sm font-bold border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer shrink-0 transition-transform"
           >
             {isJoining ? "Joining..." : "Join Open Play"}
           </button>
@@ -1811,7 +1869,7 @@ export function OpenPlayManagerClient({
           }}
           aria-expanded={showReviseSession}
           data-testid="toggle-revise-session"
-          className="w-full rounded-2xl border-2 border-[#111] bg-white px-5 py-4 flex items-center justify-between gap-3 text-left shadow-[3px_3px_0_#111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+          className="w-full rounded-2xl border-2 border-[#111] bg-white px-5 py-4 flex items-center justify-between gap-3 text-left shadow-[2px_2px_0_#111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
         >
           <div className="space-y-0.5">
             <span className="font-display text-xl font-black uppercase tracking-tight text-black block leading-none">
@@ -1843,13 +1901,13 @@ export function OpenPlayManagerClient({
               data-testid="add-players-box"
               className={
                 isSessionActive
-                  ? "bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] space-y-4"
+                  ? "bg-[#FFFDF7] border-2 border-[#111] rounded-2xl p-5 sm:p-6 space-y-4"
                   : "space-y-4"
               }
             >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] shadow-[2px_2px_0px_0px_#000] shrink-0">
+              <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] shrink-0">
                 <UserPlusIcon className="h-4 w-4 text-black" />
               </div>
               <h2 className="font-display text-xl font-black uppercase text-black">
@@ -1970,7 +2028,7 @@ export function OpenPlayManagerClient({
                   placeholder="Guest player name"
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
-                  className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-400 text-sm shadow-[2px_2px_0px_0px_#000] focus:shadow-[4px_4px_0px_0px_#000] focus:outline-none transition-shadow"
+                  className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-400 text-sm focus:ring-2 focus:ring-[#111] focus:outline-none transition-shadow"
                 />
                 <div className="flex items-center gap-2 shrink-0">
                   <CustomDropdown
@@ -1996,7 +2054,7 @@ export function OpenPlayManagerClient({
               </div>
 
               {/* Sliding Scale for Rating */}
-              <div className="bg-white border-2 border-black rounded-xl p-3 shadow-[2px_2px_0px_0px_#000]">
+              <div className="bg-white border-2 border-black rounded-xl p-3">
                 <RatingSlider
                   id="guest-rating-slider"
                   dataTestId="guest-rating-slider"
@@ -2016,7 +2074,7 @@ export function OpenPlayManagerClient({
         data-testid="checked-in-players-box"
         className={
           isSessionActive
-            ? `bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] space-y-4 ${
+            ? `bg-[#FFFDF7] border-2 border-[#111] rounded-2xl p-5 sm:p-6 space-y-4 ${
                 !(isSessionActive || canManage) ? "lg:col-span-2" : ""
               }`
             : "space-y-3 pt-4 border-t-2 border-black/10"
@@ -2033,7 +2091,7 @@ export function OpenPlayManagerClient({
           className="w-full flex items-center justify-between gap-2 text-left cursor-pointer select-none"
         >
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] shadow-[2px_2px_0px_0px_#000] shrink-0">
+            <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] shrink-0">
               <UsersIcon className="h-4 w-4 text-black" />
             </div>
             <h2 className="font-display text-xl font-black uppercase text-black">
@@ -2066,7 +2124,7 @@ export function OpenPlayManagerClient({
                   return (
                     <div
                       key={p.id}
-                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] ${
+                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-black text-xs font-bold ${
                         isViewer ? "bg-[#ccff00]" : "bg-[#FFFDF7]"
                       }`}
                     >
@@ -2111,12 +2169,12 @@ export function OpenPlayManagerClient({
             <section
               className={
                 isSessionActive
-                  ? "bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] space-y-4"
+                  ? "bg-[#FFFDF7] border-2 border-[#111] rounded-2xl p-5 sm:p-6 space-y-4"
                   : "space-y-4"
               }
               data-testid="submit-game-card"
             >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black">
               {isSessionActive ? "Submit Game" : "Add Game"}
             </h2>
@@ -2127,7 +2185,7 @@ export function OpenPlayManagerClient({
                 <button
                   type="button"
                   onClick={() => setMatchType("doubles")}
-                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold whitespace-nowrap ${
+                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer ${
                     matchType === "doubles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
                   }`}
                 >
@@ -2140,18 +2198,33 @@ export function OpenPlayManagerClient({
                     setT1p2("");
                     setT2p2("");
                   }}
-                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold border-l-2 border-black whitespace-nowrap ${
+                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
                     matchType === "singles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
                   }`}
                 >
                   Singles (1v1)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (matchType !== "2v1") {
+                      setMatchType("2v1");
+                      setTwoVOneSoloTeam(2);
+                      setT2p2("");
+                    }
+                  }}
+                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
+                    matchType === "2v1" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
+                  }`}
+                >
+                  2v1
                 </button>
               </div>
             )}
           </div>
 
           {!isViewerCheckedIn ? (
-            <div className="p-4 sm:p-5 rounded-2xl border-2 border-black bg-neutral-50 text-center space-y-3 shadow-[2px_2px_0px_0px_#000]">
+            <div className="p-4 sm:p-5 rounded-2xl border-2 border-black bg-neutral-50 text-center space-y-3">
               <p className="text-xs sm:text-sm font-bold text-neutral-700">
                 You must be checked in to this session to record games.
               </p>
@@ -2167,9 +2240,9 @@ export function OpenPlayManagerClient({
                 </button>
               )}
             </div>
-          ) : selectableGamePlayers.length < (matchType === "doubles" ? 4 : 2) ? (
+          ) : selectableGamePlayers.length < (matchType === "doubles" ? 4 : matchType === "2v1" ? 3 : 2) ? (
             <p className="text-xs font-bold text-neutral-600 bg-neutral-100 p-3 rounded-xl border border-neutral-300">
-              Need at least {matchType === "doubles" ? "4 players" : "2 players"} to record a {matchType} game. Add or join players above!
+              Need at least {matchType === "doubles" ? "4 players" : matchType === "2v1" ? "3 players" : "2 players"} to record a {matchType} game. Add or join players above!
             </p>
           ) : (
             <form onSubmit={handleSubmitGame} className="space-y-4">
@@ -2194,9 +2267,9 @@ export function OpenPlayManagerClient({
                   disabled={!canSwapSides}
                   data-testid="swap-sides-button"
                   title={
-                    matchType === "doubles"
-                      ? "Swap sides between Team 1 and Team 2"
-                      : "Swap sides between Player 1 and Player 2"
+                    matchType === "singles"
+                      ? "Swap sides between Player 1 and Player 2"
+                      : "Swap sides between Team 1 and Team 2"
                   }
                   className="inline-flex items-center gap-1 sm:gap-1.5 py-1.5 px-2 sm:px-3 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-black text-xs sm:text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all whitespace-nowrap"
                 >
@@ -2216,7 +2289,7 @@ export function OpenPlayManagerClient({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Team 1 / Player 1 Card */}
-                <div className="p-4 bg-[#ccff00]/20 border-2 border-black rounded-2xl space-y-3 shadow-[2px_2px_0px_0px_#000]">
+                <div className="p-4 bg-[#ccff00]/20 border-2 border-black rounded-2xl space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="font-display text-sm font-black uppercase text-black">
                       {matchType === "singles" ? "Player 1" : "Team 1"}
@@ -2246,7 +2319,7 @@ export function OpenPlayManagerClient({
                       dataTestId="select-team-1-player-1"
                     />
 
-                    {matchType === "doubles" && (
+                    {hasT1P2 && (
                       <FilterablePlayerSelect
                         ariaLabel="Team 1 Player 2"
                         placeholder="Select Player 2..."
@@ -2277,7 +2350,7 @@ export function OpenPlayManagerClient({
                 </div>
 
                 {/* Team 2 / Player 2 Card */}
-                <div className="p-4 bg-[#fde047]/20 border-2 border-black rounded-2xl space-y-3 shadow-[2px_2px_0px_0px_#000]">
+                <div className="p-4 bg-[#fde047]/20 border-2 border-black rounded-2xl space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="font-display text-sm font-black uppercase text-black">
                       {matchType === "singles" ? "Player 2" : "Team 2"}
@@ -2307,7 +2380,7 @@ export function OpenPlayManagerClient({
                       dataTestId="select-team-2-player-1"
                     />
 
-                    {matchType === "doubles" && (
+                    {hasT2P2 && (
                       <FilterablePlayerSelect
                         ariaLabel="Team 2 Player 2"
                         placeholder="Select Player 2..."
@@ -2342,7 +2415,7 @@ export function OpenPlayManagerClient({
                 type="submit"
                 disabled={isSubmittingGame}
                 data-testid="submit-game-button"
-                className="w-full py-3.5 px-6 rounded-xl bg-black hover:bg-neutral-900 text-white text-base font-bold shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer transition-all"
+                className="w-full py-3.5 px-6 rounded-xl bg-black hover:bg-neutral-900 text-white text-base font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer transition-all"
               >
                 {isSubmittingGame ? "Recording Game..." : isSessionActive ? "Record Game Result" : "Add Game Result"}
               </button>
@@ -2362,28 +2435,66 @@ export function OpenPlayManagerClient({
 
       {/* Games Played Section */}
       <section className="space-y-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-[#111] shrink-0"
-              aria-hidden="true"
-            />
-            <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
-              Games Played
-            </h2>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-[#111] shrink-0"
+                aria-hidden="true"
+              />
+              <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
+                Games Played
+              </h2>
+            </div>
+            <p className="text-xs font-bold text-neutral-700 pl-4">
+              {completedMatches.length} completed game{completedMatches.length === 1 ? "" : "s"}
+            </p>
           </div>
-          <p className="text-xs font-bold text-neutral-700 pl-4">
-            {completedMatches.length} completed game{completedMatches.length === 1 ? "" : "s"}
-          </p>
+          {allMatches.length > 0 && currentViewerPlayerId && (
+            <div
+              className="inline-flex rounded-xl border-2 border-[#111] bg-white p-0.5"
+              role="group"
+              aria-label="Filter games"
+            >
+              <button
+                type="button"
+                onClick={() => setGamesFilter("all")}
+                aria-pressed={gamesFilter === "all"}
+                className={`px-3 py-1 rounded-lg text-xs font-black transition-colors cursor-pointer ${
+                  gamesFilter === "all"
+                    ? "bg-[#111] text-white"
+                    : "text-neutral-600 hover:text-black"
+                }`}
+              >
+                All ({allMatches.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setGamesFilter("my_games")}
+                aria-pressed={gamesFilter === "my_games"}
+                className={`px-3 py-1 rounded-lg text-xs font-black transition-colors cursor-pointer ${
+                  gamesFilter === "my_games"
+                    ? "bg-[#111] text-white"
+                    : "text-neutral-600 hover:text-black"
+                }`}
+              >
+                My Games
+              </button>
+            </div>
+          )}
         </div>
 
         {allMatches.length === 0 ? (
           <p className="text-xs font-bold text-neutral-600 italic py-2">
             No games submitted yet for this session. Record your first game above!
           </p>
+        ) : visibleMatches.length === 0 ? (
+          <p className="text-sm font-bold text-neutral-600">
+            You didn&apos;t play in any games this session.
+          </p>
         ) : (
           <div className="space-y-2.5" data-testid="open-play-matches-list">
-            {allMatches.map((m, idx) => {
+            {visibleMatches.map(({ match: m, gameNumber }) => {
               const isT1Winner = (m.team1Score ?? 0) > (m.team2Score ?? 0);
               const isCompleted = m.status === "completed";
               const isCancelled = m.status === "cancelled";
@@ -2395,12 +2506,12 @@ export function OpenPlayManagerClient({
                     key={m.id}
                     onSubmit={handleSaveEdit}
                     data-testid={`edit-game-form-${m.id}`}
-                    className="p-4 bg-[#FFFDF7] border-2 border-black rounded-2xl space-y-4 shadow-[2px_2px_0px_0px_#000]"
+                    className="p-4 bg-[#FFFDF7] border-2 border-black rounded-2xl space-y-4"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-bold text-black">
-                          Edit Game {idx + 1}
+                          Edit Game {gameNumber}
                         </span>
                         {m.completedAt && (
                           <span className="text-xs font-bold text-neutral-600 flex items-center gap-1">
@@ -2413,7 +2524,7 @@ export function OpenPlayManagerClient({
                         <button
                           type="button"
                           onClick={() => setEditMatchType("doubles")}
-                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold whitespace-nowrap ${
+                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold whitespace-nowrap cursor-pointer ${
                             editMatchType === "doubles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
                           }`}
                         >
@@ -2426,11 +2537,26 @@ export function OpenPlayManagerClient({
                             setEditT1p2("");
                             setEditT2p2("");
                           }}
-                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold border-l-2 border-black whitespace-nowrap ${
+                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
                             editMatchType === "singles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
                           }`}
                         >
                           Singles
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editMatchType !== "2v1") {
+                              setEditMatchType("2v1");
+                              setEditTwoVOneSoloTeam(2);
+                              setEditT2p2("");
+                            }
+                          }}
+                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
+                            editMatchType === "2v1" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
+                          }`}
+                        >
+                          2v1
                         </button>
                       </div>
                     </div>
@@ -2450,7 +2576,7 @@ export function OpenPlayManagerClient({
                           sizeVariant="sm"
                           dataTestId={`select-edit-team-1-player-1-${m.id}`}
                         />
-                        {editMatchType === "doubles" && (
+                        {editHasT1P2 && (
                           <FilterablePlayerSelect
                             ariaLabel="Edit Team 1 Player 2"
                             placeholder="Select Player 2..."
@@ -2490,7 +2616,7 @@ export function OpenPlayManagerClient({
                           sizeVariant="sm"
                           dataTestId={`select-edit-team-2-player-1-${m.id}`}
                         />
-                        {editMatchType === "doubles" && (
+                        {editHasT2P2 && (
                           <FilterablePlayerSelect
                             ariaLabel="Edit Team 2 Player 2"
                             placeholder="Select Player 2..."
@@ -2555,15 +2681,21 @@ export function OpenPlayManagerClient({
                     key={m.id}
                     className="px-3.5 py-2.5 rounded-xl bg-neutral-100 border-2 border-black/20 text-xs font-bold text-neutral-600 flex items-center justify-between gap-2"
                   >
-                    <span>Game {idx + 1} — Deleted</span>
+                    <span>Game {gameNumber} — Deleted</span>
                   </article>
                 );
               }
 
                 const isT2Winner = isCompleted && (m.team2Score ?? 0) > (m.team1Score ?? 0);
                 const t1Won = isCompleted && isT1Winner;
-                const t1Display = m.team1Names.map(toTitleCase).join(" & ");
-                const t2Display = m.team2Names.map(toTitleCase).join(" & ");
+                const t1Players = m.team1PlayerIds.map((id, playerIdx) => ({
+                  id,
+                  name: toTitleCase(m.team1Names[playerIdx] ?? id),
+                }));
+                const t2Players = m.team2PlayerIds.map((id, playerIdx) => ({
+                  id,
+                  name: toTitleCase(m.team2Names[playerIdx] ?? id),
+                }));
 
                 return (
                   <article
@@ -2598,7 +2730,7 @@ export function OpenPlayManagerClient({
                     )}
 
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-black text-black">Game {idx + 1}</span>
+                      <span className="font-black text-black">Game {gameNumber}</span>
                       <div className="flex items-center gap-2 shrink-0">
                         {isCompleted && m.completedAt ? (
                           <ClientTime date={m.completedAt} className="text-[11px] font-bold text-neutral-500" />
@@ -2633,7 +2765,11 @@ export function OpenPlayManagerClient({
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className={t1Won ? "font-black text-black" : "font-medium text-neutral-700"}>
-                          {t1Display}
+                          <MatchTeamNames
+                            players={t1Players}
+                            viewerPlayerId={currentViewerPlayerId}
+                            fallbackLabel="Team 1"
+                          />
                         </span>
                         <span
                           className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-[#111] font-black tabular-nums ${
@@ -2645,7 +2781,11 @@ export function OpenPlayManagerClient({
                       </div>
                       <div className="flex items-center justify-between gap-2">
                         <span className={isT2Winner ? "font-black text-black" : "font-medium text-neutral-700"}>
-                          {t2Display}
+                          <MatchTeamNames
+                            players={t2Players}
+                            viewerPlayerId={currentViewerPlayerId}
+                            fallbackLabel="Team 2"
+                          />
                         </span>
                         <span
                           className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-[#111] font-black tabular-nums ${

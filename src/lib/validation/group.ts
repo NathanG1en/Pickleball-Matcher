@@ -60,6 +60,12 @@ export const removeGroupPlayerSchema = z.object({
   playerId: entityIdSchema,
 }).strict();
 
+export const setPlayerPinnedSchema = z.object({
+  groupId: entityIdSchema,
+  playerId: entityIdSchema,
+  pinned: z.boolean(),
+}).strict();
+
 export const transferGroupHostSchema = z.object({
   groupId: entityIdSchema,
   playerId: entityIdSchema,

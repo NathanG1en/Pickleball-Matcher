@@ -13,6 +13,7 @@ test("the proposed lineup survives reloads, and a reshuffle is remembered until 
 
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+  await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.click("button[data-testid='continue-to-pairings-button']");
   await page.click("button:has-text('Start Session')");
   await expect(page).toHaveURL(/\/sessions\/session_/);
@@ -57,6 +58,7 @@ test("attendance rows stay put, typed scores survive a reload, and the tally and
 
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+  await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.click("button[data-testid='continue-to-pairings-button']");
   await page.click("button:has-text('Start Session')");
   await expect(page).toHaveURL(/\/sessions\/session_/);
@@ -91,18 +93,19 @@ test("attendance rows stay put, typed scores survive a reload, and the tally and
   await page.getByRole("button", { name: "Close", exact: true }).click();
 
   // The running tally is available on demand.
-  const tally = page.getByTestId("play-count");
-  await tally.locator("summary").click();
-  await expect(tally.getByRole("columnheader", { name: "Played" })).toBeVisible();
+  await page.getByRole("button", { name: "Stats" }).click();
+  await expect(page.getByRole("table").getByRole("columnheader", { name: "Played" })).toBeVisible();
 
   // Finish and end; the dashboard points at the summary.
   const courts = await page.locator("[data-testid^='court-match-']").count();
   for (let court = 1; court <= courts; court++) {
     await page.locator(`input[aria-label='Court ${court} Team 1 score']`).fill("11");
-    await page.locator(`input[aria-label='Court ${court} Team 2 score']`).fill(String(3 + court));
-    await page.locator(`[data-testid='court-match-${court}'] button:has-text('Save Result')`).click();
-    await expect(page.getByTestId(`court-match-${court}`).getByText("Final", { exact: true })).toBeVisible();
+    const team2Input = page.locator(`input[aria-label='Court ${court} Team 2 score']`);
+    await team2Input.fill(String(3 + court));
+    await team2Input.blur();
+    await expect(page.getByTestId(`court-match-${court}`).getByText("✓ Recorded", { exact: true })).toBeVisible();
   }
+  await page.getByTestId("session-options-menu-button").click();
   await page.getByTestId("end-session-button").click();
   await page.getByTestId("confirm-end-session-button").click();
   await expect(page.getByTestId("completed-session-full-view")).toBeVisible();

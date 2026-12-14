@@ -7,7 +7,6 @@ for (const surface of ["session", "dashboard"] as const) {
     const { groupId } = await createTestGroup(page, `Completion regression ${Date.now()}`);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-open-play-button").click();
-    await page.getByTestId("start-open-play-button").click();
     await expect(page).toHaveURL(/\/sessions\/session_/);
     const sessionUrl = page.url();
     if (surface === "dashboard") {

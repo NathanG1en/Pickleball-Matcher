@@ -22,6 +22,7 @@ export default async function PublicGroupsPage({ searchParams }: { searchParams:
           </div>
           <Link
             href="/setup"
+            data-tour="create-group-btn"
             className="inline-flex shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-3.5 py-2 sm:px-4 sm:py-2.5 text-sm font-bold shadow-[2.5px_2.5px_0px_0px_#000] sm:shadow-[3px_3px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer whitespace-nowrap"
           >
             + Create Group

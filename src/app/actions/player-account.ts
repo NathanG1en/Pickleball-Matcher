@@ -120,6 +120,13 @@ export async function playerSignupAction(input: unknown): Promise<PlayerActionRe
       createdAt: new Date(),
     };
     await repository.createPlayerAccount(account);
+    const { DEFAULT_UI_PREFERENCES } = await import("@/lib/preferences/ui-preferences");
+    await repository
+      .updatePlayerAccountUiPreferences(accountId, {
+        ...DEFAULT_UI_PREFERENCES,
+        onboardingStatus: "pending",
+      })
+      .catch(() => {});
 
     if (emailToSave) {
       const rawToken = randomBytes(32).toString("hex");
@@ -200,6 +207,13 @@ export async function completeGoogleSignupAction(input: unknown): Promise<Player
       emailVerified: true,
       createdAt: new Date(),
     });
+    const { DEFAULT_UI_PREFERENCES } = await import("@/lib/preferences/ui-preferences");
+    await repository
+      .updatePlayerAccountUiPreferences(accountId, {
+        ...DEFAULT_UI_PREFERENCES,
+        onboardingStatus: "pending",
+      })
+      .catch(() => {});
     await clearPendingGoogleSignup();
     const token = await createPlayerSession(accountId);
     (await cookies()).set(PLAYER_SESSION_COOKIE, token, playerSessionCookieOptions);
@@ -873,5 +887,37 @@ export async function updatePlayerPasswordAction(
     return { ok: true, data: undefined };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Unable to update password." };
+  }
+}
+
+export async function updateUiPreferencesAction(
+  input: unknown,
+): Promise<PlayerActionResult<import("@/lib/preferences/ui-preferences").ResolvedUiPreferences>> {
+  const { uiPreferencesPatchSchema, parseUiPreferences, mergeUiPreferences } = await import(
+    "@/lib/preferences/ui-preferences"
+  );
+  const parsed = uiPreferencesPatchSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid UI preferences update." };
+  }
+  try {
+    const accountId = await getActivePlayerAccountId();
+    if (!accountId) {
+      return { ok: false, error: "Not signed in." };
+    }
+    const repository = getActionRepository();
+    const account = await repository.getPlayerAccount(accountId);
+    if (!account) {
+      return { ok: false, error: "Player account not found." };
+    }
+    const current = parseUiPreferences(account.uiPreferences);
+    const updated = mergeUiPreferences(current, parsed.data);
+    await repository.updatePlayerAccountUiPreferences(accountId, updated);
+    return { ok: true, data: updated };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "Unable to update preferences.",
+    };
   }
 }
