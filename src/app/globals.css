@@ -898,6 +898,10 @@ summary::-webkit-details-marker {
     transform-origin: 50% 100%;
     animation: recap-bar-grow 420ms cubic-bezier(0.23, 1, 0.32, 1) var(--recap-bar-delay, 260ms) both;
   }
+  .recap-leaf[data-current="true"] .recap-anim-meter {
+    transform-origin: 0% 50%;
+    animation: recap-meter-grow 520ms cubic-bezier(0.23, 1, 0.32, 1) 340ms both;
+  }
   .recap-leaf[data-current="true"] .recap-anim-vs-left {
     animation: recap-slide-right 420ms cubic-bezier(0.23, 1, 0.32, 1) 280ms both;
   }
@@ -927,6 +931,11 @@ summary::-webkit-details-marker {
 @keyframes recap-bar-grow {
   0% { opacity: 0.25; transform: scaleY(0.15); }
   100% { opacity: 1; transform: scaleY(1); }
+}
+
+@keyframes recap-meter-grow {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
 }
 
 @keyframes recap-slide-right {

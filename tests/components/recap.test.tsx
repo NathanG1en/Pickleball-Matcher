@@ -543,4 +543,67 @@ describe("Pickleball Recap", () => {
       expect(html).toContain(expectedClass);
     }
   });
+
+  it("renders inline data graphs on stat-driven recap posters", () => {
+    const yearIntro = renderToStaticMarkup(
+      <RecapChapterPage
+        page={{
+          kind: "year-intro",
+          key: "year-intro",
+          label: "Your Year",
+          headline: "Year",
+          subtitle: "Sub",
+          totalMatches: 10,
+          wins: 6,
+          losses: 4,
+          ties: 0,
+          winRatePercent: 60,
+          totalSessions: 2,
+          ratingDeltaDupr: "+0.020",
+          hasMatches: true,
+        }}
+        pageNumber={1}
+      />,
+    );
+    expect(yearIntro).toContain('data-testid="recap-split-graph"');
+
+    const giantSlayer = renderToStaticMarkup(
+      <RecapChapterPage
+        page={{
+          kind: "giant-slayer",
+          key: "giant-slayer",
+          label: "Giant Slayer",
+          headline: "Giant",
+          subtitle: "Sub",
+          playerDupr: "3.50",
+          opponentDupr: "4.20",
+          gapDupr: "0.70",
+          scoreLine: "11-8",
+          margin: 3,
+          groupName: "Club",
+          playerSquadLabel: "Robin & Jo",
+          opponentSquadLabel: "Alex & Sam",
+        }}
+        pageNumber={2}
+      />,
+    );
+    expect(giantSlayer).toContain('data-testid="recap-compare-graph"');
+
+    const powerCouple = renderToStaticMarkup(
+      <RecapChapterPage
+        page={{
+          kind: "power-couple",
+          key: "power-couple",
+          label: "Power Couple",
+          headline: "Couple",
+          subtitle: "Sub",
+          partnerName: "Jordan",
+          gamesTogether: 9,
+          winRatePercent: 78,
+        }}
+        pageNumber={3}
+      />,
+    );
+    expect(powerCouple).toContain('data-testid="recap-meter-graph"');
+  });
 });

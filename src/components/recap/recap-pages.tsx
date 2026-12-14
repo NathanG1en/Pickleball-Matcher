@@ -91,6 +91,138 @@ function PageFooter({ pageNumber }: { pageNumber: number }) {
   return <p className="recap-poster-footer font-mono"><span>Pickleball Recap</span><span>{String(pageNumber).padStart(2, "0")}</span></p>;
 }
 
+function clampPercent(value: number): number {
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+function parseScorePair(scoreLine: string): readonly [number, number] | null {
+  const match = scoreLine.match(/(\d+)\s*[-–]\s*(\d+)/);
+  if (!match) return null;
+  const a = Number(match[1]);
+  const b = Number(match[2]);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || (a === 0 && b === 0)) return null;
+  return [a, b];
+}
+
+function PosterMeterBar({
+  label,
+  percent,
+  showMidpoint = false,
+  fillClassName = "bg-black",
+}: {
+  label: string;
+  percent: number;
+  showMidpoint?: boolean;
+  fillClassName?: string;
+}) {
+  const clamped = clampPercent(percent);
+  return (
+    <div className="recap-graph-card" data-testid="recap-meter-graph">
+      <div className="mb-1.5 flex items-center justify-between gap-2 font-mono text-[10px] font-extrabold uppercase text-neutral-800">
+        <span>{label}</span>
+        <span className="text-black">{clamped}%</span>
+      </div>
+      <div className="recap-meter-track" aria-hidden="true">
+        <div
+          className={`recap-meter-fill recap-anim-meter ${fillClassName}`}
+          style={{ width: `${clamped}%` }}
+        />
+        {showMidpoint && <span className="recap-meter-midpoint" />}
+      </div>
+    </div>
+  );
+}
+
+function PosterSplitBar({
+  leftLabel,
+  leftValue,
+  rightLabel,
+  rightValue,
+  middleLabel,
+  middleValue = 0,
+  leftClassName = "bg-black",
+  middleClassName = "bg-[#fde047]",
+  rightClassName = "bg-[#FFFDF7]",
+}: {
+  leftLabel: string;
+  leftValue: number;
+  rightLabel: string;
+  rightValue: number;
+  middleLabel?: string;
+  middleValue?: number;
+  leftClassName?: string;
+  middleClassName?: string;
+  rightClassName?: string;
+}) {
+  const total = Math.max(1, leftValue + middleValue + rightValue);
+  const leftPct = (leftValue / total) * 100;
+  const middlePct = (middleValue / total) * 100;
+  const rightPct = Math.max(0, 100 - leftPct - middlePct);
+
+  return (
+    <div className="recap-graph-card" data-testid="recap-split-graph">
+      <div className="mb-1.5 flex items-center justify-between gap-2 font-mono text-[10px] font-extrabold uppercase text-neutral-800">
+        <span>
+          {leftLabel} <span className="text-black">{leftValue}</span>
+        </span>
+        {middleLabel && middleValue > 0 && (
+          <span>
+            {middleLabel} <span className="text-black">{middleValue}</span>
+          </span>
+        )}
+        <span>
+          {rightLabel} <span className="text-black">{rightValue}</span>
+        </span>
+      </div>
+      <div className="recap-split-track" aria-hidden="true">
+        {leftValue > 0 && (
+          <div className={`recap-split-seg recap-anim-meter ${leftClassName}`} style={{ width: `${leftPct}%` }} />
+        )}
+        {middleValue > 0 && (
+          <div className={`recap-split-seg recap-anim-meter ${middleClassName}`} style={{ width: `${middlePct}%` }} />
+        )}
+        {rightValue > 0 && (
+          <div className={`recap-split-seg recap-anim-meter ${rightClassName}`} style={{ width: `${rightPct}%` }} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PosterCompareBars({
+  rows,
+}: {
+  rows: readonly {
+    readonly label: string;
+    readonly valueText: string;
+    readonly value: number;
+    readonly fillClassName?: string;
+  }[];
+}) {
+  const maxVal = Math.max(1, ...rows.map((r) => r.value));
+  return (
+    <div className="recap-graph-card space-y-2" data-testid="recap-compare-graph">
+      {rows.map((row) => {
+        const widthPct = row.value > 0 ? Math.max(12, Math.round((row.value / maxVal) * 100)) : 4;
+        return (
+          <div key={row.label}>
+            <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[10px] font-extrabold uppercase text-neutral-800">
+              <span className="truncate">{row.label}</span>
+              <span className="shrink-0 text-black">{row.valueText}</span>
+            </div>
+            <div className="recap-meter-track" aria-hidden="true">
+              <div
+                className={`recap-meter-fill recap-anim-meter ${row.fillClassName ?? "bg-black"}`}
+                style={{ width: `${widthPct}%` }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function YearIntroPage({
   page,
   pageNumber,
@@ -126,6 +258,19 @@ function YearIntroPage({
               <p className="font-display text-2xl font-black leading-none text-black">{page.winRatePercent}%</p>
               <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Win Rate</p>
             </div>
+          </div>
+
+          <div className="recap-anim-3">
+            <PosterSplitBar
+              leftLabel="W"
+              leftValue={page.wins}
+              middleLabel={page.ties > 0 ? "T" : undefined}
+              middleValue={page.ties}
+              rightLabel="L"
+              rightValue={page.losses}
+              leftClassName="bg-black"
+              rightClassName="bg-[#FFFDF7]"
+            />
           </div>
 
           {page.ratingDeltaDupr && (
@@ -165,13 +310,18 @@ function RegularPage({
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
 
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-poster-panel recap-anim-1 p-3">
-          <div className="flex h-24 items-end gap-1" aria-hidden="true">
+        <div className="recap-poster-panel recap-anim-1">
+          <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] font-extrabold uppercase text-neutral-700">
+            <span>Matches By Month</span>
+            <span className="text-black">Peak: {maxMonth}</span>
+          </div>
+          <div className="recap-regular-bars relative flex items-end gap-1 border-b-2 border-black pb-1" aria-hidden="true">
+            <div className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-black/25" />
             {page.monthlyCounts.map((m, idx) => {
               const heightPct = m.count > 0 ? Math.max(14, Math.round((m.count / maxMonth) * 100)) : 6;
               return (
-                <div key={m.month} className="flex flex-1 flex-col items-center gap-1">
-                  <div className="flex h-20 w-full items-end">
+                <div key={m.month} className="relative z-10 flex flex-1 flex-col items-center gap-1">
+                  <div className="recap-regular-bar-track flex w-full items-end">
                     <div
                       className={`recap-anim-bar w-full rounded-t border border-black ${
                         m.isPeak ? "bg-[#ccff00]" : m.count > 0 ? "bg-neutral-800" : "bg-neutral-200"
@@ -182,7 +332,7 @@ function RegularPage({
                       }}
                     />
                   </div>
-                  <span className="font-mono text-[9px] font-bold text-neutral-600">{m.month[0]}</span>
+                  <span className="font-mono text-[9px] font-bold text-neutral-700">{m.month[0]}</span>
                 </div>
               );
             })}
@@ -257,6 +407,8 @@ function WinningNumbersPage({
   page: Extract<RecapPageData, { kind: "winning-numbers" }>;
   pageNumber: number;
 }) {
+  const dominantScores = page.mostDominantWin ? parseScorePair(page.mostDominantWin.scoreLine) : null;
+
   return (
     <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
@@ -299,6 +451,21 @@ function WinningNumbersPage({
             <p className="mt-0.5 text-[11px] font-bold text-neutral-800">in {page.mostDominantWin.groupName}</p>
           </div>
         )}
+
+        <div className="recap-anim-3">
+          {dominantScores ? (
+            <PosterSplitBar
+              leftLabel="You"
+              leftValue={Math.max(dominantScores[0], dominantScores[1])}
+              rightLabel="Opp"
+              rightValue={Math.min(dominantScores[0], dominantScores[1])}
+              leftClassName="bg-black"
+              rightClassName="bg-[#FFFDF7]"
+            />
+          ) : (
+            <PosterMeterBar label="Season Win Rate" percent={page.winRatePercent} showMidpoint />
+          )}
+        </div>
       </div>
 
       <PageFooter pageNumber={pageNumber} />
@@ -424,6 +591,17 @@ function NemesisPage({
           </div>
         </div>
 
+        <div className="recap-anim-2 w-full">
+          <PosterSplitBar
+            leftLabel="You"
+            leftValue={page.winsAgainst}
+            rightLabel={page.opponentName}
+            rightValue={page.lossesAgainst}
+            leftClassName="bg-[#ccff00]"
+            rightClassName="bg-black"
+          />
+        </div>
+
         <p className="recap-anim-2 text-center font-display text-xl font-black uppercase text-black">
           {page.opponentName}
         </p>
@@ -441,6 +619,9 @@ function GiantSlayerPage({
   page: Extract<RecapPageData, { kind: "giant-slayer" }>;
   pageNumber: number;
 }) {
+  const playerRating = Number.parseFloat(page.playerDupr) || 0;
+  const oppRating = Number.parseFloat(page.opponentDupr) || 0;
+
   return (
     <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
@@ -455,7 +636,7 @@ function GiantSlayerPage({
             </div>
             <span className="shrink-0 font-mono text-sm font-black text-black">{page.playerDupr} DUPR</span>
           </div>
-          <div className="my-2.5 border-t-2 border-dashed border-black/20" />
+          <div className="my-2.5 border-t-2 border-dashed border-black/25" />
           <div className="recap-anim-drop-tall flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Opponents</p>
@@ -465,14 +646,25 @@ function GiantSlayerPage({
           </div>
         </div>
 
-        <div className="recap-poster-panel recap-anim-2 flex items-center justify-between px-4 py-3 text-black">
-          <div>
-            <p className="font-mono text-[10px] font-black uppercase">Rating Gap</p>
-            <p className="font-display text-2xl font-black leading-none">{page.gapDupr} DUPR</p>
+        {playerRating > 0 && oppRating > 0 && (
+          <div className="recap-anim-2">
+            <PosterCompareBars
+              rows={[
+                { label: "Your Squad", valueText: `${page.playerDupr} DUPR`, value: playerRating, fillClassName: "bg-[#ccff00]" },
+                { label: "Opponents", valueText: `${page.opponentDupr} DUPR`, value: oppRating, fillClassName: "bg-black" },
+              ]}
+            />
           </div>
-          <div className="text-right">
-            <p className="font-mono text-[10px] font-black uppercase">Final</p>
+        )}
+
+        <div className="recap-poster-panel recap-anim-2 grid grid-cols-2 divide-x-2 divide-black text-center text-black">
+          <div className="py-2.5">
+            <p className="font-display text-2xl font-black leading-none">{page.gapDupr}</p>
+            <p className="mt-1 font-mono text-[10px] font-black uppercase">Rating Gap</p>
+          </div>
+          <div className="py-2.5">
             <p className="font-display text-2xl font-black leading-none">{page.scoreLine}</p>
+            <p className="mt-1 font-mono text-[10px] font-black uppercase">Final</p>
           </div>
         </div>
       </div>
@@ -516,6 +708,16 @@ function RatingJourneyPage({
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-poster-panel recap-anim-1 p-3">
           <svg viewBox={`0 0 ${width} ${height}`} className="recap-journey-chart w-full" aria-hidden="true">
+            <line x1={pad} y1={pad} x2={width - pad} y2={pad} stroke="#000" strokeOpacity="0.16" strokeWidth="1" strokeDasharray="3 3" />
+            <line x1={pad} y1={height / 2} x2={width - pad} y2={height / 2} stroke="#000" strokeOpacity="0.16" strokeWidth="1" strokeDasharray="3 3" />
+            <line x1={pad} y1={height - pad} x2={width - pad} y2={height - pad} stroke="#000" strokeOpacity="0.28" strokeWidth="1.2" />
+            {coords.length >= 2 && (
+              <polygon
+                fill="#ccff00"
+                fillOpacity="0.28"
+                points={`${coords[0].x.toFixed(1)},${height - pad} ${polylinePoints} ${lastCoord.x.toFixed(1)},${height - pad}`}
+              />
+            )}
             <polyline
               className="recap-anim-line"
               pathLength={100}
@@ -592,6 +794,10 @@ function GroupIdentityPage({
             <p className="font-display text-2xl font-black leading-none text-black">{page.topGroupWinRate}%</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Group Win Rate</p>
           </div>
+        </div>
+
+        <div className="recap-anim-3">
+          <PosterMeterBar label="Group Win Rate" percent={page.topGroupWinRate} showMidpoint />
         </div>
       </div>
 
@@ -709,6 +915,16 @@ function SparklineCard({
   return (
     <div className="recap-poster-panel recap-anim-1 p-3">
       <svg viewBox={`0 0 ${width} ${height}`} className="recap-journey-chart w-full" aria-hidden="true">
+        <line x1={pad} y1={pad} x2={width - pad} y2={pad} stroke="#000" strokeOpacity="0.16" strokeWidth="1" strokeDasharray="3 3" />
+        <line x1={pad} y1={height / 2} x2={width - pad} y2={height / 2} stroke="#000" strokeOpacity="0.16" strokeWidth="1" strokeDasharray="3 3" />
+        <line x1={pad} y1={height - pad} x2={width - pad} y2={height - pad} stroke="#000" strokeOpacity="0.28" strokeWidth="1.2" />
+        {coords.length >= 2 && firstCoord && lastCoord && (
+          <polygon
+            fill={dotColor}
+            fillOpacity="0.25"
+            points={`${firstCoord.x.toFixed(1)},${height - pad} ${polylinePoints} ${lastCoord.x.toFixed(1)},${height - pad}`}
+          />
+        )}
         {mode === "comeback" ? (
           <>
             <polyline
@@ -792,6 +1008,9 @@ function ItsComplicatedPage({
             <p className="font-display text-2xl font-black leading-none text-black">{page.winRatePercent}%</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Win Rate</p>
           </div>
+        </div>
+        <div className="recap-anim-3">
+          <PosterMeterBar label="Share of Your Matches" percent={page.sharePercent} />
         </div>
       </div>
       <PageFooter pageNumber={pageNumber} />
@@ -909,6 +1128,9 @@ function PowerCouplePage({
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Games Together</p>
           </div>
         </div>
+        <div className="recap-anim-3">
+          <PosterMeterBar label="Win Rate Together" percent={page.winRatePercent} showMidpoint />
+        </div>
       </div>
       <PageFooter pageNumber={pageNumber} />
     </div>
@@ -940,6 +1162,9 @@ function PeoplesChampionPage({
             <p className="font-display text-2xl font-black leading-none text-black">{page.uniqueOpponents}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Unique Opponents</p>
           </div>
+        </div>
+        <div className="recap-anim-3">
+          <PosterMeterBar label="Group Coverage" percent={page.groupCoveragePercent} />
         </div>
       </div>
       <PageFooter pageNumber={pageNumber} />
@@ -981,6 +1206,14 @@ function ChronicallyBookedPage({
         >
           <p className="font-display text-3xl font-black leading-none text-black">{page.activeDays}</p>
           <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Total Active Playing Days</p>
+        </div>
+        <div className="recap-anim-3">
+          <PosterCompareBars
+            rows={[
+              { label: "Best Day", valueText: `${page.maxGamesInDay} games`, value: page.maxGamesInDay, fillClassName: "bg-neutral-700" },
+              { label: "Best Week", valueText: `${page.maxGamesInWeek} games`, value: page.maxGamesInWeek, fillClassName: "bg-black" },
+            ]}
+          />
         </div>
       </div>
       <PageFooter pageNumber={pageNumber} />
@@ -1031,6 +1264,9 @@ function PlotArmorPage({
             {page.closestVictoryScore}
           </p>
         </div>
+        <div className="recap-anim-3">
+          <PosterMeterBar label="Clutch Win Rate" percent={page.closeWinRatePercent} showMidpoint />
+        </div>
       </div>
       <PageFooter pageNumber={pageNumber} />
     </div>
@@ -1044,6 +1280,7 @@ function AlmostTherePage({
   page: Extract<RecapPageData, { kind: "almost-there" }>;
   pageNumber: number;
 }) {
+  const closestScores = parseScorePair(page.closestLossScore);
   return (
     <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
@@ -1058,6 +1295,18 @@ function AlmostTherePage({
           <p className="mt-1 font-display text-3xl font-black leading-none text-black">{page.closestLossScore}</p>
           <p className="mt-1 text-xs font-bold text-black">vs. {page.closestLossOpponent}</p>
         </div>
+        {closestScores && (
+          <div className="recap-anim-3">
+            <PosterSplitBar
+              leftLabel="You"
+              leftValue={Math.min(closestScores[0], closestScores[1])}
+              rightLabel={page.closestLossOpponent}
+              rightValue={Math.max(closestScores[0], closestScores[1])}
+              leftClassName="bg-[#FFFDF7]"
+              rightClassName="bg-black"
+            />
+          </div>
+        )}
       </div>
       <PageFooter pageNumber={pageNumber} />
     </div>
@@ -1097,6 +1346,7 @@ function SerialRematcherPage({
   page: Extract<RecapPageData, { kind: "serial-rematcher" }>;
   pageNumber: number;
 }) {
+  const h2h = parseScorePair(page.recordLabel);
   return (
     <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
@@ -1116,6 +1366,18 @@ function SerialRematcherPage({
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Head-to-Head</p>
           </div>
         </div>
+        {h2h && (
+          <div className="recap-anim-3">
+            <PosterSplitBar
+              leftLabel="Wins"
+              leftValue={h2h[0]}
+              rightLabel="Losses"
+              rightValue={h2h[1]}
+              leftClassName="bg-[#ccff00]"
+              rightClassName="bg-black"
+            />
+          </div>
+        )}
       </div>
       <PageFooter pageNumber={pageNumber} />
     </div>
@@ -1159,6 +1421,9 @@ function LoyaltyAwardPage({
             <p className="font-display text-3xl font-black leading-none text-black">{page.gamesTogether}</p>
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Played Together</p>
           </div>
+        </div>
+        <div className="recap-anim-3">
+          <PosterMeterBar label="Share of Your Games" percent={page.sharePercent} />
         </div>
       </div>
       <PageFooter pageNumber={pageNumber} />
@@ -1257,6 +1522,16 @@ function GroupCelebrityPage({
           <p className="mt-1 font-display text-2xl font-black uppercase text-black">{page.topPersonName}</p>
           <p className="mt-0.5 font-mono text-xs font-bold text-black">{page.topPersonMatches} matches</p>
         </div>
+        <div className="recap-anim-3">
+          <PosterSplitBar
+            leftLabel="Partners"
+            leftValue={page.uniquePartners}
+            rightLabel="Opponents"
+            rightValue={page.uniqueOpponents}
+            leftClassName="bg-[#ccff00]"
+            rightClassName="bg-black"
+          />
+        </div>
       </div>
       <PageFooter pageNumber={pageNumber} />
     </div>
@@ -1299,6 +1574,9 @@ function DynamicDuoPage({
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Combined Win %</p>
           </div>
         </div>
+        <div className="recap-anim-3">
+          <PosterMeterBar label="Combined Win Rate" percent={page.winRatePercent} showMidpoint />
+        </div>
       </div>
       <PageFooter pageNumber={pageNumber} />
     </div>
@@ -1312,6 +1590,7 @@ function UpsetOfTheSeasonPage({
   page: Extract<RecapPageData, { kind: "upset-of-the-season" }>;
   pageNumber: number;
 }) {
+  const scores = parseScorePair(page.scoreLine);
   return (
     <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
@@ -1324,16 +1603,28 @@ function UpsetOfTheSeasonPage({
           <p className="my-1 font-mono text-[10px] font-black uppercase text-neutral-500">defeated</p>
           <p className="font-display text-xl font-black uppercase text-black">{page.opponentsLabel}</p>
         </div>
-        <div className="recap-poster-panel recap-anim-2 recap-anim-upset-gap flex items-center justify-between px-4 py-3 text-black">
-          <div>
-            <p className="font-mono text-[10px] font-black uppercase">Rating Gap</p>
-            <p className="font-display text-2xl font-black leading-none">{page.gapDupr} DUPR</p>
+        <div className="recap-poster-panel recap-anim-2 recap-anim-upset-gap grid grid-cols-2 divide-x-2 divide-black text-center text-black">
+          <div className="py-2.5">
+            <p className="font-display text-2xl font-black leading-none">{page.gapDupr}</p>
+            <p className="mt-1 font-mono text-[10px] font-black uppercase">Rating Gap</p>
           </div>
-          <div className="text-right">
-            <p className="font-mono text-[10px] font-black uppercase">Final</p>
+          <div className="py-2.5">
             <p className="font-display text-2xl font-black leading-none">{page.scoreLine}</p>
+            <p className="mt-1 font-mono text-[10px] font-black uppercase">Final</p>
           </div>
         </div>
+        {scores && (
+          <div className="recap-anim-3">
+            <PosterSplitBar
+              leftLabel="Winners"
+              leftValue={Math.max(scores[0], scores[1])}
+              rightLabel="Favorites"
+              rightValue={Math.min(scores[0], scores[1])}
+              leftClassName="bg-[#ccff00]"
+              rightClassName="bg-black"
+            />
+          </div>
+        )}
       </div>
       <PageFooter pageNumber={pageNumber} />
     </div>
@@ -1379,6 +1670,7 @@ function PlotTwistPage({
   page: Extract<RecapPageData, { kind: "plot-twist" }>;
   pageNumber: number;
 }) {
+  const scores = parseScorePair(page.scoreLine);
   return (
     <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
@@ -1388,16 +1680,28 @@ function PlotTwistPage({
           <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Unexpected Loss vs.</p>
           <p className="mt-1 font-display text-2xl font-black uppercase text-black">{page.opponentLabel}</p>
         </div>
-        <div className="recap-poster-panel recap-anim-2 recap-perspective-sm flex items-center justify-between px-4 py-3 text-black">
-          <div>
-            <p className="font-mono text-[10px] font-black uppercase">Favored By</p>
-            <p className="font-display text-2xl font-black leading-none">{page.gapDupr} DUPR</p>
+        <div className="recap-poster-panel recap-anim-2 recap-perspective-sm grid grid-cols-2 divide-x-2 divide-black text-center text-black">
+          <div className="py-2.5">
+            <p className="font-display text-2xl font-black leading-none">{page.gapDupr}</p>
+            <p className="mt-1 font-mono text-[10px] font-black uppercase">Favored By</p>
           </div>
-          <div className="recap-anim-twist-tile text-right">
-            <p className="font-mono text-[10px] font-black uppercase">Final</p>
+          <div className="recap-anim-twist-tile py-2.5">
             <p className="font-display text-2xl font-black leading-none">{page.scoreLine}</p>
+            <p className="mt-1 font-mono text-[10px] font-black uppercase">Final</p>
           </div>
         </div>
+        {scores && (
+          <div className="recap-anim-3">
+            <PosterSplitBar
+              leftLabel="You"
+              leftValue={Math.min(scores[0], scores[1])}
+              rightLabel="Opp"
+              rightValue={Math.max(scores[0], scores[1])}
+              leftClassName="bg-[#FFFDF7]"
+              rightClassName="bg-black"
+            />
+          </div>
+        )}
       </div>
       <PageFooter pageNumber={pageNumber} />
     </div>
