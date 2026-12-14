@@ -1431,8 +1431,7 @@ function PlotArmorPage({
           <svg
             aria-hidden="true"
             viewBox="0 0 220 96"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-2 h-[calc(100%-16px)] w-[calc(100%-16px)]"
+            className="pointer-events-none absolute inset-2 m-auto h-[calc(100%-16px)] w-[calc(100%-16px)]"
             fill="none"
           >
             <path
@@ -1440,7 +1439,6 @@ function PlotArmorPage({
               stroke="#000"
               strokeWidth="2.5"
               strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
               pathLength={100}
               className="recap-anim-shield opacity-20"
             />
