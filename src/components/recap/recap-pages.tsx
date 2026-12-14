@@ -189,38 +189,50 @@ function PosterSplitBar({
   );
 }
 
-function PosterCompareBars({
-  rows,
-}: {
-  rows: readonly {
-    readonly label: string;
-    readonly valueText: string;
-    readonly value: number;
-    readonly fillClassName?: string;
-  }[];
-}) {
-  const maxVal = Math.max(1, ...rows.map((r) => r.value));
-  return (
-    <div className="recap-graph-card space-y-2" data-testid="recap-compare-graph">
-      {rows.map((row) => {
-        const widthPct = row.value > 0 ? Math.max(12, Math.round((row.value / maxVal) * 100)) : 4;
-        return (
-          <div key={row.label}>
-            <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[10px] font-extrabold uppercase text-neutral-800">
-              <span className="truncate">{row.label}</span>
-              <span className="shrink-0 text-black">{row.valueText}</span>
-            </div>
-            <div className="recap-meter-track" aria-hidden="true">
-              <div
-                className={`recap-meter-fill recap-anim-meter ${row.fillClassName ?? "bg-black"}`}
-                style={{ width: `${widthPct}%` }}
-              />
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
+function copyTextFallback(text: string): boolean {
+  if (typeof document === "undefined") return false;
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.top = "-9999px";
+  textarea.style.left = "-9999px";
+  document.body.appendChild(textarea);
+  textarea.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  } finally {
+    document.body.removeChild(textarea);
+  }
+  return ok;
+}
+
+export async function shareOrCopyRecap(title: string, text: string): Promise<"shared" | "copied" | "failed"> {
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    try {
+      await navigator.share({ title, text });
+      return "shared";
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return "shared";
+      }
+      // Fall through to clipboard copy when native share is unavailable or rejected.
+    }
+  }
+
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return "copied";
+    } catch {
+      // Fall through to legacy textarea copy fallback.
+    }
+  }
+
+  return copyTextFallback(text) ? "copied" : "failed";
 }
 
 function YearIntroPage({
@@ -619,9 +631,6 @@ function GiantSlayerPage({
   page: Extract<RecapPageData, { kind: "giant-slayer" }>;
   pageNumber: number;
 }) {
-  const playerRating = Number.parseFloat(page.playerDupr) || 0;
-  const oppRating = Number.parseFloat(page.opponentDupr) || 0;
-
   return (
     <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
@@ -645,17 +654,6 @@ function GiantSlayerPage({
             <span className="shrink-0 font-mono text-sm font-black text-black">{page.opponentDupr} DUPR</span>
           </div>
         </div>
-
-        {playerRating > 0 && oppRating > 0 && (
-          <div className="recap-anim-2">
-            <PosterCompareBars
-              rows={[
-                { label: "Your Squad", valueText: `${page.playerDupr} DUPR`, value: playerRating, fillClassName: "bg-[#ccff00]" },
-                { label: "Opponents", valueText: `${page.opponentDupr} DUPR`, value: oppRating, fillClassName: "bg-black" },
-              ]}
-            />
-          </div>
-        )}
 
         <div className="recap-poster-panel recap-anim-2 grid grid-cols-2 divide-x-2 divide-black text-center text-black">
           <div className="py-2.5">
@@ -813,7 +811,7 @@ function WrapPage({
   page: Extract<RecapPageData, { kind: "wrap" }>;
   pageNumber: number;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [shareStatus, setShareStatus] = useState<"idle" | "copied" | "failed">("idle");
 
   const stopBookGesture = (event: PointerEvent<HTMLButtonElement>) => {
     event.stopPropagation();
@@ -821,21 +819,10 @@ function WrapPage({
 
   const handleShare = async (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
-    try {
-      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-        await navigator.share({
-          title: `${page.playerName}'s ${page.year} Pickleball Recap`,
-          text: page.shareText,
-        });
-        return;
-      }
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(page.shareText);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      }
-    } catch {
-      // User cancelled share or clipboard unavailable
+    const result = await shareOrCopyRecap(`${page.playerName}'s ${page.year} Pickleball Recap`, page.shareText);
+    if (result === "copied" || result === "failed") {
+      setShareStatus(result);
+      setTimeout(() => setShareStatus("idle"), 2000);
     }
   };
 
@@ -860,10 +847,15 @@ function WrapPage({
       <button
         type="button"
         onPointerDown={stopBookGesture}
+        onPointerUp={stopBookGesture}
         onClick={handleShare}
-        className="recap-share-button w-full rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+        className="recap-share-button w-full rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
       >
-        {copied ? "Copied to clipboard!" : "Share Recap"}
+        {shareStatus === "copied"
+          ? "Copied to clipboard!"
+          : shareStatus === "failed"
+            ? "Could not copy recap"
+            : "Share Recap"}
       </button>
       <PageFooter pageNumber={pageNumber} />
     </div>
@@ -1206,14 +1198,6 @@ function ChronicallyBookedPage({
         >
           <p className="font-display text-3xl font-black leading-none text-black">{page.activeDays}</p>
           <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Total Active Playing Days</p>
-        </div>
-        <div className="recap-anim-3">
-          <PosterCompareBars
-            rows={[
-              { label: "Best Day", valueText: `${page.maxGamesInDay} games`, value: page.maxGamesInDay, fillClassName: "bg-neutral-700" },
-              { label: "Best Week", valueText: `${page.maxGamesInWeek} games`, value: page.maxGamesInWeek, fillClassName: "bg-black" },
-            ]}
-          />
         </div>
       </div>
       <PageFooter pageNumber={pageNumber} />

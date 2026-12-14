@@ -5,7 +5,7 @@ import RecapPage from "@/app/recap/page";
 import RecapDesignPreview from "@/app/recap-design-preview/page";
 import PlayerProfilePage from "@/app/players/(own)/page";
 import { RecapBook } from "@/components/recap/recap-book";
-import { RecapChapterPage } from "@/components/recap/recap-pages";
+import { RecapChapterPage, shareOrCopyRecap } from "@/components/recap/recap-pages";
 import * as actionContext from "@/app/actions/action-context";
 import { setActionRepository } from "@/app/actions/action-context";
 import { buildPlayerRecap } from "@/lib/recap/recap-engine";
@@ -587,7 +587,7 @@ describe("Pickleball Recap", () => {
         pageNumber={2}
       />,
     );
-    expect(giantSlayer).toContain('data-testid="recap-compare-graph"');
+    expect(giantSlayer).not.toContain('data-testid="recap-compare-graph"');
 
     const powerCouple = renderToStaticMarkup(
       <RecapChapterPage
@@ -605,5 +605,18 @@ describe("Pickleball Recap", () => {
       />,
     );
     expect(powerCouple).toContain('data-testid="recap-meter-graph"');
+  });
+
+  it("falls back to clipboard when native share rejects", async () => {
+    const share = vi.fn().mockRejectedValue(new Error("NotAllowedError"));
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { share, clipboard: { writeText } });
+
+    const result = await shareOrCopyRecap("Robin's 2026 Recap", "148 matches!");
+    expect(result).toBe("copied");
+    expect(share).toHaveBeenCalledOnce();
+    expect(writeText).toHaveBeenCalledWith("148 matches!");
+
+    vi.unstubAllGlobals();
   });
 });
