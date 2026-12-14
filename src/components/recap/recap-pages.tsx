@@ -760,7 +760,7 @@ function WrapPage({
   pageNumber: number;
 }) {
   const [shareStatus, setShareStatus] = useState<"idle" | "sharing" | "copied" | "failed">("idle");
-  const [preview, setPreview] = useState<{ blob: Blob; url: string; filename: string } | null>(null);
+  const [preview, setPreview] = useState<{ blob: Blob; dataUrl: string | null; filename: string } | null>(null);
   const [modalFeedback, setModalFeedback] = useState<"idle" | "downloaded" | "image-copied" | "text-copied" | "failed">("idle");
 
   useEffect(() => {
@@ -773,7 +773,6 @@ function WrapPage({
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      URL.revokeObjectURL(preview.url);
     };
   }, [preview]);
 
@@ -788,10 +787,9 @@ function WrapPage({
     const outcome = await shareRecapWrapSlide(page);
     if (outcome.status === "shared") {
       setShareStatus("idle");
-    } else if (outcome.status === "preview" && outcome.blob) {
-      const url = URL.createObjectURL(outcome.blob);
+    } else if (outcome.status === "preview") {
       setModalFeedback("idle");
-      setPreview({ blob: outcome.blob, url, filename: outcome.filename });
+      setPreview({ blob: outcome.blob, dataUrl: outcome.dataUrl, filename: outcome.filename });
       setShareStatus("idle");
     } else {
       setShareStatus(outcome.status === "copied" ? "copied" : "failed");
@@ -880,12 +878,14 @@ function WrapPage({
                   ×
                 </button>
               </div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={preview.url}
-                alt={`${page.playerName}'s ${page.year} Pickleball Recap card`}
-                className="mt-4 aspect-[3/4] w-full rounded-xl border-2 border-black object-contain bg-[#f7f4ee]"
-              />
+              {preview.dataUrl && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={preview.dataUrl}
+                  alt={`${page.playerName}'s ${page.year} Pickleball Recap card`}
+                  className="mt-4 aspect-[3/4] w-full rounded-xl border-2 border-black object-contain bg-[#f7f4ee]"
+                />
+              )}
               <div className="mt-4 space-y-2.5">
                 <button
                   type="button"

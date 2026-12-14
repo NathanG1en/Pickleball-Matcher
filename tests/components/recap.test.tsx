@@ -705,7 +705,7 @@ describe("Pickleball Recap", () => {
     } as const;
 
     const result = await shareRecapWrapSlide(wrapPage, () => fakeBlob);
-    expect(result).toEqual({ status: "preview", blob: fakeBlob, filename: "pickleball-recap-2026.png" });
+    expect(result).toEqual({ status: "preview", blob: fakeBlob, dataUrl: null, filename: "pickleball-recap-2026.png" });
 
     vi.unstubAllGlobals();
   });

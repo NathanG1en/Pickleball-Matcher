@@ -79,12 +79,7 @@ function dataUrlToBlob(dataUrl: string): Blob | null {
   return new Blob([bytes], { type: mime });
 }
 
-/**
- * Synchronously renders the closing "That's a Wrap" keepsake poster into a
- * high-resolution PNG blob so mobile browsers (especially iOS Safari) keep
- * their user-gesture activation when invoking `navigator.share`.
- */
-export function renderRecapWrapImageBlobSync(page: WrapRecapPage): Blob | null {
+export function renderRecapWrapImageDataUrlSync(page: WrapRecapPage): string | null {
   if (typeof document === "undefined") return null;
 
   const canvas = document.createElement("canvas");
@@ -222,10 +217,20 @@ export function renderRecapWrapImageBlobSync(page: WrapRecapPage): Blob | null {
   ctx.fillText(String(page.year), innerX + innerW, footerY + 26);
 
   try {
-    return dataUrlToBlob(canvas.toDataURL("image/png"));
+    return canvas.toDataURL("image/png");
   } catch {
     return null;
   }
+}
+
+/**
+ * Synchronously renders the closing "That's a Wrap" keepsake poster into a
+ * high-resolution PNG blob so mobile browsers (especially iOS Safari) keep
+ * their user-gesture activation when invoking `navigator.share`.
+ */
+export function renderRecapWrapImageBlobSync(page: WrapRecapPage): Blob | null {
+  const dataUrl = renderRecapWrapImageDataUrlSync(page);
+  return dataUrl ? dataUrlToBlob(dataUrl) : null;
 }
 
 export async function renderRecapWrapImageBlob(page: WrapRecapPage): Promise<Blob | null> {
@@ -306,16 +311,23 @@ export async function shareRecapWrapSlide(
   renderImage: (page: WrapRecapPage) => Blob | null = renderRecapWrapImageBlobSync,
 ): Promise<
   | { readonly status: "shared" }
-  | { readonly status: "preview"; readonly blob: Blob | null; readonly filename: string }
+  | { readonly status: "preview"; readonly blob: Blob; readonly dataUrl: string | null; readonly filename: string }
   | { readonly status: "copied" | "failed" }
 > {
   const title = `${page.playerName}'s ${page.year} Pickleball Recap`;
   const filename = `pickleball-recap-${page.year}.png`;
   let blob: Blob | null = null;
+  let dataUrl: string | null = null;
   try {
-    blob = renderImage(page);
+    if (renderImage === renderRecapWrapImageBlobSync) {
+      dataUrl = renderRecapWrapImageDataUrlSync(page);
+      blob = dataUrl ? dataUrlToBlob(dataUrl) : null;
+    } else {
+      blob = renderImage(page);
+    }
   } catch {
     blob = null;
+    dataUrl = null;
   }
 
   if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
@@ -345,7 +357,7 @@ export async function shareRecapWrapSlide(
   }
 
   if (blob) {
-    return { status: "preview", blob, filename };
+    return { status: "preview", blob, dataUrl, filename };
   }
 
   const copied = await copyRecapText(page.shareText);
