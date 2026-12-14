@@ -536,3 +536,20 @@ export function ExternalLinkIcon({ className = "h-4 w-4", ...props }: IconProps)
     </svg>
   );
 }
+
+export function PauseIcon({ className = "h-4 w-4", ...props }: IconProps) {
+  return (
+    <svg {...defaultProps} className={className} {...props}>
+      <path d="M8 5v14" />
+      <path d="M16 5v14" />
+    </svg>
+  );
+}
+
+export function PlayIcon({ className = "h-4 w-4", ...props }: IconProps) {
+  return (
+    <svg {...defaultProps} className={className} {...props}>
+      <path d="M7 4.5v15l12-7.5Z" fill="currentColor" />
+    </svg>
+  );
+}

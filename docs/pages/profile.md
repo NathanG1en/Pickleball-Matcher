@@ -20,6 +20,7 @@ The player profile page is where athletes can review their rating, track their g
 2. **Overall Stats** (above Partner Chemistry):
    - Unified 3-column stat bar showing total **Sessions**, **Wins**, and **Losses** across all groups, paired with a bottom **Win Rate** percentage and lime progress bar.
    - **Privacy fallback**: Displays a locked notice ("Stats Private") if the player has hidden rating & stats.
+   - **Recap link (preview players only)**: On `/players`, players on the recap preview allowlist see a lime **Your 2026 Recap** link card between Overall Stats and the Chemistry Spotlight, opening [`/recap`](recap.md). Everyone else never sees it.
 3. **Chemistry Spotlight & Mutual Chemistry**:
    - **Best Partner**: Placed below Overall Stats, retaining the lime-to-yellow gradient card highlighting the partner with whom the player shares the highest synergy score, along with matches played together and percentage synergy boost.
    - **Mutual Chemistry**: When another signed-in player views the profile, displays mutual partner chemistry between the viewer and the profile owner in the main content stream.

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../components/recap/recap-posters.css";
 @custom-variant standalone (@media (display-mode: standalone));
 
 @theme {
@@ -671,6 +672,460 @@ summary::-webkit-details-marker {
   display: none;
 }
 
+/* Pickleball Recap: a book that pops out, then pages that flip on a left hinge. */
+.recap-stage { perspective: 1600px; }
+.recap-book { perspective: 1600px; }
+.recap-leaf {
+  transform-origin: left center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  isolation: isolate;
+  transform: rotateY(0deg);
+}
+.recap-leaf[data-flipped="true"] { transform: rotateY(-180deg); }
+.recap-leaf[data-leaf-hidden="true"] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .recap-book { animation: recap-book-pop 900ms cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+  .recap-leaf { transition: transform 700ms cubic-bezier(0.45, 0, 0.2, 1); }
+}
+
+@keyframes recap-book-pop {
+  0% { opacity: 0; transform: translateY(60px) scale(0.35) rotateX(55deg) rotateZ(-8deg); }
+  55% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotateX(0deg) rotateZ(0deg); }
+}
+
+/* Recap pop-up: the chemistry partner folds up out of a crease when page 2 lands. */
+.recap-popup-scene { perspective: 600px; perspective-origin: 50% 100%; }
+.recap-popup-hinge { transform-origin: 50% 100%; backface-visibility: hidden; }
+.recap-popup-spring { transform-origin: 50% 100%; }
+.recap-popup-tag { transform-origin: 50% -6px; }
+.recap-popup-tag::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border: 2px solid #000;
+  border-radius: 9999px;
+  background: #ff5d8f;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .recap-leaf[data-current="true"] .recap-popup-hinge {
+    animation: recap-popup-unfold 850ms cubic-bezier(0.3, 0.7, 0.4, 1) 500ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-popup-spring {
+    animation: recap-popup-spring 750ms cubic-bezier(0.3, 0.7, 0.4, 1) 1150ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-popup-avatar {
+    animation: recap-popup-boing 750ms cubic-bezier(0.3, 0.7, 0.4, 1) 1150ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-popup-tag {
+    animation: recap-popup-swing 900ms ease-out 1500ms both;
+  }
+}
+
+@keyframes recap-popup-unfold {
+  0% { transform: rotateX(-96deg); }
+  55% { transform: rotateX(14deg); }
+  78% { transform: rotateX(-6deg); }
+  100% { transform: rotateX(0deg); }
+}
+
+/* The strip starts squashed flat and the avatar rides it up, overshoots and settles. */
+@keyframes recap-popup-spring {
+  0% { transform: scaleY(0); }
+  45% { transform: scaleY(1.35); }
+  70% { transform: scaleY(0.85); }
+  100% { transform: scaleY(1); }
+}
+
+@keyframes recap-popup-boing {
+  0% { transform: translateY(36px) scale(0.85); }
+  45% { transform: translateY(-13px) rotate(-6deg); }
+  70% { transform: translateY(5px) rotate(4deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+
+@keyframes recap-popup-swing {
+  0% { transform: rotate(-35deg) scale(0); }
+  30% { transform: rotate(16deg) scale(1.05); }
+  55% { transform: rotate(-9deg) scale(1); }
+  78% { transform: rotate(4deg); }
+  100% { transform: rotate(0deg); }
+}
+
+/* Chapter page animations: replay when a leaf becomes current; disabled under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .recap-leaf[data-current="true"] .recap-anim-1 {
+    animation: recap-rise 420ms cubic-bezier(0.23, 1, 0.32, 1) 240ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-2 {
+    animation: recap-rise 420ms cubic-bezier(0.23, 1, 0.32, 1) 360ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-3 {
+    animation: recap-rise 420ms cubic-bezier(0.23, 1, 0.32, 1) 480ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-stamp {
+    animation: recap-stamp 480ms cubic-bezier(0.23, 1, 0.32, 1) 280ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-bar {
+    transform-origin: 50% 100%;
+    animation: recap-bar-grow 420ms cubic-bezier(0.23, 1, 0.32, 1) var(--recap-bar-delay, 260ms) both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-meter {
+    transform-origin: 0% 50%;
+    animation: recap-meter-grow 520ms cubic-bezier(0.23, 1, 0.32, 1) 340ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-vs-left {
+    animation: recap-slide-right 420ms cubic-bezier(0.23, 1, 0.32, 1) 280ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-vs-right {
+    animation: recap-slide-left 420ms cubic-bezier(0.23, 1, 0.32, 1) 280ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-line {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: recap-draw-line 750ms cubic-bezier(0.23, 1, 0.32, 1) 300ms forwards;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-dot {
+    animation: recap-rise 320ms cubic-bezier(0.23, 1, 0.32, 1) 820ms both;
+  }
+}
+
+@keyframes recap-rise {
+  0% { opacity: 0; transform: translateY(12px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes recap-stamp {
+  0% { opacity: 0; transform: scale(1.08) rotate(-6deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-2deg); }
+}
+
+@keyframes recap-bar-grow {
+  0% { opacity: 0.25; transform: scaleY(0.15); }
+  100% { opacity: 1; transform: scaleY(1); }
+}
+
+@keyframes recap-meter-grow {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+
+@keyframes recap-slide-right {
+  0% { opacity: 0; transform: translateX(-14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-slide-left {
+  0% { opacity: 0; transform: translateX(14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-draw-line {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Page-specific recap chapter visuals: play once when the leaf becomes current. */
+.recap-perspective-sm { perspective: 400px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .recap-leaf[data-current="true"] .recap-anim-score-left {
+    animation: recap-score-left 400ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-score-right {
+    animation: recap-score-right 400ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-lime-ring {
+    animation: recap-lime-ring 300ms var(--ease-out) 540ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-drop-tall {
+    animation: recap-drop-in 240ms var(--ease-out) 500ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-drop-short {
+    animation: recap-drop-in 210ms var(--ease-out) 740ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-piece-tl {
+    animation: recap-piece-tl 400ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-piece-tr {
+    animation: recap-piece-tr 400ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-piece-b {
+    animation: recap-piece-b 400ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-corner-fold {
+    transform-origin: 50% 100%;
+    animation: recap-corner-fold 450ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-tangle-left {
+    animation: recap-tangle-left 400ms cubic-bezier(0.77, 0, 0.175, 1) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-tangle-right {
+    animation: recap-tangle-right 400ms cubic-bezier(0.77, 0, 0.175, 1) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-tangle-link {
+    animation: recap-fade-in 200ms var(--ease-out) 720ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-dash-draw {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: recap-draw-line 450ms var(--ease-out) 520ms forwards;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-route-step {
+    animation: recap-route-step 350ms var(--ease-out) var(--recap-step-delay, 520ms) both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-couple-left {
+    animation: recap-couple-left 400ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-couple-right {
+    animation: recap-couple-right 400ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-scale-settle {
+    animation: recap-scale-settle 400ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-audience {
+    animation: recap-audience-in 225ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-crown {
+    animation: recap-crown-settle 225ms var(--ease-out) 745ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-cal-dot {
+    animation: recap-cal-dot 340ms var(--ease-out) var(--recap-dot-delay, 520ms) both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-shield {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: recap-shield-draw 450ms var(--ease-out) 520ms forwards;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-almost-marker {
+    animation: recap-almost-marker 400ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-menace-tilt {
+    animation: recap-menace-tilt 350ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-flip-ghost-1 {
+    animation: recap-flip-away 150ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-flip-ghost-2 {
+    animation: recap-flip-away 150ms var(--ease-out) 650ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-flip-target {
+    animation: recap-flip-in 450ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-loyalty-line {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: recap-draw-line 400ms var(--ease-out) 520ms forwards;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-glow-marker {
+    animation: recap-glow-marker 450ms var(--ease-out) 540ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-comeback-dip {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: recap-draw-line 220ms var(--ease-out) 520ms forwards;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-comeback-recover {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: recap-draw-line 230ms var(--ease-out) 740ms forwards;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-celeb-fan {
+    animation: recap-celeb-fan 400ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-duo-arc {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: recap-draw-line 400ms var(--ease-out) 520ms forwards;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-duo-left {
+    animation: recap-duo-left 400ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-duo-right {
+    animation: recap-duo-right 400ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-upset-gap {
+    animation: recap-fade-in 200ms var(--ease-out) 500ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-upset-winner {
+    animation: recap-upset-winner 250ms var(--ease-out) 700ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-villain-tag {
+    animation: recap-villain-tag 350ms var(--ease-out) 520ms both;
+  }
+  .recap-leaf[data-current="true"] .recap-anim-twist-tile {
+    animation: recap-twist-tile 450ms var(--ease-out) 520ms both;
+  }
+}
+
+@keyframes recap-score-left {
+  0% { opacity: 0; transform: translateX(-14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-score-right {
+  0% { opacity: 0; transform: translateX(14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-lime-ring {
+  0% { opacity: 0; transform: scale(0.92); }
+  65% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes recap-drop-in {
+  0% { opacity: 0; transform: translateY(-12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recap-piece-tl {
+  0% { opacity: 0; transform: translate(-8px, -6px); }
+  100% { opacity: 1; transform: translate(0, 0); }
+}
+
+@keyframes recap-piece-tr {
+  0% { opacity: 0; transform: translate(8px, -6px); }
+  100% { opacity: 1; transform: translate(0, 0); }
+}
+
+@keyframes recap-piece-b {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recap-corner-fold {
+  0% { opacity: 0.85; transform: rotateX(0deg); }
+  45% { opacity: 1; transform: rotateX(-14deg); }
+  100% { opacity: 1; transform: rotateX(0deg); }
+}
+
+@keyframes recap-tangle-left {
+  0% { transform: translateX(0); }
+  40% { transform: translateX(-10px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes recap-tangle-right {
+  0% { transform: translateX(0); }
+  40% { transform: translateX(10px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes recap-fade-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes recap-route-step {
+  0% { opacity: 0; transform: translateX(-8px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-couple-left {
+  0% { opacity: 0; transform: translateX(-14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-couple-right {
+  0% { opacity: 0; transform: translateX(14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-scale-settle {
+  0% { transform: scale(0.95); }
+  60% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+@keyframes recap-audience-in {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recap-crown-settle {
+  0% { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recap-cal-dot {
+  0% { opacity: 0.15; transform: scale(0.9); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes recap-shield-draw {
+  0% { opacity: 1; stroke-dashoffset: 100; }
+  100% { opacity: 1; stroke-dashoffset: 0; }
+}
+
+@keyframes recap-almost-marker {
+  0% { opacity: 0.4; transform: translateX(-28px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-menace-tilt {
+  0% { transform: rotate(0deg); }
+  45% { transform: rotate(-10deg); }
+  78% { transform: rotate(3deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes recap-flip-away {
+  0% { opacity: 1; transform: rotateY(0deg); }
+  100% { opacity: 0; transform: rotateY(-85deg); }
+}
+
+@keyframes recap-flip-in {
+  0% { opacity: 0; transform: rotateY(85deg); }
+  100% { opacity: 1; transform: rotateY(0deg); }
+}
+
+@keyframes recap-glow-marker {
+  0% { opacity: 0.6; transform: translateY(var(--recap-glow-dy, 28px)); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recap-celeb-fan {
+  0% { opacity: 0; transform: translateY(-10px); }
+  55% { opacity: 1; transform: translateY(-4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recap-duo-left {
+  0% { opacity: 0; transform: translateX(-8px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-duo-right {
+  0% { opacity: 0; transform: translateX(8px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes recap-upset-winner {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes recap-villain-tag {
+  0% { opacity: 0; transform: translateX(12px) rotate(6deg); }
+  65% { opacity: 1; transform: translateX(-1px) rotate(-2deg); }
+  100% { opacity: 1; transform: translateX(0) rotate(0deg); }
+}
+
+@keyframes recap-twist-tile {
+  0% { opacity: 0.3; transform: rotateY(90deg); }
+  100% { opacity: 1; transform: rotateY(0deg); }
+}
+
 /* GPU-composited skeleton shimmer so loading states stay smooth while navigating/hydrating */
 .neo-skeleton {
   position: relative;
@@ -702,4 +1157,88 @@ summary::-webkit-details-marker {
   100% {
     transform: translate3d(100%, 0, 0);
   }
+}
+
+/*
+ * Recap rally: two balls in a two-ball drill on the year-intro page. Each cycle
+ * (2.4s) is a hit from the left paddle, a bounce on the far side, a return and a
+ * bounce on the near side. Ball 2 runs half a cycle behind ball 1, so both
+ * paddles swing every 1.2s. It plays one rally (2.4s) and stops with ball 1
+ * at the left paddle and ball 2 at the right paddle. Then "Tap to replay" fades
+ * in. Units are viewBox units (300x84; ground y=73 for the ball). The resting
+ * pose below is also the reduced-motion frame.
+ */
+.recap-rally-ball-x { transform: translate(24px, 0); }
+.recap-rally-ball-y { transform: translate(0, 45px); }
+.recap-rally-ball-2 { transform: translate(276px, 0); }
+.recap-rally-paddle-left,
+.recap-rally-paddle-right { transform-box: fill-box; transform-origin: 50% 100%; }
+.recap-rally-hint { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Ball 2 starts half a cycle in and runs 1.5 cycles, so it ends resting at the right paddle. */
+  .recap-leaf[data-current="true"] .recap-rally-ball-1 { animation: recap-rally-deep-x 2.4s linear 1 forwards; }
+  .recap-leaf[data-current="true"] .recap-rally-ball-1 .recap-rally-ball-y { animation: recap-rally-deep-y 2.4s 1 forwards; }
+  .recap-leaf[data-current="true"] .recap-rally-ball-2 { animation: recap-rally-dink-x 2.4s linear -1.2s 1.5 forwards; }
+  .recap-leaf[data-current="true"] .recap-rally-ball-2 .recap-rally-ball-y { animation: recap-rally-dink-y 2.4s -1.2s 1.5 forwards; }
+  .recap-leaf[data-current="true"] .recap-rally-paddle-left { animation: recap-rally-swing-left 1.2s ease-in-out 2; }
+  .recap-leaf[data-current="true"] .recap-rally-paddle-right { animation: recap-rally-swing-right 1.2s ease-in-out 2; }
+  .recap-leaf[data-current="true"] .recap-rally-hint { animation: recap-rally-hint 400ms ease-out 2.4s forwards; }
+  .recap-book[data-paused="true"] .recap-rally * { animation-play-state: paused; }
+}
+
+@keyframes recap-rally-hint {
+  to { opacity: 1; }
+}
+
+/* Rising: ease-out (slowing toward the apex). Falling: ease-in (speeding up toward the bounce). */
+@keyframes recap-rally-deep-x {
+  0% { transform: translate(24px, 0); }
+  30% { transform: translate(222px, 0); }
+  50% { transform: translate(276px, 0); }
+  80% { transform: translate(78px, 0); }
+  100% { transform: translate(24px, 0); }
+}
+
+@keyframes recap-rally-deep-y {
+  0% { transform: translate(0, 45px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  15% { transform: translate(0, 8px); animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  30% { transform: translate(0, 73px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  50% { transform: translate(0, 45px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  65% { transform: translate(0, 8px); animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  80% { transform: translate(0, 73px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  100% { transform: translate(0, 45px); }
+}
+
+@keyframes recap-rally-dink-x {
+  0% { transform: translate(24px, 0); }
+  32% { transform: translate(200px, 0); }
+  50% { transform: translate(276px, 0); }
+  82% { transform: translate(100px, 0); }
+  100% { transform: translate(24px, 0); }
+}
+
+@keyframes recap-rally-dink-y {
+  0% { transform: translate(0, 45px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  16% { transform: translate(0, 28px); animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  32% { transform: translate(0, 73px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  50% { transform: translate(0, 45px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  66% { transform: translate(0, 28px); animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  82% { transform: translate(0, 73px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  100% { transform: translate(0, 45px); }
+}
+
+/* Contact at 0%: the face snaps toward the net, eases back, then winds up for the next ball. */
+@keyframes recap-rally-swing-left {
+  0% { transform: rotate(16deg); }
+  30% { transform: rotate(0deg); }
+  80% { transform: rotate(-14deg); }
+  100% { transform: rotate(16deg); }
+}
+
+@keyframes recap-rally-swing-right {
+  0% { transform: rotate(-16deg); }
+  30% { transform: rotate(0deg); }
+  80% { transform: rotate(14deg); }
+  100% { transform: rotate(-16deg); }
 }
