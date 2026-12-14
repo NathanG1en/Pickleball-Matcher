@@ -32,7 +32,7 @@ The book starts with the **Cover** and **Your Year in Pickleball**, selects up t
    - **Social**: *Your Partner in Crime* (paper pop-up flap showing the featured partner, chemistry or shared win rate, and matches together; no comparison to another partner), *The Loyalty Award*, *The People's Champion*, and *The Group Celebrity*.
    - **Humorous**: *It's Complicated*, *The Unfinished Business*, *The Plot Armor* (close wins within 2 pts), *The Almost-There Award* (narrow losses within 2 pts), *The Serial Rematcher*, and *The Plot Twist* (upset loss).
    - **Group-Wide** *(shown when the player has 5+ matches in their primary group)*: *The Dynamic Duo*, *The Upset of the Season*, and *The Group Villain*.
-4. **That's a Wrap** *(1+ matches)* — Keepsake poster with the player/year, a large matches total, and labeled win-rate, partner and rating rows. Its **Share Recap** button uses native share or copies the text summary to the clipboard; it does not export an image.
+4. **That's a Wrap** *(1+ matches)* — Keepsake poster with the player/year, a large matches total, and labeled win-rate, partner and rating rows. Its **Share Recap** button renders a PNG image of the closing poster and opens the device's native share sheet with the image (falling back to downloading the PNG on desktop browsers or copying the text summary when needed).
 
 ## Navigation & Auto-Advance
 

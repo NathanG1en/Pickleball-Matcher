@@ -4,6 +4,7 @@ import { useState, type MouseEvent, type PointerEvent } from "react";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import type { RecapPageData } from "@/lib/recap/recap-engine";
+import { shareRecapWrapSlide, type RecapShareResult } from "@/lib/recap/share-card";
 import { formatSynergyPercent } from "@/lib/synergy/display";
 import { bouncingBallAnimation } from "./bouncing-ball-animation";
 import { RecapLottie } from "./recap-lottie";
@@ -187,52 +188,6 @@ function PosterSplitBar({
       </div>
     </div>
   );
-}
-
-function copyTextFallback(text: string): boolean {
-  if (typeof document === "undefined") return false;
-  const textarea = document.createElement("textarea");
-  textarea.value = text;
-  textarea.setAttribute("readonly", "");
-  textarea.style.position = "fixed";
-  textarea.style.top = "-9999px";
-  textarea.style.left = "-9999px";
-  document.body.appendChild(textarea);
-  textarea.select();
-  let ok = false;
-  try {
-    ok = document.execCommand("copy");
-  } catch {
-    ok = false;
-  } finally {
-    document.body.removeChild(textarea);
-  }
-  return ok;
-}
-
-export async function shareOrCopyRecap(title: string, text: string): Promise<"shared" | "copied" | "failed"> {
-  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-    try {
-      await navigator.share({ title, text });
-      return "shared";
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
-        return "shared";
-      }
-      // Fall through to clipboard copy when native share is unavailable or rejected.
-    }
-  }
-
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return "copied";
-    } catch {
-      // Fall through to legacy textarea copy fallback.
-    }
-  }
-
-  return copyTextFallback(text) ? "copied" : "failed";
 }
 
 function YearIntroPage({
@@ -811,7 +766,7 @@ function WrapPage({
   page: Extract<RecapPageData, { kind: "wrap" }>;
   pageNumber: number;
 }) {
-  const [shareStatus, setShareStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const [shareStatus, setShareStatus] = useState<"idle" | "sharing" | Exclude<RecapShareResult, "shared">>("idle");
 
   const stopBookGesture = (event: PointerEvent<HTMLButtonElement>) => {
     event.stopPropagation();
@@ -819,8 +774,12 @@ function WrapPage({
 
   const handleShare = async (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
-    const result = await shareOrCopyRecap(`${page.playerName}'s ${page.year} Pickleball Recap`, page.shareText);
-    if (result === "copied" || result === "failed") {
+    if (shareStatus === "sharing") return;
+    setShareStatus("sharing");
+    const result = await shareRecapWrapSlide(page);
+    if (result === "shared") {
+      setShareStatus("idle");
+    } else {
       setShareStatus(result);
       setTimeout(() => setShareStatus("idle"), 2000);
     }
@@ -846,16 +805,21 @@ function WrapPage({
       </div>
       <button
         type="button"
+        disabled={shareStatus === "sharing"}
         onPointerDown={stopBookGesture}
         onPointerUp={stopBookGesture}
         onClick={handleShare}
-        className="recap-share-button w-full rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+        className="recap-share-button w-full rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer disabled:opacity-60"
       >
-        {shareStatus === "copied"
-          ? "Copied to clipboard!"
-          : shareStatus === "failed"
-            ? "Could not copy recap"
-            : "Share Recap"}
+        {shareStatus === "sharing"
+          ? "Preparing..."
+          : shareStatus === "downloaded"
+            ? "Image saved!"
+            : shareStatus === "copied"
+              ? "Copied to clipboard!"
+              : shareStatus === "failed"
+                ? "Could not share recap"
+                : "Share Recap"}
       </button>
       <PageFooter pageNumber={pageNumber} />
     </div>

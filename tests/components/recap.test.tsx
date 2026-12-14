@@ -5,7 +5,8 @@ import RecapPage from "@/app/recap/page";
 import RecapDesignPreview from "@/app/recap-design-preview/page";
 import PlayerProfilePage from "@/app/players/(own)/page";
 import { RecapBook } from "@/components/recap/recap-book";
-import { RecapChapterPage, shareOrCopyRecap } from "@/components/recap/recap-pages";
+import { RecapChapterPage } from "@/components/recap/recap-pages";
+import { shareRecapWrapSlide } from "@/lib/recap/share-card";
 import * as actionContext from "@/app/actions/action-context";
 import { setActionRepository } from "@/app/actions/action-context";
 import { buildPlayerRecap } from "@/lib/recap/recap-engine";
@@ -630,12 +631,60 @@ describe("Pickleball Recap", () => {
     expect(chronicallyBooked).toContain("2026 Court Calendar");
   });
 
-  it("falls back to clipboard when native share rejects", async () => {
+  it("shares a PNG image of the wrap slide through the native share dialog when supported", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    const canShare = vi.fn().mockReturnValue(true);
+    vi.stubGlobal("navigator", { share, canShare });
+
+    const fakeBlob = new Blob(["png-bytes"], { type: "image/png" });
+    const wrapPage = {
+      kind: "wrap",
+      key: "wrap",
+      label: "Wrap",
+      headline: "That's a Wrap",
+      playerName: "Robin",
+      year: 2026,
+      archetype: "Strategist",
+      totalMatches: 148,
+      winRatePercent: 65,
+      topPartnerName: "Jordan",
+      ratingHighlight: "3.65 DUPR",
+      shareText: "148 matches!",
+    } as const;
+
+    const result = await shareRecapWrapSlide(wrapPage, async () => fakeBlob);
+    expect(result).toBe("shared");
+    expect(canShare).toHaveBeenCalledOnce();
+    expect(share).toHaveBeenCalledOnce();
+    const sharePayload = share.mock.calls[0]?.[0] as { files?: File[]; title?: string; text?: string };
+    expect(sharePayload.files).toHaveLength(1);
+    expect(sharePayload.files?.[0]?.name).toBe("pickleball-recap-2026.png");
+    expect(sharePayload.files?.[0]?.type).toBe("image/png");
+
+    vi.unstubAllGlobals();
+  });
+
+  it("falls back to clipboard when native share rejects and image download is unavailable", async () => {
     const share = vi.fn().mockRejectedValue(new Error("NotAllowedError"));
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { share, clipboard: { writeText } });
 
-    const result = await shareOrCopyRecap("Robin's 2026 Recap", "148 matches!");
+    const wrapPage = {
+      kind: "wrap",
+      key: "wrap",
+      label: "Wrap",
+      headline: "That's a Wrap",
+      playerName: "Robin",
+      year: 2026,
+      archetype: "Strategist",
+      totalMatches: 148,
+      winRatePercent: 65,
+      topPartnerName: "Jordan",
+      ratingHighlight: "3.65 DUPR",
+      shareText: "148 matches!",
+    } as const;
+
+    const result = await shareRecapWrapSlide(wrapPage, async () => null);
     expect(result).toBe("copied");
     expect(share).toHaveBeenCalledOnce();
     expect(writeText).toHaveBeenCalledWith("148 matches!");
