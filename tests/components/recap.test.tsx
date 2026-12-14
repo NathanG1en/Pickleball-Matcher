@@ -120,6 +120,9 @@ describe("Pickleball Recap", () => {
     expect(html).toContain(">Open<");
     expect(html).toContain('class="sr-only">2026</span>');
     expect(html).toMatch(/aria-label="Cover"[^>]*data-current="true"/);
+    expect(html).not.toMatch(/aria-label="Cover"[^>]*data-leaf-hidden="true"/);
+    expect(html).toMatch(/aria-label="Page 1"[^>]*data-leaf-hidden="true"/);
+    expect(html).toMatch(/aria-label="Page 2"[^>]*data-leaf-hidden="true"/);
     expect(html).not.toMatch(/aria-label="Page 2"[^>]*data-current="true"/);
     expect(html).toContain("No chemistry partner yet");
   });

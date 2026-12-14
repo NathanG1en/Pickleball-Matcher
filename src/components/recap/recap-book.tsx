@@ -1,13 +1,27 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  type TransitionEvent,
+} from "react";
 import {
   clampRecapPage,
+  createRecapActiveFlip,
   getRecapLeafState,
   getRecapSegmentFill,
   getRecapTapDirection,
   isRecapHoldGesture,
+  isRecapLeafVisible,
+  RECAP_FLIP_DURATION_MS,
   RECAP_PAGE_DURATION_MS,
+  type RecapActiveFlip,
 } from "@/lib/recap/book";
 import type { RecapPageData } from "@/lib/recap/recap-engine";
 import { PauseIcon, PlayIcon } from "@/components/ui/icons";
@@ -26,12 +40,17 @@ interface RecapLeaf {
   readonly content: ReactNode;
 }
 
+interface ActiveFlipEntry extends RecapActiveFlip {
+  readonly id: number;
+}
+
 const DRAG_THRESHOLD_PX = 12;
 
 export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
   const hydrated = useHydrated();
   const [current, setCurrent] = useState(0);
   const [progress, setProgress] = useState(0);
+  const [activeFlips, setActiveFlips] = useState<readonly ActiveFlipEntry[]>([]);
   // Press-and-hold pauses only while held; the Pause button pauses until pressed again.
   const [isHolding, setIsHolding] = useState(false);
   const [isPausedByUser, setIsPausedByUser] = useState(false);
@@ -42,6 +61,8 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
   const pointerStartPosRef = useRef<{ x: number; y: number } | null>(null);
   const holdMovedRef = useRef(false);
   const suppressNextClickRef = useRef(false);
+  const flipTimersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
+  const nextFlipIdRef = useRef(0);
 
   const pages: readonly RecapLeaf[] = [
     { key: "cover", label: "Cover", content: <CoverPage year={year} playerName={playerName} /> },
@@ -53,18 +74,90 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
   ];
   const lastIndex = pages.length - 1;
 
+  useEffect(() => {
+    const timers = flipTimersRef.current;
+    return () => {
+      for (const timer of timers.values()) {
+        clearTimeout(timer);
+      }
+      timers.clear();
+    };
+  }, []);
+
+  const turnToPage = useCallback(
+    (nextIndex: number) => {
+      const clamped = clampRecapPage(nextIndex, pages.length);
+      if (clamped === current) return;
+      elapsedRef.current = 0;
+      setProgress(0);
+
+      const reduceMotion =
+        typeof window !== "undefined" &&
+        (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+
+      if (reduceMotion) {
+        for (const timer of flipTimersRef.current.values()) {
+          clearTimeout(timer);
+        }
+        flipTimersRef.current.clear();
+        setActiveFlips([]);
+      } else {
+        const id = ++nextFlipIdRef.current;
+        const flip: ActiveFlipEntry = { id, ...createRecapActiveFlip(current, clamped) };
+        setActiveFlips((flips) => {
+          const next: ActiveFlipEntry[] = [];
+          for (const existing of flips) {
+            if (existing.keepIndex === flip.keepIndex) {
+              const oldTimer = flipTimersRef.current.get(existing.id);
+              if (oldTimer !== undefined) {
+                clearTimeout(oldTimer);
+                flipTimersRef.current.delete(existing.id);
+              }
+            } else {
+              next.push(existing);
+            }
+          }
+          next.push(flip);
+          return next;
+        });
+        const timer = setTimeout(() => {
+          flipTimersRef.current.delete(id);
+          setActiveFlips((flips) => flips.filter((entry) => entry.id !== id));
+        }, RECAP_FLIP_DURATION_MS + 100);
+        flipTimersRef.current.set(id, timer);
+      }
+
+      setCurrent(clamped);
+    },
+    [current, pages.length],
+  );
+
+  const handleLeafTransitionEnd = (index: number, event: TransitionEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget || event.propertyName !== "transform") return;
+    setActiveFlips((flips) => {
+      let changed = false;
+      const remaining = flips.filter((flip) => {
+        if (flip.watchIndex !== index) return true;
+        changed = true;
+        const timer = flipTimersRef.current.get(flip.id);
+        if (timer !== undefined) {
+          clearTimeout(timer);
+          flipTimersRef.current.delete(flip.id);
+        }
+        return false;
+      });
+      return changed ? remaining : flips;
+    });
+  };
+
   const goNext = () => {
     if (current >= lastIndex) return;
-    elapsedRef.current = 0;
-    setProgress(0);
-    setCurrent((index) => clampRecapPage(index + 1, pages.length));
+    turnToPage(current + 1);
   };
 
   const goBack = () => {
     if (current <= 0) return;
-    elapsedRef.current = 0;
-    setProgress(0);
-    setCurrent((index) => clampRecapPage(index - 1, pages.length));
+    turnToPage(current - 1);
   };
 
   useEffect(() => {
@@ -82,9 +175,7 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
 
       if (elapsedRef.current >= RECAP_PAGE_DURATION_MS) {
         if (current < lastIndex) {
-          elapsedRef.current = 0;
-          setProgress(0);
-          setCurrent((index) => clampRecapPage(index + 1, pages.length));
+          turnToPage(current + 1);
         }
         return;
       }
@@ -94,7 +185,7 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
 
     frameId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frameId);
-  }, [current, isPaused, lastIndex, pages.length]);
+  }, [current, isPaused, lastIndex, turnToPage]);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -204,6 +295,7 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
         >
           {pages.map((page, index) => {
             const { flipped, zIndex } = getRecapLeafState(index, current, pages.length);
+            const visible = isRecapLeafVisible(index, current, activeFlips);
             return (
               <section
                 key={page.key}
@@ -212,6 +304,8 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
                 inert={index !== current}
                 data-flipped={flipped ? "true" : undefined}
                 data-current={index === current ? "true" : undefined}
+                data-leaf-hidden={visible ? undefined : "true"}
+                onTransitionEnd={(event) => handleLeafTransitionEnd(index, event)}
                 className="recap-leaf absolute inset-0"
                 style={{ zIndex }}
               >

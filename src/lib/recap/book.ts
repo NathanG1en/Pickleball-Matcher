@@ -10,6 +10,30 @@ export function getRecapLeafState(index: number, current: number, pageCount: num
   return { flipped, zIndex: flipped ? pageCount + index : pageCount - index };
 }
 
+export interface RecapActiveFlip {
+  /** The leaf kept visible while the page-turn transition runs. */
+  readonly keepIndex: number;
+  /** The leaf whose transform transition signals that the turn has finished. */
+  readonly watchIndex: number;
+}
+
+export function createRecapActiveFlip(fromIndex: number, toIndex: number): RecapActiveFlip {
+  return {
+    keepIndex: fromIndex,
+    watchIndex: toIndex > fromIndex ? fromIndex : toIndex,
+  };
+}
+
+export function isRecapLeafVisible(
+  index: number,
+  current: number,
+  activeFlips: readonly RecapActiveFlip[],
+): boolean {
+  if (index === current) return true;
+  return activeFlips.some((flip) => flip.keepIndex === index);
+}
+
+export const RECAP_FLIP_DURATION_MS = 700;
 export const RECAP_PAGE_DURATION_MS = 6000;
 export const RECAP_HOLD_THRESHOLD_MS = 200;
 

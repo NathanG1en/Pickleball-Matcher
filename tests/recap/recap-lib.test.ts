@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { canViewRecap, RECAP_PREVIEW_USERNAMES } from "@/lib/recap/access";
 import {
   clampRecapPage,
+  createRecapActiveFlip,
   getRecapLeafState,
   getRecapSegmentFill,
   getRecapTapDirection,
   isRecapHoldGesture,
+  isRecapLeafVisible,
   RECAP_HOLD_THRESHOLD_MS,
   RECAP_PAGE_DURATION_MS,
 } from "@/lib/recap/book";
@@ -77,6 +79,28 @@ describe("recap book leaves", () => {
     expect(getRecapTapDirection(149, 100, 200)).toBe("back");
     expect(getRecapTapDirection(200, 100, 200)).toBe("next");
     expect(getRecapTapDirection(250, 100, 200)).toBe("next");
+  });
+
+  it("keeps only the current leaf and actively turning leaves visible", () => {
+    // At rest on cover: only index 0 is visible.
+    expect(isRecapLeafVisible(0, 0, [])).toBe(true);
+    expect(isRecapLeafVisible(1, 0, [])).toBe(false);
+    expect(isRecapLeafVisible(2, 0, [])).toBe(false);
+
+    // Forward flip 0 -> 1: leaf 0 turns over leaf 1; leaf 2 stays hidden.
+    const forwardFlip = createRecapActiveFlip(0, 1);
+    expect(forwardFlip).toEqual({ keepIndex: 0, watchIndex: 0 });
+    expect(isRecapLeafVisible(0, 1, [forwardFlip])).toBe(true);
+    expect(isRecapLeafVisible(1, 1, [forwardFlip])).toBe(true);
+    expect(isRecapLeafVisible(2, 1, [forwardFlip])).toBe(false);
+
+    // Backward flip 2 -> 1: leaf 1 turns back over leaf 2; leaf 0 and leaf 3 stay hidden.
+    const backwardFlip = createRecapActiveFlip(2, 1);
+    expect(backwardFlip).toEqual({ keepIndex: 2, watchIndex: 1 });
+    expect(isRecapLeafVisible(0, 1, [backwardFlip])).toBe(false);
+    expect(isRecapLeafVisible(1, 1, [backwardFlip])).toBe(true);
+    expect(isRecapLeafVisible(2, 1, [backwardFlip])).toBe(true);
+    expect(isRecapLeafVisible(3, 1, [backwardFlip])).toBe(false);
   });
 });
 
