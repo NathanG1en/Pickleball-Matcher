@@ -97,8 +97,21 @@ const pages: readonly RecapPageData[] = [
   },
   {
     kind: "chronically-booked", key: "chronically-booked", label: "Chronically Booked",
-    headline: "Chronically booked", subtitle: "Your calendar was basically just court reservations.",
-    maxGamesInWeek: 11, maxGamesInDay: 6, activeDays: 38,
+    headline: "Do you do anything besides play pickleball?", subtitle: "You peaked at 11 games in a single week and 6 in one day.",
+    maxGamesInWeek: 11, maxGamesInDay: 6, activeDays: 38, calendarYear: 2026,
+    dailyCounts: [
+      { day: "2026-01-10", count: 2 }, { day: "2026-01-17", count: 3 }, { day: "2026-01-24", count: 1 },
+      { day: "2026-02-07", count: 2 }, { day: "2026-02-14", count: 4 }, { day: "2026-02-21", count: 2 },
+      { day: "2026-03-07", count: 3 }, { day: "2026-03-14", count: 2 }, { day: "2026-03-21", count: 5 }, { day: "2026-03-28", count: 2 },
+      { day: "2026-04-04", count: 3 }, { day: "2026-04-11", count: 4 }, { day: "2026-04-18", count: 2 }, { day: "2026-04-25", count: 3 },
+      { day: "2026-05-02", count: 2 }, { day: "2026-05-09", count: 4 }, { day: "2026-05-16", count: 3 }, { day: "2026-05-23", count: 5 }, { day: "2026-05-30", count: 2 },
+      { day: "2026-06-06", count: 3 }, { day: "2026-06-13", count: 4 }, { day: "2026-06-20", count: 2 }, { day: "2026-06-27", count: 4 },
+      { day: "2026-07-04", count: 4 }, { day: "2026-07-08", count: 3 }, { day: "2026-07-11", count: 6 }, { day: "2026-07-15", count: 2 }, { day: "2026-07-18", count: 5 }, { day: "2026-07-25", count: 3 },
+      { day: "2026-08-01", count: 4 }, { day: "2026-08-08", count: 3 }, { day: "2026-08-15", count: 5 }, { day: "2026-08-22", count: 2 },
+      { day: "2026-09-05", count: 3 }, { day: "2026-09-19", count: 2 },
+      { day: "2026-10-03", count: 4 }, { day: "2026-10-17", count: 2 },
+      { day: "2026-11-07", count: 3 },
+    ],
   },
   {
     kind: "plot-armor", key: "plot-armor", label: "Plot Armor",
