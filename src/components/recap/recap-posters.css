@@ -49,7 +49,7 @@
   padding: 12px;
   box-shadow: none;
 }
-.recap-poster-panel .font-mono { color: #262626; }
+.recap-poster-panel .font-mono:not(.text-white) { color: #262626; }
 .recap-poster-panel .font-display { overflow-wrap: anywhere; }
 .recap-poster-panel.grid {
   padding: 0;
