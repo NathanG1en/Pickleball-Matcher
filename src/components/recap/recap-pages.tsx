@@ -1405,6 +1405,64 @@ function ChronicallyBookedPage({
   );
 }
 
+function PlotArmorShield() {
+  const shieldPath =
+    "M80 20 C93 20 103 22.5 107 26 C108.5 27.3 109 29 109 31 V53 C109 70 94.5 81.5 81.5 86.5 C80.5 86.9 79.5 86.9 78.5 86.5 C65.5 81.5 51 70 51 53 V31 C51 29 51.5 27.3 53 26 C57 22.5 67 20 80 20 Z";
+
+  return (
+    <div className="recap-anim-scale-settle flex justify-center py-0.5">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 160 108"
+        className="h-28 w-40 overflow-visible"
+        fill="none"
+      >
+        {/* Flat crossed pickleball paddles behind the shield, matching RecapRally */}
+        <g transform="rotate(-44 80 54)">
+          <rect x="65" y="-2" width="30" height="42" rx="12" fill="#fff" stroke="#000" strokeWidth="2.5" />
+          <rect x="76" y="39" width="8" height="58" rx="3.5" fill="#000" />
+          <line x1="77.5" y1="87" x2="82.5" y2="87" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+        <g transform="rotate(44 80 54)">
+          <rect x="65" y="-2" width="30" height="42" rx="12" fill="#fff" stroke="#000" strokeWidth="2.5" />
+          <rect x="76" y="39" width="8" height="58" rx="3.5" fill="#000" />
+          <line x1="77.5" y1="87" x2="82.5" y2="87" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+
+        {/* Flat, playful rounded shield — no 3D shadow or heavy bevel */}
+        <path d={shieldPath} fill="#ccff00" />
+        {/* Playful flat highlight arc inside top-left */}
+        <path
+          d="M59 35 C59 31.5 63.5 28.5 71 27.5"
+          stroke="#fff"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <path
+          d={shieldPath}
+          stroke="#000"
+          strokeWidth="2.6"
+          strokeLinejoin="round"
+          pathLength={100}
+          className="recap-anim-shield"
+        />
+
+        {/* Flat pickleball centerpiece, matching RecapRally's Ball */}
+        <circle cx="80" cy="53" r="12" fill="#fff" stroke="#000" strokeWidth="2.4" />
+        <circle cx="76" cy="49.5" r="1.5" fill="#000" />
+        <circle cx="84" cy="50.5" r="1.5" fill="#000" />
+        <circle cx="79.5" cy="54" r="1.5" fill="#000" />
+        <circle cx="76.5" cy="57.5" r="1.5" fill="#000" />
+        <circle cx="83.5" cy="57" r="1.5" fill="#000" />
+
+        {/* Playful flat sparkle ticks */}
+        <path d="M26 52 L31 52 M28.5 49.5 L28.5 54.5" stroke="#000" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M129 52 L134 52 M131.5 49.5 L131.5 54.5" stroke="#000" strokeWidth="2.2" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
+
 function PlotArmorPage({
   page,
   pageNumber,
@@ -1416,7 +1474,8 @@ function PlotArmorPage({
     <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
-      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
+      <div className="mt-3 flex flex-1 flex-col justify-center gap-2.5">
+        <PlotArmorShield />
         <div className="recap-anim-1 grid grid-cols-2 gap-2.5 text-center">
           <div className="recap-poster-panel p-3">
             <p className="font-display text-3xl font-black leading-none text-black">{page.closeWins}</p>
@@ -1427,24 +1486,9 @@ function PlotArmorPage({
             <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Clutch Rate</p>
           </div>
         </div>
-        <div className="recap-poster-panel recap-anim-2 relative flex min-h-[116px] flex-col items-center justify-center px-8 py-7 text-center">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 220 96"
-            className="pointer-events-none absolute inset-2 m-auto h-[calc(100%-16px)] w-[calc(100%-16px)]"
-            fill="none"
-          >
-            <path
-              d="M8 6 H212 V54 C212 76 110 90 110 90 C110 90 8 76 8 54 Z"
-              stroke="#000"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-              pathLength={100}
-              className="recap-anim-shield opacity-20"
-            />
-          </svg>
-          <p className="relative font-mono text-[10px] font-black uppercase text-black">Closest Victory</p>
-          <p className="relative mt-1.5 font-display text-4xl font-black leading-none text-black">
+        <div className="recap-poster-panel recap-anim-2 px-4 py-3.5 text-center">
+          <p className="font-mono text-[10px] font-black uppercase text-neutral-600">Closest Victory</p>
+          <p className="mt-1 font-display text-4xl font-black leading-none text-black">
             {page.closestVictoryScore}
           </p>
         </div>
@@ -1453,6 +1497,63 @@ function PlotArmorPage({
         </div>
       </div>
       <PageFooter pageNumber={pageNumber} />
+    </div>
+  );
+}
+
+function AlmostThereNetClip() {
+  return (
+    <div className="recap-anim-scale-settle flex justify-center py-0.5">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 220 92"
+        className="h-24 w-56 overflow-visible"
+        fill="none"
+      >
+        {/* Court surface */}
+        <line x1="12" y1="82" x2="208" y2="82" stroke="#000" strokeWidth="2.8" strokeLinecap="round" />
+
+        {/* Flat paddle on the left, matching RecapRally */}
+        <g transform="rotate(14 36 58)">
+          <rect x="26" y="38" width="18" height="25" rx="7.5" fill="#fff" stroke="#000" strokeWidth="2.5" />
+          <rect x="32" y="62" width="6" height="14" rx="2.5" fill="#000" />
+        </g>
+
+        {/* Incoming dashed shot arc rising right to the top of the net tape */}
+        <path
+          d="M49 48 Q84 14 118 26"
+          stroke="#000"
+          strokeWidth="2.2"
+          strokeDasharray="4 4"
+          strokeLinecap="round"
+        />
+
+        {/* Side-on net + crisp white net tape */}
+        <rect x="122" y="36" width="8" height="46" fill="#000" fillOpacity="0.14" />
+        <line x1="126" y1="36" x2="126" y2="82" stroke="#000" strokeWidth="3" strokeLinecap="round" />
+        <rect x="120.5" y="29" width="11" height="8" rx="2.5" fill="#fff" stroke="#000" strokeWidth="2.4" />
+
+        {/* Comic impact ticks at the net tape contact */}
+        <line x1="121" y1="22" x2="117" y2="15" stroke="#000" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="127" y1="20" x2="128" y2="12" stroke="#000" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="133" y1="23" x2="139" y2="18" stroke="#000" strokeWidth="2.2" strokeLinecap="round" />
+
+        {/* Short heartbreak bounce-back arc on your side */}
+        <path
+          d="M118 33 Q102 42 94 54"
+          stroke="#000"
+          strokeWidth="2.2"
+          strokeDasharray="3.5 3.5"
+          strokeLinecap="round"
+        />
+
+        {/* Flat lime pickleball falling back on your side */}
+        <circle cx="90" cy="64" r="9.5" fill="#ccff00" stroke="#000" strokeWidth="2.4" />
+        <circle cx="87" cy="61.5" r="1.3" fill="#000" />
+        <circle cx="93" cy="62" r="1.3" fill="#000" />
+        <circle cx="89.5" cy="65.5" r="1.3" fill="#000" />
+        <circle cx="92.5" cy="67.5" r="1.3" fill="#000" />
+      </svg>
     </div>
   );
 }
@@ -1469,12 +1570,13 @@ function AlmostTherePage({
     <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-[0.95] text-black">{page.headline}</h2>
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
-      <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
-        <div className="recap-poster-panel recap-anim-1 p-4 text-center">
+      <div className="mt-3 flex flex-1 flex-col justify-center gap-2.5">
+        <AlmostThereNetClip />
+        <div className="recap-poster-panel recap-anim-1 p-3.5 text-center">
           <p className="font-display text-4xl font-black leading-none text-black">{page.narrowLosses}</p>
           <p className="mt-1 font-mono text-[10px] font-bold uppercase text-neutral-600">Narrow Losses</p>
         </div>
-        <div className="recap-poster-panel recap-anim-2 recap-anim-almost-marker p-4 text-center">
+        <div className="recap-poster-panel recap-anim-2 recap-anim-almost-marker p-3.5 text-center">
           <p className="font-mono text-[10px] font-black uppercase text-black">Closest Loss</p>
           <p className="mt-1 font-display text-3xl font-black leading-none text-black">{page.closestLossScore}</p>
           <p className="mt-1 text-xs font-bold text-black">vs. {page.closestLossOpponent}</p>

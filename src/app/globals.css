@@ -1063,9 +1063,8 @@ summary::-webkit-details-marker {
 }
 
 @keyframes recap-shield-draw {
-  0% { opacity: 0.9; stroke-dashoffset: 100; }
-  75% { opacity: 0.9; stroke-dashoffset: 0; }
-  100% { opacity: 0.25; stroke-dashoffset: 0; }
+  0% { opacity: 1; stroke-dashoffset: 100; }
+  100% { opacity: 1; stroke-dashoffset: 0; }
 }
 
 @keyframes recap-almost-marker {
