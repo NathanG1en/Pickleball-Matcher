@@ -445,6 +445,9 @@ function PartnerPage({
   return (
     <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
       <h2 className="font-display text-3xl font-black uppercase leading-none text-black">{page.headline}</h2>
+      {hasPartner && page.subtitle && (
+        <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
+      )}
 
       {hasPartner ? (
         <div className="recap-popup-scene mt-3 flex flex-1 flex-col items-center justify-center text-center">
@@ -495,7 +498,7 @@ function PartnerPage({
             </p>
           ) : null}
 
-          <p className="mt-2 text-xs font-bold text-neutral-700">
+          <p className="mt-2.5 font-mono text-xs font-extrabold uppercase text-black">
             {page.matchesTogether} {page.matchesTogether === 1 ? "match" : "matches"} together
           </p>
 

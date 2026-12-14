@@ -178,10 +178,11 @@ describe("Pickleball Recap", () => {
   it("keeps Partner in Crime focused on the featured teammate", () => {
     const html = renderToStaticMarkup(<RecapChapterPage page={{
       kind: "partner", key: "partner", label: "Partner", headline: "Your partner in crime",
-      subtitle: "Your go-to teammate", partnerName: "Esther", partnerUsername: "ezc4",
+      subtitle: "The teammate you played the most matches with this season.", partnerName: "Esther", partnerUsername: "ezc4",
       avatarColor: null, avatarIcon: null, matchesTogether: 32, winRateTogether: 47, synergyPercent: null,
     }} pageNumber={4} />);
     expect(html).toContain("Esther");
+    expect(html).toContain("The teammate you played the most matches with this season.");
     expect(html).toContain("47% Win Rate Together");
     expect(html).toContain("32 matches together");
     expect(html).not.toContain("Highest win rate:");

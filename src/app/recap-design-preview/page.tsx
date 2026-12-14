@@ -48,7 +48,8 @@ const samplePages: readonly RecapPageData[] = [
     mostDominantWin: { scoreLine: "11-2", margin: 9, groupName: "Sunday Dinkers", matchupLabel: "vs. Taylor & Sam" },
   },
   {
-    kind: "partner", key: "partner", label: "Partner", headline: "Your partner in crime", subtitle: "",
+    kind: "partner", key: "partner", label: "Partner", headline: "Your partner in crime",
+    subtitle: "The teammate you played the most matches with this season.",
     partnerName: "Jordan", partnerUsername: "lob_wizard", avatarColor: "lime", avatarIcon: null,
     matchesTogether: 24, winRateTogether: 75, synergyPercent: 21,
   },

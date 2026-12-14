@@ -261,11 +261,16 @@ describe("buildPlayerRecap", () => {
     const kinds = recap.pages.map((p) => p.kind);
     expect(kinds[0]).toBe("year-intro");
     expect(kinds[kinds.length - 1]).toBe("wrap");
-    expect(recap.pages.length - 2).toBeLessThanOrEqual(13);
+    expect(recap.pages.length).toBeLessThanOrEqual(14);
+    expect(recap.pages.length - 2).toBeLessThanOrEqual(12);
     expect(kinds).toContain("partner");
+    expect(kinds).toContain("power-couple");
     expect(kinds).toContain("giant-slayer");
     expect(kinds).toContain("glow-up");
     expect(kinds).not.toContain("comeback-arc");
+
+    const partnerPage = recap.pages.find((p) => p.kind === "partner");
+    expect(partnerPage?.kind === "partner" && partnerPage.subtitle).toContain("most matches");
 
     const glowUp = recap.pages.find((p) => p.kind === "glow-up");
     expect(glowUp?.kind === "glow-up" && glowUp.startDupr).toBe("3.5");
@@ -276,7 +281,7 @@ describe("buildPlayerRecap", () => {
     expect(upset?.kind === "giant-slayer" && upset.opponentSquadLabel).toBe("Taylor & Guest Sam");
   });
 
-  it("selects Comeback Arc for rating declines, enforces anti-duplication, and caps middle pages at 13", () => {
+  it("selects Comeback Arc for rating declines, enforces anti-duplication, and caps total pages at 14", () => {
     const matches: PlayerRecapMatch[] = [
       // 6 matches with same partner Jordan & same opponent Taylor -> triggers Power Couple / Loyalty / Nemesis / Unfinished Business / Plot Armor / Chronically Booked
       makeMatch("m1", "2026-10-05T18:00:00Z", 9, 11, { ratingBefore: 1100, ratingAfter: 1080, oppRating: 1000 }),
@@ -307,7 +312,11 @@ describe("buildPlayerRecap", () => {
 
     const kinds = recap.pages.map((p) => p.kind);
     expect(recap.pages.length - 2).toBeGreaterThanOrEqual(8);
-    expect(recap.pages.length - 2).toBeLessThanOrEqual(13);
+    expect(recap.pages.length - 2).toBeLessThanOrEqual(12);
+    expect(recap.pages.length).toBeLessThanOrEqual(14);
+    expect(kinds).toContain("partner");
+    expect(kinds).toContain("power-couple");
+    expect(kinds).toContain("chronically-booked");
     expect(kinds).toContain("comeback-arc");
     expect(kinds).not.toContain("glow-up");
     // Power Couple & Loyalty Award / It's Complicated must not co-exist for the same partner
@@ -340,8 +349,61 @@ describe("buildPlayerRecap", () => {
     });
 
     const kinds = recap.pages.map((p) => p.kind);
-    expect(kinds).toEqual(["year-intro", "personality", "wrap"]);
+    expect(kinds).toEqual(["year-intro", "personality", "partner", "wrap"]);
     expect(recap.pages[0].kind === "year-intro" && recap.pages[0].ties).toBe(1);
+  });
+
+  it("always includes year-intro, partner, and power-couple for doubles players even with fewer than 5 games per partner", () => {
+    const matches: PlayerRecapMatch[] = [
+      makeMatch("m1", "2026-10-05T18:00:00Z", 11, 7, { partnerName: "Jordan", partnerAccountId: "usr_b" }),
+      makeMatch("m2", "2026-10-12T18:00:00Z", 7, 11, { partnerName: "Jordan", partnerAccountId: "usr_b" }),
+      makeMatch("m3", "2026-10-19T18:00:00Z", 11, 5, { partnerName: "Casey", partnerAccountId: "usr_c" }),
+    ];
+
+    const recap = buildPlayerRecap({
+      year: 2026,
+      playerName: "Robin",
+      accountId: "usr_a",
+      matches,
+      chemistryPartner: null,
+    });
+
+    const kinds = recap.pages.map((p) => p.kind);
+    expect(kinds).toContain("year-intro");
+    expect(kinds).toContain("partner");
+    expect(kinds).toContain("power-couple");
+
+    const partner = recap.pages.find((p) => p.kind === "partner");
+    expect(partner?.kind === "partner" && partner.partnerName).toBe("Jordan");
+    expect(partner?.kind === "partner" && partner.subtitle).toBe(
+      "The teammate you played the most matches with this season.",
+    );
+
+    const powerCouple = recap.pages.find((p) => p.kind === "power-couple");
+    expect(powerCouple?.kind === "power-couple" && powerCouple.partnerName).toBe("Jordan");
+    expect(powerCouple?.kind === "power-couple" && powerCouple.winRatePercent).toBe(50);
+  });
+
+  it("prioritizes Chronically Booked over Regular for players who played regularly across multiple weeks", () => {
+    const matches: PlayerRecapMatch[] = [
+      makeMatch("m1", "2026-10-04T18:00:00Z", 11, 6),
+      makeMatch("m2", "2026-10-04T19:00:00Z", 11, 8),
+      makeMatch("m3", "2026-10-11T18:00:00Z", 11, 7),
+      makeMatch("m4", "2026-10-18T18:00:00Z", 11, 5),
+      makeMatch("m5", "2026-10-25T18:00:00Z", 11, 9),
+    ];
+
+    const recap = buildPlayerRecap({
+      year: 2026,
+      playerName: "Robin",
+      accountId: "usr_a",
+      matches,
+      chemistryPartner: null,
+    });
+
+    const kinds = recap.pages.map((p) => p.kind);
+    expect(kinds).toContain("chronically-booked");
+    expect(kinds).not.toContain("regular");
   });
 });
 

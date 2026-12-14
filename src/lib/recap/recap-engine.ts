@@ -372,11 +372,11 @@ const FULL_MONTH_LABELS = [
   "December",
 ] as const;
 
-const MAX_MIDDLE_PAGES = 10;
+const MAX_MIDDLE_PAGES = 12;
 const CLOSE_GAME_MARGIN = 2; // Standard pickleball win-by-2 margin
 const MIN_MATCHES_FOR_REGULAR = 3;
 const MIN_MATCHES_FOR_WINNING_NUMBERS = 3;
-const MIN_MATCHES_FOR_PARTNER = 2;
+const MIN_MATCHES_FOR_PARTNER = 1;
 const MIN_MATCHES_FOR_POWER_COUPLE = 5;
 const MIN_MATCHES_FOR_PARTNER_AWARDS = 4;
 const MIN_MATCHES_FOR_NEMESIS = 3;
@@ -504,6 +504,7 @@ interface PersonAggregate {
 
 interface CandidatePage {
   readonly priority: number;
+  readonly required?: boolean;
   readonly category: RecapCategory;
   readonly conflictGroups?: readonly string[];
   readonly partnerKey?: string;
@@ -941,10 +942,19 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
   // Partner & Opponent aggregates
   const sortedPartners = [...partners.values()].sort((a, b) => b.matches - a.matches || b.wins - a.wins);
   const mostPlayedPartner = sortedPartners.find((p) => p.matches >= MIN_MATCHES_FOR_PARTNER) ?? null;
+  const partnersWithDecided = [...partners.values()].filter((p) => p.wins + p.losses > 0);
+  const sortByWinRate = (a: PersonAggregate, b: PersonAggregate) =>
+    b.wins / (b.wins + b.losses) - a.wins / (a.wins + a.losses) || b.matches - a.matches;
   const bestRatePartner =
-    [...partners.values()]
-      .filter((p) => p.matches >= MIN_MATCHES_FOR_POWER_COUPLE && p.wins + p.losses > 0)
-      .sort((a, b) => b.wins / (b.wins + b.losses) - a.wins / (a.wins + a.losses) || b.matches - a.matches)[0] ??
+    partnersWithDecided
+      .filter((p) => p.matches >= MIN_MATCHES_FOR_POWER_COUPLE && Math.round((p.wins / (p.wins + p.losses)) * 100) >= 55)
+      .sort(sortByWinRate)[0] ??
+    partnersWithDecided
+      .filter((p) => p.matches >= 2 && p.wins >= 1)
+      .sort(sortByWinRate)[0] ??
+    partnersWithDecided
+      .filter((p) => p.wins >= 1)
+      .sort(sortByWinRate)[0] ??
     null;
 
   // Existing: Partner in Crime (Pop-up Chemistry)
@@ -967,6 +977,7 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
     topPartnerNameForWrap = partnerName;
     candidates.push({
       priority: 89,
+      required: true,
       category: "social",
       conflictGroups: ["chemistry-popup"],
       partnerKey: mostPlayedPartner?.key,
@@ -975,10 +986,9 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
         key: "partner",
         label: "Partner",
         headline: useChemFallback ? "Your highest chemistry partner" : "Your partner in crime",
-        subtitle:
-          winRateTogether !== null
-            ? `You won ${winRateTogether}% of your ${matchesTogether} games together.`
-            : "Your go-to teammate on the court.",
+        subtitle: useChemFallback
+          ? "The partner you clicked with best this season."
+          : "The teammate you played the most matches with this season.",
         partnerName,
         partnerUsername,
         avatarColor,
@@ -991,6 +1001,7 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
   } else if (totalMatches === 0) {
     candidates.push({
       priority: 50,
+      required: true,
       category: "social",
       page: {
         kind: "partner",
@@ -1051,27 +1062,26 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
     });
   }
 
-  // #6 The Power Couple (min 5 matches together)
+  // #6 The Power Couple (prefers 5+ matches & >=55% win rate, falls back so every doubles player sees it)
   if (bestRatePartner) {
     const decided = bestRatePartner.wins + bestRatePartner.losses;
     const rate = Math.round((bestRatePartner.wins / decided) * 100);
-    if (rate >= 55) {
-      candidates.push({
-        priority: rate >= 75 ? 90 : 77,
-        category: "competitive",
-        partnerKey: bestRatePartner.key,
-        page: {
-          kind: "power-couple",
-          key: "power-couple",
-          label: "Power Couple",
-          headline: "Some partnerships just work.",
-          subtitle: `You and ${bestRatePartner.name} won ${rate}% of your ${bestRatePartner.matches} games together.`,
-          partnerName: bestRatePartner.name,
-          gamesTogether: bestRatePartner.matches,
-          winRatePercent: rate,
-        },
-      });
-    }
+    candidates.push({
+      priority: rate >= 75 ? 90 : 77,
+      required: true,
+      category: "competitive",
+      partnerKey: bestRatePartner.key,
+      page: {
+        kind: "power-couple",
+        key: "power-couple",
+        label: "Power Couple",
+        headline: "Some partnerships just work.",
+        subtitle: `You and ${bestRatePartner.name} won ${rate}% of your ${bestRatePartner.matches} ${bestRatePartner.matches === 1 ? "game" : "games"} together.`,
+        partnerName: bestRatePartner.name,
+        gamesTogether: bestRatePartner.matches,
+        winRatePercent: rate,
+      },
+    });
   }
 
   // #1 The Nemesis (most-played opponent >= 3)
@@ -1266,12 +1276,18 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
     }
   }
 
-  // #8 Chronically Booked
+  // #8 Chronically Booked (prioritized for players who played regularly)
   if (totalMatches >= 5 && activeDayCounts.size >= 2) {
     const maxGamesInWeek = Math.max(...activeWeekCounts.values());
     const maxGamesInDay = Math.max(...activeDayCounts.values());
+    const playedRegularly =
+      activeWeekCounts.size >= 3 ||
+      activeDayCounts.size >= 4 ||
+      totalMatches >= 12 ||
+      maxGamesInWeek >= 8 ||
+      maxGamesInDay >= 5;
     candidates.push({
-      priority: maxGamesInWeek >= 8 || maxGamesInDay >= 5 ? 81 : 67,
+      priority: playedRegularly ? 95 : 67,
       category: "humorous",
       conflictGroups: ["activity-cadence"],
       page: {
@@ -1608,7 +1624,7 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
     }
   }
 
-  // Dynamic 7-page selection with category diversity & anti-duplication
+  // Dynamic middle-page selection with required chapters, category diversity & anti-duplication
   const selected: CandidatePage[] = [];
   const usedConflictGroups = new Set<string>();
   const usedKeys = new Set<string>();
@@ -1658,10 +1674,17 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
 
   const byPriority = [...candidates].sort((a, b) => b.priority - a.priority);
 
-  // Pass 1: Ensure a balanced mix across categories
+  // Pass 0: Always include required chapters (e.g. Partner in Crime, Power Couple)
+  for (const cand of byPriority) {
+    if (selected.length >= MAX_MIDDLE_PAGES) break;
+    if (cand.required && canSelect(cand)) accept(cand);
+  }
+
+  // Pass 1: Ensure a balanced mix across remaining categories
   const desiredCategories: RecapCategory[] = ["personal", "competitive", "social", "humorous", "group"];
   for (const cat of desiredCategories) {
     if (selected.length >= MAX_MIDDLE_PAGES) break;
+    if (selected.some((s) => s.category === cat)) continue;
     const pick = byPriority.find((c) => c.category === cat && canSelect(c));
     if (pick) accept(pick);
   }
