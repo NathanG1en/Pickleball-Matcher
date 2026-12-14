@@ -184,7 +184,7 @@ const pages: readonly RecapPageData[] = [
 ];
 
 export default function RecapDesignPreview() {
-  if (process.env.NODE_ENV !== "development") notFound();
+  // if (process.env.NODE_ENV !== "development") notFound();
   return (
     <main className="p-4 pb-8">
       <p className="recap-reader-width mx-auto mb-3 text-xs">Design preview · sample data</p>
