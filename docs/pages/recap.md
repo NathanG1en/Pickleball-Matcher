@@ -29,7 +29,7 @@ The book starts with the **Cover** and **Your Year in Pickleball**, selects up t
 3. **Selectable Chapter Pool** *(up to 13 chosen per player)*:
    - **Personal & Activity**: *You Were a Regular*, *Chronically Booked*, *Your Pickleball Personality*, *Your Group Identity*, *The Glow-Up* (net rating gain), *The Comeback Arc* (rating decline or recovery), and *Your Rating Journey* (steady/rollercoaster arcs).
    - **Competitive**: *The Winning Numbers*, *The Nemesis*, *The Revenge Tour*, *The Giant Slayer*, *The Power Couple* (5+ games together), and *The Group Menace*.
-   - **Social**: *Your Partner in Crime* (paper pop-up flap), *The Loyalty Award*, *The People's Champion*, and *The Group Celebrity*.
+   - **Social**: *Your Partner in Crime* (paper pop-up flap showing the featured partner, chemistry or shared win rate, and matches together; no comparison to another partner), *The Loyalty Award*, *The People's Champion*, and *The Group Celebrity*.
    - **Humorous**: *It's Complicated*, *The Unfinished Business*, *The Plot Armor* (close wins within 2 pts), *The Almost-There Award* (narrow losses within 2 pts), *The Serial Rematcher*, and *The Plot Twist* (upset loss).
    - **Group-Wide** *(shown when the player has 5+ matches in their primary group)*: *The Dynamic Duo*, *The Upset of the Season*, and *The Group Villain*.
 4. **That's a Wrap** *(1+ matches)* — Keepsake poster with the player/year, a large matches total, and labeled win-rate, partner and rating rows. Its **Share Recap** button uses native share or copies the text summary to the clipboard; it does not export an image.

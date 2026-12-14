@@ -13,7 +13,7 @@ const pages: readonly RecapPageData[] = [
   {
     kind: "partner", key: "partner", label: "Partner", headline: "Your partner in crime", subtitle: "",
     partnerName: "Jordan", partnerUsername: "lob_wizard", avatarColor: "lime", avatarIcon: null,
-    matchesTogether: 24, winRateTogether: 75, synergyPercent: 21, bestWinRatePartner: null,
+    matchesTogether: 24, winRateTogether: 75, synergyPercent: 21,
   },
   {
     kind: "personality", key: "personality", label: "Personality", archetype: "The Social Butterfly",

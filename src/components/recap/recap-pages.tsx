@@ -372,12 +372,6 @@ function PartnerPage({
             {page.matchesTogether} {page.matchesTogether === 1 ? "match" : "matches"} together
           </p>
 
-          {page.bestWinRatePartner && (
-            <p className="mt-1.5 text-[11px] font-bold text-neutral-600">
-              Highest win rate: {page.bestWinRatePartner.name} ({page.bestWinRatePartner.winRatePercent}% in{" "}
-              {page.bestWinRatePartner.matchesTogether})
-            </p>
-          )}
         </div>
       ) : (
         <p className="mt-4 text-sm font-bold leading-relaxed text-neutral-700">{page.subtitle}</p>

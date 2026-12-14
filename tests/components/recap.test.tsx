@@ -164,6 +164,26 @@ describe("Pickleball Recap", () => {
     expect(empty).toContain("Court is open");
   });
 
+  it("keeps Partner in Crime focused on the featured teammate", () => {
+    const html = renderToStaticMarkup(<RecapChapterPage page={{
+      kind: "partner", key: "partner", label: "Partner", headline: "Your partner in crime",
+      subtitle: "Your go-to teammate", partnerName: "Esther", partnerUsername: "ezc4",
+      avatarColor: null, avatarIcon: null, matchesTogether: 32, winRateTogether: 47, synergyPercent: null,
+    }} pageNumber={4} />);
+    expect(html).toContain("Esther");
+    expect(html).toContain("47% Win Rate Together");
+    expect(html).toContain("32 matches together");
+    expect(html).not.toContain("Highest win rate:");
+
+    const powerCouple = renderToStaticMarkup(<RecapChapterPage page={{
+      kind: "power-couple", key: "power-couple", label: "Power Couple",
+      headline: "Some partnerships just work.", subtitle: "You and Hayden won 88% of your 8 games together.",
+      partnerName: "Hayden", gamesTogether: 8, winRatePercent: 88,
+    }} pageNumber={5} />);
+    expect(powerCouple).toContain("Hayden");
+    expect(powerCouple).toContain("88%");
+  });
+
   it("shows the profile entry point only to allowed players", async () => {
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
     expect(renderToStaticMarkup(await PlayerProfilePage())).toContain('href="/recap"');

@@ -80,11 +80,6 @@ export type RecapPageData =
       readonly matchesTogether: number;
       readonly winRateTogether: number | null;
       readonly synergyPercent: number | null;
-      readonly bestWinRatePartner: {
-        readonly name: string;
-        readonly winRatePercent: number;
-        readonly matchesTogether: number;
-      } | null;
     }
   | {
       readonly kind: "giant-slayer";
@@ -380,7 +375,6 @@ const CLOSE_GAME_MARGIN = 2; // Standard pickleball win-by-2 margin
 const MIN_MATCHES_FOR_REGULAR = 3;
 const MIN_MATCHES_FOR_WINNING_NUMBERS = 3;
 const MIN_MATCHES_FOR_PARTNER = 2;
-const MIN_MATCHES_FOR_BEST_RATE_PARTNER = 3;
 const MIN_MATCHES_FOR_POWER_COUPLE = 5;
 const MIN_MATCHES_FOR_PARTNER_AWARDS = 4;
 const MIN_MATCHES_FOR_NEMESIS = 3;
@@ -968,18 +962,6 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
       ((mostPlayedPartner?.username && mostPlayedPartner.username === chemistryPartner.username) ||
         useChemFallback);
     const synergyPercent = matchesChemPartner ? chemistryPartner!.synergyPercent : null;
-    const altBestRatePartner =
-      [...partners.values()]
-        .filter((p) => p.matches >= MIN_MATCHES_FOR_BEST_RATE_PARTNER && p.wins + p.losses > 0)
-        .sort((a, b) => b.wins / (b.wins + b.losses) - a.wins / (a.wins + a.losses) || b.matches - a.matches)[0] ??
-      null;
-    const showBestRateCallout =
-      altBestRatePartner &&
-      mostPlayedPartner &&
-      altBestRatePartner.key !== mostPlayedPartner.key &&
-      altBestRatePartner.wins / (altBestRatePartner.wins + altBestRatePartner.losses) >
-        mostPlayedPartner.wins / Math.max(1, mostPlayedPartner.wins + mostPlayedPartner.losses);
-
     topPartnerNameForWrap = partnerName;
     candidates.push({
       priority: 89,
@@ -1002,15 +984,6 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
         matchesTogether,
         winRateTogether,
         synergyPercent,
-        bestWinRatePartner: showBestRateCallout
-          ? {
-              name: altBestRatePartner.name,
-              winRatePercent: Math.round(
-                (altBestRatePartner.wins / (altBestRatePartner.wins + altBestRatePartner.losses)) * 100,
-              ),
-              matchesTogether: altBestRatePartner.matches,
-            }
-          : null,
       },
     });
   } else if (totalMatches === 0) {
@@ -1030,7 +1003,6 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
         matchesTogether: 0,
         winRateTogether: null,
         synergyPercent: null,
-        bestWinRatePartner: null,
       },
     });
   }
