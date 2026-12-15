@@ -77,7 +77,14 @@ async function loadHomeGroups(
   );
 }
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ recapPortal?: string }>;
+} = {}) {
+  const resolvedSearchParams = await (searchParams ?? Promise.resolve<{ recapPortal?: string }>({}));
+  const forcePortalPreview =
+    process.env.NODE_ENV === "development" && resolvedSearchParams.recapPortal === "1";
   const session = await getActiveOrganizerSession();
   const playerAccountId = await getActivePlayerAccountId();
   let activeGroup: GroupRecord | null = null;
@@ -163,7 +170,8 @@ export default async function HomePage() {
 
   const recapAvailable = canViewRecap(playerAccount.username);
   const showRecapPortal =
-    recapAvailable && !hasSeenRecapYear(playerAccount.uiPreferences, RECAP_YEAR);
+    recapAvailable &&
+    (forcePortalPreview || !hasSeenRecapYear(playerAccount.uiPreferences, RECAP_YEAR));
 
   const homeContent = (
     <main className="min-h-full px-4 py-6 sm:py-8 max-w-4xl mx-auto space-y-6 sm:space-y-8">
@@ -354,7 +362,11 @@ export default async function HomePage() {
 
   if (showRecapPortal) {
     return (
-      <HomeRecapPortal year={RECAP_YEAR} playerName={playerAccount.name}>
+      <HomeRecapPortal
+        year={RECAP_YEAR}
+        playerName={playerAccount.name}
+        persistSeen={!forcePortalPreview}
+      >
         {homeContent}
       </HomeRecapPortal>
     );

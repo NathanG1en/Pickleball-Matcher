@@ -9,6 +9,14 @@ import PublicPlayerProfilePage from "@/app/players/[username]/page";
 import { RecapBook } from "@/components/recap/recap-book";
 import { RecapChapterPage } from "@/components/recap/recap-pages";
 import {
+  evaluatePortalCardPose,
+  PORTAL_SLAM_DELAY_MS,
+  PORTAL_SLAM_IMPACT_FRAME,
+  PORTAL_SLAM_TOTAL_FRAMES,
+  portalCourtSmashAnimation,
+  portalSlamBurstAnimation,
+} from "@/components/recap/portal-slam-animation";
+import {
   DEFAULT_UI_PREFERENCES,
   hasSeenRecapYear,
   mergeUiPreferences,
@@ -779,17 +787,19 @@ describe("Pickleball Recap", () => {
     expect(deduped.seenRecapYears).toEqual([2026]);
   });
 
-  it("transforms the home screen into a recap portal on first launch when unseen, then shows the home recap card afterwards", async () => {
+  it("keeps the home screen visible for 500ms before slamming in the Lottie recap portal from the top-left, then shows the home recap card afterwards", async () => {
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
 
-    // Unseen: home screen shows first, then transforms via the slam portal on first launch
+    // Unseen: full home page stays visible underneath while the portal waits 500ms to slam in
     const firstLaunchHtml = renderToStaticMarkup(await HomePage());
+    expect(firstLaunchHtml).toContain('data-portal-home="visible"');
+    expect(firstLaunchHtml).toContain("FAIR ROUNDS.");
     expect(firstLaunchHtml).toContain('data-testid="home-recap-portal"');
-    expect(firstLaunchHtml).toContain("home-recap-portal-shockwave");
+    expect(firstLaunchHtml).toContain('data-portal-overlay="waiting"');
+    expect(firstLaunchHtml).not.toContain("home-recap-portal-shockwave");
     expect(firstLaunchHtml).toContain("Open Your 2026 Recap");
     expect(firstLaunchHtml).toContain("Go to Home");
     expect(firstLaunchHtml).toContain("Robin&#x27;s season is ready.");
-    expect(firstLaunchHtml).toContain('data-portal-backdrop="portal"');
 
     // Mark 2026 recap as seen in repository
     const repo = actionContext.getActionRepository();
@@ -805,11 +815,53 @@ describe("Pickleball Recap", () => {
     expect(returnHtml).toContain('href="/recap?from=home"');
     expect(returnHtml).toContain("Your 2026 Recap");
 
+    // In development, ?recapPortal=1 replays the portal animation even after being seen
+    vi.stubEnv("NODE_ENV", "development");
+    const devReplayHtml = renderToStaticMarkup(
+      await HomePage({ searchParams: Promise.resolve({ recapPortal: "1" }) }),
+    );
+    expect(devReplayHtml).toContain('data-testid="home-recap-portal"');
+
     // Ineligible player sees neither the portal nor the home recap card
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_other");
     const otherHtml = renderToStaticMarkup(await HomePage());
     expect(otherHtml).not.toContain('data-testid="home-recap-portal"');
     expect(otherHtml).not.toContain('data-testid="home-recap-card"');
+  });
+
+  it("evaluates the top-left Lottie portal slam trajectory and validates every Lottie shape layer", () => {
+    expect(PORTAL_SLAM_DELAY_MS).toBe(500);
+
+    const startPose = evaluatePortalCardPose(0);
+    expect(startPose.opacity).toBe(0);
+    expect(startPose.transform).toContain("-44vw");
+    expect(startPose.transform).toContain("-40vh");
+    expect(startPose.transform).toContain("rotate(-14deg)");
+
+    const impactPose = evaluatePortalCardPose(PORTAL_SLAM_IMPACT_FRAME);
+    expect(impactPose.opacity).toBe(1);
+    expect(impactPose.transform).toContain("12.00px");
+    expect(impactPose.transform).toContain("14.00px");
+    expect(impactPose.transform).toContain("scale(1.0450, 0.9450)");
+
+    const settledPose = evaluatePortalCardPose(PORTAL_SLAM_TOTAL_FRAMES);
+    expect(settledPose).toEqual({
+      opacity: 1,
+      transform: "translate3d(0px, 0px, 0px) scale(1, 1) rotate(0deg)",
+    });
+
+    // Every Lottie layer must be a shape layer (ty=4) with explicit fill + group transform so SVG never defaults to black rectangles
+    for (const anim of [portalSlamBurstAnimation, portalCourtSmashAnimation]) {
+      expect(anim.layers.length).toBeGreaterThan(0);
+      for (const layer of anim.layers) {
+        expect(layer.ty).toBe(4);
+        for (const group of layer.shapes) {
+          expect(group.ty).toBe("gr");
+          expect(group.it.some((item: { ty: string }) => item.ty === "fl")).toBe(true);
+          expect(group.it[group.it.length - 1]?.ty).toBe("tr");
+        }
+      }
+    }
   });
 
   it("omits the back link section on /recap when launched from the home screen, and shows Back to profile otherwise", async () => {

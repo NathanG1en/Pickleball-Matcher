@@ -1243,101 +1243,30 @@ summary::-webkit-details-marker {
   100% { transform: rotate(-16deg); }
 }
 
-/* Home screen first-launch transformation into the Pickleball Recap portal. */
-.home-recap-portal-shell {
-  display: grid;
+/* Home screen first-launch Pickleball Recap portal overlay (home page stays visible behind it). */
+.home-recap-portal-overlay {
+  background-color: rgba(247, 244, 238, 0);
+  transition: background-color 220ms var(--ease-out);
 }
 
-.home-recap-portal-backdrop,
-.home-recap-portal-stage {
-  grid-area: 1 / 1;
+.home-recap-portal-overlay[data-portal-overlay="slamming"],
+.home-recap-portal-overlay[data-portal-overlay="settled"] {
+  background-color: rgba(0, 0, 0, 0.14);
 }
 
-.home-recap-portal-backdrop[data-portal-backdrop="portal"],
-.home-recap-portal-backdrop[data-portal-backdrop="entering-recap"] {
-  opacity: 0;
+.home-recap-portal-overlay[data-portal-overlay="entering-recap"],
+.home-recap-portal-overlay[data-portal-overlay="exiting-portal"] {
+  background-color: rgba(247, 244, 238, 0);
   pointer-events: none;
-  max-height: calc(100svh - 6rem);
-  overflow: hidden;
-}
-
-.home-recap-portal-stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: calc(100svh - 9rem);
-  padding: 1.5rem 1rem 2rem;
-}
-
-.home-recap-portal-shockwave {
-  opacity: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Hold the regular home screen for 500ms, then knock it back as the portal slams in. */
-  .home-recap-portal-backdrop[data-portal-backdrop="portal"] {
-    animation: home-portal-recede 260ms var(--ease-out) 500ms both;
+  .home-recap-portal-motion[data-portal-card="entering-recap"] {
+    animation: home-portal-launch 180ms var(--ease-out) forwards;
   }
 
-  .home-recap-portal-stage[data-portal-stage="portal"] .home-recap-portal-card {
-    animation: home-portal-slam 520ms cubic-bezier(0.22, 1, 0.36, 1) 500ms both;
-  }
-
-  .home-recap-portal-stage[data-portal-stage="portal"] .home-recap-portal-shockwave {
-    animation: home-portal-shockwave 400ms var(--ease-out) 640ms both;
-  }
-
-  .home-recap-portal-stage[data-portal-stage="entering-recap"] .home-recap-portal-card {
-    animation: home-portal-launch 200ms var(--ease-out) forwards;
-  }
-
-  .home-recap-portal-stage[data-portal-stage="exiting-portal"] .home-recap-portal-card {
+  .home-recap-portal-motion[data-portal-card="exiting-portal"] {
     animation: home-portal-dismiss 220ms var(--ease-out) forwards;
-  }
-
-  .home-recap-portal-backdrop[data-portal-backdrop="exiting-portal"] {
-    animation: home-portal-restore 260ms var(--ease-out) both;
-  }
-}
-
-@keyframes home-portal-recede {
-  0% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.93) translateY(10px);
-  }
-}
-
-@keyframes home-portal-slam {
-  0% {
-    opacity: 0;
-    transform: translateY(-34px) scale(1.16) rotate(-2.5deg);
-  }
-  34% {
-    opacity: 1;
-    transform: translateY(5px) scale(0.96) rotate(0.8deg);
-  }
-  64% {
-    opacity: 1;
-    transform: translateY(-2px) scale(1.015) rotate(-0.3deg);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1) rotate(0deg);
-  }
-}
-
-@keyframes home-portal-shockwave {
-  0% {
-    opacity: 0.85;
-    transform: scale(0.97);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.08);
   }
 }
 
@@ -1360,16 +1289,5 @@ summary::-webkit-details-marker {
   100% {
     opacity: 0;
     transform: translateY(10px) scale(0.95);
-  }
-}
-
-@keyframes home-portal-restore {
-  0% {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
   }
 }
