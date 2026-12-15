@@ -1819,7 +1819,7 @@ function pickWrapStandoutStat(
   if (revengeTour?.kind === "revenge-tour") {
     return {
       label: "Revenge Wins",
-      value: `${revengeTour.revengeWinsCount} ${revengeTour.revengeWinsCount === 1 ? "rival" : "rivals"}`,
+      value: `${revengeTour.revengeWinsCount} ${revengeTour.revengeWinsCount === 1 ? "win" : "wins"}`,
     };
   }
 

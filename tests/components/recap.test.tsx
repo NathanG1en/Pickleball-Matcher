@@ -244,6 +244,22 @@ describe("Pickleball Recap", () => {
     expect(html).toContain("Share Recap");
   });
 
+  it("explains what a revenge win is on the Revenge Tour poster", () => {
+    const html = renderToStaticMarkup(<RecapChapterPage page={{
+      kind: "revenge-tour",
+      key: "revenge-tour",
+      label: "Revenge Tour",
+      headline: "You remembered that loss.",
+      subtitle: "After falling to Casey earlier, you flipped the script with a 11-6 win.",
+      revengeWinsCount: 10,
+      topOpponentName: "Casey",
+      rematchScoreLine: "11-6",
+    }} pageNumber={6} />);
+    expect(html).toContain("10");
+    expect(html).toContain("Revenge Wins");
+    expect(html).toContain("Rematch wins over opponents who beat you earlier in the season.");
+  });
+
   it("renders page-specific animation hooks for every chapter type", () => {
     const cases: readonly [Parameters<typeof RecapChapterPage>[0]["page"], string][] = [
       [

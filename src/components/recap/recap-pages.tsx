@@ -1141,6 +1141,9 @@ function RevengeTourPage({
           <p className="mt-1 font-mono text-xs font-black uppercase text-black">
             {page.revengeWinsCount === 1 ? "Revenge Win" : "Revenge Wins"}
           </p>
+          <p className="mt-1.5 text-xs font-semibold leading-snug text-neutral-700">
+            Rematch wins over opponents who beat you earlier in the season.
+          </p>
         </div>
         <div
           className="recap-poster-panel recap-anim-2 recap-anim-route-step p-4 text-center"
