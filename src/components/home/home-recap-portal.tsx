@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { updateUiPreferencesAction } from "@/app/actions/player-account";
+import { bouncingBallAnimation } from "@/components/recap/bouncing-ball-animation";
 import {
   evaluatePortalCardPose,
   PORTAL_SLAM_DELAY_MS,
   PORTAL_SLAM_TOTAL_FRAMES,
-  portalCourtSmashAnimation,
   portalSlamBurstAnimation,
 } from "@/components/recap/portal-slam-animation";
 import { preloadRecapLottie, RecapLottie } from "@/components/recap/recap-lottie";
@@ -232,37 +232,35 @@ export function HomeRecapPortal({
               aria-modal="true"
               aria-labelledby="home-recap-portal-title"
               data-testid="home-recap-portal"
-              className="relative w-full rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 sm:p-7 text-center"
+              className="relative w-full rounded-3xl border-[3px] border-black bg-[#ccff00] p-6 sm:p-8 text-center"
             >
               <h2
                 id="home-recap-portal-title"
-                className="font-display text-4xl sm:text-5xl font-black uppercase tracking-tight leading-[0.9] text-black"
+                className="font-display text-5xl sm:text-6xl font-black uppercase tracking-tight leading-[0.88] text-black"
               >
-                Pickleball Recap
+                Pickleball
                 <br />
-                <span className="mt-1.5 inline-block rounded-xl border-2 border-black bg-[#ccff00] px-3.5 py-0.5 text-3xl sm:text-4xl -rotate-1">
-                  {year}
-                </span>
+                Recap <span className="sr-only">{year}</span>
               </h2>
 
-              {/* Court smash Lottie stage */}
-              <div className="my-5 rounded-2xl border-2 border-black bg-[#f7fee7] px-4 pt-2 pb-3.5 relative overflow-hidden">
+              <div className="my-5 sm:my-6 rounded-2xl border-[2.5px] border-black bg-[#FFFDF7] px-5 py-6 relative overflow-hidden">
                 <div
-                  className="pointer-events-none absolute inset-x-0 top-[54%] border-t-2 border-dashed border-black/20"
+                  className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-black/20"
                   aria-hidden="true"
                 />
                 <div className="relative flex flex-col items-center">
-                  <div className="h-28 w-60 max-w-full flex items-center justify-center" aria-hidden="true">
+                  <div className="h-14 w-14 flex items-center justify-center" aria-hidden="true">
                     {showLottie && (
-                      <RecapLottie
-                        animationData={portalCourtSmashAnimation}
-                        loop={false}
-                        reducedMotionFrame={PORTAL_SLAM_TOTAL_FRAMES - 1}
-                        className="h-28 w-60 max-w-full"
-                      />
+                      <RecapLottie animationData={bouncingBallAnimation} className="h-14 w-14" />
                     )}
                   </div>
-                  <p className="mt-1 text-sm sm:text-base font-bold text-neutral-900">
+                  <p
+                    className="mt-1 font-display text-6xl sm:text-7xl font-black leading-none tracking-tight text-black"
+                    aria-hidden="true"
+                  >
+                    {year}
+                  </p>
+                  <p className="mt-3 text-sm sm:text-base font-bold text-neutral-900">
                     {playerName}&apos;s season is ready.
                   </p>
                 </div>
@@ -272,7 +270,7 @@ export function HomeRecapPortal({
                 type="button"
                 onClick={handleOpenRecap}
                 disabled={!isInteractive}
-                className="w-full py-3.5 sm:py-4 px-6 rounded-2xl bg-[#ccff00] hover:bg-[#b8eb00] text-black font-bold text-base sm:text-lg border-2 border-black shadow-[3px_3px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all cursor-pointer disabled:opacity-80"
+                className="w-full py-4 px-6 rounded-2xl bg-black hover:bg-neutral-900 text-[#ccff00] font-display text-xl sm:text-2xl font-black uppercase tracking-wide border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,0.3)] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer disabled:opacity-80"
               >
                 Open Your {year} Recap →
               </button>
@@ -281,7 +279,7 @@ export function HomeRecapPortal({
                 type="button"
                 onClick={handleSkipToHome}
                 disabled={!isInteractive}
-                className="mt-2 inline-flex min-h-[44px] items-center justify-center px-4 py-2 text-sm font-bold text-neutral-700 hover:text-black underline underline-offset-4 cursor-pointer transition-colors"
+                className="mt-3 inline-flex min-h-[44px] items-center justify-center px-4 py-2 text-sm font-bold text-black/80 hover:text-black underline underline-offset-4 cursor-pointer transition-colors"
               >
                 Go to Home
               </button>
