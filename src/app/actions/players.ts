@@ -11,14 +11,18 @@ import {
   requireOrganizer,
 } from "@/app/actions/action-context";
 import type { ActionResult } from "@/app/actions/auth";
-import type { PlayerRecord, ProfileVisibilitySettings } from "@/lib/domain/types";
+import type { PlayerGender, PlayerRecord, ProfileVisibilitySettings } from "@/lib/domain/types";
+import { normalizePlayerNameKey } from "@/lib/domain/player-import";
 import { replayRatings } from "@/lib/domain/rating-replay";
 import { resolveProfileVisibility, type SanitizedProfileView } from "@/lib/privacy/profile-visibility";
 import {
   createPlayerSchema,
   deletePlayerSchema,
+  getImportableGroupPlayersSchema,
+  importPlayersSchema,
   linkGuestPlayerSchema,
   mergeGuestPlayersSchema,
+  resolveImportUsernamesSchema,
   updatePlayerSchema,
 } from "@/lib/validation/group";
 
@@ -488,4 +492,328 @@ export async function mergeGuestPlayersAction(
     return { ok: false, error: message };
   }
 }
+
+export interface ResolvedImportUsername {
+  readonly username: string;
+  readonly accountId: string;
+  readonly name: string;
+  readonly rating?: number;
+  readonly gender?: PlayerGender | null;
+  readonly alreadyInGroup: boolean;
+  readonly isRestricted: boolean;
+}
+
+export interface ImportableGroupSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly playerCount: number;
+}
+
+export interface ImportableGroupPlayer {
+  readonly sourcePlayerId: string;
+  readonly accountId: string | null;
+  readonly username: string | null;
+  readonly name: string;
+  readonly gender: PlayerGender | null;
+  readonly rating: number | null;
+  readonly isRestricted: boolean;
+  readonly alreadyInGroup: boolean;
+}
+
+export interface ImportPlayersResult {
+  readonly addedPlayers: readonly PlayerRecord[];
+  readonly addedCount: number;
+  readonly skippedCount: number;
+  readonly errors: readonly string[];
+}
+
+export async function resolveImportUsernamesAction(
+  input: unknown,
+): Promise<ActionResult<Readonly<Record<string, ResolvedImportUsername | null>>>> {
+  const parsed = resolveImportUsernamesSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Invalid username lookup request.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  try {
+    await requireOrganizer(parsed.data.groupId);
+    const repository = getActionRepository();
+    const viewerAccountId = await getActivePlayerAccountId();
+    const groupPlayers = await repository.listPlayers(parsed.data.groupId);
+    const groupAccountIds = new Set(
+      groupPlayers.map((p) => p.accountId).filter(Boolean) as string[],
+    );
+
+    const uniqueUsernames = Array.from(
+      new Set(
+        parsed.data.usernames
+          .map((u) => u.replace(/^@/, "").trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    );
+
+    const resolvedEntries = await Promise.all(
+      uniqueUsernames.map(async (username): Promise<readonly [string, ResolvedImportUsername | null]> => {
+        const account = await repository.getPlayerAccountByUsername(username);
+        if (!account) {
+          return [username, null];
+        }
+        const alreadyInGroup = groupAccountIds.has(account.id);
+        const sanitized = resolveProfileVisibility(
+          viewerAccountId,
+          account,
+          { bestPartner: null, viewerSynergyScore: null },
+          { isGroupMember: alreadyInGroup },
+        );
+        return [
+          username,
+          {
+            username: account.username,
+            accountId: account.id,
+            name: sanitized.name,
+            rating: sanitized.rating,
+            gender: sanitized.isRestricted ? null : (account.gender ?? null),
+            alreadyInGroup,
+            isRestricted: sanitized.isRestricted,
+          },
+        ];
+      }),
+    );
+
+    return { ok: true, data: Object.fromEntries(resolvedEntries) };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to look up usernames";
+    return { ok: false, error: message };
+  }
+}
+
+export async function listImportableGroupsAction(
+  targetGroupId: string,
+): Promise<ActionResult<readonly ImportableGroupSummary[]>> {
+  try {
+    await requireOrganizer(targetGroupId);
+    const accountId = await getActivePlayerAccountId();
+    if (!accountId) {
+      return { ok: true, data: [] };
+    }
+    const repository = getActionRepository();
+    const groups = await repository.listAccountGroups(accountId);
+    const summaries: ImportableGroupSummary[] = groups
+      .filter((g) => g.id !== targetGroupId)
+      .map((g) => ({
+        id: g.id,
+        name: g.name,
+        playerCount: g.playerCount,
+      }));
+    return { ok: true, data: summaries };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to load your groups";
+    return { ok: false, error: message };
+  }
+}
+
+export async function getImportableGroupPlayersAction(
+  input: unknown,
+): Promise<ActionResult<readonly ImportableGroupPlayer[]>> {
+  const parsed = getImportableGroupPlayersSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Invalid group selection.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  try {
+    await requireOrganizer(parsed.data.targetGroupId);
+    const callerAccountId = await getActivePlayerAccountId();
+    if (!callerAccountId) {
+      return { ok: false, error: "Sign in to a player account to import from another group." };
+    }
+
+    const repository = getActionRepository();
+    const [sourceGroup, sourcePlayers, targetPlayers, isSourceOrganizer] = await Promise.all([
+      repository.getGroup(parsed.data.sourceGroupId),
+      repository.listPlayers(parsed.data.sourceGroupId),
+      repository.listPlayers(parsed.data.targetGroupId),
+      repository.isGroupOrganizer(parsed.data.sourceGroupId, callerAccountId),
+    ]);
+
+    if (!sourceGroup) {
+      return { ok: false, error: "Source group not found." };
+    }
+
+    const isSourceMember =
+      isSourceOrganizer ||
+      sourceGroup.ownerAccountId === callerAccountId ||
+      sourcePlayers.some((p) => p.accountId === callerAccountId && p.active);
+
+    if (!isSourceMember) {
+      return { ok: false, error: "You can only import players from groups you belong to." };
+    }
+
+    const targetAccountIds = new Set(
+      targetPlayers.map((p) => p.accountId).filter(Boolean) as string[],
+    );
+    const targetGuestNameKeys = new Set(
+      targetPlayers.filter((p) => !p.accountId).map((p) => normalizePlayerNameKey(p.name)),
+    );
+
+    const items: ImportableGroupPlayer[] = await Promise.all(
+      sourcePlayers.map(async (player) => {
+        if (player.accountId) {
+          const alreadyInGroup = targetAccountIds.has(player.accountId);
+          const account = await repository.getPlayerAccount(player.accountId);
+          if (account) {
+            const sanitized = resolveProfileVisibility(
+              callerAccountId,
+              account,
+              { bestPartner: null, viewerSynergyScore: null },
+              { isGroupMember: true },
+            );
+            return {
+              sourcePlayerId: player.id,
+              accountId: player.accountId,
+              username: account.username,
+              name: sanitized.name || player.name,
+              gender: sanitized.isRestricted ? null : (account.gender ?? null),
+              rating: sanitized.isRestricted ? null : (sanitized.rating ?? player.rating),
+              isRestricted: sanitized.isRestricted,
+              alreadyInGroup,
+            };
+          }
+          return {
+            sourcePlayerId: player.id,
+            accountId: player.accountId,
+            username: player.username ?? null,
+            name: player.name,
+            gender: player.gender ?? null,
+            rating: player.rating,
+            isRestricted: false,
+            alreadyInGroup,
+          };
+        }
+
+        const alreadyInGroup = targetGuestNameKeys.has(normalizePlayerNameKey(player.name));
+        return {
+          sourcePlayerId: player.id,
+          accountId: null,
+          username: null,
+          name: player.name,
+          gender: player.gender ?? null,
+          rating: player.rating,
+          isRestricted: false,
+          alreadyInGroup,
+        };
+      }),
+    );
+
+    return { ok: true, data: items };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to load group players";
+    return { ok: false, error: message };
+  }
+}
+
+export async function importPlayersAction(
+  input: unknown,
+): Promise<ActionResult<ImportPlayersResult>> {
+  const parsed = importPlayersSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid import data.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  try {
+    await requireOrganizer(parsed.data.groupId);
+    const repository = getActionRepository();
+    const existingPlayers = await repository.listPlayers(parsed.data.groupId);
+
+    const existingAccountIds = new Set(
+      existingPlayers.map((p) => p.accountId).filter(Boolean) as string[],
+    );
+    const existingGuestNameKeys = new Set(
+      existingPlayers.filter((p) => !p.accountId).map((p) => normalizePlayerNameKey(p.name)),
+    );
+
+    const addedPlayers: PlayerRecord[] = [];
+    let skippedCount = 0;
+    const errors: string[] = [];
+
+    for (const entry of parsed.data.entries) {
+      if (entry.kind === "account") {
+        if (existingAccountIds.has(entry.accountId)) {
+          skippedCount += 1;
+          continue;
+        }
+        try {
+          const added = await repository.addPlayerToGroup(entry.accountId, parsed.data.groupId);
+          if (added) {
+            existingAccountIds.add(entry.accountId);
+            addedPlayers.push(added);
+          } else {
+            skippedCount += 1;
+          }
+        } catch (err) {
+          errors.push(err instanceof Error ? err.message : "Failed to add registered player.");
+        }
+      } else {
+        const nameKey = normalizePlayerNameKey(entry.name);
+        if (!nameKey || existingGuestNameKeys.has(nameKey)) {
+          skippedCount += 1;
+          continue;
+        }
+        const newPlayer: PlayerRecord = {
+          id: `p_${randomUUID().slice(0, 10)}`,
+          groupId: parsed.data.groupId,
+          name: entry.name.replace(/\s+/g, " ").trim(),
+          gender: entry.gender ?? null,
+          initialRating: entry.initialRating,
+          rating: entry.initialRating,
+          ratedGamesPlayed: 0,
+          active: true,
+        };
+        try {
+          await repository.createPlayer(newPlayer);
+          existingGuestNameKeys.add(nameKey);
+          addedPlayers.push(newPlayer);
+        } catch (err) {
+          errors.push(
+            err instanceof Error ? err.message : `Failed to add guest "${newPlayer.name}".`,
+          );
+        }
+      }
+    }
+
+    try {
+      revalidatePath(`/g/${parsed.data.groupId}`);
+      revalidatePath(`/g/${parsed.data.groupId}/players`);
+      revalidatePath("/players");
+      revalidatePath("/players/groups");
+    } catch {
+      // Non-request test contexts.
+    }
+
+    return {
+      ok: true,
+      data: {
+        addedPlayers,
+        addedCount: addedPlayers.length,
+        skippedCount,
+        errors,
+      },
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to import players";
+    return { ok: false, error: message };
+  }
+}
+
 
