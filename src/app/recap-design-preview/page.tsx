@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
 import { RecapBook } from "@/components/recap/recap-book";
-import { canViewRecap, RECAP_PREVIEW_USERNAMES, RECAP_YEAR } from "@/lib/recap/access";
+import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
 import { loadPlayerRecap } from "@/lib/recap/recap-data";
 import type { RecapPageData } from "@/lib/recap/recap-engine";
 
@@ -221,17 +221,8 @@ export default async function RecapDesignPreview({ searchParams }: RecapDesignPr
   }
 
   if (!targetAccount && isDev) {
-    for (const username of RECAP_PREVIEW_USERNAMES) {
-      const candidate = await repository.getPlayerAccountByUsername(username);
-      if (candidate) {
-        targetAccount = candidate;
-        break;
-      }
-    }
-    if (!targetAccount) {
-      const listed = await repository.listPlayerAccounts(undefined, 1);
-      targetAccount = listed[0] ?? null;
-    }
+    const listed = await repository.listPlayerAccounts(undefined, 1);
+    targetAccount = listed[0] ?? null;
   }
 
   if (targetAccount) {

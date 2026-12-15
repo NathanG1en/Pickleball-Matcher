@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createAndSignInPlayer, createTestGroup, setGroupVisibilityViaSettings, openAddPlayerModal, closeAddPlayerModal, addGuestPlayersToRoster, addRegisteredPlayerToRoster } from "./test-helpers";
+import { createAndSignInPlayer, createTestGroup, setGroupVisibilityViaSettings, openAddPlayerModal, closeAddPlayerModal, addGuestPlayersToRoster, addRegisteredPlayerToRoster, dismissHomeRecapPortal } from "./test-helpers";
 
 test.describe("Permissions and Security Workflow", () => {
   test("organizers can rename guests but cannot inject a starting-rating correction", async ({ page }) => {
@@ -644,6 +644,7 @@ test("home lists only groups the player has joined, not ones they only looked at
 
   // Go to homepage: a group the player only looked at must NOT be listed
   await playerPage.goto("/");
+  await dismissHomeRecapPortal(playerPage);
   await expect(playerPage.getByRole("heading", { name: /FAIR ROUNDS/ })).toBeVisible();
   await expect(playerPage.getByText(groupName)).not.toBeVisible();
   await expect(playerPage.getByRole("heading", { name: "Your groups" })).not.toBeVisible();
@@ -851,6 +852,7 @@ test("find players workflow from homepage shows public and private players with 
 
   // 3. User A goes to home page
   await page.goto("/");
+  await dismissHomeRecapPortal(page);
   const findGroupsBtn = page.getByRole("link", { name: "Find Groups" });
   const findPlayersBtn = page.getByRole("link", { name: "Find Players" });
 

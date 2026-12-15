@@ -14,7 +14,7 @@ export default async function RecapPage({
 }: {
   searchParams?: Promise<{ from?: string }>;
 } = {}) {
-  // Pre-launch: anyone outside the preview allowlist, signed in or not, gets a 404.
+  // Signed-out visitors get a 404; every signed-in player can view their recap.
   const accountId = await getActivePlayerAccountId();
   if (!accountId) notFound();
   const repository = getActionRepository();

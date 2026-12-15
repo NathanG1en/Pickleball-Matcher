@@ -49,12 +49,6 @@ vi.mock("@/app/actions/action-context", async (importOriginal) => {
   };
 });
 
-// Keep real preview usernames out of tests: allow one made-up player instead.
-vi.mock("@/lib/recap/access", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/recap/access")>();
-  return { ...actual, canViewRecap: (username: string | null | undefined) => username === "kitchen_queen" };
-});
-
 const account = (id: string, username: string, name: string) => ({
   id,
   username,
@@ -90,9 +84,9 @@ describe("Pickleball Recap", () => {
     vi.unstubAllEnvs();
   });
 
-  it("loads live database data in the design preview while gating production to preview users", async () => {
+  it("loads live database data in the design preview in development and returns 404 in production", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(null);
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
     await expect(RecapDesignPreview()).rejects.toBeInstanceOf(NotFoundError);
 
     vi.stubEnv("NODE_ENV", "development");
@@ -112,9 +106,11 @@ describe("Pickleball Recap", () => {
     await expect(RecapPage()).rejects.toBeInstanceOf(NotFoundError);
   });
 
-  it("returns 404 for a signed-in player outside the preview allowlist", async () => {
+  it("renders the recap for any signed-in player", async () => {
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_other");
-    await expect(RecapPage()).rejects.toBeInstanceOf(NotFoundError);
+    const html = renderToStaticMarkup(await RecapPage());
+    expect(html).toContain("Taylor&#x27;s");
+    expect(html).toContain("2026");
   });
 
   it("renders the book with the cover, year intro and chemistry partner for an allowed player", async () => {
@@ -218,12 +214,12 @@ describe("Pickleball Recap", () => {
     expect(powerCouple).toContain("88%");
   });
 
-  it("shows the profile entry point only to allowed players", async () => {
+  it("shows the profile entry point to every signed-in player on their own profile", async () => {
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
     expect(renderToStaticMarkup(await PlayerProfilePage())).toContain('href="/recap"');
 
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_other");
-    expect(renderToStaticMarkup(await PlayerProfilePage())).not.toContain('href="/recap"');
+    expect(renderToStaticMarkup(await PlayerProfilePage())).toContain('href="/recap"');
   });
 
   it("keeps complete personal details and labeled statistics on the closing poster", () => {
@@ -824,11 +820,17 @@ describe("Pickleball Recap", () => {
     );
     expect(devReplayHtml).toContain('data-testid="home-recap-portal"');
 
-    // Ineligible player sees neither the portal nor the home recap card
+    // Any other signed-in player who has not seen the recap yet also gets the portal
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_other");
     const otherHtml = renderToStaticMarkup(await HomePage());
-    expect(otherHtml).not.toContain('data-testid="home-recap-portal"');
-    expect(otherHtml).not.toContain('data-testid="home-recap-card"');
+    expect(otherHtml).toContain('data-testid="home-recap-portal"');
+    expect(otherHtml).toContain("Taylor&#x27;s season is ready.");
+
+    // Signed-out visitors see neither the portal nor the home recap card
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(null);
+    const signedOutHtml = renderToStaticMarkup(await HomePage());
+    expect(signedOutHtml).not.toContain('data-testid="home-recap-portal"');
+    expect(signedOutHtml).not.toContain('data-testid="home-recap-card"');
   });
 
   it("evaluates the top-left Lottie portal slam trajectory and validates every Lottie shape layer", () => {
@@ -880,7 +882,7 @@ describe("Pickleball Recap", () => {
     expect(defaultHtml).toContain("Back to profile");
   });
 
-  it("shows the recap entry point on /players/[username] only for the eligible owner", async () => {
+  it("shows the recap entry point on /players/[username] only for the profile owner", async () => {
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
     const ownerHtml = renderToStaticMarkup(
       await PublicPlayerProfilePage({ params: Promise.resolve({ username: "kitchen_queen" }) }),

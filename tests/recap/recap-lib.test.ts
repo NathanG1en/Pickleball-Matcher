@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canViewRecap, RECAP_PREVIEW_USERNAMES } from "@/lib/recap/access";
+import { canViewRecap } from "@/lib/recap/access";
 import {
   clampRecapPage,
   createRecapActiveFlip,
@@ -29,16 +29,15 @@ const account = (id: string, username: string, name: string) => ({
 });
 
 describe("recap access gate", () => {
-  it("allows every preview username, case-insensitively", () => {
-    for (const username of RECAP_PREVIEW_USERNAMES) {
-      expect(canViewRecap(username)).toBe(true);
-      expect(canViewRecap(username.toUpperCase())).toBe(true);
-    }
+  it("allows any signed-in player username", () => {
+    expect(canViewRecap("lemmax48")).toBe(true);
+    expect(canViewRecap("LEMMAX48")).toBe(true);
+    expect(canViewRecap("dink_dynamo_42")).toBe(true);
   });
 
-  it("rejects anyone else and missing usernames", () => {
-    expect(canViewRecap("dink_dynamo_42")).toBe(false);
+  it("rejects missing or blank usernames", () => {
     expect(canViewRecap("")).toBe(false);
+    expect(canViewRecap("   ")).toBe(false);
     expect(canViewRecap(null)).toBe(false);
     expect(canViewRecap(undefined)).toBe(false);
   });

@@ -1,13 +1,12 @@
 # Pickleball Recap — `/recap`
 
-A year-end recap of the player's season, shown as a collection of matchday posters bound into a book that pops out and flips page by page. It launches at the end of 2026; until then it is a preview.
+A year-end recap of the player's season, shown as a collection of matchday posters bound into a book that pops out and flips page by page.
 
 ## Access
 
-- **Preview only**: The route is gated on the server by `RECAP_PREVIEW_USERNAMES` in `src/lib/recap/access.ts`. Signed-out visitors and any signed-in player not on that list get the standard 404 page.
-- **First-launch home portal**: If an eligible player has not yet seen the current recap year (`uiPreferences.seenRecapYears`), launching `/` shows the regular home screen first, then after 500ms slams a **Pickleball Recap** portal in from the top-left over the visible home screen using Lottie animations (with **Open Your 2026 Recap →** and **Go to Home**). Opening `/recap` (on client mount, so route prefetching never marks it seen) or dismissing the portal records the year as seen. In development, `/?recapPortal=1` replays the portal animation on demand. See [home.md](home.md).
-- **Persistent entry points**: Afterwards, allowed players can reopen their recap anytime from the lime **Your 2026 Recap** card on the home screen (`/`, linking to `/recap?from=home`) or on their own player profile (`/players` and own `/players/[username]`, between Overall Stats and the Chemistry Spotlight). Nobody else sees these entry points. See [profile.md](profile.md).
-- **At launch**: Remove the allowlist so `canViewRecap` allows every signed-in player.
+- **Signed-in players**: Every signed-in player can open `/recap` and see their recap entry points. Signed-out visitors get the standard 404 page.
+- **First-launch home portal**: If a signed-in player has not yet seen the current recap year (`uiPreferences.seenRecapYears`), launching `/` shows the regular home screen first, then after 500ms slams a **Pickleball Recap** portal in from the top-left over the visible home screen using Lottie animations (with **Open Your 2026 Recap →** and **Go to Home**). Opening `/recap` (on client mount, so route prefetching never marks it seen) or dismissing the portal records the year as seen. In development, `/?recapPortal=1` replays the portal animation on demand. See [home.md](home.md).
+- **Persistent entry points**: Afterwards, signed-in players can reopen their recap anytime from the lime **Your 2026 Recap** card on the home screen (`/`, linking to `/recap?from=home`) or on their own player profile (`/players` and own `/players/[username]`, between Overall Stats and the Chemistry Spotlight). See [profile.md](profile.md).
 
 ## Layout & Motion
 
@@ -47,4 +46,4 @@ The book starts with the **Cover** and **Your Year in Pickleball**, selects up t
 
 ## Development preview
 
-`/recap-design-preview` loads real recap data from the database for the signed-in player (and in development also supports `?username=<handle>` to inspect any dev account, or `?sample=1` to view all 28 sample chapter types). Outside development, it is gated by `canViewRecap` and returns 404 to everyone outside the preview allowlist.
+`/recap-design-preview` is available only in development for signed-in players. It loads real recap data from the database for the signed-in player (and also supports `?username=<handle>` to inspect any dev account, or `?sample=1` to view all 28 sample chapter types). Outside development, it always returns 404.

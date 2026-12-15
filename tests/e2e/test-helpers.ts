@@ -216,3 +216,16 @@ export async function addGuestPlayersToRoster(page: Page, names: string[]) {
   await closeAddPlayerModal(page);
 }
 
+/**
+ * Dismisses the first-launch Pickleball Recap portal on `/` if it is present
+ * for a newly signed-in player so home-page assertions can interact with the page.
+ */
+export async function dismissHomeRecapPortal(page: Page) {
+  const portal = page.getByTestId("home-recap-portal");
+  if ((await portal.count()) === 0) return;
+  const skipBtn = portal.getByRole("button", { name: "Go to Home" });
+  await expect(skipBtn).toBeEnabled({ timeout: 5000 });
+  await skipBtn.click();
+  await expect(portal).toBeHidden({ timeout: 5000 });
+}
+

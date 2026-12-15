@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createAndSignInPlayer, createTestGroup, addGuestPlayersToRoster } from "./test-helpers";
+import { createAndSignInPlayer, createTestGroup, addGuestPlayersToRoster, dismissHomeRecapPortal } from "./test-helpers";
 
 test("players follow a live session without reloading and always see where they play", async ({ page, browser }) => {
   test.setTimeout(120_000);
@@ -65,6 +65,7 @@ test("players follow a live session without reloading and always see where they 
 
   // Home is one tap from the court for the player, and signed-out guests see the welcome screen while their group dashboard retains live session access.
   await player.goto("/");
+  await dismissHomeRecapPortal(player);
   const liveLink = player.getByTestId("home-live-session");
   await expect(liveLink).toContainText(groupName);
   await expect(liveLink).toHaveAttribute("href", sessionPath);
