@@ -4,7 +4,7 @@ import { useEffect, useState, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
-import type { RecapPageData } from "@/lib/recap/recap-engine";
+import { getWrapSummaryRows, type RecapPageData } from "@/lib/recap/recap-engine";
 import {
   copyRecapImageBlob,
   copyRecapText,
@@ -833,9 +833,9 @@ function WrapPage({
           <p className="font-display">Matches<br />played.</p>
         </div>
         <dl className="recap-keepsake-details">
-          <div><dt>Win Rate</dt><dd>{page.winRatePercent}%</dd></div>
-          <div><dt>Top Partner</dt><dd>{page.topPartnerName ?? "Solo / Open"}</dd></div>
-          <div><dt>Rating</dt><dd>{page.ratingHighlight ?? "Unrated"}</dd></div>
+          {getWrapSummaryRows(page).map((row) => (
+            <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>
+          ))}
         </dl>
       </div>
       <button
@@ -1140,6 +1140,9 @@ function RevengeTourPage({
           <p className="font-display text-4xl font-black leading-none text-black">{page.revengeWinsCount}</p>
           <p className="mt-1 font-mono text-xs font-black uppercase text-black">
             {page.revengeWinsCount === 1 ? "Revenge Win" : "Revenge Wins"}
+          </p>
+          <p className="mt-1.5 text-xs font-semibold leading-snug text-neutral-700">
+            Rematch wins over opponents who beat you earlier in the season.
           </p>
         </div>
         <div

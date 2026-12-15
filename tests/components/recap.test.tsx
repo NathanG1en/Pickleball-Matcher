@@ -226,16 +226,38 @@ describe("Pickleball Recap", () => {
     const html = renderToStaticMarkup(<RecapChapterPage page={{
       kind: "wrap", key: "wrap", label: "Wrap", headline: "That's a Wrap",
       playerName: "Alexandria Montgomery-Wellington", year: 2026, archetype: "The Social Butterfly",
-      totalMatches: 1234, winRatePercent: 68, topPartnerName: "Christopher de la Cruz-Wellington",
-      ratingHighlight: "+0.420 DUPR this season", shareText: "My season",
+      totalMatches: 1234, totalSessions: 32, activeDays: 38,
+      bestDuoName: "Christopher de la Cruz-Wellington", bestDuoWinRatePercent: 84,
+      ratingHighlight: "+0.420 DUPR this season",
+      standoutStat: { label: "Biggest Upset", value: "+0.70 DUPR (11-8)" },
+      shareText: "My season",
     }} pageNumber={15} />);
     expect(html).toContain("Alexandria Montgomery-Wellington");
-    expect(html).toContain("Christopher de la Cruz-Wellington");
+    expect(html).toContain("Christopher de la Cruz-Wellington (84%)");
     expect(html).toContain("+0.420 DUPR this season");
-    expect(html).toContain("<dt>Win Rate</dt><dd>68%</dd>");
-    expect(html).toContain("<dt>Top Partner</dt>");
+    expect(html).toContain("<dt>Sessions</dt><dd>32 (38 days)</dd>");
+    expect(html).toContain("<dt>Best Duo</dt>");
+    expect(html).toContain("<dt>Biggest Upset</dt><dd>+0.70 DUPR (11-8)</dd>");
+    expect(html).not.toContain("Win Rate");
+    expect(html).not.toContain("Top Partner");
     expect(html).not.toContain("truncate");
     expect(html).toContain("Share Recap");
+  });
+
+  it("explains what a revenge win is on the Revenge Tour poster", () => {
+    const html = renderToStaticMarkup(<RecapChapterPage page={{
+      kind: "revenge-tour",
+      key: "revenge-tour",
+      label: "Revenge Tour",
+      headline: "You remembered that loss.",
+      subtitle: "After falling to Casey earlier, you flipped the script with a 11-6 win.",
+      revengeWinsCount: 10,
+      topOpponentName: "Casey",
+      rematchScoreLine: "11-6",
+    }} pageNumber={6} />);
+    expect(html).toContain("10");
+    expect(html).toContain("Revenge Wins");
+    expect(html).toContain("Rematch wins over opponents who beat you earlier in the season.");
   });
 
   it("renders page-specific animation hooks for every chapter type", () => {
@@ -556,9 +578,12 @@ describe("Pickleball Recap", () => {
           year: 2026,
           archetype: "Strategist",
           totalMatches: 20,
-          winRatePercent: 65,
-          topPartnerName: "Jordan",
+          totalSessions: 6,
+          activeDays: 6,
+          bestDuoName: "Jordan",
+          bestDuoWinRatePercent: 75,
           ratingHighlight: "3.65 DUPR",
+          standoutStat: { label: "Best Streak", value: "5 wins in a row" },
           shareText: "My recap",
         },
         "recap-keepsake",
@@ -698,9 +723,12 @@ describe("Pickleball Recap", () => {
       year: 2026,
       archetype: "Strategist",
       totalMatches: 148,
-      winRatePercent: 65,
-      topPartnerName: "Jordan",
+      totalSessions: 32,
+      activeDays: 32,
+      bestDuoName: "Jordan",
+      bestDuoWinRatePercent: 79,
       ratingHighlight: "3.65 DUPR",
+      standoutStat: { label: "Biggest Upset", value: "+0.70 DUPR (11-8)" },
       shareText: "148 matches!",
     } as const;
 
@@ -731,9 +759,12 @@ describe("Pickleball Recap", () => {
       year: 2026,
       archetype: "Strategist",
       totalMatches: 148,
-      winRatePercent: 65,
-      topPartnerName: "Jordan",
+      totalSessions: 32,
+      activeDays: 32,
+      bestDuoName: "Jordan",
+      bestDuoWinRatePercent: 79,
       ratingHighlight: "3.65 DUPR",
+      standoutStat: { label: "Biggest Upset", value: "+0.70 DUPR (11-8)" },
       shareText: "148 matches!",
     } as const;
 
@@ -757,9 +788,12 @@ describe("Pickleball Recap", () => {
       year: 2026,
       archetype: "Strategist",
       totalMatches: 148,
-      winRatePercent: 65,
-      topPartnerName: "Jordan",
+      totalSessions: 32,
+      activeDays: 32,
+      bestDuoName: "Jordan",
+      bestDuoWinRatePercent: 79,
       ratingHighlight: "3.65 DUPR",
+      standoutStat: { label: "Biggest Upset", value: "+0.70 DUPR (11-8)" },
       shareText: "148 matches!",
     } as const;
 

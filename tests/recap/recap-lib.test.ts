@@ -278,6 +278,18 @@ describe("buildPlayerRecap", () => {
     const upset = recap.pages.find((p) => p.kind === "giant-slayer");
     expect(upset?.kind === "giant-slayer" && upset.playerSquadLabel).toBe("You & Jordan");
     expect(upset?.kind === "giant-slayer" && upset.opponentSquadLabel).toBe("Taylor & Guest Sam");
+
+    const wrap = recap.pages.find((p) => p.kind === "wrap");
+    expect(wrap?.kind).toBe("wrap");
+    if (wrap?.kind === "wrap") {
+      expect(wrap.totalSessions).toBeGreaterThan(0);
+      expect(wrap.activeDays).toBeGreaterThan(0);
+      expect(wrap.bestDuoName).toBe("Jordan");
+      expect(wrap.bestDuoWinRatePercent).toBeGreaterThanOrEqual(55);
+      expect(wrap.standoutStat?.label).toBe("Biggest Upset");
+      expect(wrap.shareText).not.toContain("win rate");
+      expect(wrap.shareText).toContain("Best duo: Jordan");
+    }
   });
 
   it("selects Comeback Arc for rating declines, enforces anti-duplication, and caps total pages at 14", () => {
