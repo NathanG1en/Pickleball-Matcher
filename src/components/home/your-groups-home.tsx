@@ -68,10 +68,10 @@ export function YourGroupsHome({ groups }: { groups: readonly HomeGroupSummary[]
           <li key={group.id}>
             <IntentPrefetchLink
               href={`/g/${group.id}`}
-              className="flex min-h-12 items-center justify-between gap-3 rounded-xl border-2 border-black bg-white px-4 py-3 hover:bg-neutral-50 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+              className="group flex min-h-12 items-center justify-between gap-3 rounded-xl border-2 border-black bg-white px-4 py-3 hover:bg-neutral-50 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
             >
               <span className="min-w-0 flex-1 font-display text-lg font-black uppercase leading-tight text-balance text-black break-words">{group.name}</span>
-              <span className="shrink-0 text-xs font-bold text-black bg-[#fde047] border border-black px-2.5 py-1 rounded-lg">Open →</span>
+              <span className="inline-flex shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#fde047] group-hover:bg-[#facc15] px-3 py-1.5 text-xs sm:text-sm font-bold leading-tight text-black shadow-[2.5px_2.5px_0px_0px_#000] group-hover:-translate-y-0.5 group-active:translate-x-0.5 group-active:translate-y-0.5 group-active:shadow-[1px_1px_0px_0px_#000] transition-all">Open →</span>
             </IntentPrefetchLink>
           </li>
         ))}

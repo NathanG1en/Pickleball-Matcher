@@ -1,0 +1,198 @@
+/* Matchday posters use the same ink, stock, type and court colors as the roster. */
+.recap-poster,
+.recap-poster-cover {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  padding: 24px;
+  border: 3px solid var(--neo-black);
+  border-radius: 6px 16px 16px 6px;
+  color: var(--neo-black);
+  background: var(--recap-stock, var(--neo-cream));
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: var(--neo-black) transparent;
+}
+.recap-poster::selection,
+.recap-poster *::selection { background: var(--neo-black); color: var(--neo-lime); }
+.recap-poster > h2 {
+  flex-shrink: 0;
+  margin-top: 0;
+  font-size: clamp(2rem, 11cqw, 3rem);
+  line-height: .95;
+  letter-spacing: -.025em;
+  max-width: 18ch;
+  text-wrap: balance;
+}
+.recap-poster > p:not(.recap-poster-footer) { color: #262626; font-size: .8125rem; }
+.recap-poster > div { flex-shrink: 0; }
+.recap-poster-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 2px solid currentColor;
+  font-size: .625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.recap-poster > div:last-of-type { margin-bottom: 18px; }
+.recap-poster-panel {
+  border: 2px solid var(--neo-black);
+  border-radius: 10px;
+  background: rgba(255, 253, 247, 0.68);
+  padding: 12px;
+  box-shadow: none;
+}
+.recap-poster-panel .font-mono:not(.text-white) { color: #262626; }
+.recap-poster-panel .font-display { overflow-wrap: anywhere; }
+.recap-poster-panel.grid {
+  padding: 0;
+  overflow: hidden;
+}
+.recap-poster-panel.grid > div { min-width: 0; padding-inline: 6px; }
+.recap-poster-panel.recap-poster-feature {
+  border-inline: 0;
+  border-block: 2px solid var(--neo-black);
+  border-radius: 0;
+  background: transparent;
+  padding-inline: 0;
+  padding-block: 18px;
+}
+.recap-poster-feature .font-display {
+  font-size: clamp(2.5rem, 17cqw, 4.75rem);
+  line-height: .95;
+  letter-spacing: -.025em;
+}
+.recap-poster-feature > .font-mono { margin-top: 8px; }
+.recap-poster-number {
+  font-size: clamp(4rem, 29cqw, 6rem);
+  font-weight: 900;
+  line-height: .85;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+/* Crisp static data bars and meters for recap posters (no shadows). */
+.recap-graph-card {
+  border: 2px solid var(--neo-black);
+  border-radius: 10px;
+  background: rgba(255, 253, 247, 0.72);
+  padding: 10px 12px;
+}
+.recap-meter-track {
+  position: relative;
+  height: 12px;
+  width: 100%;
+  overflow: hidden;
+  border: 2px solid var(--neo-black);
+  border-radius: 9999px;
+  background: var(--neo-cream);
+}
+.recap-meter-fill {
+  height: 100%;
+  transform-origin: left center;
+  background: var(--neo-black);
+}
+.recap-meter-midpoint {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+.recap-split-track {
+  display: flex;
+  height: 14px;
+  width: 100%;
+  overflow: hidden;
+  border: 2px solid var(--neo-black);
+  border-radius: 9999px;
+  background: var(--neo-cream);
+}
+.recap-split-seg {
+  height: 100%;
+  transform-origin: left center;
+}
+.recap-split-seg + .recap-split-seg {
+  border-left: 2px solid var(--neo-black);
+}
+/* Color is tied to the story, not to a page's position in the book. */
+.recap-poster:is([data-recap-kind="year-intro"], [data-recap-kind="winning-numbers"], [data-recap-kind="group-menace"]) {
+  --recap-stock: var(--neo-lime);
+}
+.recap-poster:is([data-recap-kind="partner"], [data-recap-kind="power-couple"], [data-recap-kind="peoples-champion"], [data-recap-kind="group-identity"], [data-recap-kind="group-celebrity"], [data-recap-kind="dynamic-duo"], [data-recap-kind="loyalty-award"]) {
+  --recap-stock: var(--neo-sky);
+}
+.recap-poster:is([data-recap-kind="personality"], [data-recap-kind="chronically-booked"], [data-recap-kind="plot-armor"], [data-recap-kind="almost-there"], [data-recap-kind="its-complicated"]) {
+  --recap-stock: var(--neo-yellow);
+}
+.recap-poster:is([data-recap-kind="nemesis"], [data-recap-kind="unfinished-business"], [data-recap-kind="revenge-tour"], [data-recap-kind="giant-slayer"], [data-recap-kind="group-villain"], [data-recap-kind="upset-of-the-season"], [data-recap-kind="plot-twist"]) {
+  --recap-stock: var(--neo-coral);
+}
+/* Cover: the year sits inside a court outline, with a single ball. */
+.recap-poster-cover { background: var(--neo-lime); justify-content: space-between; }
+.recap-cover-title { font-size: clamp(3.5rem, 22cqw, 5rem); line-height: .83; letter-spacing: -.035em; }
+.recap-cover-court { position: relative; display: flex; align-items: flex-end; min-height: 190px; flex: 1; margin-block: 24px; border: 2px solid black; }
+.recap-cover-court::before,
+.recap-cover-court::after { content: ""; position: absolute; left: 0; right: 0; height: 24%; border-block: 2px solid black; top: 38%; }
+.recap-cover-court::after { top: 0; bottom: 0; left: 50%; right: auto; width: 2px; height: auto; background: black; border: 0; }
+.recap-cover-net { position: absolute; top: 50%; width: 100%; border-top: 2px dashed black; }
+.recap-cover-ball { position: absolute; z-index: 1; width: 112px; height: 112px; top: 0; right: 4px; }
+.recap-cover-year { position: relative; z-index: 1; font-size: clamp(4rem, 29cqw, 6rem); line-height: .8; margin: 0 0 -5px -3px; padding: 10px 10px 0 0; background: var(--neo-lime); }
+.recap-cover-signature { border-top: 2px solid black; padding-top: 14px; }
+.recap-cover-signature > .font-display { font-size: clamp(1.75rem, 10cqw, 2.5rem); line-height: 1; }
+.recap-cover-signature > .font-mono { font-size: .625rem; margin-top: 8px; }
+.recap-season-total { display: flex; align-items: flex-end; gap: 16px; padding-block: 20px; flex-wrap: wrap; }
+.recap-season-label { font-size: clamp(1.25rem, 8cqw, 2rem); max-width: 9ch; line-height: .95; overflow-wrap: normal; text-wrap: balance; }
+.recap-poster[data-recap-kind="year-intro"] .recap-rally { max-height: 80px; }
+.recap-poster[data-recap-kind="winning-numbers"] .recap-anim-lime-ring { display: none; }
+.recap-poster[data-recap-kind="winning-numbers"] .recap-poster-feature { border-block: 3px solid black; }
+.recap-personality-title > .font-display { font-size: clamp(2.75rem, 17cqw, 4.75rem); line-height: .92; }
+.recap-personality-trait { font-size: .6875rem; border-bottom: 2px solid black; padding: 4px 0; font-weight: 700; }
+.recap-partner-name { max-width: 100%; }
+.recap-partner-name > .font-display { font-size: clamp(2.25rem, 15cqw, 4.5rem); line-height: .95; }
+.recap-partner-name > .font-mono { overflow-wrap: anywhere; font-size: .75rem; }
+.recap-rating-caption { font-weight: 800; margin-top: 12px; padding-bottom: 12px; border-bottom: 2px solid black; }
+.recap-journey-chart { height: 150px; }
+.recap-keepsake { flex: 1; display: flex; flex-direction: column; justify-content: center; margin-top: 18px; }
+.recap-keepsake-name { border-bottom: 2px solid black; padding-bottom: 14px; }
+.recap-keepsake-name > .font-display { font-size: clamp(2rem, 13cqw, 3.5rem); line-height: .95; }
+.recap-keepsake-name > .font-mono { font-size: .6875rem; margin-top: 8px; }
+.recap-keepsake-total { display: flex; gap: 20px; align-items: flex-end; padding-block: 20px; }
+.recap-keepsake-total > p:last-child { font-size: 1.5rem; line-height: .95; }
+.recap-keepsake-details { font-size: .75rem; border-top: 2px solid black; }
+.recap-keepsake-details > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 12px; padding-block: 8px; border-bottom: 1px solid #0003; }
+.recap-keepsake-details dt { font-family: var(--font-mono); font-size: .625rem; text-transform: uppercase; align-self: center; }
+.recap-keepsake-details dd { font-weight: 800; text-align: right; overflow-wrap: anywhere; }
+.recap-share-button { min-height: 44px; margin-bottom: 18px; }
+.recap-reader { gap: 16px; }
+.recap-reader-width { width: 100%; max-width: 26rem; }
+.recap-reader .recap-book { aspect-ratio: auto; height: max(36rem, min(43rem, calc(100svh - 15rem))); }
+.recap-reader nav button { min-height: 44px; }
+.recap-reader button:focus-visible { outline: 3px solid black; outline-offset: 4px; }
+@media (max-width: 360px) {
+  .recap-poster, .recap-poster-cover { padding: 18px; }
+  .recap-poster > h2 { font-size: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recap-poster, .recap-poster-cover { scroll-behavior: auto; }
+}
+
+.recap-poster[data-recap-kind="regular"] .recap-anim-1 {
+  border: 2px solid var(--neo-black);
+  border-radius: 10px;
+  background: rgba(255, 253, 247, 0.72);
+  padding: 12px 10px 10px;
+}
+.recap-poster[data-recap-kind="regular"] .recap-regular-bars { height: 136px; }
+.recap-poster[data-recap-kind="regular"] .recap-regular-bar-track { height: 114px; }
+
+.recap-poster:focus-visible, .recap-poster-cover:focus-visible { outline: 3px solid black; outline-offset: 3px; }

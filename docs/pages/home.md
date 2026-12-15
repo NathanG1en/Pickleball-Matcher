@@ -49,6 +49,17 @@ The hero section introduces the application's core identity with balanced, refin
   - **Signed In:** Features a horizontally spread profile footer row beneath the divider spanning across the card with a neon-lime initial avatar and "PLAYING AS" @username on the left, and a distinct neon-lime "View Profile →" button on the right.
   - **Signed Out:** Integrates the **Sign In to Play →**, **Create an Account**, and **Start a Quick Session** actions within the card.
 
+## Pickleball Recap Portal & Access
+
+For signed-in players eligible for the current year's Pickleball Recap (see [recap.md](recap.md)):
+
+- **First-launch portal slam**: If the player has not yet seen the current recap year (`seenRecapYears` in `uiPreferences`), the regular home screen renders normally and stays visible underneath. After 500ms, a lime-and-cream **Pickleball Recap** portal card (featuring the court-line frame, bouncing Lottie pickleball, large year numeral, and personalized ready message) slams diagonally in from the top-left, driven by `lottie-web` with top-left speed streaks and an impact starburst.
+  - **Open Your 2026 Recap →**: Marks the recap year as seen and launches `/recap?from=home`.
+  - **Go to Home** (or clicking outside the portal / pressing `Escape`): Marks the recap year as seen and dismisses the portal directly back to the visible home screen.
+  - Under `prefers-reduced-motion: reduce`, the portal displays immediately in its settled pose without motion.
+  - In development, visiting `/?recapPortal=1` replays the portal animation without persisting seen state.
+- **Persistent home access**: Once the recap has been opened or dismissed, the normal home screen displays a lime **Your 2026 Recap** entry card below the hero linking to `/recap?from=home`, alongside the player profile entry card on `/players`.
+
 ## Main Actions
 
 Three primary action cards provide fast, direct access to core features across both mobile and desktop (available to signed-in users):
@@ -63,6 +74,7 @@ Three primary action cards provide fast, direct access to core features across b
   - Active live session status cards and organizer session indicators (if in progress).
   - **Recovery email banner**: not shown on the home page; it lives on the player's own profile (see [profile.md](profile.md)), so the home page stays focused on playing. On the profile it appears while the player has no verified recovery email. It's one compact strip. With an unverified email it shows a yellow envelope tile, **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →** on the right (on a phone, the links and button share a row). With no email it reads **Add a recovery email** with **Add email →** and **Not now**. See [auth.md](auth.md).
   - Refined hero section containing "FAIR ROUNDS. FRESH PARTNERS.", subtitle, pickleball divider, and the compact profile footer row (**Playing as @username** and **View Profile →**).
+  - **Your 2026 Recap** entry card for eligible players (and on first launch when unseen, the home screen transforms into the Recap portal first).
   - **Your groups** listing showing all active groups.
   - Three main action cards (**Find Groups**, **Find Players**, and **Create A Group**).
   - Account logout is available via the Profile page and the desktop top navigation account dropdown.

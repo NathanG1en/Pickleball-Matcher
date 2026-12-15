@@ -6,6 +6,7 @@ import type {
   GroupRecord,
   GroupOrganizerPermissions,
   GroupOrganizerRecord,
+  GroupRecapMatch,
   PublicGroupRecord,
   MatchPlayerRecord,
   MatchRecord,
@@ -14,6 +15,7 @@ import type {
   PlayerRecord,
   PlayerAccountRecord,
   PlayerGender,
+  PlayerRecapMatch,
   ProfileVisibilitySettings,
   PlayerSessionHistoryRecord,
   PlayerSynergyRecord,
@@ -91,6 +93,8 @@ export interface DomainRepository {
   updateGroupOrganizerPermissions(groupId: string, permissions: GroupOrganizerPermissions): Promise<void>;
   deleteGroup(groupId: string): Promise<void>;
   listPlayerSessionHistory(accountId: string): Promise<readonly PlayerSessionHistoryRecord[]>;
+  listPlayerRecapMatches(accountId: string, year: number): Promise<readonly PlayerRecapMatch[]>;
+  listGroupRecapMatches(groupId: string, year: number): Promise<readonly GroupRecapMatch[]>;
   insertGroup(group: GroupRecord): Promise<void>;
   lockPartnerRequests(sessionId: string): Promise<void>;
   listPartnerRequests(sessionId: string): Promise<readonly PartnerRequestRecord[]>;

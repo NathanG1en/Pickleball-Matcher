@@ -29,6 +29,7 @@ export const uiPreferencesSchema = z.object({
   showFirstServer: z.boolean().optional(),
   onboardingStatus: z.enum(ONBOARDING_STATUSES).optional(),
   seenOnboardingPages: z.array(z.enum(ONBOARDING_PAGE_KEYS)).optional(),
+  seenRecapYears: z.array(z.number().int()).optional(),
 });
 
 export type UiPreferences = z.infer<typeof uiPreferencesSchema>;
@@ -39,6 +40,7 @@ export interface ResolvedUiPreferences {
   readonly showFirstServer: boolean;
   readonly onboardingStatus: OnboardingStatus;
   readonly seenOnboardingPages: readonly OnboardingPageKey[];
+  readonly seenRecapYears: readonly number[];
 }
 
 export const uiPreferencesPatchSchema = z.object({
@@ -49,6 +51,7 @@ export const uiPreferencesPatchSchema = z.object({
   onboardingStatus: z.enum(ONBOARDING_STATUSES).optional(),
   markOnboardingPageSeen: z.enum(ONBOARDING_PAGE_KEYS).optional(),
   resetOnboardingPages: z.boolean().optional(),
+  markRecapYearSeen: z.number().int().optional(),
 });
 
 export type UiPreferencesPatch = z.infer<typeof uiPreferencesPatchSchema>;
@@ -59,6 +62,7 @@ export const DEFAULT_UI_PREFERENCES: ResolvedUiPreferences = {
   showFirstServer: true,
   onboardingStatus: "completed",
   seenOnboardingPages: [],
+  seenRecapYears: [],
 };
 
 function safeJsonParse(raw: string): unknown {
@@ -79,6 +83,7 @@ export function parseUiPreferences(raw: unknown): ResolvedUiPreferences {
     showFirstServer: parsed.data.showFirstServer ?? DEFAULT_UI_PREFERENCES.showFirstServer,
     onboardingStatus: parsed.data.onboardingStatus ?? DEFAULT_UI_PREFERENCES.onboardingStatus,
     seenOnboardingPages: [...new Set(parsed.data.seenOnboardingPages ?? [])],
+    seenRecapYears: [...new Set(parsed.data.seenRecapYears ?? [])],
   };
 }
 
@@ -95,13 +100,24 @@ export function mergeUiPreferences(
     : new Set<OnboardingPageKey>(current.seenOnboardingPages);
   if (patch.markOnboardingPageSeen) seenPages.add(patch.markOnboardingPageSeen);
 
+  const seenRecapYears = new Set<number>(current.seenRecapYears);
+  if (patch.markRecapYearSeen !== undefined) seenRecapYears.add(patch.markRecapYearSeen);
+
   return {
     dismissedPrompts: [...prompts],
     confirmMatchups: patch.confirmMatchups ?? current.confirmMatchups,
     showFirstServer: patch.showFirstServer ?? current.showFirstServer,
     onboardingStatus: patch.onboardingStatus ?? current.onboardingStatus,
     seenOnboardingPages: [...seenPages],
+    seenRecapYears: [...seenRecapYears],
   };
+}
+
+export function hasSeenRecapYear(
+  prefs: Pick<ResolvedUiPreferences, "seenRecapYears"> | null | undefined,
+  year: number,
+): boolean {
+  return prefs?.seenRecapYears?.includes(year) ?? false;
 }
 
 export function isPromptDismissed(
