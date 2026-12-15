@@ -166,10 +166,10 @@
 .recap-keepsake-name { border-bottom: 2px solid black; padding-bottom: 14px; }
 .recap-keepsake-name > .font-display { font-size: clamp(2rem, 13cqw, 3.5rem); line-height: .95; }
 .recap-keepsake-name > .font-mono { font-size: .6875rem; margin-top: 8px; }
-.recap-keepsake-total { display: flex; gap: 20px; align-items: flex-end; padding-block: 20px; }
+.recap-keepsake-total { display: flex; gap: 20px; align-items: flex-end; padding-block: 16px; }
 .recap-keepsake-total > p:last-child { font-size: 1.5rem; line-height: .95; }
 .recap-keepsake-details { font-size: .75rem; border-top: 2px solid black; }
-.recap-keepsake-details > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 12px; padding-block: 8px; border-bottom: 1px solid #0003; }
+.recap-keepsake-details > div { display: grid; grid-template-columns: 7.25rem minmax(0, 1fr); gap: 12px; padding-block: 7px; border-bottom: 1px solid #0003; }
 .recap-keepsake-details dt { font-family: var(--font-mono); font-size: .625rem; text-transform: uppercase; align-self: center; }
 .recap-keepsake-details dd { font-weight: 800; text-align: right; overflow-wrap: anywhere; }
 .recap-share-button { min-height: 44px; margin-bottom: 18px; }

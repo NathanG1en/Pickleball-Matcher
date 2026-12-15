@@ -333,9 +333,12 @@ export type RecapPageData =
       readonly year: number;
       readonly archetype: string | null;
       readonly totalMatches: number;
-      readonly winRatePercent: number;
-      readonly topPartnerName: string | null;
+      readonly totalSessions: number;
+      readonly activeDays: number;
+      readonly bestDuoName: string | null;
+      readonly bestDuoWinRatePercent: number | null;
       readonly ratingHighlight: string | null;
+      readonly standoutStat: { readonly label: string; readonly value: string } | null;
       readonly shareText: string;
     };
 
@@ -958,7 +961,6 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
     null;
 
   // Existing: Partner in Crime (Pop-up Chemistry)
-  let topPartnerNameForWrap: string | null = null;
   if (mostPlayedPartner || chemistryPartner) {
     const useChemFallback = !mostPlayedPartner && chemistryPartner !== null;
     const partnerName = mostPlayedPartner?.name ?? chemistryPartner!.name;
@@ -974,7 +976,6 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
       ((mostPlayedPartner?.username && mostPlayedPartner.username === chemistryPartner.username) ||
         useChemFallback);
     const synergyPercent = matchesChemPartner ? chemistryPartner!.synergyPercent : null;
-    topPartnerNameForWrap = partnerName;
     candidates.push({
       priority: 89,
       required: true,
@@ -1731,12 +1732,39 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
   const pages: RecapPageData[] = [yearIntroPage, ...orderedMiddlePages];
 
   if (totalMatches >= 1) {
+    const totalSessions = sessionIds.size;
+    const activeDays = activeDayCounts.size;
+    const bestDuoName = bestRatePartner?.name ?? chemistryPartner?.name ?? null;
+    const bestDuoDecided = bestRatePartner ? bestRatePartner.wins + bestRatePartner.losses : 0;
+    const bestDuoWinRatePercent =
+      bestRatePartner && bestDuoDecided > 0 ? Math.round((bestRatePartner.wins / bestDuoDecided) * 100) : null;
+
+    let wrapPeakMonthIdx = 0;
+    for (let i = 1; i < 12; i += 1) {
+      if (monthBuckets[i] > monthBuckets[wrapPeakMonthIdx]) wrapPeakMonthIdx = i;
+    }
+    const wrapPeakMonthCount = monthBuckets[wrapPeakMonthIdx];
+    const standoutStat = pickWrapStandoutStat(orderedMiddlePages, {
+      longestWinStreak,
+      uniquePartners: partners.size,
+      mostActiveMonthLabel: wrapPeakMonthCount > 0 ? FULL_MONTH_LABELS[wrapPeakMonthIdx] : null,
+      mostActiveMonthMatches: wrapPeakMonthCount,
+    });
+
+    const sessionsLabel = `${totalSessions} ${totalSessions === 1 ? "session" : "sessions"}`;
+    const bestDuoLabel = bestDuoName
+      ? bestDuoWinRatePercent !== null
+        ? `${bestDuoName} (${bestDuoWinRatePercent}%)`
+        : bestDuoName
+      : null;
+
     const shareLines = [
       `My ${year} Pickleball Recap`,
       archetype ? `Archetype: ${archetype}` : null,
-      `${totalMatches} matches · ${winRatePercent}% win rate`,
-      topPartnerNameForWrap ? `Top partner: ${topPartnerNameForWrap}` : null,
+      `${totalMatches} ${totalMatches === 1 ? "match" : "matches"} across ${sessionsLabel}`,
+      bestDuoLabel ? `Best duo: ${bestDuoLabel}` : null,
       ratingHighlightForWrap ? `Rating: ${ratingHighlightForWrap}` : null,
+      standoutStat ? `${standoutStat.label}: ${standoutStat.value}` : null,
     ].filter(Boolean);
 
     pages.push({
@@ -1748,9 +1776,12 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
       year,
       archetype,
       totalMatches,
-      winRatePercent,
-      topPartnerName: topPartnerNameForWrap,
+      totalSessions,
+      activeDays,
+      bestDuoName,
+      bestDuoWinRatePercent,
       ratingHighlight: ratingHighlightForWrap,
+      standoutStat,
       shareText: shareLines.join("\n"),
     });
   }
@@ -1761,4 +1792,129 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
     totalMatches,
     pages,
   };
+}
+
+function pickWrapStandoutStat(
+  orderedMiddlePages: readonly RecapPageData[],
+  fallback: {
+    readonly longestWinStreak: number;
+    readonly uniquePartners: number;
+    readonly mostActiveMonthLabel: string | null;
+    readonly mostActiveMonthMatches: number;
+  },
+): { readonly label: string; readonly value: string } | null {
+  const byKind = new Map(orderedMiddlePages.map((p) => [p.kind, p]));
+
+  const giantSlayer = byKind.get("giant-slayer");
+  if (giantSlayer?.kind === "giant-slayer") {
+    return { label: "Biggest Upset", value: `+${giantSlayer.gapDupr} DUPR (${giantSlayer.scoreLine})` };
+  }
+
+  const plotArmor = byKind.get("plot-armor");
+  if (plotArmor?.kind === "plot-armor") {
+    return { label: "Clutch Wins", value: `${plotArmor.closeWins} (${plotArmor.closeWinRatePercent}%)` };
+  }
+
+  const revengeTour = byKind.get("revenge-tour");
+  if (revengeTour?.kind === "revenge-tour") {
+    return {
+      label: "Revenge Wins",
+      value: `${revengeTour.revengeWinsCount} ${revengeTour.revengeWinsCount === 1 ? "rival" : "rivals"}`,
+    };
+  }
+
+  const winningNumbers = byKind.get("winning-numbers");
+  if (winningNumbers?.kind === "winning-numbers" && winningNumbers.longestWinStreak >= 3) {
+    return { label: "Best Streak", value: `${winningNumbers.longestWinStreak} wins in a row` };
+  }
+
+  const booked = byKind.get("chronically-booked");
+  if (booked?.kind === "chronically-booked") {
+    return { label: "Peak Week", value: `${booked.maxGamesInWeek} games` };
+  }
+
+  const menace = byKind.get("group-menace");
+  if (menace?.kind === "group-menace") {
+    return { label: "Rivals Beaten", value: `${menace.uniqueOpponentsDefeated} players` };
+  }
+
+  const champion = byKind.get("peoples-champion");
+  if (champion?.kind === "peoples-champion") {
+    return { label: "Court Circle", value: `${champion.uniquePartners} partners` };
+  }
+
+  const celebrity = byKind.get("group-celebrity");
+  if (celebrity?.kind === "group-celebrity") {
+    return { label: "Court Circle", value: `${celebrity.uniquePartners} partners` };
+  }
+
+  const regular = byKind.get("regular");
+  if (regular?.kind === "regular") {
+    return { label: "Peak Month", value: `${regular.mostActiveMonthLabel} (${regular.mostActiveMonthMatches})` };
+  }
+
+  const nemesis = byKind.get("nemesis");
+  if (nemesis?.kind === "nemesis") {
+    return { label: "Top Rival", value: `${nemesis.opponentName} (${nemesis.winsAgainst}-${nemesis.lossesAgainst})` };
+  }
+
+  const rematcher = byKind.get("serial-rematcher");
+  if (rematcher?.kind === "serial-rematcher") {
+    return { label: "Top Matchup", value: `${rematcher.opponentName} (${rematcher.matchesCount}x)` };
+  }
+
+  const groupIdentity = byKind.get("group-identity");
+  if (groupIdentity?.kind === "group-identity") {
+    return { label: "Home Court", value: groupIdentity.topGroupName };
+  }
+
+  if (fallback.longestWinStreak >= 2) {
+    return { label: "Best Streak", value: `${fallback.longestWinStreak} wins` };
+  }
+
+  if (fallback.uniquePartners > 0) {
+    return {
+      label: "Court Circle",
+      value: `${fallback.uniquePartners} ${fallback.uniquePartners === 1 ? "partner" : "partners"}`,
+    };
+  }
+
+  if (fallback.mostActiveMonthLabel) {
+    return {
+      label: "Peak Month",
+      value:
+        fallback.mostActiveMonthMatches > 1
+          ? `${fallback.mostActiveMonthLabel} (${fallback.mostActiveMonthMatches})`
+          : fallback.mostActiveMonthLabel,
+    };
+  }
+
+  return null;
+}
+
+export function getWrapSummaryRows(
+  page: Extract<RecapPageData, { kind: "wrap" }>,
+): readonly { readonly label: string; readonly value: string }[] {
+  const sessionsValue =
+    page.activeDays > 0 && page.activeDays !== page.totalSessions
+      ? `${page.totalSessions} (${page.activeDays} ${page.activeDays === 1 ? "day" : "days"})`
+      : String(page.totalSessions);
+
+  const bestDuoValue = page.bestDuoName
+    ? page.bestDuoWinRatePercent !== null
+      ? `${page.bestDuoName} (${page.bestDuoWinRatePercent}%)`
+      : page.bestDuoName
+    : "Solo / Open";
+
+  const rows: { readonly label: string; readonly value: string }[] = [
+    { label: "Sessions", value: sessionsValue },
+    { label: "Best Duo", value: bestDuoValue },
+    { label: "Rating", value: page.ratingHighlight ?? "Unrated" },
+  ];
+
+  if (page.standoutStat) {
+    rows.push({ label: page.standoutStat.label, value: page.standoutStat.value });
+  }
+
+  return rows;
 }

@@ -1,4 +1,4 @@
-import type { RecapPageData } from "./recap-engine";
+import { getWrapSummaryRows, type RecapPageData } from "./recap-engine";
 
 export type WrapRecapPage = Extract<RecapPageData, { kind: "wrap" }>;
 export type RecapShareResult = "shared" | "preview" | "downloaded" | "copied" | "failed";
@@ -181,25 +181,21 @@ export function renderRecapWrapImageDataUrlSync(page: WrapRecapPage): string | n
   ctx.fillStyle = "#000000";
   ctx.fillRect(innerX, y, innerW, 5);
 
-  const rows: readonly [string, string][] = [
-    ["WIN RATE", `${page.winRatePercent}%`],
-    ["TOP PARTNER", page.topPartnerName ?? "Solo / Open"],
-    ["RATING", page.ratingHighlight ?? "Unrated"],
-  ];
+  const rows = getWrapSummaryRows(page);
 
-  for (const [label, value] of rows) {
-    y += 32;
+  for (const row of rows) {
+    y += 26;
     ctx.textAlign = "left";
-    ctx.font = `700 26px ${monoFont}`;
+    ctx.font = `700 24px ${monoFont}`;
     ctx.fillStyle = "#404040";
-    ctx.fillText(label, innerX, y + 6);
+    ctx.fillText(truncateToWidth(ctx, row.label.toUpperCase(), 290), innerX, y + 6);
 
     ctx.textAlign = "right";
-    ctx.font = `800 34px ${bodyFont}`;
+    ctx.font = `800 32px ${bodyFont}`;
     ctx.fillStyle = "#000000";
-    ctx.fillText(truncateToWidth(ctx, value, innerW - 260), innerX + innerW, y);
+    ctx.fillText(truncateToWidth(ctx, row.value, innerW - 300), innerX + innerW, y);
 
-    y += 64;
+    y += 58;
     ctx.fillStyle = "rgba(0, 0, 0, 0.2)";
     ctx.fillRect(innerX, y, innerW, 3);
   }

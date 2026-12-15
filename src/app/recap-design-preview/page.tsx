@@ -183,9 +183,10 @@ const samplePages: readonly RecapPageData[] = [
   },
   {
     kind: "wrap", key: "wrap", label: "Wrap", headline: "That's a wrap", playerName: "Robin", year: 2026,
-    archetype: "The Social Butterfly", totalMatches: 148, winRatePercent: 65,
-    topPartnerName: "Jordan", ratingHighlight: "3.65 DUPR",
-    shareText: "Sample recap: Robin played 148 matches in 2026, with a 65% win rate.",
+    archetype: "The Social Butterfly", totalMatches: 148, totalSessions: 32, activeDays: 38,
+    bestDuoName: "Hayden", bestDuoWinRatePercent: 88, ratingHighlight: "3.20 → 3.65 (+0.45)",
+    standoutStat: { label: "Biggest Upset", value: "+0.70 DUPR (11-8)" },
+    shareText: "Sample recap: Robin played 148 matches across 32 sessions in 2026.",
   },
 ];
 
