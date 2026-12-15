@@ -847,58 +847,129 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
     });
   }
 
-  // Existing: Personality
+  // Existing: Personality (scored so each player gets their most distinctive archetype)
   let archetype: string | null = null;
   if (totalMatches >= 1) {
     const partnerList = [...partners.values()].sort((a, b) => b.matches - a.matches);
     const topPartner = partnerList[0] ?? null;
     const topPartnerShare = topPartner && totalMatches > 0 ? topPartner.matches / totalMatches : 0;
+    const closeWinRatePercent =
+      closeMatchesCount > 0 ? Math.round((closeWinsCount / closeMatchesCount) * 100) : 0;
+    const troughReboundElo =
+      ratedElos.length >= 4 ? ratedElos[ratedElos.length - 1]! - Math.min(...ratedElos) : 0;
+    const effectiveClimbElo = Math.max(
+      ratingDeltaElo ?? 0,
+      troughReboundElo >= 50 ? troughReboundElo : 0,
+    );
 
-    let personalityHeadline = "";
-    let description = "";
-    let traits: string[] = [];
-
-    if (winRatePercent >= 65 && totalMatches >= 10) {
-      archetype = "The Winning Machine";
-      personalityHeadline = "You came to win";
-      description = `With a ${winRatePercent}% win rate across ${totalMatches} matches, opponents knew they were in for a long night.`;
-      traits = [`${winRatePercent}% Win Rate`, `${longestWinStreak}-Game Streak`];
-    } else if (biggestUpset && biggestUpset.gapElo >= 60) {
-      archetype = "The Giant Slayer";
-      personalityHeadline = "Fearless under pressure";
-      description = "Higher ratings didn't faze you — you thrived when the odds tilted the other way.";
-      traits = [`+${formatDuprDelta(biggestUpset.gapElo).replace("+", "")} Upset`, "Clutch Underdog"];
-    } else if (topPartner && topPartner.matches >= 5 && topPartnerShare >= 0.4) {
-      archetype = "The Dynamic Duo";
-      personalityHeadline = "Better together";
-      description = `You and ${topPartner.name} locked in on the same side of the net, building real court chemistry.`;
-      traits = [`${topPartner.matches} Games w/ ${topPartner.name}`, "Telepathic Stacking"];
-    } else if (partners.size >= 8 || groups.size >= 3) {
-      archetype = "The Social Butterfly";
-      personalityHeadline = "Everyone's favorite partner";
-      description = `You teamed up with ${partners.size} different partners this season. No court was a stranger.`;
-      traits = [`${partners.size} Unique Partners`, `${groups.size} ${groups.size === 1 ? "Group" : "Groups"}`];
-    } else if (totalMatches >= 25 || activeWeekCounts.size >= 10) {
-      archetype = "The Gym Rat";
-      personalityHeadline = "Always on the court";
-      description = "If paddles were up and a court was open, you were already warmed up.";
-      traits = [`${totalMatches} Matches`, `${activeWeekCounts.size} Active Weeks`];
-    } else if (ratingDeltaElo !== null && ratingDeltaElo >= 30) {
-      archetype = "The Comeback Kid";
-      personalityHeadline = "Trending up all season";
-      description = "You kept sharpening your game and finished stronger than you started.";
-      traits = [`${ratingDeltaDupr ?? "+0"} Rating`, "Relentless Learner"];
-    } else if (totalMatches < 8) {
-      archetype = "The Rising Challenger";
-      personalityHeadline = "Just getting warmed up";
-      description = "Every session this season set the tone for bigger runs ahead.";
-      traits = [`${totalMatches} ${totalMatches === 1 ? "Match" : "Matches"}`, "Fresh Momentum"];
-    } else {
-      archetype = "The Steady Hand";
-      personalityHeadline = "Calm at the kitchen line";
-      description = "Consistent, adaptable, and always ready for one more game.";
-      traits = [`${totalMatches} Matches`, `${partners.size} Partners`];
+    interface PersonalityCandidate {
+      readonly score: number;
+      readonly archetype: string;
+      readonly headline: string;
+      readonly description: string;
+      readonly traits: readonly string[];
     }
+
+    const personalityCandidates: PersonalityCandidate[] = [];
+
+    if (decidedMatches >= 12 && winRatePercent >= 62) {
+      personalityCandidates.push({
+        score:
+          50 +
+          (winRatePercent - 62) * 1.8 +
+          Math.min(18, (decidedMatches - 12) * 0.5) +
+          (longestWinStreak >= 5 ? 8 : 0),
+        archetype: "The Winning Machine",
+        headline: "You came to win",
+        description: `With a ${winRatePercent}% win rate across ${totalMatches} matches, opponents knew they were in for a long night.`,
+        traits: [`${winRatePercent}% Win Rate`, `${longestWinStreak}-Game Streak`],
+      });
+    }
+
+    if (biggestUpset && biggestUpset.gapElo >= 120) {
+      personalityCandidates.push({
+        score: 52 + (biggestUpset.gapElo - 120) * 0.25,
+        archetype: "The Giant Slayer",
+        headline: "Fearless under pressure",
+        description: "Higher ratings didn't faze you — you thrived when the odds tilted the other way.",
+        traits: [`+${formatDuprDelta(biggestUpset.gapElo).replace("+", "")} Upset`, "Clutch Underdog"],
+      });
+    }
+
+    if (topPartner && topPartner.matches >= 5 && topPartnerShare >= 0.4) {
+      personalityCandidates.push({
+        score: 55 + (topPartnerShare - 0.4) * 70 + Math.min(15, (topPartner.matches - 5) * 1.2),
+        archetype: "The Dynamic Duo",
+        headline: "Better together",
+        description: `You and ${topPartner.name} locked in on the same side of the net, building real court chemistry.`,
+        traits: [`${topPartner.matches} Games w/ ${topPartner.name}`, "Telepathic Stacking"],
+      });
+    }
+
+    if (partners.size >= 8 || groups.size >= 3) {
+      personalityCandidates.push({
+        score: 52 + Math.max(0, partners.size - 8) * 2.5 + Math.max(0, groups.size - 1) * 8,
+        archetype: "The Social Butterfly",
+        headline: "Everyone's favorite partner",
+        description: `You teamed up with ${partners.size} different partners this season. No court was a stranger.`,
+        traits: [`${partners.size} Unique Partners`, `${groups.size} ${groups.size === 1 ? "Group" : "Groups"}`],
+      });
+    }
+
+    if (totalMatches >= 25 || activeWeekCounts.size >= 10 || sessionIds.size >= 10) {
+      personalityCandidates.push({
+        score:
+          50 +
+          Math.max(0, totalMatches - 25) * 0.55 +
+          Math.max(0, activeWeekCounts.size - 6) * 1.6,
+        archetype: "The Gym Rat",
+        headline: "Always on the court",
+        description: "If paddles were up and a court was open, you were already warmed up.",
+        traits: [`${totalMatches} Matches`, `${activeWeekCounts.size} Active Weeks`],
+      });
+    }
+
+    if (effectiveClimbElo >= 35) {
+      personalityCandidates.push({
+        score: 52 + (effectiveClimbElo - 35) * 0.38,
+        archetype: "The Comeback Kid",
+        headline: "Trending up all season",
+        description: "You kept sharpening your game and finished stronger than you started.",
+        traits: [`${ratingDeltaDupr ?? formatDuprDelta(effectiveClimbElo)} Rating`, "Relentless Learner"],
+      });
+    }
+
+    if (closeMatchesCount >= 4 && closeWinsCount >= 3 && closeWinRatePercent >= 65) {
+      personalityCandidates.push({
+        score: 54 + (closeWinRatePercent - 65) * 0.9 + Math.min(18, (closeWinsCount - 3) * 3),
+        archetype: "The Clutch Closer",
+        headline: "Ice in your veins",
+        description: `When games came down to two points, you delivered — winning ${closeWinsCount} of ${closeMatchesCount} tight finishes.`,
+        traits: [`${closeWinsCount} Clutch Wins`, `${closeWinRatePercent}% Close-Game Rate`],
+      });
+    }
+
+    if (totalMatches < 8) {
+      personalityCandidates.push({
+        score: 45,
+        archetype: "The Rising Challenger",
+        headline: "Just getting warmed up",
+        description: "Every session this season set the tone for bigger runs ahead.",
+        traits: [`${totalMatches} ${totalMatches === 1 ? "Match" : "Matches"}`, "Fresh Momentum"],
+      });
+    } else {
+      personalityCandidates.push({
+        score: 40,
+        archetype: "The Steady Hand",
+        headline: "Calm at the kitchen line",
+        description: "Consistent, adaptable, and always ready for one more game.",
+        traits: [`${totalMatches} Matches`, `${partners.size} Partners`],
+      });
+    }
+
+    personalityCandidates.sort((a, b) => b.score - a.score);
+    const winner = personalityCandidates[0]!;
+    archetype = winner.archetype;
 
     candidates.push({
       priority: 82,
@@ -907,10 +978,10 @@ export function buildPlayerRecap(input: BuildPlayerRecapInput): PlayerRecapData 
         kind: "personality",
         key: "personality",
         label: "Personality",
-        archetype,
-        headline: personalityHeadline,
-        description,
-        traits,
+        archetype: winner.archetype,
+        headline: winner.headline,
+        description: winner.description,
+        traits: winner.traits,
       },
     });
   }
