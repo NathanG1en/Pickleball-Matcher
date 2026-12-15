@@ -1818,7 +1818,7 @@ function pickWrapStandoutStat(
   const revengeTour = byKind.get("revenge-tour");
   if (revengeTour?.kind === "revenge-tour") {
     return {
-      label: "Revenge Wins",
+      label: "Rematch Wins",
       value: `${revengeTour.revengeWinsCount} ${revengeTour.revengeWinsCount === 1 ? "win" : "wins"}`,
     };
   }
