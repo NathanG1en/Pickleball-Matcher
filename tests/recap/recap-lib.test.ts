@@ -416,6 +416,68 @@ describe("buildPlayerRecap", () => {
     expect(kinds).toContain("chronically-booked");
     expect(kinds).not.toContain("regular");
   });
+
+  it("picks the strongest personality archetype instead of letting a routine upset force Giant Slayer", () => {
+    // 14 unique partners with a ~50% win rate and one modest 70 Elo upset -> Social Butterfly
+    const socialMatches: PlayerRecapMatch[] = Array.from({ length: 14 }, (_, i) =>
+      makeMatch(`s${i}`, `2026-10-${String(i + 1).padStart(2, "0")}T18:00:00Z`, i % 2 === 0 ? 11 : 7, i % 2 === 0 ? 7 : 11, {
+        partnerName: `Partner ${i + 1}`,
+        partnerAccountId: `usr_p${i + 1}`,
+        ratingBefore: 1000,
+        ratingAfter: 1000,
+        oppRating: i === 0 ? 1070 : 1000,
+      }),
+    );
+    const socialRecap = buildPlayerRecap({
+      year: 2026,
+      playerName: "Robin",
+      accountId: "usr_a",
+      matches: socialMatches,
+      chemistryPartner: null,
+    });
+    const socialWrap = socialRecap.pages.find((p) => p.kind === "wrap");
+    expect(socialWrap?.kind === "wrap" && socialWrap.archetype).toBe("The Social Butterfly");
+
+    // Strong close-game specialist -> The Clutch Closer
+    const clutchMatches: PlayerRecapMatch[] = Array.from({ length: 10 }, (_, i) =>
+      makeMatch(`c${i}`, `2026-10-${String(i + 1).padStart(2, "0")}T18:00:00Z`, i < 5 ? 11 : 7, i < 5 ? 9 : 11, {
+        partnerName: `Partner ${(i % 5) + 1}`,
+        partnerAccountId: `usr_c${(i % 5) + 1}`,
+        ratingBefore: 1000,
+        ratingAfter: 1000,
+        oppRating: 1000,
+      }),
+    );
+    const clutchRecap = buildPlayerRecap({
+      year: 2026,
+      playerName: "Robin",
+      accountId: "usr_a",
+      matches: clutchMatches,
+      chemistryPartner: null,
+    });
+    const clutchWrap = clutchRecap.pages.find((p) => p.kind === "wrap");
+    expect(clutchWrap?.kind === "wrap" && clutchWrap.archetype).toBe("The Clutch Closer");
+
+    // Genuine 220 Elo upset -> The Giant Slayer
+    const giantMatches: PlayerRecapMatch[] = Array.from({ length: 10 }, (_, i) =>
+      makeMatch(`g${i}`, `2026-10-${String(i + 1).padStart(2, "0")}T18:00:00Z`, i % 2 === 0 ? 11 : 7, i % 2 === 0 ? 7 : 11, {
+        partnerName: `Partner ${(i % 5) + 1}`,
+        partnerAccountId: `usr_g${(i % 5) + 1}`,
+        ratingBefore: 1000,
+        ratingAfter: 1000,
+        oppRating: i === 0 ? 1220 : 1000,
+      }),
+    );
+    const giantRecap = buildPlayerRecap({
+      year: 2026,
+      playerName: "Robin",
+      accountId: "usr_a",
+      matches: giantMatches,
+      chemistryPartner: null,
+    });
+    const giantWrap = giantRecap.pages.find((p) => p.kind === "wrap");
+    expect(giantWrap?.kind === "wrap" && giantWrap.archetype).toBe("The Giant Slayer");
+  });
 });
 
 describe("InMemoryRepositories.listPlayerRecapMatches & loadPlayerRecap", () => {
