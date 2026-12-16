@@ -6,13 +6,15 @@ export type GroupOrganizerPermissionKey =
   | "edit_group_name"
   | "edit_group_privacy"
   | "manage_organizers"
-  | "delete_group";
+  | "delete_group"
+  | "members_revise_session";
 
 export interface GroupOrganizerPermissions {
   readonly edit_group_name: boolean;
   readonly edit_group_privacy: boolean;
   readonly manage_organizers: boolean;
   readonly delete_group: boolean;
+  readonly members_revise_session: boolean;
 }
 
 export const DEFAULT_GROUP_ORGANIZER_PERMISSIONS: GroupOrganizerPermissions = {
@@ -20,6 +22,7 @@ export const DEFAULT_GROUP_ORGANIZER_PERMISSIONS: GroupOrganizerPermissions = {
   edit_group_privacy: true,
   manage_organizers: false,
   delete_group: false,
+  members_revise_session: false,
 };
 
 export interface GroupRecord {
@@ -152,6 +155,7 @@ export interface PlayerRecord {
   readonly avatarColor?: string | null;
   readonly avatarIcon?: string | null;
   readonly pinned?: boolean;
+  readonly initialRatingEdited?: boolean;
 }
 
 export type SessionType = "regular" | "open_play";
@@ -505,6 +509,8 @@ export type ChallengeSkillCategory =
   | "conditioning"
   | "strategy";
 
+export type ChallengeSkillLevel = PlayerSkillLevel;
+
 export interface ChallengeTemplateRecord {
   readonly id: string;
   readonly scope: "system" | "group";
@@ -514,6 +520,7 @@ export interface ChallengeTemplateRecord {
   readonly description: string;
   readonly instructions: string;
   readonly skillCategory: ChallengeSkillCategory;
+  readonly skillLevels?: readonly ChallengeSkillLevel[];
   readonly participantFormat: ChallengeParticipantFormat;
   readonly trackingFormat: ChallengeTrackingFormat;
   readonly scoreUnit: string;

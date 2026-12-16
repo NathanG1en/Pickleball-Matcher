@@ -406,25 +406,8 @@ export function TrainingCalendar({
         </div>
       </div>
 
-      {/* Calendar Grid Card */}
-      <div className="bg-white border-2 border-black rounded-3xl p-4 sm:p-5 space-y-3 overflow-hidden">
-        {/* Month Title & Legend */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/10">
-          <h3 className="font-display text-lg sm:text-xl font-black uppercase text-black tracking-tight">
-            {monthName} {viewYear}
-          </h3>
-          <div className="flex items-center gap-3 text-xs font-bold text-neutral-600">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3.5 h-3.5 rounded-full bg-[#ccff00] border-2 border-black inline-block" />
-              Selected
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3.5 h-3.5 rounded-full bg-white border-2 border-black inline-block" />
-              Today
-            </span>
-          </div>
-        </div>
-
+      {/* Calendar Grid */}
+      <div className="space-y-2.5">
         {/* Days of Week Header */}
         <div className="grid grid-cols-7 gap-1.5 text-center pb-1">
           {DAYS_OF_WEEK.map((day) => (
@@ -502,27 +485,14 @@ export function TrainingCalendar({
       {/* Selected Day Training Feed */}
       <div
         data-testid="calendar-day-inspector"
-        className="bg-white border-2 border-black rounded-3xl p-4 sm:p-5 space-y-3.5"
+        className="pt-3 border-t border-black/10 space-y-3"
       >
-        <div className="space-y-2 border-b border-black/10 pb-3">
-          <h3 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight">
-            {selectedDateLabel}
-          </h3>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight min-w-0">
+              {selectedDateLabel}
+            </h3>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              {selectedWeekPlan && (
-                <Link
-                  href={`/training?year=${selectedWeekPlan.plan.year}&week=${selectedWeekPlan.plan.weekNumber}`}
-                  className="text-xs font-bold text-black hover:underline inline-flex items-center gap-1"
-                >
-                  <span className="underline underline-offset-2">
-                    Training Week ({selectedWeekPlan.completedChallengeIds.length}/{selectedWeekPlan.items.length} drills)
-                  </span>
-                  <span>→</span>
-                </Link>
-              )}
-            </div>
             {selectedDateStr <= todayStr && challenges.length > 0 && (
               <button
                 type="button"
@@ -532,12 +502,26 @@ export function TrainingCalendar({
                   }
                   setIsLoggingForDate((prev) => !prev);
                 }}
-                className="min-h-[36px] px-4 py-1.5 rounded-full bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
+                className="shrink-0 min-h-[36px] px-4 py-1.5 rounded-full bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
               >
                 {isLoggingForDate ? "Close Logger" : "+ Log Drill"}
               </button>
             )}
           </div>
+
+          {selectedWeekPlan && (
+            <div>
+              <Link
+                href={`/training?year=${selectedWeekPlan.plan.year}&week=${selectedWeekPlan.plan.weekNumber}`}
+                className="text-xs font-bold text-black hover:underline inline-flex items-center gap-1"
+              >
+                <span className="underline underline-offset-2">
+                  Training Week ({selectedWeekPlan.completedChallengeIds.length}/{selectedWeekPlan.items.length} drills)
+                </span>
+                <span>→</span>
+              </Link>
+            </div>
+          )}
         </div>
 
         {isLoggingForDate && selectedDateStr <= todayStr && challenges.length > 0 && (
@@ -659,16 +643,9 @@ export function TrainingCalendar({
             })}
           </div>
         ) : (
-          <div className="text-center py-5 px-3 space-y-1.5 bg-neutral-50/70 rounded-lg border border-dashed border-black/15">
-            <p className="text-xs sm:text-sm font-medium text-neutral-600">
-              No training drills logged on {selectedDateLabel}.
-            </p>
-            {selectedDateStr === todayStr && (
-              <p className="text-xs font-bold text-neutral-800">
-                Ready to practice? Choose a drill from your training week or the library below!
-              </p>
-            )}
-          </div>
+          <p className="text-xs sm:text-sm font-medium text-neutral-600 py-3 text-center">
+            No training drills logged on {selectedDateLabel}.
+          </p>
         )}
       </div>
     </section>

@@ -9,6 +9,7 @@ export interface PermissionDefinition {
   label: string;
   description: string;
   defaultValue: boolean;
+  scope: "organizer" | "member";
 }
 
 export const GROUP_ORGANIZER_PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
@@ -17,24 +18,38 @@ export const GROUP_ORGANIZER_PERMISSION_DEFINITIONS: readonly PermissionDefiniti
     label: "Edit group name",
     description: "Allows organizers to change the group's display name.",
     defaultValue: true,
+    scope: "organizer",
   },
   {
     key: "edit_group_privacy",
     label: "Edit group privacy",
     description: "Allows organizers to switch the group between public and private.",
     defaultValue: true,
+    scope: "organizer",
   },
   {
     key: "manage_organizers",
     label: "Manage organizers",
     description: "Allows organizers to assign or remove other organizers.",
     defaultValue: false,
+    scope: "organizer",
   },
   {
     key: "delete_group",
     label: "Delete group",
     description: "Allows organizers to permanently delete the group.",
     defaultValue: false,
+    scope: "organizer",
+  },
+] as const;
+
+export const GROUP_MEMBER_PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
+  {
+    key: "members_revise_session",
+    label: "Revise completed sessions",
+    description: "Allows regular group members to log late games, edit or delete games, and update check-ins on ended sessions.",
+    defaultValue: false,
+    scope: "member",
   },
 ] as const;
 
@@ -60,6 +75,10 @@ export function parseGroupOrganizerPermissions(val: unknown): GroupOrganizerPerm
       typeof obj.delete_group === "boolean"
         ? obj.delete_group
         : DEFAULT_GROUP_ORGANIZER_PERMISSIONS.delete_group,
+    members_revise_session:
+      typeof obj.members_revise_session === "boolean"
+        ? obj.members_revise_session
+        : DEFAULT_GROUP_ORGANIZER_PERMISSIONS.members_revise_session,
   };
 }
 

@@ -15,6 +15,7 @@ import type {
   TrainingResultRecord,
 } from "@/lib/domain/types";
 import { formatTargetDisplay, formatWeekOf, getWeekNumberFromDate, getSundayFromYearWeek } from "@/lib/domain/training-calculator";
+import { drillSkillLevelSearchText } from "@/lib/domain/drill-skill-levels";
 import {
   TargetIcon,
   CheckIcon,
@@ -199,7 +200,8 @@ export function PersonalTrainingPlanCard({
       const inTitle = c.title.toLowerCase().includes(q);
       const inDesc = c.description.toLowerCase().includes(q);
       const inCat = catLabel.includes(q);
-      if (!inTitle && !inDesc && !inCat) return false;
+      const inLevel = drillSkillLevelSearchText(c.skillLevels).includes(q);
+      if (!inTitle && !inDesc && !inCat && !inLevel) return false;
     }
     return true;
   });

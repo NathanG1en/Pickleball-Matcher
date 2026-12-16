@@ -19,7 +19,8 @@ vi.mock("@/app/actions/training", () => ({
 function drill(
   id: string,
   skillCategory: ChallengeTemplateRecord["skillCategory"],
-  participantFormat: ChallengeTemplateRecord["participantFormat"] = "individual"
+  participantFormat: ChallengeTemplateRecord["participantFormat"] = "individual",
+  skillLevels: ChallengeTemplateRecord["skillLevels"] = ["beginner", "intermediate", "advanced"],
 ): ChallengeTemplateRecord {
   return {
     id,
@@ -29,6 +30,7 @@ function drill(
     description: `Description for ${id}`,
     instructions: "do it",
     skillCategory,
+    skillLevels,
     participantFormat,
     trackingFormat: "highest_score",
     scoreUnit: "reps",
@@ -46,8 +48,8 @@ const categories = [
   { key: "strategy", label: "Strategy" },
 ];
 const items = [
-  { challenge: drill("d1", "dinking", "individual") },
-  { challenge: drill("s1", "serving", "partner") },
+  { challenge: drill("d1", "dinking", "individual", ["beginner"]) },
+  { challenge: drill("s1", "serving", "partner", ["intermediate", "advanced"]) },
 ];
 
 function render(query: string, initialOpenFilters?: boolean) {
@@ -78,16 +80,40 @@ describe("DrillLibrary", () => {
     expect(html).not.toContain('href="/training?category=');
   });
 
-  it("renders search bar and format filters when open", () => {
+  it("renders search bar, skill level filters, and format filters when open", () => {
     const html = render("", true);
     expect(html).toContain('data-testid="drill-search-input"');
-    expect(html).toContain('placeholder="Search drills by name or skill..."');
+    expect(html).toContain('placeholder="Search drills by name, skill, or level..."');
+    expect(html).toContain('data-testid="drill-level-filters"');
+    expect(html).toContain("All Levels");
+    expect(html).toContain("Beginner");
+    expect(html).toContain("Intermediate");
+    expect(html).toContain("Advanced");
     expect(html).toContain('data-testid="drill-format-filters"');
     expect(html).toContain("All Formats");
     expect(html).toContain("Solo");
     expect(html).toContain("Partner");
     expect(html).toContain("Group");
+    expect(html).toContain('data-testid="drill-skill-level-d1"');
+    expect(html).toContain('data-testid="drill-skill-level-s1"');
+    expect(html).toContain("Intermediate–Advanced");
     expect(html).toMatch(/Showing\s*<strong[^>]*>2<\/strong>\s*of\s*<strong[^>]*>2<\/strong>\s*drills/);
+  });
+
+  it("filters drills by skill level in URL and automatically opens filter panel", () => {
+    const html = render("level=beginner");
+    expect(html).toContain('data-testid="drill-filter-panel"');
+    expect(html).toMatch(/<div hidden=""[^>]*><div data-testid="challenge-card-s1"/);
+    expect(html).not.toMatch(/<div hidden=""[^>]*><div data-testid="challenge-card-d1"/);
+    expect(html).toMatch(/Showing\s*<strong[^>]*>1<\/strong>\s*of\s*<strong[^>]*>2<\/strong>\s*drills/);
+    expect(html).toContain('data-testid="active-filter-indicator"');
+  });
+
+  it("searches drills by skill level query in URL", () => {
+    const html = render("q=advanced");
+    expect(html).toMatch(/<div hidden=""[^>]*><div data-testid="challenge-card-d1"/);
+    expect(html).not.toMatch(/<div hidden=""[^>]*><div data-testid="challenge-card-s1"/);
+    expect(html).toMatch(/Showing\s*<strong[^>]*>1<\/strong>\s*of\s*<strong[^>]*>2<\/strong>\s*drills/);
   });
 
   it("filters drills by search query in URL", () => {

@@ -46,6 +46,7 @@ import {
 } from "@/app/actions/open-play";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
+import { isStaleSessionError } from "@/lib/sessions/stale-session";
 import type {
   AttendanceRecord,
   MatchPlayerRecord,
@@ -86,6 +87,7 @@ export interface OpenPlayManagerClientProps {
   readonly isOrganizer?: boolean;
   readonly isHost?: boolean;
   readonly isMember?: boolean;
+  readonly canReviseCompletedSession?: boolean;
   readonly currentViewerPlayerId?: string | null;
   readonly isFromProfile?: boolean;
   readonly initialMatchType?: "doubles" | "singles" | "2v1";
@@ -229,6 +231,7 @@ export function OpenPlayManagerClient({
   isOrganizer = false,
   isHost = false,
   isMember = false,
+  canReviseCompletedSession = false,
   currentViewerPlayerId = null,
   isFromProfile = false,
   initialMatchType = "doubles",
@@ -307,7 +310,8 @@ export function OpenPlayManagerClient({
 
   const isSessionActive = currentSession.status === "active";
   const canManage = Boolean(isOrganizer || isHost);
-  const canEditOrDelete = isSessionActive ? (canManage || isMember) : canManage;
+  const canRevise = Boolean(canManage || canReviseCompletedSession);
+  const canEditOrDelete = isSessionActive ? (canManage || isMember) : canRevise;
 
   const selectableGamePlayers = checkedInPlayers;
 
@@ -620,9 +624,23 @@ export function OpenPlayManagerClient({
   useEffect(() => {
     if (justEndedSession) window.scrollTo({ top: 0, behavior: "auto" });
   }, [justEndedSession]);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setRawError] = useState<string | null>(null);
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setError = (message: string | null) => {
+    if (message && isStaleSessionError(message)) {
+      setRawError(null);
+      if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
+      setSuccessToast("Session updated — syncing latest changes…");
+      toastTimeoutRef.current = setTimeout(() => {
+        setSuccessToast(null);
+        toastTimeoutRef.current = null;
+      }, 3000);
+      router.refresh();
+      return;
+    }
+    setRawError(message);
+  };
   const [guestAddedPopup, setGuestAddedPopup] = useState<string | null>(null);
   const guestPopupTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -1860,30 +1878,28 @@ export function OpenPlayManagerClient({
       )}
 
       {/* Attendance & Players + Add Game: tabbed BottomSheet when completed */}
-      {!isSessionActive && canManage && (
-        <button
-          type="button"
-          onClick={() => {
-            setReviseTab("game");
-            setShowReviseSession(true);
-          }}
-          aria-expanded={showReviseSession}
-          data-testid="toggle-revise-session"
-          className="w-full rounded-2xl border-2 border-[#111] bg-white px-5 py-4 flex items-center justify-between gap-3 text-left shadow-[2px_2px_0_#111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
-        >
-          <div className="space-y-0.5">
-            <span className="font-display text-xl font-black uppercase tracking-tight text-black block leading-none">
-              Revise Session
-            </span>
-            <span className="text-xs font-bold text-neutral-600 block">
-              Log late games, add players, or update check-ins
-            </span>
-          </div>
-          <ChevronDownIcon className="h-5 w-5 text-black shrink-0 -rotate-90" />
-        </button>
+      {!isSessionActive && canRevise && (
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setReviseTab("game");
+              setShowReviseSession(true);
+            }}
+            aria-expanded={showReviseSession}
+            data-testid="toggle-revise-session"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-5 py-3.5 text-base font-black text-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all cursor-pointer"
+          >
+            <PencilIcon className="h-4 w-4 shrink-0 stroke-[2.5]" />
+            <span>Revise Session</span>
+          </button>
+          <p className="text-xs font-bold text-neutral-600 text-center sm:text-right">
+            Log late games, add players, or update check-ins
+          </p>
+        </div>
       )}
 
-      {(isSessionActive || canManage) && (
+      {(isSessionActive || canRevise) && (
         <ReviseSessionContainer
           inSheet={!isSessionActive}
           isOpen={showReviseSession}
@@ -1896,7 +1912,7 @@ export function OpenPlayManagerClient({
       {(isSessionActive || reviseTab === "players") && (
       <div className={isSessionActive ? "grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start" : "space-y-6"}>
         {/* Add Players Section */}
-          {(isSessionActive || canManage) && (
+          {(isSessionActive || canRevise) && (
             <section
               data-testid="add-players-box"
               className={
@@ -2075,7 +2091,7 @@ export function OpenPlayManagerClient({
         className={
           isSessionActive
             ? `bg-[#FFFDF7] border-2 border-[#111] rounded-2xl p-5 sm:p-6 space-y-4 ${
-                !(isSessionActive || canManage) ? "lg:col-span-2" : ""
+                !(isSessionActive || canRevise) ? "lg:col-span-2" : ""
               }`
             : "space-y-3 pt-4 border-t-2 border-black/10"
         }
@@ -2165,7 +2181,7 @@ export function OpenPlayManagerClient({
       {(isSessionActive || reviseTab === "game") && (
       <div className="space-y-6">
         {/* Submit Game Section */}
-          {(isSessionActive || canManage) && (
+          {(isSessionActive || canRevise) && (
             <section
               className={
                 isSessionActive

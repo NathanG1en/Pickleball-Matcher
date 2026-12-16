@@ -534,9 +534,9 @@ export default async function GroupDashboardPage({
                   />
                 </section>
                 <section className="bg-white border-[3px] border-black rounded-2xl p-4 sm:p-5">
-                  <h2 className="font-display text-xl font-black uppercase text-black mb-2">Past Sessions</h2>
                   <PastSessionsList
                     groupId={groupId}
+                    title="Past Sessions"
                     sessions={pastSessionsData}
                     players={players}
                     isOrganizer={Boolean(isOrganizer || isHost)}

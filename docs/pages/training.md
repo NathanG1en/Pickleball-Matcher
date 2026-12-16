@@ -14,7 +14,7 @@ The Training Hub enables players to practice drills solo or with peers, track pe
 
 `/training` is divided into two tabs via `TrainingHubTabs`:
 - **Your Training (default tab):** Shows any pending **Partner Drill Requests** first (when present), then **All-time practice** totals, then **My Training Week** (`PersonalTrainingPlanCard`), then any group plans, then the **Training Activity** calendar and **Activity Details** card.
-- **Drill Library (`?tab=library`, or auto-selected when `?category=`, `?q=`, or `?format=` is present):** Shows the **Drill Library** search, category/format filters, and drill cards. Clicking any drill card body opens the **Drill Drawer** pop-out (`DrillPreviewDrawer`) for that drill.
+- **Drill Library (`?tab=library`, or auto-selected when `?category=`, `?level=`, `?q=`, or `?format=` is present):** Shows the **Drill Library** search, category/skill-level/format filters, and drill cards. Clicking any drill card body opens the **Drill Drawer** pop-out (`DrillPreviewDrawer`) for that drill.
 
 ## Partner Drill Requests — `/training`
 
@@ -38,11 +38,10 @@ Signed-in players have a Strava-inspired Training Activity Calendar directly on 
   - **Strava Activity Bubbles:** Every day with logged practice displays a vibrant `#ccff00` volt circular bubble with black border indicating the number of drill attempts completed that day.
   - **Personal Best Badges:** A golden star dot marks calendar dates where a personal best was achieved.
   - **Selected Date State:** Tapping any day cell highlights it with a black selection ring and updates the activity inspector below.
-- **Day Activity Inspector:** Directly below the calendar, inspecting a selected date shows:
-  - Formatted date heading (e.g. "Wednesday, Nov 25, 2026").
-  - Link to that week's training week with drill completion progress (e.g. "Training Week (4/5 drills) →") and **+ Log Drill** button (for today or any past date).
+- **Day Activity Inspector:** Directly below the calendar (separated by a subtle divider without a nested black border), inspecting a selected date shows:
+  - Formatted date heading (e.g. "Wednesday, Nov 25, 2026") on the same row as the **+ Log Drill** button (for today or any past date), with a link to that week's training week with drill completion progress (e.g. "Training Week (4/5 drills) →") below when present.
   - Compact list of all drill attempts logged on that day, including drill title (linking to the drill's history), matching pickleball podium medals (**PB**, **2**, **3**) for top-3 results, formatted score/metric value, local time of day, linked partner name(s), any player notes, and an inline **Edit** control for attempts owned by the player.
-  - Empty state with a prompt to practice drills from the library when no training was logged on the selected date.
+  - Simple empty-day notice ("No training drills logged on [date].") when no training was logged on the selected date.
 - **Signed-Out State:** Signed-out visitors see a preview card describing daily consistency tracking, personal bests, and streak logging with a direct link to sign in.
 
 ## My Training Week & Past Weeks — `/training`
@@ -95,12 +94,13 @@ When navigating to a group's plan (via "Practice Weekly Drills →" on the group
 
 The drill library features powerful client-side search and multi-dimensional filtering applied in place without server re-renders:
 - **Live Search Input & Filter Button:** A full-width search input with a magnifying glass icon and clear (`✕`) button sits alongside a compact neo-brutalist Filter icon button. The filter button displays an active filter count badge and toggles the collapsible filter panel so filters do not clutter the default view.
-- **Collapsible Filter Section:** Tapping the filter icon button reveals the expandable filter panel, housing both Skill Category and Participant Format filter controls, along with a "Reset filters" shortcut. When landing on a pre-filtered view (e.g. from the Practice Profile), the filter panel automatically opens.
+- **Collapsible Filter Section:** Tapping the filter icon button reveals the expandable filter panel, housing Skill Category, Skill Level, and Participant Format filter controls, along with a "Reset filters" shortcut. When landing on a pre-filtered view (e.g. from the Practice Profile or a shared `?level=` link), the filter panel automatically opens.
 - **Interactive Category Badges:** Tapping the Category badge on any drill card filters the list directly to that category, opening the filter panel if collapsed (and toggles back to All Drills if tapped again).
 - **Skill Category Filter Pills:** Category pill controls allow quick filtering across **All Drills** and each category that has drills (**Dinking**, **Third Shot**, **Serving**, **Volleys**, **Resets**, **Strategy**; **Conditioning** appears only once it has drills).
+- **Skill Level Filters:** Skill level pill buttons allow filtering drills tailored to a player's level: **All Levels**, **Beginner**, **Intermediate**, and **Advanced**. Drills tagged with multiple levels (such as **Beginner–Intermediate**, **Intermediate–Advanced**, or **All Levels**) match every selected level they include. Searching by level name (e.g. "beginner", "intermediate", "advanced", or "all levels") also matches drills in both the Drill Library and weekly plan pickers.
 - **Participant Format Filters:** Format pill buttons allow filtering by drill structure: **All Formats**, **Solo** (individual), **Partner**, and **Group**.
-- **Active Filter Counter & Clear All:** Displays live result counts (e.g. "Showing X of Y drills") alongside a single-click **Clear all** shortcut whenever search terms or non-default category/format filters are active.
-- **Instant Filtering with URL Preservation:** Filter and search state is synchronized to the URL (`?q=`, `?category=`, `?format=`) using `history.replaceState`, allowing filtered drill views to be bookmarked or shared while keeping open result loggers intact.
+- **Active Filter Counter & Clear All:** Displays live result counts (e.g. "Showing X of Y drills") alongside a single-click **Clear all** shortcut whenever search terms or non-default category/level/format filters are active.
+- **Instant Filtering with URL Preservation:** Filter and search state is synchronized to the URL (`?q=`, `?category=`, `?level=`, `?format=`) using `history.replaceState`, allowing filtered drill views to be bookmarked or shared while keeping open result loggers intact.
 - **Empty State:** When no drills match the active search or filter combination, a helpful message explains the missing match with a one-click button to reset all filters.
 
 ## Standardized Drill Library (30 Drills)
@@ -117,7 +117,7 @@ The drill library contains 30 standardized drills spanning 6 core skill categori
 
 Each drill in the library is presented in a crisp white card with black border (`rounded-3xl`) focused on quick scanning, recent attempt visibility, and one-tap logging or pop-out:
 - **Card Pop-Out:** Clicking anywhere on the card body (outside interactive buttons/links) opens the **Drill Drawer** pop-out (`DrillPreviewDrawer`) with **Log Attempt** and **History** tabs and swipeable navigation across the visible library drills.
-- **Top Row:** A black pill category badge (tapping filters the library to that category) on the left, and a **+ Add to Week** / **In Week ✓** pill button (or **Group Drill** badge) on the right.
+- **Top Row:** A black pill category badge (tapping filters the library to that category) and a skill level tag (e.g. **Beginner**, **Intermediate**, **Advanced**, **Beginner–Intermediate**, **Intermediate–Advanced**, or **All Levels**) on the left, and a **+ Add to Week** / **In Week ✓** pill button (or **Group Drill** badge) on the right.
 - **Title & Description:** Bold uppercase title linking to `/training/drills/[challengeId]` with a short description underneath.
 - **Personal Best Box:** Rounded border box with the **PB** medal, lifetime personal best (or "No attempts yet"), and an external-link icon (`ExternalLinkIcon`, alongside an attempt-count pill when attempts exist) linking to the full drill page (`/training/drills/[challengeId]`).
 - **Recent Attempts:** Collapsible section (**Hide** / **Show**) below a dashed divider showing up to 2 recent attempts with score, partner handle or "Solo or unrostered", notes, and date.

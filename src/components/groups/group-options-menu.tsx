@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { leavePublicGroupAction } from "@/app/actions/player-account";
 import { removeRecentGroup } from "@/lib/storage/recent-groups";
-import { evaluateGroupPermissions } from "@/lib/auth/group-permissions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { GearIcon, LogOutIcon, UserIcon, UsersIcon } from "@/components/ui/icons";
-import { GroupSettingsModal, type GroupSettingsTabId } from "@/components/groups/group-settings/group-settings-modal";
+import { GearIcon, LogOutIcon } from "@/components/ui/icons";
+import { GroupSettingsModal } from "@/components/groups/group-settings/group-settings-modal";
 import type {
   GroupOrganizerPermissions,
   GroupOrganizerRecord,
@@ -46,18 +44,8 @@ export function GroupOptionsMenu({
   const router = useRouter();
 
   const hasSettingsAccess = isOrganizer || isHost;
-  const permissions = useMemo(
-    () =>
-      evaluateGroupPermissions({
-        isHost,
-        isOrganizer,
-        permissions: organizerPermissions ?? undefined,
-      }),
-    [isHost, isOrganizer, organizerPermissions],
-  );
 
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [settingsInitialTab, setSettingsInitialTab] = useState<GroupSettingsTabId>("general");
 
   const [menuOpen, setMenuOpen] = useState(initialMenuOpen);
   const [openUpward, setOpenUpward] = useState(false);
@@ -67,23 +55,17 @@ export function GroupOptionsMenu({
   const [leaveError, setLeaveError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const handleClickButton = () => {
+  const handleClickMemberMenu = () => {
     setMenuOpen((prev) => {
       const next = !prev;
       if (next && menuRef.current) {
         const rect = menuRef.current.getBoundingClientRect();
         const spaceBelow = window.innerHeight - rect.bottom;
-        const menuHeight = hasSettingsAccess ? 220 : 120;
+        const menuHeight = 120;
         setOpenUpward(spaceBelow < menuHeight + 16 && rect.top > menuHeight);
       }
       return next;
     });
-  };
-
-  const openSettings = (tab: GroupSettingsTabId) => {
-    setMenuOpen(false);
-    setSettingsInitialTab(tab);
-    setShowSettingsModal(true);
   };
 
   useEffect(() => {
@@ -122,66 +104,40 @@ export function GroupOptionsMenu({
 
   return (
     <div className="relative" ref={menuRef}>
-      <button
-        type="button"
-        onClick={handleClickButton}
-        aria-label="Group options"
-        aria-expanded={menuOpen}
-        data-tour="group-options-btn"
-        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 transition-colors"
-      >
-        ···
-      </button>
-
-      {/* Group actions dropdown */}
-      {menuOpen && (
-        <div
-          role="menu"
-          aria-label="Group actions"
-          className={`absolute right-0 ${
-            openUpward ? "bottom-full mb-1.5 dropdown-animate-up" : "top-full mt-1.5 dropdown-animate"
-          } z-40 w-[220px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 space-y-0.5 shadow-[4px_4px_0px_0px_#000]`}
+      {hasSettingsAccess ? (
+        <button
+          type="button"
+          onClick={() => setShowSettingsModal(true)}
+          aria-label="Group settings"
+          data-testid="group-settings-button"
+          data-tour="group-options-btn"
+          className="inline-flex h-10 w-10 sm:w-auto sm:px-3.5 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-black bg-white text-sm font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 transition-colors"
         >
-          {hasSettingsAccess && (
-            <>
-              <Link
-                href={`/g/${groupId}/players`}
-                role="menuitem"
-                data-testid="group-roster-menu-item"
-                onClick={() => setMenuOpen(false)}
-                className="flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
-              >
-                <UserIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                <span>Manage Roster</span>
-              </Link>
-              {permissions.canManageOrganizers && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  data-testid="group-organizers-menu-item"
-                  onClick={() => openSettings("organizers")}
-                  className="flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
-                >
-                  <UsersIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                  <span>Organizers</span>
-                </button>
-              )}
-              <button
-                type="button"
-                role="menuitem"
-                data-testid="group-settings-menu-item"
-                onClick={() => openSettings("general")}
-                className="flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
-              >
-                <GearIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                <span>Settings</span>
-              </button>
-            </>
-          )}
+          <GearIcon className="h-4 w-4 shrink-0" />
+          <span className="hidden sm:inline">Settings</span>
+        </button>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={handleClickMemberMenu}
+            aria-label="Group options"
+            aria-expanded={menuOpen}
+            data-tour="group-options-btn"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 transition-colors"
+          >
+            ···
+          </button>
 
-          {!isHost && (
-            <>
-              {hasSettingsAccess && <div className="my-1 border-t border-black/10" />}
+          {/* Member actions dropdown (Leave group) */}
+          {menuOpen && !isHost && (
+            <div
+              role="menu"
+              aria-label="Group actions"
+              className={`absolute right-0 ${
+                openUpward ? "bottom-full mb-1.5 dropdown-animate-up" : "top-full mt-1.5 dropdown-animate"
+              } z-40 w-[220px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 space-y-0.5 shadow-[4px_4px_0px_0px_#000]`}
+            >
               <button
                 type="button"
                 role="menuitem"
@@ -196,9 +152,9 @@ export function GroupOptionsMenu({
                 <LogOutIcon className="w-[18px] h-[18px] shrink-0 text-[#E32929] stroke-2" />
                 <span>Leave</span>
               </button>
-            </>
+            </div>
           )}
-        </div>
+        </>
       )}
 
       {/* Settings Modal for Host / Organizers */}
@@ -215,11 +171,19 @@ export function GroupOptionsMenu({
           organizerPermissions={organizerPermissions}
           players={players}
           organizers={organizers}
-          initialTab={settingsInitialTab}
+          onLeaveGroup={
+            !isHost
+              ? () => {
+                  setShowSettingsModal(false);
+                  setLeaveError(null);
+                  setShowLeaveModal(true);
+                }
+              : undefined
+          }
         />
       )}
 
-      {/* Leave group confirmation dialog for members */}
+      {/* Leave group confirmation dialog for members and non-host organizers */}
       <ConfirmDialog
         isOpen={showLeaveModal}
         onClose={() => {

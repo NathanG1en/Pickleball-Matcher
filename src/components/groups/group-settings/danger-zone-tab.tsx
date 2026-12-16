@@ -4,13 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { deleteGroupAction } from "@/app/actions/group-settings";
 import { ConfirmGroupNameModal } from "@/components/groups/confirm-group-name-modal";
-import { AlertTriangleIcon, Trash2Icon } from "@/components/ui/icons";
+import { AlertTriangleIcon, LogOutIcon, Trash2Icon } from "@/components/ui/icons";
 
 export interface DangerZoneTabProps {
   groupId: string;
   groupName: string;
   canDeleteGroup: boolean;
   isAccountOrganizer?: boolean;
+  onLeaveGroup?: () => void;
 }
 
 export function DangerZoneTab({
@@ -18,6 +19,7 @@ export function DangerZoneTab({
   groupName,
   canDeleteGroup,
   isAccountOrganizer = false,
+  onLeaveGroup,
 }: DangerZoneTabProps) {
   const router = useRouter();
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -47,9 +49,9 @@ export function DangerZoneTab({
     }
   };
 
-  if (!canDeleteGroup) {
+  if (!canDeleteGroup && !onLeaveGroup) {
     return (
-      <div className="p-4 rounded-xl border-2 border-black bg-neutral-100 text-neutral-800 text-xs font-bold shadow-[2px_2px_0px_0px_#000]">
+      <div className="p-4 rounded-xl border-2 border-black bg-neutral-100 text-neutral-800 text-xs font-bold">
         You do not have permission to delete this group.
       </div>
     );
@@ -57,7 +59,32 @@ export function DangerZoneTab({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border-2 border-red-500 bg-red-50/50 p-4 sm:p-5 space-y-4 shadow-[3px_3px_0px_0px_#000]">
+      {onLeaveGroup && (
+        <div className="rounded-2xl border-2 border-black bg-white p-4 sm:p-5 space-y-4">
+          <div className="space-y-1">
+            <h3 className="font-display text-base font-black uppercase text-black tracking-tight">
+              Leave This Group
+            </h3>
+            <p className="text-xs font-medium text-neutral-700 leading-relaxed">
+              Leaving removes you from this group&apos;s roster and organizer list.
+            </p>
+          </div>
+          <div className="pt-1 flex justify-end">
+            <button
+              type="button"
+              onClick={onLeaveGroup}
+              data-testid="leave-group-menu-item"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-black bg-white hover:bg-red-50 text-[#E32929] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            >
+              <LogOutIcon className="h-4 w-4 stroke-2" />
+              <span>Leave Group</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {canDeleteGroup && (
+        <div className="rounded-2xl border-2 border-red-500 bg-red-50/50 p-4 sm:p-5 space-y-4">
         <div className="flex items-start gap-3">
           <div className="p-2 rounded-xl bg-red-100 border-2 border-red-500 text-red-700 shrink-0">
             <AlertTriangleIcon className="h-5 w-5" />
@@ -87,6 +114,7 @@ export function DangerZoneTab({
           </button>
         </div>
       </div>
+      )}
 
       <ConfirmGroupNameModal
         isOpen={showConfirmModal}

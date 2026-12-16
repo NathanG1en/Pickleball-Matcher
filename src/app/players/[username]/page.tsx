@@ -10,10 +10,10 @@ import {
 import { RecoveryEmailBanner } from "@/components/players/recovery-email-banner";
 import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
 import { ScoreHistoryChart } from "@/components/players/score-history-chart";
+import { PlayerActivityView } from "@/components/players/player-activity-view";
 import { SynergyExplainerButton } from "@/components/players/synergy-explainer";
 import { GlobeIcon, LockIcon, ChevronRightIcon, UsersIcon } from "@/components/ui/icons";
 import { eloToDupr, formatDupr, getSkillTier } from "@/lib/domain/rating-display";
-import { ClientDate } from "@/components/ui/client-date-time";
 import { canViewPortion, parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
@@ -511,46 +511,11 @@ export default async function PlayerPublicProfilePage({
                 </p>
               </section>
             ) : (
-              <section className="space-y-3 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
-                <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">Past Sessions</h2>
-                {history.length === 0 ? (
-                  <p className="text-sm font-bold text-neutral-600">No sessions played yet.</p>
-                ) : (
-                  history.map((item) => {
-                    return (
-                      <article
-                        key={`${item.groupId}-${item.sessionId}`}
-                        data-testid={`player-session-${item.sessionId}`}
-                        className="flex items-center justify-between gap-3 border-t-2 border-neutral-100 py-3"
-                      >
-                        <div>
-                          <h3 className="font-black text-black">
-                            {item.sessionName ? `${item.sessionName} · ` : null}
-                            <ClientDate date={item.startedAt} options={{ month: "short", day: "numeric", year: "numeric" }} />
-                          </h3>
-                          <p className="text-xs font-bold text-neutral-600">
-                            {item.groupName}
-                            {item.type === "open_play" ? " (Open Play)" : ""}
-                            {" · "}
-                            {item.wins}W – {item.losses}L
-                          </p>
-                        </div>
-                        {isOwner && (
-                          <Link
-                            href={`/g/${item.groupId}/sessions/${item.sessionId}?from=profile`}
-                            aria-label="Go to session"
-                            title="Go to session"
-                            className="p-1.5 text-black hover:translate-x-0.5 transition-transform cursor-pointer shrink-0"
-                          >
-                            <span className="sr-only">Go to session</span>
-                            <ChevronRightIcon className="w-5 h-5 stroke-[2.5]" />
-                          </Link>
-                        )}
-                      </article>
-                    );
-                  })
-                )}
-              </section>
+              <PlayerActivityView
+                history={history}
+                showSessionLinks={isOwner}
+                emptyMessage="No sessions played yet."
+              />
             )}
           </div>
         </div>

@@ -13,6 +13,7 @@ import { OpenPlayManagerClient } from "./open-play-manager-client";
 import type { RoundProposal } from "@/lib/domain/types";
 import { buildPairSynergies } from "@/lib/synergy/lineup";
 import { defaultLineupSeed } from "@/lib/rounds/lineup-seed";
+import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
 
 export default async function ActiveSessionPage({
   params,
@@ -74,6 +75,9 @@ export default async function ActiveSessionPage({
     : attendance;
 
   if (sessionRecord.type === "open_play") {
+    const groupPermissions = parseGroupOrganizerPermissions(group.organizerPermissions);
+    const canReviseCompletedSession =
+      isOrganizer || isHost || Boolean(isMember && accountId && groupPermissions.members_revise_session);
     return (
       <main className="w-full min-h-screen overflow-x-clip p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-xl md:max-w-3xl lg:max-w-6xl xl:max-w-7xl mx-auto space-y-6 text-black">
         <OpenPlayManagerClient
@@ -86,6 +90,7 @@ export default async function ActiveSessionPage({
           isOrganizer={isOrganizer}
           isHost={isHost}
           isMember={isMember}
+          canReviseCompletedSession={canReviseCompletedSession}
           currentViewerPlayerId={viewerPlayer?.id ?? null}
           isFromProfile={isFromProfile}
         />

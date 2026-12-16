@@ -615,8 +615,7 @@ test("home lists only groups the player has joined, not ones they only looked at
   await expect(page.getByTestId("group-privacy-badge")).toContainText("Private Group");
 
   // Open Group Settings modal
-  await page.getByRole("button", { name: "Group options" }).click();
-  await page.getByTestId("group-settings-menu-item").click();
+  await page.getByTestId("group-settings-button").click();
   const modal = page.getByRole("dialog");
   await expect(modal).toBeVisible();
 

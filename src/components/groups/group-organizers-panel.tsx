@@ -24,6 +24,7 @@ import { LinkGuestModal } from "./link-guest-modal";
 import { EditGuestModal } from "./edit-guest-modal";
 import { MergeGuestModal } from "./merge-guest-modal";
 import { ConfirmGroupNameModal } from "./confirm-group-name-modal";
+import { ImportPlayersPanel } from "./import-players-panel";
 import { usePlayerPreview } from "./player-preview-provider";
 import { ConfirmDialog, RatingSlider, Toast, CustomDropdown } from "@/components/ui";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -49,6 +50,7 @@ import {
   LinkIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  ImportIcon,
 } from "@/components/ui/icons";
 import {
   usePinnedPlayerIds,
@@ -92,6 +94,7 @@ export function GroupOrganizersPanel({
   isHost,
   isOrganizer = false,
   initialAddMode = "search",
+  initialImportOpen = false,
   initialSearchResults = [],
   initialSearchUsername = "",
   currentAccountId,
@@ -104,6 +107,7 @@ export function GroupOrganizersPanel({
   isHost: boolean;
   isOrganizer?: boolean;
   initialAddMode?: "search" | "guest";
+  initialImportOpen?: boolean;
   initialSearchResults?: readonly SearchPlayerResult[];
   initialSearchUsername?: string;
   currentAccountId?: string | null;
@@ -256,6 +260,7 @@ export function GroupOrganizersPanel({
   const [isAddModalOpen, setIsAddModalOpen] = useState(
     Boolean(initialAddMode === "guest" || initialSearchUsername || initialSearchResults.length > 0),
   );
+  const [isImportModalOpen, setIsImportModalOpen] = useState(initialImportOpen);
   const [isRosterExpanded, setIsRosterExpanded] = useState(false);
 
   // Search mode state
@@ -848,6 +853,35 @@ export function GroupOrganizersPanel({
         </BottomSheet>
       )}
 
+      {/* Import Players Bottom Sheet */}
+      {(isHost || isOrganizer) && (
+        <BottomSheet
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          ariaLabel="Import players"
+          closeButtonAriaLabel="Close import players dialog"
+          dataTestId="import-players-sheet"
+        >
+          <div>
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
+              Import Players
+            </h2>
+            <p className="text-xs font-bold text-neutral-600 mt-1">
+              Paste a list, copy from another group, or upload a CSV.
+            </p>
+          </div>
+          <ImportPlayersPanel
+            groupId={groupId}
+            existingPlayers={players}
+            onImported={(_added, summaryMessage) => {
+              setIsImportModalOpen(false);
+              showToast(summaryMessage);
+              router.refresh();
+            }}
+          />
+        </BottomSheet>
+      )}
+
       {/* Roster Directory Section */}
       <section
         aria-label="Group roster"
@@ -856,17 +890,30 @@ export function GroupOrganizersPanel({
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-xl font-black uppercase text-black">Roster ({players.length})</h2>
           {(isHost || isOrganizer) && (
-            <button
-              type="button"
-              onClick={() => setIsAddModalOpen(true)}
-              data-testid="open-add-player-modal-button"
-              data-hydrated={mounted ? "true" : undefined}
-              aria-label="Add player or guest"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
-            >
-              <UserPlusIcon className="w-3.5 h-3.5" />
-              <span>Add</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsImportModalOpen(true)}
+                data-testid="open-import-players-modal-button"
+                data-hydrated={mounted ? "true" : undefined}
+                aria-label="Import players"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              >
+                <ImportIcon className="w-3.5 h-3.5" />
+                <span>Import</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsAddModalOpen(true)}
+                data-testid="open-add-player-modal-button"
+                data-hydrated={mounted ? "true" : undefined}
+                aria-label="Add player or guest"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              >
+                <UserPlusIcon className="w-3.5 h-3.5" />
+                <span>Add</span>
+              </button>
+            </div>
           )}
         </div>
 

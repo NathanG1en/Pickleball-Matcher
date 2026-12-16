@@ -43,11 +43,12 @@ test("Save All persists every court and rejects a stale tab without replacing ne
       await expect(page.getByRole("spinbutton", { name: `Court ${court} Team 2 score`, exact: true })).toHaveValue("7");
       await expect(page.getByTestId(`court-match-${court}`).getByText("✓ Recorded", { exact: true })).toBeVisible();
     }
-    await stale.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true }).blur();
-    await expect(stale.getByRole("alert").filter({ hasText: /match changed/i }).first()).toBeVisible();
-    await expect(stale.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true })).toHaveValue("9");
-    await stale.reload();
-    for (let court = 1; court <= 2; court++) await expect(stale.getByRole("spinbutton", { name: `Court ${court} Team 2 score`, exact: true })).toHaveValue("7");
+    await stale.getByRole("spinbutton", { name: "Court 2 Team 2 score", exact: true }).blur();
+    // Stale tab auto-refreshes to the newer server scores without replacing them or needing a manual reload
+    for (let court = 1; court <= 2; court++) {
+      await expect(stale.getByRole("spinbutton", { name: `Court ${court} Team 2 score`, exact: true })).toHaveValue("7", { timeout: 15000 });
+    }
+    await expect(stale.getByRole("alert").filter({ hasText: /match changed/i })).toHaveCount(0);
     await page.getByTestId("save-and-start-next-round-button").click();
     await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible();
   } finally { await stale.close(); }

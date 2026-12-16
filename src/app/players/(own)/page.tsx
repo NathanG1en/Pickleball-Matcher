@@ -5,8 +5,8 @@ import { PlayerProfileHeader } from "@/components/players/player-profile-control
 import { RecoveryEmailBanner } from "@/components/players/recovery-email-banner";
 import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
 import { ScoreHistoryChart } from "@/components/players/score-history-chart";
+import { PlayerActivityView } from "@/components/players/player-activity-view";
 import { SynergyExplainerButton } from "@/components/players/synergy-explainer";
-import { ClientDate } from "@/components/ui/client-date-time";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
 import { formatSynergyPercent, toSynergyPercent } from "@/lib/synergy/display";
@@ -202,44 +202,11 @@ export default async function PlayerProfilePage() {
             <ScoreHistoryChart history={history} startingRating={account.initialRating} />
           </section>
 
-          <section className="space-y-3 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
-            <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">Past Sessions</h2>
-            {history.length === 0 ? (
-              <p className="text-sm font-bold text-neutral-600">Sessions you attend will show up here.</p>
-            ) : (
-              history.map((item) => {
-                return (
-                  <article
-                    key={`${item.groupId}-${item.sessionId}`}
-                    data-testid={`player-session-${item.sessionId}`}
-                    className="flex items-center justify-between gap-3 border-t-2 border-neutral-100 py-3"
-                  >
-                    <div>
-                      <h3 className="font-black text-black">
-                        {item.sessionName ? `${item.sessionName} · ` : null}
-                        <ClientDate date={item.startedAt} options={{ month: "short", day: "numeric", year: "numeric" }} />
-                      </h3>
-                      <p className="text-xs font-bold text-neutral-600">
-                        {item.groupName}
-                        {item.type === "open_play" ? " (Open Play)" : ""}
-                        {" · "}
-                        {item.wins}W – {item.losses}L
-                      </p>
-                    </div>
-                    <Link
-                      href={`/g/${item.groupId}/sessions/${item.sessionId}?from=profile`}
-                      aria-label="Go to session"
-                      title="Go to session"
-                      className="p-1.5 text-black hover:translate-x-0.5 transition-transform cursor-pointer shrink-0"
-                    >
-                      <span className="sr-only">Go to session</span>
-                      <ChevronRightIcon className="w-5 h-5 stroke-[2.5]" />
-                    </Link>
-                  </article>
-                );
-              })
-            )}
-          </section>
+          <PlayerActivityView
+            history={history}
+            showSessionLinks={true}
+            emptyMessage="Sessions you attend will show up here."
+          />
         </div>
       </div>
     </section>

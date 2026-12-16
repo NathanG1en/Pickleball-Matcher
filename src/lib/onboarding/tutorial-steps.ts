@@ -84,8 +84,8 @@ export const ONBOARDING_PAGE_STEPS: Record<OnboardingPageKey, readonly Onboardin
       id: "group-options",
       targetSelectors: ['[data-tour="group-options-btn"]'],
       preferredPlacement: "bottom",
-      title: "Group menu",
-      description: "Manage settings or leave the group from ···.",
+      title: "Group settings",
+      description: "Manage group settings or leave the group here.",
     },
   ],
   "create-group": [

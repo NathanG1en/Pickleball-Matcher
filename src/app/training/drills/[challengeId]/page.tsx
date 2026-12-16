@@ -20,6 +20,7 @@ import {
 } from "@/lib/domain/training-history";
 import { PersonalBests } from "@/components/training/personal-bests";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
+import { formatDrillSkillLevelLabel } from "@/lib/domain/drill-skill-levels";
 
 const RANGE_DAYS = 90;
 
@@ -65,7 +66,7 @@ export default async function DrillHistoryPage({
       </Link>
       <div>
         <span className="text-xs font-bold text-neutral-600 block">
-          {categoryLabels[challenge.skillCategory] ?? challenge.skillCategory} · History
+          {categoryLabels[challenge.skillCategory] ?? challenge.skillCategory} · {formatDrillSkillLevelLabel(challenge.skillLevels)} · History
         </span>
         <h1 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-black leading-tight">
           {challenge.title}
