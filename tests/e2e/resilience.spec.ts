@@ -77,11 +77,10 @@ test.describe("Resilience and Safe Drafts", () => {
 
     // Tab 2 (still on Round 1 view) tries to advance or submit
     await page2.getByTestId("save-and-start-next-round-button").click({ timeout: 3000 });
-    await expect(page2.getByRole("alert").filter({ hasText: /session changed/i })).toBeVisible();
 
-    // Tab 2 should either show an error or refresh cleanly to Round 2 without crashing
-    await page2.reload();
+    // Tab 2 automatically refreshes to Round 2 without requiring a manual page reload
     await expect(page2.locator("h1")).toContainText("Round 2", { timeout: 15000 });
+    await expect(page2.getByRole("alert").filter({ hasText: /session changed/i })).toHaveCount(0);
 
     await page2.close();
   });

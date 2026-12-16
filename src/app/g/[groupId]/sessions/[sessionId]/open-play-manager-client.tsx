@@ -46,6 +46,7 @@ import {
 } from "@/app/actions/open-play";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
+import { isStaleSessionError } from "@/lib/sessions/stale-session";
 import type {
   AttendanceRecord,
   MatchPlayerRecord,
@@ -620,9 +621,23 @@ export function OpenPlayManagerClient({
   useEffect(() => {
     if (justEndedSession) window.scrollTo({ top: 0, behavior: "auto" });
   }, [justEndedSession]);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setRawError] = useState<string | null>(null);
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setError = (message: string | null) => {
+    if (message && isStaleSessionError(message)) {
+      setRawError(null);
+      if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
+      setSuccessToast("Session updated — syncing latest changes…");
+      toastTimeoutRef.current = setTimeout(() => {
+        setSuccessToast(null);
+        toastTimeoutRef.current = null;
+      }, 3000);
+      router.refresh();
+      return;
+    }
+    setRawError(message);
+  };
   const [guestAddedPopup, setGuestAddedPopup] = useState<string | null>(null);
   const guestPopupTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 

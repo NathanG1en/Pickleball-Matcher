@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { CustomDropdown } from "@/components/ui";
+import { isStaleSessionError } from "@/lib/sessions/stale-session";
 import { listPartnerRequestsAction, submitPartnerRequestAction, cancelPartnerRequestAction, decidePartnerRequestAction } from "@/app/actions/partner-requests";
 import type { ActionResult } from "@/app/actions/auth";
 import type { PartnerRequestRecord, PartnerRequestView, SessionRecord } from "@/lib/domain/types";
@@ -45,13 +46,27 @@ export function PartnerRequests({ groupId, session, players, presentPlayerIds, c
     if (blocked) onBusyChange?.(true);
     try {
       const response = await operation();
-      if (!response.ok) { setError(response.error); return; }
+      if (!response.ok) {
+        if (isStaleSessionError(response.error)) {
+          const fresh = await listPartnerRequestsAction({ groupId, sessionId: session.id });
+          if (fresh.ok) {
+            setView({ source: initialRequests, requests: fresh.data.requests, players: fresh.data.players, presentPlayerIds: fresh.data.presentPlayerIds });
+            if (fresh.data.session.version !== session.version) {
+              if (!blocked) { blocked = true; onBusyChange?.(true); }
+              await onSessionUpdated(fresh.data.session);
+            }
+          }
+          return;
+        }
+        setError(response.error);
+        return;
+      }
       setView({ source: initialRequests, requests: response.data.requests, players: response.data.players, presentPlayerIds: response.data.presentPlayerIds });
       if (response.data.session.version !== session.version) {
         if (!blocked) { blocked = true; onBusyChange?.(true); }
         await onSessionUpdated(response.data.session);
       }
-    } catch { setError("Unable to update requests. Refresh and try again."); }
+    } catch { setError("Unable to update requests. Please try again."); }
     finally {
       inFlight.current = false;
       setBusy(false);

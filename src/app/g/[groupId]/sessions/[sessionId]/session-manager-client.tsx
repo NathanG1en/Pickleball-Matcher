@@ -44,6 +44,7 @@ import { ResultsEntryView, cancelMatchWarning, type MatchScoreEntry, type ScoreD
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
+import { isStaleSessionError } from "@/lib/sessions/stale-session";
 import { Button, Badge, CustomDropdown, RatingSlider, Toast } from "@/components/ui";
 import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { BackButton } from "@/components/groups/back-button";
@@ -209,22 +210,18 @@ export function SessionManagerClient({
   const [isAddGuestOpen, setIsAddGuestOpen] = useState(initialAddGuestOpen);
   const [isAddingGuest, setIsAddingGuest] = useState(false);
   const [successToast, setSuccessToast] = useState<string | null>(null);
-  const toastTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showToast = (msg: string) => {
-    if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
     setSuccessToast(msg);
-    toastTimeoutRef.current = setTimeout(() => {
-      setSuccessToast(null);
-      toastTimeoutRef.current = null;
-    }, 3000);
   };
 
   useEffect(() => {
-    return () => {
-      if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-    };
-  }, []);
+    if (!successToast) return;
+    const timeoutId = setTimeout(() => {
+      setSuccessToast(null);
+    }, 3000);
+    return () => clearTimeout(timeoutId);
+  }, [successToast]);
 
   // Players watching a live session follow the organizer's round changes, scores,
   // and session end without reloading. Organizers already refresh after their own
@@ -316,7 +313,16 @@ export function SessionManagerClient({
   const [isCourtConfigPending, startCourtConfigTransition] = useTransition();
   const [isRequestPending, setRequestPending] = useState(false);
   const isPending = isActionPending || isGeneratingRound || isCourtConfigPending || isRequestPending || isAwaitingFreshLineup;
-  const [error, setError] = useState<string | null>(null);
+  const [error, setRawError] = useState<string | null>(null);
+  const setError = (message: string | null) => {
+    if (message && isStaleSessionError(message)) {
+      setRawError(null);
+      showToast("Session updated — syncing latest changes…");
+      router.refresh();
+      return;
+    }
+    setRawError(message);
+  };
   const [scoreDrafts, setScoreDrafts] = useState<ScoreDrafts>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // One styled confirmation for the live screen's irreversible actions (no native confirm()).
@@ -860,7 +866,7 @@ export function SessionManagerClient({
       if (!saved.ok) { setError(saved.error); return; }
       await applyPartnerSession(saved.data);
     } catch {
-      setError("Unable to save Stay Together pairs. Refresh and try again.");
+      setError("Unable to save Stay Together pairs. Please try again.");
     } finally {
       setIsPending(false);
     }
@@ -993,7 +999,7 @@ export function SessionManagerClient({
       setError(message);
       return;
     }
-    setError(`${message.replace(/ Refresh the lineup before starting\.$/, "")} The lineup has been updated, so check it and try again.`);
+    setRawError(`${message.replace(/ Refresh the lineup before starting\.$/, "")} The lineup has been updated, so check it and try again.`);
     // Hold the start buttons until the refreshed attendance lands, so a quick retry
     // can't resend the same stale lineup. The timeout is a safety net.
     setIsAwaitingFreshLineup(true);
@@ -1398,6 +1404,8 @@ export function SessionManagerClient({
           return next;
         });
         setPickledMatchId(isPickleScore(team1Score, team2Score) ? matchId : null);
+      } else if (isStaleSessionError(res.error)) {
+        setError(res.error);
       } else {
         setFieldErrors((prev) => ({
           ...prev,
@@ -2373,7 +2381,6 @@ export function SessionManagerClient({
         <Toast
           role="status"
           onDismiss={() => {
-            if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
             setSuccessToast(null);
           }}
         >

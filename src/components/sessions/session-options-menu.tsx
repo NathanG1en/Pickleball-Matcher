@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
+import { isStaleSessionError } from "@/lib/sessions/stale-session";
 import {
   deleteSessionAction,
   duplicateSessionAction,
@@ -92,7 +93,15 @@ export function SessionOptionsMenu({
   const [showDeleteModal, setShowDeleteModal] = useState(initialDeleteModalOpen);
   const [showDuplicateModal, setShowDuplicateModal] = useState(false);
   const [isPending, setIsPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setRawError] = useState<string | null>(null);
+  const setError = (message: string | null) => {
+    if (message && isStaleSessionError(message)) {
+      setRawError(null);
+      router.refresh();
+      return;
+    }
+    setRawError(message);
+  };
   const menuRef = useRef<HTMLDivElement>(null);
 
   const effectiveSessionName =
