@@ -34,7 +34,7 @@ export function isRecapLeafVisible(
 }
 
 export const RECAP_FLIP_DURATION_MS = 700;
-export const RECAP_PAGE_DURATION_MS = 6000;
+export const RECAP_PAGE_DURATION_MS = 10000;
 export const RECAP_HOLD_THRESHOLD_MS = 200;
 
 export function clampRecapPage(page: number, pageCount: number): number {
