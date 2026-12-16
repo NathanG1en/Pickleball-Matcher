@@ -260,12 +260,37 @@ export const updatePlayerSchema = z
     name: z.string().trim().min(1).max(80).optional(),
     gender: z.enum(["male", "female"]).optional(),
     active: z.boolean().optional(),
+    initialRating: z.coerce
+      .number()
+      .finite()
+      .refine((val) => (val >= 2.0 && val <= 8.0) || (val >= 100 && val <= 3_000), {
+        message: "Starting rating must be between 2.000 and 8.000.",
+      })
+      .optional()
+      .transform((val) => (val === undefined ? undefined : normalizeInitialRating(val))),
+    confirmInitialRating: z.coerce
+      .number()
+      .finite()
+      .refine((val) => (val >= 2.0 && val <= 8.0) || (val >= 100 && val <= 3_000), {
+        message: "Confirmation rating must be between 2.000 and 8.000.",
+      })
+      .optional()
+      .transform((val) => (val === undefined ? undefined : normalizeInitialRating(val))),
     idempotencyKey: entityIdSchema,
   })
   .strict()
   .refine(
-    ({ name, gender, active }) => name !== undefined || gender !== undefined || active !== undefined,
+    ({ name, gender, active, initialRating }) =>
+      name !== undefined || gender !== undefined || active !== undefined || initialRating !== undefined,
     { message: "At least one player field must change" },
+  )
+  .refine(
+    ({ initialRating, confirmInitialRating }) =>
+      initialRating === undefined || confirmInitialRating === initialRating,
+    {
+      message: "Type the new starting rating twice to confirm.",
+      path: ["confirmInitialRating"],
+    },
   );
 
 export const deletePlayerSchema = z
@@ -285,4 +310,53 @@ export const mergeGuestPlayersSchema = z
     idempotencyKey: entityIdSchema.optional(),
   })
   .strict();
+
+export const importPlayerEntrySchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("account"),
+      accountId: entityIdSchema,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("guest"),
+      name: z.string().trim().min(1, "Player name is required.").max(80, "Name must be 80 characters or fewer."),
+      gender: z.enum(["male", "female"]).nullable().optional(),
+      initialRating: z.coerce
+        .number()
+        .finite()
+        .refine((val) => (val >= 2.0 && val <= 8.0) || (val >= 100 && val <= 3_000), {
+          message: "Initial rating must be between 2.000 and 8.000.",
+        })
+        .default(3.5)
+        .transform(normalizeInitialRating),
+    })
+    .strict(),
+]);
+
+export const importPlayersSchema = z
+  .object({
+    groupId: entityIdSchema,
+    entries: z
+      .array(importPlayerEntrySchema)
+      .min(1, "Select at least one player to import.")
+      .max(200, "Import up to 200 players at a time."),
+  })
+  .strict();
+
+export const resolveImportUsernamesSchema = z
+  .object({
+    groupId: entityIdSchema,
+    usernames: z.array(z.string().trim().min(1).max(30)).max(200),
+  })
+  .strict();
+
+export const getImportableGroupPlayersSchema = z
+  .object({
+    targetGroupId: entityIdSchema,
+    sourceGroupId: entityIdSchema,
+  })
+  .strict();
+
 
