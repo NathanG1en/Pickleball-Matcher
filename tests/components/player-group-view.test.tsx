@@ -245,7 +245,7 @@ describe("Player View for Groups and Sessions", () => {
       // Organizer actions visible on dashboard
       expect(html).toContain("Start New Session");
       expect(html).toContain('data-testid="open-add-player-modal-button"');
-      expect(html).toContain('aria-label="Group options"');
+      expect(html).toContain('aria-label="Group settings"');
       expect(html).toContain("data-testid=\"group-privacy-badge\"");
 
       // Inline editing controls removed from main group header

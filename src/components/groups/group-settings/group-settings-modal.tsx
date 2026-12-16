@@ -28,6 +28,7 @@ export interface GroupSettingsModalProps {
   players: readonly PlayerRecord[];
   organizers: readonly GroupOrganizerRecord[];
   initialTab?: GroupSettingsTabId;
+  onLeaveGroup?: () => void;
 }
 
 export function GroupSettingsModal({
@@ -43,6 +44,7 @@ export function GroupSettingsModal({
   players,
   organizers,
   initialTab = "general",
+  onLeaveGroup,
 }: GroupSettingsModalProps) {
   const generatedId = useId();
   const titleId = `${generatedId}-title`;
@@ -78,13 +80,13 @@ export function GroupSettingsModal({
     // Permissions tab: accessible by host and organizers (read-only for organizers)
     tabs.push({ id: "permissions", label: "Permissions" });
 
-    // Danger tab: accessible only if delete_group is enabled (or host)
-    if (permissions.canDeleteGroup) {
+    // Danger tab: accessible if delete_group is enabled, host, or non-host organizer can leave
+    if (permissions.canDeleteGroup || onLeaveGroup) {
       tabs.push({ id: "danger", label: "Danger" });
     }
 
     return tabs;
-  }, [permissions]);
+  }, [permissions, onLeaveGroup]);
 
   const [selectedTab, setSelectedTab] = useState<GroupSettingsTabId>(initialTab);
   const [prevOpen, setPrevOpen] = useState(isOpen);
@@ -248,7 +250,7 @@ export function GroupSettingsModal({
           </div>
 
           {/* Danger Zone Tab */}
-          {permissions.canDeleteGroup && (
+          {(permissions.canDeleteGroup || onLeaveGroup) && (
             <div
               role="tabpanel"
               id="settings-tabpanel-danger"
@@ -260,6 +262,7 @@ export function GroupSettingsModal({
                 groupName={currentName}
                 canDeleteGroup={permissions.canDeleteGroup}
                 isAccountOrganizer={isAccountOrganizer}
+                onLeaveGroup={onLeaveGroup}
               />
             </div>
           )}

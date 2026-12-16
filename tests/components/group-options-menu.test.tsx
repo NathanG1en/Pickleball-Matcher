@@ -143,14 +143,17 @@ describe("Group Navigation and Options Menu", () => {
   });
 
   describe("GroupOptionsMenu component", () => {
-    it("renders the 3 dots button for group options", () => {
+    it("renders a direct responsive Settings button with gear icon for host/organizer", () => {
       const html = renderToStaticMarkup(
         <GroupOptionsMenu groupId="g1" groupName="Friday Night Picklers" isAccountOrganizer={true} />
       );
 
-      expect(html).toContain("···");
-      expect(html).toContain('aria-label="Group options"');
-      expect(html).toContain("h-10 w-10");
+      expect(html).toContain('data-testid="group-settings-button"');
+      expect(html).toContain('aria-label="Group settings"');
+      expect(html).toContain("hidden sm:inline");
+      expect(html).toContain("Settings");
+      expect(html).not.toContain("···");
+      expect(html).not.toContain("Manage Roster");
     });
 
     it("renders the 3 dots button for non-organizer members", () => {
@@ -165,26 +168,7 @@ describe("Group Navigation and Options Menu", () => {
 
       expect(html).toContain("···");
       expect(html).toContain('aria-label="Group options"');
-    });
-
-    it("renders dropdown options including Settings with a gear icon when open for host/organizer", () => {
-      const html = renderToStaticMarkup(
-        <GroupOptionsMenu
-          groupId="g1"
-          groupName="Friday Night Picklers"
-          isHost={true}
-          isOrganizer={true}
-          initialMenuOpen={true}
-        />
-      );
-
-      expect(html).toContain('data-testid="group-roster-menu-item"');
-      expect(html).toContain("Manage Roster");
-      expect(html).toContain('data-testid="group-organizers-menu-item"');
-      expect(html).toContain("Organizers");
-      expect(html).toContain('data-testid="group-settings-menu-item"');
-      expect(html).toContain("<span>Settings</span>");
-      expect(html).not.toContain('data-testid="leave-group-menu-item"');
+      expect(html).not.toContain('data-testid="group-settings-button"');
     });
 
     it("renders Leave Group option with standard styling for non-organizers when open", () => {
