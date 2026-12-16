@@ -283,9 +283,32 @@ export function SessionManagerClient({
   }
 
 
+  const [scoreDrafts, setScoreDrafts] = useState<ScoreDrafts>({});
   const [prevStartedRounds, setPrevStartedRounds] = useState(startedRounds);
   const [localStartedRounds, setLocalStartedRounds] = useState<readonly StartedRoundRecord[]>(startedRounds);
   if (startedRounds !== prevStartedRounds) {
+    const prevMatchVersions = new Map<string, number>();
+    for (const sr of prevStartedRounds) {
+      for (const m of sr.matches) {
+        prevMatchVersions.set(m.id, m.version);
+      }
+    }
+    const updatedMatchIds: string[] = [];
+    for (const sr of startedRounds) {
+      for (const m of sr.matches) {
+        const prevVer = prevMatchVersions.get(m.id);
+        if (prevVer !== undefined && m.version > prevVer) {
+          updatedMatchIds.push(m.id);
+        }
+      }
+    }
+    if (updatedMatchIds.length > 0 && Object.keys(scoreDrafts).some((id) => updatedMatchIds.includes(id))) {
+      const nextDrafts = { ...scoreDrafts };
+      for (const id of updatedMatchIds) {
+        delete nextDrafts[id];
+      }
+      setScoreDrafts(nextDrafts);
+    }
     setPrevStartedRounds(startedRounds);
     setLocalStartedRounds(
       startedRounds.map((sr) => {
@@ -314,7 +337,6 @@ export function SessionManagerClient({
   const [isRequestPending, setRequestPending] = useState(false);
   const isPending = isActionPending || isGeneratingRound || isCourtConfigPending || isRequestPending || isAwaitingFreshLineup;
   const [error, setRawError] = useState<string | null>(null);
-  const [scoreDrafts, setScoreDrafts] = useState<ScoreDrafts>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const setError = (message: string | null) => {
     if (message && isStaleSessionError(message)) {
