@@ -33,7 +33,7 @@ describe("ImportPlayersPanel", () => {
     expect(html).toContain("Preview Players");
   });
 
-  it("renders the Import tab inside GroupOrganizersPanel Add Player sheet", () => {
+  it("renders a separate Import button to the left of Add and opens its own bottom sheet", () => {
     const html = renderToStaticMarkup(
       <GroupOrganizersPanel
         groupId="grp_1"
@@ -42,13 +42,18 @@ describe("ImportPlayersPanel", () => {
         organizers={[]}
         isHost={true}
         isOrganizer={true}
-        initialAddMode="import"
+        initialImportOpen={true}
       />,
     );
 
-    expect(html).toContain("Find Player");
-    expect(html).toContain("Add Guest");
-    expect(html).toContain("Import");
+    const importBtnIdx = html.indexOf('data-testid="open-import-players-modal-button"');
+    const addBtnIdx = html.indexOf('data-testid="open-add-player-modal-button"');
+    expect(importBtnIdx).toBeGreaterThan(-1);
+    expect(addBtnIdx).toBeGreaterThan(importBtnIdx);
+
+    expect(html).toContain('data-testid="import-players-sheet"');
+    expect(html).toContain("Import Players");
     expect(html).toContain(`placeholder="${QUICK_PASTE_EXAMPLE}"`);
+    expect(html).not.toContain('data-testid="add-mode-import-tab"');
   });
 });
