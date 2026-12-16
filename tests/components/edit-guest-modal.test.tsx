@@ -63,7 +63,7 @@ describe("EditGuestModal component", () => {
     expect(html).toContain("Starting Rating");
     expect(html).toContain("3.5");
     expect(html).toContain("1 edit available");
-    expect(html).toContain("This rating can only be changed once.");
+    expect(html).not.toContain("This rating can only be changed once.");
     expect(html).toContain("Edit");
     expect(html).toContain("Save Changes");
     expect(html).toContain("Cancel");
@@ -80,9 +80,7 @@ describe("EditGuestModal component", () => {
       />
     );
 
-    expect(html).toContain(
-      "You can change this rating only once. Make sure your new rating is correct before saving."
-    );
+    expect(html).not.toContain("You can change this rating only once.");
     expect(html).toContain("New starting rating");
     expect(html).toContain('placeholder="e.g. 3.75"');
     expect(html).toContain("Confirm new rating");

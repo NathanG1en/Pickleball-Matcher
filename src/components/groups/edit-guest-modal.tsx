@@ -285,18 +285,13 @@ function EditGuestModalContent({
               data-testid="starting-rating-idle"
               className="rounded-xl border-2 border-black bg-[#fffdf5] p-3 flex items-center justify-between gap-3"
             >
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-base font-black text-black leading-none">
-                    {currentStartingRatingLabel}
-                  </span>
-                  <span className="inline-flex items-center rounded-md border border-black bg-[#ccff00] px-1.5 py-0.5 text-[11px] font-black text-black leading-none">
-                    1 edit available
-                  </span>
-                </div>
-                <p className="text-xs font-bold text-neutral-600">
-                  This rating can only be changed once.
-                </p>
+              <div className="min-w-0 flex flex-wrap items-center gap-2">
+                <span className="text-base font-black text-black leading-none">
+                  {currentStartingRatingLabel}
+                </span>
+                <span className="inline-flex items-center rounded-md border border-black bg-[#ccff00] px-1.5 py-0.5 text-[11px] font-black text-black leading-none">
+                  1 edit available
+                </span>
               </div>
               <button
                 type="button"
@@ -317,10 +312,6 @@ function EditGuestModalContent({
               data-testid="edit-guest-rating-panel"
               className="rounded-xl border-2 border-black bg-[#fffdf5] p-3.5 space-y-3"
             >
-              <p className="text-xs font-bold text-neutral-700 leading-snug">
-                You can change this rating only once. Make sure your new rating is correct before saving.
-              </p>
-
               <div className="space-y-2.5">
                 <div className="space-y-1">
                   <label
