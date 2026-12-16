@@ -90,6 +90,8 @@ export function PlayerActivityView({
         <ActivityCalendar
           items={history}
           getItemDate={(item) => item.startedAt}
+          getItemCount={(item) => item.wins + item.losses}
+          intensityThresholds={[3, 6]}
           dataTestId="player-activity-calendar"
           renderDayItems={(dayItems) => (
             <div className="space-y-2">

@@ -57,7 +57,7 @@ describe("Activity Calendar & List/Calendar tabs", () => {
     expect(html).not.toContain('data-testid="player-activity-calendar"');
   });
 
-  it("renders PlayerActivityView in Calendar mode with month grid, count bubble, and day inspector", () => {
+  it("renders PlayerActivityView in Calendar mode with month grid, mobile intensity bar, desktop count bubble, and day inspector", () => {
     const html = renderToStaticMarkup(
       <PlayerActivityView
         history={sampleHistory}
@@ -69,9 +69,61 @@ describe("Activity Calendar & List/Calendar tabs", () => {
     expect(html).toContain('data-testid="player-activity-calendar"');
     expect(html).toContain("December 2026");
     expect(html).not.toContain("Selected");
+    expect(html).toContain('data-testid="activity-calendar-bar-2026-12-10"');
+    expect(html).toContain('data-intensity="medium"');
     expect(html).toContain('data-testid="activity-calendar-bubble-2026-12-10"');
     expect(html).toContain('data-testid="activity-calendar-day-inspector"');
     expect(html).toContain("Rainy Night");
+  });
+
+  it("scales mobile intensity bar color by games played across low, medium, and high volume days", () => {
+    const multiDayHistory: PlayerSessionHistoryRecord[] = [
+      {
+        groupId: "grp_1",
+        groupName: "Morning Dinks",
+        sessionId: "sess_low",
+        sessionName: "Quick Hit",
+        type: "regular",
+        startedAt: new Date(2026, 11, 2, 9, 0),
+        wins: 1,
+        losses: 1,
+        rating: 1010,
+      },
+      {
+        groupId: "grp_1",
+        groupName: "Midweek Club",
+        sessionId: "sess_med",
+        sessionName: "League Night",
+        type: "regular",
+        startedAt: new Date(2026, 11, 5, 18, 0),
+        wins: 3,
+        losses: 2,
+        rating: 1020,
+      },
+      {
+        groupId: "grp_1",
+        groupName: "Weekend Marathon",
+        sessionId: "sess_high",
+        sessionName: "All Day Open Play",
+        type: "open_play",
+        startedAt: new Date(2026, 11, 8, 10, 0),
+        wins: 5,
+        losses: 3,
+        rating: 1035,
+      },
+    ];
+
+    const html = renderToStaticMarkup(
+      <PlayerActivityView
+        history={multiDayHistory}
+        showSessionLinks={true}
+        initialView="calendar"
+      />,
+    );
+
+    expect(html).toContain('data-testid="activity-calendar-bar-2026-12-02" data-intensity="low"');
+    expect(html).toContain('data-testid="activity-calendar-bar-2026-12-05" data-intensity="medium"');
+    expect(html).toContain('data-testid="activity-calendar-bar-2026-12-08" data-intensity="high"');
   });
 
   it("renders PastSessionsList with List/Calendar tabs and Calendar mode with Summary button", () => {
@@ -89,6 +141,7 @@ describe("Activity Calendar & List/Calendar tabs", () => {
     expect(html).toContain('data-testid="activity-view-tabs"');
     expect(html).toContain('data-testid="group-activity-calendar"');
     expect(html).toContain("December 2026");
+    expect(html).toContain('data-testid="activity-calendar-bar-2026-12-12" data-intensity="medium"');
     expect(html).toContain('data-testid="activity-calendar-bubble-2026-12-12"');
     expect(html).toContain("Saturday Showdown");
     expect(html).toContain("Summary →");

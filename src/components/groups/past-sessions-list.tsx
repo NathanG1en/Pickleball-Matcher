@@ -202,6 +202,8 @@ export function PastSessionsList({
         <ActivityCalendar
           items={sessions}
           getItemDate={(session) => updatedSessionDates[session.id] ?? session.startedAt}
+          getItemCount={(session) => session.totalGames}
+          intensityThresholds={[4, 10]}
           dataTestId="group-activity-calendar"
           renderDayItems={(dayItems) => (
             <div className="space-y-2">

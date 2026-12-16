@@ -10,6 +10,10 @@ import {
 import { calculateWeeklyStreak, formatMetricDisplay, getWeekNumberFromDate } from "@/lib/domain/training-calculator";
 import { rankPersonalBests } from "@/lib/domain/training-history";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
+import {
+  getActivityIntensity,
+  getActivityIntensityBarClass,
+} from "@/components/ui/activity-calendar";
 import type {
   TrainingResultRecord,
   ChallengeTemplateRecord,
@@ -243,6 +247,14 @@ export function TrainingCalendar({
     return cells;
   }, [viewYear, viewMonth, todayStr, activityByDate]);
 
+  const calendarWeeks = useMemo(() => {
+    const weeks: (typeof calendarCells)[] = [];
+    for (let i = 0; i < calendarCells.length; i += 7) {
+      weeks.push(calendarCells.slice(i, i + 7));
+    }
+    return weeks;
+  }, [calendarCells]);
+
   // Monthly stats (Strava-inspired)
   const monthStats = useMemo(() => {
     let activeDays = 0;
@@ -407,9 +419,9 @@ export function TrainingCalendar({
       </div>
 
       {/* Calendar Grid */}
-      <div className="space-y-2.5">
+      <div className="space-y-1.5 sm:space-y-2.5">
         {/* Days of Week Header */}
-        <div className="grid grid-cols-7 gap-1.5 text-center pb-1">
+        <div className="grid grid-cols-7 sm:gap-1.5 text-center pb-1">
           {DAYS_OF_WEEK.map((day) => (
             <span
               key={day}
@@ -421,64 +433,84 @@ export function TrainingCalendar({
         </div>
 
         {/* Date Cells */}
-        <div className="grid grid-cols-7 gap-1.5">
-          {calendarCells.map((cell) => {
-            const hasActivity = Boolean(cell.activity && cell.activity.attempts.length > 0);
-            const isSelected = selectedDateStr === cell.dateStr;
-            const attemptCount = cell.activity?.attempts.length ?? 0;
-            const hasPb = Boolean(cell.activity?.attempts.some((a) => a.isPersonalBest));
+        <div className="divide-y divide-black/10 border-t border-black/10 sm:divide-y-0 sm:border-t-0 sm:space-y-1.5">
+          {calendarWeeks.map((week) => (
+            <div key={week[0].dateStr} className="grid grid-cols-7 sm:gap-1.5">
+              {week.map((cell) => {
+                const hasActivity = Boolean(cell.activity && cell.activity.attempts.length > 0);
+                const isSelected = selectedDateStr === cell.dateStr;
+                const attemptCount = cell.activity?.attempts.length ?? 0;
+                const hasPb = Boolean(cell.activity?.attempts.some((a) => a.isPersonalBest));
+                const intensity = getActivityIntensity(attemptCount, hasActivity, [1, 3]);
 
-            return (
-              <button
-                key={cell.dateStr}
-                type="button"
-                onClick={() => setSelectedDateStr(cell.dateStr)}
-                aria-label={`${cell.dateStr}: ${attemptCount} attempts`}
-                aria-pressed={isSelected}
-                className={`relative min-h-[46px] sm:min-h-[54px] p-1 sm:p-1.5 rounded-xl flex flex-col items-center justify-between transition-colors touch-manipulation cursor-pointer ${
-                  isSelected
-                    ? "bg-[#ccff00] text-black font-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-                    : cell.isToday
-                    ? "bg-white text-black border-2 border-black hover:bg-neutral-50"
-                    : cell.isCurrentMonth
-                    ? "border border-black/15 bg-white hover:bg-neutral-50 text-black"
-                    : "border border-transparent bg-transparent text-neutral-300"
-                }`}
-              >
-                {/* Date Number */}
-                <div className="flex items-center justify-center w-full relative">
-                  <span
-                    className={`text-xs sm:text-sm font-bold leading-tight ${
-                      isSelected || cell.isToday || cell.isCurrentMonth
-                        ? "text-black"
-                        : "text-neutral-300"
+                return (
+                  <button
+                    key={cell.dateStr}
+                    type="button"
+                    onClick={() => setSelectedDateStr(cell.dateStr)}
+                    aria-label={`${cell.dateStr}: ${attemptCount} attempts`}
+                    aria-pressed={isSelected}
+                    className={`relative min-h-[48px] py-1.5 px-0.5 flex flex-col items-center justify-center gap-1 rounded-none bg-transparent border-0 active:bg-black/5 sm:active:bg-transparent sm:min-h-[54px] sm:p-1.5 sm:rounded-xl sm:justify-between sm:gap-0 transition-colors touch-manipulation cursor-pointer ${
+                      isSelected
+                        ? "sm:bg-[#ccff00] sm:text-black sm:font-black sm:border-2 sm:border-black sm:shadow-[2px_2px_0px_0px_#000]"
+                        : cell.isToday
+                        ? "sm:bg-white sm:text-black sm:border-2 sm:border-black sm:hover:bg-neutral-50"
+                        : cell.isCurrentMonth
+                        ? "sm:border sm:border-black/15 sm:bg-white sm:hover:bg-neutral-50 sm:text-black"
+                        : "sm:border sm:border-transparent sm:bg-transparent sm:text-neutral-300"
                     }`}
                   >
-                    {cell.dayNumber}
-                  </span>
+                    {/* Date Number */}
+                    <div className="flex items-center justify-center w-full relative">
+                      <span
+                        className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold leading-none sm:w-auto sm:h-auto sm:rounded-none sm:border-0 sm:bg-transparent sm:text-sm sm:leading-tight ${
+                          isSelected
+                            ? "bg-[#ccff00] border-2 border-black text-black font-black"
+                            : cell.isToday
+                            ? "border-2 border-black text-black font-black"
+                            : cell.isCurrentMonth
+                            ? "text-black"
+                            : "text-neutral-300"
+                        }`}
+                      >
+                        {cell.dayNumber}
+                      </span>
 
-                  {hasPb && (
-                    <span
-                      title="Personal Best achieved"
-                      className="w-1.5 h-1.5 rounded-full bg-amber-500 absolute top-0 right-0 shrink-0"
-                    />
-                  )}
-                </div>
+                      {hasPb && (
+                        <span
+                          title="Personal Best achieved"
+                          className="w-1.5 h-1.5 rounded-full bg-amber-500 absolute top-0.5 right-0.5 sm:top-0 sm:right-0 shrink-0"
+                        />
+                      )}
+                    </div>
 
-                {/* Logged Practice Indicator */}
-                {hasActivity ? (
-                  <span
-                    data-testid={`activity-bubble-${cell.dateStr}`}
-                    className="inline-flex items-center justify-center min-w-[20px] h-[16px] px-1.5 rounded-full bg-black text-white text-[10px] font-black leading-none"
-                  >
-                    {attemptCount}
-                  </span>
-                ) : (
-                  <span className="h-[16px]" />
-                )}
-              </button>
-            );
-          })}
+                    {/* Logged Practice Indicator */}
+                    {hasActivity ? (
+                      <>
+                        <span
+                          data-testid={`training-calendar-bar-${cell.dateStr}`}
+                          data-intensity={intensity}
+                          aria-hidden="true"
+                          className={`sm:hidden inline-block w-5 h-1.5 rounded-full ${getActivityIntensityBarClass(intensity)}`}
+                        />
+                        <span
+                          data-testid={`activity-bubble-${cell.dateStr}`}
+                          className="hidden sm:inline-flex items-center justify-center min-w-[20px] h-[16px] px-1.5 rounded-full bg-black text-white text-[10px] font-black leading-none"
+                        >
+                          {attemptCount}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="sm:hidden h-1.5" />
+                        <span className="hidden sm:block h-[16px]" />
+                      </>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
 

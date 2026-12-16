@@ -169,7 +169,9 @@ describe("Training Calendar (Strava-inspired)", () => {
     expect(html).toContain("weeks");
     expect(html).toContain("Sun");
     expect(html).toContain("Sat");
-    // Verify activity bubble is rendered
+    // Verify mobile intensity bar and desktop activity bubble are rendered
+    expect(html).toContain('data-testid="training-calendar-bar-');
+    expect(html).toContain('data-intensity="medium"');
     expect(html).toContain('data-testid="activity-bubble-');
     expect(html).toContain('data-testid="calendar-day-inspector"');
   });
