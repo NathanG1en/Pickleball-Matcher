@@ -13,7 +13,7 @@ import {
   parseGroupOrganizerPermissions,
   type PermissionDefinition,
 } from "@/lib/auth/group-permissions";
-import { InfoIcon, LockIcon } from "@/components/ui/icons";
+import { LockIcon } from "@/components/ui/icons";
 
 export interface PermissionsTabProps {
   groupId: string;
@@ -172,31 +172,17 @@ export function PermissionsTab({
           </div>
         )}
 
-        {/* Header Notice */}
-        <div className="rounded-xl border border-neutral-300 bg-neutral-50 p-3 space-y-1">
-          <div className="flex items-start gap-2">
-            <InfoIcon className="h-4 w-4 mt-0.5 text-neutral-600 shrink-0" />
-            <div className="text-xs text-neutral-700 leading-relaxed">
-              {isHost ? (
-                <>
-                  <p className="font-bold text-black">
-                    Configure what organizers and regular members are allowed to do.
-                  </p>
-                  <p className="text-xs text-neutral-600">
-                    As the group host, you always retain full administrative control regardless of these toggle states.
-                  </p>
-                </>
-              ) : (
-                <div className="flex items-center gap-1.5 font-bold text-neutral-700">
-                  <LockIcon className="h-3.5 w-3.5 text-neutral-600 shrink-0" />
-                  <span>
-                    Read-only view. These permissions are configured and managed by the group host.
-                  </span>
-                </div>
-              )}
+        {/* Read-only notice for non-host organizers */}
+        {!isHost && (
+          <div className="rounded-xl border border-neutral-300 bg-neutral-50 p-3">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-700">
+              <LockIcon className="h-3.5 w-3.5 text-neutral-600 shrink-0" />
+              <span>
+                Read-only view. These permissions are configured and managed by the group host.
+              </span>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Section 1: Organizer Permissions */}
         <section aria-labelledby="organizer-permissions-heading" className="space-y-2.5">
