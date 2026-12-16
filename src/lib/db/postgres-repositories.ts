@@ -58,6 +58,7 @@ import type { ScoreBreakdown } from "@/lib/matchmaking/types";
 import { updateSynergyState } from "@/lib/synergy/calculator";
 import { replayRatings } from "@/lib/domain/rating-replay";
 import { calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
+import { normalizeDrillSkillLevels } from "@/lib/domain/drill-skill-levels";
 
 export class RepositoryConflictError extends Error {
   constructor(message = "The record changed before this update was saved.") {
@@ -274,6 +275,7 @@ type ChallengeTemplateRow = {
   description: string;
   instructions: string;
   skill_category: ChallengeSkillCategory;
+  skill_levels?: string[] | null;
   participant_format: ChallengeParticipantFormat;
   tracking_format: ChallengeTrackingFormat;
   score_unit: string;
@@ -294,6 +296,7 @@ const mapChallengeTemplate = (row: ChallengeTemplateRow): ChallengeTemplateRecor
   description: row.description,
   instructions: row.instructions,
   skillCategory: row.skill_category,
+  skillLevels: normalizeDrillSkillLevels(row.skill_levels),
   participantFormat: row.participant_format,
   trackingFormat: row.tracking_format,
   scoreUnit: row.score_unit,
@@ -347,6 +350,7 @@ type GroupTrainingPlanItemRow = {
   challenge_description?: string;
   challenge_instructions?: string;
   challenge_skill_category?: ChallengeSkillCategory;
+  challenge_skill_levels?: string[] | null;
   challenge_participant_format?: ChallengeParticipantFormat;
   challenge_tracking_format?: ChallengeTrackingFormat;
   challenge_score_unit?: string;
@@ -375,6 +379,7 @@ const mapGroupTrainingPlanItem = (row: GroupTrainingPlanItemRow): GroupTrainingP
         description: row.challenge_description ?? "",
         instructions: row.challenge_instructions ?? "",
         skillCategory: row.challenge_skill_category ?? "dinking",
+        skillLevels: normalizeDrillSkillLevels(row.challenge_skill_levels),
         participantFormat: row.challenge_participant_format ?? "individual",
         trackingFormat: row.challenge_tracking_format ?? "highest_score",
         scoreUnit: row.challenge_score_unit ?? "reps",
@@ -431,6 +436,7 @@ const mapPersonalTrainingPlanItem = (row: PersonalTrainingPlanItemRow): Personal
         description: row.challenge_description ?? "",
         instructions: row.challenge_instructions ?? "",
         skillCategory: row.challenge_skill_category ?? "dinking",
+        skillLevels: normalizeDrillSkillLevels(row.challenge_skill_levels),
         participantFormat: row.challenge_participant_format ?? "individual",
         trackingFormat: row.challenge_tracking_format ?? "highest_score",
         scoreUnit: row.challenge_score_unit ?? "reps",
@@ -2622,7 +2628,7 @@ export class PostgresRepositories implements DomainRepository {
         i.id, i.plan_id, i.challenge_id, i.custom_goal_description, i.target_benchmark, i.sort_order,
         c.scope as challenge_scope, c.group_id as challenge_group_id, c.title as challenge_title,
         c.slug as challenge_slug, c.description as challenge_description, c.instructions as challenge_instructions,
-        c.skill_category as challenge_skill_category, c.participant_format as challenge_participant_format,
+        c.skill_category as challenge_skill_category, c.skill_levels as challenge_skill_levels, c.participant_format as challenge_participant_format,
         c.tracking_format as challenge_tracking_format, c.score_unit as challenge_score_unit,
         c.higher_is_better as challenge_higher_is_better, c.default_target_goal as challenge_default_target_goal,
         c.recommended_duration_minutes as challenge_recommended_duration_minutes,
@@ -3225,7 +3231,7 @@ export class PostgresRepositories implements DomainRepository {
         i.id, i.plan_id, i.challenge_id, i.custom_goal_description, i.target_benchmark, i.sort_order,
         c.scope as challenge_scope, c.group_id as challenge_group_id, c.title as challenge_title,
         c.slug as challenge_slug, c.description as challenge_description, c.instructions as challenge_instructions,
-        c.skill_category as challenge_skill_category, c.participant_format as challenge_participant_format,
+        c.skill_category as challenge_skill_category, c.skill_levels as challenge_skill_levels, c.participant_format as challenge_participant_format,
         c.tracking_format as challenge_tracking_format, c.score_unit as challenge_score_unit,
         c.higher_is_better as challenge_higher_is_better, c.default_target_goal as challenge_default_target_goal,
         c.recommended_duration_minutes as challenge_recommended_duration_minutes,
@@ -3315,7 +3321,7 @@ export class PostgresRepositories implements DomainRepository {
         i.id, i.plan_id, i.challenge_id, i.custom_goal_description, i.target_benchmark, i.sort_order,
         c.scope as challenge_scope, c.group_id as challenge_group_id, c.title as challenge_title,
         c.slug as challenge_slug, c.description as challenge_description, c.instructions as challenge_instructions,
-        c.skill_category as challenge_skill_category, c.participant_format as challenge_participant_format,
+        c.skill_category as challenge_skill_category, c.skill_levels as challenge_skill_levels, c.participant_format as challenge_participant_format,
         c.tracking_format as challenge_tracking_format, c.score_unit as challenge_score_unit,
         c.higher_is_better as challenge_higher_is_better, c.default_target_goal as challenge_default_target_goal,
         c.recommended_duration_minutes as challenge_recommended_duration_minutes,

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { addDrillToPersonalPlanAction, removeDrillFromPersonalPlanAction } from "@/app/actions/training";
 import type { ChallengeTemplateRecord, TrainingResultRecord } from "@/lib/domain/types";
 import { formatMetricDisplay, formatTargetDisplay } from "@/lib/domain/training-calculator";
+import { formatDrillSkillLevelLabel } from "@/lib/domain/drill-skill-levels";
 import { formatLastResultValue, type LastResultSummary } from "@/lib/domain/training-history";
 import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
 import { EditableTargetBenchmark } from "@/components/training/editable-target-benchmark";
@@ -75,6 +76,7 @@ export function ChallengeCard({
   const [planFeedback, setPlanFeedback] = useState<string | null>(null);
 
   const categoryLabel = categoryLabels[challenge.skillCategory] ?? challenge.skillCategory;
+  const skillLevelLabel = formatDrillSkillLevelLabel(challenge.skillLevels);
   const badgeTitle =
     activeCategory === challenge.skillCategory ? "Clear category filter" : `Filter by ${categoryLabel}`;
 
@@ -129,6 +131,13 @@ export function ChallengeCard({
                 {categoryLabel}
               </Link>
             )}
+
+            <span
+              data-testid={`drill-skill-level-${challenge.id}`}
+              className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#FFFDF7] text-neutral-800 border border-black/40 select-none"
+            >
+              {skillLevelLabel}
+            </span>
 
             {completed && (
               <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#ccff00] text-black border border-black">

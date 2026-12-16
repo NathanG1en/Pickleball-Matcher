@@ -509,6 +509,8 @@ export type ChallengeSkillCategory =
   | "conditioning"
   | "strategy";
 
+export type ChallengeSkillLevel = PlayerSkillLevel;
+
 export interface ChallengeTemplateRecord {
   readonly id: string;
   readonly scope: "system" | "group";
@@ -518,6 +520,7 @@ export interface ChallengeTemplateRecord {
   readonly description: string;
   readonly instructions: string;
   readonly skillCategory: ChallengeSkillCategory;
+  readonly skillLevels?: readonly ChallengeSkillLevel[];
   readonly participantFormat: ChallengeParticipantFormat;
   readonly trackingFormat: ChallengeTrackingFormat;
   readonly scoreUnit: string;

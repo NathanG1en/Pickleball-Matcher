@@ -18,7 +18,10 @@ export function TrainingHubTabs({
   const searchParams = useSearchParams();
   const urlTab = searchParams.get("tab");
   const hasLibraryFilter = Boolean(
-    searchParams.get("category") || searchParams.get("q") || searchParams.get("format"),
+    searchParams.get("category") ||
+      searchParams.get("level") ||
+      searchParams.get("q") ||
+      searchParams.get("format"),
   );
 
   const [activeTab, setActiveTab] = useState<TrainingHubTab>(() => {
