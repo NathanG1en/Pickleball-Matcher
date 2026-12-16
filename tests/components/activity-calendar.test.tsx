@@ -68,6 +68,7 @@ describe("Activity Calendar & List/Calendar tabs", () => {
 
     expect(html).toContain('data-testid="player-activity-calendar"');
     expect(html).toContain("December 2026");
+    expect(html).not.toContain("Selected");
     expect(html).toContain('data-testid="activity-calendar-bubble-2026-12-10"');
     expect(html).toContain('data-testid="activity-calendar-day-inspector"');
     expect(html).toContain("Rainy Night");
