@@ -260,12 +260,37 @@ export const updatePlayerSchema = z
     name: z.string().trim().min(1).max(80).optional(),
     gender: z.enum(["male", "female"]).optional(),
     active: z.boolean().optional(),
+    initialRating: z.coerce
+      .number()
+      .finite()
+      .refine((val) => (val >= 2.0 && val <= 8.0) || (val >= 100 && val <= 3_000), {
+        message: "Starting rating must be between 2.000 and 8.000.",
+      })
+      .optional()
+      .transform((val) => (val === undefined ? undefined : normalizeInitialRating(val))),
+    confirmInitialRating: z.coerce
+      .number()
+      .finite()
+      .refine((val) => (val >= 2.0 && val <= 8.0) || (val >= 100 && val <= 3_000), {
+        message: "Confirmation rating must be between 2.000 and 8.000.",
+      })
+      .optional()
+      .transform((val) => (val === undefined ? undefined : normalizeInitialRating(val))),
     idempotencyKey: entityIdSchema,
   })
   .strict()
   .refine(
-    ({ name, gender, active }) => name !== undefined || gender !== undefined || active !== undefined,
+    ({ name, gender, active, initialRating }) =>
+      name !== undefined || gender !== undefined || active !== undefined || initialRating !== undefined,
     { message: "At least one player field must change" },
+  )
+  .refine(
+    ({ initialRating, confirmInitialRating }) =>
+      initialRating === undefined || confirmInitialRating === initialRating,
+    {
+      message: "Type the new starting rating twice to confirm.",
+      path: ["confirmInitialRating"],
+    },
   );
 
 export const deletePlayerSchema = z

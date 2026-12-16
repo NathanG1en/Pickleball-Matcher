@@ -152,6 +152,7 @@ export interface PlayerRecord {
   readonly avatarColor?: string | null;
   readonly avatarIcon?: string | null;
   readonly pinned?: boolean;
+  readonly initialRatingEdited?: boolean;
 }
 
 export type SessionType = "regular" | "open_play";

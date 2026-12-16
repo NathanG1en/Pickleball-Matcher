@@ -151,6 +151,20 @@ export async function updatePlayerAction(input: unknown): Promise<ActionResult> 
     if (parsed.data.gender !== undefined && target.accountId) {
       return { ok: false, error: "Cannot edit the gender of a registered player account" };
     }
+    if (parsed.data.initialRating !== undefined) {
+      if (target.accountId) {
+        return { ok: false, error: "Cannot edit the starting rating of a registered player account." };
+      }
+      if (target.initialRatingEdited) {
+        return {
+          ok: false,
+          error: "This guest's starting rating has already been edited once and cannot be changed again.",
+        };
+      }
+      if (parsed.data.confirmInitialRating !== parsed.data.initialRating) {
+        return { ok: false, error: "Type the new starting rating twice to confirm." };
+      }
+    }
 
     await repository.updatePlayer({
       id: parsed.data.playerId,
@@ -158,10 +172,25 @@ export async function updatePlayerAction(input: unknown): Promise<ActionResult> 
       name: parsed.data.name,
       gender: parsed.data.gender,
       active: parsed.data.active,
+      ...(parsed.data.initialRating !== undefined
+        ? {
+            initialRating: parsed.data.initialRating,
+            initialRatingEdited: true,
+          }
+        : {}),
     });
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/players`);
-    revalidatePath("/players");
+
+    if (parsed.data.initialRating !== undefined) {
+      await replayRatings(parsed.data.groupId, repository);
+    }
+
+    try {
+      revalidatePath(`/g/${parsed.data.groupId}`);
+      revalidatePath(`/g/${parsed.data.groupId}/players`);
+      revalidatePath("/players");
+    } catch {
+      // Non-request test contexts.
+    }
     return { ok: true, data: undefined };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to update player";

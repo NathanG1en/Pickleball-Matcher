@@ -116,6 +116,7 @@ type PlayerRow = {
   avatar_color?: string | null;
   avatar_icon?: string | null;
   pinned?: boolean;
+  initial_rating_edited?: boolean;
 };
 
 type PlayerAccountRow = {
@@ -518,6 +519,7 @@ const mapPlayer = (row: PlayerRow): PlayerRecord => ({
   avatarColor: row.avatar_color ?? null,
   avatarIcon: row.avatar_icon ?? null,
   pinned: row.pinned ?? false,
+  initialRatingEdited: row.initial_rating_edited ?? false,
 });
 
 const mapPlayerAccount = (row: PlayerAccountRow): PlayerAccountRecord => ({
@@ -1694,6 +1696,12 @@ export class PostgresRepositories implements DomainRepository {
         where id = ${player.id} and group_id = ${player.groupId}
       `;
     }
+    if (player.initialRatingEdited !== undefined) {
+      await this.query`
+        update players set initial_rating_edited = ${player.initialRatingEdited}
+        where id = ${player.id} and group_id = ${player.groupId}
+      `;
+    }
     if (player.initialRating !== undefined) {
       await this.query`
         update players set initial_rating = ${player.initialRating}
@@ -1984,7 +1992,7 @@ export class PostgresRepositories implements DomainRepository {
           select p.id, p.group_id, coalesce(a.name, p.name) as name, coalesce(p.gender, a.gender) as gender, p.initial_rating,
                  coalesce(a.rating, p.rating) as rating,
                  coalesce(a.rated_games_played, p.rated_games_played) as rated_games_played,
-                 p.active, p.account_id, p.pinned,
+                 p.active, p.account_id, p.pinned, p.initial_rating_edited,
                  a.username as username,
                  a.is_public as is_public,
                  a.visibility_settings as visibility_settings,
@@ -1999,7 +2007,7 @@ export class PostgresRepositories implements DomainRepository {
           select p.id, p.group_id, coalesce(a.name, p.name) as name, coalesce(p.gender, a.gender) as gender, p.initial_rating,
                  coalesce(a.rating, p.rating) as rating,
                  coalesce(a.rated_games_played, p.rated_games_played) as rated_games_played,
-                 p.active, p.account_id, p.pinned,
+                 p.active, p.account_id, p.pinned, p.initial_rating_edited,
                  a.username as username,
                  a.is_public as is_public,
                  a.visibility_settings as visibility_settings,

@@ -105,6 +105,7 @@ Displays the regular players and skill ratings for the group.
   - Displays the player's avatar, display name (promoting `@username` if display name is absent), `@username`, role badge (Host/Organizer), and 3 quick stat tiles (Rating, Games, and Group Rank, masked to `—` when profile/rating privacy restricts visibility).
   - For linked accounts, provides a full-width `View Full Profile →` primary CTA plus secondary group management actions (`Pin / Unpin`, `Remove` for authorized organizers).
   - For unlinked guests, omits `View Full Profile` and provides organizer actions to `Link to Existing Account` or `Edit Player Details`, alongside `Pin / Unpin` and `Remove`.
+    - **Edit Guest Modal:** allows hosts and organizers to update a guest's name and gender, plus a clearly labeled **one-time Starting Rating edit** (`Edit Once`). Changing the starting rating requires typing the new DUPR rating (2.0–8.0) twice to confirm, replays group ratings, and locks the starting rating against further edits.
   - Supports mobile dismissal via dimmed backdrop tap, swiping down on the drag handle, the top-right `×` button, or `Escape`.
 
 ## Add to Home Screen tip
