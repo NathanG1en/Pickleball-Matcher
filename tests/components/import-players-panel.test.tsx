@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("ImportPlayersPanel", () => {
-  it("renders all three import modes and the quick paste formatting example", () => {
+  it("renders all three import modes with the quick paste example as textarea placeholder", () => {
     const html = renderToStaticMarkup(
       <ImportPlayersPanel
         groupId="grp_1"
@@ -27,13 +27,9 @@ describe("ImportPlayersPanel", () => {
     expect(html).toContain("Paste List");
     expect(html).toContain("From Group");
     expect(html).toContain("CSV File");
-    expect(html).toContain("Example format");
-    expect(html).toContain("Try example");
-    expect(html).toContain("Alex Chen");
-    expect(html).toContain("Maya Patel, 4.0, F");
-    expect(html).toContain("1. Sam Lee, 3.5, M");
-    expect(html).toContain("@jordan_pb");
-    expect(html).toContain(QUICK_PASTE_EXAMPLE);
+    expect(html).not.toContain("Example format");
+    expect(html).not.toContain("Try example");
+    expect(html).toContain(`placeholder="${QUICK_PASTE_EXAMPLE}"`);
     expect(html).toContain("Preview Players");
   });
 
@@ -53,6 +49,6 @@ describe("ImportPlayersPanel", () => {
     expect(html).toContain("Find Player");
     expect(html).toContain("Add Guest");
     expect(html).toContain("Import");
-    expect(html).toContain("Example format");
+    expect(html).toContain(`placeholder="${QUICK_PASTE_EXAMPLE}"`);
   });
 });

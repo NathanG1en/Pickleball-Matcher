@@ -684,35 +684,6 @@ export function ImportPlayersPanel({
       {/* Mode 1: Quick Paste */}
       {sourceMode === "paste" && (
         <div className="space-y-3">
-          {/* Example formatting box */}
-          <div className="rounded-xl border-2 border-black bg-[#fef9c3] p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-black uppercase tracking-wide text-black">
-                Example format
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setPasteText(QUICK_PASTE_EXAMPLE);
-                  setError(null);
-                }}
-                className="text-[11px] font-black text-black underline underline-offset-2 hover:text-neutral-700 cursor-pointer"
-              >
-                Try example
-              </button>
-            </div>
-            <p className="text-xs font-bold text-neutral-700 leading-snug">
-              One player per line. Add optional rating (2.0–8.0) and gender (M/F), or use{" "}
-              <code className="font-mono text-black">@username</code> for registered accounts. Numbered chat lists work too.
-            </p>
-            <pre
-              data-testid="quick-paste-example"
-              className="rounded-lg border border-black/20 bg-white px-2.5 py-2 font-mono text-xs font-bold text-black leading-relaxed overflow-x-auto"
-            >
-              {QUICK_PASTE_EXAMPLE}
-            </pre>
-          </div>
-
           <div className="space-y-1">
             <label
               htmlFor="import-paste-textarea"
@@ -729,9 +700,12 @@ export function ImportPlayersPanel({
                 setPasteText(e.target.value);
                 if (error) setError(null);
               }}
-              placeholder={"Alex Chen\nMaya Patel, 4.0, F\n@jordan_pb"}
+              placeholder={QUICK_PASTE_EXAMPLE}
               className="w-full rounded-xl border-2 border-black bg-white px-3 py-2.5 text-sm font-bold text-black placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black resize-y"
             />
+            <p className="text-[11px] font-bold text-neutral-600">
+              One player per line. Optional rating (2.0–8.0), gender (M/F), or @username.
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
@@ -967,30 +941,19 @@ export function ImportPlayersPanel({
       {/* Mode 3: CSV Upload */}
       {sourceMode === "csv" && (
         <div className="space-y-3">
-          <div className="rounded-xl border-2 border-black bg-[#fef9c3] p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-black uppercase tracking-wide text-black">
-                CSV Columns
-              </p>
-              <button
-                type="button"
-                onClick={handleDownloadTemplate}
-                data-testid="download-csv-template-button"
-                className="inline-flex items-center gap-1 text-[11px] font-black text-black underline underline-offset-2 hover:text-neutral-700 cursor-pointer"
-              >
-                <ArrowDownToLineIcon className="h-3 w-3" />
-                <span>Download template</span>
-              </button>
-            </div>
-            <p className="text-xs font-bold text-neutral-700 leading-snug">
-              Include a header row with <code className="font-mono text-black">Name</code>, and optional{" "}
-              <code className="font-mono text-black">Username</code>,{" "}
-              <code className="font-mono text-black">Rating</code>, and{" "}
-              <code className="font-mono text-black">Gender</code> columns.
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-neutral-700">
+              Columns: Name, Username, Rating, Gender
             </p>
-            <pre className="rounded-lg border border-black/20 bg-white px-2.5 py-2 font-mono text-xs font-bold text-black leading-relaxed overflow-x-auto">
-              {CSV_TEMPLATE_CONTENT}
-            </pre>
+            <button
+              type="button"
+              onClick={handleDownloadTemplate}
+              data-testid="download-csv-template-button"
+              className="inline-flex items-center gap-1 shrink-0 rounded-lg border-2 border-black bg-white hover:bg-neutral-50 px-2.5 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
+            >
+              <ArrowDownToLineIcon className="h-3.5 w-3.5" />
+              <span>Download template</span>
+            </button>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
