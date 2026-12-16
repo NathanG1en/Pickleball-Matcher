@@ -314,17 +314,19 @@ export function SessionManagerClient({
   const [isRequestPending, setRequestPending] = useState(false);
   const isPending = isActionPending || isGeneratingRound || isCourtConfigPending || isRequestPending || isAwaitingFreshLineup;
   const [error, setRawError] = useState<string | null>(null);
+  const [scoreDrafts, setScoreDrafts] = useState<ScoreDrafts>({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const setError = (message: string | null) => {
     if (message && isStaleSessionError(message)) {
       setRawError(null);
+      setScoreDrafts({});
+      setFieldErrors({});
       showToast("Session updated — syncing latest changes…");
       router.refresh();
       return;
     }
     setRawError(message);
   };
-  const [scoreDrafts, setScoreDrafts] = useState<ScoreDrafts>({});
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // One styled confirmation for the live screen's irreversible actions (no native confirm()).
   const [pendingConfirm, setPendingConfirm] = useState<"end" | "reshuffle" | "undo" | "editLineup" | null>(null);
   const [showSessionSettingsModal, setShowSessionSettingsModal] = useState(initialOpenSettingsModal);
