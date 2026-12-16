@@ -190,6 +190,7 @@ describe("GroupNameEditor and updateGroupNameAction", () => {
         edit_group_privacy: true,
         manage_organizers: false,
         delete_group: false,
+        members_revise_session: false,
       });
 
       const result = await updateGroupNameAction({

@@ -32,6 +32,7 @@ export const groupOrganizerPermissionsSchema = z.object({
   edit_group_privacy: z.boolean(),
   manage_organizers: z.boolean(),
   delete_group: z.boolean(),
+  members_revise_session: z.boolean().default(false),
 }).strict();
 
 export const updateGroupPermissionsSchema = z.object({

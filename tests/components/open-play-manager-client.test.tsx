@@ -392,7 +392,44 @@ describe("OpenPlayManagerClient Component", () => {
 
     // Revise Session is collapsed by default for completed sessions
     expect(completedHtml).toContain('data-testid="toggle-revise-session"');
+    expect(completedHtml).toContain("bg-[#ccff00]");
     expect(completedHtml).not.toContain('data-testid="submit-game-card"');
+
+    // Regular member sees Revise Session button only when canReviseCompletedSession is enabled
+    const memberRestrictedHtml = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Open Play Club"
+        session={completedSession}
+        players={players}
+        attendance={attendance}
+        startedRounds={startedRounds}
+        isOrganizer={false}
+        isHost={false}
+        isMember={true}
+        canReviseCompletedSession={false}
+        currentViewerPlayerId="p1"
+      />
+    );
+    expect(memberRestrictedHtml).not.toContain('data-testid="toggle-revise-session"');
+
+    const memberAllowedHtml = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Open Play Club"
+        session={completedSession}
+        players={players}
+        attendance={attendance}
+        startedRounds={startedRounds}
+        isOrganizer={false}
+        isHost={false}
+        isMember={true}
+        canReviseCompletedSession={true}
+        currentViewerPlayerId="p1"
+      />
+    );
+    expect(memberAllowedHtml).toContain('data-testid="toggle-revise-session"');
+    expect(memberAllowedHtml).toContain("Revise Session");
   });
 
   it("renders Standings leaderboard when open play session is completed", () => {

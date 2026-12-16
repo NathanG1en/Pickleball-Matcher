@@ -227,6 +227,7 @@ describe("Group Navigation and Options Menu", () => {
         edit_group_privacy: true,
         manage_organizers: false,
         delete_group: true,
+        members_revise_session: false,
       });
 
       const result = await deleteGroupAction({
