@@ -7,6 +7,10 @@ import {
   requireGroupHost,
 } from "@/app/actions/action-context";
 import {
+  GROUP_ORGANIZER_PERMISSION_DEFINITIONS,
+  parseGroupOrganizerPermissions,
+} from "@/lib/auth/group-permissions";
+import {
   deleteGroupSchema,
   updateGroupNameSchema,
   updateGroupPermissionsSchema,
@@ -65,11 +69,39 @@ export async function updateGroupPermissionsAction(input: unknown): Promise<{ ok
     return { ok: false, error: "Invalid permissions data." };
   }
   try {
-    await requireGroupHost(parsed.data.groupId);
-    await getActionRepository().updateGroupOrganizerPermissions(
-      parsed.data.groupId,
-      parsed.data.permissions,
+    let isHost = false;
+    try {
+      await requireGroupHost(parsed.data.groupId);
+      isHost = true;
+    } catch (hostError: unknown) {
+      if (!(hostError instanceof Error) || hostError.name !== "AuthorizationError") {
+        throw hostError;
+      }
+    }
+
+    if (isHost) {
+      await getActionRepository().updateGroupOrganizerPermissions(
+        parsed.data.groupId,
+        parsed.data.permissions,
+      );
+      revalidatePath(`/g/${parsed.data.groupId}`);
+      return { ok: true };
+    }
+
+    const { group } = await requireGroupPermission(parsed.data.groupId, "manage_member_permissions");
+    const currentPerms = parseGroupOrganizerPermissions(group.organizerPermissions);
+    const organizerKeyChanged = GROUP_ORGANIZER_PERMISSION_DEFINITIONS.some(
+      (def) => parsed.data.permissions[def.key] !== currentPerms[def.key],
     );
+    if (organizerKeyChanged) {
+      return { ok: false, error: "Only the host can configure organizer permissions." };
+    }
+
+    await getActionRepository().updateGroupOrganizerPermissions(parsed.data.groupId, {
+      ...currentPerms,
+      members_revise_session: parsed.data.permissions.members_revise_session,
+      members_start_open_play: parsed.data.permissions.members_start_open_play,
+    });
     revalidatePath(`/g/${parsed.data.groupId}`);
     return { ok: true };
   } catch (error: unknown) {

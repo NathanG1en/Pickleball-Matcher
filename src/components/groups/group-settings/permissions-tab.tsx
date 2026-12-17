@@ -38,17 +38,23 @@ export function PermissionsTab({
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
+  const canEditOrganizerPermissions = isHost;
+  const canEditMemberPermissions = isHost || committedPermissions.manage_member_permissions;
+  const canSave = canEditOrganizerPermissions || canEditMemberPermissions;
+
   const hasChanges = (
     permissions.edit_group_name !== committedPermissions.edit_group_name ||
     permissions.edit_group_privacy !== committedPermissions.edit_group_privacy ||
     permissions.manage_organizers !== committedPermissions.manage_organizers ||
+    permissions.manage_member_permissions !== committedPermissions.manage_member_permissions ||
     permissions.delete_group !== committedPermissions.delete_group ||
     permissions.members_revise_session !== committedPermissions.members_revise_session ||
     permissions.members_start_open_play !== committedPermissions.members_start_open_play
   );
 
-  const handleToggle = (key: GroupOrganizerPermissionKey) => {
-    if (!isHost || saving) return;
+  const handleToggle = (key: GroupOrganizerPermissionKey, scope: "organizer" | "member") => {
+    const allowed = scope === "organizer" ? canEditOrganizerPermissions : canEditMemberPermissions;
+    if (!allowed || saving) return;
     setStatusMessage(null);
     setPermissions((prev) => ({
       ...prev,
@@ -58,7 +64,7 @@ export function PermissionsTab({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!hasChanges || saving || !isHost) return;
+    if (!hasChanges || saving || !canSave) return;
 
     setSaving(true);
     setStatusMessage(null);
@@ -106,7 +112,7 @@ export function PermissionsTab({
         </div>
 
         <div className="shrink-0 pt-0.5">
-          {isHost ? (
+          {(def.scope === "organizer" ? canEditOrganizerPermissions : canEditMemberPermissions) ? (
             <button
               type="button"
               id={inputId}
@@ -114,7 +120,7 @@ export function PermissionsTab({
               aria-checked={isEnabled}
               aria-label={def.label}
               data-testid={`permission-toggle-${def.key}`}
-              onClick={() => handleToggle(def.key)}
+              onClick={() => handleToggle(def.key, def.scope)}
               disabled={saving}
               className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-black transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-1 ${
                 isEnabled ? "bg-[#ccff00]" : "bg-neutral-200"
@@ -179,7 +185,9 @@ export function PermissionsTab({
             <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-700">
               <LockIcon className="h-3.5 w-3.5 text-neutral-600 shrink-0" />
               <span>
-                Read-only view. These permissions are configured and managed by the group host.
+                {canEditMemberPermissions
+                  ? "Organizer permissions are managed by the group host. You can edit regular member permissions below."
+                  : "Read-only view. These permissions are configured and managed by the group host."}
               </span>
             </div>
           </div>
@@ -225,8 +233,8 @@ export function PermissionsTab({
         </section>
       </div>
 
-      {/* Tab Save Button (Host Only) */}
-      {isHost && (
+      {/* Tab Save Button (Host, or Organizer with manage_member_permissions) */}
+      {canSave && (
         <div className="pt-4 border-t-2 border-black/10 flex justify-end">
           <button
             type="submit"
