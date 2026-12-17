@@ -22,6 +22,7 @@ import { ChevronLeftIcon } from "@/components/ui/icons";
 import { StartOpenPlayButton, StartSessionModal } from "@/components/groups/start-session-modal";
 import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
 import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
+import { getFirstServingTeam } from "@/lib/rounds/first-serve";
 import { GroupTabs } from "@/components/groups/group-tabs";
 import { GroupLeaderboard } from "@/components/groups/group-leaderboard";
 import { PlayerPreviewProvider } from "@/components/groups/player-preview-provider";
@@ -427,6 +428,10 @@ export default async function GroupDashboardPage({
                   const isViewerMatch = Boolean(
                     viewerPlayerId && currentMatchPlayers.some((mp) => mp.matchId === m.id && mp.playerId === viewerPlayerId),
                   );
+                  const firstServingTeam =
+                    m.status !== "completed" && m.status !== "cancelled"
+                      ? getFirstServingTeam(m.id)
+                      : null;
                   return (
                     <div
                       key={m.id}
@@ -440,8 +445,42 @@ export default async function GroupDashboardPage({
                             You&apos;re here
                           </span>
                         )}
-                        <span className="font-bold text-black">
-                          {t1.join(" & ")} <span className="font-semibold text-neutral-500">vs</span> {t2.join(" & ")}
+                        <span
+                          data-serving-first={firstServingTeam === 1 ? "true" : undefined}
+                          className={
+                            firstServingTeam === 1
+                              ? "inline rounded bg-[#ccff00]/40 px-1 py-0.5 font-black text-black"
+                              : "font-bold text-black"
+                          }
+                        >
+                          {t1.join(" & ")}
+                          {firstServingTeam === 1 && (
+                            <span
+                              data-testid={`court-${m.courtNumber}-team-1-server`}
+                              className="ml-1 text-[10px] font-black uppercase tracking-wide text-black/70"
+                            >
+                              · Serves
+                            </span>
+                          )}
+                        </span>
+                        <span className="font-semibold text-neutral-500 mx-1">vs</span>
+                        <span
+                          data-serving-first={firstServingTeam === 2 ? "true" : undefined}
+                          className={
+                            firstServingTeam === 2
+                              ? "inline rounded bg-[#ccff00]/40 px-1 py-0.5 font-black text-black"
+                              : "font-bold text-black"
+                          }
+                        >
+                          {t2.join(" & ")}
+                          {firstServingTeam === 2 && (
+                            <span
+                              data-testid={`court-${m.courtNumber}-team-2-server`}
+                              className="ml-1 text-[10px] font-black uppercase tracking-wide text-black/70"
+                            >
+                              · Serves
+                            </span>
+                          )}
                         </span>
                       </p>
                       {m.status === "completed" && (

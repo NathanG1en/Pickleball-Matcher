@@ -287,6 +287,9 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).toMatch(/data-testid="current-matchups" class="[^"]*relative z-20/);
       // The signed-in member is playing on Court 1, so that court is tagged for them
       expect(html).toMatch(/data-viewer-match="true"[^>]*>.*?Court 1:.*?You&#x27;re here/);
+      // Pending court highlights which team serves first matching getFirstServingTeam
+      expect(html).toContain('data-serving-first="true"');
+      expect(html).toContain("· Serves");
     });
 
     it("renders compact regular active session card matching Open Play for organizers", async () => {
