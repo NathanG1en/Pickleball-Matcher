@@ -299,14 +299,14 @@ describe("Player View for Groups and Sessions", () => {
 
       expect(html).toContain(">Live Session<");
       expect(html).toContain(">View →<");
+      expect(html).toContain('data-testid="end-session-now-button"');
       expect(html).toContain("motion-safe:animate-pulse");
-      expect(html).not.toContain("end-session-now-button");
       expect(html).not.toContain("Resume Session →");
       expect(html).not.toContain("Active Game");
       expect(html).not.toContain("In Play");
     });
 
-    it("renders compact single-row Open Play status card with View CTA and no bottom bar when no games played", async () => {
+    it("renders compact single-row Open Play status card with View CTA and inline End button for organizers when no games played", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(hostAccountId);
       const repo = createTestRepository({ activeSession: true, activeRound: true });
       const session = await repo.getSession(activeSessionId);
@@ -325,11 +325,12 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).not.toMatch(/<section data-testid="active-session-card" class="[^"]*border-\[3px\]/);
       expect(html).toContain(">Open Play<");
       expect(html).toContain(">View →<");
+      expect(html).toContain('data-testid="end-session-now-button"');
+      expect(html).toContain(">End</button>");
       expect(html).toContain("motion-safe:animate-pulse");
       expect(html).not.toContain("Open Play In Progress");
       expect(html).not.toContain("Manage Open Play →");
       expect(html).not.toContain("View Open Play →");
-      expect(html).not.toContain("end-session-now-button");
       expect(html).not.toContain("Recent Games");
       expect(html).not.toContain('data-testid="open-play-latest-game"');
       expect(html).not.toContain("Casual Games");

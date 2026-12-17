@@ -601,30 +601,28 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.click("button:has-text('Start Session')");
   await expect(page).toHaveURL(/\/sessions\/session_/);
 
-  // Navigate back to the group page and verify compact Live Session status card
+  // Navigate back to the group page and verify compact Live Session status card with inline End button
   await page.goto(`/g/${groupId}`);
   const normalCard = page.getByTestId("active-session-card");
   await expect(normalCard).toContainText("Live Session");
   const viewSessionBtn = normalCard.getByRole("link", { name: "View →" });
   await expect(viewSessionBtn).toBeVisible();
-  await expect(page.locator("button[data-testid='end-session-now-button']")).toHaveCount(0);
+  const endNowBtn = page.locator("button[data-testid='end-session-now-button']");
+  await expect(endNowBtn).toBeVisible();
+  await expect(endNowBtn).toContainText("End");
 
-  // Open the session and end it via the options menu (backing out keeps the session live)
-  await viewSessionBtn.click();
-  await expect(page).toHaveURL(/\/sessions\/session_/);
-  await page.getByTestId("session-options-menu-button").click();
-  await page.getByTestId("end-session-button").click();
+  // Ending from the dashboard asks first; backing out keeps the session live
+  await endNowBtn.click();
   const endDialog = page.getByRole("alertdialog");
   await expect(endDialog).toContainText("End this session?");
   await endDialog.getByRole("button", { name: "Keep playing" }).click();
-  await expect(page.getByTestId("session-options-menu-button")).toBeVisible();
-  await page.getByTestId("session-options-menu-button").click();
-  await page.getByTestId("end-session-button").click();
-  await page.getByTestId("confirm-end-session-button").click();
+  await expect(normalCard).toContainText("Live Session");
+  await endNowBtn.click();
+  await page.getByTestId("confirm-end-session-now").click();
 
   // Verify session is ended on group page
-  await page.goto(`/g/${groupId}`);
   await expect(page.getByTestId("active-session-card")).toHaveCount(0);
+  await expect(endNowBtn).not.toBeVisible();
   await expect(page.getByTestId("start-new-session-button")).toBeVisible();
 
   // 2. Open Play Session: Start open play
@@ -632,25 +630,24 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.click("[data-testid='select-open-play-button']");
   await expect(page).toHaveURL(/\/sessions\/session_/);
 
-  // Navigate back to group page and verify compact Open Play status card
+  // Navigate back to group page and verify compact Open Play status card with inline End button
   await page.goto(`/g/${groupId}`);
   const openPlayCard = page.getByTestId("active-session-card");
   await expect(openPlayCard).toContainText("Open Play");
   const viewOpenPlayBtn = openPlayCard.getByRole("link", { name: "View →" });
   await expect(viewOpenPlayBtn).toBeVisible();
-  await expect(page.locator("button[data-testid='end-session-now-button']")).toHaveCount(0);
+  const openPlayEndNowBtn = page.locator("button[data-testid='end-session-now-button']");
+  await expect(openPlayEndNowBtn).toBeVisible();
+  await expect(openPlayEndNowBtn).toContainText("End");
 
-  // Open the Open Play session and end it via the options menu
-  await viewOpenPlayBtn.click();
-  await expect(page).toHaveURL(/\/sessions\/session_/);
-  await page.getByTestId("session-options-menu-button").click();
-  await page.getByTestId("end-session-button").click();
+  // Click End from the dashboard, then confirm
+  await openPlayEndNowBtn.click();
   await expect(page.getByRole("alertdialog")).toContainText("won't be able to log more games");
-  await page.getByTestId("confirm-end-session-button").click();
+  await page.getByTestId("confirm-end-session-now").click();
 
   // Verify open play session is ended on group dashboard
-  await page.goto(`/g/${groupId}`);
   await expect(page.getByTestId("active-session-card")).toHaveCount(0);
+  await expect(openPlayEndNowBtn).not.toBeVisible();
   await expect(page.getByTestId("start-new-session-button")).toBeVisible();
 });
 

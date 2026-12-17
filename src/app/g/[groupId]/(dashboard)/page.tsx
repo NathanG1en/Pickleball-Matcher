@@ -15,6 +15,7 @@ import { GroupOptionsMenu } from "@/components/groups/group-options-menu";
 import { ShareGroupButton } from "@/components/groups/share-group-modal";
 import { GroupJoinCard } from "@/components/groups/group-join-card";
 import { PastSessionsList } from "@/components/groups/past-sessions-list";
+import { EndSessionNowButton } from "@/components/groups/end-session-now-button";
 import { GroupTournamentsList } from "@/components/tournaments/group-tournaments-list";
 import { WeeklyTrainingCard } from "@/components/training/weekly-training-card";
 import { ChevronLeftIcon } from "@/components/ui/icons";
@@ -322,12 +323,23 @@ export default async function GroupDashboardPage({
                     Open Play
                   </h2>
                 </div>
-                <Link
-                  href={`/g/${groupId}/sessions/${activeSession.id}`}
-                  className="relative z-20 inline-flex items-center justify-center shrink-0 px-3.5 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-transform whitespace-nowrap"
-                >
-                  View →
-                </Link>
+                <div className="relative z-20 flex items-center gap-2 shrink-0">
+                  {isOrganizer && (
+                    <EndSessionNowButton
+                      groupId={groupId}
+                      sessionId={activeSession.id}
+                      sessionType={activeSession.type}
+                      sessionVersion={activeSession.version}
+                      compact
+                    />
+                  )}
+                  <Link
+                    href={`/g/${groupId}/sessions/${activeSession.id}`}
+                    className="inline-flex items-center justify-center shrink-0 px-3.5 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-transform whitespace-nowrap"
+                  >
+                    View →
+                  </Link>
+                </div>
               </div>
               {latestGame && (
                 <div
@@ -374,12 +386,24 @@ export default async function GroupDashboardPage({
                 </span>
               )}
             </div>
-            <Link
-              href={`/g/${groupId}/sessions/${activeSession.id}`}
-              className="relative z-20 inline-flex items-center justify-center shrink-0 px-3.5 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-transform whitespace-nowrap"
-            >
-              View →
-            </Link>
+            <div className="relative z-20 flex items-center gap-2 shrink-0">
+              {isOrganizer && (
+                <EndSessionNowButton
+                  groupId={groupId}
+                  sessionId={activeSession.id}
+                  sessionType={activeSession.type}
+                  sessionVersion={activeSession.version}
+                  gamesInProgress={currentRoundMatches.filter((m) => m.status === "pending").length}
+                  compact
+                />
+              )}
+              <Link
+                href={`/g/${groupId}/sessions/${activeSession.id}`}
+                className="inline-flex items-center justify-center shrink-0 px-3.5 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-transform whitespace-nowrap"
+              >
+                View →
+              </Link>
+            </div>
           </div>
 
           {currentRoundMatches.length > 0 && (

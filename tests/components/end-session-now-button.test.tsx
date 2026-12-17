@@ -74,4 +74,16 @@ describe("EndSessionNowButton Component", () => {
     expect(endSessionWarning("regular", 0)).toBe("A session can't be reopened after it ends.");
     expect(endSessionWarning("open_play", 3)).toContain("won't be able to log more games");
   });
+
+  it("renders a compact inline End button for active session card headers", () => {
+    const html = renderToStaticMarkup(
+      <EndSessionNowButton groupId={groupId} sessionId={sessionId} sessionType="open_play" compact />
+    );
+
+    expect(html).toContain('data-testid="end-session-now-button"');
+    expect(html).toContain(">End</button>");
+    expect(html).toContain("border-2 border-black");
+    expect(html).toContain("text-red-600");
+    expect(html).not.toContain("w-full");
+  });
 });
