@@ -64,9 +64,37 @@ export function ActivityViewTabs({
   );
 }
 
+export type ActivityIntensity = "none" | "low" | "medium" | "high";
+
+export function getActivityIntensity(
+  volume: number,
+  hasActivity: boolean,
+  thresholds: readonly [number, number] = [3, 6],
+): ActivityIntensity {
+  if (!hasActivity) return "none";
+  if (volume <= thresholds[0]) return "low";
+  if (volume <= thresholds[1]) return "medium";
+  return "high";
+}
+
+export function getActivityIntensityBarClass(intensity: ActivityIntensity): string {
+  switch (intensity) {
+    case "low":
+      return "bg-[#ccff00] border border-black/75";
+    case "medium":
+      return "bg-[#65a30d]";
+    case "high":
+      return "bg-black";
+    default:
+      return "";
+  }
+}
+
 export interface ActivityCalendarProps<T> {
   readonly items: readonly T[];
   readonly getItemDate: (item: T) => Date | string;
+  readonly getItemCount?: (item: T) => number;
+  readonly intensityThresholds?: readonly [number, number];
   readonly renderDayItems: (items: readonly T[], selectedDateLabel: string) => React.ReactNode;
   readonly emptyDayMessage?: (selectedDateLabel: string) => string;
   readonly dataTestId?: string;
@@ -75,6 +103,8 @@ export interface ActivityCalendarProps<T> {
 export function ActivityCalendar<T>({
   items,
   getItemDate,
+  getItemCount,
+  intensityThresholds = [3, 6],
   renderDayItems,
   emptyDayMessage = (dateLabel) => `No sessions on ${dateLabel}.`,
   dataTestId = "activity-calendar",
@@ -183,6 +213,14 @@ export function ActivityCalendar<T>({
     return cells;
   }, [viewYear, viewMonth, todayStr, itemsByDate]);
 
+  const calendarWeeks = useMemo(() => {
+    const weeks: (typeof calendarCells)[] = [];
+    for (let i = 0; i < calendarCells.length; i += 7) {
+      weeks.push(calendarCells.slice(i, i + 7));
+    }
+    return weeks;
+  }, [calendarCells]);
+
   const selectedItems = itemsByDate.get(selectedDateStr) ?? [];
 
   const selectedDateLabel = useMemo(() => {
@@ -234,8 +272,8 @@ export function ActivityCalendar<T>({
       </div>
 
       {/* Calendar Grid */}
-      <div className="space-y-2.5">
-        <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center pb-1">
+      <div className="space-y-1.5 sm:space-y-2.5">
+        <div className="grid grid-cols-7 sm:gap-1.5 text-center pb-1">
           {DAYS_OF_WEEK.map((day) => (
             <span
               key={day}
@@ -246,52 +284,75 @@ export function ActivityCalendar<T>({
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
-          {calendarCells.map((cell) => {
-            const count = cell.dayItems.length;
-            const hasActivity = count > 0;
-            const isSelected = selectedDateStr === cell.dateStr;
+        <div className="divide-y divide-black/10 border-t border-black/10 sm:divide-y-0 sm:border-t-0 sm:space-y-1.5">
+          {calendarWeeks.map((week) => (
+            <div key={week[0].dateStr} className="grid grid-cols-7 sm:gap-1.5">
+              {week.map((cell) => {
+                const count = cell.dayItems.length;
+                const hasActivity = count > 0;
+                const isSelected = selectedDateStr === cell.dateStr;
+                const gameCount = getItemCount
+                  ? cell.dayItems.reduce((sum, item) => sum + Math.max(0, getItemCount(item)), 0)
+                  : count;
+                const intensity = getActivityIntensity(gameCount, hasActivity, intensityThresholds);
 
-            return (
-              <button
-                key={cell.dateStr}
-                type="button"
-                onClick={() => setSelectedDateStr(cell.dateStr)}
-                aria-label={`${cell.dateStr}: ${count} ${count === 1 ? "session" : "sessions"}`}
-                aria-pressed={isSelected}
-                className={`relative min-h-[44px] sm:min-h-[52px] p-1 sm:p-1.5 rounded-xl flex flex-col items-center justify-between transition-colors touch-manipulation cursor-pointer ${
-                  isSelected
-                    ? "bg-[#ccff00] text-black font-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-                    : cell.isToday
-                      ? "bg-white text-black border-2 border-black hover:bg-neutral-50"
-                      : cell.isCurrentMonth
-                        ? "border border-black/15 bg-white hover:bg-neutral-50 text-black"
-                        : "border border-transparent bg-transparent text-neutral-300"
-                }`}
-              >
-                <span
-                  className={`text-xs sm:text-sm font-bold leading-tight ${
-                    isSelected || cell.isToday || cell.isCurrentMonth
-                      ? "text-black"
-                      : "text-neutral-300"
-                  }`}
-                >
-                  {cell.dayNumber}
-                </span>
-
-                {hasActivity ? (
-                  <span
-                    data-testid={`activity-calendar-bubble-${cell.dateStr}`}
-                    className="inline-flex items-center justify-center min-w-[20px] h-[16px] px-1.5 rounded-full bg-black text-white text-[10px] font-black leading-none"
+                return (
+                  <button
+                    key={cell.dateStr}
+                    type="button"
+                    onClick={() => setSelectedDateStr(cell.dateStr)}
+                    aria-label={`${cell.dateStr}: ${count} ${count === 1 ? "session" : "sessions"}${getItemCount && gameCount > 0 ? `, ${gameCount} ${gameCount === 1 ? "game" : "games"}` : ""}`}
+                    aria-pressed={isSelected}
+                    className={`relative min-h-[48px] py-1.5 px-0.5 flex flex-col items-center justify-center gap-1 rounded-none bg-transparent border-0 active:bg-black/5 sm:active:bg-transparent sm:min-h-[52px] sm:p-1.5 sm:rounded-xl sm:justify-between sm:gap-0 transition-colors touch-manipulation cursor-pointer ${
+                      isSelected
+                        ? "sm:bg-[#ccff00] sm:text-black sm:font-black sm:border-2 sm:border-black sm:shadow-[2px_2px_0px_0px_#000]"
+                        : cell.isToday
+                          ? "sm:bg-white sm:text-black sm:border-2 sm:border-black sm:hover:bg-neutral-50"
+                          : cell.isCurrentMonth
+                            ? "sm:border sm:border-black/15 sm:bg-white sm:hover:bg-neutral-50 sm:text-black"
+                            : "sm:border sm:border-transparent sm:bg-transparent sm:text-neutral-300"
+                    }`}
                   >
-                    {count}
-                  </span>
-                ) : (
-                  <span className="h-[16px]" />
-                )}
-              </button>
-            );
-          })}
+                    <span
+                      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold leading-none sm:w-auto sm:h-auto sm:rounded-none sm:border-0 sm:bg-transparent sm:text-sm sm:leading-tight ${
+                        isSelected
+                          ? "bg-[#ccff00] border-2 border-black text-black font-black"
+                          : cell.isToday
+                            ? "border-2 border-black text-black font-black"
+                            : cell.isCurrentMonth
+                              ? "text-black"
+                              : "text-neutral-300"
+                      }`}
+                    >
+                      {cell.dayNumber}
+                    </span>
+
+                    {hasActivity ? (
+                      <>
+                        <span
+                          data-testid={`activity-calendar-bar-${cell.dateStr}`}
+                          data-intensity={intensity}
+                          aria-hidden="true"
+                          className={`sm:hidden inline-block w-5 h-1.5 rounded-full ${getActivityIntensityBarClass(intensity)}`}
+                        />
+                        <span
+                          data-testid={`activity-calendar-bubble-${cell.dateStr}`}
+                          className="hidden sm:inline-flex items-center justify-center min-w-[20px] h-[16px] px-1.5 rounded-full bg-black text-white text-[10px] font-black leading-none"
+                        >
+                          {count}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="sm:hidden h-1.5" />
+                        <span className="hidden sm:block h-[16px]" />
+                      </>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
 

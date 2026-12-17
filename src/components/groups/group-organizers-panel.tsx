@@ -25,6 +25,7 @@ import { EditGuestModal } from "./edit-guest-modal";
 import { MergeGuestModal } from "./merge-guest-modal";
 import { ConfirmGroupNameModal } from "./confirm-group-name-modal";
 import { ImportPlayersPanel } from "./import-players-panel";
+import { checkSessionAndRedirectIfSignedOut } from "@/lib/auth/client-session-guard";
 import { usePlayerPreview } from "./player-preview-provider";
 import { ConfirmDialog, RatingSlider, Toast, CustomDropdown } from "@/components/ui";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -438,6 +439,7 @@ export function GroupOrganizersPanel({
         setSuggestedPlayers((prev) => prev.filter((p) => p.accountId !== accountId));
         router.refresh();
       } else {
+        if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) return;
         setAddError(res.error ?? "Failed to add player.");
       }
     } catch {
@@ -469,6 +471,7 @@ export function GroupOrganizersPanel({
         setGuestRating(3.5);
         router.refresh();
       } else {
+        if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) return;
         setAddError(res.error ?? "Failed to add guest player.");
       }
     } catch {
@@ -507,6 +510,10 @@ export function GroupOrganizersPanel({
       setSearchResults([]);
       router.refresh();
     } else {
+      if (result.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
+        setLookupPending(false);
+        return;
+      }
       setAddError(result.error ?? "Unable to find that player.");
     }
     setLookupPending(false);
@@ -517,6 +524,10 @@ export function GroupOrganizersPanel({
     setPendingPlayerId(playerId);
     setRosterStatus(null);
     const result = await addGroupOrganizerAction({ groupId, playerId });
+    if (!result.ok && result.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
+      setPendingPlayerId(null);
+      return;
+    }
     setRosterStatus(result.ok ? "Player is now a group organizer." : result.error ?? "Unable to add organizer.");
     if (result.ok) router.refresh();
     setPendingPlayerId(null);
@@ -527,6 +538,10 @@ export function GroupOrganizersPanel({
     setPendingPlayerId(playerId);
     setRosterStatus(null);
     const result = await removeGroupOrganizerAction({ groupId, playerId });
+    if (!result.ok && result.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
+      setPendingPlayerId(null);
+      return;
+    }
     setRosterStatus(result.ok ? "Player is no longer a group organizer." : result.error ?? "Unable to remove organizer.");
     if (result.ok) router.refresh();
     setPendingPlayerId(null);
@@ -537,6 +552,10 @@ export function GroupOrganizersPanel({
     setPendingPlayerId(playerId);
     setRosterStatus(null);
     const result = await removeGroupPlayerAction({ groupId, playerId });
+    if (!result.ok && result.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
+      setPendingPlayerId(null);
+      return;
+    }
     setRosterStatus(result.ok ? "Player removed from the group." : result.error ?? "Unable to remove player.");
     if (result.ok) router.refresh();
     setPendingPlayerId(null);
@@ -561,6 +580,7 @@ export function GroupOrganizersPanel({
         setTransferTarget(null);
         router.refresh();
       } else {
+        if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) return;
         setTransferError(res.error ?? "Failed to transfer host privileges.");
       }
     } catch {

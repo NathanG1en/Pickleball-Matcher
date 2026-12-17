@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { checkSessionAndRedirectIfSignedOut } from "@/lib/auth/client-session-guard";
 import {
   getImportableGroupPlayersAction,
   importPlayersAction,
@@ -102,6 +104,14 @@ export function ImportPlayersPanel({
     [existingPlayers],
   );
 
+  const handleActionError = useCallback(async (message: string) => {
+    if (message === "Not authorized") {
+      const redirected = await checkSessionAndRedirectIfSignedOut();
+      if (redirected) return;
+    }
+    setError(message);
+  }, []);
+
   const loadImportableGroups = useCallback(async () => {
     if (importableGroups !== null || loadingGroups) return;
     setLoadingGroups(true);
@@ -111,7 +121,7 @@ export function ImportPlayersPanel({
       if (res.ok) {
         setImportableGroups(res.data);
       } else {
-        setError(res.error);
+        await handleActionError(res.error);
         setImportableGroups([]);
       }
     } catch {
@@ -120,7 +130,7 @@ export function ImportPlayersPanel({
     } finally {
       setLoadingGroups(false);
     }
-  }, [groupId, importableGroups, loadingGroups]);
+  }, [groupId, handleActionError, importableGroups, loadingGroups]);
 
   // Load players when a source group is selected
   const handleSelectSourceGroup = useCallback(
@@ -145,7 +155,7 @@ export function ImportPlayersPanel({
             new Set(res.data.filter((p) => !p.alreadyInGroup).map((p) => p.sourcePlayerId)),
           );
         } else {
-          setError(res.error);
+          await handleActionError(res.error);
         }
       } catch {
         setError("Failed to load players from that group.");
@@ -153,7 +163,7 @@ export function ImportPlayersPanel({
         setLoadingSourcePlayers(false);
       }
     },
-    [groupId],
+    [groupId, handleActionError],
   );
 
   const buildPreviewFromParsedRows = useCallback(
@@ -195,7 +205,7 @@ export function ImportPlayersPanel({
             usernames: usernamesToResolve,
           });
           if (!res.ok) {
-            setError(res.error);
+            await handleActionError(res.error);
             setIsParsing(false);
             return;
           }
@@ -348,7 +358,7 @@ export function ImportPlayersPanel({
         setIsParsing(false);
       }
     },
-    [defaultGender, defaultRating, existingAccountIds, existingGuestNameKeys, groupId],
+    [defaultGender, defaultRating, existingAccountIds, existingGuestNameKeys, groupId, handleActionError],
   );
 
   const handlePreviewPaste = async () => {
@@ -419,7 +429,7 @@ export function ImportPlayersPanel({
         setCsvFileName(null);
         onImported(addedPlayers, msg);
       } else {
-        setError(res.error);
+        await handleActionError(res.error);
       }
     } catch {
       setError("Failed to import players.");
@@ -462,7 +472,7 @@ export function ImportPlayersPanel({
         setSelectedSourcePlayerIds(new Set());
         onImported(addedPlayers, msg);
       } else {
-        setError(res.error);
+        await handleActionError(res.error);
       }
     } catch {
       setError("Failed to import players from group.");
@@ -485,6 +495,33 @@ export function ImportPlayersPanel({
     () => sourceGroupPlayers.filter((p) => !p.alreadyInGroup),
     [sourceGroupPlayers],
   );
+
+  const renderError = () => {
+    if (!error) return null;
+    if (error === "Not authorized") {
+      const loginHref = `/player-login?next=${encodeURIComponent(`/g/${groupId}`)}`;
+      return (
+        <div
+          role="alert"
+          data-testid="import-auth-error"
+          className="rounded-xl border-2 border-red-600 bg-red-50 px-3 py-2.5 text-xs font-bold text-red-700 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>Your session expired. Sign in again to import players.</span>
+          <Link
+            href={loginHref}
+            className="underline underline-offset-2 font-black text-red-900 hover:text-black shrink-0"
+          >
+            Sign in →
+          </Link>
+        </div>
+      );
+    }
+    return (
+      <p role="alert" className="text-xs font-bold text-red-600">
+        {error}
+      </p>
+    );
+  };
 
   // Preview step (shared by Paste List & CSV File)
   if (previewRows !== null) {
@@ -627,11 +664,7 @@ export function ImportPlayersPanel({
           })}
         </ul>
 
-        {error && (
-          <p role="alert" className="text-xs font-bold text-red-600">
-            {error}
-          </p>
-        )}
+        {renderError()}
 
         <button
           type="button"
@@ -745,11 +778,7 @@ export function ImportPlayersPanel({
             </div>
           </div>
 
-          {error && (
-            <p role="alert" className="text-xs font-bold text-red-600">
-              {error}
-            </p>
-          )}
+          {renderError()}
 
           <button
             type="button"
@@ -914,11 +943,7 @@ export function ImportPlayersPanel({
                 </>
               )}
 
-              {error && (
-                <p role="alert" className="text-xs font-bold text-red-600">
-                  {error}
-                </p>
-              )}
+              {renderError()}
 
               <button
                 type="button"
@@ -1003,11 +1028,7 @@ export function ImportPlayersPanel({
             className="sr-only"
           />
 
-          {error && (
-            <p role="alert" className="text-xs font-bold text-red-600">
-              {error}
-            </p>
-          )}
+          {renderError()}
 
           <button
             type="button"

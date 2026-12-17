@@ -14,6 +14,7 @@ import {
 } from "@/components/attendance/attendance-manager";
 import { StayTogetherEditor } from "@/components/attendance/stay-together-editor";
 import { Button } from "@/components/ui/button";
+import { checkSessionAndRedirectIfSignedOut } from "@/lib/auth/client-session-guard";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
 
 export type SessionFormat = "normal" | "open_play";
@@ -71,6 +72,9 @@ export function NewSessionClient({
       if (res.ok) {
         setPlayers((prev) => [...prev, res.data]);
       } else {
+        if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
+          return;
+        }
         setError(res.error);
       }
     } catch {
@@ -98,6 +102,9 @@ export function NewSessionClient({
       });
 
       if (!res.ok) {
+        if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
+          return;
+        }
         setError(res.error);
         setIsPending(false);
         return;
@@ -120,6 +127,9 @@ export function NewSessionClient({
       });
 
       if (!res.ok) {
+        if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
+          return;
+        }
         setError(res.error);
         setIsPending(false);
         return;

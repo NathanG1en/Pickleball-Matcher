@@ -14,7 +14,7 @@ export interface ParsedImportRow {
 export const QUICK_PASTE_EXAMPLE = [
   "Alex Chen",
   "Maya Patel, 4.0, F",
-  "1. Sam Lee, 3.5, M",
+  "Sam Lee, 3.5, M",
   "@jordan_pb",
 ].join("\n");
 

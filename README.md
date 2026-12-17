@@ -210,7 +210,7 @@ npm run preview:worker   # Build and preview with Wrangler
 npm run deploy:worker    # Build and deploy with Wrangler
 ```
 
-Configure the target database and authentication secrets in the deployment environment, and apply any pending migrations (`npm run db:migrate`) before deploying schema-dependent code.
+Configure the target database and authentication secrets in the deployment environment. Production deploys on Netlify (`[context.production]` in `netlify.toml`) automatically run `npm run db:migrate && npm run build` before going live, skipping already-applied migrations safely with a Postgres advisory lock. Cloudflare Workers deploys (`.github/workflows/deploy-cloudflare.yml`) target the development environment.
 
 ## Documentation
 

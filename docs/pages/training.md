@@ -34,10 +34,10 @@ Signed-in players have a Strava-inspired Training Activity Calendar directly on 
 - **Month Stepper Controls:** Allows browsing historical months with `←` and `→` navigation buttons, alongside a **Today** quick-jump button that immediately returns to the current month and selects today's date.
 - **7-Column Calendar Matrix:** Standard Sunday-through-Saturday grid displaying every day of the month:
   - Days outside the current month are softly muted.
-  - Today's date is marked with a subtle ring indicator.
-  - **Strava Activity Bubbles:** Every day with logged practice displays a vibrant `#ccff00` volt circular bubble with black border indicating the number of drill attempts completed that day.
-  - **Personal Best Badges:** A golden star dot marks calendar dates where a personal best was achieved.
-  - **Selected Date State:** Tapping any day cell highlights it with a black selection ring and updates the activity inspector below.
+  - **Mobile Week Rows:** On mobile screens, days are arranged in clean horizontal week rows separated by subtle dividers (Apple Calendar style) instead of individual boxed tiles, with a circular ring around today's date, a filled `#ccff00` circle with black border on the selected date number, and a small color-coded bar underneath active dates indicating drill volume (`#ccff00` lime for 1 drill, `#65a30d` green for 2–3 drills, black for 4+ drills).
+  - **Desktop Activity Tiles:** On `sm+` screens, each date sits in a rounded tile with a black circular count bubble showing the number of drill attempts logged that day and a `#ccff00` selected-tile highlight.
+  - **Personal Best Badges:** A golden dot marks calendar dates where a personal best was achieved.
+  - **Selected Date State:** Tapping any day updates the activity inspector below.
 - **Day Activity Inspector:** Directly below the calendar (separated by a subtle divider without a nested black border), inspecting a selected date shows:
   - Formatted date heading (e.g. "Wednesday, Nov 25, 2026") on the same row as the **+ Log Drill** button (for today or any past date), with a link to that week's training week with drill completion progress (e.g. "Training Week (4/5 drills) →") below when present.
   - Compact list of all drill attempts logged on that day, including drill title (linking to the drill's history), matching pickleball podium medals (**PB**, **2**, **3**) for top-3 results, formatted score/metric value, local time of day, linked partner name(s), any player notes, and an inline **Edit** control for attempts owned by the player.
