@@ -105,7 +105,7 @@ Open Play allows participants to check in, self-organize matches, and record res
 
 ### Recording Games
 - **Check-in Requirement:** Players must be checked in to the Open Play session to record games or be selected as participants.
-- **Adding & Importing Players:** The **Add Players** box lets organizers and members check in existing group members or add a single guest. Hosts and organizers also see an **Import** button on the right side of the **Add Players** header that opens the **Import Players** bottom sheet (Paste List, From Group, or CSV File) to bulk-add guests and players directly into the session; guests whose names already exist on the group roster are highlighted in the preview and checked into the session without creating duplicates.
+- **Adding & Importing Players:** The **Add Players** box lets organizers and members check in existing group members or add a single guest. Hosts and organizers can also choose **Import Players** from the session's **···** options menu to open the **Import Players** bottom sheet (Paste List, From Group, or CSV File) and bulk-add guests and players directly into the session; guests whose names already exist on the group roster are highlighted in the preview and checked into the session without creating duplicates.
 - **Match Types:** Supports Doubles (2v2), Singles (1v1), and 2v1 formats (Singles and 2v1 games are unrated).
 - **Winner Selection:** Quick winner selection buttons automatically set the winning team's score to 11.
 - **Duplicate Game Prevention:**

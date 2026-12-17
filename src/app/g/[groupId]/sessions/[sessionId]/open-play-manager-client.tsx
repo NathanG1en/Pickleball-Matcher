@@ -65,7 +65,6 @@ import {
   ArrowLeftRightIcon,
   ChevronDownIcon,
   CrownIcon,
-  ImportIcon,
   PencilIcon,
   RotateCwIcon,
   UserPlusIcon,
@@ -1630,6 +1629,7 @@ export function OpenPlayManagerClient({
               sessionDate={currentSession.startedAt}
               sessionType="open_play"
               redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
+              onImportPlayers={() => setIsImportModalOpen(true)}
               onRenamed={(newName) => setSessionName(newName)}
               onDateUpdated={(updated) => setCurrentSession(updated)}
             />
@@ -1802,6 +1802,7 @@ export function OpenPlayManagerClient({
                   sessionDate={currentSession.startedAt}
                   sessionType="open_play"
                   redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
+                  onImportPlayers={() => setIsImportModalOpen(true)}
                   onRenamed={(newName) => setSessionName(newName)}
                   onDateUpdated={(updated) => setCurrentSession(updated)}
                 />
@@ -1924,29 +1925,14 @@ export function OpenPlayManagerClient({
                   : "space-y-4"
               }
             >
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] shrink-0">
-                  <UserPlusIcon className="h-4 w-4 text-black" />
-                </div>
-                <h2 className="font-display text-xl font-black uppercase text-black">
-                  Add Players
-                </h2>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] shrink-0">
+                <UserPlusIcon className="h-4 w-4 text-black" />
               </div>
-
-              {isOrganizer && (
-                <button
-                  type="button"
-                  onClick={() => setIsImportModalOpen(true)}
-                  data-testid="open-session-import-players-button"
-                  aria-label="Import players"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer shrink-0"
-                >
-                  <ImportIcon className="w-3.5 h-3.5" />
-                  <span>Import</span>
-                </button>
-              )}
+              <h2 className="font-display text-xl font-black uppercase text-black">
+                Add Players
+              </h2>
             </div>
 
             {/* Mode Switch Tabs (matching roster style) */}
@@ -1991,54 +1977,6 @@ export function OpenPlayManagerClient({
               </button>
             </div>
           </div>
-
-          {isOrganizer && (
-            <BottomSheet
-              isOpen={isImportModalOpen}
-              onClose={() => setIsImportModalOpen(false)}
-              ariaLabel="Import players"
-              closeButtonAriaLabel="Close import players dialog"
-              dataTestId="session-import-players-sheet"
-            >
-              <div>
-                <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
-                  Import Players
-                </h2>
-                <p className="text-xs font-bold text-neutral-600 mt-1">
-                  Paste a list, copy from another group, or upload a CSV to add players to this session.
-                </p>
-              </div>
-              <ImportPlayersPanel
-                groupId={groupId}
-                sessionId={session.id}
-                existingPlayers={localPlayers}
-                sessionPlayerIds={presentPlayerIds}
-                onImported={(importedPlayers, summaryMessage) => {
-                  setLocalPlayers((prev) => {
-                    const existingIds = new Set(prev.map((p) => p.id));
-                    const newlyCreated = importedPlayers.filter((p) => !existingIds.has(p.id));
-                    return newlyCreated.length > 0 ? [...prev, ...newlyCreated] : prev;
-                  });
-                  setLocalAttendance((prev) => {
-                    const importedIds = new Set(importedPlayers.map((p) => p.id));
-                    const retained = prev.filter((a) => !importedIds.has(a.playerId));
-                    return [
-                      ...retained,
-                      ...importedPlayers.map((p) => ({
-                        sessionId: session.id,
-                        playerId: p.id,
-                        joinedRound: 1,
-                        leftRound: null,
-                      })),
-                    ];
-                  });
-                  setIsImportModalOpen(false);
-                  showToast(summaryMessage);
-                  router.refresh();
-                }}
-              />
-            </BottomSheet>
-          )}
 
           {/* Tab Panel: Add from Roster */}
           {addPlayerTab === "member" && (
@@ -2915,6 +2853,54 @@ export function OpenPlayManagerClient({
           onCancel={handleCancelDuplicateSubmission}
           onConfirm={handleConfirmDuplicateSubmission}
         />
+      )}
+
+      {(isOrganizer || isHost) && (
+        <BottomSheet
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          ariaLabel="Import players"
+          closeButtonAriaLabel="Close import players dialog"
+          dataTestId="session-import-players-sheet"
+        >
+          <div>
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
+              Import Players
+            </h2>
+            <p className="text-xs font-bold text-neutral-600 mt-1">
+              Paste a list, copy from another group, or upload a CSV to add players to this session.
+            </p>
+          </div>
+          <ImportPlayersPanel
+            groupId={groupId}
+            sessionId={session.id}
+            existingPlayers={localPlayers}
+            sessionPlayerIds={presentPlayerIds}
+            onImported={(importedPlayers, summaryMessage) => {
+              setLocalPlayers((prev) => {
+                const existingIds = new Set(prev.map((p) => p.id));
+                const newlyCreated = importedPlayers.filter((p) => !existingIds.has(p.id));
+                return newlyCreated.length > 0 ? [...prev, ...newlyCreated] : prev;
+              });
+              setLocalAttendance((prev) => {
+                const importedIds = new Set(importedPlayers.map((p) => p.id));
+                const retained = prev.filter((a) => !importedIds.has(a.playerId));
+                return [
+                  ...retained,
+                  ...importedPlayers.map((p) => ({
+                    sessionId: session.id,
+                    playerId: p.id,
+                    joinedRound: 1,
+                    leftRound: null,
+                  })),
+                ];
+              });
+              setIsImportModalOpen(false);
+              showToast(summaryMessage);
+              router.refresh();
+            }}
+          />
+        </BottomSheet>
       )}
     </div>
   );

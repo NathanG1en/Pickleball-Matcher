@@ -23,6 +23,7 @@ import {
   CalendarIcon,
   CheckIcon,
   CopyIcon,
+  ImportIcon,
   LinkIcon,
   LogOutIcon,
   PencilIcon,
@@ -46,6 +47,7 @@ export interface SessionOptionsMenuProps {
   readonly onEditLineup?: () => void;
   readonly onEndSession?: () => void;
   readonly onShareSession?: () => void;
+  readonly onImportPlayers?: () => void;
   readonly onExportResults?: () => void;
   readonly latestRoundNumber?: number;
   readonly dataTestId?: string;
@@ -70,6 +72,7 @@ export function SessionOptionsMenu({
   onEditLineup,
   onEndSession,
   onShareSession,
+  onImportPlayers,
   onExportResults,
   latestRoundNumber,
   dataTestId = "session-options-menu-button",
@@ -352,6 +355,21 @@ export function SessionOptionsMenu({
                 <LinkIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
               )}
               <span>{linkCopied ? "Link Copied!" : "Share Session Link"}</span>
+            </button>
+          )}
+          {onImportPlayers && (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="import-players-menu-item"
+              onClick={() => {
+                setMenuOpen(false);
+                onImportPlayers();
+              }}
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+            >
+              <ImportIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+              <span>Import Players</span>
             </button>
           )}
           {onExportResults && (

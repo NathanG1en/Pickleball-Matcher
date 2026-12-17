@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { ImportPlayersPanel } from "@/components/groups/import-players-panel";
 import { GroupOrganizersPanel } from "@/components/groups/group-organizers-panel";
+import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
 import { QUICK_PASTE_EXAMPLE } from "@/lib/domain/player-import";
 
 vi.mock("next/navigation", () => ({
@@ -55,5 +56,20 @@ describe("ImportPlayersPanel", () => {
     expect(html).toContain("Import Players");
     expect(html).toContain(`placeholder="${QUICK_PASTE_EXAMPLE}"`);
     expect(html).not.toContain('data-testid="add-mode-import-tab"');
+  });
+
+  it("renders Import Players inside the session three-dots options menu when provided", () => {
+    const html = renderToStaticMarkup(
+      <SessionOptionsMenu
+        groupId="grp_1"
+        sessionId="sess_1"
+        sessionType="open_play"
+        initialMenuOpen={true}
+        onImportPlayers={vi.fn()}
+      />,
+    );
+
+    expect(html).toContain('data-testid="import-players-menu-item"');
+    expect(html).toContain("Import Players");
   });
 });
