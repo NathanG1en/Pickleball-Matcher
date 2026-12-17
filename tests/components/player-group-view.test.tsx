@@ -303,7 +303,7 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).not.toContain("In Play");
     });
 
-    it("allows organizers to see 'End Session' button for active open play session", async () => {
+    it("renders compact single-row Open Play status card with View CTA and no bottom bar when no games played", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(hostAccountId);
       const repo = createTestRepository({ activeSession: true, activeRound: true });
       const session = await repo.getSession(activeSessionId);
@@ -315,30 +315,63 @@ describe("Player View for Groups and Sessions", () => {
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
 
-      expect(html).toContain("Manage Open Play →");
-      expect(html).toContain("End Session");
-      expect(html).toContain("end-session-now-button");
-      expect(html).toContain("Open Play In Progress");
+      expect(html).toContain('data-testid="active-session-card"');
+      expect(html).toContain(">Open Play<");
+      expect(html).toContain(">View →<");
+      expect(html).toContain("motion-safe:animate-pulse");
+      expect(html).not.toContain("Open Play In Progress");
+      expect(html).not.toContain("Manage Open Play →");
+      expect(html).not.toContain("View Open Play →");
+      expect(html).not.toContain("end-session-now-button");
+      expect(html).not.toContain("Recent Games");
+      expect(html).not.toContain('data-testid="open-play-latest-game"');
       expect(html).not.toContain("Casual Games");
       expect(html).not.toContain("Check in and submit games.");
     });
 
-    it("displays custom session name under 'Open Play In Progress' when configured", async () => {
+    it("renders only the single latest completed game inside the Open Play status card", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(hostAccountId);
       const repo = createTestRepository({ activeSession: true, activeRound: true });
       const session = await repo.getSession(activeSessionId);
       if (session) {
-        await repo.updateSession({ ...session, type: "open_play", name: "Friday Night Lights" });
+        await repo.updateSession({ ...session, type: "open_play" });
       }
+      const firstMatch = await repo.getMatch("m_1");
+      if (firstMatch) {
+        await repo.updateMatch({
+          ...firstMatch,
+          status: "completed",
+          team1Score: 11,
+          team2Score: 7,
+          completedAt: new Date("2026-04-01T10:15:00Z"),
+        });
+      }
+      await repo.insertMatch(
+        {
+          id: "m_2",
+          roundId: "rnd_1",
+          courtNumber: 2,
+          status: "completed",
+          team1Score: 11,
+          team2Score: 9,
+          completedAt: new Date("2026-04-01T10:30:00Z"),
+          version: 1,
+        },
+        [
+          { matchId: "m_2", playerId: "p_member", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_2", playerId: "p_other", team: 2, ratingBefore: null, ratingAfter: null },
+        ],
+      );
       setActionRepository(repo);
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
 
-      expect(html).toContain("Open Play In Progress");
-      expect(html).toContain("Friday Night Lights");
-      expect(html).not.toContain("Casual Games");
-      expect(html).not.toContain("Check in and submit games.");
+      expect(html).toContain('data-testid="open-play-latest-game"');
+      expect(html).toContain("Last:");
+      expect(html).toContain("11–9");
+      expect(html).not.toContain("11–7");
+      expect(html).not.toContain("Recent Games");
     });
 
     it("makes the active session in progress card clickable anywhere to open the session", async () => {

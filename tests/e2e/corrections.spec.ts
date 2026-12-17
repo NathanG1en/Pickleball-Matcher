@@ -645,35 +645,25 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.click("[data-testid='select-open-play-button']");
   await expect(page).toHaveURL(/\/sessions\/session_/);
 
-  // Navigate back to group page
+  // Navigate back to group page and verify compact Open Play status card
   await page.goto(`/g/${groupId}`);
-  await expect(page.locator("text=Open Play In Progress")).toBeVisible();
-  const manageBtn = page.locator("a:has-text('Manage Open Play →')");
-  await expect(manageBtn).toBeVisible();
-  const openPlayEndNowBtn = page.locator("button[data-testid='end-session-now-button']");
-  await expect(openPlayEndNowBtn).toBeVisible();
-  await expect(openPlayEndNowBtn).toContainText("End");
+  const openPlayCard = page.getByTestId("active-session-card");
+  await expect(openPlayCard).toContainText("Open Play");
+  const viewOpenPlayBtn = openPlayCard.getByRole("link", { name: "View →" });
+  await expect(viewOpenPlayBtn).toBeVisible();
+  await expect(page.locator("button[data-testid='end-session-now-button']")).toHaveCount(0);
 
-  // Verify side-by-side layout: same level, end session is on the left (~25%) and manage is on the right (~75%), separated by gap
-  const manageBox = await manageBtn.boundingBox();
-  const openPlayEndBox = await openPlayEndNowBtn.boundingBox();
-  expect(manageBox).not.toBeNull();
-  expect(openPlayEndBox).not.toBeNull();
-  if (manageBox && openPlayEndBox) {
-    expect(Math.abs(manageBox.y - openPlayEndBox.y)).toBeLessThan(20);
-    expect(manageBox.x).toBeGreaterThan(openPlayEndBox.x + openPlayEndBox.width);
-    expect(manageBox.width).toBeGreaterThan(openPlayEndBox.width * 2);
-  }
-
-  // Click End Session Now, then confirm
-  await openPlayEndNowBtn.click();
+  // Open the Open Play session and end it via the options menu
+  await viewOpenPlayBtn.click();
+  await expect(page).toHaveURL(/\/sessions\/session_/);
+  await page.getByTestId("session-options-menu-button").click();
+  await page.getByTestId("end-session-button").click();
   await expect(page.getByRole("alertdialog")).toContainText("won't be able to log more games");
-  await page.getByTestId("confirm-end-session-now").click();
+  await page.getByTestId("confirm-end-session-button").click();
 
-  // Verify open play session is ended
-  await expect(page.locator("text=Open Play In Progress")).not.toBeVisible();
-  await expect(page.locator("text=Manage Open Play →")).not.toBeVisible();
-  await expect(openPlayEndNowBtn).not.toBeVisible();
+  // Verify open play session is ended on group dashboard
+  await page.goto(`/g/${groupId}`);
+  await expect(page.getByTestId("active-session-card")).toHaveCount(0);
   await expect(page.getByTestId("start-new-session-button")).toBeVisible();
 });
 

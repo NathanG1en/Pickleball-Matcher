@@ -273,15 +273,16 @@ test.describe("Open Play Workflow", () => {
 
     // Check group dashboard while Open Play is in progress
     await page.goto(`/g/${groupId}`);
-    await expect(page.locator("text=Open Play in Progress")).toBeVisible();
-    await expect(page.locator("h3:has-text('Recent Games')")).toBeVisible();
+    const activeCard = page.getByTestId("active-session-card");
+    await expect(activeCard).toContainText("Open Play");
+    await expect(activeCard.getByRole("link", { name: "View →" })).toBeVisible();
+    await expect(page.locator("h3:has-text('Recent Games')")).toHaveCount(0);
     await expect(page.locator("h3:has-text('Current Matchups')")).toHaveCount(0);
-    const recentGamesContainer = page.locator("[data-testid='open-play-recent-games']");
-    await expect(recentGamesContainer).toBeVisible();
-    await expect(recentGamesContainer).toHaveClass(/max-h-\[136px\]/);
-    await expect(recentGamesContainer).toHaveClass(/overflow-y-auto/);
-    await expect(recentGamesContainer).toContainText("11 – 9");
-    await expect(recentGamesContainer).toContainText("11 – 8");
+    const latestGameRow = page.getByTestId("open-play-latest-game");
+    await expect(latestGameRow).toBeVisible();
+    await expect(latestGameRow).toContainText("Last:");
+    await expect(latestGameRow).toContainText("11–8");
+    await expect(latestGameRow).not.toContainText("11–9");
 
     // Return to the session
     await page.goto(sessionUrl);
@@ -300,11 +301,11 @@ test.describe("Open Play Workflow", () => {
     await expect(matchesList.getByText("11", { exact: true })).toBeVisible();
     await expect(matchesList.getByText("9", { exact: true })).toBeVisible();
 
-    // Verify group dashboard no longer displays the deleted game and has no cancelled match badges
+    // Verify group dashboard now displays the remaining latest game and has no cancelled match badges
     await page.goto(`/g/${groupId}`);
-    await expect(page.locator("text=Open Play in Progress")).toBeVisible();
-    await expect(page.locator("[data-testid='open-play-recent-games']")).toContainText("11 – 9");
-    await expect(page.locator("[data-testid='open-play-recent-games']")).not.toContainText("11 – 8");
+    await expect(page.getByTestId("active-session-card")).toContainText("Open Play");
+    await expect(page.getByTestId("open-play-latest-game")).toContainText("11–9");
+    await expect(page.getByTestId("open-play-latest-game")).not.toContainText("11–8");
     await expect(page.locator("text=Cancelled")).toHaveCount(0);
 
     // Host edits a guest player's name from the group roster three dots menu

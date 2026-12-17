@@ -288,6 +288,69 @@ export default async function GroupDashboardPage({
           groupName={group.name}
           isSignedIn={Boolean(accountId)}
         />
+      ) : activeSession && activeSession.type === "open_play" ? (
+        (() => {
+          const latestGame = currentRoundMatches
+            .filter((m) => m.status === "completed")
+            .at(-1);
+          const latestT1 = latestGame
+            ? currentMatchPlayers
+                .filter((mp) => mp.matchId === latestGame.id && mp.team === 1)
+                .map((mp) => playerNameMap[mp.playerId] ?? mp.playerId)
+            : [];
+          const latestT2 = latestGame
+            ? currentMatchPlayers
+                .filter((mp) => mp.matchId === latestGame.id && mp.team === 2)
+                .map((mp) => playerNameMap[mp.playerId] ?? mp.playerId)
+            : [];
+
+          return (
+            <section
+              data-testid="active-session-card"
+              className="relative bg-white border-[3px] border-black rounded-2xl px-4 py-3.5 cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all"
+            >
+              <Link
+                href={`/g/${groupId}/sessions/${activeSession.id}`}
+                data-testid="active-session-overlay-link"
+                className="absolute inset-0 z-10 rounded-2xl"
+                aria-label="View Open Play"
+              />
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="inline-block h-2.5 w-2.5 rounded-full bg-[#C8F82B] border border-black motion-safe:animate-pulse shrink-0"
+                    aria-hidden="true"
+                  />
+                  <h2 className="font-display text-lg sm:text-xl font-black uppercase tracking-tight text-black leading-none">
+                    Open Play
+                  </h2>
+                </div>
+                <Link
+                  href={`/g/${groupId}/sessions/${activeSession.id}`}
+                  className="relative z-20 inline-flex items-center justify-center shrink-0 px-3.5 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-transform whitespace-nowrap"
+                >
+                  View →
+                </Link>
+              </div>
+              {latestGame && (
+                <div
+                  data-testid="open-play-latest-game"
+                  className="relative z-20 mt-3 pt-2.5 border-t border-black/15 flex items-baseline justify-between gap-3 text-xs"
+                >
+                  <p className="min-w-0 flex-1 text-neutral-800 leading-snug break-words">
+                    <span className="font-bold text-neutral-500 mr-1.5">Last:</span>
+                    <span className="font-bold text-black">
+                      {latestT1.join(" & ")} <span className="font-semibold text-neutral-500">vs</span> {latestT2.join(" & ")}
+                    </span>
+                  </p>
+                  <span className="shrink-0 whitespace-nowrap font-mono font-black tabular-nums text-xs text-black">
+                    {latestGame.team1Score}–{latestGame.team2Score}
+                  </span>
+                </div>
+              )}
+            </section>
+          );
+        })()
       ) : activeSession ? (
         <section
           data-testid="active-session-card"
@@ -297,149 +360,79 @@ export default async function GroupDashboardPage({
             href={`/g/${groupId}/sessions/${activeSession.id}`}
             data-testid="active-session-overlay-link"
             className="absolute inset-0 z-10 rounded-2xl"
-            aria-label={
-              activeSession.type === "open_play"
-                ? (isOrganizer ? "Manage Open Play" : "View Open Play")
-                : (isOrganizer ? "Resume Session" : "View Live Session")
-            }
+            aria-label={isOrganizer ? "Resume Session" : "View Live Session"}
           />
-          {activeSession.type === "open_play" ? (
-            <div>
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-neutral-100 px-2.5 py-0.5 text-xs font-bold text-black">
-                  <span className="h-2 w-2 rounded-full bg-[#65a30d]" />
-                  Open Play
-                </span>
-              </div>
-              <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black mb-1">
-                Open Play In Progress
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-full bg-[#C8F82B] border border-[#111111] shrink-0"
+                aria-hidden="true"
+              />
+              <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
+                {activeSession.name || "Session In Progress"}
               </h2>
-              <p className="text-sm font-bold text-neutral-600">
-                {activeSession.name || (
-                  <ClientDate
-                    date={activeSession.startedAt}
-                    options={{
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    }}
-                  />
-                )}
-              </p>
             </div>
-          ) : (
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span
-                  className="inline-block h-2.5 w-2.5 rounded-full bg-[#C8F82B] border border-[#111111] shrink-0"
-                  aria-hidden="true"
-                />
-                <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
-                  {activeSession.name || "Session In Progress"}
-                </h2>
-              </div>
-              <p className="text-xs sm:text-sm font-bold text-neutral-600">
-                <ClientDate
-                  date={activeSession.startedAt}
-                  prefix="Started "
-                  options={{
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  }}
-                />
-                {" · "}
-                {activeSession.courtCount} court{activeSession.courtCount > 1 ? "s" : ""}
-                {activeSession.currentRoundNumber > 0 ? ` · Round ${activeSession.currentRoundNumber}` : ""}
-              </p>
-            </div>
-          )}
+            <p className="text-xs sm:text-sm font-bold text-neutral-600">
+              <ClientDate
+                date={activeSession.startedAt}
+                prefix="Started "
+                options={{
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                }}
+              />
+              {" · "}
+              {activeSession.courtCount} court{activeSession.courtCount > 1 ? "s" : ""}
+              {activeSession.currentRoundNumber > 0 ? ` · Round ${activeSession.currentRoundNumber}` : ""}
+            </p>
+          </div>
 
-          {activeSession.type === "open_play" ? (
-            (() => {
-              const recentGames = currentRoundMatches
-                .filter((m) => m.status === "completed")
-                .slice()
-                .reverse()
-                .slice(0, 5);
-              if (recentGames.length === 0) return null;
-              return (
-                <div className="relative z-20 space-y-2 pt-2 border-t-2 border-neutral-200">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-neutral-600">Recent Games</h3>
-                  <div data-testid="open-play-recent-games" className="max-h-[136px] overflow-y-auto lg:max-h-72 space-y-2 pr-1">
-                    {recentGames.map((m) => {
-                      const t1 = currentMatchPlayers
-                        .filter((mp) => mp.matchId === m.id && mp.team === 1)
-                        .map((mp) => playerNameMap[mp.playerId] ?? mp.playerId);
-                      const t2 = currentMatchPlayers
-                        .filter((mp) => mp.matchId === m.id && mp.team === 2)
-                        .map((mp) => playerNameMap[mp.playerId] ?? mp.playerId);
-                      return (
-                        <div key={m.id} className="p-3 bg-white rounded-xl text-xs flex items-center justify-between gap-2">
-                          <div className="min-w-0 flex-1 font-bold text-neutral-800 text-xs flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug">
-                            <span className="break-words">{t1.join(" & ")}</span>
-                            <span className="inline-flex items-center gap-1.5 break-words">
-                              <span className="text-xs font-bold text-neutral-600 shrink-0">vs</span>
-                              <span>{t2.join(" & ")}</span>
-                            </span>
-                          </div>
-                          <Badge variant="success" className="shrink-0 whitespace-nowrap font-mono font-bold">
-                            {m.team1Score} – {m.team2Score}
-                          </Badge>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()
-          ) : (
-            currentRoundMatches.length > 0 && (
-              <div className="relative z-20 space-y-2 pt-2 border-t-2 border-neutral-200">
-                <h3 className="text-xs font-black uppercase tracking-wider text-neutral-600">Current Matchups</h3>
-                <div data-testid="current-matchups" className="space-y-2">
-                  {[...currentRoundMatches]
-                    .sort((a, b) => {
-                      const isViewerIn = (matchId: string) =>
-                        Boolean(viewerPlayerId && currentMatchPlayers.some((mp) => mp.matchId === matchId && mp.playerId === viewerPlayerId));
-                      return Number(isViewerIn(b.id)) - Number(isViewerIn(a.id)) || a.courtNumber - b.courtNumber;
-                    })
-                    .map((m) => {
-                    const t1 = currentMatchPlayers
-                      .filter((mp) => mp.matchId === m.id && mp.team === 1)
-                      .map((mp) => playerNameMap[mp.playerId] ?? mp.playerId);
-                    const t2 = currentMatchPlayers
-                      .filter((mp) => mp.matchId === m.id && mp.team === 2)
-                      .map((mp) => playerNameMap[mp.playerId] ?? mp.playerId);
-                    const isViewerMatch = Boolean(
-                      viewerPlayerId && currentMatchPlayers.some((mp) => mp.matchId === m.id && mp.playerId === viewerPlayerId),
-                    );
-                    return (
-                      <div
-                        key={m.id}
-                        data-viewer-match={isViewerMatch ? "true" : undefined}
-                        className={`p-3 rounded-xl text-xs flex items-center justify-between gap-2 bg-white ${isViewerMatch ? "ring-2 ring-black" : ""}`}
-                      >
-                        <div>
-                          <span className="font-black text-black flex items-center gap-2">
-                            Court {m.courtNumber}
-                            {isViewerMatch && (
-                              <span className="rounded-md border-2 border-black bg-[#ccff00] px-1.5 py-0.5 text-xs font-bold text-black">You&apos;re here</span>
-                            )}
-                          </span>
-                          <span className="font-bold text-neutral-800">{t1.join(" & ")} vs {t2.join(" & ")}</span>
-                        </div>
-                        {m.status === "completed" && (
-                          <Badge variant="success" className="shrink-0 whitespace-nowrap font-mono font-bold">
-                            {m.team1Score} – {m.team2Score}
-                          </Badge>
-                        )}
+          {currentRoundMatches.length > 0 && (
+            <div className="relative z-20 space-y-2 pt-2 border-t-2 border-neutral-200">
+              <h3 className="text-xs font-black uppercase tracking-wider text-neutral-600">Current Matchups</h3>
+              <div data-testid="current-matchups" className="space-y-2">
+                {[...currentRoundMatches]
+                  .sort((a, b) => {
+                    const isViewerIn = (matchId: string) =>
+                      Boolean(viewerPlayerId && currentMatchPlayers.some((mp) => mp.matchId === matchId && mp.playerId === viewerPlayerId));
+                    return Number(isViewerIn(b.id)) - Number(isViewerIn(a.id)) || a.courtNumber - b.courtNumber;
+                  })
+                  .map((m) => {
+                  const t1 = currentMatchPlayers
+                    .filter((mp) => mp.matchId === m.id && mp.team === 1)
+                    .map((mp) => playerNameMap[mp.playerId] ?? mp.playerId);
+                  const t2 = currentMatchPlayers
+                    .filter((mp) => mp.matchId === m.id && mp.team === 2)
+                    .map((mp) => playerNameMap[mp.playerId] ?? mp.playerId);
+                  const isViewerMatch = Boolean(
+                    viewerPlayerId && currentMatchPlayers.some((mp) => mp.matchId === m.id && mp.playerId === viewerPlayerId),
+                  );
+                  return (
+                    <div
+                      key={m.id}
+                      data-viewer-match={isViewerMatch ? "true" : undefined}
+                      className={`p-3 rounded-xl text-xs flex items-center justify-between gap-2 bg-white ${isViewerMatch ? "ring-2 ring-black" : ""}`}
+                    >
+                      <div>
+                        <span className="font-black text-black flex items-center gap-2">
+                          Court {m.courtNumber}
+                          {isViewerMatch && (
+                            <span className="rounded-md border-2 border-black bg-[#ccff00] px-1.5 py-0.5 text-xs font-bold text-black">You&apos;re here</span>
+                          )}
+                        </span>
+                        <span className="font-bold text-neutral-800">{t1.join(" & ")} vs {t2.join(" & ")}</span>
                       </div>
-                    );
-                  })}
-                </div>
+                      {m.status === "completed" && (
+                        <Badge variant="success" className="shrink-0 whitespace-nowrap font-mono font-bold">
+                          {m.team1Score} – {m.team2Score}
+                        </Badge>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            )
+            </div>
           )}
 
           {isOrganizer ? (
@@ -457,11 +450,7 @@ export default async function GroupDashboardPage({
                 href={`/g/${groupId}/sessions/${activeSession.id}`}
                 className="col-span-3 flex items-center justify-center text-center py-3.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base sm:text-lg font-bold shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)] transition-transform active:translate-x-0.5 active:translate-y-0.5"
               >
-                <span>
-                  {activeSession.type === "open_play"
-                    ? "Manage Open Play →"
-                    : "Resume Session →"}
-                </span>
+                <span>Resume Session →</span>
               </Link>
             </div>
           ) : (
@@ -470,11 +459,7 @@ export default async function GroupDashboardPage({
                 href={`/g/${groupId}/sessions/${activeSession.id}`}
                 className="block text-center w-full py-3.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-lg font-bold shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)] transition-transform active:translate-x-0.5 active:translate-y-0.5"
               >
-                <span>
-                  {activeSession.type === "open_play"
-                    ? "View Open Play →"
-                    : "View Live Session →"}
-                </span>
+                <span>View Live Session →</span>
               </Link>
             </div>
           )}
