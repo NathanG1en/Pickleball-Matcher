@@ -283,13 +283,15 @@ export default async function HomePage({
             className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
           >
             <div>
-              <span className="w-10 h-10 rounded-xl bg-[#fde047] border-2 border-black flex items-center justify-center text-black">
-                <UsersIcon className="w-5 h-5 stroke-[2.5]" />
-              </span>
-              <h3 className="font-display text-2xl font-black uppercase text-black mt-4">
-                Find Groups
-              </h3>
-              <p className="text-xs text-neutral-600 font-medium mt-1 leading-relaxed">
+              <div className="flex items-center gap-3">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-[#fde047] border-2 border-black flex items-center justify-center text-black">
+                  <UsersIcon className="w-5 h-5 stroke-[2.5]" />
+                </span>
+                <h3 className="font-display text-2xl font-black uppercase text-black leading-tight">
+                  Find Groups
+                </h3>
+              </div>
+              <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
                 Discover recurring pickleball groups, check skill levels, and join rosters.
               </p>
             </div>
@@ -305,13 +307,15 @@ export default async function HomePage({
             className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
           >
             <div>
-              <span className="w-10 h-10 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center text-black">
-                <SearchIcon className="w-5 h-5 stroke-[2.5]" />
-              </span>
-              <h3 className="font-display text-2xl font-black uppercase text-black mt-4">
-                Find Players
-              </h3>
-              <p className="text-xs text-neutral-600 font-medium mt-1 leading-relaxed">
+              <div className="flex items-center gap-3">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center text-black">
+                  <SearchIcon className="w-5 h-5 stroke-[2.5]" />
+                </span>
+                <h3 className="font-display text-2xl font-black uppercase text-black leading-tight">
+                  Find Players
+                </h3>
+              </div>
+              <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
                 Look up players across groups, inspect chemistry rankings, and match history.
               </p>
             </div>
@@ -327,13 +331,15 @@ export default async function HomePage({
             className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#e0f2fe] hover:bg-sky-100 shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
           >
             <div>
-              <span className="w-10 h-10 rounded-xl bg-[#7dd3fc] border-2 border-black flex items-center justify-center text-black">
-                <ZapIcon className="w-5 h-5" />
-              </span>
-              <h3 className="font-display text-2xl font-black uppercase text-black mt-4">
-                Create A Group
-              </h3>
-              <p className="text-xs text-neutral-600 font-medium mt-1 leading-relaxed">
+              <div className="flex items-center gap-3">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-[#7dd3fc] border-2 border-black flex items-center justify-center text-black">
+                  <ZapIcon className="w-5 h-5" />
+                </span>
+                <h3 className="font-display text-2xl font-black uppercase text-black leading-tight">
+                  Create A Group
+                </h3>
+              </div>
+              <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
                 Configure courts, invite members, and auto-generate balanced round-robins.
               </p>
             </div>
