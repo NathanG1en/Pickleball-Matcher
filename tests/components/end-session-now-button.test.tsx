@@ -45,6 +45,7 @@ describe("EndSessionNowButton Component", () => {
     expect(html).toContain("bg-[#ff6b6b]");
     expect(html).toContain("text-black");
     expect(html).toContain("border-2 border-black");
+    expect(html).toContain("shadow-[2px_2px_0px_0px_#000]");
     expect(html).toContain("w-full");
     // Calm button type: bold body font in normal case, not all caps
     expect(html).toContain("font-bold");
@@ -83,6 +84,7 @@ describe("EndSessionNowButton Component", () => {
     expect(html).toContain('data-testid="end-session-now-button"');
     expect(html).toContain(">End</button>");
     expect(html).toContain("border-2 border-black");
+    expect(html).toContain("shadow-[2px_2px_0px_0px_#000]");
     expect(html).toContain("text-red-600");
     expect(html).not.toContain("w-full");
   });

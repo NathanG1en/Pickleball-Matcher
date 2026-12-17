@@ -83,7 +83,7 @@ export function EndSessionNowButton({
         className={
           compact
             ? "inline-flex items-center justify-center shrink-0 px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 text-red-600 border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
-            : "flex items-center justify-center text-center w-full h-full py-2 sm:py-3.5 px-2 sm:px-3 rounded-xl bg-[#ff6b6b] hover:bg-[#ff5252] text-black border-2 border-black text-sm sm:text-sm font-bold leading-tight shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            : "flex items-center justify-center text-center w-full h-full py-2 sm:py-3.5 px-2 sm:px-3 rounded-xl bg-[#ff6b6b] hover:bg-[#ff5252] text-black border-2 border-black text-sm sm:text-sm font-bold leading-tight shadow-[2px_2px_0px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         }
       >
         {isPending || isEnded ? (
