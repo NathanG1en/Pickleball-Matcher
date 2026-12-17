@@ -29,6 +29,17 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Run pending database migrations
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+        run: |
+          if [ -z "$DATABASE_URL" ] && [ -z "$DATABASE_URL_UNPOOLED" ]; then
+            echo "DATABASE_URL secret is not configured; skipping automatic DB migrations."
+            exit 0
+          fi
+          npm run db:migrate
+
       - name: Deploy to Cloudflare Workers
         run: npm run deploy:worker
         env:

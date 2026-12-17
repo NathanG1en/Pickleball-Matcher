@@ -4,6 +4,9 @@
   # builds for it (exit 0 = skip). Remove this line when #153 merges.
   ignore = "test \"$BRANCH\" = \"153-pickleball-recap\""
 
+[context.production]
+  command = "npm run db:migrate && npm run build"
+
 [build.environment]
   NODE_VERSION = "22"
   SECRETS_SCAN_OMIT_KEYS = "NEON_BRANCH,SESSION_COOKIE_SECURE"
