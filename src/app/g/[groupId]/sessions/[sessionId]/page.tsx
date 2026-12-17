@@ -5,8 +5,10 @@ import { redirect } from "next/navigation";
 import {
   getActionRepository,
   getActionSessionService,
+  getActiveGuestPlayerId,
   getActiveOrganizerSession,
   getActivePlayerAccountId,
+  getCachedPlayerAccount,
 } from "@/app/actions/action-context";
 import { SessionManagerClient } from "./session-manager-client";
 import { OpenPlayManagerClient } from "./open-play-manager-client";
@@ -26,25 +28,27 @@ export default async function ActiveSessionPage({
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const isFromProfile = resolvedSearchParams?.from === "profile";
   const repository = getActionRepository();
-  const [accountId, guestPlayerId] = await Promise.all([
+  const [accountId, guestPlayerId, organizerSession] = await Promise.all([
     getActivePlayerAccountId(),
-    (await import("@/lib/auth/guest-session")).getGuestPlayerIdForGroup(groupId),
+    getActiveGuestPlayerId(groupId),
+    getActiveOrganizerSession(),
   ]);
-  const [group, sessionRecord, players, startedRounds, attendance] = await Promise.all([
+  const isSessionOrganizer = Boolean(organizerSession && organizerSession.groupId === groupId);
+  const [group, sessionRecord, players, startedRounds, attendance, isAccountOrganizer] = await Promise.all([
     repository.getGroup(groupId),
     repository.getSession(sessionId),
     repository.listPlayers(groupId, { includeInactive: true }),
     repository.listStartedRounds(sessionId),
     repository.listAttendance(sessionId),
+    !isSessionOrganizer && accountId
+      ? repository.isGroupOrganizer(groupId, accountId)
+      : Promise.resolve(false),
   ]);
 
   if (!group || !sessionRecord || sessionRecord.groupId !== groupId) {
     redirect(`/g/${groupId}`);
   }
 
-  const organizerSession = await getActiveOrganizerSession();
-  const isSessionOrganizer = Boolean(organizerSession && organizerSession.groupId === groupId);
-  const isAccountOrganizer = Boolean(accountId && (await repository.isGroupOrganizer(groupId, accountId)));
   const isOrganizer = isAccountOrganizer || isSessionOrganizer;
   const isGuestMember = Boolean(guestPlayerId && players.some((player) => player.id === guestPlayerId && player.active));
   const isMember = Boolean(accountId && players.some((player) => player.accountId === accountId && player.active)) || isGuestMember;
@@ -102,7 +106,7 @@ export default async function ActiveSessionPage({
   const [allRequests, rawPairSynergies, viewerAccount] = await Promise.all([
     repository.listPartnerRequests(sessionId),
     accountIds.length >= 2 ? repository.listPairSynergies(accountIds) : Promise.resolve([]),
-    accountId ? repository.getPlayerAccount(accountId) : Promise.resolve(null),
+    accountId ? getCachedPlayerAccount(accountId) : Promise.resolve(null),
   ]);
   const partnerRequests = isOrganizer ? allRequests : allRequests.filter(request => request.requesterPlayerId === viewerPlayer?.id || request.partnerPlayerId === viewerPlayer?.id);
   const pairSynergies = buildPairSynergies(rawPairSynergies);

@@ -42,9 +42,9 @@ import {
   joinOpenPlaySessionAction,
   removeOpenPlayPlayerAction,
   submitOpenPlayGameAction,
-  syncOpenPlaySessionAction,
   updateOpenPlayGameAction,
 } from "@/app/actions/open-play";
+import { buildOpenPlaySyncStamp } from "@/lib/sessions/live-stamp";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
 import { isStaleSessionError } from "@/lib/sessions/stale-session";
@@ -651,60 +651,124 @@ export function OpenPlayManagerClient({
     if (guestPopupTimeoutRef.current !== null) clearTimeout(guestPopupTimeoutRef.current);
   }, []);
 
-  // Live Sync polling effect to keep session state in sync across devices
+  // Live Sync polling effect to keep session state in sync across devices.
+  // Polls a GET Route Handler so background sync never blocks Server Action mutations.
+  const openPlayStampRef = useRef<string>(
+    buildOpenPlaySyncStamp(session, players, attendance, startedRounds),
+  );
+
+  useEffect(() => {
+    openPlayStampRef.current = buildOpenPlaySyncStamp(
+      currentSession,
+      localPlayers,
+      localAttendance,
+      localStartedRounds,
+    );
+  }, [currentSession, localPlayers, localAttendance, localStartedRounds]);
+
   useEffect(() => {
     if (!isSessionActive) return;
 
     let isSubscribed = true;
+    let inFlight = false;
+    const baseSyncUrl = `/api/groups/${encodeURIComponent(groupId)}/sessions/${encodeURIComponent(session.id)}/open-play-sync`;
+
+    const reviveDate = (value: Date | string | null | undefined): Date | null => {
+      if (!value) return null;
+      return value instanceof Date ? value : new Date(value);
+    };
 
     const performSync = async () => {
-      if (typeof document !== "undefined" && document.hidden) return;
+      if (inFlight || (typeof document !== "undefined" && document.hidden)) return;
+      inFlight = true;
       try {
-        const res = await syncOpenPlaySessionAction({ groupId, sessionId: session.id });
-        if (res.ok && isSubscribed) {
-          const { session: serverSession, players: serverPlayers, attendance: serverAttendance, startedRounds: serverStartedRounds } = res.data;
+        const stampParam = openPlayStampRef.current;
+        const url = stampParam
+          ? `${baseSyncUrl}?stamp=${encodeURIComponent(stampParam)}`
+          : baseSyncUrl;
+        const response = await fetch(url, { cache: "no-store" });
+        if (!response.ok) return;
+        const res = (await response.json()) as {
+          ok: boolean;
+          unchanged?: boolean;
+          stamp?: string;
+          data?: {
+            session: SessionRecord;
+            players: PlayerRecord[];
+            attendance: AttendanceRecord[];
+            startedRounds: StartedRoundRecord[];
+          };
+        };
+        if (!isSubscribed || !res.ok) return;
+        if (res.unchanged || !res.data) {
+          if (res.stamp) openPlayStampRef.current = res.stamp;
+          return;
+        }
+        if (res.stamp) openPlayStampRef.current = res.stamp;
 
-          setLocalPlayers((prev) => {
-            const serverIds = new Set(serverPlayers.map((p) => p.id));
-            const pendingLocal = prev.filter((p) => !serverIds.has(p.id));
-            return [...serverPlayers, ...pendingLocal];
-          });
+        const serverSession: SessionRecord = {
+          ...res.data.session,
+          startedAt: reviveDate(res.data.session.startedAt) ?? new Date(),
+          endedAt: reviveDate(res.data.session.endedAt),
+        };
+        const serverPlayers: PlayerRecord[] = res.data.players;
+        const serverAttendance = res.data.attendance;
+        const serverStartedRounds: StartedRoundRecord[] = res.data.startedRounds.map((sr) => ({
+          ...sr,
+          round: {
+            ...sr.round,
+            createdAt: reviveDate(sr.round.createdAt) ?? new Date(),
+            startedAt: reviveDate(sr.round.startedAt) ?? new Date(),
+            completedAt: reviveDate(sr.round.completedAt),
+          },
+          matches: sr.matches.map((m) => ({
+            ...m,
+            completedAt: reviveDate(m.completedAt),
+          })),
+        }));
 
-          setLocalAttendance((prev) => {
-            const serverPids = new Set(serverAttendance.map((a) => a.playerId));
-            const pendingLocal = prev.filter((a) => !serverPids.has(a.playerId));
-            return [...serverAttendance, ...pendingLocal];
-          });
+        setLocalPlayers((prev) => {
+          const serverIds = new Set(serverPlayers.map((p) => p.id));
+          const pendingLocal = prev.filter((p) => !serverIds.has(p.id));
+          return [...serverPlayers, ...pendingLocal];
+        });
 
-          setLocalStartedRounds((prev) => {
-            const serverMatchIds = new Set(serverStartedRounds.flatMap((sr) => sr.matches.map((m) => m.id)));
-            const pendingLocalMatches = prev.flatMap((sr) =>
-              sr.matches.filter((m) => !serverMatchIds.has(m.id) && m.id.startsWith("opt_"))
+        setLocalAttendance((prev) => {
+          const serverPids = new Set(serverAttendance.map((a) => a.playerId));
+          const pendingLocal = prev.filter((a) => !serverPids.has(a.playerId));
+          return [...serverAttendance, ...pendingLocal];
+        });
+
+        setLocalStartedRounds((prev) => {
+          const serverMatchIds = new Set(serverStartedRounds.flatMap((sr) => sr.matches.map((m) => m.id)));
+          const pendingLocalMatches = prev.flatMap((sr) =>
+            sr.matches.filter((m) => !serverMatchIds.has(m.id) && m.id.startsWith("opt_"))
+          );
+          const pendingLocalMatchPlayers = prev.flatMap((sr) =>
+            sr.matchPlayers.filter((mp) => !serverMatchIds.has(mp.matchId) && mp.matchId.startsWith("opt_"))
+          );
+          if (serverStartedRounds.length > 0) {
+            return serverStartedRounds.map((sr, idx) =>
+              idx === 0
+                ? {
+                    ...sr,
+                    matches: [...sr.matches, ...pendingLocalMatches],
+                    matchPlayers: [...sr.matchPlayers, ...pendingLocalMatchPlayers],
+                  }
+                : sr
             );
-            const pendingLocalMatchPlayers = prev.flatMap((sr) =>
-              sr.matchPlayers.filter((mp) => !serverMatchIds.has(mp.matchId) && mp.matchId.startsWith("opt_"))
-            );
-            if (serverStartedRounds.length > 0) {
-              return serverStartedRounds.map((sr, idx) =>
-                idx === 0
-                  ? {
-                      ...sr,
-                      matches: [...sr.matches, ...pendingLocalMatches],
-                      matchPlayers: [...sr.matchPlayers, ...pendingLocalMatchPlayers],
-                    }
-                  : sr
-              );
-            }
-            return serverStartedRounds;
-          });
-
-          if (serverSession.status === "completed" && currentSession.status === "active") {
-            setCurrentSession(serverSession);
-            router.refresh();
           }
+          return serverStartedRounds;
+        });
+
+        if (serverSession.status === "completed" && currentSession.status === "active") {
+          setCurrentSession(serverSession);
+          router.refresh();
         }
       } catch {
         // Silently catch background poll failures
+      } finally {
+        inFlight = false;
       }
     };
 
@@ -1557,7 +1621,6 @@ export function OpenPlayManagerClient({
         setCurrentSession((prev) => ({ ...prev, status: "completed", endedAt: new Date() }));
         setPickledGameId(null);
         setJustEndedSession(true);
-        router.refresh();
       } else {
         setError(res.error ?? "Failed to end session.");
       }
@@ -2897,7 +2960,6 @@ export function OpenPlayManagerClient({
               });
               setIsImportModalOpen(false);
               showToast(summaryMessage);
-              router.refresh();
             }}
           />
         </BottomSheet>

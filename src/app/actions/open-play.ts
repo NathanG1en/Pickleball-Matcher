@@ -958,16 +958,15 @@ export async function syncOpenPlaySessionAction(
 
   try {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
+    const [session, players, attendance, startedRounds] = await Promise.all([
+      repository.getSession(parsed.data.sessionId),
+      repository.listPlayers(parsed.data.groupId, { includeInactive: false }),
+      repository.listAttendance(parsed.data.sessionId),
+      repository.listStartedRounds(parsed.data.sessionId),
+    ]);
     if (!session || session.groupId !== parsed.data.groupId) {
       return { ok: false, error: "Open play session not found." };
     }
-
-    const [players, attendance, startedRounds] = await Promise.all([
-      repository.listPlayers(parsed.data.groupId, { includeInactive: false }),
-      repository.listAttendance(session.id),
-      repository.listStartedRounds(session.id),
-    ]);
 
     return {
       ok: true,

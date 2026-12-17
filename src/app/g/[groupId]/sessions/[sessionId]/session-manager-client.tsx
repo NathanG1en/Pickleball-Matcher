@@ -514,7 +514,6 @@ export function SessionManagerClient({
         handleRegenerate();
       }
     }
-    router.refresh();
   };
 
   const openSessionSettingsModal = (tab: SessionSettingsTab = "attendance") => {
@@ -878,7 +877,6 @@ export function SessionManagerClient({
       if (generated.ok) setRegeneratedProposal(generated.data);
       else setError(generated.error);
     }
-    router.refresh();
   };
 
   const handleSavePairs = async (pairs: readonly StayTogetherPair[]) => {
@@ -1701,7 +1699,6 @@ export function SessionManagerClient({
         setCurrentSession((prev) => ({ ...prev, status: "completed", endedAt: new Date() }));
         setScoreDrafts({});
         setJustEndedSession(true);
-        router.refresh();
         return;
       } else {
         setError(res.error);
@@ -1782,7 +1779,6 @@ export function SessionManagerClient({
       setCurrentAttendance((prev) =>
         prev.map((record) => (record.playerId === currentViewerPlayerId ? { ...record, leftRound: res.data.leftRound } : record)),
       );
-      router.refresh();
     } catch {
       setMyAttendanceError("Couldn't update your attendance. Please try again.");
     } finally {
