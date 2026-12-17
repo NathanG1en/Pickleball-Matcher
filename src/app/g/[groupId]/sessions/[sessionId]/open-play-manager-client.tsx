@@ -2214,15 +2214,30 @@ export function OpenPlayManagerClient({
               }
               data-testid="submit-game-card"
             >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black">
               {isSessionActive ? "Submit Game" : "Add Game"}
             </h2>
 
-            {/* Match Type Switcher */}
-            {isViewerCheckedIn && (
+            {isViewerCheckedIn &&
+              selectableGamePlayers.length >= (matchType === "doubles" ? 4 : matchType === "2v1" ? 3 : 2) && (
+                <button
+                  type="button"
+                  onClick={handleClearSlots}
+                  data-testid="clear-slots-button"
+                  title="Clear all player selections and scores"
+                  className="text-xs sm:text-sm font-bold text-neutral-600 hover:text-black underline underline-offset-4 cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  Clear
+                </button>
+              )}
+          </div>
+
+          {/* Format Tabs + Rotate Row */}
+          {isViewerCheckedIn && (
+            <div className="flex items-center gap-2">
               <div
-                className="flex border-2 border-[#111] rounded-xl overflow-hidden shrink-0"
+                className="flex-1 grid grid-cols-3 border-2 border-[#111] rounded-2xl bg-[#F5F5F0] p-1 gap-1"
                 role="group"
                 aria-label="Match format"
               >
@@ -2230,8 +2245,10 @@ export function OpenPlayManagerClient({
                   type="button"
                   aria-pressed={matchType === "doubles"}
                   onClick={() => setMatchType("doubles")}
-                  className={`py-1 px-2.5 sm:px-3 text-xs sm:text-sm font-black whitespace-nowrap cursor-pointer transition-colors ${
-                    matchType === "doubles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600 hover:text-black"
+                  className={`py-1.5 px-2 rounded-xl text-xs sm:text-sm whitespace-nowrap cursor-pointer transition-colors ${
+                    matchType === "doubles"
+                      ? "bg-[#ccff00] text-black font-black border-[1.5px] border-[#111]"
+                      : "text-neutral-600 hover:text-black font-bold border-[1.5px] border-transparent"
                   }`}
                 >
                   2v2
@@ -2244,8 +2261,10 @@ export function OpenPlayManagerClient({
                     setT1p2("");
                     setT2p2("");
                   }}
-                  className={`py-1 px-2.5 sm:px-3 text-xs sm:text-sm font-black border-l-2 border-[#111] whitespace-nowrap cursor-pointer transition-colors ${
-                    matchType === "singles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600 hover:text-black"
+                  className={`py-1.5 px-2 rounded-xl text-xs sm:text-sm whitespace-nowrap cursor-pointer transition-colors ${
+                    matchType === "singles"
+                      ? "bg-[#ccff00] text-black font-black border-[1.5px] border-[#111]"
+                      : "text-neutral-600 hover:text-black font-bold border-[1.5px] border-transparent"
                   }`}
                 >
                   1v1
@@ -2259,15 +2278,32 @@ export function OpenPlayManagerClient({
                       setT2p2("");
                     }
                   }}
-                  className={`py-1 px-2.5 sm:px-3 text-xs sm:text-sm font-black border-l-2 border-[#111] whitespace-nowrap cursor-pointer transition-colors ${
-                    matchType === "2v1" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600 hover:text-black"
+                  className={`py-1.5 px-2 rounded-xl text-xs sm:text-sm whitespace-nowrap cursor-pointer transition-colors ${
+                    matchType === "2v1"
+                      ? "bg-[#ccff00] text-black font-black border-[1.5px] border-[#111]"
+                      : "text-neutral-600 hover:text-black font-bold border-[1.5px] border-transparent"
                   }`}
                 >
                   2v1
                 </button>
               </div>
-            )}
-          </div>
+
+              {matchType === "doubles" &&
+                selectableGamePlayers.length >= 4 && (
+                  <button
+                    type="button"
+                    onClick={handleRotatePartners}
+                    disabled={!canRotate}
+                    data-testid="rotate-partners-button"
+                    title="Split and switch partners between the 4 players"
+                    className="inline-flex items-center justify-center gap-1.5 self-stretch px-3 sm:px-3.5 rounded-2xl border-2 border-[#111] bg-white hover:bg-neutral-100 text-black text-xs sm:text-sm font-bold disabled:border-neutral-300 disabled:bg-neutral-50 disabled:text-neutral-400 disabled:hover:bg-neutral-50 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <RotateCwIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span>Rotate</span>
+                  </button>
+                )}
+            </div>
+          )}
 
           {!isViewerCheckedIn ? (
             <div className="py-2 text-center space-y-3">
@@ -2292,37 +2328,9 @@ export function OpenPlayManagerClient({
             </p>
           ) : (
             <form onSubmit={handleSubmitGame} className="space-y-3">
-              {/* Compact Secondary Toolbar: Rotate (doubles only) and Clear */}
-              <div className="flex items-center justify-between gap-2">
-                {matchType === "doubles" ? (
-                  <button
-                    type="button"
-                    onClick={handleRotatePartners}
-                    disabled={!canRotate}
-                    data-testid="rotate-partners-button"
-                    title="Split and switch partners between the 4 players"
-                    className="inline-flex items-center gap-1.5 py-1 px-2.5 rounded-lg border border-black/25 bg-white hover:bg-neutral-100 hover:border-black text-black text-xs font-bold disabled:opacity-40 disabled:hover:bg-white disabled:hover:border-black/25 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap"
-                  >
-                    <RotateCwIcon className="h-3.5 w-3.5 shrink-0" />
-                    <span>Rotate</span>
-                  </button>
-                ) : (
-                  <span />
-                )}
-                <button
-                  type="button"
-                  onClick={handleClearSlots}
-                  data-testid="clear-slots-button"
-                  title="Clear all player selections and scores"
-                  className="inline-flex items-center gap-1 py-1 px-2 rounded-lg text-neutral-600 hover:text-black hover:bg-neutral-100 text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  <span>Clear</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+              <div className="space-y-2.5">
                 {/* Team 1 / Player 1 Block */}
-                <div className="p-3 bg-[#ccff00]/15 border-2 border-[#111] rounded-xl space-y-2">
+                <div className="p-3 sm:p-3.5 bg-[#ccff00]/15 border-2 border-[#111] rounded-2xl space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-display text-xs sm:text-sm font-black uppercase tracking-wide text-black">
                       {matchType === "singles" ? "Player 1" : "Team 1"}
@@ -2333,43 +2341,59 @@ export function OpenPlayManagerClient({
                       aria-pressed={isT1Winner}
                       data-testid="team-1-winner-button"
                       aria-label={matchType === "singles" ? "Select Player 1 as Winner" : "Select Team 1 as Winner"}
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border-2 text-xs font-black transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`inline-flex min-h-8 py-1 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-[#111111] text-xs font-bold leading-tight transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         isT1Winner
-                          ? "bg-[#111] text-[#ccff00] border-[#111]"
-                          : "bg-white text-neutral-700 border-black/25 hover:border-[#111] hover:text-black"
+                          ? "bg-[#111111] text-[#ccff00]"
+                          : "bg-[#fde047] hover:bg-[#facc15] text-[#111111]"
                       }`}
                     >
                       <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isT1Winner ? "fill-current" : ""}`} />
-                      <span>Winner</span>
+                      <span>{isT1Winner ? "Won" : "Win"}</span>
                     </button>
                   </div>
-                  <div className="space-y-1.5">
-                    <FilterablePlayerSelect
-                      ariaLabel={matchType === "singles" ? "Player 1" : "Team 1 Player 1"}
-                      placeholder="Player 1"
-                      value={t1p1}
-                      onChange={(val) => handleSelectGamePlayer("t1p1", val)}
-                      options={getSlotOptions("t1p1")}
-                      sizeVariant="sm"
-                      dataTestId="select-team-1-player-1"
-                    />
-
-                    {hasT1P2 && (
+                  <div className="flex items-stretch gap-2.5">
+                    <div className="flex-1 min-w-0 space-y-2">
                       <FilterablePlayerSelect
-                        ariaLabel="Team 1 Player 2"
-                        placeholder="Player 2"
-                        value={t1p2}
-                        onChange={(val) => handleSelectGamePlayer("t1p2", val)}
-                        options={getSlotOptions("t1p2")}
+                        ariaLabel={matchType === "singles" ? "Player 1" : "Team 1 Player 1"}
+                        placeholder="Player 1"
+                        value={t1p1}
+                        onChange={(val) => handleSelectGamePlayer("t1p1", val)}
+                        options={getSlotOptions("t1p1")}
                         sizeVariant="sm"
-                        dataTestId="select-team-1-player-2"
+                        dataTestId="select-team-1-player-1"
                       />
-                    )}
+
+                      {hasT1P2 && (
+                        <FilterablePlayerSelect
+                          ariaLabel="Team 1 Player 2"
+                          placeholder="Player 2"
+                          value={t1p2}
+                          onChange={(val) => handleSelectGamePlayer("t1p2", val)}
+                          options={getSlotOptions("t1p2")}
+                          sizeVariant="sm"
+                          dataTestId="select-team-1-player-2"
+                        />
+                      )}
+                    </div>
+                    <div className="w-20 sm:w-24 shrink-0 flex">
+                      <input
+                        id="open-play-t1-score"
+                        type="number"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        min="0"
+                        placeholder="0"
+                        value={t1Score}
+                        onChange={(e) => setT1Score(e.target.value)}
+                        aria-label={matchType === "singles" ? "Player 1 Score" : "Team 1 Score"}
+                        className="w-full h-full min-h-[42px] px-2 rounded-2xl border-2 border-[#111] bg-white font-mono font-black text-2xl sm:text-3xl text-center text-black placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#111]"
+                      />
+                    </div>
                   </div>
                 </div>
 
                 {/* Team 2 / Player 2 Block */}
-                <div className="p-3 bg-[#fef3c7]/60 border-2 border-[#111] rounded-xl space-y-2">
+                <div className="p-3 sm:p-3.5 bg-[#fef3c7]/60 border-2 border-[#111] rounded-2xl space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-display text-xs sm:text-sm font-black uppercase tracking-wide text-black">
                       {matchType === "singles" ? "Player 2" : "Team 2"}
@@ -2380,89 +2404,55 @@ export function OpenPlayManagerClient({
                       aria-pressed={isT2Winner}
                       data-testid="team-2-winner-button"
                       aria-label={matchType === "singles" ? "Select Player 2 as Winner" : "Select Team 2 as Winner"}
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border-2 text-xs font-black transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`inline-flex min-h-8 py-1 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-[#111111] text-xs font-bold leading-tight transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         isT2Winner
-                          ? "bg-[#111] text-[#ccff00] border-[#111]"
-                          : "bg-white text-neutral-700 border-black/25 hover:border-[#111] hover:text-black"
+                          ? "bg-[#111111] text-[#ccff00]"
+                          : "bg-[#fde047] hover:bg-[#facc15] text-[#111111]"
                       }`}
                     >
                       <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isT2Winner ? "fill-current" : ""}`} />
-                      <span>Winner</span>
+                      <span>{isT2Winner ? "Won" : "Win"}</span>
                     </button>
                   </div>
-                  <div className="space-y-1.5">
-                    <FilterablePlayerSelect
-                      ariaLabel={matchType === "singles" ? "Player 2" : "Team 2 Player 1"}
-                      placeholder={matchType === "singles" ? "Player 2" : "Player 1"}
-                      value={t2p1}
-                      onChange={(val) => handleSelectGamePlayer("t2p1", val)}
-                      options={getSlotOptions("t2p1")}
-                      sizeVariant="sm"
-                      dataTestId="select-team-2-player-1"
-                    />
-
-                    {hasT2P2 && (
+                  <div className="flex items-stretch gap-2.5">
+                    <div className="flex-1 min-w-0 space-y-2">
                       <FilterablePlayerSelect
-                        ariaLabel="Team 2 Player 2"
-                        placeholder="Player 2"
-                        value={t2p2}
-                        onChange={(val) => handleSelectGamePlayer("t2p2", val)}
-                        options={getSlotOptions("t2p2")}
+                        ariaLabel={matchType === "singles" ? "Player 2" : "Team 2 Player 1"}
+                        placeholder={matchType === "singles" ? "Player 2" : "Player 1"}
+                        value={t2p1}
+                        onChange={(val) => handleSelectGamePlayer("t2p1", val)}
+                        options={getSlotOptions("t2p1")}
                         sizeVariant="sm"
-                        dataTestId="select-team-2-player-2"
+                        dataTestId="select-team-2-player-1"
                       />
-                    )}
-                  </div>
-                </div>
-              </div>
 
-              {/* Side-by-Side Score Row */}
-              <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2.5">
-                <div>
-                  <label
-                    htmlFor="open-play-t1-score"
-                    className="block text-center text-xs font-black uppercase tracking-wide text-neutral-700 mb-1"
-                  >
-                    {matchType === "singles" ? "Player 1" : "Team 1"}
-                  </label>
-                  <input
-                    id="open-play-t1-score"
-                    type="number"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    min="0"
-                    placeholder="0"
-                    value={t1Score}
-                    onChange={(e) => setT1Score(e.target.value)}
-                    aria-label={matchType === "singles" ? "Player 1 Score" : "Team 1 Score"}
-                    className="w-full py-2.5 px-3 rounded-xl border-2 border-[#111] bg-white font-mono font-black text-2xl text-center text-black placeholder:text-neutral-400 focus:outline-none focus:bg-[#ccff00]/10"
-                  />
-                </div>
-                <span
-                  aria-hidden="true"
-                  className="pb-3 font-mono text-xl font-black text-neutral-400 select-none"
-                >
-                  —
-                </span>
-                <div>
-                  <label
-                    htmlFor="open-play-t2-score"
-                    className="block text-center text-xs font-black uppercase tracking-wide text-neutral-700 mb-1"
-                  >
-                    {matchType === "singles" ? "Player 2" : "Team 2"}
-                  </label>
-                  <input
-                    id="open-play-t2-score"
-                    type="number"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    min="0"
-                    placeholder="0"
-                    value={t2Score}
-                    onChange={(e) => setT2Score(e.target.value)}
-                    aria-label={matchType === "singles" ? "Player 2 Score" : "Team 2 Score"}
-                    className="w-full py-2.5 px-3 rounded-xl border-2 border-[#111] bg-white font-mono font-black text-2xl text-center text-black placeholder:text-neutral-400 focus:outline-none focus:bg-[#fef3c7]/40"
-                  />
+                      {hasT2P2 && (
+                        <FilterablePlayerSelect
+                          ariaLabel="Team 2 Player 2"
+                          placeholder="Player 2"
+                          value={t2p2}
+                          onChange={(val) => handleSelectGamePlayer("t2p2", val)}
+                          options={getSlotOptions("t2p2")}
+                          sizeVariant="sm"
+                          dataTestId="select-team-2-player-2"
+                        />
+                      )}
+                    </div>
+                    <div className="w-20 sm:w-24 shrink-0 flex">
+                      <input
+                        id="open-play-t2-score"
+                        type="number"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        min="0"
+                        placeholder="0"
+                        value={t2Score}
+                        onChange={(e) => setT2Score(e.target.value)}
+                        aria-label={matchType === "singles" ? "Player 2 Score" : "Team 2 Score"}
+                        className="w-full h-full min-h-[42px] px-2 rounded-2xl border-2 border-[#111] bg-white font-mono font-black text-2xl sm:text-3xl text-center text-black placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#111]"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
 

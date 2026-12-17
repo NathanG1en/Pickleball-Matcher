@@ -317,7 +317,7 @@ describe("OpenPlayManagerClient Component", () => {
 
     expect(html).toContain('aria-label="Team 1 Score"');
     expect(html).toContain('aria-label="Team 2 Score"');
-    expect(html).toContain("font-mono font-black text-2xl text-center");
+    expect(html).toContain("font-mono font-black text-2xl sm:text-3xl text-center");
   });
 
   it("renders guest player form with gender select options", () => {
@@ -668,7 +668,7 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain(">Clear<");
   });
 
-  it("renders compact Team 1 and Team 2 Winner crown toggle pills in game submission blocks", () => {
+  it("renders Team 1 and Team 2 Win/Won crown buttons matching regular session score entry", () => {
     const html = renderToStaticMarkup(
       <OpenPlayManagerClient
         groupId={groupId}
@@ -686,10 +686,11 @@ describe("OpenPlayManagerClient Component", () => {
 
     expect(html).toContain('data-testid="team-1-winner-button"');
     expect(html).toContain('data-testid="team-2-winner-button"');
-    expect(html).toContain(">Winner<");
+    expect(html).toContain(">Win<");
+    expect(html).toContain("bg-[#fde047]");
     expect(html).not.toContain("Select Winner");
     expect(html).not.toContain("Winner (11)");
-    expect(html).toContain("rounded-full");
+    expect(html).toContain("rounded-lg border-[1.5px] border-[#111111]");
     expect(html).toContain("whitespace-nowrap");
   });
 
@@ -817,7 +818,7 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain('role="tablist"');
   });
 
-  it("renders side-by-side numeric score inputs below team blocks with clean placeholders", () => {
+  it("renders inline numeric score inputs beside each team's player dropdowns with clean placeholders", () => {
     const html = renderToStaticMarkup(
       <OpenPlayManagerClient
         groupId={groupId}
@@ -838,7 +839,7 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).not.toContain("Select Player 1...");
     expect(html).not.toContain("Select Player 2...");
 
-    // Side-by-side numeric score inputs without verbose helper text
+    // Numeric score inputs without verbose helper text
     expect(html).toContain('aria-label="Team 1 Score"');
     expect(html).toContain('aria-label="Team 2 Score"');
     expect(html).toContain('inputMode="numeric"');
@@ -848,11 +849,15 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).not.toContain("e.g. 11");
     expect(html).not.toContain("e.g. 9");
 
-    // Score inputs appear after both team blocks in DOM order
-    const t2p2Idx = html.indexOf('data-testid="select-team-2-player-2"');
+    // Team 1 score sits inside Team 1 block (after Team 1 Player 2, before Team 2 Player 1)
+    const t1p2Idx = html.indexOf('data-testid="select-team-1-player-2"');
     const score1Idx = html.indexOf('aria-label="Team 1 Score"');
-    expect(t2p2Idx).toBeGreaterThan(-1);
-    expect(score1Idx).toBeGreaterThan(t2p2Idx);
+    const t2p1Idx = html.indexOf('data-testid="select-team-2-player-1"');
+    const score2Idx = html.indexOf('aria-label="Team 2 Score"');
+    expect(t1p2Idx).toBeGreaterThan(-1);
+    expect(score1Idx).toBeGreaterThan(t1p2Idx);
+    expect(t2p1Idx).toBeGreaterThan(score1Idx);
+    expect(score2Idx).toBeGreaterThan(t2p1Idx);
   });
 
   it("says Player 1 and Player 2 instead of Team 1 and Team 2 for singles in open play", () => {
