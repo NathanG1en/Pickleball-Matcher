@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   getImportableGroupPlayersAction,
   importPlayersAction,
@@ -486,6 +487,33 @@ export function ImportPlayersPanel({
     [sourceGroupPlayers],
   );
 
+  const renderError = () => {
+    if (!error) return null;
+    if (error === "Not authorized") {
+      const loginHref = `/player-login?next=${encodeURIComponent(`/g/${groupId}`)}`;
+      return (
+        <div
+          role="alert"
+          data-testid="import-auth-error"
+          className="rounded-xl border-2 border-red-600 bg-red-50 px-3 py-2.5 text-xs font-bold text-red-700 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>Your session expired. Sign in again to import players.</span>
+          <Link
+            href={loginHref}
+            className="underline underline-offset-2 font-black text-red-900 hover:text-black shrink-0"
+          >
+            Sign in →
+          </Link>
+        </div>
+      );
+    }
+    return (
+      <p role="alert" className="text-xs font-bold text-red-600">
+        {error}
+      </p>
+    );
+  };
+
   // Preview step (shared by Paste List & CSV File)
   if (previewRows !== null) {
     const readyCount = previewRows.filter((r) => r.status === "ready" && r.selected).length;
@@ -627,11 +655,7 @@ export function ImportPlayersPanel({
           })}
         </ul>
 
-        {error && (
-          <p role="alert" className="text-xs font-bold text-red-600">
-            {error}
-          </p>
-        )}
+        {renderError()}
 
         <button
           type="button"
@@ -745,11 +769,7 @@ export function ImportPlayersPanel({
             </div>
           </div>
 
-          {error && (
-            <p role="alert" className="text-xs font-bold text-red-600">
-              {error}
-            </p>
-          )}
+          {renderError()}
 
           <button
             type="button"
@@ -914,11 +934,7 @@ export function ImportPlayersPanel({
                 </>
               )}
 
-              {error && (
-                <p role="alert" className="text-xs font-bold text-red-600">
-                  {error}
-                </p>
-              )}
+              {renderError()}
 
               <button
                 type="button"
@@ -1003,11 +1019,7 @@ export function ImportPlayersPanel({
             className="sr-only"
           />
 
-          {error && (
-            <p role="alert" className="text-xs font-bold text-red-600">
-              {error}
-            </p>
-          )}
+          {renderError()}
 
           <button
             type="button"

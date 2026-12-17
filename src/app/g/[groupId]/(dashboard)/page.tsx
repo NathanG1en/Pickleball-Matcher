@@ -70,7 +70,7 @@ export default async function GroupDashboardPage({
   const organizerSession = await getActiveOrganizerSession();
   const isSessionOrganizer = Boolean(organizerSession && organizerSession.groupId === groupId);
   const isOrganizer = isAccountOrganizer || isSessionOrganizer;
-  const isHost = accountId === group.ownerAccountId;
+  const isHost = Boolean(accountId && group.ownerAccountId === accountId);
   if (isHost && accountId && !players.some((player) => player.accountId === accountId)) {
     await repository.addPlayerToGroup(accountId, groupId);
     players = await repository.listPlayers(groupId);
