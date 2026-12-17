@@ -88,8 +88,8 @@ test.describe("Open Play Workflow", () => {
     await expect(page.locator("[data-testid='open-play-attendees']").getByText("Guest Gary")).toBeVisible();
 
     // Verify that Bob (on roster but not checked in) is not selectable in games
-    const doublesBtn = page.locator("button:text-is('Doubles (2v2)')");
-    const singlesBtn = page.locator("button:text-is('Singles (1v1)')");
+    const doublesBtn = page.locator("button:text-is('2v2')");
+    const singlesBtn = page.locator("button:text-is('1v1')");
     const twoVOneBtn = page.locator("button:text-is('2v1')");
     await expect(doublesBtn).toBeVisible();
     await expect(singlesBtn).toBeVisible();
@@ -219,13 +219,13 @@ test.describe("Open Play Workflow", () => {
     // Test player switching: Selecting Bob (who is currently in t1p2) switches Bob to t2p1 and clears t1p2
     await bobOpt.click();
     await expect(t2p1).toContainText("Bob");
-    await expect(t1p2).toContainText("Select Player 2...");
+    await expect(t1p2).toContainText("Player 2");
 
     // Now switch Bob back to t1p2: Open t1p2 and select Bob, verifying t2p1 is cleared
     await t1p2.click();
     await page.locator("[role='option']").filter({ hasText: "Bob" }).click();
     await expect(t1p2).toContainText("Bob");
-    await expect(t2p1).toContainText("Select Player 1...");
+    await expect(t2p1).toContainText("Player 1");
 
     await t2p1.click();
     await page.locator("[data-testid='filterable-select-search']").fill(secondPlayer.name);
@@ -748,7 +748,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.locator("form").filter({ has: page.locator("#guest-name-input") }).getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByTestId("open-play-attendees")).toContainText("Pickle Guest");
     const form = page.getByTestId("submit-game-card");
-    await form.getByRole("button", { name: "Singles (1v1)", exact: true }).click();
+    await form.getByRole("button", { name: "1v1", exact: true }).click();
     await form.getByTestId("select-team-2-player-1").click();
     await page.getByRole("option").filter({ hasText: "Pickle Guest" }).click();
     const score1 = form.getByRole("spinbutton", { name: /(Team|Player) 1 Score/, exact: true });

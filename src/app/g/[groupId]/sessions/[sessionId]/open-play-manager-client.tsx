@@ -62,7 +62,6 @@ import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { formatSessionDate } from "@/lib/utils/date";
 import { useHydrated } from "@/lib/utils/hydration";
 import {
-  ArrowLeftRightIcon,
   ChevronDownIcon,
   CrownIcon,
   PencilIcon,
@@ -513,9 +512,8 @@ export function OpenPlayManagerClient({
   );
 
   const [matchType, setMatchType] = useState<"doubles" | "singles" | "2v1">(initialMatchType);
-  const [twoVOneSoloTeam, setTwoVOneSoloTeam] = useState<1 | 2>(2);
-  const hasT1P2 = matchType === "doubles" || (matchType === "2v1" && twoVOneSoloTeam === 2);
-  const hasT2P2 = matchType === "doubles" || (matchType === "2v1" && twoVOneSoloTeam === 1);
+  const hasT1P2 = matchType === "doubles" || matchType === "2v1";
+  const hasT2P2 = matchType === "doubles";
   const [t1p1, setT1p1] = useState(() => (isViewerPresent && currentViewerPlayerId ? currentViewerPlayerId : ""));
   const [t1p2, setT1p2] = useState("");
   const [t2p1, setT2p1] = useState("");
@@ -1078,94 +1076,6 @@ export function OpenPlayManagerClient({
     showToast("Partners rotated!");
   };
 
-  // Swap sides for singles, doubles, and 2v1
-  const canSwapSides =
-    matchType === "singles"
-      ? Boolean(
-          (t1p1 && t2p1) ||
-            (lastSubmittedGame && lastSubmittedGame.matchType === "singles")
-        )
-      : Boolean(
-          (t1p1 || t1p2 || t2p1 || t2p2) ||
-            (lastSubmittedGame && lastSubmittedGame.matchType === matchType)
-        );
-
-  const handleSwapSides = () => {
-    setError(null);
-    if (matchType === "doubles") {
-      let t1_1 = t1p1;
-      let t1_2 = t1p2;
-      let t2_1 = t2p1;
-      let t2_2 = t2p2;
-
-      if (
-        !t1_1 &&
-        !t1_2 &&
-        !t2_1 &&
-        !t2_2 &&
-        lastSubmittedGame &&
-        lastSubmittedGame.matchType === "doubles"
-      ) {
-        t1_1 = lastSubmittedGame.team1PlayerIds[0] ?? "";
-        t1_2 = lastSubmittedGame.team1PlayerIds[1] ?? "";
-        t2_1 = lastSubmittedGame.team2PlayerIds[0] ?? "";
-        t2_2 = lastSubmittedGame.team2PlayerIds[1] ?? "";
-      }
-
-      setT1p1(t2_1);
-      setT1p2(t2_2);
-      setT2p1(t1_1);
-      setT2p2(t1_2);
-    } else if (matchType === "2v1") {
-      let t1_1 = t1p1;
-      let t1_2 = t1p2;
-      let t2_1 = t2p1;
-      let t2_2 = t2p2;
-      let soloTeam = twoVOneSoloTeam;
-
-      if (
-        !t1_1 &&
-        !t1_2 &&
-        !t2_1 &&
-        !t2_2 &&
-        lastSubmittedGame &&
-        lastSubmittedGame.matchType === "2v1"
-      ) {
-        t1_1 = lastSubmittedGame.team1PlayerIds[0] ?? "";
-        t1_2 = lastSubmittedGame.team1PlayerIds[1] ?? "";
-        t2_1 = lastSubmittedGame.team2PlayerIds[0] ?? "";
-        t2_2 = lastSubmittedGame.team2PlayerIds[1] ?? "";
-        soloTeam = lastSubmittedGame.team1PlayerIds.length === 1 ? 1 : 2;
-      }
-
-      setT1p1(t2_1);
-      setT1p2(t2_2);
-      setT2p1(t1_1);
-      setT2p2(t1_2);
-      setTwoVOneSoloTeam(soloTeam === 2 ? 1 : 2);
-    } else {
-      let t1_1 = t1p1;
-      let t2_1 = t2p1;
-
-      if (
-        !t1_1 &&
-        !t2_1 &&
-        lastSubmittedGame &&
-        lastSubmittedGame.matchType === "singles"
-      ) {
-        t1_1 = lastSubmittedGame.team1PlayerIds[0] ?? "";
-        t2_1 = lastSubmittedGame.team2PlayerIds[0] ?? "";
-      }
-
-      setT1p1(t2_1);
-      setT2p1(t1_1);
-    }
-    setT1Score("");
-    setT2Score("");
-    setRotateBase(null);
-    showToast("Sides swapped!");
-  };
-
   // Clear slots handler
   const handleClearSlots = () => {
     setT1p1(currentViewerPlayerId && presentPlayerIds.has(currentViewerPlayerId) ? currentViewerPlayerId : "");
@@ -1174,7 +1084,6 @@ export function OpenPlayManagerClient({
     setT2p2("");
     setT1Score("");
     setT2Score("");
-    setTwoVOneSoloTeam(2);
     setRotateBase(null);
   };
 
@@ -2300,8 +2209,8 @@ export function OpenPlayManagerClient({
             <section
               className={
                 isSessionActive
-                  ? "bg-[#FFFDF7] border-2 border-[#111] rounded-2xl p-5 sm:p-6 space-y-4"
-                  : "space-y-4"
+                  ? "bg-[#FFFDF7] border-2 border-[#111] rounded-2xl p-4 sm:p-5 space-y-3"
+                  : "space-y-3"
               }
               data-testid="submit-game-card"
             >
@@ -2312,40 +2221,46 @@ export function OpenPlayManagerClient({
 
             {/* Match Type Switcher */}
             {isViewerCheckedIn && (
-              <div className="flex border-2 border-black rounded-xl overflow-hidden shadow-[2px_2px_0px_0px_#000] shrink-0">
+              <div
+                className="flex border-2 border-[#111] rounded-xl overflow-hidden shrink-0"
+                role="group"
+                aria-label="Match format"
+              >
                 <button
                   type="button"
+                  aria-pressed={matchType === "doubles"}
                   onClick={() => setMatchType("doubles")}
-                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer ${
-                    matchType === "doubles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
+                  className={`py-1 px-2.5 sm:px-3 text-xs sm:text-sm font-black whitespace-nowrap cursor-pointer transition-colors ${
+                    matchType === "doubles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600 hover:text-black"
                   }`}
                 >
-                  Doubles (2v2)
+                  2v2
                 </button>
                 <button
                   type="button"
+                  aria-pressed={matchType === "singles"}
                   onClick={() => {
                     setMatchType("singles");
                     setT1p2("");
                     setT2p2("");
                   }}
-                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
-                    matchType === "singles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
+                  className={`py-1 px-2.5 sm:px-3 text-xs sm:text-sm font-black border-l-2 border-[#111] whitespace-nowrap cursor-pointer transition-colors ${
+                    matchType === "singles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600 hover:text-black"
                   }`}
                 >
-                  Singles (1v1)
+                  1v1
                 </button>
                 <button
                   type="button"
+                  aria-pressed={matchType === "2v1"}
                   onClick={() => {
                     if (matchType !== "2v1") {
                       setMatchType("2v1");
-                      setTwoVOneSoloTeam(2);
                       setT2p2("");
                     }
                   }}
-                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
-                    matchType === "2v1" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
+                  className={`py-1 px-2.5 sm:px-3 text-xs sm:text-sm font-black border-l-2 border-[#111] whitespace-nowrap cursor-pointer transition-colors ${
+                    matchType === "2v1" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600 hover:text-black"
                   }`}
                 >
                   2v1
@@ -2376,169 +2291,178 @@ export function OpenPlayManagerClient({
               Need at least {matchType === "doubles" ? "4 players" : matchType === "2v1" ? "3 players" : "2 players"} to record a {matchType} game. Add or join players above!
             </p>
           ) : (
-            <form onSubmit={handleSubmitGame} className="space-y-4">
-              {/* Quick Action Toolbar: Rotate Partners (doubles only), Swap Sides, Clear */}
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                {matchType === "doubles" && (
+            <form onSubmit={handleSubmitGame} className="space-y-3">
+              {/* Compact Secondary Toolbar: Rotate (doubles only) and Clear */}
+              <div className="flex items-center justify-between gap-2">
+                {matchType === "doubles" ? (
                   <button
                     type="button"
                     onClick={handleRotatePartners}
                     disabled={!canRotate}
                     data-testid="rotate-partners-button"
                     title="Split and switch partners between the 4 players"
-                    className="inline-flex items-center gap-1 sm:gap-1.5 py-1.5 px-2 sm:px-3 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-black text-xs sm:text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 py-1 px-2.5 rounded-lg border border-black/25 bg-white hover:bg-neutral-100 hover:border-black text-black text-xs font-bold disabled:opacity-40 disabled:hover:bg-white disabled:hover:border-black/25 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap"
                   >
                     <RotateCwIcon className="h-3.5 w-3.5 shrink-0" />
-                    <span>Rotate Partners</span>
+                    <span>Rotate</span>
                   </button>
+                ) : (
+                  <span />
                 )}
-                <button
-                  type="button"
-                  onClick={handleSwapSides}
-                  disabled={!canSwapSides}
-                  data-testid="swap-sides-button"
-                  title={
-                    matchType === "singles"
-                      ? "Swap sides between Player 1 and Player 2"
-                      : "Swap sides between Team 1 and Team 2"
-                  }
-                  className="inline-flex items-center gap-1 sm:gap-1.5 py-1.5 px-2 sm:px-3 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-black text-xs sm:text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all whitespace-nowrap"
-                >
-                  <ArrowLeftRightIcon className="h-3.5 w-3.5 shrink-0" />
-                  <span>Swap Sides</span>
-                </button>
                 <button
                   type="button"
                   onClick={handleClearSlots}
                   data-testid="clear-slots-button"
                   title="Clear all player selections and scores"
-                  className="inline-flex items-center gap-1 py-1.5 px-2 sm:px-2.5 rounded-xl border-2 border-black bg-neutral-100 hover:bg-neutral-200 text-neutral-600 hover:text-black text-xs sm:text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer transition-all ml-auto whitespace-nowrap"
+                  className="inline-flex items-center gap-1 py-1 px-2 rounded-lg text-neutral-600 hover:text-black hover:bg-neutral-100 text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
                 >
                   <span>Clear</span>
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Team 1 / Player 1 Card */}
-                <div className="p-4 bg-[#ccff00]/20 border-2 border-black rounded-2xl space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-display text-sm font-black uppercase text-black">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                {/* Team 1 / Player 1 Block */}
+                <div className="p-3 bg-[#ccff00]/15 border-2 border-[#111] rounded-xl space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-xs sm:text-sm font-black uppercase tracking-wide text-black">
                       {matchType === "singles" ? "Player 1" : "Team 1"}
                     </h3>
                     <button
                       type="button"
                       onClick={() => handleSelectWinner(1)}
+                      aria-pressed={isT1Winner}
                       data-testid="team-1-winner-button"
                       aria-label={matchType === "singles" ? "Select Player 1 as Winner" : "Select Team 1 as Winner"}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 whitespace-nowrap shrink-0 ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border-2 text-xs font-black transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         isT1Winner
-                          ? "bg-black text-[#ccff00]"
-                          : "bg-[#fde047] hover:bg-[#facc15] text-black"
+                          ? "bg-[#111] text-[#ccff00] border-[#111]"
+                          : "bg-white text-neutral-700 border-black/25 hover:border-[#111] hover:text-black"
                       }`}
                     >
                       <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isT1Winner ? "fill-current" : ""}`} />
-                      <span>{isT1Winner ? "Winner" : "Select Winner"}</span>
+                      <span>Winner</span>
                     </button>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <FilterablePlayerSelect
                       ariaLabel={matchType === "singles" ? "Player 1" : "Team 1 Player 1"}
-                      placeholder="Select Player 1..."
+                      placeholder="Player 1"
                       value={t1p1}
                       onChange={(val) => handleSelectGamePlayer("t1p1", val)}
                       options={getSlotOptions("t1p1")}
+                      sizeVariant="sm"
                       dataTestId="select-team-1-player-1"
                     />
 
                     {hasT1P2 && (
                       <FilterablePlayerSelect
                         ariaLabel="Team 1 Player 2"
-                        placeholder="Select Player 2..."
+                        placeholder="Player 2"
                         value={t1p2}
                         onChange={(val) => handleSelectGamePlayer("t1p2", val)}
                         options={getSlotOptions("t1p2")}
+                        sizeVariant="sm"
                         dataTestId="select-team-1-player-2"
                       />
                     )}
-
-                    <div className="pt-2">
-                      <label className="block text-xs font-bold text-black mb-1">
-                        {matchType === "singles" ? "Player 1 Points" : "Team 1 Points"}
-                      </label>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        min="0"
-                        placeholder="e.g. 11"
-                        value={t1Score}
-                        onChange={(e) => setT1Score(e.target.value)}
-                        aria-label={matchType === "singles" ? "Player 1 Score" : "Team 1 Score"}
-                        className="w-full p-2.5 rounded-xl border-2 border-black bg-white font-mono font-bold text-base text-center"
-                      />
-                    </div>
                   </div>
                 </div>
 
-                {/* Team 2 / Player 2 Card */}
-                <div className="p-4 bg-[#fde047]/20 border-2 border-black rounded-2xl space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-display text-sm font-black uppercase text-black">
+                {/* Team 2 / Player 2 Block */}
+                <div className="p-3 bg-[#fef3c7]/60 border-2 border-[#111] rounded-xl space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-xs sm:text-sm font-black uppercase tracking-wide text-black">
                       {matchType === "singles" ? "Player 2" : "Team 2"}
                     </h3>
                     <button
                       type="button"
                       onClick={() => handleSelectWinner(2)}
+                      aria-pressed={isT2Winner}
                       data-testid="team-2-winner-button"
                       aria-label={matchType === "singles" ? "Select Player 2 as Winner" : "Select Team 2 as Winner"}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 whitespace-nowrap shrink-0 ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border-2 text-xs font-black transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         isT2Winner
-                          ? "bg-black text-[#ccff00]"
-                          : "bg-[#fde047] hover:bg-[#facc15] text-black"
+                          ? "bg-[#111] text-[#ccff00] border-[#111]"
+                          : "bg-white text-neutral-700 border-black/25 hover:border-[#111] hover:text-black"
                       }`}
                     >
                       <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isT2Winner ? "fill-current" : ""}`} />
-                      <span>{isT2Winner ? "Winner" : "Select Winner"}</span>
+                      <span>Winner</span>
                     </button>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <FilterablePlayerSelect
                       ariaLabel={matchType === "singles" ? "Player 2" : "Team 2 Player 1"}
-                      placeholder={matchType === "singles" ? "Select Player 2..." : "Select Player 1..."}
+                      placeholder={matchType === "singles" ? "Player 2" : "Player 1"}
                       value={t2p1}
                       onChange={(val) => handleSelectGamePlayer("t2p1", val)}
                       options={getSlotOptions("t2p1")}
+                      sizeVariant="sm"
                       dataTestId="select-team-2-player-1"
                     />
 
                     {hasT2P2 && (
                       <FilterablePlayerSelect
                         ariaLabel="Team 2 Player 2"
-                        placeholder="Select Player 2..."
+                        placeholder="Player 2"
                         value={t2p2}
                         onChange={(val) => handleSelectGamePlayer("t2p2", val)}
                         options={getSlotOptions("t2p2")}
+                        sizeVariant="sm"
                         dataTestId="select-team-2-player-2"
                       />
                     )}
-
-                    <div className="pt-2">
-                      <label className="block text-xs font-bold text-black mb-1">
-                        {matchType === "singles" ? "Player 2 Points" : "Team 2 Points"}
-                      </label>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        min="0"
-                        placeholder="e.g. 9"
-                        value={t2Score}
-                        onChange={(e) => setT2Score(e.target.value)}
-                        aria-label={matchType === "singles" ? "Player 2 Score" : "Team 2 Score"}
-                        className="w-full p-2.5 rounded-xl border-2 border-black bg-white font-mono font-bold text-base text-center"
-                      />
-                    </div>
                   </div>
+                </div>
+              </div>
+
+              {/* Side-by-Side Score Row */}
+              <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2.5">
+                <div>
+                  <label
+                    htmlFor="open-play-t1-score"
+                    className="block text-center text-xs font-black uppercase tracking-wide text-neutral-700 mb-1"
+                  >
+                    {matchType === "singles" ? "Player 1" : "Team 1"}
+                  </label>
+                  <input
+                    id="open-play-t1-score"
+                    type="number"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    min="0"
+                    placeholder="0"
+                    value={t1Score}
+                    onChange={(e) => setT1Score(e.target.value)}
+                    aria-label={matchType === "singles" ? "Player 1 Score" : "Team 1 Score"}
+                    className="w-full py-2.5 px-3 rounded-xl border-2 border-[#111] bg-white font-mono font-black text-2xl text-center text-black placeholder:text-neutral-400 focus:outline-none focus:bg-[#ccff00]/10"
+                  />
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="pb-3 font-mono text-xl font-black text-neutral-400 select-none"
+                >
+                  —
+                </span>
+                <div>
+                  <label
+                    htmlFor="open-play-t2-score"
+                    className="block text-center text-xs font-black uppercase tracking-wide text-neutral-700 mb-1"
+                  >
+                    {matchType === "singles" ? "Player 2" : "Team 2"}
+                  </label>
+                  <input
+                    id="open-play-t2-score"
+                    type="number"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    min="0"
+                    placeholder="0"
+                    value={t2Score}
+                    onChange={(e) => setT2Score(e.target.value)}
+                    aria-label={matchType === "singles" ? "Player 2 Score" : "Team 2 Score"}
+                    className="w-full py-2.5 px-3 rounded-xl border-2 border-[#111] bg-white font-mono font-black text-2xl text-center text-black placeholder:text-neutral-400 focus:outline-none focus:bg-[#fef3c7]/40"
+                  />
                 </div>
               </div>
 

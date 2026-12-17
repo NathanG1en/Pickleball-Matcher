@@ -100,13 +100,14 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    // Verify Doubles, Singles, and 2v1 options are rendered
-    expect(html).toContain("Doubles (2v2)");
-    expect(html).toContain("Singles (1v1)");
-    expect(html).toContain("2v1");
+    // Verify 2v2, 1v1, and 2v1 options are rendered
+    expect(html).toContain(">2v2<");
+    expect(html).toContain(">1v1<");
+    expect(html).toContain(">2v1<");
+    expect(html).not.toContain("Doubles (2v2)");
+    expect(html).not.toContain("Singles (1v1)");
 
-    // Verify smaller text and shrink-0 classes are applied for mobile fit
-    // 12px minimum text; verified in a browser that "Singles (1v1)" fits at 320px wide
+    // Verify compact text and shrink-0 classes are applied for mobile fit
     expect(html).toContain("text-xs sm:text-sm");
     expect(html).not.toContain("text-[10px]");
     expect(html).toContain("shrink-0");
@@ -298,7 +299,7 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).not.toContain('disabled="" class="px-4 py-2 rounded-xl bg-black text-white font-display text-xs font-black uppercase tracking-wider shadow-[2px_2px_0px_0px_#000]');
   });
 
-  it("renders game score inputs with font-bold text-sm styling", () => {
+  it("renders game score inputs with large centered numeric styling", () => {
     const html = renderToStaticMarkup(
       <OpenPlayManagerClient
         groupId={groupId}
@@ -316,8 +317,7 @@ describe("OpenPlayManagerClient Component", () => {
 
     expect(html).toContain('aria-label="Team 1 Score"');
     expect(html).toContain('aria-label="Team 2 Score"');
-    expect(html).toContain("font-mono font-bold text-base text-center");
-    expect(html).not.toContain("font-mono font-black text-lg text-center");
+    expect(html).toContain("font-mono font-black text-2xl text-center");
   });
 
   it("renders guest player form with gender select options", () => {
@@ -629,7 +629,7 @@ describe("OpenPlayManagerClient Component", () => {
     // 2. In-game selection: Dave is pinned, but options in slot selection must NOT have pin icon
     // and must remain alphabetical (Alice, Bob, Charlie, Dave)
     expect(html).toContain('aria-label="Team 1 Player 1"');
-    const selectSection = html.slice(html.indexOf('aria-label="Team 1 Player 1"'), html.indexOf("Team 1 Points"));
+    const selectSection = html.slice(html.indexOf('aria-label="Team 1 Player 1"'), html.indexOf('aria-label="Team 1 Score"'));
     expect(selectSection).not.toContain('data-testid="black-pin-icon"');
 
     // Option to pin players is not present in open play player management chips
@@ -639,7 +639,7 @@ describe("OpenPlayManagerClient Component", () => {
     localStorage.removeItem(`pickleball_pinned_players_${groupId}`);
   });
 
-  it("renders rotate partners, swap sides, and clear buttons in game submission card without rematch or next waiting option", () => {
+  it("renders rotate and clear buttons without swap sides, rematch, or next waiting options", () => {
     const html = renderToStaticMarkup(
       <OpenPlayManagerClient
         groupId={groupId}
@@ -658,16 +658,17 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).not.toContain('data-testid="rematch-button"');
     expect(html).not.toContain("Rematch");
     expect(html).toContain('data-testid="rotate-partners-button"');
-    expect(html).toContain("Rotate Partners");
-    expect(html).toContain('data-testid="swap-sides-button"');
-    expect(html).toContain("Swap Sides");
+    expect(html).toContain(">Rotate<");
+    expect(html).not.toContain("Rotate Partners");
+    expect(html).not.toContain('data-testid="swap-sides-button"');
+    expect(html).not.toContain("Swap Sides");
     expect(html).not.toContain('data-testid="next-waiting-button"');
     expect(html).not.toContain("Next Waiting");
     expect(html).toContain('data-testid="clear-slots-button"');
-    expect(html).toContain("Clear");
+    expect(html).toContain(">Clear<");
   });
 
-  it("renders Team 1 and Team 2 Winner selection buttons in game submission cards with prominent styling", () => {
+  it("renders compact Team 1 and Team 2 Winner crown toggle pills in game submission blocks", () => {
     const html = renderToStaticMarkup(
       <OpenPlayManagerClient
         groupId={groupId}
@@ -685,9 +686,10 @@ describe("OpenPlayManagerClient Component", () => {
 
     expect(html).toContain('data-testid="team-1-winner-button"');
     expect(html).toContain('data-testid="team-2-winner-button"');
-    expect(html).toContain("Select Winner");
-    expect(html).toContain("bg-[#fde047]");
+    expect(html).toContain(">Winner<");
+    expect(html).not.toContain("Select Winner");
     expect(html).not.toContain("Winner (11)");
+    expect(html).toContain("rounded-full");
     expect(html).toContain("whitespace-nowrap");
   });
 
@@ -755,10 +757,10 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).not.toContain("🔄");
     expect(html).not.toContain("👑");
 
-    // Verify action buttons exist
+    // Verify action buttons exist (and Swap Sides is removed)
     expect(html).not.toContain('data-testid="rematch-button"');
     expect(html).toContain('data-testid="rotate-partners-button"');
-    expect(html).toContain('data-testid="swap-sides-button"');
+    expect(html).not.toContain('data-testid="swap-sides-button"');
     expect(html).toContain('data-testid="team-1-winner-button"');
     expect(html).toContain('data-testid="team-2-winner-button"');
   });
@@ -815,7 +817,7 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain('role="tablist"');
   });
 
-  it("renders swap sides button with doubles title when matchType is doubles", () => {
+  it("renders side-by-side numeric score inputs below team blocks with clean placeholders", () => {
     const html = renderToStaticMarkup(
       <OpenPlayManagerClient
         groupId={groupId}
@@ -831,8 +833,26 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    expect(html).toContain('title="Swap sides between Team 1 and Team 2"');
-    expect(html).toContain('data-testid="swap-sides-button"');
+    // Clean dropdown placeholders
+    expect(html).toContain(">Player 2<");
+    expect(html).not.toContain("Select Player 1...");
+    expect(html).not.toContain("Select Player 2...");
+
+    // Side-by-side numeric score inputs without verbose helper text
+    expect(html).toContain('aria-label="Team 1 Score"');
+    expect(html).toContain('aria-label="Team 2 Score"');
+    expect(html).toContain('inputMode="numeric"');
+    expect(html).toContain('placeholder="0"');
+    expect(html).not.toContain("Team 1 Points");
+    expect(html).not.toContain("Team 2 Points");
+    expect(html).not.toContain("e.g. 11");
+    expect(html).not.toContain("e.g. 9");
+
+    // Score inputs appear after both team blocks in DOM order
+    const t2p2Idx = html.indexOf('data-testid="select-team-2-player-2"');
+    const score1Idx = html.indexOf('aria-label="Team 1 Score"');
+    expect(t2p2Idx).toBeGreaterThan(-1);
+    expect(score1Idx).toBeGreaterThan(t2p2Idx);
   });
 
   it("says Player 1 and Player 2 instead of Team 1 and Team 2 for singles in open play", () => {
@@ -852,13 +872,11 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    // Verify Player 1 and Player 2 headings
+    // Verify Player 1 and Player 2 headings and score labels
     expect(html).toContain("Player 1");
     expect(html).toContain("Player 2");
-
-    // Verify Points labels
-    expect(html).toContain("Player 1 Points");
-    expect(html).toContain("Player 2 Points");
+    expect(html).not.toContain("Player 1 Points");
+    expect(html).not.toContain("Player 2 Points");
     expect(html).not.toContain("Team 1 Points");
     expect(html).not.toContain("Team 2 Points");
 
@@ -867,9 +885,7 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain('aria-label="Player 2 Score"');
     expect(html).toContain('aria-label="Select Player 1 as Winner"');
     expect(html).toContain('aria-label="Select Player 2 as Winner"');
-
-    // Verify toolbar tooltip for swap sides
-    expect(html).toContain('title="Swap sides between Player 1 and Player 2"');
+    expect(html).not.toContain('data-testid="swap-sides-button"');
   });
 
   it("does not render Players in Session header and places Add Players above Checked-in Players", () => {
