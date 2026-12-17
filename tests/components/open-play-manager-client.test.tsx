@@ -113,6 +113,27 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain("whitespace-nowrap");
     expect(html).not.toContain("Record a match played between session players.");
     expect(html).not.toContain("Record an additional match for this ended session.");
+    expect(html).toContain('data-testid="open-session-import-players-button"');
+  });
+
+  it("hides the Import button in Add Players for non-organizers", () => {
+    const html = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={session}
+        players={players}
+        attendance={attendance}
+        startedRounds={[]}
+        isOrganizer={false}
+        isHost={false}
+        isMember={true}
+        currentViewerPlayerId="p1"
+      />
+    );
+
+    expect(html).toContain('data-testid="add-players-box"');
+    expect(html).not.toContain('data-testid="open-session-import-players-button"');
   });
 
   it("renders 2v1 player slots when initialMatchType is 2v1", () => {

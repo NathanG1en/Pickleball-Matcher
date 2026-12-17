@@ -339,6 +339,7 @@ export const importPlayerEntrySchema = z.discriminatedUnion("kind", [
 export const importPlayersSchema = z
   .object({
     groupId: entityIdSchema,
+    sessionId: entityIdSchema.optional(),
     entries: z
       .array(importPlayerEntrySchema)
       .min(1, "Select at least one player to import.")
