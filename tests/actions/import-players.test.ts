@@ -277,4 +277,56 @@ describe("player import server actions", () => {
 
     expect(res.ok).toBe(false);
   });
+
+  it("imports players into a session, checking in existing group guests without duplicating them", async () => {
+    await repository.insertSession(
+      {
+        id: "sess_open_1",
+        groupId: "grp_target",
+        type: "open_play",
+        courtCount: 2,
+        status: "active",
+        startedAt: new Date("2026-12-16T18:00:00Z"),
+        endedAt: null,
+        currentRoundNumber: 1,
+        version: 1,
+      },
+      [
+        {
+          sessionId: "sess_open_1",
+          playerId: "p_target_host",
+          joinedRound: 1,
+          leftRound: null,
+        },
+      ],
+    );
+
+    const res = await importPlayersAction({
+      groupId: "grp_target",
+      sessionId: "sess_open_1",
+      entries: [
+        { kind: "account", accountId: "acc_host" }, // already checked into session -> skipped
+        { kind: "account", accountId: "acc_alice" }, // added to group + checked into session
+        { kind: "guest", name: "Alex Chen", initialRating: 3.5, gender: "male" }, // existing group guest -> checked in, not duplicated
+        { kind: "guest", name: "Maya Patel", initialRating: 4.0, gender: "female" }, // new guest -> created + checked in
+      ],
+    });
+
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.data.addedCount).toBe(3);
+    expect(res.data.skippedCount).toBe(1);
+    expect(res.data.errors).toEqual([]);
+
+    const roster = await repository.listPlayers("grp_target");
+    // Alex Chen was NOT duplicated in the group roster
+    expect(roster.filter((p) => !p.accountId && p.name.toLowerCase() === "alex chen")).toHaveLength(1);
+    expect(roster.some((p) => !p.accountId && p.name === "Maya Patel")).toBe(true);
+
+    const attendance = await repository.listAttendance("sess_open_1");
+    const checkedInIds = new Set(attendance.filter((a) => a.leftRound === null).map((a) => a.playerId));
+    expect(checkedInIds.has("p_target_guest")).toBe(true);
+    expect(checkedInIds.size).toBe(4);
+  });
 });

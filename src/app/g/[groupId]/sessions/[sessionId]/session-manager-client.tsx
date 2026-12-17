@@ -514,7 +514,6 @@ export function SessionManagerClient({
         handleRegenerate();
       }
     }
-    router.refresh();
   };
 
   const openSessionSettingsModal = (tab: SessionSettingsTab = "attendance") => {
@@ -878,7 +877,6 @@ export function SessionManagerClient({
       if (generated.ok) setRegeneratedProposal(generated.data);
       else setError(generated.error);
     }
-    router.refresh();
   };
 
   const handleSavePairs = async (pairs: readonly StayTogetherPair[]) => {
@@ -1701,7 +1699,6 @@ export function SessionManagerClient({
         setCurrentSession((prev) => ({ ...prev, status: "completed", endedAt: new Date() }));
         setScoreDrafts({});
         setJustEndedSession(true);
-        router.refresh();
         return;
       } else {
         setError(res.error);
@@ -1782,7 +1779,6 @@ export function SessionManagerClient({
       setCurrentAttendance((prev) =>
         prev.map((record) => (record.playerId === currentViewerPlayerId ? { ...record, leftRound: res.data.leftRound } : record)),
       );
-      router.refresh();
     } catch {
       setMyAttendanceError("Couldn't update your attendance. Please try again.");
     } finally {
@@ -2567,7 +2563,7 @@ export function SessionManagerClient({
                 className="inline-block w-2.5 h-2.5 rounded-full bg-[#C8F82B] border border-[#111111] shrink-0"
                 aria-hidden="true"
               />
-              <span className="text-xs font-black text-black/80 uppercase tracking-widest">
+              <span className="text-xs font-black text-black/80 tracking-wide">
                 {groupName}
               </span>
             </div>
@@ -2658,7 +2654,7 @@ export function SessionManagerClient({
                   className="inline-block w-2.5 h-2.5 rounded-full bg-[#C6F832] border border-[#111] shrink-0"
                   aria-hidden="true"
                 />
-                <span className="text-xs font-black text-black/80 uppercase tracking-widest">
+                <span className="text-xs font-black text-black/80 tracking-wide">
                   {groupName}
                 </span>
               </div>

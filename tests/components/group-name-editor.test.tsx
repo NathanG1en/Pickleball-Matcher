@@ -189,8 +189,10 @@ describe("GroupNameEditor and updateGroupNameAction", () => {
         edit_group_name: false,
         edit_group_privacy: true,
         manage_organizers: false,
+        manage_member_permissions: false,
         delete_group: false,
         members_revise_session: false,
+        members_start_open_play: false,
       });
 
       const result = await updateGroupNameAction({

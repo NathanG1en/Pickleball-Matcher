@@ -43,6 +43,8 @@ interface PreviewRow {
   readonly isRestricted: boolean;
   readonly status: "ready" | "already_in_roster" | "duplicate_in_list" | "invalid";
   readonly statusMessage: string | null;
+  readonly existingGroupMatch?: boolean;
+  readonly reusesExistingGuest?: boolean;
   readonly selected: boolean;
 }
 
@@ -63,13 +65,17 @@ const GENDER_OPTIONS = [
 
 export interface ImportPlayersPanelProps {
   readonly groupId: string;
+  readonly sessionId?: string;
   readonly existingPlayers: readonly PlayerRecord[];
+  readonly sessionPlayerIds?: ReadonlySet<string>;
   readonly onImported: (addedPlayers: readonly PlayerRecord[], summaryMessage: string) => void;
 }
 
 export function ImportPlayersPanel({
   groupId,
+  sessionId,
   existingPlayers,
+  sessionPlayerIds,
   onImported,
 }: ImportPlayersPanelProps) {
   const [sourceMode, setSourceMode] = useState<ImportSourceMode>("paste");
@@ -94,15 +100,57 @@ export function ImportPlayersPanel({
   const [selectedSourcePlayerIds, setSelectedSourcePlayerIds] = useState<ReadonlySet<string>>(new Set());
   const [groupPlayerSearch, setGroupPlayerSearch] = useState("");
 
+  const isSessionImport = Boolean(sessionId);
+
   const existingAccountIds = useMemo(
     () => new Set(existingPlayers.map((p) => p.accountId).filter(Boolean) as string[]),
     [existingPlayers],
   );
 
-  const existingGuestNameKeys = useMemo(
-    () => new Set(existingPlayers.filter((p) => !p.accountId).map((p) => normalizePlayerNameKey(p.name))),
-    [existingPlayers],
-  );
+  const existingGuestByNameKey = useMemo(() => {
+    const map = new Map<string, PlayerRecord>();
+    for (const p of existingPlayers) {
+      if (!p.accountId) {
+        const key = normalizePlayerNameKey(p.name);
+        if (key && !map.has(key)) map.set(key, p);
+      }
+    }
+    return map;
+  }, [existingPlayers]);
+
+  const existingMemberByNameKey = useMemo(() => {
+    const map = new Map<string, PlayerRecord>();
+    for (const p of existingPlayers) {
+      if (p.accountId) {
+        const key = normalizePlayerNameKey(p.name);
+        if (key && !map.has(key)) map.set(key, p);
+      }
+    }
+    return map;
+  }, [existingPlayers]);
+
+  const sessionAccountIds = useMemo(() => {
+    if (!sessionPlayerIds) return new Set<string>();
+    const set = new Set<string>();
+    for (const p of existingPlayers) {
+      if (p.accountId && sessionPlayerIds.has(p.id)) {
+        set.add(p.accountId);
+      }
+    }
+    return set;
+  }, [existingPlayers, sessionPlayerIds]);
+
+  const sessionGuestNameKeys = useMemo(() => {
+    if (!sessionPlayerIds) return new Set<string>();
+    const set = new Set<string>();
+    for (const p of existingPlayers) {
+      if (!p.accountId && sessionPlayerIds.has(p.id)) {
+        const key = normalizePlayerNameKey(p.name);
+        if (key) set.add(key);
+      }
+    }
+    return set;
+  }, [existingPlayers, sessionPlayerIds]);
 
   const handleActionError = useCallback(async (message: string) => {
     if (message === "Not authorized") {
@@ -132,6 +180,15 @@ export function ImportPlayersPanel({
     }
   }, [groupId, handleActionError, importableGroups, loadingGroups]);
 
+  const isSourcePlayerAlreadyImported = useCallback(
+    (p: ImportableGroupPlayer): boolean => {
+      if (!isSessionImport) return p.alreadyInGroup;
+      if (p.accountId) return sessionAccountIds.has(p.accountId);
+      return sessionGuestNameKeys.has(normalizePlayerNameKey(p.name));
+    },
+    [isSessionImport, sessionAccountIds, sessionGuestNameKeys],
+  );
+
   // Load players when a source group is selected
   const handleSelectSourceGroup = useCallback(
     async (nextSourceGroupId: string) => {
@@ -150,9 +207,13 @@ export function ImportPlayersPanel({
         });
         if (res.ok) {
           setSourceGroupPlayers(res.data);
-          // Pre-select all players not already in the target group
+          // Pre-select all players not already in the target group (or session)
           setSelectedSourcePlayerIds(
-            new Set(res.data.filter((p) => !p.alreadyInGroup).map((p) => p.sourcePlayerId)),
+            new Set(
+              res.data
+                .filter((p) => !isSourcePlayerAlreadyImported(p))
+                .map((p) => p.sourcePlayerId),
+            ),
           );
         } else {
           await handleActionError(res.error);
@@ -163,7 +224,7 @@ export function ImportPlayersPanel({
         setLoadingSourcePlayers(false);
       }
     },
-    [groupId, handleActionError],
+    [groupId, handleActionError, isSourcePlayerAlreadyImported],
   );
 
   const buildPreviewFromParsedRows = useCallback(
@@ -254,7 +315,24 @@ export function ImportPlayersPanel({
               };
             }
 
-            if (resolved.alreadyInGroup || existingAccountIds.has(resolved.accountId)) {
+            const inGroup = resolved.alreadyInGroup || existingAccountIds.has(resolved.accountId);
+            if (isSessionImport) {
+              if (sessionAccountIds.has(resolved.accountId)) {
+                return {
+                  id: row.id,
+                  kind: "account",
+                  accountId: resolved.accountId,
+                  username: resolved.username,
+                  name: resolved.name || `@${resolved.username}`,
+                  rating: resolved.rating !== undefined ? eloToDupr(resolved.rating) : fallbackRating,
+                  gender: resolved.gender ?? null,
+                  isRestricted: resolved.isRestricted,
+                  status: "already_in_roster",
+                  statusMessage: "Already in session",
+                  selected: false,
+                };
+              }
+            } else if (inGroup) {
               return {
                 id: row.id,
                 kind: "account",
@@ -297,27 +375,15 @@ export function ImportPlayersPanel({
               gender: resolved.gender ?? null,
               isRestricted: resolved.isRestricted,
               status: "ready",
-              statusMessage: null,
+              statusMessage: isSessionImport && inGroup ? "In group · will check in" : null,
+              existingGroupMatch: isSessionImport && inGroup,
               selected: true,
             };
           }
 
           const nameKey = normalizePlayerNameKey(row.name);
-          if (existingGuestNameKeys.has(nameKey)) {
-            return {
-              id: row.id,
-              kind: "guest",
-              accountId: null,
-              username: null,
-              name: row.name,
-              rating: row.rating ?? fallbackRating,
-              gender: row.gender ?? fallbackGender,
-              isRestricted: false,
-              status: "already_in_roster",
-              statusMessage: "Already on roster",
-              selected: false,
-            };
-          }
+          const existingGuest = existingGuestByNameKey.get(nameKey);
+          const existingMember = existingMemberByNameKey.get(nameKey);
 
           if (seenGuestKeys.has(nameKey)) {
             return {
@@ -335,6 +401,59 @@ export function ImportPlayersPanel({
             };
           }
 
+          if (existingGuest) {
+            if (isSessionImport) {
+              if (sessionGuestNameKeys.has(nameKey)) {
+                return {
+                  id: row.id,
+                  kind: "guest",
+                  accountId: null,
+                  username: null,
+                  name: existingGuest.name,
+                  rating: eloToDupr(existingGuest.rating),
+                  gender: existingGuest.gender ?? null,
+                  isRestricted: false,
+                  status: "already_in_roster",
+                  statusMessage: "Already in session",
+                  existingGroupMatch: true,
+                  reusesExistingGuest: true,
+                  selected: false,
+                };
+              }
+              seenGuestKeys.add(nameKey);
+              return {
+                id: row.id,
+                kind: "guest",
+                accountId: null,
+                username: null,
+                name: existingGuest.name,
+                rating: eloToDupr(existingGuest.rating),
+                gender: existingGuest.gender ?? null,
+                isRestricted: false,
+                status: "ready",
+                statusMessage: "Guest already in group · will check in",
+                existingGroupMatch: true,
+                reusesExistingGuest: true,
+                selected: true,
+              };
+            }
+
+            return {
+              id: row.id,
+              kind: "guest",
+              accountId: null,
+              username: null,
+              name: row.name,
+              rating: row.rating ?? fallbackRating,
+              gender: row.gender ?? fallbackGender,
+              isRestricted: false,
+              status: "already_in_roster",
+              statusMessage: "Guest already in group",
+              existingGroupMatch: true,
+              selected: false,
+            };
+          }
+
           seenGuestKeys.add(nameKey);
           return {
             id: row.id,
@@ -346,7 +465,8 @@ export function ImportPlayersPanel({
             gender: row.gender ?? fallbackGender,
             isRestricted: false,
             status: "ready",
-            statusMessage: null,
+            statusMessage: existingMember ? "Same name as group member" : null,
+            existingGroupMatch: Boolean(existingMember),
             selected: true,
           };
         });
@@ -358,7 +478,18 @@ export function ImportPlayersPanel({
         setIsParsing(false);
       }
     },
-    [defaultGender, defaultRating, existingAccountIds, existingGuestNameKeys, groupId, handleActionError],
+    [
+      defaultGender,
+      defaultRating,
+      existingAccountIds,
+      existingGuestByNameKey,
+      existingMemberByNameKey,
+      groupId,
+      handleActionError,
+      isSessionImport,
+      sessionAccountIds,
+      sessionGuestNameKeys,
+    ],
   );
 
   const handlePreviewPaste = async () => {
@@ -415,15 +546,25 @@ export function ImportPlayersPanel({
             },
       );
 
-      const res = await importPlayersAction({ groupId, entries });
+      const res = await importPlayersAction({
+        groupId,
+        ...(sessionId ? { sessionId } : {}),
+        entries,
+      });
       if (res.ok) {
         const { addedPlayers, addedCount, skippedCount } = res.data;
         const msg =
           addedCount === 0
-            ? "All selected players are already on the roster."
+            ? isSessionImport
+              ? "All selected players are already in this session."
+              : "All selected players are already on the roster."
             : skippedCount > 0
-              ? `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"} (${skippedCount} skipped).`
-              : `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"}.`;
+              ? isSessionImport
+                ? `Added ${addedCount} ${addedCount === 1 ? "player" : "players"} to session (${skippedCount} skipped).`
+                : `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"} (${skippedCount} skipped).`
+              : isSessionImport
+                ? `Added ${addedCount} ${addedCount === 1 ? "player" : "players"} to session.`
+                : `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"}.`;
         setPasteText("");
         setPreviewRows(null);
         setCsvFileName(null);
@@ -440,7 +581,7 @@ export function ImportPlayersPanel({
 
   const handleConfirmGroupImport = async () => {
     const selectedPlayers = sourceGroupPlayers.filter(
-      (p) => !p.alreadyInGroup && selectedSourcePlayerIds.has(p.sourcePlayerId),
+      (p) => !isSourcePlayerAlreadyImported(p) && selectedSourcePlayerIds.has(p.sourcePlayerId),
     );
     if (selectedPlayers.length === 0) return;
 
@@ -458,15 +599,25 @@ export function ImportPlayersPanel({
             },
       );
 
-      const res = await importPlayersAction({ groupId, entries });
+      const res = await importPlayersAction({
+        groupId,
+        ...(sessionId ? { sessionId } : {}),
+        entries,
+      });
       if (res.ok) {
         const { addedPlayers, addedCount, skippedCount } = res.data;
         const msg =
           addedCount === 0
-            ? "All selected players are already on the roster."
+            ? isSessionImport
+              ? "All selected players are already in this session."
+              : "All selected players are already on the roster."
             : skippedCount > 0
-              ? `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"} (${skippedCount} skipped).`
-              : `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"}.`;
+              ? isSessionImport
+                ? `Added ${addedCount} ${addedCount === 1 ? "player" : "players"} to session (${skippedCount} skipped).`
+                : `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"} (${skippedCount} skipped).`
+              : isSessionImport
+                ? `Added ${addedCount} ${addedCount === 1 ? "player" : "players"} to session.`
+                : `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"}.`;
         setSelectedSourceGroupId("");
         setSourceGroupPlayers([]);
         setSelectedSourcePlayerIds(new Set());
@@ -492,8 +643,8 @@ export function ImportPlayersPanel({
   }, [groupPlayerSearch, sourceGroupPlayers]);
 
   const selectableSourcePlayers = useMemo(
-    () => sourceGroupPlayers.filter((p) => !p.alreadyInGroup),
-    [sourceGroupPlayers],
+    () => sourceGroupPlayers.filter((p) => !isSourcePlayerAlreadyImported(p)),
+    [sourceGroupPlayers, isSourcePlayerAlreadyImported],
   );
 
   const renderError = () => {
@@ -600,8 +751,13 @@ export function ImportPlayersPanel({
                     </div>
                     {row.statusMessage && (
                       <span
+                        data-testid={row.existingGroupMatch ? `import-group-match-${row.id}` : undefined}
                         className={`text-[11px] font-bold shrink-0 ${
-                          row.status === "invalid" ? "text-red-600" : "text-neutral-500"
+                          row.status === "invalid"
+                            ? "text-red-600"
+                            : row.existingGroupMatch
+                              ? "text-amber-700"
+                              : "text-neutral-500"
                         }`}
                       >
                         {row.statusMessage}
@@ -609,7 +765,7 @@ export function ImportPlayersPanel({
                     )}
                   </div>
 
-                  {isReady && row.kind === "guest" && (
+                  {isReady && row.kind === "guest" && !row.reusesExistingGuest && (
                     <div className="flex items-center gap-2">
                       <select
                         aria-label={`Rating for ${row.name}`}
@@ -881,19 +1037,20 @@ export function ImportPlayersPanel({
 
                       <ul className="rounded-xl border-2 border-black bg-white divide-y divide-neutral-200 max-h-56 overflow-y-auto">
                         {filteredSourcePlayers.map((player) => {
+                          const alreadyImported = isSourcePlayerAlreadyImported(player);
                           const checked = selectedSourcePlayerIds.has(player.sourcePlayerId);
                           return (
                             <li
                               key={player.sourcePlayerId}
                               className={`flex items-center justify-between gap-2.5 px-3 py-2 ${
-                                player.alreadyInGroup ? "bg-neutral-50" : "bg-white"
+                                alreadyImported ? "bg-neutral-50" : "bg-white"
                               }`}
                             >
                               <label className="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
                                 <input
                                   type="checkbox"
                                   checked={checked}
-                                  disabled={player.alreadyInGroup || isImporting}
+                                  disabled={alreadyImported || isImporting}
                                   onChange={() => {
                                     setSelectedSourcePlayerIds((prev) => {
                                       const next = new Set(prev);
@@ -911,7 +1068,7 @@ export function ImportPlayersPanel({
                                   <div className="flex items-center gap-1.5 min-w-0">
                                     <span
                                       className={`text-sm font-black truncate ${
-                                        player.alreadyInGroup ? "text-neutral-500" : "text-black"
+                                        alreadyImported ? "text-neutral-500" : "text-black"
                                       }`}
                                     >
                                       {player.name}
@@ -925,12 +1082,15 @@ export function ImportPlayersPanel({
                                     {!player.isRestricted && player.rating !== null
                                       ? ` · ${formatDupr(player.rating)}`
                                       : ""}
+                                    {isSessionImport && player.alreadyInGroup && !alreadyImported
+                                      ? " · In group"
+                                      : ""}
                                   </p>
                                 </div>
                               </label>
-                              {player.alreadyInGroup && (
+                              {alreadyImported && (
                                 <span className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-500 shrink-0">
-                                  <span>In Roster</span>
+                                  <span>{isSessionImport ? "In Session" : "In Roster"}</span>
                                   <CheckIcon className="h-3 w-3" />
                                 </span>
                               )}

@@ -1094,8 +1094,13 @@ export class InMemoryRepositories implements DomainRepository {
       (item) =>
         item.sessionId === attendance.sessionId && item.playerId === attendance.playerId,
     );
-    if (index === -1) this.state.attendance.push(structuredClone(attendance));
-    else this.state.attendance[index] = structuredClone(attendance);
+    const nextRecord: AttendanceRecord = {
+      ...attendance,
+      joinedAt: attendance.joinedAt ?? (index !== -1 ? (this.state.attendance[index].joinedAt ?? null) : null),
+      leftAt: attendance.leftRound === null ? null : (attendance.leftAt ?? null),
+    };
+    if (index === -1) this.state.attendance.push(structuredClone(nextRecord));
+    else this.state.attendance[index] = structuredClone(nextRecord);
     this.writeCount += 1;
   }
 

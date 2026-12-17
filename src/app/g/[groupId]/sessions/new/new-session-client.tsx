@@ -178,7 +178,7 @@ export function NewSessionClient({
             className="bg-white border-2 border-[#111111] rounded-2xl p-5 sm:p-6 space-y-4 transition-all flex flex-col justify-between"
           >
             <div>
-              <h2 className="font-display text-xl sm:text-2xl font-black text-black">
+              <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
                 Normal Session
               </h2>
               <p className="text-sm font-bold text-neutral-700 mt-1 leading-snug">
@@ -213,7 +213,7 @@ export function NewSessionClient({
             className="bg-white border-2 border-[#111111] rounded-2xl p-5 sm:p-6 space-y-4 transition-all flex flex-col justify-between"
           >
             <div>
-              <h2 className="font-display text-xl sm:text-2xl font-black text-black">
+              <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
                 Open Play
               </h2>
               <p className="text-sm font-bold text-neutral-700 mt-1 leading-snug">

@@ -263,9 +263,8 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
     await page.goto(`/g/${groupId}`);
 
-    // Verify session is ended on group page - does NOT say "Resume Session"
-    await expect(page.locator("text=Resume Session")).not.toBeVisible();
-    await expect(page.locator("text=Session In Progress")).not.toBeVisible();
+    // Verify session is ended on group page
+    await expect(page.getByTestId("active-session-card")).toHaveCount(0);
     await expect(page.getByTestId("start-new-session-button")).toBeVisible();
 
     // Switch to Activity tab to verify session appears in past sessions
@@ -602,41 +601,27 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.click("button:has-text('Start Session')");
   await expect(page).toHaveURL(/\/sessions\/session_/);
 
-  // Navigate back to the group page
+  // Navigate back to the group page and verify compact Live Session status card with inline End button
   await page.goto(`/g/${groupId}`);
-  await expect(page.locator("text=Session In Progress")).toBeVisible();
-  const resumeBtn = page.locator("a:has-text('Resume Session →')");
-  await expect(resumeBtn).toBeVisible();
+  const normalCard = page.getByTestId("active-session-card");
+  await expect(normalCard).toContainText("Live Session");
+  const viewSessionBtn = normalCard.getByRole("link", { name: "View →" });
+  await expect(viewSessionBtn).toBeVisible();
   const endNowBtn = page.locator("button[data-testid='end-session-now-button']");
   await expect(endNowBtn).toBeVisible();
-  await expect(endNowBtn).toContainText("End");
-
-  // Verify side-by-side layout: same level, end session is on the left (~25%) and resume is on the right (~75%), separated by gap
-  const resumeBox = await resumeBtn.boundingBox();
-  const endBox = await endNowBtn.boundingBox();
-  expect(resumeBox).not.toBeNull();
-  expect(endBox).not.toBeNull();
-  if (resumeBox && endBox) {
-    // On the same level (vertical overlap)
-    expect(Math.abs(resumeBox.y - endBox.y)).toBeLessThan(20);
-    // End session is on the left and they do not touch
-    expect(resumeBox.x).toBeGreaterThan(endBox.x + endBox.width);
-    // Resume is larger (~75% vs ~25%)
-    expect(resumeBox.width).toBeGreaterThan(endBox.width * 2);
-  }
+  await expect(endNowBtn).toHaveAttribute("aria-label", "End session");
 
   // Ending from the dashboard asks first; backing out keeps the session live
   await endNowBtn.click();
   const endDialog = page.getByRole("alertdialog");
   await expect(endDialog).toContainText("End this session?");
   await endDialog.getByRole("button", { name: "Keep playing" }).click();
-  await expect(page.locator("text=Session In Progress")).toBeVisible();
+  await expect(normalCard).toContainText("Live Session");
   await endNowBtn.click();
   await page.getByTestId("confirm-end-session-now").click();
 
   // Verify session is ended on group page
-  await expect(page.locator("text=Session In Progress")).not.toBeVisible();
-  await expect(page.locator("text=Resume Session →")).not.toBeVisible();
+  await expect(page.getByTestId("active-session-card")).toHaveCount(0);
   await expect(endNowBtn).not.toBeVisible();
   await expect(page.getByTestId("start-new-session-button")).toBeVisible();
 
@@ -645,34 +630,23 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.click("[data-testid='select-open-play-button']");
   await expect(page).toHaveURL(/\/sessions\/session_/);
 
-  // Navigate back to group page
+  // Navigate back to group page and verify compact Open Play status card with inline End button
   await page.goto(`/g/${groupId}`);
-  await expect(page.locator("text=Open Play In Progress")).toBeVisible();
-  const manageBtn = page.locator("a:has-text('Manage Open Play →')");
-  await expect(manageBtn).toBeVisible();
+  const openPlayCard = page.getByTestId("active-session-card");
+  await expect(openPlayCard).toContainText("Open Play");
+  const viewOpenPlayBtn = openPlayCard.getByRole("link", { name: "View →" });
+  await expect(viewOpenPlayBtn).toBeVisible();
   const openPlayEndNowBtn = page.locator("button[data-testid='end-session-now-button']");
   await expect(openPlayEndNowBtn).toBeVisible();
-  await expect(openPlayEndNowBtn).toContainText("End");
+  await expect(openPlayEndNowBtn).toHaveAttribute("aria-label", "End session");
 
-  // Verify side-by-side layout: same level, end session is on the left (~25%) and manage is on the right (~75%), separated by gap
-  const manageBox = await manageBtn.boundingBox();
-  const openPlayEndBox = await openPlayEndNowBtn.boundingBox();
-  expect(manageBox).not.toBeNull();
-  expect(openPlayEndBox).not.toBeNull();
-  if (manageBox && openPlayEndBox) {
-    expect(Math.abs(manageBox.y - openPlayEndBox.y)).toBeLessThan(20);
-    expect(manageBox.x).toBeGreaterThan(openPlayEndBox.x + openPlayEndBox.width);
-    expect(manageBox.width).toBeGreaterThan(openPlayEndBox.width * 2);
-  }
-
-  // Click End Session Now, then confirm
+  // Click End from the dashboard, then confirm
   await openPlayEndNowBtn.click();
   await expect(page.getByRole("alertdialog")).toContainText("won't be able to log more games");
   await page.getByTestId("confirm-end-session-now").click();
 
-  // Verify open play session is ended
-  await expect(page.locator("text=Open Play In Progress")).not.toBeVisible();
-  await expect(page.locator("text=Manage Open Play →")).not.toBeVisible();
+  // Verify open play session is ended on group dashboard
+  await expect(page.getByTestId("active-session-card")).toHaveCount(0);
   await expect(openPlayEndNowBtn).not.toBeVisible();
   await expect(page.getByTestId("start-new-session-button")).toBeVisible();
 });

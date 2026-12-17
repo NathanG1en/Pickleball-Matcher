@@ -151,8 +151,10 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
             edit_group_name: true,
             edit_group_privacy: true,
             manage_organizers: false,
+        manage_member_permissions: false,
             delete_group: false,
             members_revise_session: false,
+        members_start_open_play: false,
           },
         },
       ],
@@ -223,8 +225,10 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
             edit_group_name: true,
             edit_group_privacy: true,
             manage_organizers: false,
+        manage_member_permissions: false,
             delete_group: false,
             members_revise_session: false,
+        members_start_open_play: false,
           }}
           players={testPlayers}
           organizers={testOrganizers}
@@ -241,7 +245,9 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
       expect(html).toContain('data-testid="save-permissions-button"');
       expect(html).toContain("Organizer Permissions");
       expect(html).toContain("Regular Member Permissions");
+      expect(html).toContain('data-testid="permission-toggle-manage_member_permissions"');
       expect(html).toContain('data-testid="permission-toggle-members_revise_session"');
+      expect(html).toContain('data-testid="permission-toggle-members_start_open_play"');
       // Group ID is visible with copy button
       expect(html).toContain('data-testid="copy-group-id-button"');
     });
@@ -260,8 +266,10 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
             edit_group_name: true,
             edit_group_privacy: true,
             manage_organizers: false,
+        manage_member_permissions: false,
             delete_group: false,
             members_revise_session: false,
+        members_start_open_play: false,
           }}
           players={testPlayers}
           organizers={testOrganizers}
@@ -295,8 +303,10 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
             edit_group_name: true,
             edit_group_privacy: true,
             manage_organizers: true,
+        manage_member_permissions: false,
             delete_group: true,
             members_revise_session: false,
+        members_start_open_play: false,
           }}
           players={testPlayers}
           organizers={testOrganizers}
@@ -320,6 +330,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
           edit_group_name: false,
           edit_group_privacy: false,
           manage_organizers: true,
+        manage_member_permissions: false,
           delete_group: true,
         },
       });
@@ -340,12 +351,111 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
           edit_group_name: true,
           edit_group_privacy: true,
           manage_organizers: true,
+        manage_member_permissions: false,
           delete_group: true,
         },
       });
 
       expect(result.ok).toBe(false);
       expect(result.error).toContain("Only the host can configure organizer permissions");
+    });
+
+    it("allows an organizer with manage_member_permissions to edit regular member permissions only", async () => {
+      await repository.updateGroupOrganizerPermissions("g1", {
+        edit_group_name: true,
+        edit_group_privacy: true,
+        manage_organizers: false,
+        manage_member_permissions: true,
+        delete_group: false,
+        members_revise_session: false,
+        members_start_open_play: false,
+      });
+
+      // UI renders organizer permissions read-only and member permissions as interactive toggles
+      const html = renderToStaticMarkup(
+        <GroupSettingsModal
+          isOpen={true}
+          onClose={() => {}}
+          groupId="g1"
+          initialGroupName="Test Group"
+          initialIsPublic={false}
+          isHost={false}
+          isOrganizer={true}
+          organizerPermissions={{
+            edit_group_name: true,
+            edit_group_privacy: true,
+            manage_organizers: false,
+            manage_member_permissions: true,
+            delete_group: false,
+            members_revise_session: false,
+            members_start_open_play: false,
+          }}
+          players={[]}
+          organizers={[]}
+        />,
+      );
+      expect(html).toContain('data-testid="permission-status-edit_group_name"');
+      expect(html).toContain('data-testid="permission-status-manage_member_permissions"');
+      expect(html).toContain('data-testid="permission-toggle-members_start_open_play"');
+      expect(html).toContain('data-testid="permission-toggle-members_revise_session"');
+      expect(html).toContain('data-testid="save-permissions-button"');
+
+      currentAccountId = orgAccountId;
+
+      // Updating member permissions succeeds
+      const memberResult = await updateGroupPermissionsAction({
+        groupId: "g1",
+        permissions: {
+          edit_group_name: true,
+          edit_group_privacy: true,
+          manage_organizers: false,
+          manage_member_permissions: true,
+          delete_group: false,
+          members_revise_session: true,
+          members_start_open_play: true,
+        },
+      });
+      expect(memberResult.ok).toBe(true);
+      const updated = await repository.getGroup("g1");
+      expect(updated?.organizerPermissions?.members_revise_session).toBe(true);
+      expect(updated?.organizerPermissions?.members_start_open_play).toBe(true);
+
+      // Attempting to escalate an organizer permission is rejected
+      const escalateResult = await updateGroupPermissionsAction({
+        groupId: "g1",
+        permissions: {
+          edit_group_name: true,
+          edit_group_privacy: true,
+          manage_organizers: true,
+          manage_member_permissions: true,
+          delete_group: false,
+          members_revise_session: true,
+          members_start_open_play: true,
+        },
+      });
+      expect(escalateResult.ok).toBe(false);
+      expect(escalateResult.error).toContain("Only the host can configure organizer permissions");
+      const unchanged = await repository.getGroup("g1");
+      expect(unchanged?.organizerPermissions?.manage_organizers).toBe(false);
+    });
+
+    it("parses JSON string organizer_permissions returned by Postgres jsonb columns", () => {
+      const parsed = parseGroupOrganizerPermissions(
+        JSON.stringify({
+          edit_group_name: false,
+          edit_group_privacy: true,
+          manage_organizers: true,
+          manage_member_permissions: true,
+          delete_group: false,
+          members_revise_session: true,
+          members_start_open_play: true,
+        }),
+      );
+      expect(parsed.edit_group_name).toBe(false);
+      expect(parsed.manage_organizers).toBe(true);
+      expect(parsed.manage_member_permissions).toBe(true);
+      expect(parsed.members_revise_session).toBe(true);
+      expect(parsed.members_start_open_play).toBe(true);
     });
   });
 
@@ -371,8 +481,10 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
         edit_group_name: true,
         edit_group_privacy: false,
         manage_organizers: false,
+        manage_member_permissions: false,
         delete_group: false,
         members_revise_session: false,
+        members_start_open_play: false,
       });
 
       const result = await updateGroupVisibilityAction({
@@ -440,8 +552,10 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
         edit_group_name: true,
         edit_group_privacy: true,
         manage_organizers: true,
+        manage_member_permissions: false,
         delete_group: false,
         members_revise_session: false,
+        members_start_open_play: false,
       });
 
       const result = await updateGroupOrganizersAction({

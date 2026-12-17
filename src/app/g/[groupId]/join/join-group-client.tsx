@@ -112,7 +112,7 @@ export function JoinGroupClient({
           {isOrganizer ? "Group Organizer" : "Already a Member"}
         </div>
         <div>
-          <h1 className="font-display text-3xl font-black uppercase tracking-tight text-black mb-2">
+          <h1 className="font-display text-3xl font-black tracking-tight text-black mb-2">
             {groupName}
           </h1>
           <p className="text-sm font-bold text-neutral-700">
@@ -159,7 +159,7 @@ export function JoinGroupClient({
         </div>
 
         <div>
-          <h1 className="font-display text-3xl font-black uppercase tracking-tight text-black mb-1">
+          <h1 className="font-display text-3xl font-black tracking-tight text-black mb-1">
             Join {groupName}
           </h1>
           <p className="text-xs font-bold text-neutral-600">
@@ -171,7 +171,7 @@ export function JoinGroupClient({
           <span className="text-xs font-bold text-neutral-600 block mb-1">
             Signing in as
           </span>
-          <div className="font-display text-lg font-black uppercase text-black">
+          <div className="font-display text-lg font-black text-black">
             @{account.username}
           </div>
           <div className="text-xs font-bold text-neutral-700">
@@ -224,7 +224,7 @@ export function JoinGroupClient({
       </div>
 
       <div>
-        <h1 className="font-display text-3xl font-black uppercase tracking-tight text-black mb-1">
+        <h1 className="font-display text-3xl font-black tracking-tight text-black mb-1">
           Join {groupName}
         </h1>
         <p className="text-xs font-bold text-neutral-600">

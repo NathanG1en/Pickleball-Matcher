@@ -24,6 +24,7 @@ import type {
 } from "@/lib/domain/types";
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import { normalizeInitialRating } from "@/lib/domain/rating-display";
+import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
 
 const BACKDATE_THRESHOLD_MS = 18 * 60 * 60 * 1000;
 
@@ -53,6 +54,29 @@ async function canReviseCompletedOpenPlaySession(
   return groupPlayers.some((p) => p.accountId === accountId && p.active);
 }
 
+async function canStartOpenPlaySession(
+  repository: ReturnType<typeof getActionRepository>,
+  groupId: string,
+): Promise<{ allowed: boolean; isOrganizer: boolean }> {
+  const accountId = await getActivePlayerAccountId();
+  const isOrganizer = accountId ? await repository.isGroupOrganizer(groupId, accountId) : false;
+  const organizerSession = await getActiveOrganizerSession();
+  const hasOrgSession = organizerSession?.groupId === groupId;
+  if (isOrganizer || hasOrgSession) return { allowed: true, isOrganizer: true };
+  if (!accountId) return { allowed: false, isOrganizer: false };
+
+  const group = await repository.getGroup(groupId);
+  if (!group) return { allowed: false, isOrganizer: false };
+  if (group.ownerAccountId === accountId) return { allowed: true, isOrganizer: true };
+
+  const perms = parseGroupOrganizerPermissions(group.organizerPermissions);
+  if (!perms.members_start_open_play) return { allowed: false, isOrganizer: false };
+
+  const groupPlayers = await repository.listPlayers(groupId, { includeInactive: false });
+  const isActiveMember = groupPlayers.some((p) => p.accountId === accountId && p.active);
+  return { allowed: isActiveMember, isOrganizer: false };
+}
+
 const startOpenPlaySessionSchema = z.object({
   groupId: z.string().min(1),
   name: z.string().trim().max(100).optional(),
@@ -68,12 +92,18 @@ export async function startOpenPlaySessionAction(
   }
 
   try {
-    await requireOrganizer(parsed.data.groupId);
     const repository = getActionRepository();
+    const startAccess = await canStartOpenPlaySession(repository, parsed.data.groupId);
+    if (!startAccess.allowed) {
+      return { ok: false, error: "Only group organizers can start an open play session." };
+    }
 
     const now = defaultDependencies.now();
     let sessionStartedAt = now;
     if (parsed.data.startedAt) {
+      if (!startAccess.isOrganizer) {
+        return { ok: false, error: "Only organizers can backdate an open play session." };
+      }
       const parsedDate = new Date(parsed.data.startedAt);
       if (Number.isNaN(parsedDate.getTime())) {
         return { ok: false, error: "Invalid session date." };
@@ -87,7 +117,18 @@ export async function startOpenPlaySessionAction(
     const existingSessions = await repository.listSessions(parsed.data.groupId);
     const activeSession = existingSessions.find((s) => s.status === "active");
     if (activeSession) {
-      return { ok: false, error: "An active session is already in progress for this group." };
+      if (activeSession.type === "open_play") {
+        const autoCloseResult = await autoCloseOpenPlaySessionIfInactive(
+          repository,
+          activeSession,
+          now,
+        );
+        if (!autoCloseResult.closed) {
+          return { ok: false, error: "An active session is already in progress for this group." };
+        }
+      } else {
+        return { ok: false, error: "An active session is already in progress for this group." };
+      }
     }
 
     const callerAccountId = await getActivePlayerAccountId();
@@ -113,7 +154,7 @@ export async function startOpenPlaySessionAction(
     };
 
     const attendance: AttendanceRecord[] = callerPlayer
-      ? [{ sessionId, playerId: callerPlayer.id, joinedRound: 1, leftRound: null }]
+      ? [{ sessionId, playerId: callerPlayer.id, joinedRound: 1, leftRound: null, joinedAt: sessionStartedAt, leftAt: null }]
       : [];
 
     await repository.insertSession(session, attendance);
@@ -135,7 +176,7 @@ export async function startOpenPlaySessionAction(
           tieBreak: 0,
           total: 0,
         },
-        createdAt: sessionStartedAt,
+        createdAt: now,
         startedAt: sessionStartedAt,
         completedAt: null,
         version: 1,
@@ -190,11 +231,17 @@ export async function joinOpenPlaySessionAction(
       return { ok: false, error: "Active open play session not found." };
     }
 
+    const now = defaultDependencies.now();
+    const existingAttendance = await repository.listAttendance(session.id);
+    const existingForPlayer = existingAttendance.find((a) => a.playerId === player.id);
+
     await repository.saveAttendance({
       sessionId: session.id,
       playerId: player.id,
       joinedRound: 1,
       leftRound: null,
+      joinedAt: existingForPlayer?.joinedAt ?? (isBackdatedOpenPlaySession(session, now) ? session.startedAt : now),
+      leftAt: null,
     });
 
     revalidatePath(`/g/${parsed.data.groupId}`);
@@ -246,11 +293,17 @@ export async function addOpenPlayPlayerAction(
       return { ok: false, error: "Player not found in group." };
     }
 
+    const now = defaultDependencies.now();
+    const existingAttendance = await repository.listAttendance(session.id);
+    const existingForPlayer = existingAttendance.find((a) => a.playerId === player.id);
+
     await repository.saveAttendance({
       sessionId: session.id,
       playerId: player.id,
       joinedRound: 1,
       leftRound: null,
+      joinedAt: existingForPlayer?.joinedAt ?? (isBackdatedOpenPlaySession(session, now) ? session.startedAt : now),
+      leftAt: null,
     });
 
     revalidatePath(`/g/${parsed.data.groupId}/sessions/${session.id}`);
@@ -317,12 +370,15 @@ export async function addOpenPlayGuestAction(
       active: true,
     };
 
+    const now = defaultDependencies.now();
     await repository.createPlayer(guestPlayer);
     await repository.saveAttendance({
       sessionId: session.id,
       playerId: guestPlayer.id,
       joinedRound: 1,
       leftRound: null,
+      joinedAt: isBackdatedOpenPlaySession(session, now) ? session.startedAt : now,
+      leftAt: null,
     });
 
     revalidatePath(`/g/${parsed.data.groupId}`);
@@ -357,11 +413,17 @@ export async function removeOpenPlayPlayerAction(
       return { ok: false, error: "Active open play session not found." };
     }
 
+    const now = defaultDependencies.now();
+    const existingAttendance = await repository.listAttendance(session.id);
+    const existingForPlayer = existingAttendance.find((a) => a.playerId === parsed.data.playerId);
+
     await repository.saveAttendance({
       sessionId: session.id,
       playerId: parsed.data.playerId,
       joinedRound: 1,
       leftRound: 1,
+      joinedAt: existingForPlayer?.joinedAt ?? session.startedAt,
+      leftAt: now,
     });
 
     revalidatePath(`/g/${parsed.data.groupId}/sessions/${session.id}`);
@@ -958,24 +1020,34 @@ export async function syncOpenPlaySessionAction(
 
   try {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
+    const [session, players, attendance, startedRounds] = await Promise.all([
+      repository.getSession(parsed.data.sessionId),
+      repository.listPlayers(parsed.data.groupId, { includeInactive: false }),
+      repository.listAttendance(parsed.data.sessionId),
+      repository.listStartedRounds(parsed.data.sessionId),
+    ]);
     if (!session || session.groupId !== parsed.data.groupId) {
       return { ok: false, error: "Open play session not found." };
     }
 
-    const [players, attendance, startedRounds] = await Promise.all([
-      repository.listPlayers(parsed.data.groupId, { includeInactive: false }),
-      repository.listAttendance(session.id),
-      repository.listStartedRounds(session.id),
-    ]);
+    const autoCloseResult = await autoCloseOpenPlaySessionIfInactive(
+      repository,
+      session,
+      defaultDependencies.now(),
+      startedRounds,
+    );
+    const effectiveSession = autoCloseResult.session;
+    const effectiveRounds = autoCloseResult.closed
+      ? await repository.listStartedRounds(parsed.data.sessionId)
+      : startedRounds;
 
     return {
       ok: true,
       data: {
-        session,
+        session: effectiveSession,
         players,
         attendance,
-        startedRounds,
+        startedRounds: effectiveRounds,
       },
     };
   } catch (err) {
@@ -1039,7 +1111,10 @@ export async function updateOpenPlaySessionDateAction(
       for (const sr of startedRounds) {
         await transaction.updateRound({
           ...sr.round,
-          createdAt: new Date(sr.round.createdAt.getTime() + deltaMs),
+          createdAt:
+            session.status === "active"
+              ? now
+              : new Date(sr.round.createdAt.getTime() + deltaMs),
           startedAt: sr.round.startedAt ? new Date(sr.round.startedAt.getTime() + deltaMs) : newStartedAt,
           completedAt: sr.round.completedAt ? new Date(sr.round.completedAt.getTime() + deltaMs) : null,
           version: sr.round.version + 1,

@@ -164,3 +164,53 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
     </div>
   );
 }
+
+export function StartOpenPlayButton({ groupId }: { groupId: string }) {
+  const router = useRouter();
+  const [isStarting, setIsStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleStart = async () => {
+    setError(null);
+    setIsStarting(true);
+    try {
+      const res = await startOpenPlaySessionAction({ groupId });
+      if (!res.ok) {
+        setError(res.error);
+        setIsStarting(false);
+        return;
+      }
+      router.push(`/g/${groupId}/sessions/${res.data.id}`);
+    } catch {
+      setError("Failed to start open play session.");
+      setIsStarting(false);
+    }
+  };
+
+  return (
+    <div className="w-full space-y-2">
+      <button
+        type="button"
+        onClick={handleStart}
+        disabled={isStarting}
+        data-testid="start-open-play-member-button"
+        className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-[3px] border-black text-base sm:text-lg font-black tracking-tight shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        <span
+          aria-hidden="true"
+          className="w-7 h-7 rounded-full bg-black text-[#ccff00] flex items-center justify-center shrink-0"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 ml-0.5">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </span>
+        <span>{isStarting ? "Starting Open Play..." : "Start Open Play"}</span>
+      </button>
+      {error && (
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-900 font-bold text-xs">
+          {error}
+        </div>
+      )}
+    </div>
+  );
+}

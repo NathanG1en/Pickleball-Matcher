@@ -2,13 +2,13 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { getSessionLiveStampAction } from "@/app/actions/sessions";
 
 export const LIVE_SESSION_POLL_MS = 5_000;
 
 /**
  * Keeps a watching device in step with a live session. While the tab is visible
- * it polls the session's live stamp, and asks the router for fresh server data
+ * it polls the session's live stamp via a GET Route Handler (outside Next.js's
+ * sequential Server Action queue), and asks the router for fresh server data
  * only when the stamp differs from what is on screen. It also checks straight
  * away when the tab becomes visible, the window regains focus, or the device
  * comes back online, so a phone pulled out of a pocket catches up immediately.
@@ -39,13 +39,16 @@ export function useLiveSessionSync({
     if (!enabled) return;
     let cancelled = false;
     let inFlight = false;
+    const pollUrl = `/api/groups/${encodeURIComponent(groupId)}/sessions/${encodeURIComponent(sessionId)}/live-stamp`;
 
     const check = async () => {
       if (inFlight || (typeof document !== "undefined" && document.hidden)) return;
       inFlight = true;
       try {
-        const result = await getSessionLiveStampAction({ groupId, sessionId });
-        if (cancelled || !result.ok) return;
+        const response = await fetch(pollUrl, { cache: "no-store" });
+        if (!response.ok) return;
+        const result = (await response.json()) as { ok: boolean; data?: { stamp: string } };
+        if (cancelled || !result.ok || !result.data) return;
         const serverStamp = result.data.stamp;
         // Ask for a refresh once per new server state, not on every tick while it loads.
         if (serverStamp !== stampRef.current && refreshRequestedForRef.current !== serverStamp) {

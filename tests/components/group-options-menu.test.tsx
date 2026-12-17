@@ -226,8 +226,10 @@ describe("Group Navigation and Options Menu", () => {
         edit_group_name: true,
         edit_group_privacy: true,
         manage_organizers: false,
+        manage_member_permissions: false,
         delete_group: true,
         members_revise_session: false,
+        members_start_open_play: false,
       });
 
       const result = await deleteGroupAction({

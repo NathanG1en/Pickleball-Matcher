@@ -31,8 +31,10 @@ export const groupOrganizerPermissionsSchema = z.object({
   edit_group_name: z.boolean(),
   edit_group_privacy: z.boolean(),
   manage_organizers: z.boolean(),
+  manage_member_permissions: z.boolean().default(false),
   delete_group: z.boolean(),
   members_revise_session: z.boolean().default(false),
+  members_start_open_play: z.boolean().default(false),
 }).strict();
 
 export const updateGroupPermissionsSchema = z.object({
@@ -339,6 +341,7 @@ export const importPlayerEntrySchema = z.discriminatedUnion("kind", [
 export const importPlayersSchema = z
   .object({
     groupId: entityIdSchema,
+    sessionId: entityIdSchema.optional(),
     entries: z
       .array(importPlayerEntrySchema)
       .min(1, "Select at least one player to import.")

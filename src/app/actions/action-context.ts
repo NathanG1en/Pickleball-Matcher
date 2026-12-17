@@ -58,9 +58,12 @@ export const getActiveOrganizerSession = cache(async (): Promise<OrganizerSessio
 });
 
 export async function requireOrganizer(groupId: string): Promise<OrganizerSession | null> {
-  const accountId = await getActivePlayerAccountId();
-  if (accountId && await getActionRepository().isGroupOrganizer(groupId, accountId)) return null;
-  const session = await getActiveOrganizerSession();
+  const [accountId, session] = await Promise.all([
+    getActivePlayerAccountId(),
+    getActiveOrganizerSession(),
+  ]);
+  if (session && session.groupId === groupId) return session;
+  if (accountId && (await getActionRepository().isGroupOrganizer(groupId, accountId))) return null;
   return requireGroupOrganizer(groupId, session);
 }
 
@@ -69,31 +72,22 @@ export async function requireGroupPermission(
   permission: GroupOrganizerPermissionKey,
 ): Promise<{ group: GroupRecord; accountId: string | null; isHost: boolean }> {
   const repository = getActionRepository();
-  const group = await repository.getGroup(groupId);
+  const [group, accountId, session] = await Promise.all([
+    repository.getGroup(groupId),
+    getActivePlayerAccountId().catch(() => null),
+    getActiveOrganizerSession(),
+  ]);
   if (!group) throw new Error("Group not found");
-
-  let accountId: string | null = null;
-  try {
-    accountId = (await getActivePlayerAccountId()) ?? null;
-  } catch {
-    accountId = null;
-  }
-  if (!accountId) {
-    try {
-      accountId = await requirePlayer();
-    } catch {
-      accountId = null;
-    }
-  }
 
   const isHost = Boolean(accountId && group.ownerAccountId === accountId);
   if (isHost) {
     return { group, accountId, isHost: true };
   }
 
-  const isAccountOrg = Boolean(accountId && (await repository.isGroupOrganizer(groupId, accountId)));
-  const session = await getActiveOrganizerSession();
   const isSessionOrg = Boolean(session && session.groupId === groupId);
+  const isAccountOrg = isSessionOrg
+    ? false
+    : Boolean(accountId && (await repository.isGroupOrganizer(groupId, accountId)));
 
   if (!isAccountOrg && !isSessionOrg) {
     throw new AuthorizationError();
@@ -110,9 +104,11 @@ export async function requireGroupPermission(
 export async function requireGroupHost(
   groupId: string,
 ): Promise<{ group: GroupRecord; accountId: string }> {
-  const accountId = await requirePlayer();
   const repository = getActionRepository();
-  const group = await repository.getGroup(groupId);
+  const [accountId, group] = await Promise.all([
+    requirePlayer(),
+    repository.getGroup(groupId),
+  ]);
   if (!group) throw new Error("Group not found");
   if (group.ownerAccountId !== accountId) {
     throw new AuthorizationError();

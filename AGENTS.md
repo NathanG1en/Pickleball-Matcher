@@ -48,6 +48,7 @@ Key E2E specs for reference:
 - `tests/e2e/test-helpers.ts` (Shared helpers such as `createAndSignInPlayer` and `createTestGroup`)
 
 ## 2. Key Architecture & Flow Reminders
+- **Deployment Environments**: **Netlify** (`netlify.toml`, Node.js serverless runtime) is the production deployment; **Cloudflare Workers** (`wrangler.jsonc`, `.github/workflows/deploy-cloudflare.yml`) is used only for testing development/branch changes. Base production performance, runtime, and database-pooling recommendations on Netlify + Neon rather than Cloudflare Workers.
 - **Player Accounts**: Group creation requires an authenticated player account. The creator is automatically added to the group roster as the host player. Account for the host player in expected player counts (e.g., host + 13 added players = 14 players on roster).
 - **Client Hydration**: Client components use `useSyncExternalStore` for SSR-safe hydration markers (`data-hydrated="true"`) to prevent premature browser form submissions before React attaches event listeners.
 - **Fast Quality Checks**: Ensure necessary tests are updated before running quality checks:

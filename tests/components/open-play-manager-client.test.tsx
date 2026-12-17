@@ -100,19 +100,21 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    // Verify Doubles, Singles, and 2v1 options are rendered
-    expect(html).toContain("Doubles (2v2)");
-    expect(html).toContain("Singles (1v1)");
-    expect(html).toContain("2v1");
+    // Verify 2v2, 1v1, and 2v1 options are rendered
+    expect(html).toContain(">2v2<");
+    expect(html).toContain(">1v1<");
+    expect(html).toContain(">2v1<");
+    expect(html).not.toContain("Doubles (2v2)");
+    expect(html).not.toContain("Singles (1v1)");
 
-    // Verify smaller text and shrink-0 classes are applied for mobile fit
-    // 12px minimum text; verified in a browser that "Singles (1v1)" fits at 320px wide
+    // Verify compact text and shrink-0 classes are applied for mobile fit
     expect(html).toContain("text-xs sm:text-sm");
     expect(html).not.toContain("text-[10px]");
     expect(html).toContain("shrink-0");
     expect(html).toContain("whitespace-nowrap");
     expect(html).not.toContain("Record a match played between session players.");
     expect(html).not.toContain("Record an additional match for this ended session.");
+    expect(html).not.toContain('data-testid="open-session-import-players-button"');
   });
 
   it("renders 2v1 player slots when initialMatchType is 2v1", () => {
@@ -160,22 +162,112 @@ describe("OpenPlayManagerClient Component", () => {
     // Verify Open Play badge is not rendered
     expect(html).not.toContain("bg-black text-[#ccff00]");
 
-    // Verify Session Options Menu button, End session button, and title positions
+    // Verify Session Options Menu button (containing End Session), Leave Session button, and title positions
     const optionsIndex = html.indexOf('data-testid="session-options-menu-button"');
     const sessionNameIndex = html.indexOf("Open Play Session");
-    const endSessionIndex = html.indexOf('data-testid="end-session-button"');
+    const leaveSessionIndex = html.indexOf('data-testid="leave-open-play-button"');
 
     expect(optionsIndex).toBeGreaterThan(-1);
     expect(sessionNameIndex).toBeGreaterThan(-1);
-    expect(endSessionIndex).toBeGreaterThan(-1);
+    expect(leaveSessionIndex).toBeGreaterThan(-1);
 
-    // End session is in the top bar before the session header card
-    expect(endSessionIndex).toBeLessThan(sessionNameIndex);
-    // Three dots menu is in the session card alongside/after the session title
-    expect(sessionNameIndex).toBeLessThan(optionsIndex);
+    // Leave Session and three dots menu (which houses End Session) are in the top bar before the session header card
+    expect(leaveSessionIndex).toBeLessThan(sessionNameIndex);
+    expect(optionsIndex).toBeLessThan(sessionNameIndex);
+    // Standalone End session button is no longer in the top bar
+    expect(html).not.toContain('data-testid="end-session-button"');
+    // Auto-close inactivity note is shown in the header metadata
+    expect(html).toContain("Auto-ends after 4 hrs of inactivity");
 
     // "In Progress" badge is removed
     expect(html).not.toContain("In Progress");
+  });
+
+  it("shows Leave Session in the top bar for checked-in regular members", () => {
+    const html = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={session}
+        players={players}
+        attendance={attendance}
+        startedRounds={[]}
+        isOrganizer={false}
+        isHost={false}
+        isMember={true}
+        currentViewerPlayerId="p1"
+      />
+    );
+
+    const leaveIndex = html.indexOf('data-testid="leave-open-play-button"');
+    const titleIndex = html.indexOf("Open Play Session");
+    expect(leaveIndex).toBeGreaterThan(-1);
+    expect(leaveIndex).toBeLessThan(titleIndex);
+    expect(html).not.toContain('data-testid="session-options-menu-button"');
+  });
+
+  it("shows both total Open Play duration and personal time there in the completed session summary", () => {
+    const startedAt = new Date("2026-04-01T18:00:00.000Z");
+    const endedAt = new Date("2026-04-01T20:30:00.000Z"); // 2h 30m total
+    const completedSession: SessionRecord = {
+      ...session,
+      status: "completed",
+      startedAt,
+      endedAt,
+    };
+    const attendanceWithTimes: AttendanceRecord[] = [
+      {
+        sessionId,
+        playerId: "p1",
+        joinedRound: 1,
+        leftRound: 1,
+        joinedAt: new Date("2026-04-01T18:00:00.000Z"),
+        leftAt: new Date("2026-04-01T19:15:00.000Z"), // 1h 15m personal
+      },
+      { sessionId, playerId: "p2", joinedRound: 1, leftRound: null, joinedAt: startedAt, leftAt: null },
+    ];
+
+    const html = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={completedSession}
+        players={players}
+        attendance={attendanceWithTimes}
+        startedRounds={[]}
+        isOrganizer={false}
+        isHost={false}
+        isMember={true}
+        currentViewerPlayerId="p1"
+      />
+    );
+
+    expect(html).toContain('data-testid="open-play-summary-duration"');
+    expect(html).toContain("2h 30m");
+    expect(html).toContain('data-testid="personal-session-duration"');
+    expect(html).toContain("You were there");
+    expect(html).toContain("1h 15m");
+  });
+
+  it("renders the check-in prompt inside Submit Game without a nested bordered box", () => {
+    const html = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={session}
+        players={players}
+        attendance={[]}
+        startedRounds={[]}
+        isOrganizer={false}
+        isHost={false}
+        isMember={true}
+        currentViewerPlayerId="p1"
+      />
+    );
+
+    expect(html).toContain("You must be checked in to this session to record games.");
+    expect(html).toContain('data-testid="join-open-play-submit-button"');
+    expect(html).not.toContain("rounded-2xl border-2 border-black bg-neutral-50 text-center");
   });
 
   it("renders Add Existing Group Member dropdown directly without a separate submit button", () => {
@@ -207,7 +299,7 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).not.toContain('disabled="" class="px-4 py-2 rounded-xl bg-black text-white font-display text-xs font-black uppercase tracking-wider shadow-[2px_2px_0px_0px_#000]');
   });
 
-  it("renders game score inputs with font-bold text-sm styling", () => {
+  it("renders game score inputs with large centered numeric styling", () => {
     const html = renderToStaticMarkup(
       <OpenPlayManagerClient
         groupId={groupId}
@@ -225,8 +317,7 @@ describe("OpenPlayManagerClient Component", () => {
 
     expect(html).toContain('aria-label="Team 1 Score"');
     expect(html).toContain('aria-label="Team 2 Score"');
-    expect(html).toContain("font-mono font-bold text-base text-center");
-    expect(html).not.toContain("font-mono font-black text-lg text-center");
+    expect(html).toContain("font-mono font-black text-2xl sm:text-3xl text-center");
   });
 
   it("renders guest player form with gender select options", () => {
@@ -538,7 +629,7 @@ describe("OpenPlayManagerClient Component", () => {
     // 2. In-game selection: Dave is pinned, but options in slot selection must NOT have pin icon
     // and must remain alphabetical (Alice, Bob, Charlie, Dave)
     expect(html).toContain('aria-label="Team 1 Player 1"');
-    const selectSection = html.slice(html.indexOf('aria-label="Team 1 Player 1"'), html.indexOf("Team 1 Points"));
+    const selectSection = html.slice(html.indexOf('aria-label="Team 1 Player 1"'), html.indexOf('aria-label="Team 1 Score"'));
     expect(selectSection).not.toContain('data-testid="black-pin-icon"');
 
     // Option to pin players is not present in open play player management chips
@@ -548,7 +639,7 @@ describe("OpenPlayManagerClient Component", () => {
     localStorage.removeItem(`pickleball_pinned_players_${groupId}`);
   });
 
-  it("renders rotate partners, swap sides, and clear buttons in game submission card without rematch or next waiting option", () => {
+  it("renders rotate and clear buttons without swap sides, rematch, or next waiting options", () => {
     const html = renderToStaticMarkup(
       <OpenPlayManagerClient
         groupId={groupId}
@@ -567,16 +658,17 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).not.toContain('data-testid="rematch-button"');
     expect(html).not.toContain("Rematch");
     expect(html).toContain('data-testid="rotate-partners-button"');
-    expect(html).toContain("Rotate Partners");
-    expect(html).toContain('data-testid="swap-sides-button"');
-    expect(html).toContain("Swap Sides");
+    expect(html).toContain(">Rotate<");
+    expect(html).not.toContain("Rotate Partners");
+    expect(html).not.toContain('data-testid="swap-sides-button"');
+    expect(html).not.toContain("Swap Sides");
     expect(html).not.toContain('data-testid="next-waiting-button"');
     expect(html).not.toContain("Next Waiting");
     expect(html).toContain('data-testid="clear-slots-button"');
-    expect(html).toContain("Clear");
+    expect(html).toContain(">Clear<");
   });
 
-  it("renders Team 1 and Team 2 Winner selection buttons in game submission cards with prominent styling", () => {
+  it("renders Team 1 and Team 2 Win/Won crown buttons matching regular session score entry", () => {
     const html = renderToStaticMarkup(
       <OpenPlayManagerClient
         groupId={groupId}
@@ -594,9 +686,11 @@ describe("OpenPlayManagerClient Component", () => {
 
     expect(html).toContain('data-testid="team-1-winner-button"');
     expect(html).toContain('data-testid="team-2-winner-button"');
-    expect(html).toContain("Select Winner");
+    expect(html).toContain(">Win<");
     expect(html).toContain("bg-[#fde047]");
+    expect(html).not.toContain("Select Winner");
     expect(html).not.toContain("Winner (11)");
+    expect(html).toContain("rounded-lg border-[1.5px] border-[#111111]");
     expect(html).toContain("whitespace-nowrap");
   });
 
@@ -664,10 +758,10 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).not.toContain("🔄");
     expect(html).not.toContain("👑");
 
-    // Verify action buttons exist
+    // Verify action buttons exist (and Swap Sides is removed)
     expect(html).not.toContain('data-testid="rematch-button"');
     expect(html).toContain('data-testid="rotate-partners-button"');
-    expect(html).toContain('data-testid="swap-sides-button"');
+    expect(html).not.toContain('data-testid="swap-sides-button"');
     expect(html).toContain('data-testid="team-1-winner-button"');
     expect(html).toContain('data-testid="team-2-winner-button"');
   });
@@ -724,7 +818,7 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain('role="tablist"');
   });
 
-  it("renders swap sides button with doubles title when matchType is doubles", () => {
+  it("renders inline numeric score inputs beside each team's player dropdowns with clean placeholders", () => {
     const html = renderToStaticMarkup(
       <OpenPlayManagerClient
         groupId={groupId}
@@ -740,8 +834,30 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    expect(html).toContain('title="Swap sides between Team 1 and Team 2"');
-    expect(html).toContain('data-testid="swap-sides-button"');
+    // Clean dropdown placeholders
+    expect(html).toContain(">Player 2<");
+    expect(html).not.toContain("Select Player 1...");
+    expect(html).not.toContain("Select Player 2...");
+
+    // Numeric score inputs without verbose helper text
+    expect(html).toContain('aria-label="Team 1 Score"');
+    expect(html).toContain('aria-label="Team 2 Score"');
+    expect(html).toContain('inputMode="numeric"');
+    expect(html).toContain('placeholder="0"');
+    expect(html).not.toContain("Team 1 Points");
+    expect(html).not.toContain("Team 2 Points");
+    expect(html).not.toContain("e.g. 11");
+    expect(html).not.toContain("e.g. 9");
+
+    // Team 1 score sits inside Team 1 block (after Team 1 Player 2, before Team 2 Player 1)
+    const t1p2Idx = html.indexOf('data-testid="select-team-1-player-2"');
+    const score1Idx = html.indexOf('aria-label="Team 1 Score"');
+    const t2p1Idx = html.indexOf('data-testid="select-team-2-player-1"');
+    const score2Idx = html.indexOf('aria-label="Team 2 Score"');
+    expect(t1p2Idx).toBeGreaterThan(-1);
+    expect(score1Idx).toBeGreaterThan(t1p2Idx);
+    expect(t2p1Idx).toBeGreaterThan(score1Idx);
+    expect(score2Idx).toBeGreaterThan(t2p1Idx);
   });
 
   it("says Player 1 and Player 2 instead of Team 1 and Team 2 for singles in open play", () => {
@@ -761,13 +877,11 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    // Verify Player 1 and Player 2 headings
+    // Verify Player 1 and Player 2 headings and score labels
     expect(html).toContain("Player 1");
     expect(html).toContain("Player 2");
-
-    // Verify Points labels
-    expect(html).toContain("Player 1 Points");
-    expect(html).toContain("Player 2 Points");
+    expect(html).not.toContain("Player 1 Points");
+    expect(html).not.toContain("Player 2 Points");
     expect(html).not.toContain("Team 1 Points");
     expect(html).not.toContain("Team 2 Points");
 
@@ -776,9 +890,7 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain('aria-label="Player 2 Score"');
     expect(html).toContain('aria-label="Select Player 1 as Winner"');
     expect(html).toContain('aria-label="Select Player 2 as Winner"');
-
-    // Verify toolbar tooltip for swap sides
-    expect(html).toContain('title="Swap sides between Player 1 and Player 2"');
+    expect(html).not.toContain('data-testid="swap-sides-button"');
   });
 
   it("does not render Players in Session header and places Add Players above Checked-in Players", () => {

@@ -480,7 +480,7 @@ export function TournamentBracketManager({
           <h2 className="font-display text-2xl font-black uppercase text-black">
             {TOURNAMENT_DIVISION_LABELS[effectiveActiveDivision]} Champion
           </h2>
-          <p className="font-display text-3xl font-black uppercase text-black bg-white inline-block px-5 py-2 rounded-2xl border-2 border-black shadow-[3px_3px_0px_0px_#000]">
+          <p className="font-display text-3xl font-black text-black bg-white inline-block px-5 py-2 rounded-2xl border-2 border-black shadow-[3px_3px_0px_0px_#000]">
             {championParticipant.name}
           </p>
         </section>

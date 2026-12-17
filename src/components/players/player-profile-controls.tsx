@@ -450,7 +450,7 @@ export function PlayerProfileHeader({
         /* View Mode */
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <h1 className="font-display text-3xl sm:text-4xl font-black uppercase truncate text-black leading-none">
+            <h1 className="font-display text-3xl sm:text-4xl font-black truncate text-black leading-none">
               {name}
             </h1>
 

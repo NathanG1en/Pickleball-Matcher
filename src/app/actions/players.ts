@@ -765,12 +765,38 @@ export async function importPlayersAction(
     const repository = getActionRepository();
     const existingPlayers = await repository.listPlayers(parsed.data.groupId);
 
-    const existingAccountIds = new Set(
-      existingPlayers.map((p) => p.accountId).filter(Boolean) as string[],
-    );
-    const existingGuestNameKeys = new Set(
-      existingPlayers.filter((p) => !p.accountId).map((p) => normalizePlayerNameKey(p.name)),
-    );
+    let targetSessionId: string | null = null;
+    const checkedInPlayerIds = new Set<string>();
+    if (parsed.data.sessionId) {
+      const session = await repository.getSession(parsed.data.sessionId);
+      if (!session || session.groupId !== parsed.data.groupId) {
+        return { ok: false, error: "Session not found." };
+      }
+      if (session.status !== "active" && session.status !== "completed") {
+        return { ok: false, error: "Session is not available for importing players." };
+      }
+      targetSessionId = session.id;
+      const existingAttendance = await repository.listAttendance(session.id);
+      for (const rec of existingAttendance) {
+        if (rec.leftRound === null) {
+          checkedInPlayerIds.add(rec.playerId);
+        }
+      }
+    }
+
+    const existingAccountById = new Map<string, PlayerRecord>();
+    for (const p of existingPlayers) {
+      if (p.accountId) existingAccountById.set(p.accountId, p);
+    }
+    const existingGuestByNameKey = new Map<string, PlayerRecord>();
+    for (const p of existingPlayers) {
+      if (!p.accountId) {
+        const key = normalizePlayerNameKey(p.name);
+        if (key && !existingGuestByNameKey.has(key)) {
+          existingGuestByNameKey.set(key, p);
+        }
+      }
+    }
 
     const addedPlayers: PlayerRecord[] = [];
     let skippedCount = 0;
@@ -778,27 +804,76 @@ export async function importPlayersAction(
 
     for (const entry of parsed.data.entries) {
       if (entry.kind === "account") {
-        if (existingAccountIds.has(entry.accountId)) {
+        let player = existingAccountById.get(entry.accountId) ?? null;
+        if (player && !targetSessionId) {
           skippedCount += 1;
           continue;
         }
-        try {
-          const added = await repository.addPlayerToGroup(entry.accountId, parsed.data.groupId);
-          if (added) {
-            existingAccountIds.add(entry.accountId);
-            addedPlayers.push(added);
-          } else {
-            skippedCount += 1;
+        if (!player) {
+          try {
+            const added = await repository.addPlayerToGroup(entry.accountId, parsed.data.groupId);
+            if (added) {
+              existingAccountById.set(entry.accountId, added);
+              player = added;
+            } else {
+              skippedCount += 1;
+              continue;
+            }
+          } catch (err) {
+            errors.push(err instanceof Error ? err.message : "Failed to add registered player.");
+            continue;
           }
-        } catch (err) {
-          errors.push(err instanceof Error ? err.message : "Failed to add registered player.");
+        }
+
+        if (targetSessionId) {
+          if (checkedInPlayerIds.has(player.id)) {
+            skippedCount += 1;
+            continue;
+          }
+          try {
+            await repository.saveAttendance({
+              sessionId: targetSessionId,
+              playerId: player.id,
+              joinedRound: 1,
+              leftRound: null,
+            });
+            checkedInPlayerIds.add(player.id);
+            addedPlayers.push(player);
+          } catch (err) {
+            errors.push(err instanceof Error ? err.message : "Failed to check player into session.");
+          }
+        } else {
+          addedPlayers.push(player);
         }
       } else {
         const nameKey = normalizePlayerNameKey(entry.name);
-        if (!nameKey || existingGuestNameKeys.has(nameKey)) {
+        if (!nameKey) {
           skippedCount += 1;
           continue;
         }
+        const existingGuest = existingGuestByNameKey.get(nameKey);
+        if (existingGuest) {
+          if (!targetSessionId || checkedInPlayerIds.has(existingGuest.id)) {
+            skippedCount += 1;
+            continue;
+          }
+          try {
+            await repository.saveAttendance({
+              sessionId: targetSessionId,
+              playerId: existingGuest.id,
+              joinedRound: 1,
+              leftRound: null,
+            });
+            checkedInPlayerIds.add(existingGuest.id);
+            addedPlayers.push(existingGuest);
+          } catch (err) {
+            errors.push(
+              err instanceof Error ? err.message : `Failed to check in guest "${existingGuest.name}".`,
+            );
+          }
+          continue;
+        }
+
         const newPlayer: PlayerRecord = {
           id: `p_${randomUUID().slice(0, 10)}`,
           groupId: parsed.data.groupId,
@@ -811,7 +886,16 @@ export async function importPlayersAction(
         };
         try {
           await repository.createPlayer(newPlayer);
-          existingGuestNameKeys.add(nameKey);
+          existingGuestByNameKey.set(nameKey, newPlayer);
+          if (targetSessionId) {
+            await repository.saveAttendance({
+              sessionId: targetSessionId,
+              playerId: newPlayer.id,
+              joinedRound: 1,
+              leftRound: null,
+            });
+            checkedInPlayerIds.add(newPlayer.id);
+          }
           addedPlayers.push(newPlayer);
         } catch (err) {
           errors.push(
@@ -824,6 +908,9 @@ export async function importPlayersAction(
     try {
       revalidatePath(`/g/${parsed.data.groupId}`);
       revalidatePath(`/g/${parsed.data.groupId}/players`);
+      if (targetSessionId) {
+        revalidatePath(`/g/${parsed.data.groupId}/sessions/${targetSessionId}`);
+      }
       revalidatePath("/players");
       revalidatePath("/players/groups");
     } catch {

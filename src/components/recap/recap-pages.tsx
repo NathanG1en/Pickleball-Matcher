@@ -19,7 +19,7 @@ import { RecapRally } from "./recap-rally";
 export function CoverPage({ year, playerName }: { year: number; playerName: string }) {
   return (
     <div className="recap-cover recap-poster-cover" tabIndex={0} role="region" aria-label="Recap cover">
-      <h1 className="recap-cover-title font-display">Pickleball<br />Recap <span className="sr-only">{year}</span></h1>
+      <h1 className="recap-cover-title font-display uppercase">Pickleball<br />Recap <span className="sr-only">{year}</span></h1>
       <div className="recap-cover-court" aria-hidden="true">
         <span className="recap-cover-net" />
         <RecapLottie animationData={bouncingBallAnimation} className="recap-cover-ball" />
@@ -213,7 +213,7 @@ function YearIntroPage({
           <RecapRally />
           <div className="recap-anim-1 recap-season-total">
             <p className="recap-poster-number font-display">{page.totalMatches}</p>
-            <p className="font-display recap-season-label">
+            <p className="font-display uppercase recap-season-label">
               {page.totalMatches === 1 ? "Match Played" : "Matches Played"}
             </p>
           </div>
@@ -472,7 +472,7 @@ function PartnerPage({
               />
             </svg>
             <div className="recap-partner-name -mt-0.5 px-1 py-3">
-              <p className="font-display text-3xl font-black uppercase leading-none text-black">{page.partnerName}</p>
+              <p className="font-display text-3xl font-black leading-none text-black">{page.partnerName}</p>
               {page.partnerUsername && (
                 <p className="mt-1 font-mono text-sm font-bold text-neutral-700">@{page.partnerUsername}</p>
               )}
@@ -565,7 +565,7 @@ function NemesisPage({
           />
         </div>
 
-        <p className="recap-anim-2 text-center font-display text-xl font-black uppercase text-black">
+        <p className="recap-anim-2 text-center font-display text-xl font-black text-black">
           {page.opponentName}
         </p>
       </div>
@@ -726,7 +726,7 @@ function GroupIdentityPage({
 
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-poster-panel recap-anim-1 p-4 text-center">
-          <p className="recap-anim-piece-tl font-display text-2xl font-black uppercase leading-tight text-black">
+          <p className="recap-anim-piece-tl font-display text-2xl font-black leading-tight text-black">
             {page.topGroupName}
           </p>
           <p className="recap-anim-piece-b mt-2 inline-block rounded-full border-2 border-black bg-white px-3 py-0.5 font-mono text-xs font-extrabold uppercase text-black">
@@ -822,7 +822,7 @@ function WrapPage({
 
   return (
     <div className="recap-paper recap-poster" data-recap-kind={page.kind} tabIndex={0} role="region" aria-label={page.label}>
-      <h2 className="font-display">{page.headline}</h2>
+      <h2 className="font-display uppercase">{page.headline}</h2>
       <div className="recap-keepsake recap-anim-1">
         <div className="recap-keepsake-name">
           <p className="font-display">{page.playerName}</p>
@@ -830,7 +830,7 @@ function WrapPage({
         </div>
         <div className="recap-keepsake-total">
           <p className="recap-poster-number font-display">{page.totalMatches}</p>
-          <p className="font-display">Matches<br />played.</p>
+          <p className="font-display uppercase">Matches<br />played.</p>
         </div>
         <dl className="recap-keepsake-details">
           {getWrapSummaryRows(page).map((row) => (
@@ -1049,7 +1049,7 @@ function ItsComplicatedPage({
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-poster-feature recap-poster-panel recap-anim-1 p-4 text-center">
-          <p className="recap-anim-tangle-left font-display text-3xl font-black uppercase leading-none text-black">
+          <p className="recap-anim-tangle-left font-display text-3xl font-black leading-none text-black">
             {page.partnerName}
           </p>
           <p className="recap-anim-tangle-right mt-1.5 font-mono text-xs font-black uppercase text-black">
@@ -1089,7 +1089,7 @@ function UnfinishedBusinessPage({
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-poster-feature recap-poster-panel recap-anim-1 p-4 text-center">
           <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Still Undefeated Against You</p>
-          <p className="mt-1 font-display text-3xl font-black uppercase leading-none text-black">{page.opponentName}</p>
+          <p className="mt-1 font-display text-3xl font-black leading-none text-black">{page.opponentName}</p>
           <svg viewBox="0 0 120 4" className="mx-auto mt-2 h-1 w-28" aria-hidden="true" fill="none">
             <line
               x1="2"
@@ -1150,7 +1150,7 @@ function RevengeTourPage({
           style={{ ["--recap-step-delay" as string]: "550ms" }}
         >
           <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Sweetest Rematch</p>
-          <p className="mt-1 font-display text-2xl font-black uppercase text-black">
+          <p className="mt-1 font-display text-2xl font-black text-black">
             {page.rematchScoreLine} vs. {page.topOpponentName}
           </p>
         </div>
@@ -1173,7 +1173,7 @@ function PowerCouplePage({
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-poster-feature recap-poster-panel recap-anim-stamp -rotate-1 p-4 text-center">
-          <p className="font-display text-3xl font-black uppercase leading-none text-black">
+          <p className="font-display text-3xl font-black leading-none text-black">
             <span className="recap-anim-couple-left inline-block">You</span> &amp;{" "}
             <span className="recap-anim-couple-right inline-block">{page.partnerName}</span>
           </p>
@@ -1646,7 +1646,7 @@ function SerialRematcherPage({
       <div className="recap-perspective-sm mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-poster-feature recap-poster-panel recap-anim-1 recap-anim-flip-target p-4 text-center">
           <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Most Repeated Matchup</p>
-          <p className="mt-1 font-display text-3xl font-black uppercase text-black">{page.opponentName}</p>
+          <p className="mt-1 font-display text-3xl font-black text-black">{page.opponentName}</p>
         </div>
         <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
           <div className="recap-poster-panel p-3">
@@ -1689,7 +1689,7 @@ function LoyaltyAwardPage({
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-poster-feature recap-poster-panel recap-anim-stamp -rotate-1 p-4 text-center">
-          <p className="font-display text-3xl font-black uppercase leading-none text-black">{page.partnerName}</p>
+          <p className="font-display text-3xl font-black leading-none text-black">{page.partnerName}</p>
           <svg viewBox="0 0 120 4" className="mx-auto mt-2 h-1 w-24" aria-hidden="true" fill="none">
             <line
               x1="2"
@@ -1811,7 +1811,7 @@ function GroupCelebrityPage({
         </div>
         <div className="recap-poster-panel recap-anim-2 p-4 text-center">
           <p className="font-mono text-[10px] font-black uppercase text-black">Most Familiar Face</p>
-          <p className="mt-1 font-display text-2xl font-black uppercase text-black">{page.topPersonName}</p>
+          <p className="mt-1 font-display text-2xl font-black text-black">{page.topPersonName}</p>
           <p className="mt-0.5 font-mono text-xs font-bold text-black">{page.topPersonMatches} matches</p>
         </div>
       </div>
@@ -1834,7 +1834,7 @@ function DynamicDuoPage({
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-poster-feature recap-poster-panel recap-anim-stamp -rotate-1 p-4 text-center">
           <p className="font-mono text-[10px] font-black uppercase text-black">Group&apos;s Top Pairing</p>
-          <p className="mt-1 font-display text-2xl font-black uppercase leading-tight text-black">{page.pairLabel}</p>
+          <p className="mt-1 font-display text-2xl font-black leading-tight text-black">{page.pairLabel}</p>
           <svg viewBox="0 0 120 10" className="mx-auto mt-1.5 h-2.5 w-24" aria-hidden="true" fill="none">
             <path
               d="M8 8 Q60 1 112 8"
@@ -1879,11 +1879,11 @@ function UpsetOfTheSeasonPage({
       <p className="mt-2.5 text-sm font-bold leading-snug text-neutral-800">{page.subtitle}</p>
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-poster-panel recap-anim-1 p-4 text-center">
-          <p className="recap-anim-upset-winner font-display text-xl font-black uppercase text-black">
+          <p className="recap-anim-upset-winner font-display text-xl font-black text-black">
             {page.winnersLabel}
           </p>
           <p className="my-1 font-mono text-[10px] font-black uppercase text-neutral-500">defeated</p>
-          <p className="font-display text-xl font-black uppercase text-black">{page.opponentsLabel}</p>
+          <p className="font-display text-xl font-black text-black">{page.opponentsLabel}</p>
         </div>
         <div className="recap-poster-panel recap-anim-2 recap-anim-upset-gap grid grid-cols-2 divide-x-2 divide-black text-center text-black">
           <div className="py-2.5">
@@ -1927,7 +1927,7 @@ function GroupVillainPage({
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-poster-feature recap-poster-panel recap-anim-1 recap-anim-villain-tag -rotate-1 p-4 text-center">
           <p className="font-mono text-[10px] font-black uppercase text-black">Group Villain</p>
-          <p className="mt-1 font-display text-3xl font-black uppercase leading-none text-black">{page.playerName}</p>
+          <p className="mt-1 font-display text-3xl font-black leading-none text-black">{page.playerName}</p>
         </div>
         <div className="recap-anim-2 grid grid-cols-2 gap-2.5 text-center">
           <div className="recap-poster-panel p-3">
@@ -1960,7 +1960,7 @@ function PlotTwistPage({
       <div className="mt-4 flex flex-1 flex-col justify-center gap-3">
         <div className="recap-poster-panel recap-anim-1 p-4 text-center">
           <p className="font-mono text-[10px] font-bold uppercase text-neutral-600">Unexpected Loss vs.</p>
-          <p className="mt-1 font-display text-2xl font-black uppercase text-black">{page.opponentLabel}</p>
+          <p className="mt-1 font-display text-2xl font-black text-black">{page.opponentLabel}</p>
         </div>
         <div className="recap-poster-panel recap-anim-2 recap-perspective-sm grid grid-cols-2 divide-x-2 divide-black text-center text-black">
           <div className="py-2.5">

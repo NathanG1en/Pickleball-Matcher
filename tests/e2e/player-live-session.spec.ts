@@ -73,7 +73,7 @@ test("players follow a live session without reloading and always see where they 
   await expect(guest.getByRole("link", { name: "Sign In to Play →", exact: true })).toBeVisible();
   await expect(guest.getByRole("heading", { name: "Your groups" })).toHaveCount(0);
   await guest.goto(`/g/${groupId}`);
-  await expect(guest.locator("text=Session In Progress")).toBeVisible();
+  await expect(guest.getByTestId("active-session-card")).toContainText("Live Session");
 
   await playerContext.close();
   await guestContext.close();

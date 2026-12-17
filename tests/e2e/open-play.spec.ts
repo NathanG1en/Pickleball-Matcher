@@ -41,16 +41,16 @@ test.describe("Open Play Workflow", () => {
     await expect(page.locator("h1")).toContainText(new RegExp(possibleDates.join("|")));
     await expect(page.locator("[data-testid='open-play-attendees']")).toBeVisible();
 
-    // Verify Open Play badge label is removed from the header and three dots is inside the session card matching normal sessions
+    // Verify Open Play badge label is removed from the header and three dots sits in the top bar alongside Back
     const header = page.locator("header").first();
     await expect(header.locator("span.bg-black.text-\\[\\#ccff00\\]")).toHaveCount(0);
-    const headerOptionsButton = header.locator("[data-testid='session-options-menu-button']");
+    const headerOptionsButton = page.getByTestId("session-options-menu-button");
     await expect(headerOptionsButton).toBeVisible();
     const headerBackBtn = page.locator("a[aria-label='Go back'], a[aria-label='Go back to profile']");
     await expect(headerBackBtn).toBeVisible();
     const backBox = await headerBackBtn.boundingBox();
     const optionsBox = await headerOptionsButton.boundingBox();
-    expect(backBox && optionsBox && optionsBox.y > backBox.y).toBe(true);
+    expect(backBox && optionsBox && optionsBox.x > backBox.x).toBe(true);
 
     // Verify collapsible drawer hides and shows checked-in players
     const drawerToggle = page.getByTestId("toggle-players-drawer-button");
@@ -88,8 +88,8 @@ test.describe("Open Play Workflow", () => {
     await expect(page.locator("[data-testid='open-play-attendees']").getByText("Guest Gary")).toBeVisible();
 
     // Verify that Bob (on roster but not checked in) is not selectable in games
-    const doublesBtn = page.locator("button:text-is('Doubles (2v2)')");
-    const singlesBtn = page.locator("button:text-is('Singles (1v1)')");
+    const doublesBtn = page.locator("button:text-is('2v2')");
+    const singlesBtn = page.locator("button:text-is('1v1')");
     const twoVOneBtn = page.locator("button:text-is('2v1')");
     await expect(doublesBtn).toBeVisible();
     await expect(singlesBtn).toBeVisible();
@@ -219,13 +219,13 @@ test.describe("Open Play Workflow", () => {
     // Test player switching: Selecting Bob (who is currently in t1p2) switches Bob to t2p1 and clears t1p2
     await bobOpt.click();
     await expect(t2p1).toContainText("Bob");
-    await expect(t1p2).toContainText("Select Player 2...");
+    await expect(t1p2).toContainText("Player 2");
 
     // Now switch Bob back to t1p2: Open t1p2 and select Bob, verifying t2p1 is cleared
     await t1p2.click();
     await page.locator("[role='option']").filter({ hasText: "Bob" }).click();
     await expect(t1p2).toContainText("Bob");
-    await expect(t2p1).toContainText("Select Player 1...");
+    await expect(t2p1).toContainText("Player 1");
 
     await t2p1.click();
     await page.locator("[data-testid='filterable-select-search']").fill(secondPlayer.name);
@@ -273,15 +273,16 @@ test.describe("Open Play Workflow", () => {
 
     // Check group dashboard while Open Play is in progress
     await page.goto(`/g/${groupId}`);
-    await expect(page.locator("text=Open Play in Progress")).toBeVisible();
-    await expect(page.locator("h3:has-text('Recent Games')")).toBeVisible();
+    const activeCard = page.getByTestId("active-session-card");
+    await expect(activeCard).toContainText("Open Play");
+    await expect(activeCard.getByRole("link", { name: "View →" })).toBeVisible();
+    await expect(page.locator("h3:has-text('Recent Games')")).toHaveCount(0);
     await expect(page.locator("h3:has-text('Current Matchups')")).toHaveCount(0);
-    const recentGamesContainer = page.locator("[data-testid='open-play-recent-games']");
-    await expect(recentGamesContainer).toBeVisible();
-    await expect(recentGamesContainer).toHaveClass(/max-h-\[136px\]/);
-    await expect(recentGamesContainer).toHaveClass(/overflow-y-auto/);
-    await expect(recentGamesContainer).toContainText("11 – 9");
-    await expect(recentGamesContainer).toContainText("11 – 8");
+    const latestGameRow = page.getByTestId("open-play-latest-game");
+    await expect(latestGameRow).toBeVisible();
+    await expect(latestGameRow).toContainText("Last:");
+    await expect(latestGameRow).toContainText("11–8");
+    await expect(latestGameRow).not.toContainText("11–9");
 
     // Return to the session
     await page.goto(sessionUrl);
@@ -300,11 +301,11 @@ test.describe("Open Play Workflow", () => {
     await expect(matchesList.getByText("11", { exact: true })).toBeVisible();
     await expect(matchesList.getByText("9", { exact: true })).toBeVisible();
 
-    // Verify group dashboard no longer displays the deleted game and has no cancelled match badges
+    // Verify group dashboard now displays the remaining latest game and has no cancelled match badges
     await page.goto(`/g/${groupId}`);
-    await expect(page.locator("text=Open Play in Progress")).toBeVisible();
-    await expect(page.locator("[data-testid='open-play-recent-games']")).toContainText("11 – 9");
-    await expect(page.locator("[data-testid='open-play-recent-games']")).not.toContainText("11 – 8");
+    await expect(page.getByTestId("active-session-card")).toContainText("Open Play");
+    await expect(page.getByTestId("open-play-latest-game")).toContainText("11–9");
+    await expect(page.getByTestId("open-play-latest-game")).not.toContainText("11–8");
     await expect(page.locator("text=Cancelled")).toHaveCount(0);
 
     // Host edits a guest player's name from the group roster three dots menu
@@ -336,7 +337,8 @@ test.describe("Open Play Workflow", () => {
     // Return to session to end it
     await page.goto(sessionUrl);
 
-    // 11. Host ends open play session
+    // 11. Host ends open play session via ··· options menu
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
 
@@ -362,7 +364,7 @@ test.describe("Open Play Workflow", () => {
     expect(duplicatedSessionUrl).not.toBe(sessionUrl);
 
     // Verify duplicated session has active Open Play status, attendees, and current date in title
-    await expect(page.getByTestId("end-session-button")).toBeVisible();
+    await expect(page.getByTestId("leave-open-play-button")).toBeVisible();
     await expect(page.locator("text=In Progress")).toHaveCount(0);
     const todayFormattedMonth = await page.evaluate(() => new Date().toLocaleDateString("en-US", { month: "short" }));
     await expect(page.locator("h1")).toContainText(todayFormattedMonth);
@@ -501,6 +503,7 @@ test.describe("Open Play Workflow", () => {
     await expect(page.getByTestId("session-highlights")).toHaveCount(0);
 
     // Host ends the session
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
@@ -641,6 +644,7 @@ test.describe("Open Play Workflow", () => {
 
     // End session
     await page.goto(sessionUrl);
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
@@ -686,18 +690,21 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-open-play-button").click();
     await page.waitForURL(/\/sessions\/session_/);
+    await page.getByTestId("session-options-menu-button").click();
     await expect(page.getByTestId("end-session-button")).toBeVisible();
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("cancel-end-session-button").click();
     await expect(page.getByTestId("session-signoff")).toHaveCount(0);
     if (reducedMotion === "no-preference") {
       await page.route(page.url(), route => route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue());
+      await page.getByTestId("session-options-menu-button").click();
       await page.getByTestId("end-session-button").click();
       await page.getByTestId("confirm-end-session-button").click();
       await expect(page.getByRole("alert").filter({ hasText: "An unexpected error occurred while ending session." })).toBeVisible();
       await expect(page.getByTestId("session-signoff")).toHaveCount(0);
       await page.unrouteAll({ behavior: "wait" });
     }
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
@@ -742,7 +749,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.locator("form").filter({ has: page.locator("#guest-name-input") }).getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByTestId("open-play-attendees")).toContainText("Pickle Guest");
     const form = page.getByTestId("submit-game-card");
-    await form.getByRole("button", { name: "Singles (1v1)", exact: true }).click();
+    await form.getByRole("button", { name: "1v1", exact: true }).click();
     await form.getByTestId("select-team-2-player-1").click();
     await page.getByRole("option").filter({ hasText: "Pickle Guest" }).click();
     const score1 = form.getByRole("spinbutton", { name: /(Team|Player) 1 Score/, exact: true });

@@ -3,11 +3,15 @@ import React from "react";
 import { redirect } from "next/navigation";
 
 import {
+  defaultDependencies,
   getActionRepository,
   getActionSessionService,
+  getActiveGuestPlayerId,
   getActiveOrganizerSession,
   getActivePlayerAccountId,
+  getCachedPlayerAccount,
 } from "@/app/actions/action-context";
+import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
 import { SessionManagerClient } from "./session-manager-client";
 import { OpenPlayManagerClient } from "./open-play-manager-client";
 import type { RoundProposal } from "@/lib/domain/types";
@@ -26,25 +30,27 @@ export default async function ActiveSessionPage({
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const isFromProfile = resolvedSearchParams?.from === "profile";
   const repository = getActionRepository();
-  const [accountId, guestPlayerId] = await Promise.all([
+  const [accountId, guestPlayerId, organizerSession] = await Promise.all([
     getActivePlayerAccountId(),
-    (await import("@/lib/auth/guest-session")).getGuestPlayerIdForGroup(groupId),
+    getActiveGuestPlayerId(groupId),
+    getActiveOrganizerSession(),
   ]);
-  const [group, sessionRecord, players, startedRounds, attendance] = await Promise.all([
+  const isSessionOrganizer = Boolean(organizerSession && organizerSession.groupId === groupId);
+  const [group, sessionRecord, players, startedRounds, attendance, isAccountOrganizer] = await Promise.all([
     repository.getGroup(groupId),
     repository.getSession(sessionId),
     repository.listPlayers(groupId, { includeInactive: true }),
     repository.listStartedRounds(sessionId),
     repository.listAttendance(sessionId),
+    !isSessionOrganizer && accountId
+      ? repository.isGroupOrganizer(groupId, accountId)
+      : Promise.resolve(false),
   ]);
 
   if (!group || !sessionRecord || sessionRecord.groupId !== groupId) {
     redirect(`/g/${groupId}`);
   }
 
-  const organizerSession = await getActiveOrganizerSession();
-  const isSessionOrganizer = Boolean(organizerSession && organizerSession.groupId === groupId);
-  const isAccountOrganizer = Boolean(accountId && (await repository.isGroupOrganizer(groupId, accountId)));
   const isOrganizer = isAccountOrganizer || isSessionOrganizer;
   const isGuestMember = Boolean(guestPlayerId && players.some((player) => player.id === guestPlayerId && player.active));
   const isMember = Boolean(accountId && players.some((player) => player.accountId === accountId && player.active)) || isGuestMember;
@@ -62,19 +68,33 @@ export default async function ActiveSessionPage({
     redirect(`/g/${groupId}/join?next=${encodeURIComponent(sessionPath)}`);
   }
 
+  const autoCloseResult =
+    sessionRecord.type === "open_play" && sessionRecord.status === "active"
+      ? await autoCloseOpenPlaySessionIfInactive(
+          repository,
+          sessionRecord,
+          defaultDependencies.now(),
+          startedRounds,
+        )
+      : { session: sessionRecord, closed: false };
+  const effectiveSession = autoCloseResult.session;
+  const effectiveRounds = autoCloseResult.closed
+    ? await repository.listStartedRounds(sessionId)
+    : startedRounds;
+
   const isHost = Boolean(accountId && group.ownerAccountId === accountId);
 
   const activePlayerIds = new Set(players.filter((p) => p.active).map((p) => p.id));
-  const sanitizedAttendance = sessionRecord.status === "active"
+  const sanitizedAttendance = effectiveSession.status === "active"
     ? attendance.map((a) => {
         if (a.leftRound === null && !activePlayerIds.has(a.playerId)) {
-          return { ...a, leftRound: sessionRecord.currentRoundNumber + 1 };
+          return { ...a, leftRound: effectiveSession.currentRoundNumber + 1 };
         }
         return a;
       })
     : attendance;
 
-  if (sessionRecord.type === "open_play") {
+  if (effectiveSession.type === "open_play") {
     const groupPermissions = parseGroupOrganizerPermissions(group.organizerPermissions);
     const canReviseCompletedSession =
       isOrganizer || isHost || Boolean(isMember && accountId && groupPermissions.members_revise_session);
@@ -83,10 +103,10 @@ export default async function ActiveSessionPage({
         <OpenPlayManagerClient
           groupId={groupId}
           groupName={group.name}
-          session={sessionRecord}
+          session={effectiveSession}
           players={players}
           attendance={sanitizedAttendance}
-          startedRounds={startedRounds}
+          startedRounds={effectiveRounds}
           isOrganizer={isOrganizer}
           isHost={isHost}
           isMember={isMember}
@@ -102,7 +122,7 @@ export default async function ActiveSessionPage({
   const [allRequests, rawPairSynergies, viewerAccount] = await Promise.all([
     repository.listPartnerRequests(sessionId),
     accountIds.length >= 2 ? repository.listPairSynergies(accountIds) : Promise.resolve([]),
-    accountId ? repository.getPlayerAccount(accountId) : Promise.resolve(null),
+    accountId ? getCachedPlayerAccount(accountId) : Promise.resolve(null),
   ]);
   const partnerRequests = isOrganizer ? allRequests : allRequests.filter(request => request.requesterPlayerId === viewerPlayer?.id || request.partnerPlayerId === viewerPlayer?.id);
   const pairSynergies = buildPairSynergies(rawPairSynergies);

@@ -88,7 +88,7 @@ export default async function PlayerPublicProfilePage({
         <section className="mx-auto max-w-xl md:max-w-2xl space-y-5">
           <header className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 lg:p-6">
             <div className="space-y-1">
-              <h1 className="font-display text-3xl font-black uppercase truncate text-black">
+              <h1 className="font-display text-3xl font-black truncate text-black">
                 {targetAccount.name}
               </h1>
               <p className="text-sm font-bold text-neutral-600">
@@ -193,7 +193,7 @@ export default async function PlayerPublicProfilePage({
 
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <h1 className="font-display text-3xl sm:text-4xl font-black uppercase truncate text-black leading-none">
+                  <h1 className="font-display text-3xl sm:text-4xl font-black truncate text-black leading-none">
                     {targetAccount.name}
                   </h1>
 

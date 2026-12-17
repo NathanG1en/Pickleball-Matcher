@@ -385,7 +385,7 @@ export function TemporaryGroupClient({
               )}
             </div>
           </div>
-          <h1 className="mt-2 font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-black">
+          <h1 className="mt-2 font-display text-3xl sm:text-4xl font-black tracking-tight text-black">
             {state?.name || "Quick Session"}
           </h1>
           <p className="mt-1 text-xs font-bold text-neutral-600">

@@ -88,7 +88,7 @@ export function ShareGroupModal({
           <span className="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-[#ccff00] border-2 border-black">
             Share Group
           </span>
-          <h2 id="share-group-title" className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-black">
+          <h2 id="share-group-title" className="font-display text-2xl sm:text-3xl font-black tracking-tight text-black">
             {groupName}
           </h2>
           <p className="text-xs font-bold text-neutral-600">

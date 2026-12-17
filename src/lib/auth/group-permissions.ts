@@ -35,6 +35,13 @@ export const GROUP_ORGANIZER_PERMISSION_DEFINITIONS: readonly PermissionDefiniti
     scope: "organizer",
   },
   {
+    key: "manage_member_permissions",
+    label: "Manage member permissions",
+    description: "Allows organizers to change regular member permissions.",
+    defaultValue: false,
+    scope: "organizer",
+  },
+  {
     key: "delete_group",
     label: "Delete group",
     description: "Allows organizers to permanently delete the group.",
@@ -45,6 +52,13 @@ export const GROUP_ORGANIZER_PERMISSION_DEFINITIONS: readonly PermissionDefiniti
 
 export const GROUP_MEMBER_PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
   {
+    key: "members_start_open_play",
+    label: "Start open play sessions",
+    description: "Allows regular group members to start an open play session when no session is active.",
+    defaultValue: false,
+    scope: "member",
+  },
+  {
     key: "members_revise_session",
     label: "Revise completed sessions",
     description: "Allows regular group members to log late games, edit or delete games, and update check-ins on ended sessions.",
@@ -54,10 +68,14 @@ export const GROUP_MEMBER_PERMISSION_DEFINITIONS: readonly PermissionDefinition[
 ] as const;
 
 export function parseGroupOrganizerPermissions(val: unknown): GroupOrganizerPermissions {
-  if (!val || typeof val !== "object") {
+  if (!val) {
     return { ...DEFAULT_GROUP_ORGANIZER_PERMISSIONS };
   }
-  const obj = typeof val === "string" ? safeJsonParse(val) : (val as Record<string, unknown>);
+  const parsed = typeof val === "string" ? safeJsonParse(val) : val;
+  if (!parsed || typeof parsed !== "object") {
+    return { ...DEFAULT_GROUP_ORGANIZER_PERMISSIONS };
+  }
+  const obj = parsed as Record<string, unknown>;
   return {
     edit_group_name:
       typeof obj.edit_group_name === "boolean"
@@ -71,6 +89,10 @@ export function parseGroupOrganizerPermissions(val: unknown): GroupOrganizerPerm
       typeof obj.manage_organizers === "boolean"
         ? obj.manage_organizers
         : DEFAULT_GROUP_ORGANIZER_PERMISSIONS.manage_organizers,
+    manage_member_permissions:
+      typeof obj.manage_member_permissions === "boolean"
+        ? obj.manage_member_permissions
+        : DEFAULT_GROUP_ORGANIZER_PERMISSIONS.manage_member_permissions,
     delete_group:
       typeof obj.delete_group === "boolean"
         ? obj.delete_group
@@ -79,6 +101,10 @@ export function parseGroupOrganizerPermissions(val: unknown): GroupOrganizerPerm
       typeof obj.members_revise_session === "boolean"
         ? obj.members_revise_session
         : DEFAULT_GROUP_ORGANIZER_PERMISSIONS.members_revise_session,
+    members_start_open_play:
+      typeof obj.members_start_open_play === "boolean"
+        ? obj.members_start_open_play
+        : DEFAULT_GROUP_ORGANIZER_PERMISSIONS.members_start_open_play,
   };
 }
 
@@ -97,6 +123,7 @@ export interface UserGroupPermissions {
   canEditGroupName: boolean;
   canEditGroupPrivacy: boolean;
   canManageOrganizers: boolean;
+  canManageMemberPermissions: boolean;
   canDeleteGroup: boolean;
   canManagePermissions: boolean;
   organizerPermissions: GroupOrganizerPermissions;
@@ -119,6 +146,7 @@ export function evaluateGroupPermissions({
       canEditGroupName: true,
       canEditGroupPrivacy: true,
       canManageOrganizers: true,
+      canManageMemberPermissions: true,
       canDeleteGroup: true,
       canManagePermissions: true,
       organizerPermissions: perms,
@@ -131,6 +159,7 @@ export function evaluateGroupPermissions({
       canEditGroupName: perms.edit_group_name,
       canEditGroupPrivacy: perms.edit_group_privacy,
       canManageOrganizers: perms.manage_organizers,
+      canManageMemberPermissions: perms.manage_member_permissions,
       canDeleteGroup: perms.delete_group,
       canManagePermissions: false,
       organizerPermissions: perms,
@@ -142,6 +171,7 @@ export function evaluateGroupPermissions({
     canEditGroupName: false,
     canEditGroupPrivacy: false,
     canManageOrganizers: false,
+    canManageMemberPermissions: false,
     canDeleteGroup: false,
     canManagePermissions: false,
     organizerPermissions: perms,

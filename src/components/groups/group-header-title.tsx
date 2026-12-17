@@ -46,7 +46,7 @@ export function GroupHeaderTitle({
               e.currentTarget.dataset.motion = "rest";
             }
           }}
-          className="group-name-nudge font-display text-2xl sm:text-3xl lg:text-4xl font-black uppercase text-black tracking-tight truncate min-w-0"
+          className="group-name-nudge font-display text-2xl sm:text-3xl lg:text-4xl font-black text-black tracking-tight truncate min-w-0"
         >
           {groupName}
         </h1>

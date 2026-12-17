@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 
 import { createPlayerAction, deletePlayerAction } from "@/app/actions/players";
 import { ImportPlayersPanel } from "@/components/groups/import-players-panel";
@@ -26,7 +25,6 @@ export function PlayersClient({
   currentAccountId?: string | null;
   isGroupMember?: boolean;
 }) {
-  const router = useRouter();
   const [prevInitialPlayers, setPrevInitialPlayers] = useState(initialPlayers);
   const [players, setPlayers] = useState<readonly PlayerRecord[]>(initialPlayers);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +50,6 @@ export function PlayersClient({
       });
       if (res.ok) {
         setPlayers((prev) => [...prev, res.data]);
-        router.refresh();
       } else {
         setError(res.error);
       }
@@ -74,7 +71,6 @@ export function PlayersClient({
       });
       if (res.ok) {
         setPlayers((prev) => prev.filter((p) => p.id !== player.id));
-        router.refresh();
       } else {
         setError(res.error);
       }
@@ -119,7 +115,6 @@ export function PlayersClient({
                 if (prev.some((p) => p.id === newP.id)) return prev;
                 return [...prev, newP as PlayerRecord];
               });
-              router.refresh();
             }}
           />
           <BottomSheet
@@ -148,7 +143,6 @@ export function PlayersClient({
                 });
                 setIsImportOpen(false);
                 setImportToast(summaryMessage);
-                router.refresh();
               }}
             />
           </BottomSheet>

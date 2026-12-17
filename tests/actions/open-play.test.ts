@@ -16,6 +16,11 @@ import {
 } from "@/app/actions/open-play";
 import { setActionRepository } from "@/app/actions/action-context";
 import { replaySynergies } from "@/lib/domain/synergy-replay";
+import {
+  autoCloseOpenPlaySessionIfInactive,
+  OPEN_PLAY_INACTIVITY_TIMEOUT_MS,
+  shouldAutoCloseOpenPlay,
+} from "@/lib/sessions/open-play-auto-close";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type { PlayerRecord } from "@/lib/domain/types";
 
@@ -786,6 +791,179 @@ describe("Open Play Server Actions", () => {
       startedAt: new Date(Date.now() - 86_400_000).toISOString(),
     });
     expect(res.ok).toBe(false);
+  });
+
+  it("auto-closes an inactive Open Play session after 4 hours anchored to the last recorded game", async () => {
+    const startRes = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(startRes.ok).toBe(true);
+    if (!startRes.ok) return;
+
+    await addOpenPlayPlayerAction({ groupId: "g1", sessionId: startRes.data.id, playerId: "p-user2" });
+    const gameRes = await submitOpenPlayGameAction({
+      groupId: "g1",
+      sessionId: startRes.data.id,
+      team1PlayerIds: ["p-host"],
+      team2PlayerIds: ["p-user2"],
+      team1Score: 11,
+      team2Score: 7,
+    });
+    expect(gameRes.ok).toBe(true);
+    if (!gameRes.ok) return;
+
+    const lastGameMs = gameRes.data.completedAt!.getTime();
+    const freshSession = (await repository.getSession(startRes.data.id))!;
+    const rounds = await repository.listStartedRounds(startRes.data.id);
+
+    // 3 hours after last game: stays active
+    expect(shouldAutoCloseOpenPlay(freshSession, rounds, new Date(lastGameMs + 3 * 60 * 60 * 1000))).toBe(false);
+
+    // 4 hours after last game: auto-closes with endedAt anchored to last game
+    const afterTimeout = new Date(lastGameMs + OPEN_PLAY_INACTIVITY_TIMEOUT_MS + 1_000);
+    const closed = await autoCloseOpenPlaySessionIfInactive(repository, freshSession, afterTimeout, rounds);
+    expect(closed.closed).toBe(true);
+    expect(closed.session.status).toBe("completed");
+    expect(closed.session.endedAt?.getTime()).toBe(Math.max(freshSession.startedAt.getTime() + 60_000, lastGameMs));
+  });
+
+  it("does not auto-close a newly-created backdated Open Play session", async () => {
+    const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    const startRes = await startOpenPlaySessionAction({
+      groupId: "g1",
+      startedAt: threeDaysAgo.toISOString(),
+    });
+    expect(startRes.ok).toBe(true);
+    if (!startRes.ok) return;
+
+    const rounds = await repository.listStartedRounds(startRes.data.id);
+    expect(shouldAutoCloseOpenPlay(startRes.data, rounds, new Date())).toBe(false);
+  });
+
+  it("auto-closes a stale Open Play session when starting a new Open Play session", async () => {
+    const fiveHoursAgo = new Date(Date.now() - 5 * 60 * 60 * 1000);
+    const staleId = "ses_stale_open_play";
+    await repository.insertSession(
+      {
+        id: staleId,
+        groupId: "g1",
+        courtCount: 1,
+        courtPlayerCounts: [4],
+        status: "active",
+        currentRoundNumber: 1,
+        startedAt: fiveHoursAgo,
+        endedAt: null,
+        version: 1,
+        type: "open_play",
+      },
+      [],
+    );
+    await repository.insertStartedRound({
+      round: {
+        id: "r_stale_1",
+        sessionId: staleId,
+        roundNumber: 1,
+        status: "started",
+        seed: 1,
+        scoreBreakdown: {
+          playingTime: 0,
+          consecutiveSit: 0,
+          partnerRepeat: 0,
+          skillBalance: 0,
+          opponentRepeat: 0,
+          tieBreak: 0,
+          total: 0,
+        },
+        createdAt: fiveHoursAgo,
+        startedAt: fiveHoursAgo,
+        completedAt: null,
+        version: 1,
+      },
+      matches: [],
+      matchPlayers: [],
+      sits: [],
+    });
+
+    const newRes = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(newRes.ok).toBe(true);
+
+    const staleSession = await repository.getSession(staleId);
+    expect(staleSession?.status).toBe("completed");
+    expect(staleSession?.endedAt?.getTime()).toBe(fiveHoursAgo.getTime() + 60_000);
+  });
+
+  it("allows regular members to start Open Play only when members_start_open_play is enabled", async () => {
+    // Switch caller to regular member (acc-user2)
+    mockActiveAccountId = "acc-user2";
+
+    // Disabled by default -> rejected
+    const blockedRes = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(blockedRes.ok).toBe(false);
+
+    // Enable members_start_open_play on group
+    await repository.updateGroupOrganizerPermissions("g1", {
+      edit_group_name: true,
+      edit_group_privacy: true,
+      manage_organizers: false,
+      manage_member_permissions: false,
+      delete_group: false,
+      members_revise_session: false,
+      members_start_open_play: true,
+    });
+
+    // Regular member still cannot backdate
+    const backdateRes = await startOpenPlaySessionAction({
+      groupId: "g1",
+      startedAt: new Date(Date.now() - 86_400_000).toISOString(),
+    });
+    expect(backdateRes.ok).toBe(false);
+
+    // Regular member can start a live Open Play session and is checked in
+    const allowedRes = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(allowedRes.ok).toBe(true);
+    if (!allowedRes.ok) return;
+
+    const attendance = await repository.listAttendance(allowedRes.data.id);
+    expect(attendance.some((a) => a.playerId === "p-user2" && a.leftRound === null)).toBe(true);
+
+    // Non-member is still blocked even when permission is enabled
+    mockActiveAccountId = "acc-outsider";
+    const outsiderRes = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(outsiderRes.ok).toBe(false);
+  });
+
+  it("records joinedAt on check-in, preserves joinedAt and sets leftAt on leave, and clears leftAt on rejoin", async () => {
+    const startRes = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(startRes.ok).toBe(true);
+    if (!startRes.ok) return;
+
+    mockActiveAccountId = "acc-user2";
+    const joinRes = await joinOpenPlaySessionAction({ groupId: "g1", sessionId: startRes.data.id });
+    expect(joinRes.ok).toBe(true);
+
+    const afterJoin = (await repository.listAttendance(startRes.data.id)).find((a) => a.playerId === "p-user2");
+    expect(afterJoin?.joinedAt).toBeInstanceOf(Date);
+    expect(afterJoin?.leftAt).toBeNull();
+    const initialJoinedAt = afterJoin!.joinedAt!.getTime();
+
+    const leaveRes = await removeOpenPlayPlayerAction({
+      groupId: "g1",
+      sessionId: startRes.data.id,
+      playerId: "p-user2",
+    });
+    expect(leaveRes.ok).toBe(true);
+
+    const afterLeave = (await repository.listAttendance(startRes.data.id)).find((a) => a.playerId === "p-user2");
+    expect(afterLeave?.leftRound).toBe(1);
+    expect(afterLeave?.joinedAt?.getTime()).toBe(initialJoinedAt);
+    expect(afterLeave?.leftAt).toBeInstanceOf(Date);
+
+    // Rejoining preserves original joinedAt and clears leftAt
+    const rejoinRes = await joinOpenPlaySessionAction({ groupId: "g1", sessionId: startRes.data.id });
+    expect(rejoinRes.ok).toBe(true);
+
+    const afterRejoin = (await repository.listAttendance(startRes.data.id)).find((a) => a.playerId === "p-user2");
+    expect(afterRejoin?.leftRound).toBeNull();
+    expect(afterRejoin?.joinedAt?.getTime()).toBe(initialJoinedAt);
+    expect(afterRejoin?.leftAt).toBeNull();
   });
 });
 
