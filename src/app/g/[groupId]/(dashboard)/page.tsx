@@ -8,8 +8,6 @@ import {
   getActiveOrganizerSession,
   getActivePlayerAccountId,
 } from "@/app/actions/action-context";
-import { Badge } from "@/components/ui/badge";
-import { ClientDate } from "@/components/ui/client-date-time";
 import { RecentGroupTracker } from "@/components/groups/recent-group-tracker";
 import { HomeScreenTip } from "@/components/groups/home-screen-tip";
 import { GroupOrganizersPanel } from "@/components/groups/group-organizers-panel";
@@ -17,7 +15,6 @@ import { GroupOptionsMenu } from "@/components/groups/group-options-menu";
 import { ShareGroupButton } from "@/components/groups/share-group-modal";
 import { GroupJoinCard } from "@/components/groups/group-join-card";
 import { PastSessionsList } from "@/components/groups/past-sessions-list";
-import { EndSessionNowButton } from "@/components/groups/end-session-now-button";
 import { GroupTournamentsList } from "@/components/tournaments/group-tournaments-list";
 import { WeeklyTrainingCard } from "@/components/training/weekly-training-card";
 import { ChevronLeftIcon } from "@/components/ui/icons";
@@ -354,51 +351,49 @@ export default async function GroupDashboardPage({
       ) : activeSession ? (
         <section
           data-testid="active-session-card"
-          className="relative bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4 cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all"
+          className="relative bg-white border-2 border-black rounded-2xl px-4 py-3.5 cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all"
         >
           <Link
             href={`/g/${groupId}/sessions/${activeSession.id}`}
             data-testid="active-session-overlay-link"
             className="absolute inset-0 z-10 rounded-2xl"
-            aria-label={isOrganizer ? "Resume Session" : "View Live Session"}
+            aria-label="View Live Session"
           />
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
               <span
-                className="inline-block h-2.5 w-2.5 rounded-full bg-[#C8F82B] border border-[#111111] shrink-0"
+                className="inline-block h-2.5 w-2.5 rounded-full bg-[#C8F82B] border border-black motion-safe:animate-pulse shrink-0"
                 aria-hidden="true"
               />
-              <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
-                {activeSession.name || "Session In Progress"}
+              <h2 className="font-display text-lg sm:text-xl font-black uppercase tracking-tight text-black leading-none truncate">
+                {activeSession.name || "Live Session"}
               </h2>
+              {activeSession.currentRoundNumber > 0 && (
+                <span className="text-xs font-bold text-neutral-500 whitespace-nowrap shrink-0">
+                  · R{activeSession.currentRoundNumber}
+                </span>
+              )}
             </div>
-            <p className="text-xs sm:text-sm font-bold text-neutral-600">
-              <ClientDate
-                date={activeSession.startedAt}
-                prefix="Started "
-                options={{
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                }}
-              />
-              {" · "}
-              {activeSession.courtCount} court{activeSession.courtCount > 1 ? "s" : ""}
-              {activeSession.currentRoundNumber > 0 ? ` · Round ${activeSession.currentRoundNumber}` : ""}
-            </p>
+            <Link
+              href={`/g/${groupId}/sessions/${activeSession.id}`}
+              className="relative z-20 inline-flex items-center justify-center shrink-0 px-3.5 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-transform whitespace-nowrap"
+            >
+              View →
+            </Link>
           </div>
 
           {currentRoundMatches.length > 0 && (
-            <div className="relative z-20 space-y-2 pt-2 border-t-2 border-neutral-200">
-              <h3 className="text-xs font-black uppercase tracking-wider text-neutral-600">Current Matchups</h3>
-              <div data-testid="current-matchups" className="space-y-2">
-                {[...currentRoundMatches]
-                  .sort((a, b) => {
-                    const isViewerIn = (matchId: string) =>
-                      Boolean(viewerPlayerId && currentMatchPlayers.some((mp) => mp.matchId === matchId && mp.playerId === viewerPlayerId));
-                    return Number(isViewerIn(b.id)) - Number(isViewerIn(a.id)) || a.courtNumber - b.courtNumber;
-                  })
-                  .map((m) => {
+            <div
+              data-testid="current-matchups"
+              className="relative z-20 mt-3 pt-2.5 border-t border-black/15 space-y-1.5"
+            >
+              {[...currentRoundMatches]
+                .sort((a, b) => {
+                  const isViewerIn = (matchId: string) =>
+                    Boolean(viewerPlayerId && currentMatchPlayers.some((mp) => mp.matchId === matchId && mp.playerId === viewerPlayerId));
+                  return Number(isViewerIn(b.id)) - Number(isViewerIn(a.id)) || a.courtNumber - b.courtNumber;
+                })
+                .map((m) => {
                   const t1 = currentMatchPlayers
                     .filter((mp) => mp.matchId === m.id && mp.team === 1)
                     .map((mp) => playerNameMap[mp.playerId] ?? mp.playerId);
@@ -412,55 +407,27 @@ export default async function GroupDashboardPage({
                     <div
                       key={m.id}
                       data-viewer-match={isViewerMatch ? "true" : undefined}
-                      className={`p-3 rounded-xl text-xs flex items-center justify-between gap-2 bg-white ${isViewerMatch ? "ring-2 ring-black" : ""}`}
+                      className="flex items-baseline justify-between gap-3 text-xs"
                     >
-                      <div>
-                        <span className="font-black text-black flex items-center gap-2">
-                          Court {m.courtNumber}
-                          {isViewerMatch && (
-                            <span className="rounded-md border-2 border-black bg-[#ccff00] px-1.5 py-0.5 text-xs font-bold text-black">You&apos;re here</span>
-                          )}
+                      <p className="min-w-0 flex-1 text-neutral-800 leading-snug break-words">
+                        <span className="font-bold text-neutral-500 mr-1.5">Court {m.courtNumber}:</span>
+                        {isViewerMatch && (
+                          <span className="inline-block rounded border border-black bg-[#ccff00] px-1 py-0 text-[11px] font-bold text-black mr-1.5 align-baseline">
+                            You&apos;re here
+                          </span>
+                        )}
+                        <span className="font-bold text-black">
+                          {t1.join(" & ")} <span className="font-semibold text-neutral-500">vs</span> {t2.join(" & ")}
                         </span>
-                        <span className="font-bold text-neutral-800">{t1.join(" & ")} vs {t2.join(" & ")}</span>
-                      </div>
+                      </p>
                       {m.status === "completed" && (
-                        <Badge variant="success" className="shrink-0 whitespace-nowrap font-mono font-bold">
-                          {m.team1Score} – {m.team2Score}
-                        </Badge>
+                        <span className="shrink-0 whitespace-nowrap font-mono font-black tabular-nums text-xs text-black">
+                          {m.team1Score}–{m.team2Score}
+                        </span>
                       )}
                     </div>
                   );
                 })}
-              </div>
-            </div>
-          )}
-
-          {isOrganizer ? (
-            <div className="grid grid-cols-4 gap-3 items-stretch relative z-20">
-              <div className="col-span-1">
-                <EndSessionNowButton
-                  groupId={groupId}
-                  sessionId={activeSession.id}
-                  sessionType={activeSession.type}
-                  sessionVersion={activeSession.version}
-                  gamesInProgress={currentRoundMatches.filter((m) => m.status === "pending").length}
-                />
-              </div>
-              <Link
-                href={`/g/${groupId}/sessions/${activeSession.id}`}
-                className="col-span-3 flex items-center justify-center text-center py-3.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base sm:text-lg font-bold shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)] transition-transform active:translate-x-0.5 active:translate-y-0.5"
-              >
-                <span>Resume Session →</span>
-              </Link>
-            </div>
-          ) : (
-            <div className="relative z-20">
-              <Link
-                href={`/g/${groupId}/sessions/${activeSession.id}`}
-                className="block text-center w-full py-3.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-lg font-bold shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)] transition-transform active:translate-x-0.5 active:translate-y-0.5"
-              >
-                <span>View Live Session →</span>
-              </Link>
             </div>
           )}
         </section>

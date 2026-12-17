@@ -253,21 +253,23 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).not.toContain("Edit group name");
     });
 
-    it("displays active session and current matchups to members", async () => {
+    it("displays compact active session and current matchups to members", async () => {
       const repo = createTestRepository({ activeSession: true, activeRound: true });
       setActionRepository(repo);
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
 
-      expect(html).toContain("Session In Progress");
-      expect(html).toContain("Current Matchups");
+      expect(html).toContain(">Live Session<");
+      expect(html).toContain("· R1");
       expect(html).toContain('data-testid="current-matchups"');
       // Every court is listed in full; no clipped inner scroll box
       expect(html).not.toMatch(/data-testid="current-matchups" class="[^"]*max-h-/);
-      expect(html).toContain("Court 1");
-      expect(html).toContain("Host Pro vs Member Joe");
-      expect(html).toContain("View Live Session →");
+      expect(html).toContain("Court 1:");
+      expect(html).toContain("Host Pro");
+      expect(html).toContain("Member Joe");
+      expect(html).toContain(">View →<");
+      expect(html).not.toContain("Current Matchups");
       expect(html).not.toContain("Resume Session →");
       expect(html).not.toContain("End Session");
     });
@@ -282,12 +284,12 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).toContain('data-testid="active-session-overlay-link"');
       expect(html).toContain('data-testid="current-matchups"');
       // The matchups wrapper sits at z-20, above the z-10 overlay link
-      expect(html).toMatch(/class="[^"]*relative z-20[^"]*"[^>]*>\s*<h3[^>]*>Current Matchups<\/h3>\s*<div data-testid="current-matchups"/);
+      expect(html).toMatch(/data-testid="current-matchups" class="[^"]*relative z-20/);
       // The signed-in member is playing on Court 1, so that court is tagged for them
-      expect(html).toMatch(/data-viewer-match="true"[^>]*>.*?Court 1.*?You&#x27;re here/);
+      expect(html).toMatch(/data-viewer-match="true"[^>]*>.*?Court 1:.*?You&#x27;re here/);
     });
 
-    it("allows organizers to see 'End Session' button for active normal session", async () => {
+    it("renders compact regular active session card matching Open Play for organizers", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(hostAccountId);
       const repo = createTestRepository({ activeSession: true, activeRound: true });
       setActionRepository(repo);
@@ -295,10 +297,11 @@ describe("Player View for Groups and Sessions", () => {
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
 
-      expect(html).toContain("Session In Progress");
-      expect(html).toContain("Resume Session →");
-      expect(html).toContain("End Session");
-      expect(html).toContain("end-session-now-button");
+      expect(html).toContain(">Live Session<");
+      expect(html).toContain(">View →<");
+      expect(html).toContain("motion-safe:animate-pulse");
+      expect(html).not.toContain("end-session-now-button");
+      expect(html).not.toContain("Resume Session →");
       expect(html).not.toContain("Active Game");
       expect(html).not.toContain("In Play");
     });
@@ -423,7 +426,7 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).not.toMatch(/<section[^>]*data-testid="active-session-card"[^>]*shadow-/);
       expect(html).not.toMatch(/<section[^>]*data-testid="weekly-training-card"[^>]*shadow-/);
       expect(html).not.toMatch(/<section[^>]*aria-label="Group roster"[^>]*shadow-/);
-      expect(html).toContain("shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)]"); // buttons keep shadow
+      expect(html).toContain("shadow-[2px_2px_0px_0px_#000]"); // buttons keep shadow
     });
 
     it("allows non-members to view a public group but hides active/past sessions and shows join card", async () => {
@@ -440,7 +443,7 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).toContain("Host Pro");
 
       // Cannot see active session or matchups
-      expect(html).not.toContain("Session In Progress");
+      expect(html).not.toContain("Live Session");
       expect(html).not.toContain("Current Matchups");
       expect(html).not.toContain("Court 1");
       expect(html).not.toContain("Past Sessions");
@@ -460,7 +463,7 @@ describe("Player View for Groups and Sessions", () => {
 
       expect(html).toContain("Pickleball Squad");
       expect(html).toContain("Member Joe");
-      expect(html).not.toContain("Session In Progress");
+      expect(html).not.toContain("Live Session");
       expect(html).toContain("Sign In to Join Group");
     });
 
