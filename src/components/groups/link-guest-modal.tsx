@@ -162,7 +162,7 @@ export function LinkGuestModal({
           </span>
           <h2
             id="link-guest-title"
-            className="font-display text-2xl font-black uppercase tracking-tight text-black"
+            className="font-display text-2xl font-black tracking-tight text-black"
           >
             Link {guestPlayer.name}
           </h2>

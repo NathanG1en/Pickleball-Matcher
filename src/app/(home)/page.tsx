@@ -192,7 +192,7 @@ export default async function HomePage({
               </span>
             </div>
 
-            <h2 className="font-display text-2xl font-black uppercase text-black leading-tight truncate">
+            <h2 className="font-display text-2xl font-black text-black leading-tight truncate">
               {activeGroup.name}
             </h2>
             <p className="text-xs font-bold text-neutral-700">

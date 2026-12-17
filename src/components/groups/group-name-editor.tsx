@@ -102,7 +102,7 @@ export function GroupNameEditor({
 
   return (
     <div className="flex items-center gap-2">
-      <h1 className="font-display text-3xl sm:text-4xl font-black uppercase text-black tracking-tight truncate">
+      <h1 className="font-display text-3xl sm:text-4xl font-black text-black tracking-tight truncate">
         {name}
       </h1>
       {canEdit && (

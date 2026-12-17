@@ -79,8 +79,9 @@ describe("PublicGroupList group card responsive layout", () => {
     expect(html).toContain("[overflow-wrap:anywhere]");
     // Does not use premature single line truncation
     expect(html).not.toContain("truncate font-display");
-    // Typography is bold condensed without font size reduction
-    expect(html).toContain("font-display text-xl font-black uppercase");
+    // Typography is bold condensed without font size reduction or forced uppercase
+    expect(html).toContain("font-display text-xl font-black text-black");
+    expect(html).not.toContain("font-display text-xl font-black uppercase");
   });
 
   it("places role badge alongside title in wrapping container and active player count directly beneath", () => {

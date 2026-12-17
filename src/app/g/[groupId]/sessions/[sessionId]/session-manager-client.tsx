@@ -2563,7 +2563,7 @@ export function SessionManagerClient({
                 className="inline-block w-2.5 h-2.5 rounded-full bg-[#C8F82B] border border-[#111111] shrink-0"
                 aria-hidden="true"
               />
-              <span className="text-xs font-black text-black/80 uppercase tracking-widest">
+              <span className="text-xs font-black text-black/80 tracking-wide">
                 {groupName}
               </span>
             </div>
@@ -2654,7 +2654,7 @@ export function SessionManagerClient({
                   className="inline-block w-2.5 h-2.5 rounded-full bg-[#C6F832] border border-[#111] shrink-0"
                   aria-hidden="true"
                 />
-                <span className="text-xs font-black text-black/80 uppercase tracking-widest">
+                <span className="text-xs font-black text-black/80 tracking-wide">
                   {groupName}
                 </span>
               </div>

@@ -242,7 +242,7 @@ export function PublicGroupList({
 
                 <div className="min-w-0 flex-1 space-y-1 relative z-10 pointer-events-none">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="line-clamp-2 font-display text-xl font-black uppercase text-black leading-snug break-words [overflow-wrap:anywhere]">
+                    <h2 className="line-clamp-2 font-display text-xl font-black text-black leading-snug break-words [overflow-wrap:anywhere]">
                       {group.name}
                     </h2>
                     {group.isHost ? (

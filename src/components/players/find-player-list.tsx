@@ -240,7 +240,7 @@ export function FindPlayerList({
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-snug break-words">
+                    <h2 className="font-display text-lg sm:text-xl font-black text-black leading-snug break-words">
                       {player.name}
                     </h2>
                     {isSelf && (
