@@ -283,8 +283,8 @@ describe("Player View for Groups and Sessions", () => {
 
       expect(html).toContain('data-testid="active-session-overlay-link"');
       expect(html).toContain('data-testid="current-matchups"');
-      // The matchups wrapper sits at z-20, above the z-10 overlay link
-      expect(html).toMatch(/data-testid="current-matchups" class="[^"]*relative z-20/);
+      // The matchups wrapper sits visually above the card overlay link but passes clicks through to it
+      expect(html).toMatch(/data-testid="current-matchups" class="[^"]*relative z-20 pointer-events-none/);
       // The signed-in member is playing on Court 1, so that court is tagged for them
       expect(html).toMatch(/data-viewer-match="true"[^>]*>.*?Court 1:.*?You&#x27;re here/);
       // Pending court highlights which team serves first matching getFirstServingTeam
@@ -381,6 +381,7 @@ describe("Player View for Groups and Sessions", () => {
       const html = renderToStaticMarkup(pageJsx);
 
       expect(html).toContain('data-testid="open-play-latest-game"');
+      expect(html).toMatch(/data-testid="open-play-latest-game" class="[^"]*pointer-events-none/);
       expect(html).toContain("Last:");
       expect(html).toContain("11–9");
       expect(html).not.toContain("11–7");

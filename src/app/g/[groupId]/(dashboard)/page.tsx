@@ -345,7 +345,7 @@ export default async function GroupDashboardPage({
               {latestGame && (
                 <div
                   data-testid="open-play-latest-game"
-                  className="relative z-20 mt-3 pt-2.5 border-t border-white/15 flex items-baseline justify-between gap-3 text-xs"
+                  className="relative z-20 pointer-events-none mt-3 pt-2.5 border-t border-white/15 flex items-baseline justify-between gap-3 text-xs"
                 >
                   <p className="min-w-0 flex-1 text-neutral-300 leading-snug break-words">
                     <span className="font-semibold text-neutral-400 mr-1.5">Last:</span>
@@ -410,7 +410,7 @@ export default async function GroupDashboardPage({
           {currentRoundMatches.length > 0 && (
             <div
               data-testid="current-matchups"
-              className="relative z-20 mt-3 pt-2.5 border-t border-white/15 space-y-1.5"
+              className="relative z-20 pointer-events-none mt-3 pt-2.5 border-t border-white/15 space-y-1.5"
             >
               {[...currentRoundMatches]
                 .sort((a, b) => {
