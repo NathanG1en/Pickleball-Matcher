@@ -438,6 +438,25 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
       const unchanged = await repository.getGroup("g1");
       expect(unchanged?.organizerPermissions?.manage_organizers).toBe(false);
     });
+
+    it("parses JSON string organizer_permissions returned by Postgres jsonb columns", () => {
+      const parsed = parseGroupOrganizerPermissions(
+        JSON.stringify({
+          edit_group_name: false,
+          edit_group_privacy: true,
+          manage_organizers: true,
+          manage_member_permissions: true,
+          delete_group: false,
+          members_revise_session: true,
+          members_start_open_play: true,
+        }),
+      );
+      expect(parsed.edit_group_name).toBe(false);
+      expect(parsed.manage_organizers).toBe(true);
+      expect(parsed.manage_member_permissions).toBe(true);
+      expect(parsed.members_revise_session).toBe(true);
+      expect(parsed.members_start_open_play).toBe(true);
+    });
   });
 
   describe("updateGroupVisibilityAction permissions", () => {

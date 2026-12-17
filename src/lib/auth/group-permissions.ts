@@ -68,10 +68,14 @@ export const GROUP_MEMBER_PERMISSION_DEFINITIONS: readonly PermissionDefinition[
 ] as const;
 
 export function parseGroupOrganizerPermissions(val: unknown): GroupOrganizerPermissions {
-  if (!val || typeof val !== "object") {
+  if (!val) {
     return { ...DEFAULT_GROUP_ORGANIZER_PERMISSIONS };
   }
-  const obj = typeof val === "string" ? safeJsonParse(val) : (val as Record<string, unknown>);
+  const parsed = typeof val === "string" ? safeJsonParse(val) : val;
+  if (!parsed || typeof parsed !== "object") {
+    return { ...DEFAULT_GROUP_ORGANIZER_PERMISSIONS };
+  }
+  const obj = parsed as Record<string, unknown>;
   return {
     edit_group_name:
       typeof obj.edit_group_name === "boolean"
