@@ -388,6 +388,22 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).not.toContain("Recent Games");
     });
 
+    it("displays custom session name on the Open Play banner when renamed", async () => {
+      vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(hostAccountId);
+      const repo = createTestRepository({ activeSession: true, activeRound: true });
+      const session = await repo.getSession(activeSessionId);
+      if (session) {
+        await repo.updateSession({ ...session, type: "open_play", name: "Friday Night Open Play" });
+      }
+      setActionRepository(repo);
+
+      const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
+      const html = renderToStaticMarkup(pageJsx);
+
+      expect(html).toContain(">Friday Night Open Play<");
+      expect(html).not.toContain(">Open Play<");
+    });
+
     it("makes the active session in progress card clickable anywhere to open the session", async () => {
       const repo = createTestRepository({ activeSession: true, activeRound: true });
       setActionRepository(repo);

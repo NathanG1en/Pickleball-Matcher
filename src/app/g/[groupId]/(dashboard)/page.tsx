@@ -320,8 +320,8 @@ export default async function GroupDashboardPage({
                     className="inline-block h-3 w-3 rounded-full bg-[#16A34A] border-[1.5px] border-black ring-2 ring-[#16A34A]/30 motion-safe:animate-pulse shrink-0"
                     aria-hidden="true"
                   />
-                  <h2 className="font-display text-lg sm:text-xl font-black uppercase tracking-tight text-black leading-none">
-                    Open Play
+                  <h2 className="font-display text-lg sm:text-xl font-black uppercase tracking-tight text-black leading-none truncate">
+                    {activeSession.name || "Open Play"}
                   </h2>
                 </div>
                 <div className="relative z-20 flex items-center gap-2 shrink-0">
