@@ -18,6 +18,7 @@ import "@fontsource/jetbrains-mono/800.css";
 import { getActivePlayerAccountId, getCachedPlayerAccount } from "@/app/actions/action-context";
 import { ResponsiveNavigation } from "@/components/navigation/responsive-navigation";
 import { OnboardingWalkthrough } from "@/components/onboarding/onboarding-walkthrough";
+import { SessionGuard } from "@/components/auth/session-guard";
 import {
   DEFAULT_UI_PREFERENCES,
   type OnboardingPageKey,
@@ -83,6 +84,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en">
       <body className="min-h-screen min-h-[100svh] flex flex-col">
         <ResponsiveNavigation playerAccount={playerAccount} />
+        {playerAccount && <SessionGuard />}
         {playerAccount && (
           <OnboardingWalkthrough
             initialOnboardingStatus={playerAccount.onboardingStatus}
