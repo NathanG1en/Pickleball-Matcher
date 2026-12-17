@@ -928,6 +928,42 @@ describe("Open Play Server Actions", () => {
     const outsiderRes = await startOpenPlaySessionAction({ groupId: "g1" });
     expect(outsiderRes.ok).toBe(false);
   });
+
+  it("records joinedAt on check-in, preserves joinedAt and sets leftAt on leave, and clears leftAt on rejoin", async () => {
+    const startRes = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(startRes.ok).toBe(true);
+    if (!startRes.ok) return;
+
+    mockActiveAccountId = "acc-user2";
+    const joinRes = await joinOpenPlaySessionAction({ groupId: "g1", sessionId: startRes.data.id });
+    expect(joinRes.ok).toBe(true);
+
+    const afterJoin = (await repository.listAttendance(startRes.data.id)).find((a) => a.playerId === "p-user2");
+    expect(afterJoin?.joinedAt).toBeInstanceOf(Date);
+    expect(afterJoin?.leftAt).toBeNull();
+    const initialJoinedAt = afterJoin!.joinedAt!.getTime();
+
+    const leaveRes = await removeOpenPlayPlayerAction({
+      groupId: "g1",
+      sessionId: startRes.data.id,
+      playerId: "p-user2",
+    });
+    expect(leaveRes.ok).toBe(true);
+
+    const afterLeave = (await repository.listAttendance(startRes.data.id)).find((a) => a.playerId === "p-user2");
+    expect(afterLeave?.leftRound).toBe(1);
+    expect(afterLeave?.joinedAt?.getTime()).toBe(initialJoinedAt);
+    expect(afterLeave?.leftAt).toBeInstanceOf(Date);
+
+    // Rejoining preserves original joinedAt and clears leftAt
+    const rejoinRes = await joinOpenPlaySessionAction({ groupId: "g1", sessionId: startRes.data.id });
+    expect(rejoinRes.ok).toBe(true);
+
+    const afterRejoin = (await repository.listAttendance(startRes.data.id)).find((a) => a.playerId === "p-user2");
+    expect(afterRejoin?.leftRound).toBeNull();
+    expect(afterRejoin?.joinedAt?.getTime()).toBe(initialJoinedAt);
+    expect(afterRejoin?.leftAt).toBeNull();
+  });
 });
 
 

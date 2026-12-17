@@ -183,6 +183,8 @@ type AttendanceRow = {
   player_id: string;
   joined_round: number;
   left_round: number | null;
+  joined_at?: Date | null;
+  left_at?: Date | null;
 };
 
 type RoundRow = {
@@ -591,6 +593,8 @@ const mapAttendance = (row: AttendanceRow): AttendanceRecord => ({
   playerId: row.player_id,
   joinedRound: row.joined_round,
   leftRound: row.left_round,
+  joinedAt: row.joined_at ?? null,
+  leftAt: row.left_at ?? null,
 });
 
 const mapRound = (row: RoundRow): RoundRecord => ({
@@ -2030,7 +2034,7 @@ export class PostgresRepositories implements DomainRepository {
 
   async listAttendance(sessionId: string): Promise<readonly AttendanceRecord[]> {
     const rows = await this.query<AttendanceRow[]>`
-      select session_id, player_id, joined_round, left_round
+      select session_id, player_id, joined_round, left_round, joined_at, left_at
       from session_attendance where session_id = ${sessionId} order by player_id
     `;
     return rows.map(mapAttendance);
@@ -2174,12 +2178,16 @@ export class PostgresRepositories implements DomainRepository {
         player_id: a.playerId,
         joined_round: a.joinedRound,
         left_round: a.leftRound,
+        joined_at: a.joinedAt ?? null,
+        left_at: a.leftAt ?? null,
       }));
       await this.query`
-        insert into session_attendance ${this.query(rows, "session_id", "player_id", "joined_round", "left_round")}
+        insert into session_attendance ${this.query(rows, "session_id", "player_id", "joined_round", "left_round", "joined_at", "left_at")}
         on conflict (session_id, player_id) do update set
           joined_round = excluded.joined_round,
-          left_round = excluded.left_round
+          left_round = excluded.left_round,
+          joined_at = coalesce(excluded.joined_at, session_attendance.joined_at),
+          left_at = excluded.left_at
       `;
     }
   }
@@ -2197,15 +2205,20 @@ export class PostgresRepositories implements DomainRepository {
   }
 
   async saveAttendance(attendance: AttendanceRecord) {
+    const joinedAt = attendance.joinedAt ?? null;
+    const leftAt = attendance.leftRound === null ? null : (attendance.leftAt ?? null);
     await this.query`
-      insert into session_attendance (session_id, player_id, joined_round, left_round)
+      insert into session_attendance (session_id, player_id, joined_round, left_round, joined_at, left_at)
       values (
         ${attendance.sessionId}, ${attendance.playerId},
-        ${attendance.joinedRound}, ${attendance.leftRound}
+        ${attendance.joinedRound}, ${attendance.leftRound},
+        ${joinedAt}, ${leftAt}
       )
       on conflict (session_id, player_id) do update set
         joined_round = excluded.joined_round,
-        left_round = excluded.left_round
+        left_round = excluded.left_round,
+        joined_at = coalesce(excluded.joined_at, session_attendance.joined_at),
+        left_at = excluded.left_at
     `;
   }
 

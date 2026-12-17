@@ -465,18 +465,46 @@ export function OpenPlayManagerClient({
   const [showReviseSession, setShowReviseSession] = useState(false);
   const [reviseTab, setReviseTab] = useState<"game" | "players">("game");
 
+  const formatDurationMinutes = (startMs: number, endMs: number): string => {
+    const diffMinutes = Math.max(1, Math.round((endMs - startMs) / (1000 * 60)));
+    const hours = Math.floor(diffMinutes / 60);
+    const mins = diffMinutes % 60;
+    return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+  };
+
   let durationFormatted: string | null = null;
   if (currentSession.endedAt && currentSession.startedAt) {
     const startMs = new Date(currentSession.startedAt).getTime();
     const endMs = new Date(currentSession.endedAt).getTime();
-    const diffMinutes = Math.max(1, Math.round((endMs - startMs) / (1000 * 60)));
-    const hours = Math.floor(diffMinutes / 60);
-    const mins = diffMinutes % 60;
-    if (hours > 0) {
-      durationFormatted = `${hours}h ${mins}m`;
-    } else {
-      durationFormatted = `${mins}m`;
-    }
+    durationFormatted = formatDurationMinutes(startMs, endMs);
+  }
+
+  const viewerAttendance = currentViewerPlayerId
+    ? localAttendance.find((a) => a.playerId === currentViewerPlayerId)
+    : undefined;
+
+  let viewerTimeRange: { start: Date; end: Date; durationFormatted: string } | null = null;
+  if (
+    currentSession.endedAt &&
+    currentSession.startedAt &&
+    currentViewerPlayerId &&
+    (viewerAttendance || (viewerSessionStats && viewerSessionStats.gamesPlayed > 0))
+  ) {
+    const sessionStartMs = new Date(currentSession.startedAt).getTime();
+    const sessionEndMs = new Date(currentSession.endedAt).getTime();
+    const rawJoinedMs = viewerAttendance?.joinedAt
+      ? new Date(viewerAttendance.joinedAt).getTime()
+      : sessionStartMs;
+    const rawLeftMs = viewerAttendance?.leftAt
+      ? new Date(viewerAttendance.leftAt).getTime()
+      : sessionEndMs;
+    const clampedStartMs = Math.min(sessionEndMs, Math.max(sessionStartMs, rawJoinedMs));
+    const clampedEndMs = Math.min(sessionEndMs, Math.max(clampedStartMs, rawLeftMs));
+    viewerTimeRange = {
+      start: new Date(clampedStartMs),
+      end: new Date(clampedEndMs),
+      durationFormatted: formatDurationMinutes(clampedStartMs, clampedEndMs),
+    };
   }
 
   // User/client-local match submission state
@@ -949,10 +977,11 @@ export function OpenPlayManagerClient({
         playerId,
       });
       if (res.ok) {
+        const leftNow = new Date();
         setLocalAttendance((prev) =>
-          prev.map((a) => (a.playerId === playerId ? { ...a, leftRound: 1 } : a)),
+          prev.map((a) => (a.playerId === playerId ? { ...a, leftRound: 1, leftAt: leftNow } : a)),
         );
-        showToast("Player removed from session.");
+        showToast(playerId === currentViewerPlayerId ? "You left the session." : "Player removed from session.");
       } else {
         setError(res.error ?? "Failed to remove player.");
       }
@@ -1673,20 +1702,32 @@ export function OpenPlayManagerClient({
           ariaLabel={isFromProfile ? "Go back to profile" : "Go back"}
           className="inline-flex items-center shrink-0 min-h-11 py-2 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
         />
-        {(isOrganizer || isHost) ? (
-          <div className="shrink-0">
-            <SessionOptionsMenu
-              groupId={groupId}
-              sessionId={session.id}
-              sessionName={sessionName}
-              sessionDate={currentSession.startedAt}
-              sessionType="open_play"
-              redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
-              onEndSession={isSessionActive && canManage ? handleEndSession : undefined}
-              onImportPlayers={() => setIsImportModalOpen(true)}
-              onRenamed={(newName) => setSessionName(newName)}
-              onDateUpdated={(updated) => setCurrentSession(updated)}
-            />
+        {(isSessionActive && isViewerCheckedIn && currentViewerPlayerId) || isOrganizer || isHost ? (
+          <div className="flex items-center gap-2 shrink-0">
+            {isSessionActive && isViewerCheckedIn && currentViewerPlayerId && (
+              <button
+                type="button"
+                onClick={() => handleRemovePlayer(currentViewerPlayerId)}
+                data-testid="leave-open-play-button"
+                className="inline-flex min-h-11 py-2 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-white hover:bg-neutral-100 px-3.5 text-sm font-bold leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              >
+                Leave Session
+              </button>
+            )}
+            {(isOrganizer || isHost) && (
+              <SessionOptionsMenu
+                groupId={groupId}
+                sessionId={session.id}
+                sessionName={sessionName}
+                sessionDate={currentSession.startedAt}
+                sessionType="open_play"
+                redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
+                onEndSession={isSessionActive && canManage ? handleEndSession : undefined}
+                onImportPlayers={() => setIsImportModalOpen(true)}
+                onRenamed={(newName) => setSessionName(newName)}
+                onDateUpdated={(updated) => setCurrentSession(updated)}
+              />
+            )}
           </div>
         ) : null}
       </div>
@@ -1746,7 +1787,20 @@ export function OpenPlayManagerClient({
           </header>
 
           {/* Quick Stats Grid */}
-          <div className="grid grid-cols-2 rounded-2xl border-2 border-[#111] bg-white divide-x-2 divide-black/10 overflow-hidden text-center py-3">
+          <div
+            data-testid="open-play-summary-stats"
+            className={`grid ${durationFormatted ? "grid-cols-3" : "grid-cols-2"} rounded-2xl border-2 border-[#111] bg-white divide-x-2 divide-black/10 overflow-hidden text-center py-3`}
+          >
+            {durationFormatted && (
+              <div className="px-2" data-testid="open-play-summary-duration">
+                <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
+                  {durationFormatted}
+                </span>
+                <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
+                  Duration
+                </span>
+              </div>
+            )}
             <div className="px-2">
               <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
                 {completedMatches.length}
@@ -1783,6 +1837,23 @@ export function OpenPlayManagerClient({
                   <span><strong className="font-black text-black">{viewerSessionStats.gamesPlayed}</strong> {viewerSessionStats.gamesPlayed === 1 ? "game" : "games"}</span>
                 </div>
               </div>
+              {viewerTimeRange && (
+                <div
+                  data-testid="personal-session-duration"
+                  className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-bold text-neutral-700"
+                >
+                  <span>
+                    You were there{" "}
+                    <strong className="font-black text-black">{viewerTimeRange.durationFormatted}</strong>
+                  </span>
+                  <span aria-hidden="true" className="text-neutral-400">·</span>
+                  <span>
+                    <ClientTime date={viewerTimeRange.start} />
+                    {" – "}
+                    <ClientTime date={viewerTimeRange.end} />
+                  </span>
+                </div>
+              )}
               {viewerRatingChange ? (() => {
                 const { formatted: deltaFormatted, isPositive, isNegative } = formatSessionDuprDelta(
                   viewerRatingChange.after - viewerRatingChange.before,
@@ -1848,16 +1919,6 @@ export function OpenPlayManagerClient({
                 {" · Auto-ends after 4 hrs of inactivity"}
               </p>
             </div>
-            {isViewerCheckedIn && currentViewerPlayerId && (
-              <button
-                type="button"
-                onClick={() => handleRemovePlayer(currentViewerPlayerId)}
-                data-testid="leave-open-play-button"
-                className="shrink-0 inline-flex items-center justify-center min-h-10 px-3.5 py-2 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-black text-xs sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
-              >
-                Leave Session
-              </button>
-            )}
           </div>
 
           {error && (

@@ -251,6 +251,8 @@ export interface AttendanceRecord {
   readonly playerId: string;
   joinedRound: number;
   leftRound: number | null;
+  joinedAt?: Date | null;
+  leftAt?: Date | null;
 }
 
 export interface RoundRecord {

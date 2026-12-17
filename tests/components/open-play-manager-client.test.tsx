@@ -170,17 +170,82 @@ describe("OpenPlayManagerClient Component", () => {
     expect(sessionNameIndex).toBeGreaterThan(-1);
     expect(leaveSessionIndex).toBeGreaterThan(-1);
 
-    // Three dots menu (which houses End Session) is in the top bar before the session header card
+    // Leave Session and three dots menu (which houses End Session) are in the top bar before the session header card
+    expect(leaveSessionIndex).toBeLessThan(sessionNameIndex);
     expect(optionsIndex).toBeLessThan(sessionNameIndex);
     // Standalone End session button is no longer in the top bar
     expect(html).not.toContain('data-testid="end-session-button"');
-    // Leave Session button sits in the session header card alongside/after the title
-    expect(sessionNameIndex).toBeLessThan(leaveSessionIndex);
     // Auto-close inactivity note is shown in the header metadata
     expect(html).toContain("Auto-ends after 4 hrs of inactivity");
 
     // "In Progress" badge is removed
     expect(html).not.toContain("In Progress");
+  });
+
+  it("shows Leave Session in the top bar for checked-in regular members", () => {
+    const html = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={session}
+        players={players}
+        attendance={attendance}
+        startedRounds={[]}
+        isOrganizer={false}
+        isHost={false}
+        isMember={true}
+        currentViewerPlayerId="p1"
+      />
+    );
+
+    const leaveIndex = html.indexOf('data-testid="leave-open-play-button"');
+    const titleIndex = html.indexOf("Open Play Session");
+    expect(leaveIndex).toBeGreaterThan(-1);
+    expect(leaveIndex).toBeLessThan(titleIndex);
+    expect(html).not.toContain('data-testid="session-options-menu-button"');
+  });
+
+  it("shows both total Open Play duration and personal time there in the completed session summary", () => {
+    const startedAt = new Date("2026-04-01T18:00:00.000Z");
+    const endedAt = new Date("2026-04-01T20:30:00.000Z"); // 2h 30m total
+    const completedSession: SessionRecord = {
+      ...session,
+      status: "completed",
+      startedAt,
+      endedAt,
+    };
+    const attendanceWithTimes: AttendanceRecord[] = [
+      {
+        sessionId,
+        playerId: "p1",
+        joinedRound: 1,
+        leftRound: 1,
+        joinedAt: new Date("2026-04-01T18:00:00.000Z"),
+        leftAt: new Date("2026-04-01T19:15:00.000Z"), // 1h 15m personal
+      },
+      { sessionId, playerId: "p2", joinedRound: 1, leftRound: null, joinedAt: startedAt, leftAt: null },
+    ];
+
+    const html = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={completedSession}
+        players={players}
+        attendance={attendanceWithTimes}
+        startedRounds={[]}
+        isOrganizer={false}
+        isHost={false}
+        isMember={true}
+        currentViewerPlayerId="p1"
+      />
+    );
+
+    expect(html).toContain('data-testid="open-play-summary-duration"');
+    expect(html).toContain("2h 30m");
+    expect(html).toContain('data-testid="personal-session-duration"');
+    expect(html).toContain("You were there");
+    expect(html).toContain("1h 15m");
   });
 
   it("renders the check-in prompt inside Submit Game without a nested bordered box", () => {

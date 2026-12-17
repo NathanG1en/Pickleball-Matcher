@@ -154,7 +154,7 @@ export async function startOpenPlaySessionAction(
     };
 
     const attendance: AttendanceRecord[] = callerPlayer
-      ? [{ sessionId, playerId: callerPlayer.id, joinedRound: 1, leftRound: null }]
+      ? [{ sessionId, playerId: callerPlayer.id, joinedRound: 1, leftRound: null, joinedAt: sessionStartedAt, leftAt: null }]
       : [];
 
     await repository.insertSession(session, attendance);
@@ -231,11 +231,17 @@ export async function joinOpenPlaySessionAction(
       return { ok: false, error: "Active open play session not found." };
     }
 
+    const now = defaultDependencies.now();
+    const existingAttendance = await repository.listAttendance(session.id);
+    const existingForPlayer = existingAttendance.find((a) => a.playerId === player.id);
+
     await repository.saveAttendance({
       sessionId: session.id,
       playerId: player.id,
       joinedRound: 1,
       leftRound: null,
+      joinedAt: existingForPlayer?.joinedAt ?? (isBackdatedOpenPlaySession(session, now) ? session.startedAt : now),
+      leftAt: null,
     });
 
     revalidatePath(`/g/${parsed.data.groupId}`);
@@ -287,11 +293,17 @@ export async function addOpenPlayPlayerAction(
       return { ok: false, error: "Player not found in group." };
     }
 
+    const now = defaultDependencies.now();
+    const existingAttendance = await repository.listAttendance(session.id);
+    const existingForPlayer = existingAttendance.find((a) => a.playerId === player.id);
+
     await repository.saveAttendance({
       sessionId: session.id,
       playerId: player.id,
       joinedRound: 1,
       leftRound: null,
+      joinedAt: existingForPlayer?.joinedAt ?? (isBackdatedOpenPlaySession(session, now) ? session.startedAt : now),
+      leftAt: null,
     });
 
     revalidatePath(`/g/${parsed.data.groupId}/sessions/${session.id}`);
@@ -358,12 +370,15 @@ export async function addOpenPlayGuestAction(
       active: true,
     };
 
+    const now = defaultDependencies.now();
     await repository.createPlayer(guestPlayer);
     await repository.saveAttendance({
       sessionId: session.id,
       playerId: guestPlayer.id,
       joinedRound: 1,
       leftRound: null,
+      joinedAt: isBackdatedOpenPlaySession(session, now) ? session.startedAt : now,
+      leftAt: null,
     });
 
     revalidatePath(`/g/${parsed.data.groupId}`);
@@ -398,11 +413,17 @@ export async function removeOpenPlayPlayerAction(
       return { ok: false, error: "Active open play session not found." };
     }
 
+    const now = defaultDependencies.now();
+    const existingAttendance = await repository.listAttendance(session.id);
+    const existingForPlayer = existingAttendance.find((a) => a.playerId === parsed.data.playerId);
+
     await repository.saveAttendance({
       sessionId: session.id,
       playerId: parsed.data.playerId,
       joinedRound: 1,
       leftRound: 1,
+      joinedAt: existingForPlayer?.joinedAt ?? session.startedAt,
+      leftAt: now,
     });
 
     revalidatePath(`/g/${parsed.data.groupId}/sessions/${session.id}`);
