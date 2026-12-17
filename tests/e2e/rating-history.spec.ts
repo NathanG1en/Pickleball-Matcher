@@ -26,6 +26,7 @@ test("joining a new session without playing does not reset the rating graph", as
   await card.getByTestId("submit-game-button").click();
   await expect(page.getByTestId("open-play-matches-list")).toContainText("11");
   await expect(page.getByTestId("open-play-matches-list")).toContainText("7");
+  await page.getByTestId("session-options-menu-button").click();
   await page.getByTestId("end-session-button").click();
   await page.getByTestId("confirm-end-session-button").click();
   await expect(page.getByTestId("completed-session-full-view")).toBeVisible();

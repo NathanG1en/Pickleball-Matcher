@@ -20,6 +20,7 @@ for (const [timezoneId, localDate] of [["America/New_York", "Oct 28, 2026"], ["P
           await page.getByTestId("select-open-play-button").click();
           await expect(page).toHaveURL(/\/sessions\/session_/);
           const id = page.url().split("/sessions/")[1].split("?")[0];
+          await page.getByTestId("session-options-menu-button").click();
           await page.getByTestId("end-session-button").click();
           await page.getByTestId("confirm-end-session-button").click();
           await expect(page.getByTestId("completed-session-full-view")).toBeVisible();

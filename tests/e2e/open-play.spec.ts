@@ -41,16 +41,16 @@ test.describe("Open Play Workflow", () => {
     await expect(page.locator("h1")).toContainText(new RegExp(possibleDates.join("|")));
     await expect(page.locator("[data-testid='open-play-attendees']")).toBeVisible();
 
-    // Verify Open Play badge label is removed from the header and three dots is inside the session card matching normal sessions
+    // Verify Open Play badge label is removed from the header and three dots sits in the top bar alongside Back
     const header = page.locator("header").first();
     await expect(header.locator("span.bg-black.text-\\[\\#ccff00\\]")).toHaveCount(0);
-    const headerOptionsButton = header.locator("[data-testid='session-options-menu-button']");
+    const headerOptionsButton = page.getByTestId("session-options-menu-button");
     await expect(headerOptionsButton).toBeVisible();
     const headerBackBtn = page.locator("a[aria-label='Go back'], a[aria-label='Go back to profile']");
     await expect(headerBackBtn).toBeVisible();
     const backBox = await headerBackBtn.boundingBox();
     const optionsBox = await headerOptionsButton.boundingBox();
-    expect(backBox && optionsBox && optionsBox.y > backBox.y).toBe(true);
+    expect(backBox && optionsBox && optionsBox.x > backBox.x).toBe(true);
 
     // Verify collapsible drawer hides and shows checked-in players
     const drawerToggle = page.getByTestId("toggle-players-drawer-button");
