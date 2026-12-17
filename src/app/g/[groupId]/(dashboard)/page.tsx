@@ -260,7 +260,7 @@ export default async function GroupDashboardPage({
         {/* Left Sticky Column on Desktop */}
         <div className="space-y-4 lg:sticky lg:top-6 min-w-0">
           {/* Group Header */}
-          <header className="bg-white border-[3px] border-black rounded-2xl p-5 sm:p-6 min-w-0 max-w-full overflow-hidden space-y-4">
+          <header className="bg-white border-2 border-black rounded-2xl p-5 sm:p-6 min-w-0 max-w-full overflow-hidden space-y-4">
         <GroupHeaderTitle
           groupId={groupId}
           latestCompletedSessionId={!activeSession && isOrganizer && latestCompletedSession ? latestCompletedSession.id : null}
@@ -307,7 +307,7 @@ export default async function GroupDashboardPage({
           return (
             <section
               data-testid="active-session-card"
-              className="relative bg-white border-[3px] border-black rounded-2xl px-4 py-3.5 cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all"
+              className="relative bg-white border-2 border-black rounded-2xl px-4 py-3.5 cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all"
             >
               <Link
                 href={`/g/${groupId}/sessions/${activeSession.id}`}
@@ -327,7 +327,7 @@ export default async function GroupDashboardPage({
                 </div>
                 <Link
                   href={`/g/${groupId}/sessions/${activeSession.id}`}
-                  className="relative z-20 inline-flex items-center justify-center shrink-0 px-3.5 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-transform whitespace-nowrap"
+                  className="relative z-20 inline-flex items-center justify-center shrink-0 px-3.5 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-transform whitespace-nowrap"
                 >
                   View →
                 </Link>
@@ -354,7 +354,7 @@ export default async function GroupDashboardPage({
       ) : activeSession ? (
         <section
           data-testid="active-session-card"
-          className="relative bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 space-y-4 cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all"
+          className="relative bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4 cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all"
         >
           <Link
             href={`/g/${groupId}/sessions/${activeSession.id}`}
@@ -469,7 +469,7 @@ export default async function GroupDashboardPage({
       ) : canStartOpenPlay ? (
         <StartOpenPlayButton groupId={groupId} />
       ) : (
-        <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
+        <section className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6">
           <h2 className="font-display text-xl font-black uppercase text-black mb-1">No Active Session</h2>
           <p className="text-sm font-bold text-neutral-700">
             There are no games in progress right now. Live matchups will appear here when an organizer starts a session.
