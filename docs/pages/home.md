@@ -62,11 +62,11 @@ For signed-in players (see [recap.md](recap.md)):
 
 ## Main Actions
 
-Three primary action cards provide fast, direct access to core features across both mobile and desktop (available to signed-in users):
+Three primary action cards provide fast, direct access to core features across both mobile and desktop (available to signed-in users). Each clickable card pairs a flat bordered icon badge (without a drop shadow) with a single clear bottom action label and right arrow:
 
-1. **Find Groups:** Discover recurring pickleball groups, check skill levels, and join rosters.
-2. **Find Players:** Look up players across groups, inspect chemistry rankings, and match history.
-3. **Create A Group:** Set up new groups, configure courts, and run automated round-robins.
+1. **Find Groups:** Discover recurring pickleball groups, check skill levels, and join rosters (**Browse groups**).
+2. **Find Players:** Look up players across groups, inspect chemistry rankings, and match history (**Search roster**).
+3. **Create A Group:** Set up new groups, configure courts, and run automated round-robins (**Start group setup**).
 
 ## User States & Actions
 
