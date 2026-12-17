@@ -143,7 +143,7 @@ describe("HomePage authentication states", () => {
     expect(html).toContain("Sunset Pickleballers");
     expect(html).toContain("Your groups");
     expect(html).toContain('href="/g/grp-1"');
-    expect(html).not.toContain("Live now");
+    expect(html).not.toContain("LIVE NOW");
 
     // Action buttons when logged in
     expect(html).toContain("Create A Group");
@@ -224,16 +224,18 @@ describe("HomePage authentication states", () => {
     expect(html).not.toContain("Your groups");
   });
 
-  it("puts a live session first with a one-tap link to the player's court", async () => {
+  it("puts live sessions first in a single compact grouped banner with one-tap links to each court", async () => {
     const repo = new InMemoryRepositories({
       groups: [
         { id: "grp-1", name: "Sunset Pickleballers", organizerPinHash: "pin-hash", createdAt: new Date(), ownerAccountId: "usr-1" },
+        { id: "grp-2", name: "Morning Dink Club", organizerPinHash: "pin-hash", createdAt: new Date(), ownerAccountId: "usr-1" },
       ],
       playerAccounts: [
         { id: "usr-1", username: "player1", name: "Player One", passwordHash: "hash", skillLevel: "intermediate", initialRating: 1000, createdAt: new Date() },
       ],
       sessions: [
         { id: "ses-1", groupId: "grp-1", courtCount: 2, status: "active", currentRoundNumber: 3, startedAt: new Date(), endedAt: null, version: 4 },
+        { id: "ses-2", groupId: "grp-2", courtCount: 1, status: "active", type: "open_play", currentRoundNumber: 0, startedAt: new Date(), endedAt: null, version: 1 },
       ],
     });
     actionContext.setActionRepository(repo);
@@ -241,11 +243,19 @@ describe("HomePage authentication states", () => {
 
     const html = renderToStaticMarkup(await HomePage());
 
-    expect(html).toContain("Live now · Round 3 in play");
+    expect(html).toContain("LIVE NOW (2)");
+    expect(html).toContain("Round 3 in play");
+    expect(html).toContain("Open play running");
     expect(html).toContain('href="/g/grp-1/sessions/ses-1"');
-    expect(html).toContain("See my court");
-    expect(html.indexOf("Live now")).toBeLessThan(html.indexOf("FAIR ROUNDS"));
-    // The live card is the way into the session; the group row just opens the group.
+    expect(html).toContain('href="/g/grp-2/sessions/ses-2"');
+    expect(html).toContain(">Court<");
+    expect(html).not.toContain("See my court");
+    expect(html).not.toContain("Live now ·");
+    expect(html.indexOf("LIVE NOW (2)")).toBeLessThan(html.indexOf("FAIR ROUNDS"));
+    // Both rows live inside one grouped banner above the hero.
+    expect((html.match(/data-testid="home-live-session"/g) ?? []).length).toBe(2);
+    expect((html.match(/LIVE NOW \(/g) ?? []).length).toBe(1);
+    // The live banner is the way into the session; the group row just opens the group.
     expect(html).not.toContain("Live →");
     expect(html).toContain('href="/g/grp-1"');
   });

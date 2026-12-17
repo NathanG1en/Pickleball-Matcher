@@ -33,10 +33,11 @@ The application features an Instagram-inspired responsive navigation system shar
 
 ## Live Now
 
-When any group the viewer belongs to has a session in progress, a compact, informative status card appears at the top:
+When any group the viewer belongs to has a session in progress, a single compact grouped banner appears at the top of the page so the hero section stays visible above the fold on mobile (and is hidden completely when 0 sessions are active):
 
-- **What the card shows:** An eye-catching lime live badge ("Live now · Round N in play", "Lineup being set", or "Open play is running"), the group name, and an obvious action button.
-- **What tapping it does:** **See my court →** opens the running session with the viewer's court pinned at the top.
+- **Header:** A slim top bar with a pulsing lime indicator dot and muted uppercase `LIVE NOW (<count>)` label.
+- **Session rows:** Each active session renders as a horizontal, fully tappable row separated by thin 1px dividers showing the group name in bold display text (wrapping gracefully without truncation), a short muted status subtitle (`Round N in play`, `Lineup being set`, or `Open play running`), and a compact black **Court →** pill on the right.
+- **What tapping it does:** Tapping anywhere on a row opens that running session with the viewer's court pinned at the top.
 
 ## Hero
 
