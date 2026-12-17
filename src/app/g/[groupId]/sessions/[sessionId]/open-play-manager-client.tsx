@@ -1709,7 +1709,7 @@ export function OpenPlayManagerClient({
                 type="button"
                 onClick={() => handleRemovePlayer(currentViewerPlayerId)}
                 data-testid="leave-open-play-button"
-                className="inline-flex min-h-11 py-2 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-white hover:bg-neutral-100 px-3.5 text-sm font-bold leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                className="inline-flex min-h-11 py-2 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#fde047] hover:bg-[#facc15] px-3.5 text-sm font-bold leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
               >
                 Leave Session
               </button>
