@@ -43,7 +43,8 @@ export function PermissionsTab({
     permissions.edit_group_privacy !== committedPermissions.edit_group_privacy ||
     permissions.manage_organizers !== committedPermissions.manage_organizers ||
     permissions.delete_group !== committedPermissions.delete_group ||
-    permissions.members_revise_session !== committedPermissions.members_revise_session
+    permissions.members_revise_session !== committedPermissions.members_revise_session ||
+    permissions.members_start_open_play !== committedPermissions.members_start_open_play
   );
 
   const handleToggle = (key: GroupOrganizerPermissionKey) => {

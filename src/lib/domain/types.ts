@@ -7,7 +7,8 @@ export type GroupOrganizerPermissionKey =
   | "edit_group_privacy"
   | "manage_organizers"
   | "delete_group"
-  | "members_revise_session";
+  | "members_revise_session"
+  | "members_start_open_play";
 
 export interface GroupOrganizerPermissions {
   readonly edit_group_name: boolean;
@@ -15,6 +16,7 @@ export interface GroupOrganizerPermissions {
   readonly manage_organizers: boolean;
   readonly delete_group: boolean;
   readonly members_revise_session: boolean;
+  readonly members_start_open_play: boolean;
 }
 
 export const DEFAULT_GROUP_ORGANIZER_PERMISSIONS: GroupOrganizerPermissions = {
@@ -23,6 +25,7 @@ export const DEFAULT_GROUP_ORGANIZER_PERMISSIONS: GroupOrganizerPermissions = {
   manage_organizers: false,
   delete_group: false,
   members_revise_session: false,
+  members_start_open_play: false,
 };
 
 export interface GroupRecord {

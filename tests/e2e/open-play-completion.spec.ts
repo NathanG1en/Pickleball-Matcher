@@ -15,6 +15,7 @@ for (const surface of ["session", "dashboard"] as const) {
       await page.getByTestId("end-session-now-button").click();
       await page.getByTestId("confirm-end-session-now").click();
     } else {
+      await page.getByTestId("session-options-menu-button").click();
       await page.getByTestId("end-session-button").click();
       await page.getByTestId("confirm-end-session-button").click();
     }

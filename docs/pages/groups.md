@@ -37,7 +37,7 @@ Requires a signed-in player account. The creator becomes the host and is added t
   - **Desktop (`lg:`, `max-w-[1200px]`):** 2-column grid (`360px` sticky left column containing the Group Header Card and Primary Session CTA / Active Session; `1fr` right main column containing the full-width segmented tab bar and active tab content).
 - **Top App Bar:** positioned directly above the header card with a chevron back button (`←` / `ChevronLeftIcon`) linking to `/players/groups` (Find Groups) and action controls (**Share** and **Settings** / **Group options**).
   - **Hosts & Organizers:** see a direct **Settings** button with a gear icon (icon-only `40px` square on narrow mobile screens; gear icon + `Settings` label on `sm:` / desktop) that opens the Group Settings modal directly (General, Organizers, Permissions, and Danger tabs, including **Leave Group** for non-host organizers).
-    - The **Permissions** tab separates **Organizer Permissions** (`Edit group name`, `Edit group privacy`, `Manage organizers`, `Delete group`) from **Regular Member Permissions** (`Revise completed sessions`, off by default, allowing regular group members to log late games, edit/delete games, and update check-ins on ended open-play sessions).
+    - The **Permissions** tab separates **Organizer Permissions** (`Edit group name`, `Edit group privacy`, `Manage organizers`, `Delete group`) from **Regular Member Permissions** (`Start open play sessions` and `Revise completed sessions`, both off by default, allowing regular group members to start an open play session when none is active or revise ended open-play sessions).
   - **Regular Members (non-organizers):** see a compact `···` **Group options** menu with **Leave**.
 - **Group Header Card:** styled with a `16px–20px` border radius (`rounded-2xl`) and crisp black border.
   - A small rounded-square green badge containing the reusable animated paddle-and-ball icon (`AnimatedSessionSignOffIcon`) sits directly to the left of the uppercase group name; clicking it replays the ball roll animation and nudges the group name sideways.
@@ -50,7 +50,9 @@ Requires a signed-in player account. The creator becomes the host and is added t
     - **Predetermined Matchmaking:** algorithmic pairings balanced by skill rating and fair sit-outs.
     - **Open Play:** drop-in format where players self-organize games, with an optional **Session Date** picker (defaulting to today, max today) to backdate the session before tapping **Start Open Play →** to create and open the Open Play manager page directly.
   - When a recent completed session exists, a subtle footer strip inside the header card (`Last session · [Date]` / `See summary →`) opens the **Session Summary** bottom sheet on mobile (or centered modal on desktop) showing Players, Games, Court Time, Top Duo, Closest Matches, and a link to the full session page.
-  - When no session is active and the viewer is not an organizer, a clean "No Active Session" card explains that games will appear when an organizer starts play.
+  - When no session is active and the viewer is not an organizer:
+    - If the host has enabled **Start open play sessions** under Group Settings → Permissions, regular signed-in group members see a full-width lime **Start Open Play** button that immediately creates and opens a live Open Play session.
+    - Otherwise, a clean "No Active Session" card explains that games will appear when an organizer starts play.
   - When the viewer is not a group member, the **Join Group** card is shown.
 - **Tabs (`Roster`, `Leaderboard`, `Activity`):** standalone rounded-full pill tabs on mobile and a full-width 3-column segmented tab bar on desktop (`Roster (N)`, `Leaderboard`, `Activity`):
   - **Roster:** the butter-yellow roster container with roster search (`"Search name or @username"`), filter dropdowns (All, Pinned, Organizers, Members, Guests), gender filter, and sort options arranged horizontally inline on desktop.

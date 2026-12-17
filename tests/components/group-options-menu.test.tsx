@@ -228,6 +228,7 @@ describe("Group Navigation and Options Menu", () => {
         manage_organizers: false,
         delete_group: true,
         members_revise_session: false,
+        members_start_open_play: false,
       });
 
       const result = await deleteGroupAction({

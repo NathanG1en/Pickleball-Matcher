@@ -1673,17 +1673,7 @@ export function OpenPlayManagerClient({
           ariaLabel={isFromProfile ? "Go back to profile" : "Go back"}
           className="inline-flex items-center shrink-0 min-h-11 py-2 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
         />
-        {isSessionActive && canManage ? (
-          <button
-            type="button"
-            onClick={handleEndSession}
-            disabled={isEnding}
-            data-testid="end-session-button"
-            className="inline-flex min-h-11 py-2 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ff6b6b] px-3 text-sm font-bold leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ff5252] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-60"
-          >
-            {isEnding ? "Ending..." : "End session"}
-          </button>
-        ) : !isSessionActive && (isOrganizer || isHost) ? (
+        {(isOrganizer || isHost) ? (
           <div className="shrink-0">
             <SessionOptionsMenu
               groupId={groupId}
@@ -1692,6 +1682,7 @@ export function OpenPlayManagerClient({
               sessionDate={currentSession.startedAt}
               sessionType="open_play"
               redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
+              onEndSession={isSessionActive && canManage ? handleEndSession : undefined}
               onImportPlayers={() => setIsImportModalOpen(true)}
               onRenamed={(newName) => setSessionName(newName)}
               onDateUpdated={(updated) => setCurrentSession(updated)}
@@ -1854,22 +1845,18 @@ export function OpenPlayManagerClient({
                     <ClientDate date={currentSession.startedAt} />
                   </>
                 ) : null}
+                {" · Auto-ends after 4 hrs of inactivity"}
               </p>
             </div>
-            {(isOrganizer || isHost) && (
-              <div className="shrink-0">
-                <SessionOptionsMenu
-                  groupId={groupId}
-                  sessionId={session.id}
-                  sessionName={sessionName}
-                  sessionDate={currentSession.startedAt}
-                  sessionType="open_play"
-                  redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
-                  onImportPlayers={() => setIsImportModalOpen(true)}
-                  onRenamed={(newName) => setSessionName(newName)}
-                  onDateUpdated={(updated) => setCurrentSession(updated)}
-                />
-              </div>
+            {isViewerCheckedIn && currentViewerPlayerId && (
+              <button
+                type="button"
+                onClick={() => handleRemovePlayer(currentViewerPlayerId)}
+                data-testid="leave-open-play-button"
+                className="shrink-0 inline-flex items-center justify-center min-h-10 px-3.5 py-2 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-black text-xs sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              >
+                Leave Session
+              </button>
             )}
           </div>
 
@@ -2220,14 +2207,14 @@ export function OpenPlayManagerClient({
                           You
                         </span>
                       )}
-                      {isSessionActive && (isOrganizer || isViewer) && (
+                      {isSessionActive && isOrganizer && !isViewer && (
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleRemovePlayer(p.id);
                           }}
-                          title="Leave / Remove from session"
+                          title="Remove from session"
                           className="ml-1 text-neutral-600 hover:text-black font-black text-sm cursor-pointer"
                         >
                           ×
@@ -2307,7 +2294,7 @@ export function OpenPlayManagerClient({
           </div>
 
           {!isViewerCheckedIn ? (
-            <div className="p-4 sm:p-5 rounded-2xl border-2 border-black bg-neutral-50 text-center space-y-3">
+            <div className="py-2 text-center space-y-3">
               <p className="text-xs sm:text-sm font-bold text-neutral-700">
                 You must be checked in to this session to record games.
               </p>

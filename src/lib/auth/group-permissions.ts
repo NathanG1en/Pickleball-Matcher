@@ -45,6 +45,13 @@ export const GROUP_ORGANIZER_PERMISSION_DEFINITIONS: readonly PermissionDefiniti
 
 export const GROUP_MEMBER_PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
   {
+    key: "members_start_open_play",
+    label: "Start open play sessions",
+    description: "Allows regular group members to start an open play session when no session is active.",
+    defaultValue: false,
+    scope: "member",
+  },
+  {
     key: "members_revise_session",
     label: "Revise completed sessions",
     description: "Allows regular group members to log late games, edit or delete games, and update check-ins on ended sessions.",
@@ -79,6 +86,10 @@ export function parseGroupOrganizerPermissions(val: unknown): GroupOrganizerPerm
       typeof obj.members_revise_session === "boolean"
         ? obj.members_revise_session
         : DEFAULT_GROUP_ORGANIZER_PERMISSIONS.members_revise_session,
+    members_start_open_play:
+      typeof obj.members_start_open_play === "boolean"
+        ? obj.members_start_open_play
+        : DEFAULT_GROUP_ORGANIZER_PERMISSIONS.members_start_open_play,
   };
 }
 

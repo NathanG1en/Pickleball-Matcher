@@ -42,6 +42,7 @@ describe("members_revise_session permission on completed open-play sessions", ()
             manage_organizers: false,
             delete_group: false,
             members_revise_session: false,
+            members_start_open_play: false,
           },
         },
       ],
@@ -140,6 +141,7 @@ describe("members_revise_session permission on completed open-play sessions", ()
       manage_organizers: false,
       delete_group: false,
       members_revise_session: true,
+      members_start_open_play: false,
     });
 
     // Non-member outsider is still blocked

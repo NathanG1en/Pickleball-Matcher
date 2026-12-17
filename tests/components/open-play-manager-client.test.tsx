@@ -161,22 +161,47 @@ describe("OpenPlayManagerClient Component", () => {
     // Verify Open Play badge is not rendered
     expect(html).not.toContain("bg-black text-[#ccff00]");
 
-    // Verify Session Options Menu button, End session button, and title positions
+    // Verify Session Options Menu button (containing End Session), Leave Session button, and title positions
     const optionsIndex = html.indexOf('data-testid="session-options-menu-button"');
     const sessionNameIndex = html.indexOf("Open Play Session");
-    const endSessionIndex = html.indexOf('data-testid="end-session-button"');
+    const leaveSessionIndex = html.indexOf('data-testid="leave-open-play-button"');
 
     expect(optionsIndex).toBeGreaterThan(-1);
     expect(sessionNameIndex).toBeGreaterThan(-1);
-    expect(endSessionIndex).toBeGreaterThan(-1);
+    expect(leaveSessionIndex).toBeGreaterThan(-1);
 
-    // End session is in the top bar before the session header card
-    expect(endSessionIndex).toBeLessThan(sessionNameIndex);
-    // Three dots menu is in the session card alongside/after the session title
-    expect(sessionNameIndex).toBeLessThan(optionsIndex);
+    // Three dots menu (which houses End Session) is in the top bar before the session header card
+    expect(optionsIndex).toBeLessThan(sessionNameIndex);
+    // Standalone End session button is no longer in the top bar
+    expect(html).not.toContain('data-testid="end-session-button"');
+    // Leave Session button sits in the session header card alongside/after the title
+    expect(sessionNameIndex).toBeLessThan(leaveSessionIndex);
+    // Auto-close inactivity note is shown in the header metadata
+    expect(html).toContain("Auto-ends after 4 hrs of inactivity");
 
     // "In Progress" badge is removed
     expect(html).not.toContain("In Progress");
+  });
+
+  it("renders the check-in prompt inside Submit Game without a nested bordered box", () => {
+    const html = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={session}
+        players={players}
+        attendance={[]}
+        startedRounds={[]}
+        isOrganizer={false}
+        isHost={false}
+        isMember={true}
+        currentViewerPlayerId="p1"
+      />
+    );
+
+    expect(html).toContain("You must be checked in to this session to record games.");
+    expect(html).toContain('data-testid="join-open-play-submit-button"');
+    expect(html).not.toContain("rounded-2xl border-2 border-black bg-neutral-50 text-center");
   });
 
   it("renders Add Existing Group Member dropdown directly without a separate submit button", () => {

@@ -336,7 +336,8 @@ test.describe("Open Play Workflow", () => {
     // Return to session to end it
     await page.goto(sessionUrl);
 
-    // 11. Host ends open play session
+    // 11. Host ends open play session via ··· options menu
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
 
@@ -362,7 +363,7 @@ test.describe("Open Play Workflow", () => {
     expect(duplicatedSessionUrl).not.toBe(sessionUrl);
 
     // Verify duplicated session has active Open Play status, attendees, and current date in title
-    await expect(page.getByTestId("end-session-button")).toBeVisible();
+    await expect(page.getByTestId("leave-open-play-button")).toBeVisible();
     await expect(page.locator("text=In Progress")).toHaveCount(0);
     const todayFormattedMonth = await page.evaluate(() => new Date().toLocaleDateString("en-US", { month: "short" }));
     await expect(page.locator("h1")).toContainText(todayFormattedMonth);
@@ -501,6 +502,7 @@ test.describe("Open Play Workflow", () => {
     await expect(page.getByTestId("session-highlights")).toHaveCount(0);
 
     // Host ends the session
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
@@ -641,6 +643,7 @@ test.describe("Open Play Workflow", () => {
 
     // End session
     await page.goto(sessionUrl);
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
@@ -686,18 +689,21 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-open-play-button").click();
     await page.waitForURL(/\/sessions\/session_/);
+    await page.getByTestId("session-options-menu-button").click();
     await expect(page.getByTestId("end-session-button")).toBeVisible();
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("cancel-end-session-button").click();
     await expect(page.getByTestId("session-signoff")).toHaveCount(0);
     if (reducedMotion === "no-preference") {
       await page.route(page.url(), route => route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue());
+      await page.getByTestId("session-options-menu-button").click();
       await page.getByTestId("end-session-button").click();
       await page.getByTestId("confirm-end-session-button").click();
       await expect(page.getByRole("alert").filter({ hasText: "An unexpected error occurred while ending session." })).toBeVisible();
       await expect(page.getByTestId("session-signoff")).toHaveCount(0);
       await page.unrouteAll({ behavior: "wait" });
     }
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });

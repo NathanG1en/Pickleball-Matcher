@@ -3,6 +3,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 
 import {
+  defaultDependencies,
   getActionRepository,
   getActionSessionService,
   getActiveGuestPlayerId,
@@ -10,6 +11,7 @@ import {
   getActivePlayerAccountId,
   getCachedPlayerAccount,
 } from "@/app/actions/action-context";
+import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
 import { SessionManagerClient } from "./session-manager-client";
 import { OpenPlayManagerClient } from "./open-play-manager-client";
 import type { RoundProposal } from "@/lib/domain/types";
@@ -66,19 +68,33 @@ export default async function ActiveSessionPage({
     redirect(`/g/${groupId}/join?next=${encodeURIComponent(sessionPath)}`);
   }
 
+  const autoCloseResult =
+    sessionRecord.type === "open_play" && sessionRecord.status === "active"
+      ? await autoCloseOpenPlaySessionIfInactive(
+          repository,
+          sessionRecord,
+          defaultDependencies.now(),
+          startedRounds,
+        )
+      : { session: sessionRecord, closed: false };
+  const effectiveSession = autoCloseResult.session;
+  const effectiveRounds = autoCloseResult.closed
+    ? await repository.listStartedRounds(sessionId)
+    : startedRounds;
+
   const isHost = Boolean(accountId && group.ownerAccountId === accountId);
 
   const activePlayerIds = new Set(players.filter((p) => p.active).map((p) => p.id));
-  const sanitizedAttendance = sessionRecord.status === "active"
+  const sanitizedAttendance = effectiveSession.status === "active"
     ? attendance.map((a) => {
         if (a.leftRound === null && !activePlayerIds.has(a.playerId)) {
-          return { ...a, leftRound: sessionRecord.currentRoundNumber + 1 };
+          return { ...a, leftRound: effectiveSession.currentRoundNumber + 1 };
         }
         return a;
       })
     : attendance;
 
-  if (sessionRecord.type === "open_play") {
+  if (effectiveSession.type === "open_play") {
     const groupPermissions = parseGroupOrganizerPermissions(group.organizerPermissions);
     const canReviseCompletedSession =
       isOrganizer || isHost || Boolean(isMember && accountId && groupPermissions.members_revise_session);
@@ -87,10 +103,10 @@ export default async function ActiveSessionPage({
         <OpenPlayManagerClient
           groupId={groupId}
           groupName={group.name}
-          session={sessionRecord}
+          session={effectiveSession}
           players={players}
           attendance={sanitizedAttendance}
-          startedRounds={startedRounds}
+          startedRounds={effectiveRounds}
           isOrganizer={isOrganizer}
           isHost={isHost}
           isMember={isMember}

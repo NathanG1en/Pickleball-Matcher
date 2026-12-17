@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import {
+  defaultDependencies,
   getActionRepository,
   getActiveOrganizerSession,
   getActivePlayerAccountId,
@@ -20,7 +21,9 @@ import { EndSessionNowButton } from "@/components/groups/end-session-now-button"
 import { GroupTournamentsList } from "@/components/tournaments/group-tournaments-list";
 import { WeeklyTrainingCard } from "@/components/training/weekly-training-card";
 import { ChevronLeftIcon } from "@/components/ui/icons";
-import { StartSessionModal } from "@/components/groups/start-session-modal";
+import { StartOpenPlayButton, StartSessionModal } from "@/components/groups/start-session-modal";
+import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
+import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
 import { GroupTabs } from "@/components/groups/group-tabs";
 import { GroupLeaderboard } from "@/components/groups/group-leaderboard";
 import { PlayerPreviewProvider } from "@/components/groups/player-preview-provider";
@@ -56,11 +59,27 @@ export default async function GroupDashboardPage({
     redirect("/setup");
   }
 
-  const [initialPlayers, sessions, tournaments] = await Promise.all([
+  const [initialPlayers, rawSessions, tournaments] = await Promise.all([
     repository.listPlayers(groupId),
     repository.listSessions(groupId),
     repository.listTournaments(groupId),
   ]);
+  let sessions = rawSessions;
+  const initialActiveOpenPlay = sessions.find(
+    (s) => s.status === "active" && s.type === "open_play",
+  );
+  if (initialActiveOpenPlay) {
+    const autoCloseResult = await autoCloseOpenPlaySessionIfInactive(
+      repository,
+      initialActiveOpenPlay,
+      defaultDependencies.now(),
+    );
+    if (autoCloseResult.closed) {
+      sessions = sessions.map((s) =>
+        s.id === autoCloseResult.session.id ? autoCloseResult.session : s,
+      );
+    }
+  }
   let players = initialPlayers;
   const [accountId, guestPlayerId] = await Promise.all([
     getActivePlayerAccountId(),
@@ -79,6 +98,9 @@ export default async function GroupDashboardPage({
   const isGuestMember = Boolean(guestPlayerId && players.some((p) => p.id === guestPlayerId && p.active));
   const isMember = Boolean(accountId && players.some((player) => player.accountId === accountId && player.active)) || isGuestMember;
   const isPartOfGroup = isOrganizer || isMember;
+  const groupPermissions = parseGroupOrganizerPermissions(group.organizerPermissions);
+  const canStartOpenPlay =
+    isOrganizer || isHost || Boolean(isMember && accountId && groupPermissions.members_start_open_play);
   const viewerPlayerId = accountId
     ? players.find((player) => player.accountId === accountId && player.active)?.id ?? null
     : isGuestMember
@@ -459,6 +481,8 @@ export default async function GroupDashboardPage({
         </section>
       ) : isOrganizer ? (
         <StartSessionModal groupId={groupId} />
+      ) : canStartOpenPlay ? (
+        <StartOpenPlayButton groupId={groupId} />
       ) : (
         <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
           <h2 className="font-display text-xl font-black uppercase text-black mb-1">No Active Session</h2>

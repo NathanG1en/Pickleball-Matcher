@@ -153,6 +153,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
             manage_organizers: false,
             delete_group: false,
             members_revise_session: false,
+        members_start_open_play: false,
           },
         },
       ],
@@ -225,6 +226,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
             manage_organizers: false,
             delete_group: false,
             members_revise_session: false,
+        members_start_open_play: false,
           }}
           players={testPlayers}
           organizers={testOrganizers}
@@ -242,6 +244,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
       expect(html).toContain("Organizer Permissions");
       expect(html).toContain("Regular Member Permissions");
       expect(html).toContain('data-testid="permission-toggle-members_revise_session"');
+      expect(html).toContain('data-testid="permission-toggle-members_start_open_play"');
       // Group ID is visible with copy button
       expect(html).toContain('data-testid="copy-group-id-button"');
     });
@@ -262,6 +265,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
             manage_organizers: false,
             delete_group: false,
             members_revise_session: false,
+        members_start_open_play: false,
           }}
           players={testPlayers}
           organizers={testOrganizers}
@@ -297,6 +301,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
             manage_organizers: true,
             delete_group: true,
             members_revise_session: false,
+        members_start_open_play: false,
           }}
           players={testPlayers}
           organizers={testOrganizers}
@@ -373,6 +378,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
         manage_organizers: false,
         delete_group: false,
         members_revise_session: false,
+        members_start_open_play: false,
       });
 
       const result = await updateGroupVisibilityAction({
@@ -442,6 +448,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
         manage_organizers: true,
         delete_group: false,
         members_revise_session: false,
+        members_start_open_play: false,
       });
 
       const result = await updateGroupOrganizersAction({

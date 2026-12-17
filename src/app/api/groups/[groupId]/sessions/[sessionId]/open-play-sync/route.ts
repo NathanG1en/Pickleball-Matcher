@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { getActionRepository } from "@/app/actions/action-context";
+import { defaultDependencies, getActionRepository } from "@/app/actions/action-context";
 import { buildOpenPlaySyncStamp } from "@/lib/sessions/live-stamp";
+import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,18 @@ export async function GET(
       );
     }
 
-    const stamp = buildOpenPlaySyncStamp(session, players, attendance, startedRounds);
+    const autoCloseResult = await autoCloseOpenPlaySessionIfInactive(
+      repository,
+      session,
+      defaultDependencies.now(),
+      startedRounds,
+    );
+    const effectiveSession = autoCloseResult.session;
+    const effectiveRounds = autoCloseResult.closed
+      ? await repository.listStartedRounds(sessionId)
+      : startedRounds;
+
+    const stamp = buildOpenPlaySyncStamp(effectiveSession, players, attendance, effectiveRounds);
     const clientStamp = request.nextUrl.searchParams.get("stamp");
     if (clientStamp && clientStamp === stamp) {
       return NextResponse.json(
@@ -58,10 +70,10 @@ export async function GET(
         unchanged: false,
         stamp,
         data: {
-          session,
+          session: effectiveSession,
           players,
           attendance,
-          startedRounds,
+          startedRounds: effectiveRounds,
         },
       },
       { headers: NO_STORE_HEADERS },

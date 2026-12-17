@@ -33,6 +33,7 @@ export const groupOrganizerPermissionsSchema = z.object({
   manage_organizers: z.boolean(),
   delete_group: z.boolean(),
   members_revise_session: z.boolean().default(false),
+  members_start_open_play: z.boolean().default(false),
 }).strict();
 
 export const updateGroupPermissionsSchema = z.object({
