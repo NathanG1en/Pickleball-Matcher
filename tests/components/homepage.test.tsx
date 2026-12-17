@@ -252,9 +252,13 @@ describe("HomePage authentication states", () => {
     expect(html).not.toContain("See my court");
     expect(html).not.toContain("Live now ·");
     expect(html.indexOf("LIVE NOW (2)")).toBeLessThan(html.indexOf("FAIR ROUNDS"));
-    // Both rows live inside one grouped banner above the hero.
+    // Both rows live inside one grouped banner above the hero, without container drop shadows.
     expect((html.match(/data-testid="home-live-session"/g) ?? []).length).toBe(2);
     expect((html.match(/LIVE NOW \(/g) ?? []).length).toBe(1);
+    expect(html).not.toMatch(/aria-label="Live now \(2\)"[^>]*shadow-\[/);
+    expect(html).not.toMatch(/aria-labelledby="home-title"[^>]*shadow-\[/);
+    expect(html).not.toMatch(/shadow-\[[^"]*"[^>]*aria-labelledby="home-title"/);
+    expect(html).not.toMatch(/aria-labelledby="your-groups-heading"[^>]*shadow-\[/);
     // The live banner is the way into the session; the group row just opens the group.
     expect(html).not.toContain("Live →");
     expect(html).toContain('href="/g/grp-1"');

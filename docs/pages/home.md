@@ -1,6 +1,6 @@
 # Home — `/`
 
-The home page provides a modern, editorial neo-brutalist entry point to the Pickleball Matchmaker application, getting players back to their groups and running sessions quickly.
+The home page provides a modern, editorial neo-brutalist entry point to the Pickleball Matchmaker application, getting players back to their groups and running sessions quickly. Static section containers (**Live Now**, the hero card, and **Your groups**) use crisp black borders without offset drop shadows, reserving drop shadows for clickable controls and action cards.
 
 ## Responsive Navigation System
 

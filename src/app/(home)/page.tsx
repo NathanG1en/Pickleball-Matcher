@@ -110,7 +110,7 @@ export default async function HomePage({
       <main className="min-h-full px-4 py-6 sm:py-12 max-w-2xl mx-auto">
         {/* Welcome / Hero Section with combined Sign In & Registration actions */}
         <section
-          className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 sm:p-8 shadow-[3px_3px_0px_0px_#000] sm:shadow-[4px_4px_0px_0px_#000]"
+          className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 sm:p-8"
           aria-labelledby="home-title"
         >
           {/* Distinctive Barlow Condensed Display Heading */}
@@ -213,7 +213,7 @@ export default async function HomePage({
 
       {/* 3. Hero Section: Refined brand introduction with compact profile footer */}
       <section
-        className="text-center space-y-4 sm:space-y-5 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 sm:p-7 shadow-[3px_3px_0px_0px_#000] sm:shadow-[4px_4px_0px_0px_#000]"
+        className="text-center space-y-4 sm:space-y-5 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 sm:p-7"
         aria-labelledby="home-title"
       >
         {/* Distinctive Barlow Condensed Display Heading */}

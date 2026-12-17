@@ -24,7 +24,7 @@ export function LiveSessionsHome({ groups }: { groups: readonly HomeGroupSummary
   return (
     <section
       aria-label={`Live now (${live.length})`}
-      className="rounded-2xl border-[1.5px] border-black bg-white shadow-[2px_2px_0px_0px_#000] overflow-hidden text-left"
+      className="rounded-2xl border-[1.5px] border-black bg-white overflow-hidden text-left"
     >
       <div className="flex items-center gap-2 px-3.5 py-2 border-b border-neutral-200 bg-[#FFFDF7]">
         <span aria-hidden="true" className="relative flex h-2.5 w-2.5 shrink-0">
@@ -68,7 +68,7 @@ export function LiveSessionsHome({ groups }: { groups: readonly HomeGroupSummary
 export function YourGroupsHome({ groups }: { groups: readonly HomeGroupSummary[] }) {
   if (groups.length === 0) return null;
   return (
-    <section aria-labelledby="your-groups-heading" className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 text-left shadow-[3px_3px_0px_0px_#000]">
+    <section aria-labelledby="your-groups-heading" className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 text-left">
       <div className="flex items-center justify-between gap-3 mb-3">
         <h2 id="your-groups-heading" className="font-subtitle text-sm sm:text-base font-extrabold text-black">
           Your groups
