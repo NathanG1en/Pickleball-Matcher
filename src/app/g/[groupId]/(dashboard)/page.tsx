@@ -306,7 +306,7 @@ export default async function GroupDashboardPage({
           return (
             <section
               data-testid="active-session-card"
-              className="relative bg-black border-2 border-black rounded-2xl px-4 py-3.5 text-white cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all"
+              className="relative bg-[#ECFF96] border-2 border-black rounded-2xl px-4 py-3.5 text-black shadow-[3px_3px_0px_0px_#000] cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all"
             >
               <Link
                 href={`/g/${groupId}/sessions/${activeSession.id}`}
@@ -317,10 +317,10 @@ export default async function GroupDashboardPage({
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
-                    className="inline-block h-2.5 w-2.5 rounded-full bg-[#C8F82B] motion-safe:animate-pulse shrink-0"
+                    className="inline-block h-3 w-3 rounded-full bg-[#16A34A] border-[1.5px] border-black ring-2 ring-[#16A34A]/30 motion-safe:animate-pulse shrink-0"
                     aria-hidden="true"
                   />
-                  <h2 className="font-display text-lg sm:text-xl font-black uppercase tracking-tight text-white leading-none">
+                  <h2 className="font-display text-lg sm:text-xl font-black uppercase tracking-tight text-black leading-none">
                     Open Play
                   </h2>
                 </div>
@@ -336,7 +336,7 @@ export default async function GroupDashboardPage({
                   )}
                   <Link
                     href={`/g/${groupId}/sessions/${activeSession.id}`}
-                    className="inline-flex items-center justify-center shrink-0 h-9 px-3.5 rounded-xl bg-[#C8F82B] hover:bg-[#b8eb00] text-black text-sm font-black active:translate-x-0.5 active:translate-y-0.5 transition-all whitespace-nowrap"
+                    className="inline-flex items-center justify-center shrink-0 h-9 px-3.5 rounded-xl bg-black hover:bg-neutral-900 text-white text-sm font-bold active:translate-x-0.5 active:translate-y-0.5 transition-all whitespace-nowrap"
                   >
                     View →
                   </Link>
@@ -345,15 +345,15 @@ export default async function GroupDashboardPage({
               {latestGame && (
                 <div
                   data-testid="open-play-latest-game"
-                  className="relative z-20 pointer-events-none mt-3 pt-2.5 border-t border-white/15 flex items-baseline justify-between gap-3 text-xs"
+                  className="relative z-20 pointer-events-none mt-3 pt-2.5 border-t border-black/15 flex items-baseline justify-between gap-3 text-xs"
                 >
-                  <p className="min-w-0 flex-1 text-neutral-300 leading-snug break-words">
-                    <span className="font-semibold text-neutral-400 mr-1.5">Last:</span>
-                    <span className="font-semibold text-white">
-                      {latestT1.join(" & ")} <span className="font-medium text-neutral-500">vs</span> {latestT2.join(" & ")}
+                  <p className="min-w-0 flex-1 text-black leading-snug break-words">
+                    <span className="font-semibold text-black/60 mr-1.5">Last:</span>
+                    <span className="font-semibold text-black">
+                      {latestT1.join(" & ")} <span className="font-medium text-black/50">vs</span> {latestT2.join(" & ")}
                     </span>
                   </p>
-                  <span className="shrink-0 whitespace-nowrap font-mono font-black tabular-nums text-xs text-white">
+                  <span className="shrink-0 whitespace-nowrap font-mono font-black tabular-nums text-xs text-black">
                     {latestGame.team1Score}–{latestGame.team2Score}
                   </span>
                 </div>
@@ -364,7 +364,7 @@ export default async function GroupDashboardPage({
       ) : activeSession ? (
         <section
           data-testid="active-session-card"
-          className="relative bg-black border-2 border-black rounded-2xl px-4 py-3.5 text-white cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all"
+          className="relative bg-[#ECFF96] border-2 border-black rounded-2xl px-4 py-3.5 text-black shadow-[3px_3px_0px_0px_#000] cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all"
         >
           <Link
             href={`/g/${groupId}/sessions/${activeSession.id}`}
@@ -375,14 +375,14 @@ export default async function GroupDashboardPage({
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <span
-                className="inline-block h-2.5 w-2.5 rounded-full bg-[#C8F82B] motion-safe:animate-pulse shrink-0"
+                className="inline-block h-3 w-3 rounded-full bg-[#16A34A] border-[1.5px] border-black ring-2 ring-[#16A34A]/30 motion-safe:animate-pulse shrink-0"
                 aria-hidden="true"
               />
-              <h2 className="font-display text-lg sm:text-xl font-black uppercase tracking-tight text-white leading-none truncate">
+              <h2 className="font-display text-lg sm:text-xl font-black uppercase tracking-tight text-black leading-none truncate">
                 {activeSession.name || "Live Session"}
               </h2>
               {activeSession.currentRoundNumber > 0 && (
-                <span className="text-xs font-bold text-neutral-400 whitespace-nowrap shrink-0">
+                <span className="text-xs font-bold text-black/60 whitespace-nowrap shrink-0">
                   · R{activeSession.currentRoundNumber}
                 </span>
               )}
@@ -400,7 +400,7 @@ export default async function GroupDashboardPage({
               )}
               <Link
                 href={`/g/${groupId}/sessions/${activeSession.id}`}
-                className="inline-flex items-center justify-center shrink-0 h-9 px-3.5 rounded-xl bg-[#C8F82B] hover:bg-[#b8eb00] text-black text-sm font-black active:translate-x-0.5 active:translate-y-0.5 transition-all whitespace-nowrap"
+                className="inline-flex items-center justify-center shrink-0 h-9 px-3.5 rounded-xl bg-black hover:bg-neutral-900 text-white text-sm font-bold active:translate-x-0.5 active:translate-y-0.5 transition-all whitespace-nowrap"
               >
                 View →
               </Link>
@@ -410,7 +410,7 @@ export default async function GroupDashboardPage({
           {currentRoundMatches.length > 0 && (
             <div
               data-testid="current-matchups"
-              className="relative z-20 pointer-events-none mt-3 pt-2.5 border-t border-white/15 space-y-1.5"
+              className="relative z-20 pointer-events-none mt-3 pt-2.5 border-t border-black/15 space-y-1.5"
             >
               {[...currentRoundMatches]
                 .sort((a, b) => {
@@ -438,10 +438,10 @@ export default async function GroupDashboardPage({
                       data-viewer-match={isViewerMatch ? "true" : undefined}
                       className="flex items-baseline justify-between gap-3 text-xs"
                     >
-                      <p className="min-w-0 flex-1 text-neutral-300 leading-snug break-words">
-                        <span className="font-semibold text-neutral-400 mr-1.5">Court {m.courtNumber}:</span>
+                      <p className="min-w-0 flex-1 text-black leading-snug break-words">
+                        <span className="font-semibold text-black/60 mr-1.5">Court {m.courtNumber}:</span>
                         {isViewerMatch && (
-                          <span className="inline-block rounded bg-[#C8F82B] px-1 py-0 text-[11px] font-black text-black mr-1.5 align-baseline">
+                          <span className="inline-block rounded bg-black px-1 py-0 text-[11px] font-bold text-[#ECFF96] mr-1.5 align-baseline">
                             You&apos;re here
                           </span>
                         )}
@@ -449,34 +449,34 @@ export default async function GroupDashboardPage({
                           data-serving-first={firstServingTeam === 1 ? "true" : undefined}
                           className={
                             firstServingTeam === 1
-                              ? "inline rounded bg-[#C8F82B]/20 px-1.5 py-0.5 font-bold text-[#C8F82B]"
-                              : "font-semibold text-white"
+                              ? "inline rounded bg-white/80 border border-black/20 px-1.5 py-0.5 font-black text-black"
+                              : "font-semibold text-black"
                           }
                         >
                           {t1.join(" & ")}
                           {firstServingTeam === 1 && (
                             <span
                               data-testid={`court-${m.courtNumber}-team-1-server`}
-                              className="ml-1 text-[10px] font-black uppercase tracking-wide text-[#C8F82B]/80"
+                              className="ml-1 text-[10px] font-black uppercase tracking-wide text-black/65"
                             >
                               · Serves
                             </span>
                           )}
                         </span>
-                        <span className="font-medium text-neutral-500 mx-1">vs</span>
+                        <span className="font-medium text-black/50 mx-1">vs</span>
                         <span
                           data-serving-first={firstServingTeam === 2 ? "true" : undefined}
                           className={
                             firstServingTeam === 2
-                              ? "inline rounded bg-[#C8F82B]/20 px-1.5 py-0.5 font-bold text-[#C8F82B]"
-                              : "font-semibold text-white"
+                              ? "inline rounded bg-white/80 border border-black/20 px-1.5 py-0.5 font-black text-black"
+                              : "font-semibold text-black"
                           }
                         >
                           {t2.join(" & ")}
                           {firstServingTeam === 2 && (
                             <span
                               data-testid={`court-${m.courtNumber}-team-2-server`}
-                              className="ml-1 text-[10px] font-black uppercase tracking-wide text-[#C8F82B]/80"
+                              className="ml-1 text-[10px] font-black uppercase tracking-wide text-black/65"
                             >
                               · Serves
                             </span>
@@ -484,7 +484,7 @@ export default async function GroupDashboardPage({
                         </span>
                       </p>
                       {m.status === "completed" && (
-                        <span className="shrink-0 whitespace-nowrap font-mono font-black tabular-nums text-xs text-white">
+                        <span className="shrink-0 whitespace-nowrap font-mono font-black tabular-nums text-xs text-black">
                           {m.team1Score}–{m.team2Score}
                         </span>
                       )}

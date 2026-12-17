@@ -323,7 +323,7 @@ describe("Player View for Groups and Sessions", () => {
 
       expect(html).toContain('data-testid="active-session-card"');
       expect(html).toMatch(/<header class="[^"]*border-2 border-black/);
-      expect(html).toMatch(/<section data-testid="active-session-card" class="[^"]*bg-black border-2 border-black/);
+      expect(html).toMatch(/<section data-testid="active-session-card" class="[^"]*bg-\[#ECFF96\] border-2 border-black/);
       expect(html).not.toMatch(/<header class="[^"]*border-\[3px\]/);
       expect(html).not.toMatch(/<section data-testid="active-session-card" class="[^"]*border-\[3px\]/);
       expect(html).toContain(">Open Play<");
@@ -430,7 +430,7 @@ describe("Player View for Groups and Sessions", () => {
 
       expect(html).not.toContain("shadow-[6px_6px_0px_0px_#000]");
       expect(html).not.toMatch(/<header[^>]*shadow-/);
-      expect(html).not.toMatch(/<section[^>]*data-testid="active-session-card"[^>]*shadow-/);
+      expect(html).toMatch(/<section[^>]*data-testid="active-session-card"[^>]*shadow-\[3px_3px_0px_0px_#000\]/); // clickable session banner keeps offset shadow
       expect(html).not.toMatch(/<section[^>]*data-testid="weekly-training-card"[^>]*shadow-/);
       expect(html).not.toMatch(/<section[^>]*aria-label="Group roster"[^>]*shadow-/);
       expect(html).toContain("shadow-[2px_2px_0px_0px_#000]"); // buttons keep shadow

@@ -85,8 +85,9 @@ describe("EndSessionNowButton Component", () => {
     expect(html).toContain('aria-label="End session"');
     expect(html).toContain("<rect");
     expect(html).not.toContain(">End</button>");
-    expect(html).toContain("bg-white/10");
-    expect(html).toContain("text-[#ff6b6b]");
+    expect(html).toContain("bg-white");
+    expect(html).toContain("border-2 border-black");
+    expect(html).toContain("text-red-600");
     expect(html).not.toContain("w-full");
   });
 });
