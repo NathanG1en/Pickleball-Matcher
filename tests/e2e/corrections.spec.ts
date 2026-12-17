@@ -609,7 +609,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
   await expect(viewSessionBtn).toBeVisible();
   const endNowBtn = page.locator("button[data-testid='end-session-now-button']");
   await expect(endNowBtn).toBeVisible();
-  await expect(endNowBtn).toContainText("End");
+  await expect(endNowBtn).toHaveAttribute("aria-label", "End session");
 
   // Ending from the dashboard asks first; backing out keeps the session live
   await endNowBtn.click();
@@ -638,7 +638,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
   await expect(viewOpenPlayBtn).toBeVisible();
   const openPlayEndNowBtn = page.locator("button[data-testid='end-session-now-button']");
   await expect(openPlayEndNowBtn).toBeVisible();
-  await expect(openPlayEndNowBtn).toContainText("End");
+  await expect(openPlayEndNowBtn).toHaveAttribute("aria-label", "End session");
 
   // Click End from the dashboard, then confirm
   await openPlayEndNowBtn.click();

@@ -329,7 +329,9 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).toContain(">Open Play<");
       expect(html).toContain(">View →<");
       expect(html).toContain('data-testid="end-session-now-button"');
-      expect(html).toContain(">End</button>");
+      expect(html).toContain('aria-label="End session"');
+      expect(html).toContain("<rect");
+      expect(html).not.toContain(">End</button>");
       expect(html).toContain("motion-safe:animate-pulse");
       expect(html).not.toContain("Open Play In Progress");
       expect(html).not.toContain("Manage Open Play →");
