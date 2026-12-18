@@ -39,6 +39,7 @@ export function PushAlertsControl({
 }) {
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [enabled, setEnabled] = useState(initialEnabled);
+  const [otherDeviceCount, setOtherDeviceCount] = useState(0);
   const [vapidPublicKey, setVapidPublicKey] = useState<string | null>(
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null,
   );
@@ -59,20 +60,58 @@ export function PushAlertsControl({
   useEffect(() => {
     if (!mounted) return;
     let active = true;
-    fetch("/api/push/subscriptions")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { enabled?: boolean; vapidPublicKey?: string | null } | null) => {
+
+    async function syncSubscriptionState() {
+      try {
+        const res = await fetch("/api/push/subscriptions");
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          enabled?: boolean;
+          subscriptionCount?: number;
+          endpoints?: unknown;
+          vapidPublicKey?: string | null;
+        } | null;
         if (!active || !data) return;
-        if (typeof data.enabled === "boolean") setEnabled(data.enabled);
+
         if (data.vapidPublicKey) setVapidPublicKey(data.vapidPublicKey);
-      })
-      .catch(() => {
+
+        const accountEndpoints = Array.isArray(data.endpoints)
+          ? data.endpoints.filter((ep): ep is string => typeof ep === "string")
+          : [];
+
+        let localEndpoint: string | null = null;
+        if (browserSupported) {
+          try {
+            const registration = await navigator.serviceWorker.getRegistration("/");
+            const subscription = await registration?.pushManager.getSubscription();
+            localEndpoint = subscription?.endpoint ?? null;
+          } catch {
+            localEndpoint = null;
+          }
+        }
+
+        if (!active) return;
+
+        const thisDeviceEnabled = Boolean(
+          browserSupported && localEndpoint && accountEndpoints.includes(localEndpoint),
+        );
+        const others = localEndpoint
+          ? accountEndpoints.filter((ep) => ep !== localEndpoint).length
+          : accountEndpoints.length;
+
+        setEnabled(thisDeviceEnabled);
+        setOtherDeviceCount(others);
+      } catch {
         // Non-fatal status check
-      });
+      }
+    }
+
+    void syncSubscriptionState();
+
     return () => {
       active = false;
     };
-  }, [mounted]);
+  }, [mounted, browserSupported]);
 
   async function handleEnable() {
     setErrorMessage(null);
@@ -169,6 +208,7 @@ export function PushAlertsControl({
       }
 
       setEnabled(false);
+      if (!endpoint) setOtherDeviceCount(0);
       setStatusMessage("Court alerts turned off for this device.");
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Could not turn off court alerts.");
@@ -199,8 +239,12 @@ export function PushAlertsControl({
           </h2>
           <p className="text-xs font-bold text-neutral-700">
             {enabled
-              ? "You'll get push alerts when a court poll opens or the venue is confirmed."
-              : "Get notified when a host posts a court poll or confirms where to play."}
+              ? "You'll get push alerts on this device when a court poll opens or the venue is confirmed."
+              : otherDeviceCount > 0
+                ? otherDeviceCount === 1
+                  ? "Alerts are active on another device. Enable on this device too so you don't miss court polls."
+                  : `Alerts are active on ${otherDeviceCount} other devices. Enable on this device too so you don't miss court polls.`
+                : "Get notified when a host posts a court poll or confirms where to play."}
           </p>
         </div>
 

@@ -540,14 +540,104 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
   }
 
   async listGroupPolls(groupId: string, now = new Date()): Promise<readonly CourtPollDetails[]> {
-    const rows = await this.sql`
-      select id from court_polls
+    const pollRows = await this.sql`
+      select * from court_polls
       where group_id = ${groupId}
       order by created_at desc
       limit 20
     `;
-    const list = await Promise.all(rows.map((r) => this.getPollDetails(String(r.id), now)));
-    return list.filter((item): item is CourtPollDetails => item !== null);
+    if (pollRows.length === 0) {
+      return [];
+    }
+
+    const polls = pollRows.map((row) => mapPollRow(row as Record<string, unknown>));
+    const pollIds = polls.map((poll) => poll.id);
+
+    const [optionRows, audienceRows, responseRows, responseOptionRows] = await Promise.all([
+      this.sql`
+        select * from court_poll_options
+        where poll_id = any(${pollIds})
+        order by sort_order asc, id asc
+      `,
+      this.sql`
+        select a.poll_id, a.account_id, a.added_at, pa.name, pa.username
+        from court_poll_audience a
+        left join player_accounts pa on pa.id = a.account_id
+        where a.poll_id = any(${pollIds})
+        order by pa.name asc nulls last, a.account_id asc
+      `,
+      this.sql`
+        select r.*, pa.name as player_name, pa.username as player_username
+        from court_poll_responses r
+        left join player_accounts pa on pa.id = r.account_id
+        where r.poll_id = any(${pollIds})
+        order by r.updated_at desc
+      `,
+      this.sql`
+        select response_id, option_id
+        from court_poll_response_options
+        where poll_id = any(${pollIds})
+      `,
+    ]);
+
+    const optionsByResponse = new Map<string, string[]>();
+    for (const row of responseOptionRows) {
+      const responseId = String(row.response_id);
+      const list = optionsByResponse.get(responseId) ?? [];
+      list.push(String(row.option_id));
+      optionsByResponse.set(responseId, list);
+    }
+
+    const optionsByPoll = new Map<string, CourtPollOptionRecord[]>();
+    for (const row of optionRows) {
+      const option = mapOptionRow(row as Record<string, unknown>);
+      const list = optionsByPoll.get(option.pollId) ?? [];
+      list.push(option);
+      optionsByPoll.set(option.pollId, list);
+    }
+
+    const audienceByPoll = new Map<string, CourtPollAudienceMember[]>();
+    for (const row of audienceRows) {
+      const member: CourtPollAudienceMember = {
+        pollId: String(row.poll_id),
+        accountId: String(row.account_id),
+        addedAt: toDate(row.added_at),
+        name: row.name ? String(row.name) : undefined,
+        username: row.username ? String(row.username) : undefined,
+      };
+      const list = audienceByPoll.get(member.pollId) ?? [];
+      list.push(member);
+      audienceByPoll.set(member.pollId, list);
+    }
+
+    const responsesByPoll = new Map<string, CourtPollResponseRecord[]>();
+    for (const row of responseRows) {
+      const id = String(row.id);
+      const response: CourtPollResponseRecord = {
+        id,
+        pollId: String(row.poll_id),
+        accountId: String(row.account_id),
+        cantMakeIt: Boolean(row.cant_make_it),
+        selectedOptionIds: optionsByResponse.get(id) ?? [],
+        createdAt: toDate(row.created_at),
+        updatedAt: toDate(row.updated_at),
+        playerName: row.player_name ? String(row.player_name) : undefined,
+        playerUsername: row.player_username ? String(row.player_username) : undefined,
+      };
+      const list = responsesByPoll.get(response.pollId) ?? [];
+      list.push(response);
+      responsesByPoll.set(response.pollId, list);
+    }
+
+    return polls.map((poll) =>
+      buildPollDetails(
+        poll,
+        optionsByPoll.get(poll.id) ?? [],
+        audienceByPoll.get(poll.id) ?? [],
+        responsesByPoll.get(poll.id) ?? [],
+        now,
+      ),
+    );
   }
 
   async isAccountInAudience(pollId: string, accountId: string): Promise<boolean> {

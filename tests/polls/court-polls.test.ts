@@ -5,6 +5,7 @@ import type { PushPayload, PushSendResult, PushTransport } from "@/lib/polls/pus
 import {
   buildPollDetails,
   PollError,
+  PostgresCourtPollRepository,
   type ConfirmPollResult,
   type CourtPollRepository,
   type CreatePollParams,
@@ -894,5 +895,217 @@ describe("court polls and push alerts", () => {
         courtName: "Late Court",
       }),
     ).rejects.toThrow("This poll has already been confirmed.");
+  });
+
+  it("formats publish and confirm push notifications in the host's local timezone and rejects invalid timezones", async () => {
+    const pollRepo = new InMemoryCourtPollRepository({
+      acc_host: "Host",
+      acc_p1: "Player 1",
+    });
+    const sentPayloads: PushPayload[] = [];
+    await pollRepo.upsertPushSubscription({
+      accountId: "acc_p1",
+      endpoint: "https://push.example/p1-tz",
+      p256dh: "p256",
+      auth: "auth",
+    });
+
+    const deps = {
+      domainRepo: createFakeDomainRepo(),
+      pollRepo,
+      pushTransport: {
+        isConfigured: () => true,
+        async send(_sub: PushSubscriptionRecord, payload: PushPayload): Promise<PushSendResult> {
+          sentPayloads.push(payload);
+          return { ok: true, statusCode: 201 };
+        },
+      },
+      now: () => new Date("2026-12-06T15:00:00Z"),
+    };
+
+    await expect(
+      createCourtPoll(deps, "acc_host", {
+        groupId: "grp_1",
+        playAt: "2026-12-06T23:30:00Z",
+        votingDeadline: "2026-12-06T17:00:00Z",
+        options: [{ courtName: "Court A" }, { courtName: "Court B" }],
+        audienceAccountIds: ["acc_p1"],
+        publishImmediately: true,
+        timeZone: "Not/A_Real_Zone",
+      }),
+    ).rejects.toThrow();
+
+    const created = await createCourtPoll(deps, "acc_host", {
+      groupId: "grp_1",
+      title: "Evening Rally",
+      playAt: "2026-12-06T23:30:00Z",
+      votingDeadline: "2026-12-06T17:00:00Z",
+      options: [{ courtName: "Court A" }, { courtName: "Court B" }],
+      audienceAccountIds: ["acc_p1"],
+      publishImmediately: true,
+      timeZone: "America/New_York",
+    });
+
+    expect(sentPayloads[0]?.body).toContain("6:30 PM EST");
+    expect(sentPayloads[0]?.body).toContain("12:00 PM EST");
+    expect(sentPayloads[0]?.body).not.toContain("UTC");
+
+    await confirmCourtPoll(deps, "acc_host", created.details.poll.id, {
+      confirmedOptionId: created.details.options[0]!.id,
+      notify: true,
+      timeZone: "America/New_York",
+    });
+
+    expect(sentPayloads[1]?.body).toContain("6:30 PM EST");
+    expect(sentPayloads[1]?.body).not.toContain("UTC");
+  });
+
+  it("delivers push notifications in bounded parallel batches with accurate mixed-outcome counts", async () => {
+    const pollRepo = new InMemoryCourtPollRepository({
+      acc_host: "Host",
+      acc_p1: "Player 1",
+    });
+    for (let i = 0; i < 10; i += 1) {
+      await pollRepo.upsertPushSubscription({
+        accountId: "acc_p1",
+        endpoint: `https://push.example/device-${i}`,
+        p256dh: "p256",
+        auth: "auth",
+      });
+    }
+
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const deps = {
+      domainRepo: createFakeDomainRepo(),
+      pollRepo,
+      pushTransport: {
+        isConfigured: () => true,
+        async send(sub: PushSubscriptionRecord): Promise<PushSendResult> {
+          inFlight += 1;
+          maxInFlight = Math.max(maxInFlight, inFlight);
+          await new Promise((resolve) => setTimeout(resolve, 5));
+          inFlight -= 1;
+          if (sub.endpoint.endsWith("device-3")) {
+            return { ok: false, statusCode: 410, expired: true, errorMessage: "Gone" };
+          }
+          if (sub.endpoint.endsWith("device-7")) {
+            return { ok: false, statusCode: 500, errorMessage: "Server error" };
+          }
+          return { ok: true, statusCode: 201 };
+        },
+      },
+      now: () => new Date("2026-12-06T15:00:00Z"),
+    };
+
+    const result = await createCourtPoll(deps, "acc_host", {
+      groupId: "grp_1",
+      playAt: "2026-12-06T23:30:00Z",
+      votingDeadline: "2026-12-06T17:00:00Z",
+      options: [{ courtName: "Court A" }, { courtName: "Court B" }],
+      audienceAccountIds: ["acc_p1"],
+      publishImmediately: true,
+    });
+
+    expect(maxInFlight).toBeGreaterThan(1);
+    expect(maxInFlight).toBeLessThanOrEqual(8);
+    expect(result.notification).toMatchObject({
+      targetedSubscriptions: 10,
+      sentCount: 8,
+      failedCount: 1,
+      expiredPrunedCount: 1,
+    });
+  });
+
+  it("batches PostgresCourtPollRepository.listGroupPolls into 5 queries regardless of poll count", async () => {
+    const executedQueries: string[] = [];
+    const fakeSql = (async (strings: TemplateStringsArray) => {
+      const query = strings.join("?").replace(/\s+/g, " ").trim();
+      executedQueries.push(query);
+
+      if (query.includes("from court_polls where group_id =")) {
+        return [
+          {
+            id: "poll_1",
+            group_id: "grp_1",
+            created_by_account_id: "acc_host",
+            title: "Poll 1",
+            play_at: "2026-12-07T18:00:00.000Z",
+            voting_deadline: "2026-12-07T12:00:00.000Z",
+            status: "published",
+            published_at: "2026-12-06T15:00:00.000Z",
+            confirmed_option_id: null,
+            confirmed_at: null,
+            confirmed_by_account_id: null,
+            created_at: "2026-12-06T15:00:00.000Z",
+            updated_at: "2026-12-06T15:00:00.000Z",
+          },
+          {
+            id: "poll_2",
+            group_id: "grp_1",
+            created_by_account_id: "acc_host",
+            title: "Poll 2",
+            play_at: "2026-12-08T18:00:00.000Z",
+            voting_deadline: "2026-12-08T12:00:00.000Z",
+            status: "draft",
+            published_at: null,
+            confirmed_option_id: null,
+            confirmed_at: null,
+            confirmed_by_account_id: null,
+            created_at: "2026-12-06T14:00:00.000Z",
+            updated_at: "2026-12-06T14:00:00.000Z",
+          },
+        ];
+      }
+      if (query.includes("from court_poll_options")) {
+        return [
+          {
+            id: "popt_1",
+            poll_id: "poll_1",
+            court_name: "Court A",
+            map_url: null,
+            sort_order: 0,
+            created_at: "2026-12-06T15:00:00.000Z",
+          },
+          {
+            id: "popt_2",
+            poll_id: "poll_2",
+            court_name: "Court B",
+            map_url: null,
+            sort_order: 0,
+            created_at: "2026-12-06T14:00:00.000Z",
+          },
+        ];
+      }
+      if (query.includes("from court_poll_audience")) {
+        return [
+          {
+            poll_id: "poll_1",
+            account_id: "acc_host",
+            added_at: "2026-12-06T15:00:00.000Z",
+            name: "Host",
+            username: "host",
+          },
+          {
+            poll_id: "poll_2",
+            account_id: "acc_host",
+            added_at: "2026-12-06T14:00:00.000Z",
+            name: "Host",
+            username: "host",
+          },
+        ];
+      }
+      return [];
+    }) as unknown as import("postgres").Sql;
+
+    const repo = new PostgresCourtPollRepository(fakeSql);
+    const polls = await repo.listGroupPolls("grp_1", new Date("2026-12-06T16:00:00Z"));
+
+    expect(polls).toHaveLength(2);
+    expect(polls[0]?.poll.id).toBe("poll_1");
+    expect(polls[0]?.options[0]?.courtName).toBe("Court A");
+    expect(polls[1]?.poll.id).toBe("poll_2");
+    expect(polls[1]?.options[0]?.courtName).toBe("Court B");
+    expect(executedQueries).toHaveLength(5);
   });
 });

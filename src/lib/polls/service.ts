@@ -121,7 +121,9 @@ export async function createCourtPoll(
     return { details: created, notification: null };
   }
 
-  const published = await publishCourtPoll(deps, actorAccountId, created.poll.id);
+  const published = await publishCourtPoll(deps, actorAccountId, created.poll.id, {
+    timeZone: input.timeZone,
+  });
   return published;
 }
 
@@ -129,6 +131,7 @@ export async function publishCourtPoll(
   deps: PollServiceDeps,
   actorAccountId: string,
   pollId: string,
+  options?: { timeZone?: string },
 ): Promise<{ details: CourtPollDetails; notification: NotificationDispatchSummary }> {
   const now = deps.now ? deps.now() : new Date();
   const poll = await deps.pollRepo.getPoll(pollId);
@@ -144,7 +147,11 @@ export async function publishCourtPoll(
     throw new PollError("Group not found.", 404);
   }
 
-  const copy = buildPublishNotificationCopy({ groupName: group.name, poll });
+  const copy = buildPublishNotificationCopy({
+    groupName: group.name,
+    poll,
+    timeZone: options?.timeZone,
+  });
 
   // Commit poll transition + durable notification event BEFORE delivering push alerts.
   const publishResult = await deps.pollRepo.publishPollAndEnsureEvent({
@@ -210,6 +217,7 @@ export async function confirmCourtPoll(
         groupName: group.name,
         poll: updatedPoll,
         option,
+        timeZone: input.timeZone,
       }),
     now,
   });

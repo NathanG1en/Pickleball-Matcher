@@ -3,9 +3,10 @@ import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/act
 import { getPollRepository, getPushTransport } from "@/lib/polls/context";
 import { PollError, serializePollDetails } from "@/lib/polls/repository";
 import { publishCourtPoll } from "@/lib/polls/service";
+import { optionalTimeZoneSchema } from "@/lib/polls/validation";
 
 export async function POST(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ pollId: string }> },
 ) {
   const accountId = await getActivePlayerAccountId();
@@ -14,6 +15,22 @@ export async function POST(
   }
 
   const { pollId } = await context.params;
+
+  let timeZone: string | undefined;
+  const rawBody = await request.text().catch(() => "");
+  if (rawBody.trim().length > 0) {
+    try {
+      const parsedBody = JSON.parse(rawBody) as { timeZone?: unknown };
+      if (typeof parsedBody === "object" && parsedBody !== null && parsedBody.timeZone !== undefined) {
+        const parsedTz = optionalTimeZoneSchema.safeParse(parsedBody.timeZone);
+        if (parsedTz.success) {
+          timeZone = parsedTz.data;
+        }
+      }
+    } catch {
+      // Ignore malformed JSON body for backward compatibility with no-body callers.
+    }
+  }
 
   try {
     const result = await publishCourtPoll(
@@ -24,6 +41,7 @@ export async function POST(
       },
       accountId,
       pollId,
+      { timeZone },
     );
     return NextResponse.json({
       poll: serializePollDetails(result.details, accountId),

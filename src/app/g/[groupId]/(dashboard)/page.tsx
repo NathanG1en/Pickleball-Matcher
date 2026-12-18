@@ -143,7 +143,8 @@ export default async function GroupDashboardPage({
         if (item.poll.status === "draft") return false;
         return Boolean(accountId && item.audience.some((m) => m.accountId === accountId));
       });
-    } catch {
+    } catch (error) {
+      console.error("Failed to load group court polls:", error);
       visibleGroupPolls = [];
     }
   }

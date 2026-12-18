@@ -28,7 +28,8 @@ Court polls let a group host or organizer propose a play date/time with multiple
 ## Push Alerts
 
 - The **Court Alerts** panel appears both inside the **Court Polls** card on the group's **Activity** tab (`/g/[groupId]?tab=activity`) for signed-in members (so players can opt in before a poll is posted) and on each poll page (`/g/[groupId]/polls/[pollId]`), providing **Enable court alerts** and **Turn alerts off**.
+- Push alert status is checked per device (matching the current browser's active push subscription against the account's registered endpoints). If alerts are active on another device, the panel notes this and still lets the user enable alerts on the current device.
 - Browser notification permission is only requested after tapping **Enable court alerts**.
 - On iPhone/iPad outside Home Screen standalone mode, the panel displays instructions to add Pickleball Matchmaker to the Home Screen before enabling push alerts.
-- Push delivery runs server-side using VAPID keys and the PWA service worker (`/sw.js`). Tapping a notification opens `/g/[groupId]/polls/[pollId]` even when the app is closed.
+- Push delivery runs server-side using VAPID keys and the PWA service worker (`/sw.js`), formatting play times in the host's local timezone. Tapping a notification opens `/g/[groupId]/polls/[pollId]` even when the app is closed.
 - Publish and confirmation actions commit database state before delivering push alerts and reuse a single durable notification event per action to avoid duplicate alerts on retries. Expired push subscriptions (`404`/`410`) are automatically pruned without blocking other recipients.

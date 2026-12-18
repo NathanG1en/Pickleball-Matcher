@@ -99,7 +99,21 @@ export class WebPushTransport implements PushTransport {
   }
 }
 
-export function formatShortDateTime(date: Date, timeZone = "UTC"): string {
+const PUSH_DELIVERY_BATCH_SIZE = 8;
+
+function resolveTimeZone(timeZone?: string): string {
+  const trimmed = timeZone?.trim();
+  if (!trimmed) return "UTC";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: trimmed });
+    return trimmed;
+  } catch {
+    return "UTC";
+  }
+}
+
+export function formatShortDateTime(date: Date, timeZone?: string): string {
+  const safeTimeZone = resolveTimeZone(timeZone);
   try {
     return new Intl.DateTimeFormat("en-US", {
       weekday: "short",
@@ -107,7 +121,8 @@ export function formatShortDateTime(date: Date, timeZone = "UTC"): string {
       day: "numeric",
       hour: "numeric",
       minute: "2-digit",
-      timeZone,
+      timeZone: safeTimeZone,
+      timeZoneName: "short",
     }).format(date);
   } catch {
     return date.toISOString();
@@ -117,13 +132,14 @@ export function formatShortDateTime(date: Date, timeZone = "UTC"): string {
 export function buildPublishNotificationCopy(params: {
   groupName: string;
   poll: Pick<CourtPollRecord, "id" | "groupId" | "title" | "playAt" | "votingDeadline">;
+  timeZone?: string;
 }): { title: string; body: string; url: string } {
-  const playLabel = formatShortDateTime(params.poll.playAt);
-  const deadlineLabel = formatShortDateTime(params.poll.votingDeadline);
+  const playLabel = formatShortDateTime(params.poll.playAt, params.timeZone);
+  const deadlineLabel = formatShortDateTime(params.poll.votingDeadline, params.timeZone);
   const heading = params.poll.title || `${params.groupName} court poll`;
   return {
     title: heading,
-    body: `Pickleball ${playLabel} UTC. Vote for a court by ${deadlineLabel} UTC.`,
+    body: `Pickleball ${playLabel}. Vote for a court by ${deadlineLabel}.`,
     url: `/g/${params.poll.groupId}/polls/${params.poll.id}`,
   };
 }
@@ -132,13 +148,91 @@ export function buildConfirmNotificationCopy(params: {
   groupName: string;
   poll: Pick<CourtPollRecord, "id" | "groupId" | "title" | "playAt">;
   option: Pick<CourtPollOptionRecord, "courtName">;
+  timeZone?: string;
 }): { title: string; body: string; url: string } {
-  const playLabel = formatShortDateTime(params.poll.playAt);
+  const playLabel = formatShortDateTime(params.poll.playAt, params.timeZone);
   return {
     title: `Court confirmed: ${params.option.courtName}`,
-    body: `${params.groupName} is playing at ${params.option.courtName} (${playLabel} UTC). Tap for details.`,
+    body: `${params.groupName} is playing at ${params.option.courtName} (${playLabel}). Tap for details.`,
     url: `/g/${params.poll.groupId}/polls/${params.poll.id}`,
   };
+}
+
+type SingleDeliveryOutcome =
+  | "sent"
+  | "already_sent"
+  | "skipped_expired"
+  | "expired_pruned"
+  | "failed";
+
+async function deliverToSubscription(params: {
+  repository: CourtPollRepository;
+  event: PollNotificationEventRecord;
+  subscription: PushSubscriptionRecord;
+  payload: PushPayload;
+  transport: PushTransport;
+  now: Date;
+}): Promise<SingleDeliveryOutcome> {
+  const { repository, event, subscription, payload, transport, now } = params;
+  try {
+    const delivery = await repository.ensureDeliveryRecord({
+      eventId: event.id,
+      subscription,
+      now,
+    });
+
+    if (delivery.status === "sent") {
+      return "already_sent";
+    }
+    if (delivery.status === "expired") {
+      return "skipped_expired";
+    }
+
+    let result: PushSendResult;
+    try {
+      result = await transport.send(subscription, payload);
+    } catch (error: unknown) {
+      result = {
+        ok: false,
+        errorMessage:
+          error instanceof Error ? error.message.slice(0, 500) : "Unexpected push delivery error.",
+      };
+    }
+
+    if (result.ok) {
+      await repository.updateDeliveryRecord({
+        deliveryId: delivery.id,
+        status: "sent",
+        httpStatus: result.statusCode ?? 201,
+        sentAt: now,
+        now,
+      });
+      return "sent";
+    }
+
+    if (result.expired) {
+      await repository.updateDeliveryRecord({
+        deliveryId: delivery.id,
+        status: "expired",
+        httpStatus: result.statusCode ?? 410,
+        errorMessage: result.errorMessage ?? "Push subscription expired.",
+        now,
+      });
+      await repository.deletePushSubscriptionByEndpoint(subscription.endpoint);
+      return "expired_pruned";
+    }
+
+    await repository.updateDeliveryRecord({
+      deliveryId: delivery.id,
+      status: "failed",
+      httpStatus: result.statusCode ?? null,
+      errorMessage: result.errorMessage ?? "Push delivery failed.",
+      now,
+    });
+    return "failed";
+  } catch {
+    return "failed";
+  }
 }
 
 export async function deliverPollNotificationEvent(params: {
@@ -181,64 +275,27 @@ export async function deliverPollNotificationEvent(params: {
     eventId: event.id,
   };
 
-  for (const subscription of subscriptions) {
-    const delivery = await repository.ensureDeliveryRecord({
-      eventId: event.id,
-      subscription,
-      now,
-    });
+  for (let i = 0; i < subscriptions.length; i += PUSH_DELIVERY_BATCH_SIZE) {
+    const batch = subscriptions.slice(i, i + PUSH_DELIVERY_BATCH_SIZE);
+    const outcomes = await Promise.all(
+      batch.map((subscription) =>
+        deliverToSubscription({
+          repository,
+          event,
+          subscription,
+          payload,
+          transport,
+          now,
+        }),
+      ),
+    );
 
-    if (delivery.status === "sent") {
-      alreadySentCount += 1;
-      continue;
+    for (const outcome of outcomes) {
+      if (outcome === "sent") sentCount += 1;
+      else if (outcome === "already_sent") alreadySentCount += 1;
+      else if (outcome === "expired_pruned") expiredPrunedCount += 1;
+      else if (outcome === "failed") failedCount += 1;
     }
-    if (delivery.status === "expired") {
-      continue;
-    }
-
-    let result: PushSendResult;
-    try {
-      result = await transport.send(subscription, payload);
-    } catch (error: unknown) {
-      result = {
-        ok: false,
-        errorMessage:
-          error instanceof Error ? error.message.slice(0, 500) : "Unexpected push delivery error.",
-      };
-    }
-    if (result.ok) {
-      await repository.updateDeliveryRecord({
-        deliveryId: delivery.id,
-        status: "sent",
-        httpStatus: result.statusCode ?? 201,
-        sentAt: now,
-        now,
-      });
-      sentCount += 1;
-      continue;
-    }
-
-    if (result.expired) {
-      await repository.updateDeliveryRecord({
-        deliveryId: delivery.id,
-        status: "expired",
-        httpStatus: result.statusCode ?? 410,
-        errorMessage: result.errorMessage ?? "Push subscription expired.",
-        now,
-      });
-      await repository.deletePushSubscriptionByEndpoint(subscription.endpoint);
-      expiredPrunedCount += 1;
-      continue;
-    }
-
-    await repository.updateDeliveryRecord({
-      deliveryId: delivery.id,
-      status: "failed",
-      httpStatus: result.statusCode ?? null,
-      errorMessage: result.errorMessage ?? "Push delivery failed.",
-      now,
-    });
-    failedCount += 1;
   }
 
   return {

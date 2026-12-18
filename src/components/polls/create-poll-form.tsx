@@ -135,6 +135,7 @@ export function CreatePollForm({
 
     setSubmittingMode(publishImmediately ? "publish" : "draft");
     try {
+      const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
       const response = await fetch("/api/polls", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -146,6 +147,7 @@ export function CreatePollForm({
           options: cleanedOptions,
           audienceAccountIds: Array.from(new Set([...selectedAudience, hostAccountId])),
           publishImmediately,
+          timeZone,
         }),
       });
       const data = (await response.json().catch(() => ({}))) as {

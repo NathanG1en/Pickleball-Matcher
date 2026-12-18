@@ -2,6 +2,23 @@ import { z } from "zod";
 
 const SAFE_MAP_PROTOCOLS = new Set(["http:", "https:"]);
 
+function isValidTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const optionalTimeZoneSchema = z
+  .string()
+  .trim()
+  .min(1, "Time zone cannot be empty.")
+  .max(100, "Time zone is too long.")
+  .refine(isValidTimeZone, { message: "Invalid time zone." })
+  .optional();
+
 export function normalizeMapUrl(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
@@ -62,6 +79,7 @@ export const createCourtPollInputSchema = z
       .min(1, "Select at least one eligible player.")
       .optional(),
     publishImmediately: z.boolean().optional().default(false),
+    timeZone: optionalTimeZoneSchema,
   })
   .superRefine((data, ctx) => {
     const playAtDate = new Date(data.playAt);
@@ -128,6 +146,7 @@ export const confirmPollInputSchema = z.object({
     .string()
     .datetime({ offset: true, message: "Play date and time must include timezone info." })
     .optional(),
+  timeZone: optionalTimeZoneSchema,
 });
 
 export const addPollOptionInputSchema = pollOptionInputSchema;

@@ -7,29 +7,32 @@ import type {
   SavedGroupCourt,
   SerializedCourtPollDetails,
 } from "@/lib/polls/types";
+import { ClientDate } from "@/components/ui/client-date-time";
 import { PushAlertsControl } from "./push-alerts-control";
 
 const emptySubscribe = () => () => {};
+
+const DATE_TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+};
+
+function getBrowserTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 function toLocalDateTimeInput(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function formatDateTime(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
 }
 
 export function CourtPollClient({
@@ -155,8 +158,11 @@ export function CourtPollClient({
     setFeedback(null);
     setBusyAction("publish");
     try {
+      const timeZone = getBrowserTimeZone();
       const response = await fetch(`/api/polls/${data.poll.id}/publish`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ timeZone }),
       });
       const payload = (await response.json().catch(() => ({}))) as {
         error?: string;
@@ -190,12 +196,14 @@ export function CourtPollClient({
     }
     setBusyAction("confirm");
     try {
+      const timeZone = getBrowserTimeZone();
       const response = await fetch(`/api/polls/${data.poll.id}/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           confirmedOptionId: confirmOptionId,
           notify: true,
+          timeZone,
           ...(parsedPlayAt ? { playAt: parsedPlayAt.toISOString() } : {}),
         }),
       });
@@ -322,10 +330,20 @@ export function CourtPollClient({
               {data.poll.title || `${groupName} Court Poll`}
             </h1>
             <p className="mt-1 text-sm font-bold text-neutral-700">
-              Play time: <span className="text-black">{formatDateTime(data.poll.playAt)}</span>
+              Play time:{" "}
+              <ClientDate
+                date={data.poll.playAt}
+                options={DATE_TIME_FORMAT_OPTIONS}
+                className="text-black"
+              />
             </p>
             <p className="text-xs font-bold text-neutral-600">
-              Vote by: <span className="text-black">{formatDateTime(data.poll.votingDeadline)}</span>
+              Vote by:{" "}
+              <ClientDate
+                date={data.poll.votingDeadline}
+                options={DATE_TIME_FORMAT_OPTIONS}
+                className="text-black"
+              />
               {" · "}
               {data.totalResponded} of {data.audienceCount} responded
             </p>
@@ -402,7 +420,11 @@ export function CourtPollClient({
             Confirmed Court: {confirmedOption.courtName}
           </h2>
           <p className="text-sm font-bold text-black">
-            Play time: {formatDateTime(data.poll.playAt)}
+            Play time:{" "}
+            <ClientDate
+              date={data.poll.playAt}
+              options={DATE_TIME_FORMAT_OPTIONS}
+            />
           </p>
           {confirmedOption.mapUrl && (
             <a
