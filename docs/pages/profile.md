@@ -120,6 +120,19 @@ In the community player directory (`/players/find`):
 - **Tappable Player Cards**: Player cards are directly tappable links with a subtle right chevron (`>`) to open the player's profile, eliminating separate "View Profile" buttons. Usernames are displayed in full without truncation.
 - **Privacy Controls**: For private players (`Only You`), their gender and current rating are hidden from other viewers to respect their privacy settings. Athletes with viewable profiles display their username, gender, and current rating.
 
+## Shareable Guest Profile (`/guests/[shareToken]`)
+
+Unclaimed guest players are backed by lightweight guest accounts so their rating stays unified across groups without appearing in global player search or Partner Chemistry.
+
+- **Unlisted & Organizer-Only Sharing:** Accessible via an unguessable `/guests/[shareToken]` link (`noindex, nofollow`). Only hosts and organizers of a group the guest belongs to can see the **Share** button (in the profile header, guest bottom sheet, and roster `···` menu) to copy or send the link.
+- **Navigation & Tab Memory:** Treated as part of the **Players** navigation tab (just like `/players/[username]`), so switching back to **Groups** and tapping **Players** returns to the guest profile; opening a guest profile from a group also displays a `← Back to Group` button.
+- **Muted Gray Profile Layout:** Mirrors the structure of a registered player profile (`/players/[username]`) in a muted neutral gray palette (`#F4F4F5` surfaces, neutral avatar and rating pill) with a top-right **Share** button for hosts/organizers.
+- **Visible vs. Blurred Sections:** Displays the guest's name, gender (if set), skill tier, DUPR rating (matching the group roster), overall stats (**Sessions**, **Wins**, **Losses**, and **Win Rate %**), and shared groups (only group names the viewer also belongs to). Account-only sections (**Partner Chemistry**, **Rating Trend**, and **Recent Activity / Past Sessions**) render as blurred locked previews explaining that they unlock once linked to a registered account.
+- **Claiming via Share Link:** Recipients of the link can claim the guest profile into their own account:
+  - **Signed-out visitors** see **Create Account & Claim** and **Sign in to claim** (preserving `?next=/guests/[shareToken]?claim=1` through signup, login, and Google OAuth).
+  - **Signed-in players** can confirm **Claim Profile** to merge all of the guest's group memberships and match history into their account (with a same-match collision guard), retire the guest share link, and replay ratings and partner chemistry.
+- **Organizer Add to Group:** Organizers who belong to another group without this guest can add the guest directly from the right column so their rating stays synced across groups.
+
 ## Visual Styling & Design System
 - **Crisp Neo-brutalist Borders**: Page headers, stat boxes, recovery banners, and static containers utilize crisp solid 2px borders (`border-2 border-black`) without drop shadows.
 - **Interactive Element Shadows**: Offset drop shadows (`shadow-[2px_2px_0px_0px_#000]` or `shadow-[3px_3px_0px_0px_#000]`) are reserved exclusively for interactive elements like action buttons, tappable cards, and active controls.

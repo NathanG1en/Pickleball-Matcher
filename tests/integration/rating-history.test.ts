@@ -8,7 +8,7 @@ afterAll(() => sql.end());
 it("returns carried historical ratings for sessions without a rated result instead of initial or current ratings", async () => {
   await sql.begin(async transaction => {
     // All names below shadow public tables only on this transaction's connection.
-    for (const table of ["groups", "player_accounts", "players", "sessions", "session_attendance", "rounds", "matches", "match_players", "round_sits"]) {
+    for (const table of ["groups", "player_accounts", "guest_accounts", "players", "sessions", "session_attendance", "rounds", "matches", "match_players", "round_sits"]) {
       await transaction.unsafe(`create temporary table ${table} (like public.${table} including all) on commit drop`);
     }
     const repository = new PostgresRepositories(sql, transaction);

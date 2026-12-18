@@ -8,7 +8,7 @@ let capture = false;
 const sql = postgres(process.env.TEST_DATABASE_URL!, { max: 1, max_lifetime: 0, idle_timeout: 0, prepare: false, onnotice: () => {}, debug: () => { if (capture) count++; } });
 const repository = new PostgresRepositories(sql);
 beforeAll(async () => {
-  for (const table of ["groups", "players", "sessions", "session_attendance", "rounds", "matches", "match_players", "round_sits"]) {
+  for (const table of ["groups", "guest_accounts", "players", "sessions", "session_attendance", "rounds", "matches", "match_players", "round_sits"]) {
     await sql.unsafe(`create temporary table ${table} (like public.${table} including all)`);
   }
   const [isolation] = await sql`select c.relnamespace = pg_my_temp_schema() as isolated from pg_class c where c.oid = 'matches'::regclass`;

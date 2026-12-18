@@ -145,6 +145,29 @@ export interface GroupOrganizerRecord {
   readonly isHost: boolean;
 }
 
+export interface GuestAccountRecord {
+  readonly id: string;
+  name: string;
+  gender?: PlayerGender | null;
+  readonly initialRating: number;
+  rating: number;
+  ratedGamesPlayed: number;
+  readonly shareToken: string;
+  readonly createdInGroupId?: string | null;
+  readonly createdAt: Date;
+}
+
+export interface SharedGroupGuestSummary {
+  readonly guestAccountId: string;
+  readonly name: string;
+  readonly gender?: PlayerGender | null;
+  readonly rating: number;
+  readonly ratedGamesPlayed: number;
+  readonly shareToken: string;
+  readonly sourceGroupId: string;
+  readonly sourceGroupName: string;
+}
+
 export interface PlayerRecord {
   readonly id: string;
   readonly groupId: string;
@@ -154,6 +177,8 @@ export interface PlayerRecord {
   ratedGamesPlayed: number;
   readonly active: boolean;
   readonly accountId?: string | null;
+  readonly guestAccountId?: string | null;
+  readonly guestShareToken?: string | null;
   readonly username?: string | null;
   gender?: PlayerGender | null;
   readonly isPublic?: boolean;

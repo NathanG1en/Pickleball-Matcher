@@ -838,6 +838,42 @@ export class SqliteDomainRepository implements DomainRepository {
     return updated ? { ...this.mapPlayerRecord(updated), username: account.username } : null;
   }
 
+  async getGuestAccount(): Promise<null> {
+    return null;
+  }
+
+  async getGuestAccountByShareToken(): Promise<null> {
+    return null;
+  }
+
+  async getGuestAccountStats(): Promise<{ sessions: number; wins: number; losses: number }> {
+    return { sessions: 0, wins: 0, losses: 0 };
+  }
+
+  async listGuestAccountGroups(): Promise<readonly { groupId: string; groupName: string; playerId: string; active: boolean }[]> {
+    return [];
+  }
+
+  async listSharedGroupGuests(): Promise<readonly []> {
+    return [];
+  }
+
+  async addGuestAccountToGroup(): Promise<PlayerRecord | null> {
+    return null;
+  }
+
+  async linkGuestToGuestAccount(): Promise<PlayerRecord | null> {
+    return null;
+  }
+
+  async claimGuestAccount(): Promise<null> {
+    return null;
+  }
+
+  async countGuestAccountRatedGroups(): Promise<number> {
+    return 0;
+  }
+
   async joinPublicGroup(accountId: string, groupId: string): Promise<PlayerRecord | null> {
     const group = await this.getGroup(groupId);
     if (!group?.isPublic && group?.ownerAccountId !== accountId) return null;

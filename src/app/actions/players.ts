@@ -11,17 +11,26 @@ import {
   requireOrganizer,
 } from "@/app/actions/action-context";
 import type { ActionResult } from "@/app/actions/auth";
-import type { PlayerGender, PlayerRecord, ProfileVisibilitySettings } from "@/lib/domain/types";
+import type {
+  PlayerGender,
+  PlayerRecord,
+  ProfileVisibilitySettings,
+  SharedGroupGuestSummary,
+} from "@/lib/domain/types";
 import { normalizePlayerNameKey } from "@/lib/domain/player-import";
 import { replayRatings } from "@/lib/domain/rating-replay";
 import { resolveProfileVisibility, type SanitizedProfileView } from "@/lib/privacy/profile-visibility";
 import {
+  addGuestAccountToGroupSchema,
+  claimGuestProfileSchema,
   createPlayerSchema,
   deletePlayerSchema,
   getImportableGroupPlayersSchema,
   importPlayersSchema,
   linkGuestPlayerSchema,
+  linkGuestToGuestAccountSchema,
   mergeGuestPlayersSchema,
+  resolveGuestShareLinkSchema,
   resolveImportUsernamesSchema,
   updatePlayerSchema,
 } from "@/lib/validation/group";
@@ -160,6 +169,15 @@ export async function updatePlayerAction(input: unknown): Promise<ActionResult> 
           ok: false,
           error: "This guest's starting rating has already been edited once and cannot be changed again.",
         };
+      }
+      if (target.guestAccountId) {
+        const ratedGroupCount = await repository.countGuestAccountRatedGroups(target.guestAccountId);
+        if (ratedGroupCount > 1) {
+          return {
+            ok: false,
+            error: "Starting rating cannot be edited after a guest has played rated matches in multiple groups.",
+          };
+        }
       }
       if (parsed.data.confirmInitialRating !== parsed.data.initialRating) {
         return { ok: false, error: "Type the new starting rating twice to confirm." };
@@ -541,6 +559,7 @@ export interface ImportableGroupSummary {
 export interface ImportableGroupPlayer {
   readonly sourcePlayerId: string;
   readonly accountId: string | null;
+  readonly guestAccountId?: string | null;
   readonly username: string | null;
   readonly name: string;
   readonly gender: PlayerGender | null;
@@ -688,6 +707,9 @@ export async function getImportableGroupPlayersAction(
     const targetAccountIds = new Set(
       targetPlayers.map((p) => p.accountId).filter(Boolean) as string[],
     );
+    const targetGuestAccountIds = new Set(
+      targetPlayers.map((p) => p.guestAccountId).filter(Boolean) as string[],
+    );
     const targetGuestNameKeys = new Set(
       targetPlayers.filter((p) => !p.accountId).map((p) => normalizePlayerNameKey(p.name)),
     );
@@ -727,10 +749,14 @@ export async function getImportableGroupPlayersAction(
           };
         }
 
-        const alreadyInGroup = targetGuestNameKeys.has(normalizePlayerNameKey(player.name));
+        const alreadyInGroup = Boolean(
+          (player.guestAccountId && targetGuestAccountIds.has(player.guestAccountId)) ||
+            targetGuestNameKeys.has(normalizePlayerNameKey(player.name)),
+        );
         return {
           sourcePlayerId: player.id,
           accountId: null,
+          guestAccountId: player.guestAccountId ?? null,
           username: null,
           name: player.name,
           gender: player.gender ?? null,
@@ -785,8 +811,10 @@ export async function importPlayersAction(
     }
 
     const existingAccountById = new Map<string, PlayerRecord>();
+    const existingGuestAccountById = new Map<string, PlayerRecord>();
     for (const p of existingPlayers) {
       if (p.accountId) existingAccountById.set(p.accountId, p);
+      if (p.guestAccountId) existingGuestAccountById.set(p.guestAccountId, p);
     }
     const existingGuestByNameKey = new Map<string, PlayerRecord>();
     for (const p of existingPlayers) {
@@ -841,6 +869,51 @@ export async function importPlayersAction(
             addedPlayers.push(player);
           } catch (err) {
             errors.push(err instanceof Error ? err.message : "Failed to check player into session.");
+          }
+        } else {
+          addedPlayers.push(player);
+        }
+      } else if (entry.kind === "guest_account") {
+        let player = existingGuestAccountById.get(entry.guestAccountId) ?? null;
+        if (player && !targetSessionId) {
+          skippedCount += 1;
+          continue;
+        }
+        if (!player) {
+          try {
+            const added = await repository.addGuestAccountToGroup(
+              entry.guestAccountId,
+              parsed.data.groupId,
+            );
+            if (added) {
+              existingGuestAccountById.set(entry.guestAccountId, added);
+              player = added;
+            } else {
+              skippedCount += 1;
+              continue;
+            }
+          } catch (err) {
+            errors.push(err instanceof Error ? err.message : "Failed to add guest profile.");
+            continue;
+          }
+        }
+
+        if (targetSessionId) {
+          if (checkedInPlayerIds.has(player.id)) {
+            skippedCount += 1;
+            continue;
+          }
+          try {
+            await repository.saveAttendance({
+              sessionId: targetSessionId,
+              playerId: player.id,
+              joinedRound: 1,
+              leftRound: null,
+            });
+            checkedInPlayerIds.add(player.id);
+            addedPlayers.push(player);
+          } catch (err) {
+            errors.push(err instanceof Error ? err.message : "Failed to check guest into session.");
           }
         } else {
           addedPlayers.push(player);
@@ -928,6 +1001,221 @@ export async function importPlayersAction(
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to import players";
+    return { ok: false, error: message };
+  }
+}
+
+function extractGuestShareToken(rawInput: string): string {
+  const trimmed = rawInput.trim();
+  const match = trimmed.match(/\/guests\/([A-Za-z0-9_-]+)/i);
+  if (match?.[1]) {
+    return match[1];
+  }
+  return trimmed;
+}
+
+export interface ResolvedGuestProfileSummary {
+  readonly guestAccountId: string;
+  readonly name: string;
+  readonly gender: PlayerGender | null;
+  readonly rating: number;
+  readonly ratedGamesPlayed: number;
+  readonly shareToken: string;
+}
+
+export async function listSharedGroupGuestsAction(
+  groupId: string,
+): Promise<ActionResult<readonly SharedGroupGuestSummary[]>> {
+  try {
+    await requireOrganizer(groupId);
+    const callerAccountId = await getActivePlayerAccountId();
+    if (!callerAccountId) {
+      return { ok: true, data: [] };
+    }
+    const repository = getActionRepository();
+    const guests = await repository.listSharedGroupGuests(callerAccountId, groupId);
+    return { ok: true, data: guests };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to load shared guests";
+    return { ok: false, error: message };
+  }
+}
+
+export async function resolveGuestShareLinkAction(
+  input: unknown,
+): Promise<ActionResult<ResolvedGuestProfileSummary>> {
+  const parsed = resolveGuestShareLinkSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Paste a valid guest profile link.",
+    };
+  }
+
+  try {
+    const token = extractGuestShareToken(parsed.data.input);
+    const repository = getActionRepository();
+    const guest = await repository.getGuestAccountByShareToken(token);
+    if (!guest) {
+      return { ok: false, error: "No guest profile found for that link." };
+    }
+    return {
+      ok: true,
+      data: {
+        guestAccountId: guest.id,
+        name: guest.name,
+        gender: guest.gender ?? null,
+        rating: guest.rating,
+        ratedGamesPlayed: guest.ratedGamesPlayed,
+        shareToken: guest.shareToken,
+      },
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to look up guest profile";
+    return { ok: false, error: message };
+  }
+}
+
+export async function addGuestAccountToGroupAction(
+  input: unknown,
+): Promise<ActionResult<PlayerRecord>> {
+  const parsed = addGuestAccountToGroupSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Invalid parameters",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  try {
+    await requireOrganizer(parsed.data.groupId);
+    const repository = getActionRepository();
+    const added = await repository.addGuestAccountToGroup(
+      parsed.data.guestAccountId,
+      parsed.data.groupId,
+    );
+    if (!added) {
+      return { ok: false, error: "Guest profile not found." };
+    }
+
+    try {
+      revalidatePath(`/g/${parsed.data.groupId}`);
+      revalidatePath(`/g/${parsed.data.groupId}/players`);
+      if (added.guestShareToken) {
+        revalidatePath(`/guests/${added.guestShareToken}`);
+      }
+    } catch {
+      // Non-request test contexts.
+    }
+
+    return { ok: true, data: added };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to add guest profile";
+    return { ok: false, error: message };
+  }
+}
+
+export async function linkGuestToGuestAccountAction(
+  input: unknown,
+): Promise<ActionResult<PlayerRecord>> {
+  const parsed = linkGuestToGuestAccountSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Invalid parameters",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  try {
+    await requireOrganizer(parsed.data.groupId);
+    const repository = getActionRepository();
+    const groupPlayers = await repository.listPlayers(parsed.data.groupId, { includeInactive: true });
+    const sourcePlayer = groupPlayers.find((p) => p.id === parsed.data.playerId);
+    if (!sourcePlayer) {
+      return { ok: false, error: "Guest player not found." };
+    }
+    if (sourcePlayer.accountId) {
+      return { ok: false, error: "This player is already linked to a claimed account." };
+    }
+
+    const linked = await repository.linkGuestToGuestAccount(
+      parsed.data.groupId,
+      parsed.data.playerId,
+      parsed.data.targetGuestAccountId,
+    );
+    if (!linked) {
+      return { ok: false, error: "Unable to link to that guest profile." };
+    }
+
+    try {
+      revalidatePath(`/g/${parsed.data.groupId}`);
+      revalidatePath(`/g/${parsed.data.groupId}/players`);
+      if (linked.guestShareToken) {
+        revalidatePath(`/guests/${linked.guestShareToken}`);
+      }
+    } catch {
+      // Non-request test contexts.
+    }
+
+    return { ok: true, data: linked };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to link guest profiles";
+    return { ok: false, error: message };
+  }
+}
+
+export async function claimGuestProfileAction(
+  input: unknown,
+): Promise<ActionResult<{ username: string; mergedGroupCount: number }>> {
+  const parsed = claimGuestProfileSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid guest profile link.",
+    };
+  }
+
+  try {
+    const callerAccountId = await getActivePlayerAccountId();
+    if (!callerAccountId) {
+      return { ok: false, error: "Sign in or create an account to claim this guest profile." };
+    }
+
+    const repository = getActionRepository();
+    const guest = await repository.getGuestAccountByShareToken(parsed.data.shareToken);
+    if (!guest) {
+      return { ok: false, error: "This guest profile has already been claimed or no longer exists." };
+    }
+
+    const result = await repository.claimGuestAccount(guest.id, callerAccountId);
+    if (!result) {
+      return { ok: false, error: "Unable to claim this guest profile." };
+    }
+
+    try {
+      for (const groupId of result.mergedGroupIds) {
+        revalidatePath(`/g/${groupId}`);
+        revalidatePath(`/g/${groupId}/players`);
+      }
+      revalidatePath(`/guests/${parsed.data.shareToken}`);
+      revalidatePath("/players");
+      revalidatePath("/players/groups");
+      revalidatePath(`/players/${result.username}`);
+    } catch {
+      // Non-request test contexts.
+    }
+
+    return {
+      ok: true,
+      data: {
+        username: result.username,
+        mergedGroupCount: result.mergedGroupIds.length,
+      },
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to claim guest profile";
     return { ok: false, error: message };
   }
 }

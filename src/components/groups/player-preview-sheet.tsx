@@ -10,9 +10,9 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import {
   LinkIcon,
-  PencilIcon,
   PinIcon,
   PinOffIcon,
+  ShareIcon,
   Trash2Icon,
 } from "@/components/ui/icons";
 
@@ -50,6 +50,7 @@ export interface PlayerPreviewSheetProps {
   isPending?: boolean;
   onTogglePin?: (playerId: string) => void;
   onLinkGuest?: (player: PlayerRecord) => void;
+  onShareGuest?: (player: PlayerRecord) => void;
   onEditGuest?: (player: PlayerRecord) => void;
   onRemovePlayer?: (player: PlayerRecord) => void;
 }
@@ -67,7 +68,7 @@ export function PlayerPreviewSheet({
   isPending = false,
   onTogglePin,
   onLinkGuest,
-  onEditGuest,
+  onShareGuest,
   onRemovePlayer,
 }: PlayerPreviewSheetProps) {
   const [renderedPlayer, setRenderedPlayer] = useState<PlayerRecord | null>(player);
@@ -198,7 +199,18 @@ export function PlayerPreviewSheet({
             </Link>
           )}
 
-          {!activePlayer.accountId && canManage && (onLinkGuest || onEditGuest) && (
+          {!activePlayer.accountId && activePlayer.guestShareToken && (
+            <Link
+              href={`/guests/${encodeURIComponent(activePlayer.guestShareToken)}?fromGroup=${encodeURIComponent(activePlayer.groupId)}`}
+              onClick={onClose}
+              data-testid="player-preview-guest-profile-link"
+              className="flex items-center justify-center w-full min-h-[48px] px-4 py-3 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black font-black text-sm sm:text-base shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+            >
+              View Guest Profile →
+            </Link>
+          )}
+
+          {!activePlayer.accountId && canManage && (Boolean(onLinkGuest) || Boolean(activePlayer.guestShareToken)) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {onLinkGuest && (
                 <button
@@ -211,21 +223,21 @@ export function PlayerPreviewSheet({
                   className="inline-flex items-center justify-center gap-2 w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
                 >
                   <LinkIcon className="w-4 h-4 shrink-0" />
-                  <span>Link to Existing Account</span>
+                  <span>Link/Merge Account</span>
                 </button>
               )}
-              {onEditGuest && (
+              {activePlayer.guestShareToken && (
                 <button
                   type="button"
                   onClick={() => {
                     onClose();
-                    onEditGuest(activePlayer);
+                    onShareGuest?.(activePlayer);
                   }}
-                  data-testid="player-preview-edit-details-button"
+                  data-testid="player-preview-share-profile-button"
                   className="inline-flex items-center justify-center gap-2 w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
                 >
-                  <PencilIcon className="w-4 h-4 shrink-0" />
-                  <span>Edit Player Details</span>
+                  <ShareIcon className="w-4 h-4 shrink-0" />
+                  <span>Share Profile</span>
                 </button>
               )}
             </div>

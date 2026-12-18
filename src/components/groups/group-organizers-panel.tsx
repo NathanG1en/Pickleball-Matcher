@@ -13,17 +13,19 @@ import {
 import {
   searchPlayersByUsernameAction,
   listSuggestedPlayersForGroupAction,
+  listSharedGroupGuestsAction,
   addPlayerByAccountIdAction,
+  addGuestAccountToGroupAction,
   createPlayerAction,
   type SearchPlayerResult,
 } from "@/app/actions/players";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
-import type { GroupOrganizerRecord, PlayerRecord } from "@/lib/domain/types";
+import type { GroupOrganizerRecord, PlayerRecord, SharedGroupGuestSummary } from "@/lib/domain/types";
 import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
 import { LinkGuestModal } from "./link-guest-modal";
 import { EditGuestModal } from "./edit-guest-modal";
-import { MergeGuestModal } from "./merge-guest-modal";
 import { ConfirmGroupNameModal } from "./confirm-group-name-modal";
+import { ShareGuestModal } from "@/components/players/share-guest-modal";
 import { ImportPlayersPanel } from "./import-players-panel";
 import { checkSessionAndRedirectIfSignedOut } from "@/lib/auth/client-session-guard";
 import { usePlayerPreview } from "./player-preview-provider";
@@ -47,7 +49,7 @@ import {
   StarIcon,
   Trash2Icon,
   PencilIcon,
-  ArrowLeftRightIcon,
+  ShareIcon,
   LinkIcon,
   ChevronDownIcon,
   ChevronRightIcon,
@@ -119,8 +121,10 @@ export function GroupOrganizersPanel({
   const [pendingPlayerId, setPendingPlayerId] = useState<string | null>(null);
   const [linkingPlayer, setLinkingPlayer] = useState<PlayerRecord | null>(null);
   const [editingGuest, setEditingGuest] = useState<PlayerRecord | null>(null);
-  const [mergingGuest, setMergingGuest] = useState<PlayerRecord | null>(null);
+  const [sharingGuest, setSharingGuest] = useState<PlayerRecord | null>(null);
   const [guestToRemove, setGuestToRemove] = useState<PlayerRecord | null>(null);
+  const [sharedGroupGuests, setSharedGroupGuests] = useState<readonly SharedGroupGuestSummary[]>([]);
+  const [addingGuestAccountId, setAddingGuestAccountId] = useState<string | null>(null);
   const [transferTarget, setTransferTarget] = useState<PlayerRecord | null>(null);
   const [transferPending, setTransferPending] = useState(false);
   const [transferError, setTransferError] = useState<string | null>(null);
@@ -294,6 +298,45 @@ export function GroupOrganizersPanel({
       active = false;
     };
   }, [isAddModalOpen, isHost, isOrganizer, groupId]);
+
+  useEffect(() => {
+    if (!isAddModalOpen || (!isHost && !isOrganizer)) return;
+    let cancelled = false;
+    listSharedGroupGuestsAction(groupId)
+      .then((res) => {
+        if (!cancelled && res.ok) {
+          setSharedGroupGuests(res.data);
+        }
+      })
+      .catch(() => {
+        // Non-blocking suggestion load
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAddModalOpen, isHost, isOrganizer, groupId]);
+
+  const handleAddSharedGuest = async (guest: SharedGroupGuestSummary) => {
+    setAddingGuestAccountId(guest.guestAccountId);
+    setAddError(null);
+    const res = await addGuestAccountToGroupAction({
+      groupId,
+      guestAccountId: guest.guestAccountId,
+    });
+    setAddingGuestAccountId(null);
+    if (!res.ok) {
+      setAddError(res.error);
+      return;
+    }
+    setSharedGroupGuests((prev) => prev.filter((g) => g.guestAccountId !== guest.guestAccountId));
+    showToast(`Added ${guest.name} to the roster.`);
+    router.refresh();
+  };
+
+  const handleShareGuestProfile = (player: PlayerRecord) => {
+    if (!player.guestShareToken) return;
+    setSharingGuest(player);
+  };
 
   // Guest mode state
   const [guestName, setGuestName] = useState("");
@@ -807,6 +850,47 @@ export function GroupOrganizersPanel({
                     </ul>
                   );
                 })()}
+                {(() => {
+                  const q = username.trim().toLowerCase();
+                  const matchingGuests = q
+                    ? sharedGroupGuests.filter(
+                        (g) =>
+                          g.name.toLowerCase().includes(q) ||
+                          g.sourceGroupName.toLowerCase().includes(q),
+                      )
+                    : sharedGroupGuests;
+                  if (matchingGuests.length === 0) return null;
+                  return (
+                    <div className="space-y-1.5 pt-2">
+                      <p className="text-xs font-black text-neutral-700">
+                        Guests from your other groups
+                      </p>
+                      <ul className="rounded-2xl border-2 border-black bg-white divide-y divide-neutral-200 max-h-48 overflow-y-auto overflow-x-hidden">
+                        {matchingGuests.map((guest) => (
+                          <li
+                            key={guest.guestAccountId}
+                            className="flex items-center justify-between gap-2.5 px-3.5 py-2.5"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-black text-black">{guest.name}</p>
+                              <p className="truncate text-xs font-bold text-neutral-600">
+                                {guest.sourceGroupName} · {formatDupr(guest.rating)}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={addingGuestAccountId === guest.guestAccountId}
+                              onClick={() => handleAddSharedGuest(guest)}
+                              className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8e600] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
+                            >
+                              {addingGuestAccountId === guest.guestAccountId ? "Adding…" : "+ Add"}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })()}
               </div>
             ) : (
               <form onSubmit={handleAddGuest} className="space-y-3.5">
@@ -1251,6 +1335,32 @@ export function GroupOrganizersPanel({
 
                           {!player.accountId && (
                             <>
+                              {player.guestShareToken && (
+                                <>
+                                  <Link
+                                    href={`/guests/${encodeURIComponent(player.guestShareToken)}?fromGroup=${encodeURIComponent(groupId)}`}
+                                    role="menuitem"
+                                    onClick={closeAllMenus}
+                                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+                                  >
+                                    <UserRoundIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+                                    <span>View profile</span>
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                      closeAllMenus();
+                                      void handleShareGuestProfile(player);
+                                    }}
+                                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+                                  >
+                                    <ShareIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+                                    <span>Share profile</span>
+                                  </button>
+                                  <div className="my-1 border-t border-neutral-300" role="separator" />
+                                </>
+                              )}
                               <button
                                 type="button"
                                 role="menuitem"
@@ -1268,24 +1378,12 @@ export function GroupOrganizersPanel({
                                 role="menuitem"
                                 onClick={() => {
                                   closeAllMenus();
-                                  setMergingGuest(player);
-                                }}
-                                className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
-                              >
-                                <ArrowLeftRightIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                                <span>Merge with another guest player</span>
-                              </button>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  closeAllMenus();
                                   setLinkingPlayer(player);
                                 }}
                                 className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
                               >
                                 <LinkIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                                <span>Link to public player</span>
+                                <span>Link/merge account</span>
                               </button>
                             </>
                           )}
@@ -1411,6 +1509,7 @@ export function GroupOrganizersPanel({
           onClose={() => setLinkingPlayer(null)}
           guestPlayer={linkingPlayer}
           groupId={groupId}
+          allPlayers={players}
           onLinked={(linkedAccountName) => {
             setRosterStatus(`Successfully linked ${linkingPlayer.name} to ${linkedAccountName}.`);
             setLinkingPlayer(null);
@@ -1432,19 +1531,12 @@ export function GroupOrganizersPanel({
           }}
         />
       )}
-      {mergingGuest && (
-        <MergeGuestModal
-          key={mergingGuest.id}
+      {sharingGuest && sharingGuest.guestShareToken && (
+        <ShareGuestModal
           isOpen={true}
-          onClose={() => setMergingGuest(null)}
-          guestPlayer={mergingGuest}
-          allPlayers={players}
-          groupId={groupId}
-          onMerged={(mergedPlayer) => {
-            setRosterStatus(`Merged guest players into "${mergedPlayer.name}".`);
-            setMergingGuest(null);
-            router.refresh();
-          }}
+          onClose={() => setSharingGuest(null)}
+          guestName={sharingGuest.name}
+          shareToken={sharingGuest.guestShareToken}
         />
       )}
       <ConfirmGroupNameModal

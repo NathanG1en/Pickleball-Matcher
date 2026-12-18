@@ -272,8 +272,8 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain("border-[2.5px]");
       expect(html).toContain("bg-[#FFFDF6]");
 
-      // Verify Link to public player and Edit guest option exists for guest player
-      expect(html).toContain("Link to public player");
+      // Verify Link/merge account and Edit guest option exists for guest player
+      expect(html).toContain("Link/merge account");
       expect(html).toContain("Edit guest");
 
       // Verify Add button trigger and Group roster section exist for host
@@ -373,7 +373,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain("@member_user");
       expect(html).toContain("···");
       expect(html).toContain("Remove player");
-      expect(html).toContain("Link to public player");
+      expect(html).toContain("Link/merge account");
       expect(html).toContain("Edit guest");
       expect(html).not.toContain("Make a group organizer");
       expect(html).not.toContain("Remove organizer");
@@ -385,7 +385,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain('aria-label="Group roster"');
     });
 
-    it("renders Link to public player for guest players, and omits make organizer for guests", () => {
+    it("renders Link/merge account, View profile, and Share profile for guest players, and omits make organizer for guests", () => {
       const html = renderToStaticMarkup(
         <GroupOrganizersPanel
           groupId="g1"
@@ -399,6 +399,8 @@ describe("GroupOrganizersPanel and Actions", () => {
               ratedGamesPlayed: 0,
               active: true,
               accountId: null,
+              guestAccountId: "guest_guest1",
+              guestShareToken: "tok_guest1",
             },
           ]}
           organizers={[]}
@@ -406,9 +408,12 @@ describe("GroupOrganizersPanel and Actions", () => {
         />
       );
 
-      expect(html).toContain("Link to public player");
+      expect(html).toContain("Link/merge account");
+      expect(html).toContain("View profile");
+      expect(html).toContain('href="/guests/tok_guest1?fromGroup=g1"');
+      expect(html).toContain("Share profile");
       expect(html).toContain("Edit guest");
-      expect(html).toContain("Merge with another guest player");
+      expect(html).not.toContain("Merge with another guest player");
       expect(html).toContain("Remove player");
       expect(html).not.toContain("Make a group organizer");
     });
@@ -503,7 +508,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain(">+ Add</button>");
     });
 
-    it("does not render Link to public player for players who already have an account", () => {
+    it("does not render Link/merge account for players who already have an account", () => {
       const html = renderToStaticMarkup(
         <GroupOrganizersPanel
           groupId="g1"
@@ -526,9 +531,9 @@ describe("GroupOrganizersPanel and Actions", () => {
       );
 
       expect(html).toContain("Make a group organizer");
-      expect(html).not.toContain("Link to public player");
+      expect(html).not.toContain("Link/merge account");
       expect(html).not.toContain("Edit guest");
-      expect(html).not.toContain("Merge with another guest player");
+      expect(html).not.toContain("Share profile");
     });
 
     it("does not render organizer options when user is not the host or organizer", () => {
@@ -551,7 +556,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain("View profile");
       expect(html).not.toContain("Remove organizer");
       expect(html).not.toContain("Make a group organizer");
-      expect(html).not.toContain("Link to public player");
+      expect(html).not.toContain("Link/merge account");
       expect(html).not.toContain("Edit guest");
       expect(html).not.toContain("Remove player");
       expect(html).not.toContain("···");

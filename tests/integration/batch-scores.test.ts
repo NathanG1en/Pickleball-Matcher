@@ -13,7 +13,7 @@ beforeEach(async () => {
   // One persistent connection: temporary tables also shadow public tables in
   // the real repository's BEGIN/COMMIT transactions. No public rows are changed.
   sql = postgres(process.env.TEST_DATABASE_URL!, { max: 1, max_lifetime: 0, idle_timeout: 0, prepare: false, onnotice: () => {}, debug: () => { if (capturing) queries++; } });
-  for (const table of ["groups", "player_accounts", "players", "group_organizers", "sessions", "session_attendance", "rounds", "matches", "match_players", "round_sits", "player_synergy"]) {
+  for (const table of ["groups", "player_accounts", "guest_accounts", "players", "group_organizers", "sessions", "session_attendance", "rounds", "matches", "match_players", "round_sits", "player_synergy"]) {
     await sql.unsafe(`create temporary table ${table} (like public.${table} including all)`);
   }
   const [isolation] = await sql`select c.relnamespace = pg_my_temp_schema() as isolated from pg_class c where c.oid = 'matches'::regclass`;

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { QRCodeDisplay } from "./qr-code";
-import { CheckIcon, CopyIcon, XIcon } from "@/components/ui/icons";
+import { CheckIcon, CopyIcon, ShareIcon, XIcon } from "@/components/ui/icons";
 
 export function ShareGroupModal({
   isOpen,
@@ -32,44 +33,59 @@ export function ShareGroupModal({
   if (!isOpen) return null;
 
   const handleCopy = async () => {
-    try {
-      if (navigator.clipboard?.writeText) {
+    let ok = false;
+    if (navigator.clipboard?.writeText) {
+      try {
         await navigator.clipboard.writeText(shareUrl);
-      } else {
+        ok = true;
+      } catch {
+        // Fall through to execCommand fallback
+      }
+    }
+    if (!ok) {
+      try {
         const input = document.getElementById("share-group-url-input") as HTMLInputElement | null;
         if (input) {
+          input.focus();
           input.select();
-          document.execCommand("copy");
+          input.setSelectionRange(0, shareUrl.length);
+          ok = document.execCommand("copy");
         }
+      } catch {
+        ok = false;
       }
+    }
+    if (ok) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Fallback
-      setCopied(false);
     }
   };
 
   const handleNativeShare = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `Join ${groupName}`,
-          text: `Join our pickleball group "${groupName}" on Pickleball Matcher!`,
-          url: shareUrl,
-        });
-      } catch {
-        // User cancelled or share failed
+    if (!navigator.share) {
+      await handleCopy();
+      return;
+    }
+    try {
+      await navigator.share({
+        title: `Join ${groupName}`,
+        text: `Join our pickleball group "${groupName}" on Pickleball Matcher!`,
+        url: shareUrl,
+      });
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
       }
+      await handleCopy();
     }
   };
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-group-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -151,6 +167,8 @@ export function ShareGroupModal({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : modalContent;
 }
 
 export function ShareGroupButton({
@@ -172,21 +190,7 @@ export function ShareGroupButton({
         aria-label="Share group link and QR code"
         className={`min-h-10 py-2 px-3.5 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1.5 cursor-pointer ${className}`}
       >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="w-4 h-4 shrink-0"
-          aria-hidden="true"
-        >
-          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-          <polyline points="16 6 12 2 8 6" />
-          <line x1="12" y1="2" x2="12" y2="15" />
-        </svg>
+        <ShareIcon className="w-4 h-4 shrink-0 stroke-[2.5]" />
         <span>Share</span>
       </button>
 

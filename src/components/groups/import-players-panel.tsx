@@ -591,12 +591,14 @@ export function ImportPlayersPanel({
       const entries = selectedPlayers.map((p) =>
         p.accountId
           ? { kind: "account" as const, accountId: p.accountId }
-          : {
-              kind: "guest" as const,
-              name: p.name,
-              gender: p.gender,
-              initialRating: p.rating ?? 1000,
-            },
+          : p.guestAccountId
+            ? { kind: "guest_account" as const, guestAccountId: p.guestAccountId }
+            : {
+                kind: "guest" as const,
+                name: p.name,
+                gender: p.gender,
+                initialRating: p.rating ?? 1000,
+              },
       );
 
       const res = await importPlayersAction({

@@ -86,6 +86,25 @@ export const linkGuestPlayerSchema = z.object({
   targetAccountId: entityIdSchema,
 }).strict();
 
+export const linkGuestToGuestAccountSchema = z.object({
+  groupId: entityIdSchema,
+  playerId: entityIdSchema,
+  targetGuestAccountId: entityIdSchema,
+}).strict();
+
+export const addGuestAccountToGroupSchema = z.object({
+  groupId: entityIdSchema,
+  guestAccountId: entityIdSchema,
+}).strict();
+
+export const resolveGuestShareLinkSchema = z.object({
+  input: z.string().trim().min(1, "Paste a guest profile link or code.").max(300),
+}).strict();
+
+export const claimGuestProfileSchema = z.object({
+  shareToken: z.string().trim().min(1, "Invalid guest profile link.").max(128),
+}).strict();
+
 export const RESERVED_USERNAMES = new Set([
   "find",
   "groups",
@@ -319,6 +338,12 @@ export const importPlayerEntrySchema = z.discriminatedUnion("kind", [
     .object({
       kind: z.literal("account"),
       accountId: entityIdSchema,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("guest_account"),
+      guestAccountId: entityIdSchema,
     })
     .strict(),
   z

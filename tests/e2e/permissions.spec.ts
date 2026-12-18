@@ -104,11 +104,11 @@ test.describe("Permissions and Security Workflow", () => {
     // Verify "Make a group organizer" is NOT present for guest
     await expect(guestItem.locator("button:has-text('Make a group organizer')")).not.toBeVisible();
 
-    // Verify "Link to public player" IS present
-    const linkButton = guestItem.locator("button:has-text('Link to public player')");
+    // Verify "Link/merge account" IS present
+    const linkButton = guestItem.locator("button:has-text('Link/merge account')");
     await expect(linkButton).toBeVisible();
 
-    // 4. Click "Link to public player" to open popup modal
+    // 4. Click "Link/merge account" to open popup modal
     await linkButton.click();
 
     const modal = page.locator("div[role='dialog'][aria-labelledby='link-guest-title']");
@@ -144,8 +144,8 @@ test.describe("Permissions and Security Workflow", () => {
     await expect(viewProfileLink).toHaveClass(/hover:bg-\[#F0EEE7\]/);
     await expect(viewProfileLink).toHaveClass(/text-black/);
 
-    // "Link to public player" should no longer be present
-    await expect(linkedItem.locator("button:has-text('Link to public player')")).not.toBeVisible();
+    // "Link/merge account" should no longer be present
+    await expect(linkedItem.locator("button:has-text('Link/merge account')")).not.toBeVisible();
 
     // "Make a group organizer" should now be available since they have an account
     await expect(linkedItem.locator("button:has-text('Make a group organizer')")).toBeVisible();
@@ -180,9 +180,9 @@ test.describe("Permissions and Security Workflow", () => {
     const guestItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Jordan" });
     await expect(guestItem).toBeVisible();
 
-    // 5. Open options dropdown for Guest Jordan and click "Link to public player"
+    // 5. Open options dropdown for Guest Jordan and click "Link/merge account"
     await guestItem.locator("summary").click();
-    const linkButton = guestItem.locator("button:has-text('Link to public player')");
+    const linkButton = guestItem.locator("button:has-text('Link/merge account')");
     await expect(linkButton).toBeVisible();
     await linkButton.click();
 
@@ -323,91 +323,58 @@ test.describe("Permissions and Security Workflow", () => {
 
     // Open three dots for Guest Samantha
     await samanthaItem.locator("summary").click();
-    const mergeBtn = samanthaItem.locator("button:has-text('Merge with another guest player')");
-    await expect(mergeBtn).toBeVisible();
+    const linkAccountBtn = samanthaItem.locator("button:has-text('Link/merge account')");
+    await expect(linkAccountBtn).toBeVisible();
     await expect(samanthaItem.locator("button:has-text('Edit guest')")).toBeVisible();
     await expect(samanthaItem.locator("button:has-text('Remove player')")).toBeVisible();
 
-    // Click Merge with another guest player
-    await mergeBtn.click();
-    const mergeModal = page.locator("div[role='dialog']:has-text('Merge Guest Players')");
-    await expect(mergeModal).toBeVisible();
+    // Click Link/merge account and switch to Guest Profile tab to merge guests
+    await linkAccountBtn.click();
+    const linkModal = page.locator("div[role='dialog'][aria-labelledby='link-guest-title']");
+    await expect(linkModal).toBeVisible();
+    await linkModal.getByRole("tab", { name: "Guest Profile" }).click();
 
-    // Name field should be auto-populated with "Guest Samantha"
-    const mergedNameInput = mergeModal.locator("[data-testid='merge-guest-name-input']");
-    await expect(mergedNameInput).toHaveValue("Guest Samantha");
+    // Merge Guest Samantha into Guest Samuel
+    const samuelRow = linkModal.locator("li").filter({ hasText: "Guest Samuel" });
+    await expect(samuelRow).toBeVisible();
+    await samuelRow.getByRole("button", { name: "Merge" }).click();
 
-    // Select second guest (Guest Samuel) to merge together
-    const samuelCheckbox = mergeModal.locator("input[type='checkbox']").nth(1);
-    await samuelCheckbox.check();
-
-    // Change merged name
-    await mergedNameInput.fill("Sam Master");
-
-    // Click Merge Players to open confirmation
-    const submitMergeBtn = mergeModal.locator("[data-testid='merge-guest-submit-button']");
-    await submitMergeBtn.click();
-
-    // Confirmation appears saying "Are you sure you want to merge these players together: ..."
-    const confirmDialog = page.locator("[data-testid='merge-confirm-dialog']");
-    await expect(confirmDialog).toBeVisible();
-    await expect(page.locator("[data-testid='merge-confirm-message']")).toContainText(
-      "Are you sure you want to merge these players together:",
+    // Modal closes and status confirms link/merge
+    await expect(linkModal).not.toBeVisible({ timeout: 15000 });
+    await expect(page.locator("p[role='status']").filter({ hasText: "Successfully linked" })).toContainText(
+      "Successfully linked Guest Samantha to Guest Samuel.",
     );
-    await expect(page.locator("[data-testid='merge-confirm-message']")).toContainText("Guest Samantha");
-    await expect(page.locator("[data-testid='merge-confirm-message']")).toContainText("Guest Samuel");
 
-    // Test clicking "No" cancels confirmation and returns to the modal
-    const noBtn = page.locator("[data-testid='merge-confirm-no']");
-    await noBtn.click();
-    await expect(confirmDialog).not.toBeVisible();
-    await expect(submitMergeBtn).toBeVisible();
-
-    // Click Merge Players again, check "Do not ask me again", and click "Yes"
-    await submitMergeBtn.click();
-    await expect(confirmDialog).toBeVisible();
-    const doNotAskCheckbox = page.locator("[data-testid='merge-do-not-ask-again']");
-    await expect(doNotAskCheckbox).toBeVisible();
-    await doNotAskCheckbox.check();
-
-    const yesBtn = page.locator("[data-testid='merge-confirm-yes']");
-    await yesBtn.click();
-
-    // Modal closes and status confirms merge
-    await expect(mergeModal).not.toBeVisible({ timeout: 15000 });
-    await expect(page.locator("p[role='status']").filter({ hasText: 'Merged guest players' })).toContainText('Merged guest players into "Sam Master".');
-
-    // Roster should now contain "Sam Master" and neither "Guest Samantha" nor "Guest Samuel"
-    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Sam Master" })).toBeVisible();
+    // Roster should now contain "Guest Samuel" and not "Guest Samantha"
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Samuel" })).toBeVisible();
     await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Samantha" })).not.toBeVisible();
-    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Samuel" })).not.toBeVisible();
 
     // 13. Verify confirmation dialog before removing a guest player
-    const samMasterItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Sam Master" });
-    await samMasterItem.locator("summary").click();
-    const removeGuestBtn = samMasterItem.locator("button:has-text('Remove player')");
+    const samuelFinalItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Samuel" });
+    await samuelFinalItem.locator("summary").click();
+    const removeGuestBtn = samuelFinalItem.locator("button:has-text('Remove player')");
     await expect(removeGuestBtn).toBeVisible();
     await removeGuestBtn.click();
 
     // Confirmation dialog appears with the required message
     const removeGuestModal = page.locator("div[role='alertdialog']");
     await expect(removeGuestModal).toBeVisible();
-    await expect(removeGuestModal).toContainText('Are you sure you want to remove "Sam Master"? They have played 0 games.');
+    await expect(removeGuestModal).toContainText('Are you sure you want to remove "Guest Samuel"? They have played 0 games.');
 
     // Cancelling leaves the guest player on the roster
     await removeGuestModal.locator("button:has-text('Cancel')").click();
     await expect(removeGuestModal).not.toBeVisible();
-    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Sam Master" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Samuel" })).toBeVisible();
 
     // Confirming removes the guest player from the roster
-    await samMasterItem.locator("summary").click();
+    await samuelFinalItem.locator("summary").click();
     await removeGuestBtn.click();
     await expect(removeGuestModal).toBeVisible();
     await removeGuestModal.locator("[data-testid='confirm-remove-guest-button']").click();
 
     await expect(removeGuestModal).not.toBeVisible();
     await expect(page.locator("p[role='status']").filter({ hasText: "Player removed from the group." })).toContainText("Player removed from the group.");
-    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Sam Master" })).not.toBeVisible();
+    await expect(page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Samuel" })).not.toBeVisible();
   });
 
   test("restricts session deletion to host/organizers and requires confirmation", async ({
