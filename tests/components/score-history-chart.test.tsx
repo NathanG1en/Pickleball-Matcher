@@ -12,16 +12,15 @@ import {
 import type { PlayerSessionHistoryRecord } from "@/lib/domain/types";
 
 describe("ScoreHistoryChart", () => {
-  it("renders empty state message and disabled filter buttons when history is empty", () => {
+  it("renders empty state message without time-range filter tabs when history is empty", () => {
     const html = renderToStaticMarkup(<ScoreHistoryChart history={[]} />);
     expect(html).toContain("Your rating history will appear after your first session.");
     expect(html).toContain("Rating over time");
-    expect(html).toContain('data-testid="rating-timeline-filter"');
-    expect(html).toContain('data-testid="rating-range-week"');
-    expect(html).toContain('data-testid="rating-range-month"');
-    expect(html).toContain('data-testid="rating-range-year"');
-    expect(html).toContain('data-testid="rating-range-all"');
-    expect(html).toContain('disabled=""');
+    expect(html).not.toContain('data-testid="rating-timeline-filter"');
+    expect(html).not.toContain('data-testid="rating-range-week"');
+    expect(html).not.toContain('data-testid="rating-range-month"');
+    expect(html).not.toContain('data-testid="rating-range-year"');
+    expect(html).not.toContain('data-testid="rating-range-all"');
   });
 
   it("measures 'All time' from the starting rating, so a first session shows its change", () => {
@@ -99,6 +98,7 @@ describe("ScoreHistoryChart", () => {
     expect(html).toContain("rating after your first session.");
     expect(html).toContain("Play another session to see your rating trend over time.");
     expect(html).not.toContain('data-testid="rating-point-0"');
+    expect(html).not.toContain('data-testid="rating-timeline-filter"');
   });
 
   it("renders empty state when no sessions fall within truncated time range", () => {

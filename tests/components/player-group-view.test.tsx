@@ -245,7 +245,7 @@ describe("Player View for Groups and Sessions", () => {
       // Organizer actions visible on dashboard
       expect(html).toContain("Start New Session");
       expect(html).toContain('data-testid="open-add-player-modal-button"');
-      expect(html).toContain('aria-label="Group options"');
+      expect(html).toContain('aria-label="Group settings"');
       expect(html).toContain("data-testid=\"group-privacy-badge\"");
 
       // Inline editing controls removed from main group header
@@ -253,21 +253,23 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).not.toContain("Edit group name");
     });
 
-    it("displays active session and current matchups to members", async () => {
+    it("displays compact active session and current matchups to members", async () => {
       const repo = createTestRepository({ activeSession: true, activeRound: true });
       setActionRepository(repo);
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
 
-      expect(html).toContain("Session In Progress");
-      expect(html).toContain("Current Matchups");
+      expect(html).toContain(">Live Session<");
+      expect(html).toContain("· R1");
       expect(html).toContain('data-testid="current-matchups"');
       // Every court is listed in full; no clipped inner scroll box
       expect(html).not.toMatch(/data-testid="current-matchups" class="[^"]*max-h-/);
-      expect(html).toContain("Court 1");
-      expect(html).toContain("Host Pro vs Member Joe");
-      expect(html).toContain("View Live Session →");
+      expect(html).toContain("Court 1:");
+      expect(html).toContain("Host Pro");
+      expect(html).toContain("Member Joe");
+      expect(html).toContain(">View →<");
+      expect(html).not.toContain("Current Matchups");
       expect(html).not.toContain("Resume Session →");
       expect(html).not.toContain("End Session");
     });
@@ -281,13 +283,16 @@ describe("Player View for Groups and Sessions", () => {
 
       expect(html).toContain('data-testid="active-session-overlay-link"');
       expect(html).toContain('data-testid="current-matchups"');
-      // The matchups wrapper sits at z-20, above the z-10 overlay link
-      expect(html).toMatch(/class="[^"]*relative z-20[^"]*"[^>]*>\s*<h3[^>]*>Current Matchups<\/h3>\s*<div data-testid="current-matchups"/);
+      // The matchups wrapper sits visually above the card overlay link but passes clicks through to it
+      expect(html).toMatch(/data-testid="current-matchups" class="[^"]*relative z-20 pointer-events-none/);
       // The signed-in member is playing on Court 1, so that court is tagged for them
-      expect(html).toMatch(/data-viewer-match="true"[^>]*>.*?Court 1.*?You&#x27;re here/);
+      expect(html).toMatch(/data-viewer-match="true"[^>]*>.*?Court 1:.*?You&#x27;re here/);
+      // Pending court highlights which team serves first matching getFirstServingTeam
+      expect(html).toContain('data-serving-first="true"');
+      expect(html).toContain("· Serves");
     });
 
-    it("allows organizers to see 'End Session' button for active normal session", async () => {
+    it("renders compact regular active session card matching Open Play for organizers", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(hostAccountId);
       const repo = createTestRepository({ activeSession: true, activeRound: true });
       setActionRepository(repo);
@@ -295,15 +300,16 @@ describe("Player View for Groups and Sessions", () => {
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
 
-      expect(html).toContain("Session In Progress");
-      expect(html).toContain("Resume Session →");
-      expect(html).toContain("End Session");
-      expect(html).toContain("end-session-now-button");
+      expect(html).toContain(">Live Session<");
+      expect(html).toContain(">View →<");
+      expect(html).toContain('data-testid="end-session-now-button"');
+      expect(html).toContain("motion-safe:animate-pulse");
+      expect(html).not.toContain("Resume Session →");
       expect(html).not.toContain("Active Game");
       expect(html).not.toContain("In Play");
     });
 
-    it("allows organizers to see 'End Session' button for active open play session", async () => {
+    it("renders compact single-row Open Play status card with View CTA and inline End button for organizers when no games played", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(hostAccountId);
       const repo = createTestRepository({ activeSession: true, activeRound: true });
       const session = await repo.getSession(activeSessionId);
@@ -315,30 +321,87 @@ describe("Player View for Groups and Sessions", () => {
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
 
-      expect(html).toContain("Manage Open Play →");
-      expect(html).toContain("End Session");
-      expect(html).toContain("end-session-now-button");
-      expect(html).toContain("Open Play In Progress");
+      expect(html).toContain('data-testid="active-session-card"');
+      expect(html).toMatch(/<header class="[^"]*border-2 border-black/);
+      expect(html).toMatch(/<section data-testid="active-session-card" class="[^"]*bg-\[#ECFF96\] border-2 border-black/);
+      expect(html).not.toMatch(/<header class="[^"]*border-\[3px\]/);
+      expect(html).not.toMatch(/<section data-testid="active-session-card" class="[^"]*border-\[3px\]/);
+      expect(html).toContain(">Open Play<");
+      expect(html).toContain(">View →<");
+      expect(html).toContain('data-testid="end-session-now-button"');
+      expect(html).toContain('aria-label="End session"');
+      expect(html).toContain("<rect");
+      expect(html).not.toContain(">End</button>");
+      expect(html).toContain("motion-safe:animate-pulse");
+      expect(html).not.toContain("Open Play In Progress");
+      expect(html).not.toContain("Manage Open Play →");
+      expect(html).not.toContain("View Open Play →");
+      expect(html).not.toContain("Recent Games");
+      expect(html).not.toContain('data-testid="open-play-latest-game"');
       expect(html).not.toContain("Casual Games");
       expect(html).not.toContain("Check in and submit games.");
     });
 
-    it("displays custom session name under 'Open Play In Progress' when configured", async () => {
+    it("renders only the single latest completed game inside the Open Play status card", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(hostAccountId);
       const repo = createTestRepository({ activeSession: true, activeRound: true });
       const session = await repo.getSession(activeSessionId);
       if (session) {
-        await repo.updateSession({ ...session, type: "open_play", name: "Friday Night Lights" });
+        await repo.updateSession({ ...session, type: "open_play" });
+      }
+      const firstMatch = await repo.getMatch("m_1");
+      if (firstMatch) {
+        await repo.updateMatch({
+          ...firstMatch,
+          status: "completed",
+          team1Score: 11,
+          team2Score: 7,
+          completedAt: new Date("2026-04-01T10:15:00Z"),
+        });
+      }
+      await repo.insertMatch(
+        {
+          id: "m_2",
+          roundId: "rnd_1",
+          courtNumber: 2,
+          status: "completed",
+          team1Score: 11,
+          team2Score: 9,
+          completedAt: new Date("2026-04-01T10:30:00Z"),
+          version: 1,
+        },
+        [
+          { matchId: "m_2", playerId: "p_member", team: 1, ratingBefore: null, ratingAfter: null },
+          { matchId: "m_2", playerId: "p_other", team: 2, ratingBefore: null, ratingAfter: null },
+        ],
+      );
+      setActionRepository(repo);
+
+      const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
+      const html = renderToStaticMarkup(pageJsx);
+
+      expect(html).toContain('data-testid="open-play-latest-game"');
+      expect(html).toMatch(/data-testid="open-play-latest-game" class="[^"]*pointer-events-none/);
+      expect(html).toContain("Last:");
+      expect(html).toContain("11–9");
+      expect(html).not.toContain("11–7");
+      expect(html).not.toContain("Recent Games");
+    });
+
+    it("displays custom session name on the Open Play banner when renamed", async () => {
+      vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(hostAccountId);
+      const repo = createTestRepository({ activeSession: true, activeRound: true });
+      const session = await repo.getSession(activeSessionId);
+      if (session) {
+        await repo.updateSession({ ...session, type: "open_play", name: "Friday Night Open Play" });
       }
       setActionRepository(repo);
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
 
-      expect(html).toContain("Open Play In Progress");
-      expect(html).toContain("Friday Night Lights");
-      expect(html).not.toContain("Casual Games");
-      expect(html).not.toContain("Check in and submit games.");
+      expect(html).toContain(">Friday Night Open Play<");
+      expect(html).not.toContain(">Open Play<");
     });
 
     it("makes the active session in progress card clickable anywhere to open the session", async () => {
@@ -383,10 +446,10 @@ describe("Player View for Groups and Sessions", () => {
 
       expect(html).not.toContain("shadow-[6px_6px_0px_0px_#000]");
       expect(html).not.toMatch(/<header[^>]*shadow-/);
-      expect(html).not.toMatch(/<section[^>]*data-testid="active-session-card"[^>]*shadow-/);
+      expect(html).toMatch(/<section[^>]*data-testid="active-session-card"[^>]*shadow-\[3px_3px_0px_0px_#000\]/); // clickable session banner keeps offset shadow
       expect(html).not.toMatch(/<section[^>]*data-testid="weekly-training-card"[^>]*shadow-/);
       expect(html).not.toMatch(/<section[^>]*aria-label="Group roster"[^>]*shadow-/);
-      expect(html).toContain("shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)]"); // buttons keep shadow
+      expect(html).toContain("shadow-[2px_2px_0px_0px_#000]"); // buttons keep shadow
     });
 
     it("allows non-members to view a public group but hides active/past sessions and shows join card", async () => {
@@ -403,7 +466,7 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).toContain("Host Pro");
 
       // Cannot see active session or matchups
-      expect(html).not.toContain("Session In Progress");
+      expect(html).not.toContain("Live Session");
       expect(html).not.toContain("Current Matchups");
       expect(html).not.toContain("Court 1");
       expect(html).not.toContain("Past Sessions");
@@ -423,7 +486,7 @@ describe("Player View for Groups and Sessions", () => {
 
       expect(html).toContain("Pickleball Squad");
       expect(html).toContain("Member Joe");
-      expect(html).not.toContain("Session In Progress");
+      expect(html).not.toContain("Live Session");
       expect(html).toContain("Sign In to Join Group");
     });
 

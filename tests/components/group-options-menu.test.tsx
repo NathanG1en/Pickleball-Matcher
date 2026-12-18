@@ -143,14 +143,17 @@ describe("Group Navigation and Options Menu", () => {
   });
 
   describe("GroupOptionsMenu component", () => {
-    it("renders the 3 dots button for group options", () => {
+    it("renders a direct responsive Settings button with gear icon for host/organizer", () => {
       const html = renderToStaticMarkup(
         <GroupOptionsMenu groupId="g1" groupName="Friday Night Picklers" isAccountOrganizer={true} />
       );
 
-      expect(html).toContain("···");
-      expect(html).toContain('aria-label="Group options"');
-      expect(html).toContain("h-7 w-7");
+      expect(html).toContain('data-testid="group-settings-button"');
+      expect(html).toContain('aria-label="Group settings"');
+      expect(html).toContain("hidden sm:inline");
+      expect(html).toContain("Settings");
+      expect(html).not.toContain("···");
+      expect(html).not.toContain("Manage Roster");
     });
 
     it("renders the 3 dots button for non-organizer members", () => {
@@ -165,26 +168,7 @@ describe("Group Navigation and Options Menu", () => {
 
       expect(html).toContain("···");
       expect(html).toContain('aria-label="Group options"');
-    });
-
-    it("renders Group Settings modal with tab navigation when open for host/organizer", () => {
-      const html = renderToStaticMarkup(
-        <GroupOptionsMenu
-          groupId="g1"
-          groupName="Friday Night Picklers"
-          isHost={true}
-          isOrganizer={true}
-          initialMenuOpen={true}
-        />
-      );
-
-      expect(html).toContain("Group Settings");
-      expect(html).toContain('data-testid="settings-tab-general"');
-      expect(html).toContain('data-testid="settings-tab-organizers"');
-      expect(html).toContain('data-testid="settings-tab-permissions"');
-      expect(html).toContain('data-testid="settings-tab-danger"');
-      expect(html).toContain('data-testid="delete-group-menu-item"');
-      expect(html).toContain("Delete Group");
+      expect(html).not.toContain('data-testid="group-settings-button"');
     });
 
     it("renders Leave Group option with standard styling for non-organizers when open", () => {
@@ -242,7 +226,10 @@ describe("Group Navigation and Options Menu", () => {
         edit_group_name: true,
         edit_group_privacy: true,
         manage_organizers: false,
+        manage_member_permissions: false,
         delete_group: true,
+        members_revise_session: false,
+        members_start_open_play: false,
       });
 
       const result = await deleteGroupAction({

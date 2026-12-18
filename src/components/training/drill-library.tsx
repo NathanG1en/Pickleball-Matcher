@@ -5,6 +5,11 @@ import { useSearchParams } from "next/navigation";
 import { ChallengeCard, type ChallengeCardProps } from "@/components/training/challenge-card";
 import { DrillPreviewDrawer, type DrawerDrillEntry } from "@/components/training/drill-preview-drawer";
 import { FilterIcon, SearchIcon, XIcon } from "@/components/ui/icons";
+import {
+  SKILL_LEVEL_OPTIONS,
+  drillSkillLevelSearchText,
+  matchesDrillSkillLevel,
+} from "@/lib/domain/drill-skill-levels";
 
 export interface DrillLibraryCategory {
   readonly key: string;
@@ -31,8 +36,8 @@ const FORMAT_OPTIONS = [
 ] as const;
 
 /**
- * Drill cards with live search and collapsible category/format filters applied in the browser.
- * Filter state lives in URL params (?q=, ?category=, ?format=) updated via history.replaceState,
+ * Drill cards with live search and collapsible category/level/format filters applied in the browser.
+ * Filter state lives in URL params (?q=, ?category=, ?level=, ?format=) updated via history.replaceState,
  * so filtering never re-renders the page on the server and open loggers keep their state.
  */
 export function DrillLibrary({
@@ -43,33 +48,44 @@ export function DrillLibrary({
 }: DrillLibraryProps) {
   const searchParams = useSearchParams();
   const initialCategory = searchParams.get("category");
+  const initialLevel = searchParams.get("level");
   const initialFormat = searchParams.get("format");
   const [popoutChallengeId, setPopoutChallengeId] = useState<string | null>(null);
 
   const [activeCategoryState, setActiveCategoryState] = useState<string | null>(null);
+  const [activeLevelState, setActiveLevelState] = useState<string | null>(null);
   const [activeFormatState, setActiveFormatState] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") ?? "");
   const [isFilterOpen, setIsFilterOpen] = useState(
     () =>
       initialOpenFilters ||
       (Boolean(initialCategory) && initialCategory !== "all") ||
+      (Boolean(initialLevel) && initialLevel !== "all") ||
       (Boolean(initialFormat) && initialFormat !== "all")
   );
 
   const activeCategory = activeCategoryState ?? (initialCategory ?? "all");
+  const activeLevel = activeLevelState ?? (initialLevel ?? "all");
   const activeFormat = activeFormatState ?? (initialFormat ?? "all");
 
   const activeFilterCount =
-    (activeCategory !== "all" ? 1 : 0) + (activeFormat !== "all" ? 1 : 0);
+    (activeCategory !== "all" ? 1 : 0) +
+    (activeLevel !== "all" ? 1 : 0) +
+    (activeFormat !== "all" ? 1 : 0);
   const hasActiveFilters = activeFilterCount > 0 || Boolean(searchQuery.trim());
 
-  const updateUrlParams = (updates: { category?: string; format?: string; q?: string }) => {
+  const updateUrlParams = (updates: { category?: string; level?: string; format?: string; q?: string }) => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search || searchParams.toString());
 
     if (updates.category !== undefined) {
       if (updates.category === "all") params.delete("category");
       else params.set("category", updates.category);
+    }
+
+    if (updates.level !== undefined) {
+      if (updates.level === "all") params.delete("level");
+      else params.set("level", updates.level);
     }
 
     if (updates.format !== undefined) {
@@ -96,6 +112,11 @@ export function DrillLibrary({
     selectCategory(activeCategory === key ? "all" : key);
   };
 
+  const selectLevel = (key: string) => {
+    setActiveLevelState(key);
+    updateUrlParams({ level: key });
+  };
+
   const selectFormat = (key: string) => {
     setActiveFormatState(key);
     updateUrlParams({ format: key });
@@ -108,19 +129,24 @@ export function DrillLibrary({
 
   const resetFilters = () => {
     setActiveCategoryState("all");
+    setActiveLevelState("all");
     setActiveFormatState("all");
-    updateUrlParams({ category: "all", format: "all" });
+    updateUrlParams({ category: "all", level: "all", format: "all" });
   };
 
   const clearAllFilters = () => {
     setSearchQuery("");
     setActiveCategoryState("all");
+    setActiveLevelState("all");
     setActiveFormatState("all");
-    updateUrlParams({ category: "all", format: "all", q: "" });
+    updateUrlParams({ category: "all", level: "all", format: "all", q: "" });
   };
 
   const matchesCategory = (item: DrillLibraryItem) =>
     activeCategory === "all" || item.challenge.skillCategory === activeCategory;
+
+  const matchesLevel = (item: DrillLibraryItem) =>
+    matchesDrillSkillLevel(item.challenge.skillLevels, activeLevel);
 
   const matchesFormat = (item: DrillLibraryItem) =>
     activeFormat === "all" || item.challenge.participantFormat === activeFormat;
@@ -133,21 +159,24 @@ export function DrillLibrary({
     const instructions = (item.challenge.instructions ?? "").toLowerCase();
     const cat = (item.challenge.skillCategory ?? "").toLowerCase();
     const format = (item.challenge.participantFormat ?? "").toLowerCase();
+    const levelText = drillSkillLevelSearchText(item.challenge.skillLevels);
     return (
       title.includes(q) ||
       desc.includes(q) ||
       instructions.includes(q) ||
       cat.includes(q) ||
+      levelText.includes(q) ||
       (format === "individual" && "solo".includes(q)) ||
       format.includes(q)
     );
   };
 
   const isVisible = (item: DrillLibraryItem) =>
-    matchesCategory(item) && matchesFormat(item) && matchesQuery(item);
+    matchesCategory(item) && matchesLevel(item) && matchesFormat(item) && matchesQuery(item);
 
   const visibleCount = items.filter(isVisible).length;
   const activeLabel = categories.find((c) => c.key === activeCategory)?.label ?? activeCategory;
+  const activeLevelLabel = SKILL_LEVEL_OPTIONS.find((l) => l.key === activeLevel)?.label ?? activeLevel;
 
   return (
     <div className="space-y-4">
@@ -166,7 +195,7 @@ export function DrillLibrary({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Search drills by name or skill..."
+                placeholder="Search drills by name, skill, or level..."
                 aria-label="Search drills"
                 data-testid="drill-search-input"
                 className="w-full pl-10 pr-9 py-2.5 bg-white border-2 border-black rounded-xl text-sm font-bold text-black placeholder:text-neutral-400 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:shadow-[4px_4px_0px_0px_#000] transition-shadow"
@@ -191,7 +220,7 @@ export function DrillLibrary({
               onClick={() => setIsFilterOpen((prev) => !prev)}
               aria-expanded={isFilterOpen}
               aria-label="Filter drills"
-              title="Filter drills by category and format"
+              title="Filter drills by category, skill level, and format"
               className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-black shadow-[2px_2px_0px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ${
                 activeFilterCount > 0 || isFilterOpen
                   ? "bg-[#ccff00] text-black"
@@ -264,6 +293,37 @@ export function DrillLibrary({
                   </div>
                 </div>
               )}
+
+              {/* Skill Level Filter */}
+              <div className="space-y-1.5">
+                <span className="block text-xs font-bold text-neutral-600">Skill Level</span>
+                <div
+                  data-testid="drill-level-filters"
+                  role="group"
+                  aria-label="Filter drills by skill level"
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  {SKILL_LEVEL_OPTIONS.map((lvl) => {
+                    const isActive = activeLevel === lvl.key;
+                    return (
+                      <button
+                        key={lvl.key}
+                        type="button"
+                        aria-pressed={isActive}
+                        data-active={isActive ? "true" : "false"}
+                        onClick={() => selectLevel(lvl.key)}
+                        className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
+                          isActive
+                            ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
+                            : "bg-[#FFFDF7] hover:bg-neutral-100 text-neutral-700 border-black/30 hover:border-black"
+                        }`}
+                      >
+                        {lvl.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               {/* Participant Format Filter */}
               <div className="space-y-1.5">
@@ -343,8 +403,12 @@ export function DrillLibrary({
         <div className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-6 text-center text-sm font-bold text-neutral-600 shadow-[2px_2px_0px_0px_#000]">
           {searchQuery.trim() ? (
             <p>No drills matching &ldquo;{searchQuery}&rdquo; in {scopeLabel}.</p>
-          ) : (
+          ) : activeCategory !== "all" ? (
             <p>No {activeLabel} drills in {scopeLabel}.</p>
+          ) : activeLevel !== "all" ? (
+            <p>No {activeLevelLabel} drills in {scopeLabel}.</p>
+          ) : (
+            <p>No matching drills in {scopeLabel}.</p>
           )}
           <div className="mt-3">
             <button

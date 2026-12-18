@@ -1,8 +1,10 @@
+import { randomBytes } from "node:crypto";
 import type postgres from "postgres";
 
 import type { DomainRepository } from "@/lib/domain/repositories";
 import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
 import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
+import { parseUiPreferences, type ResolvedUiPreferences } from "@/lib/preferences/ui-preferences";
 import {
   type AttendanceRecord,
   type EmailVerificationTokenRecord,
@@ -11,6 +13,9 @@ import {
   type GroupRecord,
   type GroupOrganizerPermissions,
   type GroupOrganizerRecord,
+  type GroupRecapMatch,
+  type GuestAccountRecord,
+  type SharedGroupGuestSummary,
   DEFAULT_GROUP_ORGANIZER_PERMISSIONS,
   MatchPlayerRecord,
   MatchRecord,
@@ -20,6 +25,8 @@ import {
   PlayerAccountRecord,
   PlayerGender,
   ProfileVisibilitySettings,
+  PlayerRecapMatch,
+  PlayerRecapParticipant,
   PlayerSessionHistoryRecord,
   PlayerSynergyRecord,
   PairMatchSynergyResult,
@@ -53,7 +60,9 @@ import {
 import type { ScoreBreakdown } from "@/lib/matchmaking/types";
 import { updateSynergyState } from "@/lib/synergy/calculator";
 import { replayRatings } from "@/lib/domain/rating-replay";
+import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import { calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
+import { normalizeDrillSkillLevels } from "@/lib/domain/drill-skill-levels";
 
 export class RepositoryConflictError extends Error {
   constructor(message = "The record changed before this update was saved.") {
@@ -106,11 +115,27 @@ type PlayerRow = {
   rated_games_played: number;
   active: boolean;
   account_id: string | null;
+  guest_account_id?: string | null;
+  guest_share_token?: string | null;
   username?: string | null;
   is_public?: boolean | null;
   visibility_settings?: unknown;
   avatar_color?: string | null;
   avatar_icon?: string | null;
+  pinned?: boolean;
+  initial_rating_edited?: boolean;
+};
+
+type GuestAccountRow = {
+  id: string;
+  name: string;
+  gender?: "male" | "female" | null;
+  initial_rating: number;
+  rating: number;
+  rated_games_played: number;
+  share_token: string;
+  created_in_group_id?: string | null;
+  created_at: Date;
 };
 
 type PlayerAccountRow = {
@@ -129,6 +154,7 @@ type PlayerAccountRow = {
   email_verified?: boolean;
   avatar_color?: string | null;
   avatar_icon?: string | null;
+  ui_preferences?: unknown;
   created_at: Date;
 };
 
@@ -175,6 +201,8 @@ type AttendanceRow = {
   player_id: string;
   joined_round: number;
   left_round: number | null;
+  joined_at?: Date | null;
+  left_at?: Date | null;
 };
 
 type RoundRow = {
@@ -267,6 +295,7 @@ type ChallengeTemplateRow = {
   description: string;
   instructions: string;
   skill_category: ChallengeSkillCategory;
+  skill_levels?: string[] | null;
   participant_format: ChallengeParticipantFormat;
   tracking_format: ChallengeTrackingFormat;
   score_unit: string;
@@ -287,6 +316,7 @@ const mapChallengeTemplate = (row: ChallengeTemplateRow): ChallengeTemplateRecor
   description: row.description,
   instructions: row.instructions,
   skillCategory: row.skill_category,
+  skillLevels: normalizeDrillSkillLevels(row.skill_levels),
   participantFormat: row.participant_format,
   trackingFormat: row.tracking_format,
   scoreUnit: row.score_unit,
@@ -340,6 +370,7 @@ type GroupTrainingPlanItemRow = {
   challenge_description?: string;
   challenge_instructions?: string;
   challenge_skill_category?: ChallengeSkillCategory;
+  challenge_skill_levels?: string[] | null;
   challenge_participant_format?: ChallengeParticipantFormat;
   challenge_tracking_format?: ChallengeTrackingFormat;
   challenge_score_unit?: string;
@@ -368,6 +399,7 @@ const mapGroupTrainingPlanItem = (row: GroupTrainingPlanItemRow): GroupTrainingP
         description: row.challenge_description ?? "",
         instructions: row.challenge_instructions ?? "",
         skillCategory: row.challenge_skill_category ?? "dinking",
+        skillLevels: normalizeDrillSkillLevels(row.challenge_skill_levels),
         participantFormat: row.challenge_participant_format ?? "individual",
         trackingFormat: row.challenge_tracking_format ?? "highest_score",
         scoreUnit: row.challenge_score_unit ?? "reps",
@@ -424,6 +456,7 @@ const mapPersonalTrainingPlanItem = (row: PersonalTrainingPlanItemRow): Personal
         description: row.challenge_description ?? "",
         instructions: row.challenge_instructions ?? "",
         skillCategory: row.challenge_skill_category ?? "dinking",
+        skillLevels: normalizeDrillSkillLevels(row.challenge_skill_levels),
         participantFormat: row.challenge_participant_format ?? "individual",
         trackingFormat: row.challenge_tracking_format ?? "highest_score",
         scoreUnit: row.challenge_score_unit ?? "reps",
@@ -503,6 +536,8 @@ const mapPlayer = (row: PlayerRow): PlayerRecord => ({
   ratedGamesPlayed: row.rated_games_played,
   active: row.active,
   accountId: row.account_id,
+  guestAccountId: row.guest_account_id ?? null,
+  guestShareToken: row.guest_share_token ?? null,
   username: row.username ?? null,
   gender: row.gender ?? null,
   isPublic: row.is_public ?? true,
@@ -511,6 +546,20 @@ const mapPlayer = (row: PlayerRow): PlayerRecord => ({
     : undefined,
   avatarColor: row.avatar_color ?? null,
   avatarIcon: row.avatar_icon ?? null,
+  pinned: row.pinned ?? false,
+  initialRatingEdited: row.initial_rating_edited ?? false,
+});
+
+const mapGuestAccount = (row: GuestAccountRow): GuestAccountRecord => ({
+  id: row.id,
+  name: row.name,
+  gender: row.gender ?? null,
+  initialRating: row.initial_rating,
+  rating: row.rating,
+  ratedGamesPlayed: row.rated_games_played,
+  shareToken: row.share_token,
+  createdInGroupId: row.created_in_group_id ?? null,
+  createdAt: row.created_at,
 });
 
 const mapPlayerAccount = (row: PlayerAccountRow): PlayerAccountRecord => ({
@@ -529,6 +578,7 @@ const mapPlayerAccount = (row: PlayerAccountRow): PlayerAccountRecord => ({
   emailVerified: row.email_verified ?? false,
   avatarColor: row.avatar_color ?? null,
   avatarIcon: row.avatar_icon ?? null,
+  uiPreferences: parseUiPreferences(row.ui_preferences),
   createdAt: row.created_at,
 });
 
@@ -575,6 +625,8 @@ const mapAttendance = (row: AttendanceRow): AttendanceRecord => ({
   playerId: row.player_id,
   joinedRound: row.joined_round,
   leftRound: row.left_round,
+  joinedAt: row.joined_at ?? null,
+  leftAt: row.left_at ?? null,
 });
 
 const mapRound = (row: RoundRow): RoundRecord => ({
@@ -767,7 +819,7 @@ export class PostgresRepositories implements DomainRepository {
 
   async getPlayerAccount(accountId: string): Promise<PlayerAccountRecord | null> {
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, created_at
+      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
       from player_accounts where id = ${accountId}
     `;
     return rows[0] ? mapPlayerAccount(rows[0]) : null;
@@ -775,7 +827,7 @@ export class PostgresRepositories implements DomainRepository {
 
   async getPlayerAccountByUsername(username: string): Promise<PlayerAccountRecord | null> {
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, created_at
+      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
       from player_accounts where username = ${username.trim().toLowerCase()}
     `;
     return rows[0] ? mapPlayerAccount(rows[0]) : null;
@@ -783,7 +835,7 @@ export class PostgresRepositories implements DomainRepository {
 
   async getPlayerAccountByEmail(email: string): Promise<PlayerAccountRecord | null> {
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, created_at
+      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
       from player_accounts where lower(trim(email)) = ${email.trim().toLowerCase()}
     `;
     return rows[0] ? mapPlayerAccount(rows[0]) : null;
@@ -919,6 +971,14 @@ export class PostgresRepositories implements DomainRepository {
       update player_accounts
       set avatar_color = ${avatarColor},
           avatar_icon = ${avatarIcon}
+      where id = ${accountId}
+    `;
+  }
+
+  async updatePlayerAccountUiPreferences(accountId: string, uiPreferences: ResolvedUiPreferences): Promise<void> {
+    await this.query`
+      update player_accounts
+      set ui_preferences = ${JSON.stringify(uiPreferences)}::jsonb
       where id = ${accountId}
     `;
   }
@@ -1072,7 +1132,7 @@ export class PostgresRepositories implements DomainRepository {
     if (!trimmed) return [];
     const searchTerm = `%${trimmed}%`;
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, created_at
+      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
       from player_accounts
       where (username ilike ${searchTerm} or name ilike ${searchTerm})
       order by (username = ${trimmed}) desc, username asc
@@ -1085,7 +1145,7 @@ export class PostgresRepositories implements DomainRepository {
     const trimmed = search.trim().toLowerCase().replace(/^@/, "");
     const searchTerm = `%${trimmed}%`;
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, created_at
+      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
       from player_accounts
       where (${trimmed} = '' or username ilike ${searchTerm} or name ilike ${searchTerm})
       order by (${trimmed} != '' and username = ${trimmed}) desc, name asc, username asc
@@ -1123,9 +1183,10 @@ export class PostgresRepositories implements DomainRepository {
   async linkGuestPlayer(groupId: string, playerId: string, accountId: string): Promise<PlayerRecord | null> {
     return (await this.transaction(async (tx) => {
       const txRepo = tx as PostgresRepositories;
+      await txRepo.lockSynergyState();
       // Keep the baseline stable through linking/replay, including maintenance corrections.
       const accountRows = await txRepo.query<PlayerAccountRow[]>`
-        select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, created_at
+        select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
         from player_accounts
         where id = ${accountId}
         for update
@@ -1134,12 +1195,29 @@ export class PostgresRepositories implements DomainRepository {
       const account = mapPlayerAccount(accountRows[0]);
 
       const guestRows = await txRepo.query<PlayerRow[]>`
-        select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id
+        select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
         from players
         where id = ${playerId} and group_id = ${groupId}
       `;
       if (!guestRows[0] || guestRows[0].account_id !== null) {
         return null;
+      }
+      const oldGuestAccountId = guestRows[0].guest_account_id ?? null;
+
+      // Guard against merging two players who played in the exact same match.
+      const collision = await txRepo.query<{ has_collision: boolean }[]>`
+        select exists (
+          select 1
+          from match_players mp1
+          join match_players mp2 on mp2.match_id = mp1.match_id
+          join players p2 on p2.id = mp2.player_id
+          where mp1.player_id = ${playerId}
+            and p2.account_id = ${accountId}
+            and mp2.player_id <> ${playerId}
+        ) as has_collision
+      `;
+      if (collision[0]?.has_collision) {
+        throw new Error("Cannot link: these players played in the same match.");
       }
 
       const existingInGroup = await txRepo.query<PlayerRow[]>`
@@ -1254,10 +1332,18 @@ export class PostgresRepositories implements DomainRepository {
           where id = ${targetPlayerId} and group_id = ${groupId}
         `;
 
-        await replayRatings(groupId, txRepo);
+        if (oldGuestAccountId) {
+          await txRepo.query`
+            delete from guest_accounts
+            where id = ${oldGuestAccountId}
+              and not exists (select 1 from players where guest_account_id = ${oldGuestAccountId})
+          `;
+        }
+
+        await replayRatingsAndSynergies(groupId, txRepo);
 
         const finalRows = await txRepo.query<PlayerRow[]>`
-          select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id
+          select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
           from players
           where id = ${targetPlayerId} and group_id = ${groupId}
         `;
@@ -1272,6 +1358,7 @@ export class PostgresRepositories implements DomainRepository {
       const updatedRows = await txRepo.query<PlayerRow[]>`
         update players
         set account_id = ${accountId},
+            guest_account_id = null,
             name = ${account.name},
             gender = coalesce(players.gender, ${account.gender ?? null}),
             initial_rating = ${account.initialRating},
@@ -1279,11 +1366,19 @@ export class PostgresRepositories implements DomainRepository {
             rated_games_played = ${account.ratedGamesPlayed ?? 0},
             active = true
         where id = ${playerId} and group_id = ${groupId} and account_id is null
-        returning id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id
+        returning id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
       `;
       if (!updatedRows[0]) return null;
 
-      await replayRatings(groupId, txRepo);
+      if (oldGuestAccountId) {
+        await txRepo.query`
+          delete from guest_accounts
+          where id = ${oldGuestAccountId}
+            and not exists (select 1 from players where guest_account_id = ${oldGuestAccountId})
+        `;
+      }
+
+      await replayRatingsAndSynergies(groupId, txRepo);
 
       return {
         ...mapPlayer(updatedRows[0]),
@@ -1292,6 +1387,680 @@ export class PostgresRepositories implements DomainRepository {
         visibilitySettings: account.visibilitySettings,
       };
     })) ?? null;
+  }
+
+  async getGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null> {
+    const rows = await this.query<GuestAccountRow[]>`
+      select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
+      from guest_accounts
+      where id = ${guestAccountId}
+    `;
+    return rows[0] ? mapGuestAccount(rows[0]) : null;
+  }
+
+  async getGuestAccountByShareToken(shareToken: string): Promise<GuestAccountRecord | null> {
+    const trimmed = shareToken.trim();
+    if (!trimmed) return null;
+    const rows = await this.query<GuestAccountRow[]>`
+      select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
+      from guest_accounts
+      where share_token = ${trimmed}
+    `;
+    return rows[0] ? mapGuestAccount(rows[0]) : null;
+  }
+
+  async getGuestAccountStats(
+    guestAccountId: string,
+  ): Promise<{ sessions: number; wins: number; losses: number }> {
+    const rows = await this.query<
+      { sessions: string | number; wins: string | number; losses: string | number }[]
+    >`
+      select
+        count(distinct r.session_id) as sessions,
+        count(*) filter (
+          where (mp.team = 1 and m.team1_score > m.team2_score)
+             or (mp.team = 2 and m.team2_score > m.team1_score)
+        ) as wins,
+        count(*) filter (
+          where (mp.team = 1 and m.team1_score < m.team2_score)
+             or (mp.team = 2 and m.team2_score < m.team1_score)
+        ) as losses
+      from players p
+      join match_players mp on mp.player_id = p.id
+      join matches m on m.id = mp.match_id
+      join rounds r on r.id = m.round_id
+      where p.guest_account_id = ${guestAccountId}
+        and m.status = 'completed'
+        and m.team1_score is not null
+        and m.team2_score is not null
+    `;
+    return {
+      sessions: Number(rows[0]?.sessions ?? 0),
+      wins: Number(rows[0]?.wins ?? 0),
+      losses: Number(rows[0]?.losses ?? 0),
+    };
+  }
+
+  async listGuestAccountGroups(
+    guestAccountId: string,
+  ): Promise<readonly { groupId: string; groupName: string; playerId: string; active: boolean }[]> {
+    const rows = await this.query<
+      { group_id: string; group_name: string; player_id: string; active: boolean }[]
+    >`
+      select p.group_id, g.name as group_name, p.id as player_id, p.active
+      from players p
+      join groups g on g.id = p.group_id
+      where p.guest_account_id = ${guestAccountId}
+      order by g.name asc, p.id asc
+    `;
+    return rows.map((row) => ({
+      groupId: row.group_id,
+      groupName: row.group_name,
+      playerId: row.player_id,
+      active: row.active,
+    }));
+  }
+
+  async listSharedGroupGuests(
+    organizerAccountId: string,
+    excludeGroupId: string,
+  ): Promise<readonly SharedGroupGuestSummary[]> {
+    const rows = await this.query<
+      {
+        guest_account_id: string;
+        name: string;
+        gender: "male" | "female" | null;
+        initial_rating: number;
+        rating: number;
+        rated_games_played: number;
+        share_token: string;
+        source_group_id: string;
+        source_group_name: string;
+      }[]
+    >`
+      select distinct on (ga.id)
+        ga.id as guest_account_id,
+        ga.name,
+        ga.gender,
+        ga.initial_rating,
+        ga.rating,
+        ga.rated_games_played,
+        ga.share_token,
+        g.id as source_group_id,
+        g.name as source_group_name
+      from guest_accounts ga
+      join players p on p.guest_account_id = ga.id and p.active = true
+      join groups g on g.id = p.group_id
+      where p.group_id <> ${excludeGroupId}
+        and (
+          g.owner_account_id = ${organizerAccountId}
+          or exists (
+            select 1 from group_organizers go
+            where go.group_id = g.id and go.account_id = ${organizerAccountId}
+          )
+        )
+        and not exists (
+          select 1 from players existing
+          where existing.group_id = ${excludeGroupId}
+            and existing.guest_account_id = ga.id
+            and existing.active = true
+        )
+      order by ga.id, g.created_at desc
+    `;
+    return rows
+      .map((row) => ({
+        guestAccountId: row.guest_account_id,
+        name: row.name,
+        gender: row.gender ?? null,
+        initialRating: row.initial_rating,
+        rating: row.rating,
+        ratedGamesPlayed: row.rated_games_played,
+        shareToken: row.share_token,
+        sourceGroupId: row.source_group_id,
+        sourceGroupName: row.source_group_name,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async addGuestAccountToGroup(guestAccountId: string, groupId: string): Promise<PlayerRecord | null> {
+    const guestRows = await this.query<GuestAccountRow[]>`
+      select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
+      from guest_accounts
+      where id = ${guestAccountId}
+    `;
+    if (!guestRows[0]) return null;
+    const guest = mapGuestAccount(guestRows[0]);
+
+    const existing = await this.query<PlayerRow[]>`
+      select p.id, p.group_id, coalesce(ga.name, p.name) as name, coalesce(p.gender, ga.gender) as gender,
+             coalesce(ga.initial_rating, p.initial_rating) as initial_rating,
+             coalesce(ga.rating, p.rating) as rating,
+             coalesce(ga.rated_games_played, p.rated_games_played) as rated_games_played,
+             p.active, p.account_id, p.guest_account_id, ga.share_token as guest_share_token,
+             p.pinned, p.initial_rating_edited
+      from players p
+      left join guest_accounts ga on ga.id = p.guest_account_id
+      where p.group_id = ${groupId} and p.guest_account_id = ${guestAccountId}
+    `;
+
+    if (existing[0]) {
+      if (!existing[0].active) {
+        await this.query`
+          update players
+          set active = true, name = ${guest.name}, gender = coalesce(players.gender, ${guest.gender ?? null}),
+              initial_rating = ${guest.initialRating}, rating = ${guest.rating}, rated_games_played = ${guest.ratedGamesPlayed}
+          where id = ${existing[0].id} and group_id = ${groupId}
+        `;
+      }
+      return {
+        ...mapPlayer(existing[0]),
+        active: true,
+        rating: guest.rating,
+        ratedGamesPlayed: guest.ratedGamesPlayed,
+      };
+    }
+
+    const playerId = `ply_${randomBytes(6).toString("hex")}`;
+    await this.query`
+      insert into players (
+        id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, pinned
+      )
+      values (
+        ${playerId}, ${groupId}, ${guest.name}, ${guest.gender ?? null},
+        ${guest.initialRating}, ${guest.rating}, ${guest.ratedGamesPlayed}, true, null, ${guest.id}, false
+      )
+    `;
+
+    return {
+      id: playerId,
+      groupId,
+      name: guest.name,
+      gender: guest.gender ?? null,
+      initialRating: guest.initialRating,
+      rating: guest.rating,
+      ratedGamesPlayed: guest.ratedGamesPlayed,
+      active: true,
+      accountId: null,
+      guestAccountId: guest.id,
+      guestShareToken: guest.shareToken,
+      username: null,
+      pinned: false,
+      initialRatingEdited: false,
+    };
+  }
+
+  async linkGuestToGuestAccount(
+    groupId: string,
+    playerId: string,
+    targetGuestAccountId: string,
+    options?: { startingRatingSource?: "source" | "target" },
+  ): Promise<PlayerRecord | null> {
+    return (await this.transaction(async (tx) => {
+      const txRepo = tx as PostgresRepositories;
+
+      const sourceRows = await txRepo.query<PlayerRow[]>`
+        select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, initial_rating_edited
+        from players
+        where id = ${playerId} and group_id = ${groupId}
+      `;
+      if (!sourceRows[0] || sourceRows[0].account_id !== null) {
+        return null;
+      }
+      const oldGuestAccountId = sourceRows[0].guest_account_id ?? null;
+
+      // Lock both guest accounts in canonical order.
+      const lockIds = [targetGuestAccountId, ...(oldGuestAccountId ? [oldGuestAccountId] : [])]
+        .filter((v, i, arr) => arr.indexOf(v) === i)
+        .sort();
+      for (const lockId of lockIds) {
+        await txRepo.query`select id from guest_accounts where id = ${lockId} for update`;
+      }
+
+      const targetGuestRows = await txRepo.query<GuestAccountRow[]>`
+        select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
+        from guest_accounts
+        where id = ${targetGuestAccountId}
+      `;
+      if (!targetGuestRows[0]) return null;
+      const targetGuest = mapGuestAccount(targetGuestRows[0]);
+
+      const sourceGuestRows = oldGuestAccountId
+        ? await txRepo.query<GuestAccountRow[]>`
+            select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
+            from guest_accounts
+            where id = ${oldGuestAccountId}
+          `
+        : [];
+      const sourceInitialRating = sourceGuestRows[0]?.initial_rating ?? sourceRows[0].initial_rating;
+      const chosenInitialRating =
+        options?.startingRatingSource === "source" ? sourceInitialRating : targetGuest.initialRating;
+
+      const editedRows = await txRepo.query<{ any_edited: boolean }[]>`
+        select coalesce(bool_or(initial_rating_edited), false) as any_edited
+        from players
+        where id = ${playerId}
+           or guest_account_id = ${targetGuestAccountId}
+           ${oldGuestAccountId ? txRepo.query`or guest_account_id = ${oldGuestAccountId}` : txRepo.query``}
+      `;
+      const combinedInitialRatingEdited = Boolean(editedRows[0]?.any_edited);
+
+      if (oldGuestAccountId === targetGuestAccountId) {
+        return {
+          ...mapPlayer(sourceRows[0]),
+          guestShareToken: targetGuest.shareToken,
+        };
+      }
+
+      // Guard against merging two guests who played in the exact same match.
+      const collision = await txRepo.query<{ has_collision: boolean }[]>`
+        select exists (
+          select 1
+          from match_players mp1
+          join match_players mp2 on mp2.match_id = mp1.match_id
+          join players p2 on p2.id = mp2.player_id
+          where mp1.player_id = ${playerId}
+            and p2.guest_account_id = ${targetGuestAccountId}
+            and mp2.player_id <> ${playerId}
+        ) as has_collision
+      `;
+      if (collision[0]?.has_collision) {
+        throw new Error("Cannot link: these players played in the same match.");
+      }
+
+      const existingInGroup = await txRepo.query<PlayerRow[]>`
+        select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
+        from players
+        where group_id = ${groupId} and guest_account_id = ${targetGuestAccountId}
+      `;
+
+      if (existingInGroup.length > 0) {
+        const targetPlayerId = existingInGroup[0].id;
+
+        const sAttendances = await txRepo.query<AttendanceRow[]>`
+          select session_id, player_id, joined_round, left_round
+          from session_attendance
+          where player_id = ${playerId}
+        `;
+        for (const sa of sAttendances) {
+          const targetAtt = await txRepo.query<AttendanceRow[]>`
+            select session_id, player_id, joined_round, left_round
+            from session_attendance
+            where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
+          `;
+          if (targetAtt[0]) {
+            const minJoined = Math.min(targetAtt[0].joined_round, sa.joined_round);
+            const mergedLeft =
+              targetAtt[0].left_round === null || sa.left_round === null
+                ? null
+                : Math.max(targetAtt[0].left_round, sa.left_round);
+            await txRepo.query`
+              update session_attendance
+              set joined_round = ${minJoined}, left_round = ${mergedLeft}
+              where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
+            `;
+            await txRepo.query`
+              delete from session_attendance
+              where session_id = ${sa.session_id} and player_id = ${playerId}
+            `;
+          } else {
+            await txRepo.query`
+              update session_attendance
+              set player_id = ${targetPlayerId}
+              where session_id = ${sa.session_id} and player_id = ${playerId}
+            `;
+          }
+        }
+
+        const sMatches = await txRepo.query<MatchPlayerRow[]>`
+          select match_id, player_id, team, rating_before, rating_after
+          from match_players
+          where player_id = ${playerId}
+        `;
+        for (const sm of sMatches) {
+          const targetMp = await txRepo.query<MatchPlayerRow[]>`
+            select match_id, player_id
+            from match_players
+            where match_id = ${sm.match_id} and player_id = ${targetPlayerId}
+          `;
+          if (targetMp[0]) {
+            await txRepo.query`
+              delete from match_players
+              where match_id = ${sm.match_id} and player_id = ${playerId}
+            `;
+          } else {
+            await txRepo.query`
+              update match_players
+              set player_id = ${targetPlayerId}
+              where match_id = ${sm.match_id} and player_id = ${playerId}
+            `;
+          }
+        }
+
+        const sSits = await txRepo.query<SitRow[]>`
+          select round_id, player_id
+          from round_sits
+          where player_id = ${playerId}
+        `;
+        for (const ss of sSits) {
+          const targetSit = await txRepo.query<SitRow[]>`
+            select round_id, player_id
+            from round_sits
+            where round_id = ${ss.round_id} and player_id = ${targetPlayerId}
+          `;
+          if (targetSit[0]) {
+            await txRepo.query`
+              delete from round_sits
+              where round_id = ${ss.round_id} and player_id = ${playerId}
+            `;
+          } else {
+            await txRepo.query`
+              update round_sits
+              set player_id = ${targetPlayerId}
+              where round_id = ${ss.round_id} and player_id = ${playerId}
+            `;
+          }
+        }
+
+        await txRepo.query`
+          delete from players
+          where id = ${playerId} and group_id = ${groupId} and account_id is null
+        `;
+
+        await txRepo.query`
+          update players
+          set active = true,
+              gender = coalesce(players.gender, ${sourceRows[0].gender ?? null}, ${targetGuest.gender ?? null}),
+              name = ${targetGuest.name}
+          where id = ${targetPlayerId} and group_id = ${groupId}
+        `;
+
+        await txRepo.query`
+          update guest_accounts
+          set initial_rating = ${chosenInitialRating}
+          where id = ${targetGuestAccountId}
+        `;
+        await txRepo.query`
+          update players
+          set initial_rating = ${chosenInitialRating},
+              initial_rating_edited = ${combinedInitialRatingEdited}
+          where guest_account_id = ${targetGuestAccountId}
+        `;
+
+        if (oldGuestAccountId) {
+          await txRepo.query`
+            delete from guest_accounts
+            where id = ${oldGuestAccountId}
+              and not exists (select 1 from players where guest_account_id = ${oldGuestAccountId})
+          `;
+        }
+
+        await replayRatings(groupId, txRepo);
+
+        const finalRows = await txRepo.query<PlayerRow[]>`
+          select p.id, p.group_id, coalesce(ga.name, p.name) as name, coalesce(p.gender, ga.gender) as gender,
+                 coalesce(ga.initial_rating, p.initial_rating) as initial_rating,
+                 coalesce(ga.rating, p.rating) as rating,
+                 coalesce(ga.rated_games_played, p.rated_games_played) as rated_games_played,
+                 p.active, p.account_id, p.guest_account_id, ga.share_token as guest_share_token,
+                 p.pinned, p.initial_rating_edited
+          from players p
+          left join guest_accounts ga on ga.id = p.guest_account_id
+          where p.id = ${targetPlayerId} and p.group_id = ${groupId}
+        `;
+        return finalRows[0] ? mapPlayer(finalRows[0]) : null;
+      }
+
+      const updatedRows = await txRepo.query<PlayerRow[]>`
+        update players
+        set guest_account_id = ${targetGuestAccountId},
+            name = ${targetGuest.name},
+            gender = coalesce(players.gender, ${targetGuest.gender ?? null}),
+            initial_rating = ${chosenInitialRating},
+            initial_rating_edited = ${combinedInitialRatingEdited},
+            rating = ${targetGuest.rating},
+            rated_games_played = ${targetGuest.ratedGamesPlayed},
+            active = true
+        where id = ${playerId} and group_id = ${groupId} and account_id is null
+        returning id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
+      `;
+      if (!updatedRows[0]) return null;
+
+      await txRepo.query`
+        update guest_accounts
+        set initial_rating = ${chosenInitialRating}
+        where id = ${targetGuestAccountId}
+      `;
+      await txRepo.query`
+        update players
+        set initial_rating = ${chosenInitialRating},
+            initial_rating_edited = ${combinedInitialRatingEdited}
+        where guest_account_id = ${targetGuestAccountId}
+      `;
+
+      if (oldGuestAccountId) {
+        await txRepo.query`
+          delete from guest_accounts
+          where id = ${oldGuestAccountId}
+            and not exists (select 1 from players where guest_account_id = ${oldGuestAccountId})
+        `;
+      }
+
+      await replayRatings(groupId, txRepo);
+
+      const finalRows = await txRepo.query<PlayerRow[]>`
+        select p.id, p.group_id, coalesce(ga.name, p.name) as name, coalesce(p.gender, ga.gender) as gender,
+               coalesce(ga.initial_rating, p.initial_rating) as initial_rating,
+               coalesce(ga.rating, p.rating) as rating,
+               coalesce(ga.rated_games_played, p.rated_games_played) as rated_games_played,
+               p.active, p.account_id, p.guest_account_id, ga.share_token as guest_share_token,
+               p.pinned, p.initial_rating_edited
+        from players p
+        left join guest_accounts ga on ga.id = p.guest_account_id
+        where p.id = ${playerId} and p.group_id = ${groupId}
+      `;
+      return finalRows[0] ? mapPlayer(finalRows[0]) : null;
+    })) ?? null;
+  }
+
+  async claimGuestAccount(
+    guestAccountId: string,
+    accountId: string,
+  ): Promise<{ username: string; mergedGroupIds: readonly string[] } | null> {
+    return (await this.transaction(async (tx) => {
+      const txRepo = tx as PostgresRepositories;
+      await txRepo.lockSynergyState();
+
+      const accountRows = await txRepo.query<PlayerAccountRow[]>`
+        select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
+        from player_accounts
+        where id = ${accountId}
+        for update
+      `;
+      if (!accountRows[0]) return null;
+      const account = mapPlayerAccount(accountRows[0]);
+
+      const guestRows = await txRepo.query<GuestAccountRow[]>`
+        select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
+        from guest_accounts
+        where id = ${guestAccountId}
+        for update
+      `;
+      if (!guestRows[0]) return null;
+
+      const guestPlayers = await txRepo.query<PlayerRow[]>`
+        select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
+        from players
+        where guest_account_id = ${guestAccountId} and account_id is null
+      `;
+
+      // Guard against claiming if the guest and this account ever played in the exact same match.
+      const collision = await txRepo.query<{ has_collision: boolean }[]>`
+        select exists (
+          select 1
+          from players gp
+          join match_players mp1 on mp1.player_id = gp.id
+          join match_players mp2 on mp2.match_id = mp1.match_id
+          join players ap on ap.id = mp2.player_id
+          where gp.guest_account_id = ${guestAccountId}
+            and ap.account_id = ${accountId}
+            and mp2.player_id <> mp1.player_id
+        ) as has_collision
+      `;
+      if (collision[0]?.has_collision) {
+        throw new Error("Cannot claim: this guest and your account played in the same match.");
+      }
+
+      const mergedGroupIds: string[] = [];
+      for (const gp of guestPlayers) {
+        mergedGroupIds.push(gp.group_id);
+        const existingInGroup = await txRepo.query<PlayerRow[]>`
+          select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id
+          from players
+          where group_id = ${gp.group_id} and account_id = ${accountId}
+        `;
+
+        if (existingInGroup[0]) {
+          const targetPlayerId = existingInGroup[0].id;
+
+          const sAttendances = await txRepo.query<AttendanceRow[]>`
+            select session_id, player_id, joined_round, left_round
+            from session_attendance
+            where player_id = ${gp.id}
+          `;
+          for (const sa of sAttendances) {
+            const targetAtt = await txRepo.query<AttendanceRow[]>`
+              select session_id, player_id, joined_round, left_round
+              from session_attendance
+              where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
+            `;
+            if (targetAtt[0]) {
+              const minJoined = Math.min(targetAtt[0].joined_round, sa.joined_round);
+              const mergedLeft =
+                targetAtt[0].left_round === null || sa.left_round === null
+                  ? null
+                  : Math.max(targetAtt[0].left_round, sa.left_round);
+              await txRepo.query`
+                update session_attendance
+                set joined_round = ${minJoined}, left_round = ${mergedLeft}
+                where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
+              `;
+              await txRepo.query`
+                delete from session_attendance
+                where session_id = ${sa.session_id} and player_id = ${gp.id}
+              `;
+            } else {
+              await txRepo.query`
+                update session_attendance
+                set player_id = ${targetPlayerId}
+                where session_id = ${sa.session_id} and player_id = ${gp.id}
+              `;
+            }
+          }
+
+          const sMatches = await txRepo.query<MatchPlayerRow[]>`
+            select match_id, player_id, team, rating_before, rating_after
+            from match_players
+            where player_id = ${gp.id}
+          `;
+          for (const sm of sMatches) {
+            const targetMp = await txRepo.query<MatchPlayerRow[]>`
+              select match_id, player_id
+              from match_players
+              where match_id = ${sm.match_id} and player_id = ${targetPlayerId}
+            `;
+            if (targetMp[0]) {
+              await txRepo.query`
+                delete from match_players
+                where match_id = ${sm.match_id} and player_id = ${gp.id}
+              `;
+            } else {
+              await txRepo.query`
+                update match_players
+                set player_id = ${targetPlayerId}
+                where match_id = ${sm.match_id} and player_id = ${gp.id}
+              `;
+            }
+          }
+
+          const sSits = await txRepo.query<SitRow[]>`
+            select round_id, player_id
+            from round_sits
+            where player_id = ${gp.id}
+          `;
+          for (const ss of sSits) {
+            const targetSit = await txRepo.query<SitRow[]>`
+              select round_id, player_id
+              from round_sits
+              where round_id = ${ss.round_id} and player_id = ${targetPlayerId}
+            `;
+            if (targetSit[0]) {
+              await txRepo.query`
+                delete from round_sits
+                where round_id = ${ss.round_id} and player_id = ${gp.id}
+              `;
+            } else {
+              await txRepo.query`
+                update round_sits
+                set player_id = ${targetPlayerId}
+                where round_id = ${ss.round_id} and player_id = ${gp.id}
+              `;
+            }
+          }
+
+          await txRepo.query`
+            delete from players
+            where id = ${gp.id} and group_id = ${gp.group_id} and account_id is null
+          `;
+          await txRepo.query`
+            update players
+            set active = true,
+                gender = coalesce(players.gender, ${gp.gender ?? null}, ${account.gender ?? null}),
+                name = ${account.name}
+            where id = ${targetPlayerId} and group_id = ${gp.group_id}
+          `;
+        } else {
+          await txRepo.query`
+            update players
+            set account_id = ${accountId},
+                guest_account_id = null,
+                name = ${account.name},
+                gender = coalesce(players.gender, ${account.gender ?? null}),
+                initial_rating = ${account.initialRating},
+                rating = coalesce(${account.rating ?? null}, initial_rating),
+                rated_games_played = ${account.ratedGamesPlayed ?? 0},
+                active = true
+            where id = ${gp.id} and group_id = ${gp.group_id} and account_id is null
+          `;
+        }
+      }
+
+      await txRepo.query`
+        delete from guest_accounts
+        where id = ${guestAccountId}
+      `;
+
+      await replayRatingsAndSynergies(mergedGroupIds[0] ?? "", txRepo);
+
+      return {
+        username: account.username,
+        mergedGroupIds,
+      };
+    })) ?? null;
+  }
+
+  async countGuestAccountRatedGroups(guestAccountId: string): Promise<number> {
+    const rows = await this.query<{ group_count: string | number }[]>`
+      select count(distinct p.group_id) as group_count
+      from players p
+      where p.guest_account_id = ${guestAccountId}
+        and exists (
+          select 1
+          from match_players mp
+          join matches m on m.id = mp.match_id
+          where mp.player_id = p.id and m.status = 'completed'
+        )
+    `;
+    return Number(rows[0]?.group_count ?? 0);
   }
 
 
@@ -1433,6 +2202,201 @@ export class PostgresRepositories implements DomainRepository {
     }));
   }
 
+  async listPlayerRecapMatches(accountId: string, year: number): Promise<readonly PlayerRecapMatch[]> {
+    const yearStart = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0));
+    const yearEnd = new Date(Date.UTC(year + 1, 0, 1, 0, 0, 0, 0));
+    const matchRows = await this.query<{
+      match_id: string;
+      session_id: string;
+      group_id: string;
+      group_name: string;
+      completed_at: Date;
+      rated: boolean;
+      player_team: number;
+      team1_score: number;
+      team2_score: number;
+      rating_before: number | null;
+      rating_after: number | null;
+    }[]>`
+      select
+        m.id as match_id,
+        s.id as session_id,
+        g.id as group_id,
+        g.name as group_name,
+        coalesce(m.completed_at, s.started_at) as completed_at,
+        coalesce(m.rated, true) as rated,
+        mp_self.team as player_team,
+        m.team1_score,
+        m.team2_score,
+        mp_self.rating_before::float8 as rating_before,
+        mp_self.rating_after::float8 as rating_after
+      from players p
+      join match_players mp_self on mp_self.player_id = p.id
+      join matches m on m.id = mp_self.match_id and m.status = 'completed'
+      join rounds r on r.id = m.round_id
+      join sessions s on s.id = r.session_id
+      join groups g on g.id = s.group_id
+      where p.account_id = ${accountId}
+        and m.team1_score is not null
+        and m.team2_score is not null
+        and coalesce(m.completed_at, s.started_at) >= ${yearStart}
+        and coalesce(m.completed_at, s.started_at) < ${yearEnd}
+      order by coalesce(m.completed_at, s.started_at) asc, m.id asc
+    `;
+    if (matchRows.length === 0) return [];
+
+    const matchIds = matchRows.map((row) => row.match_id);
+    const participantRows = await this.query<{
+      match_id: string;
+      player_id: string;
+      account_id: string | null;
+      name: string;
+      username: string | null;
+      avatar_color: string | null;
+      avatar_icon: string | null;
+      team: number;
+      rating_before: number | null;
+      rating_after: number | null;
+    }[]>`
+      select
+        mp.match_id,
+        mp.player_id,
+        p.account_id,
+        coalesce(pa.name, p.name) as name,
+        pa.username,
+        pa.avatar_color,
+        pa.avatar_icon,
+        mp.team,
+        mp.rating_before::float8 as rating_before,
+        mp.rating_after::float8 as rating_after
+      from match_players mp
+      join players p on p.id = mp.player_id
+      left join player_accounts pa on pa.id = p.account_id
+      where mp.match_id = any(${matchIds})
+      order by mp.team asc, mp.player_id asc
+    `;
+
+    const participantsByMatch = new Map<string, PlayerRecapParticipant[]>();
+    for (const row of participantRows) {
+      const list = participantsByMatch.get(row.match_id) ?? [];
+      list.push({
+        playerId: row.player_id,
+        accountId: row.account_id,
+        name: row.name,
+        username: row.username,
+        avatarColor: row.avatar_color,
+        avatarIcon: row.avatar_icon,
+        team: row.team === 1 ? 1 : 2,
+        ratingBefore: row.rating_before,
+        ratingAfter: row.rating_after,
+      });
+      participantsByMatch.set(row.match_id, list);
+    }
+
+    return matchRows.map((row) => ({
+      matchId: row.match_id,
+      sessionId: row.session_id,
+      groupId: row.group_id,
+      groupName: row.group_name,
+      completedAt: row.completed_at,
+      rated: row.rated,
+      playerTeam: row.player_team === 1 ? 1 : 2,
+      team1Score: row.team1_score,
+      team2Score: row.team2_score,
+      ratingBefore: row.rating_before,
+      ratingAfter: row.rating_after,
+      participants: participantsByMatch.get(row.match_id) ?? [],
+    }));
+  }
+
+  async listGroupRecapMatches(groupId: string, year: number): Promise<readonly GroupRecapMatch[]> {
+    const yearStart = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0));
+    const yearEnd = new Date(Date.UTC(year + 1, 0, 1, 0, 0, 0, 0));
+    const matchRows = await this.query<{
+      match_id: string;
+      completed_at: Date;
+      rated: boolean;
+      team1_score: number;
+      team2_score: number;
+    }[]>`
+      select
+        m.id as match_id,
+        coalesce(m.completed_at, s.started_at) as completed_at,
+        coalesce(m.rated, true) as rated,
+        m.team1_score,
+        m.team2_score
+      from matches m
+      join rounds r on r.id = m.round_id
+      join sessions s on s.id = r.session_id
+      where s.group_id = ${groupId}
+        and m.status = 'completed'
+        and m.team1_score is not null
+        and m.team2_score is not null
+        and coalesce(m.completed_at, s.started_at) >= ${yearStart}
+        and coalesce(m.completed_at, s.started_at) < ${yearEnd}
+      order by coalesce(m.completed_at, s.started_at) asc, m.id asc
+    `;
+    if (matchRows.length === 0) return [];
+
+    const matchIds = matchRows.map((row) => row.match_id);
+    const participantRows = await this.query<{
+      match_id: string;
+      player_id: string;
+      account_id: string | null;
+      name: string;
+      username: string | null;
+      avatar_color: string | null;
+      avatar_icon: string | null;
+      team: number;
+      rating_before: number | null;
+      rating_after: number | null;
+    }[]>`
+      select
+        mp.match_id,
+        mp.player_id,
+        p.account_id,
+        coalesce(pa.name, p.name) as name,
+        pa.username,
+        pa.avatar_color,
+        pa.avatar_icon,
+        mp.team,
+        mp.rating_before::float8 as rating_before,
+        mp.rating_after::float8 as rating_after
+      from match_players mp
+      join players p on p.id = mp.player_id
+      left join player_accounts pa on pa.id = p.account_id
+      where mp.match_id = any(${matchIds})
+      order by mp.team asc, mp.player_id asc
+    `;
+
+    const participantsByMatch = new Map<string, PlayerRecapParticipant[]>();
+    for (const row of participantRows) {
+      const list = participantsByMatch.get(row.match_id) ?? [];
+      list.push({
+        playerId: row.player_id,
+        accountId: row.account_id,
+        name: row.name,
+        username: row.username,
+        avatarColor: row.avatar_color,
+        avatarIcon: row.avatar_icon,
+        team: row.team === 1 ? 1 : 2,
+        ratingBefore: row.rating_before,
+        ratingAfter: row.rating_after,
+      });
+      participantsByMatch.set(row.match_id, list);
+    }
+
+    return matchRows.map((row) => ({
+      matchId: row.match_id,
+      groupId,
+      completedAt: row.completed_at,
+      rated: row.rated,
+      team1Score: row.team1_score,
+      team2Score: row.team2_score,
+      participants: participantsByMatch.get(row.match_id) ?? [],
+    }));
+  }
+
   async insertGroup(group: GroupRecord): Promise<void> {
     const permissions = JSON.stringify(group.organizerPermissions ?? DEFAULT_GROUP_ORGANIZER_PERMISSIONS);
     await this.query`
@@ -1452,24 +2416,66 @@ export class PostgresRepositories implements DomainRepository {
   }
 
   async createPlayer(player: PlayerRecord): Promise<void> {
+    let guestAccountId = player.guestAccountId ?? null;
+    if (!player.accountId && !guestAccountId) {
+      guestAccountId = `guest_${player.id}`;
+      const shareToken = player.guestShareToken ?? randomBytes(16).toString("hex");
+      await this.query`
+        insert into guest_accounts (
+          id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id
+        )
+        values (
+          ${guestAccountId}, ${player.name}, ${player.gender ?? null},
+          ${player.initialRating}, ${player.rating}, ${player.ratedGamesPlayed},
+          ${shareToken}, ${player.groupId}
+        )
+        on conflict (id) do nothing
+      `;
+    }
     await this.query`
-      insert into players (id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id)
-      values (${player.id}, ${player.groupId}, ${player.name}, ${player.gender ?? null}, ${player.initialRating}, ${player.rating}, ${player.ratedGamesPlayed}, ${player.active}, ${player.accountId ?? null})
+      insert into players (id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, pinned)
+      values (${player.id}, ${player.groupId}, ${player.name}, ${player.gender ?? null}, ${player.initialRating}, ${player.rating}, ${player.ratedGamesPlayed}, ${player.active}, ${player.accountId ?? null}, ${guestAccountId}, ${player.pinned ?? false})
     `;
   }
 
   async updatePlayer(player: Partial<PlayerRecord> & { id: string; groupId: string }): Promise<void> {
+    const identityRows = await this.query<{ account_id: string | null; guest_account_id: string | null }[]>`
+      select account_id, guest_account_id from players where id = ${player.id} and group_id = ${player.groupId}
+    `;
+    const accountId = identityRows[0]?.account_id ?? null;
+    const guestAccountId = identityRows[0]?.guest_account_id ?? null;
+
     if (player.name !== undefined) {
       await this.query`
         update players set name = ${player.name}
         where id = ${player.id} and group_id = ${player.groupId}
       `;
+      if (guestAccountId) {
+        await this.query`
+          update guest_accounts set name = ${player.name}
+          where id = ${guestAccountId}
+        `;
+        await this.query`
+          update players set name = ${player.name}
+          where guest_account_id = ${guestAccountId}
+        `;
+      }
     }
     if (player.gender !== undefined) {
       await this.query`
         update players set gender = ${player.gender ?? null}
         where id = ${player.id} and group_id = ${player.groupId}
       `;
+      if (guestAccountId) {
+        await this.query`
+          update guest_accounts set gender = ${player.gender ?? null}
+          where id = ${guestAccountId}
+        `;
+        await this.query`
+          update players set gender = ${player.gender ?? null}
+          where guest_account_id = ${guestAccountId}
+        `;
+      }
     }
     if (player.active !== undefined) {
       await this.query`
@@ -1477,15 +2483,29 @@ export class PostgresRepositories implements DomainRepository {
         where id = ${player.id} and group_id = ${player.groupId}
       `;
     }
+    if (player.pinned !== undefined) {
+      await this.query`
+        update players set pinned = ${player.pinned}
+        where id = ${player.id} and group_id = ${player.groupId}
+      `;
+    }
+    if (player.initialRatingEdited !== undefined) {
+      await this.query`
+        update players set initial_rating_edited = ${player.initialRatingEdited}
+        where id = ${player.id} and group_id = ${player.groupId}
+      `;
+      if (guestAccountId) {
+        await this.query`
+          update players set initial_rating_edited = ${player.initialRatingEdited}
+          where guest_account_id = ${guestAccountId}
+        `;
+      }
+    }
     if (player.initialRating !== undefined) {
       await this.query`
         update players set initial_rating = ${player.initialRating}
         where id = ${player.id} and group_id = ${player.groupId}
       `;
-      const accountRows = await this.query<{ account_id: string | null }[]>`
-        select account_id from players where id = ${player.id} and group_id = ${player.groupId}
-      `;
-      const accountId = accountRows[0]?.account_id;
       if (accountId) {
         await this.query`
           update player_accounts set initial_rating = ${player.initialRating}
@@ -1495,16 +2515,26 @@ export class PostgresRepositories implements DomainRepository {
           update players set initial_rating = ${player.initialRating}
           where account_id = ${accountId}
         `;
+      } else if (guestAccountId) {
+        await this.query`
+          update guest_accounts set initial_rating = ${player.initialRating}
+          where id = ${guestAccountId}
+        `;
+        await this.query`
+          update players set initial_rating = ${player.initialRating}
+          where guest_account_id = ${guestAccountId}
+        `;
       }
     }
   }
 
   async removePlayerFromGroup(playerId: string, groupId: string): Promise<boolean> {
-    const playerRows = await this.query<{ account_id: string | null; rated_games_played: number }[]>`
-      select account_id, rated_games_played from players where id = ${playerId} and group_id = ${groupId}
+    const playerRows = await this.query<{ account_id: string | null; guest_account_id: string | null; rated_games_played: number }[]>`
+      select account_id, guest_account_id, rated_games_played from players where id = ${playerId} and group_id = ${groupId}
     `;
     if (!playerRows[0]) return false;
     const accountId = playerRows[0].account_id;
+    const guestAccountId = playerRows[0].guest_account_id;
 
     if (accountId) {
       const isOwner = await this.query<{ is_owner: boolean }[]>`
@@ -1537,6 +2567,13 @@ export class PostgresRepositories implements DomainRepository {
           where id = ${playerId} and group_id = ${groupId}
           returning id
         `;
+        if (deleted.length > 0 && guestAccountId) {
+          await this.query`
+            delete from guest_accounts
+            where id = ${guestAccountId}
+              and not exists (select 1 from players where guest_account_id = ${guestAccountId})
+          `;
+        }
         return deleted.length > 0;
       }
     }
@@ -1764,10 +2801,13 @@ export class PostgresRepositories implements DomainRepository {
   async listPlayers(groupId?: string, options?: { includeInactive?: boolean }): Promise<readonly PlayerRecord[]> {
     const rows = options?.includeInactive
       ? await this.query<PlayerRow[]>`
-          select p.id, p.group_id, coalesce(a.name, p.name) as name, coalesce(p.gender, a.gender) as gender, p.initial_rating,
-                 coalesce(a.rating, p.rating) as rating,
-                 coalesce(a.rated_games_played, p.rated_games_played) as rated_games_played,
-                 p.active, p.account_id,
+          select p.id, p.group_id, coalesce(a.name, ga.name, p.name) as name,
+                 coalesce(p.gender, a.gender, ga.gender) as gender,
+                 coalesce(ga.initial_rating, p.initial_rating) as initial_rating,
+                 coalesce(a.rating, ga.rating, p.rating) as rating,
+                 coalesce(a.rated_games_played, ga.rated_games_played, p.rated_games_played) as rated_games_played,
+                 p.active, p.account_id, p.guest_account_id, ga.share_token as guest_share_token,
+                 p.pinned, p.initial_rating_edited,
                  a.username as username,
                  a.is_public as is_public,
                  a.visibility_settings as visibility_settings,
@@ -1775,14 +2815,18 @@ export class PostgresRepositories implements DomainRepository {
                  a.avatar_icon as avatar_icon
           from players p
           left join player_accounts a on a.id = p.account_id
+          left join guest_accounts ga on ga.id = p.guest_account_id
           where ${groupId ? this.query`p.group_id = ${groupId}` : this.query`1=1`}
           order by p.created_at, p.id
         `
       : await this.query<PlayerRow[]>`
-          select p.id, p.group_id, coalesce(a.name, p.name) as name, coalesce(p.gender, a.gender) as gender, p.initial_rating,
-                 coalesce(a.rating, p.rating) as rating,
-                 coalesce(a.rated_games_played, p.rated_games_played) as rated_games_played,
-                 p.active, p.account_id,
+          select p.id, p.group_id, coalesce(a.name, ga.name, p.name) as name,
+                 coalesce(p.gender, a.gender, ga.gender) as gender,
+                 coalesce(ga.initial_rating, p.initial_rating) as initial_rating,
+                 coalesce(a.rating, ga.rating, p.rating) as rating,
+                 coalesce(a.rated_games_played, ga.rated_games_played, p.rated_games_played) as rated_games_played,
+                 p.active, p.account_id, p.guest_account_id, ga.share_token as guest_share_token,
+                 p.pinned, p.initial_rating_edited,
                  a.username as username,
                  a.is_public as is_public,
                  a.visibility_settings as visibility_settings,
@@ -1790,6 +2834,7 @@ export class PostgresRepositories implements DomainRepository {
                  a.avatar_icon as avatar_icon
           from players p
           left join player_accounts a on a.id = p.account_id
+          left join guest_accounts ga on ga.id = p.guest_account_id
           where ${groupId ? this.query`p.group_id = ${groupId}` : this.query`1=1`}
             and p.active = true
           order by p.created_at, p.id
@@ -1799,7 +2844,7 @@ export class PostgresRepositories implements DomainRepository {
 
   async listAttendance(sessionId: string): Promise<readonly AttendanceRecord[]> {
     const rows = await this.query<AttendanceRow[]>`
-      select session_id, player_id, joined_round, left_round
+      select session_id, player_id, joined_round, left_round, joined_at, left_at
       from session_attendance where session_id = ${sessionId} order by player_id
     `;
     return rows.map(mapAttendance);
@@ -1825,12 +2870,18 @@ export class PostgresRepositories implements DomainRepository {
           ) child
         ), '[]'::jsonb) as match_rows,
         coalesce((
-          select jsonb_agg(to_jsonb(child) order by child.match_id, child.team, child.player_id)
-          from (
-            select mp.match_id, mp.player_id, mp.team, mp.rating_before, mp.rating_after
-            from match_players mp join matches m on m.id = mp.match_id
-            where m.round_id = r.id
-          ) child
+          select jsonb_agg(
+            jsonb_build_object(
+              'match_id', mp.match_id,
+              'player_id', mp.player_id,
+              'team', mp.team,
+              'rating_before', mp.rating_before,
+              'rating_after', mp.rating_after
+            )
+            order by mp.match_id, mp.team, mp.player_id
+          )
+          from match_players mp join matches m on m.id = mp.match_id
+          where m.round_id = r.id
         ), '[]'::jsonb) as member_rows,
         coalesce((
           select jsonb_agg(to_jsonb(child) order by child.player_id)
@@ -1937,12 +2988,16 @@ export class PostgresRepositories implements DomainRepository {
         player_id: a.playerId,
         joined_round: a.joinedRound,
         left_round: a.leftRound,
+        joined_at: a.joinedAt ?? null,
+        left_at: a.leftAt ?? null,
       }));
       await this.query`
-        insert into session_attendance ${this.query(rows, "session_id", "player_id", "joined_round", "left_round")}
+        insert into session_attendance ${this.query(rows, "session_id", "player_id", "joined_round", "left_round", "joined_at", "left_at")}
         on conflict (session_id, player_id) do update set
           joined_round = excluded.joined_round,
-          left_round = excluded.left_round
+          left_round = excluded.left_round,
+          joined_at = coalesce(excluded.joined_at, session_attendance.joined_at),
+          left_at = excluded.left_at
       `;
     }
   }
@@ -1951,7 +3006,7 @@ export class PostgresRepositories implements DomainRepository {
     const rows = await this.query<{ id: string }[]>`
       update sessions set
         court_count = ${session.courtCount}, court_player_counts = ${session.courtPlayerCounts ?? []}, stay_together_pairs = ${this.query.json((session.stayTogetherPairs ?? []).map(pair => [...pair]))}, status = ${session.status},
-        current_round_number = ${session.currentRoundNumber}, ended_at = ${session.endedAt},
+        current_round_number = ${session.currentRoundNumber}, started_at = ${session.startedAt}, ended_at = ${session.endedAt},
         version = ${session.version}, name = ${session.name ?? null}
       where id = ${session.id} and version = ${session.version - 1}
       returning id
@@ -1960,15 +3015,35 @@ export class PostgresRepositories implements DomainRepository {
   }
 
   async saveAttendance(attendance: AttendanceRecord) {
+    const joinedAt = attendance.joinedAt ?? null;
+    const leftAt = attendance.leftRound === null ? null : (attendance.leftAt ?? null);
     await this.query`
-      insert into session_attendance (session_id, player_id, joined_round, left_round)
+      insert into session_attendance (session_id, player_id, joined_round, left_round, joined_at, left_at)
       values (
         ${attendance.sessionId}, ${attendance.playerId},
-        ${attendance.joinedRound}, ${attendance.leftRound}
+        ${attendance.joinedRound}, ${attendance.leftRound},
+        ${joinedAt}, ${leftAt}
       )
       on conflict (session_id, player_id) do update set
         joined_round = excluded.joined_round,
-        left_round = excluded.left_round
+        left_round = excluded.left_round,
+        joined_at = coalesce(excluded.joined_at, session_attendance.joined_at),
+        left_at = excluded.left_at
+    `;
+  }
+
+  async addRoundSit(roundId: string, playerId: string) {
+    await this.query`
+      insert into round_sits (round_id, player_id)
+      values (${roundId}, ${playerId})
+      on conflict (round_id, player_id) do nothing
+    `;
+  }
+
+  async removeRoundSit(roundId: string, playerId: string) {
+    await this.query`
+      delete from round_sits
+      where round_id = ${roundId} and player_id = ${playerId}
     `;
   }
 
@@ -2133,7 +3208,7 @@ export class PostgresRepositories implements DomainRepository {
   async updateRound(round: RoundRecord) {
     const rows = await this.query<{ id: string }[]>`
       update rounds set
-        status = ${round.status}, completed_at = ${round.completedAt}, version = ${round.version}
+        status = ${round.status}, created_at = ${round.createdAt}, started_at = ${round.startedAt}, completed_at = ${round.completedAt}, version = ${round.version}
       where id = ${round.id} and version = ${round.version - 1}
       returning id
     `;
@@ -2182,7 +3257,10 @@ export class PostgresRepositories implements DomainRepository {
 
   async replaceRatingState(
     groupId: string,
-    players: readonly (Pick<PlayerRecord, "id" | "rating" | "ratedGamesPlayed"> & { accountId?: string | null })[],
+    players: readonly (Pick<PlayerRecord, "id" | "rating" | "ratedGamesPlayed"> & {
+      accountId?: string | null;
+      guestAccountId?: string | null;
+    })[],
     snapshots: ReadonlyMap<string, readonly RatingSnapshot[]>,
   ) {
     let ratingWrites = this.query``;
@@ -2190,10 +3268,13 @@ export class PostgresRepositories implements DomainRepository {
       // Preserve the existing last-input-wins rule for account aliases. Roster
       // propagation must also run when the account itself is already current.
       const accountMap = new Map<string, { rating: number; ratedGamesPlayed: number }>();
+      const guestAccountMap = new Map<string, { rating: number; ratedGamesPlayed: number }>();
       for (const player of players) {
         if (player.accountId) accountMap.set(player.accountId, player);
+        if (player.guestAccountId) guestAccountMap.set(player.guestAccountId, player);
       }
       const accountIds = [...accountMap.keys()];
+      const guestAccountIds = [...guestAccountMap.keys()];
       ratingWrites = this.query`
         desired_players as (
           select * from unnest(
@@ -2207,6 +3288,12 @@ export class PostgresRepositories implements DomainRepository {
             ${accountIds.map(id => accountMap.get(id)!.rating)}::float8[],
             ${accountIds.map(id => accountMap.get(id)!.ratedGamesPlayed)}::int[]
           ) as v(account_id, rating, games)
+        ), desired_guest_accounts as (
+          select * from unnest(
+            ${guestAccountIds}::text[],
+            ${guestAccountIds.map(id => guestAccountMap.get(id)!.rating)}::float8[],
+            ${guestAccountIds.map(id => guestAccountMap.get(id)!.ratedGamesPlayed)}::int[]
+          ) as v(guest_account_id, rating, games)
         ), updated_accounts as (
           update player_accounts as a
           set rating = v.rating, rated_games_played = v.games
@@ -2214,14 +3301,22 @@ export class PostgresRepositories implements DomainRepository {
           where a.id = v.account_id
             and (a.rating, a.rated_games_played) is distinct from (v.rating, v.games)
           returning a.id
+        ), updated_guest_accounts as (
+          update guest_accounts as ga
+          set rating = v.rating, rated_games_played = v.games
+          from desired_guest_accounts v
+          where ga.id = v.guest_account_id
+            and (ga.rating, ga.rated_games_played) is distinct from (v.rating, v.games)
+          returning ga.id
         ), desired_rosters as (
           select p.id,
-                 case when a.account_id is not null then a.rating else d.rating end as rating,
-                 case when a.account_id is not null then a.games else d.games end as games
+                 coalesce(a.rating, ga.rating, d.rating) as rating,
+                 coalesce(a.games, ga.games, d.games) as games
           from players p
           left join desired_players d on d.id = p.id
           left join desired_accounts a on a.account_id = p.account_id
-          where d.id is not null or a.account_id is not null
+          left join desired_guest_accounts ga on ga.guest_account_id = p.guest_account_id
+          where d.id is not null or a.account_id is not null or ga.guest_account_id is not null
         ), updated_rosters as (
           update players as p
           set rating = v.rating, rated_games_played = v.games
@@ -2376,7 +3471,7 @@ export class PostgresRepositories implements DomainRepository {
         i.id, i.plan_id, i.challenge_id, i.custom_goal_description, i.target_benchmark, i.sort_order,
         c.scope as challenge_scope, c.group_id as challenge_group_id, c.title as challenge_title,
         c.slug as challenge_slug, c.description as challenge_description, c.instructions as challenge_instructions,
-        c.skill_category as challenge_skill_category, c.participant_format as challenge_participant_format,
+        c.skill_category as challenge_skill_category, c.skill_levels as challenge_skill_levels, c.participant_format as challenge_participant_format,
         c.tracking_format as challenge_tracking_format, c.score_unit as challenge_score_unit,
         c.higher_is_better as challenge_higher_is_better, c.default_target_goal as challenge_default_target_goal,
         c.recommended_duration_minutes as challenge_recommended_duration_minutes,
@@ -2979,7 +4074,7 @@ export class PostgresRepositories implements DomainRepository {
         i.id, i.plan_id, i.challenge_id, i.custom_goal_description, i.target_benchmark, i.sort_order,
         c.scope as challenge_scope, c.group_id as challenge_group_id, c.title as challenge_title,
         c.slug as challenge_slug, c.description as challenge_description, c.instructions as challenge_instructions,
-        c.skill_category as challenge_skill_category, c.participant_format as challenge_participant_format,
+        c.skill_category as challenge_skill_category, c.skill_levels as challenge_skill_levels, c.participant_format as challenge_participant_format,
         c.tracking_format as challenge_tracking_format, c.score_unit as challenge_score_unit,
         c.higher_is_better as challenge_higher_is_better, c.default_target_goal as challenge_default_target_goal,
         c.recommended_duration_minutes as challenge_recommended_duration_minutes,
@@ -3069,7 +4164,7 @@ export class PostgresRepositories implements DomainRepository {
         i.id, i.plan_id, i.challenge_id, i.custom_goal_description, i.target_benchmark, i.sort_order,
         c.scope as challenge_scope, c.group_id as challenge_group_id, c.title as challenge_title,
         c.slug as challenge_slug, c.description as challenge_description, c.instructions as challenge_instructions,
-        c.skill_category as challenge_skill_category, c.participant_format as challenge_participant_format,
+        c.skill_category as challenge_skill_category, c.skill_levels as challenge_skill_levels, c.participant_format as challenge_participant_format,
         c.tracking_format as challenge_tracking_format, c.score_unit as challenge_score_unit,
         c.higher_is_better as challenge_higher_is_better, c.default_target_goal as challenge_default_target_goal,
         c.recommended_duration_minutes as challenge_recommended_duration_minutes,

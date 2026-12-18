@@ -7,15 +7,17 @@ import {
 import {
   PlayerProfileHeader,
 } from "@/components/players/player-profile-controls";
+import { RecoveryEmailBanner } from "@/components/players/recovery-email-banner";
 import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
 import { ScoreHistoryChart } from "@/components/players/score-history-chart";
+import { PlayerActivityView } from "@/components/players/player-activity-view";
 import { SynergyExplainerButton } from "@/components/players/synergy-explainer";
 import { GlobeIcon, LockIcon, ChevronRightIcon, UsersIcon } from "@/components/ui/icons";
 import { eloToDupr, formatDupr, getSkillTier } from "@/lib/domain/rating-display";
-import { ClientDate } from "@/components/ui/client-date-time";
 import { canViewPortion, parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
+import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
 
 export async function generateMetadata({
   params,
@@ -86,7 +88,7 @@ export default async function PlayerPublicProfilePage({
         <section className="mx-auto max-w-xl md:max-w-2xl space-y-5">
           <header className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 lg:p-6">
             <div className="space-y-1">
-              <h1 className="font-display text-3xl font-black uppercase truncate text-black">
+              <h1 className="font-display text-3xl font-black truncate text-black">
                 {targetAccount.name}
               </h1>
               <p className="text-sm font-bold text-neutral-600">
@@ -191,7 +193,7 @@ export default async function PlayerPublicProfilePage({
 
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <h1 className="font-display text-3xl sm:text-4xl font-black uppercase truncate text-black leading-none">
+                  <h1 className="font-display text-3xl sm:text-4xl font-black truncate text-black leading-none">
                     {targetAccount.name}
                   </h1>
 
@@ -266,31 +268,38 @@ export default async function PlayerPublicProfilePage({
           )}
         </header>
 
+        {isOwner && (
+          <RecoveryEmailBanner
+            currentEmail={targetAccount.email}
+            isVerified={targetAccount.emailVerified}
+          />
+        )}
+
         {/* Overall Stats Card (Above Partner Chemistry) */}
         {canViewRatingStats ? (
           <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-white overflow-hidden">
             <div className="grid grid-cols-3 divide-x-2 divide-black/15 text-center">
-              <div className="py-4 px-2">
+              <div className="min-w-0 py-4 px-1">
                 <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
                   {sessionCount}
                 </div>
-                <div className="text-xs font-bold text-neutral-600 mt-1">
+                <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
                   Sessions
                 </div>
               </div>
-              <div className="py-4 px-2">
+              <div className="min-w-0 py-4 px-1">
                 <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
                   {wins}
                 </div>
-                <div className="text-xs font-bold text-neutral-600 mt-1">
+                <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
                   Wins
                 </div>
               </div>
-              <div className="py-4 px-2">
+              <div className="min-w-0 py-4 px-1">
                 <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
                   {losses}
                 </div>
-                <div className="text-xs font-bold text-neutral-600 mt-1">
+                <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
                   Losses
                 </div>
               </div>
@@ -313,6 +322,18 @@ export default async function PlayerPublicProfilePage({
             <h2 className="font-display text-lg font-black uppercase text-neutral-800">Stats Private</h2>
             <p className="text-xs font-bold text-neutral-600">Performance stats are hidden by player.</p>
           </section>
+        )}
+
+        {isOwner && canViewRecap(targetAccount.username) && (
+          <Link
+            href="/recap"
+            className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-[#ccff00] px-5 py-4 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+          >
+            <span className="font-display text-xl font-black uppercase leading-none text-black">
+              Your {RECAP_YEAR} Recap
+            </span>
+            <ChevronRightIcon className="w-5 h-5 stroke-[2.5] text-black group-hover:translate-x-0.5 transition-transform" />
+          </Link>
         )}
 
         {/* Partner Chemistry Spotlight */}
@@ -405,14 +426,14 @@ export default async function PlayerPublicProfilePage({
               </section>
             ) : (
               <section className="rounded-2xl border-2 border-black bg-white p-5">
-                <div className="mb-3 flex items-center justify-between gap-3">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
                     {isOwner ? "My Groups" : "Groups"}
                   </h2>
                   {isOwner && (
-                    <div className="flex gap-2">
-                      <Link href="/setup" className="rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Create</Link>
-                      <Link href="/players/groups" className="rounded-xl border-2 border-black bg-white px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Find groups</Link>
+                    <div className="flex flex-wrap gap-2">
+                      <Link href="/setup" className="inline-flex items-center justify-center text-center leading-tight rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Create</Link>
+                      <Link href="/players/groups" className="inline-flex items-center justify-center text-center leading-tight rounded-xl border-2 border-black bg-white px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Find groups</Link>
                     </div>
                   )}
                 </div>
@@ -490,46 +511,11 @@ export default async function PlayerPublicProfilePage({
                 </p>
               </section>
             ) : (
-              <section className="space-y-3 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
-                <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">Past Sessions</h2>
-                {history.length === 0 ? (
-                  <p className="text-sm font-bold text-neutral-600">No sessions played yet.</p>
-                ) : (
-                  history.map((item) => {
-                    return (
-                      <article
-                        key={`${item.groupId}-${item.sessionId}`}
-                        data-testid={`player-session-${item.sessionId}`}
-                        className="flex items-center justify-between gap-3 border-t-2 border-neutral-100 py-3"
-                      >
-                        <div>
-                          <h3 className="font-black text-black">
-                            {item.sessionName ? `${item.sessionName} · ` : null}
-                            <ClientDate date={item.startedAt} options={{ month: "short", day: "numeric", year: "numeric" }} />
-                          </h3>
-                          <p className="text-xs font-bold text-neutral-600">
-                            {item.groupName}
-                            {item.type === "open_play" ? " (Open Play)" : ""}
-                            {" · "}
-                            {item.wins}W – {item.losses}L
-                          </p>
-                        </div>
-                        {isOwner && (
-                          <Link
-                            href={`/g/${item.groupId}/sessions/${item.sessionId}?from=profile`}
-                            aria-label="Go to session"
-                            title="Go to session"
-                            className="p-1.5 text-black hover:translate-x-0.5 transition-transform cursor-pointer shrink-0"
-                          >
-                            <span className="sr-only">Go to session</span>
-                            <ChevronRightIcon className="w-5 h-5 stroke-[2.5]" />
-                          </Link>
-                        )}
-                      </article>
-                    );
-                  })
-                )}
-              </section>
+              <PlayerActivityView
+                history={history}
+                showSessionLinks={isOwner}
+                emptyMessage="No sessions played yet."
+              />
             )}
           </div>
         </div>

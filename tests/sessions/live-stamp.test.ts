@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
+import { NextRequest } from "next/server";
+import { buildOpenPlaySyncStamp, buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
 import { getSessionLiveStampAction } from "@/app/actions/sessions";
+import { GET as getLiveStampRoute } from "@/app/api/groups/[groupId]/sessions/[sessionId]/live-stamp/route";
+import { GET as getOpenPlaySyncRoute } from "@/app/api/groups/[groupId]/sessions/[sessionId]/open-play-sync/route";
 import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
-import type { MatchRecord, RoundRecord, SessionRecord } from "@/lib/domain/types";
+import type { MatchRecord, PlayerRecord, RoundRecord, SessionRecord } from "@/lib/domain/types";
 
 const session: SessionRecord = {
   id: "ses-1", groupId: "grp-1", courtCount: 1, status: "active", currentRoundNumber: 1,
@@ -15,6 +18,10 @@ const round: RoundRecord = {
 };
 const match: MatchRecord = {
   id: "mat-1", roundId: "rnd-1", courtNumber: 1, status: "pending", team1Score: null, team2Score: null, completedAt: null, version: 1,
+};
+const player: PlayerRecord = {
+  id: "pl-1", groupId: "grp-1", name: "Alex", initialRating: 1500, rating: 1500,
+  ratedGamesPlayed: 0, active: true,
 };
 
 describe("buildSessionLiveStamp", () => {
@@ -29,6 +36,15 @@ describe("buildSessionLiveStamp", () => {
     expect(buildSessionLiveStamp(session, [{ round, matches: [{ ...match, status: "completed", team1Score: 11, team2Score: 7 }] }])).not.toBe(base);
     expect(buildSessionLiveStamp({ ...session, status: "completed" }, [{ round, matches: [match] }])).not.toBe(base);
     expect(buildSessionLiveStamp({ ...session, currentRoundNumber: 2 }, [{ round, matches: [match] }])).not.toBe(base);
+  });
+});
+
+describe("buildOpenPlaySyncStamp", () => {
+  const base = buildOpenPlaySyncStamp(session, [player], [{ playerId: "pl-1", joinedRound: 1, leftRound: null }], [{ round, matches: [match], matchPlayers: [] }]);
+
+  it("changes when players, attendance, or match players change", () => {
+    expect(buildOpenPlaySyncStamp(session, [{ ...player, name: "Alex B" }], [{ playerId: "pl-1", joinedRound: 1, leftRound: null }], [{ round, matches: [match], matchPlayers: [] }])).not.toBe(base);
+    expect(buildOpenPlaySyncStamp(session, [player], [{ playerId: "pl-1", joinedRound: 1, leftRound: 1 }], [{ round, matches: [match], matchPlayers: [] }])).not.toBe(base);
   });
 });
 
@@ -48,5 +64,75 @@ describe("getSessionLiveStampAction", () => {
     setActionRepository(new InMemoryRepositories({ sessions: [session] }));
     const result = await getSessionLiveStampAction({ groupId: "grp-other", sessionId: "ses-1" });
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("GET live-stamp route handler", () => {
+  afterEach(() => setActionRepository(null));
+
+  it("returns the live stamp with no-store headers", async () => {
+    const repo = new InMemoryRepositories({ sessions: [session] });
+    setActionRepository(repo);
+
+    const res = await getLiveStampRoute(
+      new NextRequest("http://localhost/api/groups/grp-1/sessions/ses-1/live-stamp"),
+      { params: Promise.resolve({ groupId: "grp-1", sessionId: "ses-1" }) },
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toContain("no-store");
+    expect(await res.json()).toEqual({
+      ok: true,
+      data: { stamp: buildSessionLiveStamp(session, await repo.listStartedRounds("ses-1")) },
+    });
+  });
+
+  it("returns 404 for a session from another group", async () => {
+    setActionRepository(new InMemoryRepositories({ sessions: [session] }));
+    const res = await getLiveStampRoute(
+      new NextRequest("http://localhost/api/groups/grp-other/sessions/ses-1/live-stamp"),
+      { params: Promise.resolve({ groupId: "grp-other", sessionId: "ses-1" }) },
+    );
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("GET open-play-sync route handler", () => {
+  afterEach(() => setActionRepository(null));
+
+  it("returns full payload when no stamp is sent and short-circuits when stamp matches", async () => {
+    const repo = new InMemoryRepositories({
+      sessions: [session],
+      players: [player],
+      attendance: [{ sessionId: "ses-1", playerId: "pl-1", joinedRound: 1, leftRound: null }],
+    });
+    setActionRepository(repo);
+
+    const first = await getOpenPlaySyncRoute(
+      new NextRequest("http://localhost/api/groups/grp-1/sessions/ses-1/open-play-sync"),
+      { params: Promise.resolve({ groupId: "grp-1", sessionId: "ses-1" }) },
+    );
+    expect(first.status).toBe(200);
+    const firstBody = await first.json();
+    expect(firstBody.ok).toBe(true);
+    expect(firstBody.unchanged).toBe(false);
+    expect(firstBody.data.players).toHaveLength(1);
+
+    const second = await getOpenPlaySyncRoute(
+      new NextRequest(`http://localhost/api/groups/grp-1/sessions/ses-1/open-play-sync?stamp=${encodeURIComponent(firstBody.stamp)}`),
+      { params: Promise.resolve({ groupId: "grp-1", sessionId: "ses-1" }) },
+    );
+    expect(second.status).toBe(200);
+    const secondBody = await second.json();
+    expect(secondBody).toEqual({ ok: true, unchanged: true, stamp: firstBody.stamp });
+  });
+
+  it("returns 404 for a session from another group", async () => {
+    setActionRepository(new InMemoryRepositories({ sessions: [session] }));
+    const res = await getOpenPlaySyncRoute(
+      new NextRequest("http://localhost/api/groups/grp-other/sessions/ses-1/open-play-sync"),
+      { params: Promise.resolve({ groupId: "grp-other", sessionId: "ses-1" }) },
+    );
+    expect(res.status).toBe(404);
   });
 });

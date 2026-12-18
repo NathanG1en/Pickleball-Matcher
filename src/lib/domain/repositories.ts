@@ -6,7 +6,10 @@ import type {
   GroupRecord,
   GroupOrganizerPermissions,
   GroupOrganizerRecord,
+  GroupRecapMatch,
+  GuestAccountRecord,
   PublicGroupRecord,
+  SharedGroupGuestSummary,
   MatchPlayerRecord,
   MatchRecord,
   MatchResultContext,
@@ -14,6 +17,7 @@ import type {
   PlayerRecord,
   PlayerAccountRecord,
   PlayerGender,
+  PlayerRecapMatch,
   ProfileVisibilitySettings,
   PlayerSessionHistoryRecord,
   PlayerSynergyRecord,
@@ -55,6 +59,10 @@ export interface DomainRepository {
   updatePlayerAccountUsername(accountId: string, username: string): Promise<void>;
   updatePlayerAccountGender(accountId: string, gender: PlayerGender): Promise<void>;
   updatePlayerAccountAvatar(accountId: string, avatarColor: string | null, avatarIcon: string | null): Promise<void>;
+  updatePlayerAccountUiPreferences(
+    accountId: string,
+    uiPreferences: import("@/lib/preferences/ui-preferences").ResolvedUiPreferences,
+  ): Promise<void>;
   updatePlayerAccountEmail(accountId: string, email: string | null, emailVerified: boolean): Promise<void>;
   updatePlayerAccountPassword(accountId: string, passwordHash: string): Promise<void>;
   createPasswordResetToken(token: PasswordResetTokenRecord): Promise<void>;
@@ -80,6 +88,30 @@ export interface DomainRepository {
   listPlayerAccounts(search?: string, limit?: number): Promise<readonly PlayerAccountRecord[]>;
   addPlayerToGroup(accountId: string, groupId: string): Promise<PlayerRecord | null>;
   linkGuestPlayer(groupId: string, playerId: string, accountId: string): Promise<PlayerRecord | null>;
+  getGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null>;
+  getGuestAccountByShareToken(shareToken: string): Promise<GuestAccountRecord | null>;
+  getGuestAccountStats(
+    guestAccountId: string,
+  ): Promise<{ sessions: number; wins: number; losses: number }>;
+  listGuestAccountGroups(
+    guestAccountId: string,
+  ): Promise<readonly { groupId: string; groupName: string; playerId: string; active: boolean }[]>;
+  listSharedGroupGuests(
+    organizerAccountId: string,
+    excludeGroupId: string,
+  ): Promise<readonly SharedGroupGuestSummary[]>;
+  addGuestAccountToGroup(guestAccountId: string, groupId: string): Promise<PlayerRecord | null>;
+  linkGuestToGuestAccount(
+    groupId: string,
+    playerId: string,
+    targetGuestAccountId: string,
+    options?: { startingRatingSource?: "source" | "target" },
+  ): Promise<PlayerRecord | null>;
+  claimGuestAccount(
+    guestAccountId: string,
+    accountId: string,
+  ): Promise<{ username: string; mergedGroupIds: readonly string[] } | null>;
+  countGuestAccountRatedGroups(guestAccountId: string): Promise<number>;
   joinPublicGroup(accountId: string, groupId: string): Promise<PlayerRecord | null>;
   leavePublicGroup(accountId: string, groupId: string): Promise<boolean>;
   updateGroupVisibility(groupId: string, isPublic: boolean): Promise<void>;
@@ -87,6 +119,8 @@ export interface DomainRepository {
   updateGroupOrganizerPermissions(groupId: string, permissions: GroupOrganizerPermissions): Promise<void>;
   deleteGroup(groupId: string): Promise<void>;
   listPlayerSessionHistory(accountId: string): Promise<readonly PlayerSessionHistoryRecord[]>;
+  listPlayerRecapMatches(accountId: string, year: number): Promise<readonly PlayerRecapMatch[]>;
+  listGroupRecapMatches(groupId: string, year: number): Promise<readonly GroupRecapMatch[]>;
   insertGroup(group: GroupRecord): Promise<void>;
   lockPartnerRequests(sessionId: string): Promise<void>;
   listPartnerRequests(sessionId: string): Promise<readonly PartnerRequestRecord[]>;
@@ -117,6 +151,8 @@ export interface DomainRepository {
   insertSession(session: SessionRecord, attendance: readonly AttendanceRecord[]): Promise<void>;
   updateSession(session: SessionRecord): Promise<void>;
   saveAttendance(attendance: AttendanceRecord): Promise<void>;
+  addRoundSit(roundId: string, playerId: string): Promise<void>;
+  removeRoundSit(roundId: string, playerId: string): Promise<void>;
   insertStartedRound(record: StartedRoundRecord): Promise<void>;
   insertMatch(match: MatchRecord, matchPlayers: readonly MatchPlayerRecord[]): Promise<void>;
   updateMatch(match: MatchRecord): Promise<void>;
@@ -129,7 +165,10 @@ export interface DomainRepository {
   listReplayMatches(groupId?: string): Promise<readonly ReplayMatch[]>;
   replaceRatingState(
     groupId: string,
-    players: readonly (Pick<PlayerRecord, "id" | "rating" | "ratedGamesPlayed"> & { accountId?: string | null })[],
+    players: readonly (Pick<PlayerRecord, "id" | "rating" | "ratedGamesPlayed"> & {
+      accountId?: string | null;
+      guestAccountId?: string | null;
+    })[],
     snapshots: ReadonlyMap<string, readonly RatingSnapshot[]>,
   ): Promise<void>;
   getTournament(tournamentId: string): Promise<TournamentRecord | null>;

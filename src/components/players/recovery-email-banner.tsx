@@ -7,7 +7,7 @@ import {
   updatePlayerEmailAction,
 } from "@/app/actions/player-account";
 import { Button, FormField, Input } from "@/components/ui";
-import { MailIcon, MailWarningIcon } from "@/components/ui/icons";
+import { MailWarningIcon } from "@/components/ui/icons";
 
 export interface RecoveryEmailBannerProps {
   currentEmail?: string | null;
@@ -204,10 +204,10 @@ export function RecoveryEmailBanner({
   // No recovery email yet.
   return (
     <Strip
-      tone="neutral"
-      icon={<MailIcon className="h-5 w-5" />}
-      title="Add a recovery email"
-      detail="So you can reset your password if you forget it."
+      tone="attention"
+      icon={<MailWarningIcon className="h-5 w-5" />}
+      title="No recovery email"
+      detail="You don't have a way to recover your account if you forget your password."
       className={className}
       links={
         isEditing ? null : (

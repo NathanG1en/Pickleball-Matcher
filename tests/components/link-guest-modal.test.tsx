@@ -60,9 +60,9 @@ describe("LinkGuestModal Component", () => {
     expect(html).toContain('aria-labelledby="link-guest-title"');
 
     // Header content
-    expect(html).toContain("Link Guest Player");
     expect(html).toContain("Link Alex Guest");
-    expect(html).toContain("Search for a registered public player account to link with Alex Guest");
+    expect(html).toContain("Public Account");
+    expect(html).toContain("Guest Profile");
 
     // Close button
     expect(html).toContain('aria-label="Close dialog"');
@@ -70,9 +70,6 @@ describe("LinkGuestModal Component", () => {
     // Search input
     expect(html).toContain('id="link-player-search-input"');
     expect(html).toContain('placeholder="Search username or name…"');
-
-    // Cancel button
-    expect(html).toContain("Cancel");
   });
 });
 

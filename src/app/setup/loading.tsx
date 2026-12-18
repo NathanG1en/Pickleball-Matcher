@@ -4,7 +4,7 @@ export default function SetupGroupLoading() {
   return (
     <SkeletonPage
       label="Loading group setup"
-      className="min-h-screen p-4 sm:p-6 flex items-center justify-center"
+      className="flex flex-1 items-center justify-center p-4 sm:p-6"
     >
       <SkeletonCard className="w-full max-w-md rounded-3xl p-6 sm:p-8 space-y-5">
         <Skeleton className="h-8 w-44" />

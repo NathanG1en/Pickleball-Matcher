@@ -6,6 +6,7 @@ import {
   defaultDependencies,
   getActionRepository,
   getActionSessionService,
+  getActiveGuestPlayerId,
   getActiveOrganizerSession,
   getActivePlayerAccountId,
   requireOrganizer,
@@ -43,16 +44,18 @@ import {
   setMyAttendanceSchema,
 } from "@/lib/validation/session";
 import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
+import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
 
 async function requireSessionOrganizer(groupId: string, sessionId: string, roundId?: string): Promise<SessionRecord> {
   const repository = getActionRepository();
-  const session = await repository.getSession(sessionId);
+  const [session, round, authError] = await Promise.all([
+    repository.getSession(sessionId),
+    roundId ? repository.getRound(roundId) : Promise.resolve(null),
+    requireOrganizer(groupId).then(() => null, (err: unknown) => err),
+  ]);
   if (!session || session.groupId !== groupId) throw new Error("Session not found.");
-  if (roundId) {
-    const round = await repository.getRound(roundId);
-    if (!round || round.sessionId !== sessionId) throw new Error("Round not found in this session.");
-  }
-  await requireOrganizer(session.groupId);
+  if (roundId && (!round || round.sessionId !== sessionId)) throw new Error("Round not found in this session.");
+  if (authError) throw authError;
   return session;
 }
 
@@ -70,6 +73,18 @@ export async function startSessionAction(
 
   try {
     await requireOrganizer(parsed.data.groupId);
+    const repository = getActionRepository();
+    const existingSessions = await repository.listSessions(parsed.data.groupId);
+    const activeOpenPlay = existingSessions.find(
+      (s) => s.status === "active" && s.type === "open_play",
+    );
+    if (activeOpenPlay) {
+      await autoCloseOpenPlaySessionIfInactive(
+        repository,
+        activeOpenPlay,
+        defaultDependencies.now(),
+      );
+    }
     const service = getActionSessionService();
     const session = await service.startSession({
       groupId: parsed.data.groupId,
@@ -92,9 +107,12 @@ export async function updateStayTogetherPairsAction(input: unknown): Promise<Act
   const parsed = updateStayTogetherPairsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Choose valid Stay Together pairs." };
   try {
-    const session = await getActionRepository().getSession(parsed.data.sessionId);
+    const [session, authError] = await Promise.all([
+      getActionRepository().getSession(parsed.data.sessionId),
+      requireOrganizer(parsed.data.groupId).then(() => null, (err: unknown) => err),
+    ]);
     if (!session || session.groupId !== parsed.data.groupId) return { ok: false, error: "Session not found." };
-    await requireOrganizer(session.groupId);
+    if (authError) throw authError;
     const updated = await getActionSessionService().updateStayTogetherPairs(parsed.data);
     revalidatePath(`/g/${session.groupId}/sessions/${session.id}`);
     return { ok: true, data: updated };
@@ -163,11 +181,10 @@ export async function addSessionGuestAction(
     };
 
     await repository.createPlayer(guestPlayer);
-    await repository.saveAttendance({
+    await getActionSessionService().changeAttendance({
       sessionId: session.id,
       playerId: guestPlayer.id,
-      joinedRound: session.currentRoundNumber + 1,
-      leftRound: null,
+      present: true,
     });
 
     revalidatePath(`/g/${parsed.data.groupId}`);
@@ -891,11 +908,13 @@ export async function getSessionLiveStampAction(input: unknown): Promise<ActionR
   if (!parsed.success) return { ok: false, error: "Invalid parameters" };
   try {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
+    const [session, startedRounds] = await Promise.all([
+      repository.getSession(parsed.data.sessionId),
+      repository.listStartedRounds(parsed.data.sessionId),
+    ]);
     if (!session || session.groupId !== parsed.data.groupId) {
       return { ok: false, error: "Session not found." };
     }
-    const startedRounds = await repository.listStartedRounds(session.id);
     return { ok: true, data: { stamp: buildSessionLiveStamp(session, startedRounds) } };
   } catch {
     return { ok: false, error: "Unable to check for session updates." };
@@ -912,23 +931,24 @@ export async function setMyAttendanceAction(input: unknown): Promise<ActionResul
   if (!parsed.success) return { ok: false, error: "Invalid attendance request" };
   try {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
+    const [session, accountId, guestId, players, attendance] = await Promise.all([
+      repository.getSession(parsed.data.sessionId),
+      getActivePlayerAccountId(),
+      getActiveGuestPlayerId(parsed.data.groupId),
+      repository.listPlayers(parsed.data.groupId),
+      repository.listAttendance(parsed.data.sessionId),
+    ]);
     if (!session || session.groupId !== parsed.data.groupId) return { ok: false, error: "Session not found." };
     if (session.status !== "active") return { ok: false, error: "This session has ended." };
 
-    const accountId = await getActivePlayerAccountId();
-    const players = await repository.listPlayers(session.groupId);
     let playerId: string | null = null;
     if (accountId) {
       playerId = players.find((p) => p.accountId === accountId && p.active)?.id ?? null;
-    } else {
-      const { getGuestPlayerIdForGroup } = await import("@/lib/auth/guest-session");
-      const guestId = await getGuestPlayerIdForGroup(session.groupId);
+    } else if (guestId) {
       playerId = players.find((p) => p.id === guestId && p.active)?.id ?? null;
     }
     if (!playerId) return { ok: false, error: "You're not on this group's roster." };
 
-    const attendance = await repository.listAttendance(session.id);
     if (!attendance.some((record) => record.playerId === playerId)) {
       return { ok: false, error: "You're not checked in to this session. Ask the organizer to add you." };
     }

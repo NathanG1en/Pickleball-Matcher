@@ -18,7 +18,10 @@ export function TrainingHubTabs({
   const searchParams = useSearchParams();
   const urlTab = searchParams.get("tab");
   const hasLibraryFilter = Boolean(
-    searchParams.get("category") || searchParams.get("q") || searchParams.get("format"),
+    searchParams.get("category") ||
+      searchParams.get("level") ||
+      searchParams.get("q") ||
+      searchParams.get("format"),
   );
 
   const [activeTab, setActiveTab] = useState<TrainingHubTab>(() => {
@@ -39,6 +42,7 @@ export function TrainingHubTabs({
       <div
         role="tablist"
         aria-label="Training sections"
+        data-tour="training-tabs"
         className="inline-flex w-full sm:w-auto p-1 bg-white border-2 border-black rounded-2xl gap-1"
       >
         <button

@@ -11,9 +11,16 @@ import { PickleCelebration, isPickleScore } from "@/components/results/pickle-ce
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
 import { FilterablePlayerSelect } from "@/components/groups/filterable-player-select";
-import { eloToDupr, ELO_PER_DUPR, formatDupr } from "@/lib/domain/rating-display";
+import { ImportPlayersPanel } from "@/components/groups/import-players-panel";
+import {
+  computeViewerRatingChange,
+  eloToDupr,
+  formatDupr,
+  formatSessionDuprDelta,
+} from "@/lib/domain/rating-display";
 import { toTitleCase } from "@/lib/utils/format-name";
 import { SessionHighlights } from "@/components/sessions/session-highlights";
+import { MatchTeamNames } from "@/components/sessions/match-team-names";
 import {
   sortPlayersWithPinned,
   usePinnedPlayerIds,
@@ -35,11 +42,12 @@ import {
   joinOpenPlaySessionAction,
   removeOpenPlayPlayerAction,
   submitOpenPlayGameAction,
-  syncOpenPlaySessionAction,
   updateOpenPlayGameAction,
 } from "@/app/actions/open-play";
+import { buildOpenPlaySyncStamp } from "@/lib/sessions/live-stamp";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
+import { isStaleSessionError } from "@/lib/sessions/stale-session";
 import type {
   AttendanceRecord,
   MatchPlayerRecord,
@@ -54,7 +62,6 @@ import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { formatSessionDate } from "@/lib/utils/date";
 import { useHydrated } from "@/lib/utils/hydration";
 import {
-  ArrowLeftRightIcon,
   ChevronDownIcon,
   CrownIcon,
   PencilIcon,
@@ -80,9 +87,10 @@ export interface OpenPlayManagerClientProps {
   readonly isOrganizer?: boolean;
   readonly isHost?: boolean;
   readonly isMember?: boolean;
+  readonly canReviseCompletedSession?: boolean;
   readonly currentViewerPlayerId?: string | null;
   readonly isFromProfile?: boolean;
-  readonly initialMatchType?: "doubles" | "singles";
+  readonly initialMatchType?: "doubles" | "singles" | "2v1";
 }
 
 function ReviseSessionContainer({
@@ -182,7 +190,7 @@ export function DuplicateWarningModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="duplicate-game-title"
-        className="w-full max-w-md space-y-4 rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 sm:p-7 shadow-[8px_8px_0px_0px_#000]"
+        className="w-full max-w-md space-y-4 rounded-2xl border-2 border-[#111] bg-[#FFFDF7] p-6 sm:p-7 shadow-[4px_4px_0px_0px_#111]"
       >
         <h2 id="duplicate-game-title" className="font-display text-2xl font-black uppercase tracking-tight">
           Same game?
@@ -195,7 +203,7 @@ export function DuplicateWarningModal({
             type="button"
             onClick={onCancel}
             data-testid="duplicate-modal-cancel-button"
-            className="rounded-2xl border-2 border-black bg-white hover:bg-neutral-100 px-4 py-3 text-center text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            className="rounded-2xl border-2 border-black bg-white hover:bg-neutral-100 px-4 py-3 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
           >
             It&apos;s a Duplicate
           </button>
@@ -203,7 +211,7 @@ export function DuplicateWarningModal({
             type="button"
             onClick={onConfirm}
             data-testid="duplicate-modal-confirm-button"
-            className="rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3 text-center text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            className="rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
           >
             It&apos;s a New Game
           </button>
@@ -223,6 +231,7 @@ export function OpenPlayManagerClient({
   isOrganizer = false,
   isHost = false,
   isMember = false,
+  canReviseCompletedSession = false,
   currentViewerPlayerId = null,
   isFromProfile = false,
   initialMatchType = "doubles",
@@ -238,7 +247,7 @@ export function OpenPlayManagerClient({
     setCurrentSession(session);
   }
   const [sessionName, setSessionName] = useState(session.name ?? null);
-  const formattedDate = isHydrated ? formatSessionDate(session.startedAt) : "";
+  const formattedDate = isHydrated ? formatSessionDate(currentSession.startedAt) : "";
   const initialSessionName = sessionName || formattedDate;
 
   const [prevPlayers, setPrevPlayers] = useState(players);
@@ -273,7 +282,7 @@ export function OpenPlayManagerClient({
     [localPlayers, presentPlayerIds],
   );
 
-  const pinnedPlayerIds = usePinnedPlayerIds(groupId);
+  const pinnedPlayerIds = usePinnedPlayerIds(groupId, localPlayers);
   const dismissedDuplicates = useDismissedDuplicates(session.id);
 
   const [pendingDuplicateSubmission, setPendingDuplicateSubmission] = useState<{
@@ -301,7 +310,8 @@ export function OpenPlayManagerClient({
 
   const isSessionActive = currentSession.status === "active";
   const canManage = Boolean(isOrganizer || isHost);
-  const canEditOrDelete = isSessionActive ? (canManage || isMember) : canManage;
+  const canRevise = Boolean(canManage || canReviseCompletedSession);
+  const canEditOrDelete = isSessionActive ? (canManage || isMember) : canRevise;
 
   const selectableGamePlayers = checkedInPlayers;
 
@@ -336,6 +346,7 @@ export function OpenPlayManagerClient({
   }
 
   const [deletedMatchIds, setDeletedMatchIds] = useState<Set<string>>(() => new Set());
+  const [gamesFilter, setGamesFilter] = useState<"all" | "my_games">("all");
 
   // Games list from started rounds (excludes deleted/cancelled games)
   const allMatches = useMemo(() => localStartedRounds.flatMap((sr) =>
@@ -360,6 +371,22 @@ export function OpenPlayManagerClient({
     () => allMatches.filter((m) => m.status === "completed"),
     [allMatches],
   );
+
+  const numberedMatches = useMemo(
+    () => allMatches.map((m, idx) => ({ match: m, gameNumber: idx + 1 })),
+    [allMatches],
+  );
+
+  const visibleMatches = useMemo(() => {
+    if (gamesFilter === "my_games" && currentViewerPlayerId) {
+      return numberedMatches.filter(
+        ({ match }) =>
+          match.team1PlayerIds.includes(currentViewerPlayerId) ||
+          match.team2PlayerIds.includes(currentViewerPlayerId),
+      );
+    }
+    return numberedMatches;
+  }, [numberedMatches, gamesFilter, currentViewerPlayerId]);
 
   const duplicateMatchPairs = useMemo(() => {
     const candidates = allMatches
@@ -429,38 +456,54 @@ export function OpenPlayManagerClient({
       }
     : null;
 
-  const viewerRatingChange = useMemo(() => {
-    if (!currentViewerPlayerId) return null;
-    const rated = [...localStartedRounds]
-      .sort((a, b) => a.round.roundNumber - b.round.roundNumber)
-      .flatMap((sr) =>
-        (sr.matchPlayers ?? []).filter((mp) => !deletedMatchIds.has(mp.matchId)),
-      )
-      .filter(
-        (mp) =>
-          mp.playerId === currentViewerPlayerId &&
-          mp.ratingBefore !== null &&
-          mp.ratingAfter !== null,
-      );
-    if (rated.length === 0) return null;
-    return { before: rated[0]!.ratingBefore!, after: rated.at(-1)!.ratingAfter! };
-  }, [localStartedRounds, deletedMatchIds, currentViewerPlayerId]);
+  const viewerRatingChange = useMemo(
+    () => computeViewerRatingChange(localStartedRounds, currentViewerPlayerId, deletedMatchIds),
+    [localStartedRounds, deletedMatchIds, currentViewerPlayerId],
+  );
 
   const [showReviseSession, setShowReviseSession] = useState(false);
   const [reviseTab, setReviseTab] = useState<"game" | "players">("game");
 
-  let durationFormatted: string | null = null;
-  if (session.endedAt && session.startedAt) {
-    const startMs = new Date(session.startedAt).getTime();
-    const endMs = new Date(session.endedAt).getTime();
+  const formatDurationMinutes = (startMs: number, endMs: number): string => {
     const diffMinutes = Math.max(1, Math.round((endMs - startMs) / (1000 * 60)));
     const hours = Math.floor(diffMinutes / 60);
     const mins = diffMinutes % 60;
-    if (hours > 0) {
-      durationFormatted = `${hours}h ${mins}m`;
-    } else {
-      durationFormatted = `${mins}m`;
-    }
+    return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+  };
+
+  let durationFormatted: string | null = null;
+  if (currentSession.endedAt && currentSession.startedAt) {
+    const startMs = new Date(currentSession.startedAt).getTime();
+    const endMs = new Date(currentSession.endedAt).getTime();
+    durationFormatted = formatDurationMinutes(startMs, endMs);
+  }
+
+  const viewerAttendance = currentViewerPlayerId
+    ? localAttendance.find((a) => a.playerId === currentViewerPlayerId)
+    : undefined;
+
+  let viewerTimeRange: { start: Date; end: Date; durationFormatted: string } | null = null;
+  if (
+    currentSession.endedAt &&
+    currentSession.startedAt &&
+    currentViewerPlayerId &&
+    (viewerAttendance || (viewerSessionStats && viewerSessionStats.gamesPlayed > 0))
+  ) {
+    const sessionStartMs = new Date(currentSession.startedAt).getTime();
+    const sessionEndMs = new Date(currentSession.endedAt).getTime();
+    const rawJoinedMs = viewerAttendance?.joinedAt
+      ? new Date(viewerAttendance.joinedAt).getTime()
+      : sessionStartMs;
+    const rawLeftMs = viewerAttendance?.leftAt
+      ? new Date(viewerAttendance.leftAt).getTime()
+      : sessionEndMs;
+    const clampedStartMs = Math.min(sessionEndMs, Math.max(sessionStartMs, rawJoinedMs));
+    const clampedEndMs = Math.min(sessionEndMs, Math.max(clampedStartMs, rawLeftMs));
+    viewerTimeRange = {
+      start: new Date(clampedStartMs),
+      end: new Date(clampedEndMs),
+      durationFormatted: formatDurationMinutes(clampedStartMs, clampedEndMs),
+    };
   }
 
   // User/client-local match submission state
@@ -468,7 +511,9 @@ export function OpenPlayManagerClient({
     currentViewerPlayerId && presentPlayerIds.has(currentViewerPlayerId),
   );
 
-  const [matchType, setMatchType] = useState<"doubles" | "singles">(initialMatchType);
+  const [matchType, setMatchType] = useState<"doubles" | "singles" | "2v1">(initialMatchType);
+  const hasT1P2 = matchType === "doubles" || matchType === "2v1";
+  const hasT2P2 = matchType === "doubles";
   const [t1p1, setT1p1] = useState(() => (isViewerPresent && currentViewerPlayerId ? currentViewerPlayerId : ""));
   const [t1p2, setT1p2] = useState("");
   const [t2p1, setT2p1] = useState("");
@@ -479,7 +524,7 @@ export function OpenPlayManagerClient({
 
   // Local record of the most recent game submitted by this user/device in this session
   const [lastSubmittedGame, setLastSubmittedGame] = useState<{
-    matchType: "doubles" | "singles";
+    matchType: "doubles" | "singles" | "2v1";
     team1PlayerIds: string[];
     team2PlayerIds: string[];
   } | null>(null);
@@ -523,9 +568,9 @@ export function OpenPlayManagerClient({
   ) => {
     if (!playerId) return false;
     if (currentSlot !== "t1p1" && t1p1 === playerId) return true;
-    if (currentSlot !== "t1p2" && matchType === "doubles" && t1p2 === playerId) return true;
+    if (currentSlot !== "t1p2" && hasT1P2 && t1p2 === playerId) return true;
     if (currentSlot !== "t2p1" && t2p1 === playerId) return true;
-    if (currentSlot !== "t2p2" && matchType === "doubles" && t2p2 === playerId) return true;
+    if (currentSlot !== "t2p2" && hasT2P2 && t2p2 === playerId) return true;
     return false;
   };
 
@@ -555,6 +600,7 @@ export function OpenPlayManagerClient({
 
   // Drawer & Tab state
   const [isPlayersDrawerOpen, setIsPlayersDrawerOpen] = useState(true);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [addPlayerTab, setAddPlayerTab] = useState<"member" | "guest">(() =>
     availableRosterPlayers.length > 0 ? "member" : "guest"
   );
@@ -606,9 +652,23 @@ export function OpenPlayManagerClient({
   useEffect(() => {
     if (justEndedSession) window.scrollTo({ top: 0, behavior: "auto" });
   }, [justEndedSession]);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setRawError] = useState<string | null>(null);
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setError = (message: string | null) => {
+    if (message && isStaleSessionError(message)) {
+      setRawError(null);
+      if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
+      setSuccessToast("Session updated — syncing latest changes…");
+      toastTimeoutRef.current = setTimeout(() => {
+        setSuccessToast(null);
+        toastTimeoutRef.current = null;
+      }, 3000);
+      router.refresh();
+      return;
+    }
+    setRawError(message);
+  };
   const [guestAddedPopup, setGuestAddedPopup] = useState<string | null>(null);
   const guestPopupTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -617,60 +677,124 @@ export function OpenPlayManagerClient({
     if (guestPopupTimeoutRef.current !== null) clearTimeout(guestPopupTimeoutRef.current);
   }, []);
 
-  // Live Sync polling effect to keep session state in sync across devices
+  // Live Sync polling effect to keep session state in sync across devices.
+  // Polls a GET Route Handler so background sync never blocks Server Action mutations.
+  const openPlayStampRef = useRef<string>(
+    buildOpenPlaySyncStamp(session, players, attendance, startedRounds),
+  );
+
+  useEffect(() => {
+    openPlayStampRef.current = buildOpenPlaySyncStamp(
+      currentSession,
+      localPlayers,
+      localAttendance,
+      localStartedRounds,
+    );
+  }, [currentSession, localPlayers, localAttendance, localStartedRounds]);
+
   useEffect(() => {
     if (!isSessionActive) return;
 
     let isSubscribed = true;
+    let inFlight = false;
+    const baseSyncUrl = `/api/groups/${encodeURIComponent(groupId)}/sessions/${encodeURIComponent(session.id)}/open-play-sync`;
+
+    const reviveDate = (value: Date | string | null | undefined): Date | null => {
+      if (!value) return null;
+      return value instanceof Date ? value : new Date(value);
+    };
 
     const performSync = async () => {
-      if (typeof document !== "undefined" && document.hidden) return;
+      if (inFlight || (typeof document !== "undefined" && document.hidden)) return;
+      inFlight = true;
       try {
-        const res = await syncOpenPlaySessionAction({ groupId, sessionId: session.id });
-        if (res.ok && isSubscribed) {
-          const { session: serverSession, players: serverPlayers, attendance: serverAttendance, startedRounds: serverStartedRounds } = res.data;
+        const stampParam = openPlayStampRef.current;
+        const url = stampParam
+          ? `${baseSyncUrl}?stamp=${encodeURIComponent(stampParam)}`
+          : baseSyncUrl;
+        const response = await fetch(url, { cache: "no-store" });
+        if (!response.ok) return;
+        const res = (await response.json()) as {
+          ok: boolean;
+          unchanged?: boolean;
+          stamp?: string;
+          data?: {
+            session: SessionRecord;
+            players: PlayerRecord[];
+            attendance: AttendanceRecord[];
+            startedRounds: StartedRoundRecord[];
+          };
+        };
+        if (!isSubscribed || !res.ok) return;
+        if (res.unchanged || !res.data) {
+          if (res.stamp) openPlayStampRef.current = res.stamp;
+          return;
+        }
+        if (res.stamp) openPlayStampRef.current = res.stamp;
 
-          setLocalPlayers((prev) => {
-            const serverIds = new Set(serverPlayers.map((p) => p.id));
-            const pendingLocal = prev.filter((p) => !serverIds.has(p.id));
-            return [...serverPlayers, ...pendingLocal];
-          });
+        const serverSession: SessionRecord = {
+          ...res.data.session,
+          startedAt: reviveDate(res.data.session.startedAt) ?? new Date(),
+          endedAt: reviveDate(res.data.session.endedAt),
+        };
+        const serverPlayers: PlayerRecord[] = res.data.players;
+        const serverAttendance = res.data.attendance;
+        const serverStartedRounds: StartedRoundRecord[] = res.data.startedRounds.map((sr) => ({
+          ...sr,
+          round: {
+            ...sr.round,
+            createdAt: reviveDate(sr.round.createdAt) ?? new Date(),
+            startedAt: reviveDate(sr.round.startedAt) ?? new Date(),
+            completedAt: reviveDate(sr.round.completedAt),
+          },
+          matches: sr.matches.map((m) => ({
+            ...m,
+            completedAt: reviveDate(m.completedAt),
+          })),
+        }));
 
-          setLocalAttendance((prev) => {
-            const serverPids = new Set(serverAttendance.map((a) => a.playerId));
-            const pendingLocal = prev.filter((a) => !serverPids.has(a.playerId));
-            return [...serverAttendance, ...pendingLocal];
-          });
+        setLocalPlayers((prev) => {
+          const serverIds = new Set(serverPlayers.map((p) => p.id));
+          const pendingLocal = prev.filter((p) => !serverIds.has(p.id));
+          return [...serverPlayers, ...pendingLocal];
+        });
 
-          setLocalStartedRounds((prev) => {
-            const serverMatchIds = new Set(serverStartedRounds.flatMap((sr) => sr.matches.map((m) => m.id)));
-            const pendingLocalMatches = prev.flatMap((sr) =>
-              sr.matches.filter((m) => !serverMatchIds.has(m.id) && m.id.startsWith("opt_"))
+        setLocalAttendance((prev) => {
+          const serverPids = new Set(serverAttendance.map((a) => a.playerId));
+          const pendingLocal = prev.filter((a) => !serverPids.has(a.playerId));
+          return [...serverAttendance, ...pendingLocal];
+        });
+
+        setLocalStartedRounds((prev) => {
+          const serverMatchIds = new Set(serverStartedRounds.flatMap((sr) => sr.matches.map((m) => m.id)));
+          const pendingLocalMatches = prev.flatMap((sr) =>
+            sr.matches.filter((m) => !serverMatchIds.has(m.id) && m.id.startsWith("opt_"))
+          );
+          const pendingLocalMatchPlayers = prev.flatMap((sr) =>
+            sr.matchPlayers.filter((mp) => !serverMatchIds.has(mp.matchId) && mp.matchId.startsWith("opt_"))
+          );
+          if (serverStartedRounds.length > 0) {
+            return serverStartedRounds.map((sr, idx) =>
+              idx === 0
+                ? {
+                    ...sr,
+                    matches: [...sr.matches, ...pendingLocalMatches],
+                    matchPlayers: [...sr.matchPlayers, ...pendingLocalMatchPlayers],
+                  }
+                : sr
             );
-            const pendingLocalMatchPlayers = prev.flatMap((sr) =>
-              sr.matchPlayers.filter((mp) => !serverMatchIds.has(mp.matchId) && mp.matchId.startsWith("opt_"))
-            );
-            if (serverStartedRounds.length > 0) {
-              return serverStartedRounds.map((sr, idx) =>
-                idx === 0
-                  ? {
-                      ...sr,
-                      matches: [...sr.matches, ...pendingLocalMatches],
-                      matchPlayers: [...sr.matchPlayers, ...pendingLocalMatchPlayers],
-                    }
-                  : sr
-              );
-            }
-            return serverStartedRounds;
-          });
-
-          if (serverSession.status === "completed" && currentSession.status === "active") {
-            setCurrentSession(serverSession);
-            router.refresh();
           }
+          return serverStartedRounds;
+        });
+
+        if (serverSession.status === "completed" && currentSession.status === "active") {
+          setCurrentSession(serverSession);
+          router.refresh();
         }
       } catch {
         // Silently catch background poll failures
+      } finally {
+        inFlight = false;
       }
     };
 
@@ -851,10 +975,11 @@ export function OpenPlayManagerClient({
         playerId,
       });
       if (res.ok) {
+        const leftNow = new Date();
         setLocalAttendance((prev) =>
-          prev.map((a) => (a.playerId === playerId ? { ...a, leftRound: 1 } : a)),
+          prev.map((a) => (a.playerId === playerId ? { ...a, leftRound: 1, leftAt: leftNow } : a)),
         );
-        showToast("Player removed from session.");
+        showToast(playerId === currentViewerPlayerId ? "You left the session." : "Player removed from session.");
       } else {
         setError(res.error ?? "Failed to remove player.");
       }
@@ -951,67 +1076,6 @@ export function OpenPlayManagerClient({
     showToast("Partners rotated!");
   };
 
-  // Swap sides for singles and doubles
-  const canSwapSides =
-    matchType === "doubles"
-      ? Boolean(
-          (t1p1 || t1p2 || t2p1 || t2p2) ||
-            (lastSubmittedGame && lastSubmittedGame.matchType === "doubles")
-        )
-      : Boolean(
-          (t1p1 && t2p1) ||
-            (lastSubmittedGame && lastSubmittedGame.matchType === "singles")
-        );
-
-  const handleSwapSides = () => {
-    setError(null);
-    if (matchType === "doubles") {
-      let t1_1 = t1p1;
-      let t1_2 = t1p2;
-      let t2_1 = t2p1;
-      let t2_2 = t2p2;
-
-      if (
-        !t1_1 &&
-        !t1_2 &&
-        !t2_1 &&
-        !t2_2 &&
-        lastSubmittedGame &&
-        lastSubmittedGame.matchType === "doubles"
-      ) {
-        t1_1 = lastSubmittedGame.team1PlayerIds[0] ?? "";
-        t1_2 = lastSubmittedGame.team1PlayerIds[1] ?? "";
-        t2_1 = lastSubmittedGame.team2PlayerIds[0] ?? "";
-        t2_2 = lastSubmittedGame.team2PlayerIds[1] ?? "";
-      }
-
-      setT1p1(t2_1);
-      setT1p2(t2_2);
-      setT2p1(t1_1);
-      setT2p2(t1_2);
-    } else {
-      let t1_1 = t1p1;
-      let t2_1 = t2p1;
-
-      if (
-        !t1_1 &&
-        !t2_1 &&
-        lastSubmittedGame &&
-        lastSubmittedGame.matchType === "singles"
-      ) {
-        t1_1 = lastSubmittedGame.team1PlayerIds[0] ?? "";
-        t2_1 = lastSubmittedGame.team2PlayerIds[0] ?? "";
-      }
-
-      setT1p1(t2_1);
-      setT2p1(t1_1);
-    }
-    setT1Score("");
-    setT2Score("");
-    setRotateBase(null);
-    showToast("Sides swapped!");
-  };
-
   // Clear slots handler
   const handleClearSlots = () => {
     setT1p1(currentViewerPlayerId && presentPlayerIds.has(currentViewerPlayerId) ? currentViewerPlayerId : "");
@@ -1032,8 +1096,8 @@ export function OpenPlayManagerClient({
       return;
     }
 
-    const team1Ids = matchType === "doubles" ? [t1p1, t1p2] : [t1p1];
-    const team2Ids = matchType === "doubles" ? [t2p1, t2p2] : [t2p1];
+    const team1Ids = hasT1P2 ? [t1p1, t1p2] : [t1p1];
+    const team2Ids = hasT2P2 ? [t2p1, t2p2] : [t2p1];
 
     if (team1Ids.some((id) => !id) || team2Ids.some((id) => !id)) {
       setError("Please select all players for both teams.");
@@ -1118,7 +1182,7 @@ export function OpenPlayManagerClient({
       team2Score: s2,
       completedAt: new Date(),
       version: 1,
-      rated: true,
+      rated: team1Ids.length === 2 && team2Ids.length === 2,
     };
 
     const optimisticMatchPlayers: MatchPlayerRecord[] = [
@@ -1266,7 +1330,10 @@ export function OpenPlayManagerClient({
 
   // Edit match state and handlers
   const [editingMatchId, setEditingMatchId] = useState<string | null>(null);
-  const [editMatchType, setEditMatchType] = useState<"doubles" | "singles">("doubles");
+  const [editMatchType, setEditMatchType] = useState<"doubles" | "singles" | "2v1">("doubles");
+  const [editTwoVOneSoloTeam, setEditTwoVOneSoloTeam] = useState<1 | 2>(2);
+  const editHasT1P2 = editMatchType === "doubles" || (editMatchType === "2v1" && editTwoVOneSoloTeam === 2);
+  const editHasT2P2 = editMatchType === "doubles" || (editMatchType === "2v1" && editTwoVOneSoloTeam === 1);
   const [editT1p1, setEditT1p1] = useState("");
   const [editT1p2, setEditT1p2] = useState("");
   const [editT2p1, setEditT2p1] = useState("");
@@ -1277,8 +1344,18 @@ export function OpenPlayManagerClient({
 
   const handleStartEdit = (match: (typeof allMatches)[number]) => {
     setEditingMatchId(match.id);
-    const isSingles = match.team1PlayerIds.length === 1 && match.team2PlayerIds.length === 1;
-    setEditMatchType(isSingles ? "singles" : "doubles");
+    const t1Len = match.team1PlayerIds.length;
+    const t2Len = match.team2PlayerIds.length;
+    if (t1Len === 1 && t2Len === 1) {
+      setEditMatchType("singles");
+      setEditTwoVOneSoloTeam(2);
+    } else if (t1Len + t2Len === 3) {
+      setEditMatchType("2v1");
+      setEditTwoVOneSoloTeam(t1Len === 1 ? 1 : 2);
+    } else {
+      setEditMatchType("doubles");
+      setEditTwoVOneSoloTeam(2);
+    }
     setEditT1p1(match.team1PlayerIds[0] ?? "");
     setEditT1p2(match.team1PlayerIds[1] ?? "");
     setEditT2p1(match.team2PlayerIds[0] ?? "");
@@ -1299,9 +1376,9 @@ export function OpenPlayManagerClient({
   ) => {
     if (!playerId) return false;
     if (currentSlot !== "t1p1" && editT1p1 === playerId) return true;
-    if (currentSlot !== "t1p2" && editMatchType === "doubles" && editT1p2 === playerId) return true;
+    if (currentSlot !== "t1p2" && editHasT1P2 && editT1p2 === playerId) return true;
     if (currentSlot !== "t2p1" && editT2p1 === playerId) return true;
-    if (currentSlot !== "t2p2" && editMatchType === "doubles" && editT2p2 === playerId) return true;
+    if (currentSlot !== "t2p2" && editHasT2P2 && editT2p2 === playerId) return true;
     return false;
   };
 
@@ -1352,8 +1429,8 @@ export function OpenPlayManagerClient({
     if (!editingMatchId) return;
     setError(null);
 
-    const team1Ids = editMatchType === "doubles" ? [editT1p1, editT1p2] : [editT1p1];
-    const team2Ids = editMatchType === "doubles" ? [editT2p1, editT2p2] : [editT2p1];
+    const team1Ids = editHasT1P2 ? [editT1p1, editT1p2] : [editT1p1];
+    const team2Ids = editHasT2P2 ? [editT2p1, editT2p2] : [editT2p1];
 
     if (team1Ids.some((id) => !id) || team2Ids.some((id) => !id)) {
       setError("Please select all players for both teams.");
@@ -1411,7 +1488,7 @@ export function OpenPlayManagerClient({
             ...sr,
             matches: sr.matches.map((m) =>
               m.id === updatedMatchId
-                ? { ...m, team1Score: s1, team2Score: s2 }
+                ? { ...m, team1Score: s1, team2Score: s2, rated: team1Ids.length === 2 && team2Ids.length === 2 }
                 : m
             ),
             matchPlayers: [
@@ -1482,7 +1559,6 @@ export function OpenPlayManagerClient({
         setCurrentSession((prev) => ({ ...prev, status: "completed", endedAt: new Date() }));
         setPickledGameId(null);
         setJustEndedSession(true);
-        router.refresh();
       } else {
         setError(res.error ?? "Failed to end session.");
       }
@@ -1523,7 +1599,7 @@ export function OpenPlayManagerClient({
       )}
 
       {/* Top Header Controls */}
-      <div className="flex items-center justify-between gap-1.5 sm:gap-2 flex-nowrap">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
         <BackButton
           href={isFromProfile ? "/players" : `/g/${groupId}`}
           label={
@@ -1533,28 +1609,34 @@ export function OpenPlayManagerClient({
             </>
           }
           ariaLabel={isFromProfile ? "Go back to profile" : "Go back"}
-          className="inline-flex items-center shrink-0 h-11 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
+          className="inline-flex items-center shrink-0 min-h-11 py-2 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
         />
-        {isSessionActive && canManage ? (
-          <button
-            type="button"
-            onClick={handleEndSession}
-            disabled={isEnding}
-            data-testid="end-session-button"
-            className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#ff6b6b] px-3 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ff5252] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
-          >
-            {isEnding ? "Ending..." : "End session"}
-          </button>
-        ) : !isSessionActive && (isOrganizer || isHost) ? (
-          <div className="shrink-0">
-            <SessionOptionsMenu
-              groupId={groupId}
-              sessionId={session.id}
-              sessionName={sessionName}
-              sessionDate={session.startedAt}
-              redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
-              onRenamed={(newName) => setSessionName(newName)}
-            />
+        {(isSessionActive && isViewerCheckedIn && currentViewerPlayerId) || isOrganizer || isHost ? (
+          <div className="flex items-center gap-2 shrink-0">
+            {isSessionActive && isViewerCheckedIn && currentViewerPlayerId && (
+              <button
+                type="button"
+                onClick={() => handleRemovePlayer(currentViewerPlayerId)}
+                data-testid="leave-open-play-button"
+                className="inline-flex min-h-11 py-2 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#fde047] hover:bg-[#facc15] px-3.5 text-sm font-bold leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              >
+                Leave Session
+              </button>
+            )}
+            {(isOrganizer || isHost) && (
+              <SessionOptionsMenu
+                groupId={groupId}
+                sessionId={session.id}
+                sessionName={sessionName}
+                sessionDate={currentSession.startedAt}
+                sessionType="open_play"
+                redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
+                onEndSession={isSessionActive && canManage ? handleEndSession : undefined}
+                onImportPlayers={() => setIsImportModalOpen(true)}
+                onRenamed={(newName) => setSessionName(newName)}
+                onDateUpdated={(updated) => setCurrentSession(updated)}
+              />
+            )}
           </div>
         ) : null}
       </div>
@@ -1569,7 +1651,7 @@ export function OpenPlayManagerClient({
                   className="inline-block w-2.5 h-2.5 rounded-full bg-[#C6F832] border border-[#111] shrink-0"
                   aria-hidden="true"
                 />
-                <span className="text-xs font-black text-black/80 uppercase tracking-widest">
+                <span className="text-xs font-black text-black/80 tracking-wide">
                   {groupName}
                 </span>
               </div>
@@ -1586,7 +1668,7 @@ export function OpenPlayManagerClient({
             {sessionName && (
               <p className="text-sm font-bold text-neutral-800">
                 <ClientDate
-                  date={session.startedAt}
+                  date={currentSession.startedAt}
                   options={{
                     weekday: "long",
                     year: "numeric",
@@ -1597,11 +1679,11 @@ export function OpenPlayManagerClient({
               </p>
             )}
             <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-neutral-700">
-              <ClientTime date={session.startedAt} />
-              {session.endedAt && (
+              <ClientTime date={currentSession.startedAt} />
+              {currentSession.endedAt && (
                 <>
                   <span aria-hidden="true">–</span>
-                  <ClientTime date={session.endedAt} />
+                  <ClientTime date={currentSession.endedAt} />
                 </>
               )}
               {durationFormatted && (
@@ -1614,7 +1696,20 @@ export function OpenPlayManagerClient({
           </header>
 
           {/* Quick Stats Grid */}
-          <div className="grid grid-cols-2 rounded-2xl border-2 border-[#111] bg-white divide-x-2 divide-black/10 overflow-hidden text-center py-3">
+          <div
+            data-testid="open-play-summary-stats"
+            className={`grid ${durationFormatted ? "grid-cols-3" : "grid-cols-2"} rounded-2xl border-2 border-[#111] bg-white divide-x-2 divide-black/10 overflow-hidden text-center py-3`}
+          >
+            {durationFormatted && (
+              <div className="px-2" data-testid="open-play-summary-duration">
+                <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
+                  {durationFormatted}
+                </span>
+                <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
+                  Duration
+                </span>
+              </div>
+            )}
             <div className="px-2">
               <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
                 {completedMatches.length}
@@ -1651,11 +1746,27 @@ export function OpenPlayManagerClient({
                   <span><strong className="font-black text-black">{viewerSessionStats.gamesPlayed}</strong> {viewerSessionStats.gamesPlayed === 1 ? "game" : "games"}</span>
                 </div>
               </div>
+              {viewerTimeRange && (
+                <div
+                  data-testid="personal-session-duration"
+                  className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-bold text-neutral-700"
+                >
+                  <span>
+                    You were there{" "}
+                    <strong className="font-black text-black">{viewerTimeRange.durationFormatted}</strong>
+                  </span>
+                  <span aria-hidden="true" className="text-neutral-400">·</span>
+                  <span>
+                    <ClientTime date={viewerTimeRange.start} />
+                    {" – "}
+                    <ClientTime date={viewerTimeRange.end} />
+                  </span>
+                </div>
+              )}
               {viewerRatingChange ? (() => {
-                const deltaDupr = (viewerRatingChange.after - viewerRatingChange.before) / ELO_PER_DUPR;
-                const deltaFormatted = (deltaDupr >= 0 ? "+" : "") + deltaDupr.toFixed(3);
-                const isPositive = deltaDupr > 0;
-                const isNegative = deltaDupr < 0;
+                const { formatted: deltaFormatted, isPositive, isNegative } = formatSessionDuprDelta(
+                  viewerRatingChange.after - viewerRatingChange.before,
+                );
                 return (
                   <div data-testid="personal-rating-change" className="flex items-baseline gap-2 flex-wrap pt-1 border-t border-black/10">
                     <span className="text-xs font-black uppercase tracking-wider text-neutral-600">
@@ -1694,7 +1805,7 @@ export function OpenPlayManagerClient({
           )}
         </div>
       ) : (
-        <header className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] space-y-4">
+        <header className="bg-[#FFFDF7] border-2 border-[#111] rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-1">
               <SessionNameEditor
@@ -1711,23 +1822,12 @@ export function OpenPlayManagerClient({
                 {sessionName ? (
                   <>
                     {" · Started "}
-                    <ClientDate date={session.startedAt} />
+                    <ClientDate date={currentSession.startedAt} />
                   </>
                 ) : null}
+                {" · Auto-ends after 4 hrs of inactivity"}
               </p>
             </div>
-            {(isOrganizer || isHost) && (
-              <div className="shrink-0">
-                <SessionOptionsMenu
-                  groupId={groupId}
-                  sessionId={session.id}
-                  sessionName={sessionName}
-                  sessionDate={session.startedAt}
-                  redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
-                  onRenamed={(newName) => setSessionName(newName)}
-                />
-              </div>
-            )}
           </div>
 
           {error && (
@@ -1743,7 +1843,7 @@ export function OpenPlayManagerClient({
       )}
 
       {session.status === "completed" && openPlayPlayerStats.length > 0 && (
-        <section className="bg-white border-2 border-[#111] rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-[4px_4px_0_#111] space-y-4">
+        <section className="bg-white border-2 border-[#111] rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
               <span
@@ -1780,7 +1880,7 @@ export function OpenPlayManagerClient({
 
       {/* Prominent Join Open Play Banner for group members not checked in */}
       {isSessionActive && isMember && !isViewerCheckedIn && (
-        <section className="bg-[#ccff00] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <section className="bg-[#ccff00] border-2 border-[#111] rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-1">
             <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black tracking-tight">
               Join Open Play
@@ -1794,7 +1894,7 @@ export function OpenPlayManagerClient({
             onClick={handleJoin}
             disabled={isJoining}
             data-testid="join-open-play-button"
-            className="py-3 px-6 rounded-2xl bg-black hover:bg-neutral-800 text-white text-sm sm:text-sm font-bold border-2 border-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer shrink-0 transition-transform"
+            className="py-3 px-6 rounded-2xl bg-black hover:bg-neutral-800 text-white text-sm sm:text-sm font-bold border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer shrink-0 transition-transform"
           >
             {isJoining ? "Joining..." : "Join Open Play"}
           </button>
@@ -1802,30 +1902,28 @@ export function OpenPlayManagerClient({
       )}
 
       {/* Attendance & Players + Add Game: tabbed BottomSheet when completed */}
-      {!isSessionActive && canManage && (
-        <button
-          type="button"
-          onClick={() => {
-            setReviseTab("game");
-            setShowReviseSession(true);
-          }}
-          aria-expanded={showReviseSession}
-          data-testid="toggle-revise-session"
-          className="w-full rounded-2xl border-2 border-[#111] bg-white px-5 py-4 flex items-center justify-between gap-3 text-left shadow-[3px_3px_0_#111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
-        >
-          <div className="space-y-0.5">
-            <span className="font-display text-xl font-black uppercase tracking-tight text-black block leading-none">
-              Revise Session
-            </span>
-            <span className="text-xs font-bold text-neutral-600 block">
-              Log late games, add players, or update check-ins
-            </span>
-          </div>
-          <ChevronDownIcon className="h-5 w-5 text-black shrink-0 -rotate-90" />
-        </button>
+      {!isSessionActive && canRevise && (
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setReviseTab("game");
+              setShowReviseSession(true);
+            }}
+            aria-expanded={showReviseSession}
+            data-testid="toggle-revise-session"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-5 py-3.5 text-base font-black text-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all cursor-pointer"
+          >
+            <PencilIcon className="h-4 w-4 shrink-0 stroke-[2.5]" />
+            <span>Revise Session</span>
+          </button>
+          <p className="text-xs font-bold text-neutral-600 text-center sm:text-right">
+            Log late games, add players, or update check-ins
+          </p>
+        </div>
       )}
 
-      {(isSessionActive || canManage) && (
+      {(isSessionActive || canRevise) && (
         <ReviseSessionContainer
           inSheet={!isSessionActive}
           isOpen={showReviseSession}
@@ -1838,18 +1936,18 @@ export function OpenPlayManagerClient({
       {(isSessionActive || reviseTab === "players") && (
       <div className={isSessionActive ? "grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start" : "space-y-6"}>
         {/* Add Players Section */}
-          {(isSessionActive || canManage) && (
+          {(isSessionActive || canRevise) && (
             <section
               data-testid="add-players-box"
               className={
                 isSessionActive
-                  ? "bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] space-y-4"
+                  ? "bg-[#FFFDF7] border-2 border-[#111] rounded-2xl p-5 sm:p-6 space-y-4"
                   : "space-y-4"
               }
             >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] shadow-[2px_2px_0px_0px_#000] shrink-0">
+              <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] shrink-0">
                 <UserPlusIcon className="h-4 w-4 text-black" />
               </div>
               <h2 className="font-display text-xl font-black uppercase text-black">
@@ -1970,7 +2068,7 @@ export function OpenPlayManagerClient({
                   placeholder="Guest player name"
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
-                  className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-400 text-sm shadow-[2px_2px_0px_0px_#000] focus:shadow-[4px_4px_0px_0px_#000] focus:outline-none transition-shadow"
+                  className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-400 text-sm focus:ring-2 focus:ring-[#111] focus:outline-none transition-shadow"
                 />
                 <div className="flex items-center gap-2 shrink-0">
                   <CustomDropdown
@@ -1996,7 +2094,7 @@ export function OpenPlayManagerClient({
               </div>
 
               {/* Sliding Scale for Rating */}
-              <div className="bg-white border-2 border-black rounded-xl p-3 shadow-[2px_2px_0px_0px_#000]">
+              <div className="bg-white border-2 border-black rounded-xl p-3">
                 <RatingSlider
                   id="guest-rating-slider"
                   dataTestId="guest-rating-slider"
@@ -2016,8 +2114,8 @@ export function OpenPlayManagerClient({
         data-testid="checked-in-players-box"
         className={
           isSessionActive
-            ? `bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] space-y-4 ${
-                !(isSessionActive || canManage) ? "lg:col-span-2" : ""
+            ? `bg-[#FFFDF7] border-2 border-[#111] rounded-2xl p-5 sm:p-6 space-y-4 ${
+                !(isSessionActive || canRevise) ? "lg:col-span-2" : ""
               }`
             : "space-y-3 pt-4 border-t-2 border-black/10"
         }
@@ -2033,7 +2131,7 @@ export function OpenPlayManagerClient({
           className="w-full flex items-center justify-between gap-2 text-left cursor-pointer select-none"
         >
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] shadow-[2px_2px_0px_0px_#000] shrink-0">
+            <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] shrink-0">
               <UsersIcon className="h-4 w-4 text-black" />
             </div>
             <h2 className="font-display text-xl font-black uppercase text-black">
@@ -2066,7 +2164,7 @@ export function OpenPlayManagerClient({
                   return (
                     <div
                       key={p.id}
-                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] ${
+                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-black text-xs font-bold ${
                         isViewer ? "bg-[#ccff00]" : "bg-[#FFFDF7]"
                       }`}
                     >
@@ -2079,14 +2177,14 @@ export function OpenPlayManagerClient({
                           You
                         </span>
                       )}
-                      {isSessionActive && (isOrganizer || isViewer) && (
+                      {isSessionActive && isOrganizer && !isViewer && (
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleRemovePlayer(p.id);
                           }}
-                          title="Leave / Remove from session"
+                          title="Remove from session"
                           className="ml-1 text-neutral-600 hover:text-black font-black text-sm cursor-pointer"
                         >
                           ×
@@ -2107,12 +2205,12 @@ export function OpenPlayManagerClient({
       {(isSessionActive || reviseTab === "game") && (
       <div className="space-y-6">
         {/* Submit Game Section */}
-          {(isSessionActive || canManage) && (
+          {(isSessionActive || canRevise) && (
             <section
               className={
                 isSessionActive
-                  ? "bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] space-y-4"
-                  : "space-y-4"
+                  ? "bg-[#FFFDF7] border-2 border-[#111] rounded-2xl p-4 sm:p-5 space-y-3"
+                  : "space-y-3"
               }
               data-testid="submit-game-card"
             >
@@ -2121,37 +2219,94 @@ export function OpenPlayManagerClient({
               {isSessionActive ? "Submit Game" : "Add Game"}
             </h2>
 
-            {/* Match Type Switcher */}
-            {isViewerCheckedIn && (
-              <div className="flex border-2 border-black rounded-xl overflow-hidden shadow-[2px_2px_0px_0px_#000] shrink-0">
+            {isViewerCheckedIn &&
+              selectableGamePlayers.length >= (matchType === "doubles" ? 4 : matchType === "2v1" ? 3 : 2) && (
                 <button
                   type="button"
+                  onClick={handleClearSlots}
+                  data-testid="clear-slots-button"
+                  title="Clear all player selections and scores"
+                  className="text-xs sm:text-sm font-bold text-neutral-600 hover:text-black underline underline-offset-4 cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  Clear
+                </button>
+              )}
+          </div>
+
+          {/* Format Tabs + Rotate Row */}
+          {isViewerCheckedIn && (
+            <div className="flex items-center gap-2">
+              <div
+                className="flex-1 grid grid-cols-3 border-2 border-[#111] rounded-2xl bg-[#F5F5F0] p-1 gap-1"
+                role="group"
+                aria-label="Match format"
+              >
+                <button
+                  type="button"
+                  aria-pressed={matchType === "doubles"}
                   onClick={() => setMatchType("doubles")}
-                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold whitespace-nowrap ${
-                    matchType === "doubles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
+                  className={`py-1.5 px-2 rounded-xl text-xs sm:text-sm whitespace-nowrap cursor-pointer transition-colors ${
+                    matchType === "doubles"
+                      ? "bg-[#ccff00] text-black font-black border-[1.5px] border-[#111]"
+                      : "text-neutral-600 hover:text-black font-bold border-[1.5px] border-transparent"
                   }`}
                 >
-                  Doubles (2v2)
+                  2v2
                 </button>
                 <button
                   type="button"
+                  aria-pressed={matchType === "singles"}
                   onClick={() => {
                     setMatchType("singles");
                     setT1p2("");
                     setT2p2("");
                   }}
-                  className={`py-1 px-1.5 sm:px-3 text-xs sm:text-sm font-bold border-l-2 border-black whitespace-nowrap ${
-                    matchType === "singles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
+                  className={`py-1.5 px-2 rounded-xl text-xs sm:text-sm whitespace-nowrap cursor-pointer transition-colors ${
+                    matchType === "singles"
+                      ? "bg-[#ccff00] text-black font-black border-[1.5px] border-[#111]"
+                      : "text-neutral-600 hover:text-black font-bold border-[1.5px] border-transparent"
                   }`}
                 >
-                  Singles (1v1)
+                  1v1
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={matchType === "2v1"}
+                  onClick={() => {
+                    if (matchType !== "2v1") {
+                      setMatchType("2v1");
+                      setT2p2("");
+                    }
+                  }}
+                  className={`py-1.5 px-2 rounded-xl text-xs sm:text-sm whitespace-nowrap cursor-pointer transition-colors ${
+                    matchType === "2v1"
+                      ? "bg-[#ccff00] text-black font-black border-[1.5px] border-[#111]"
+                      : "text-neutral-600 hover:text-black font-bold border-[1.5px] border-transparent"
+                  }`}
+                >
+                  2v1
                 </button>
               </div>
-            )}
-          </div>
+
+              {matchType === "doubles" &&
+                selectableGamePlayers.length >= 4 && (
+                  <button
+                    type="button"
+                    onClick={handleRotatePartners}
+                    disabled={!canRotate}
+                    data-testid="rotate-partners-button"
+                    title="Split and switch partners between the 4 players"
+                    className="inline-flex items-center justify-center gap-1.5 self-stretch px-3 sm:px-3.5 rounded-2xl border-2 border-[#111] bg-white hover:bg-neutral-100 text-black text-xs sm:text-sm font-bold disabled:border-neutral-300 disabled:bg-neutral-50 disabled:text-neutral-400 disabled:hover:bg-neutral-50 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <RotateCwIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span>Rotate</span>
+                  </button>
+                )}
+            </div>
+          )}
 
           {!isViewerCheckedIn ? (
-            <div className="p-4 sm:p-5 rounded-2xl border-2 border-black bg-neutral-50 text-center space-y-3 shadow-[2px_2px_0px_0px_#000]">
+            <div className="py-2 text-center space-y-3">
               <p className="text-xs sm:text-sm font-bold text-neutral-700">
                 You must be checked in to this session to record games.
               </p>
@@ -2167,171 +2322,134 @@ export function OpenPlayManagerClient({
                 </button>
               )}
             </div>
-          ) : selectableGamePlayers.length < (matchType === "doubles" ? 4 : 2) ? (
+          ) : selectableGamePlayers.length < (matchType === "doubles" ? 4 : matchType === "2v1" ? 3 : 2) ? (
             <p className="text-xs font-bold text-neutral-600 bg-neutral-100 p-3 rounded-xl border border-neutral-300">
-              Need at least {matchType === "doubles" ? "4 players" : "2 players"} to record a {matchType} game. Add or join players above!
+              Need at least {matchType === "doubles" ? "4 players" : matchType === "2v1" ? "3 players" : "2 players"} to record a {matchType} game. Add or join players above!
             </p>
           ) : (
-            <form onSubmit={handleSubmitGame} className="space-y-4">
-              {/* Quick Action Toolbar: Rotate Partners (doubles only), Swap Sides, Clear */}
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                {matchType === "doubles" && (
-                  <button
-                    type="button"
-                    onClick={handleRotatePartners}
-                    disabled={!canRotate}
-                    data-testid="rotate-partners-button"
-                    title="Split and switch partners between the 4 players"
-                    className="inline-flex items-center gap-1 sm:gap-1.5 py-1.5 px-2 sm:px-3 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-black text-xs sm:text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all whitespace-nowrap"
-                  >
-                    <RotateCwIcon className="h-3.5 w-3.5 shrink-0" />
-                    <span>Rotate Partners</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={handleSwapSides}
-                  disabled={!canSwapSides}
-                  data-testid="swap-sides-button"
-                  title={
-                    matchType === "doubles"
-                      ? "Swap sides between Team 1 and Team 2"
-                      : "Swap sides between Player 1 and Player 2"
-                  }
-                  className="inline-flex items-center gap-1 sm:gap-1.5 py-1.5 px-2 sm:px-3 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-black text-xs sm:text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all whitespace-nowrap"
-                >
-                  <ArrowLeftRightIcon className="h-3.5 w-3.5 shrink-0" />
-                  <span>Swap Sides</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClearSlots}
-                  data-testid="clear-slots-button"
-                  title="Clear all player selections and scores"
-                  className="inline-flex items-center gap-1 py-1.5 px-2 sm:px-2.5 rounded-xl border-2 border-black bg-neutral-100 hover:bg-neutral-200 text-neutral-600 hover:text-black text-xs sm:text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer transition-all ml-auto whitespace-nowrap"
-                >
-                  <span>Clear</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Team 1 / Player 1 Card */}
-                <div className="p-4 bg-[#ccff00]/20 border-2 border-black rounded-2xl space-y-3 shadow-[2px_2px_0px_0px_#000]">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-display text-sm font-black uppercase text-black">
+            <form onSubmit={handleSubmitGame} className="space-y-3">
+              <div className="space-y-2.5">
+                {/* Team 1 / Player 1 Block */}
+                <div className="p-3 sm:p-3.5 bg-[#ccff00]/15 border-2 border-[#111] rounded-2xl space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-xs sm:text-sm font-black uppercase tracking-wide text-black">
                       {matchType === "singles" ? "Player 1" : "Team 1"}
                     </h3>
                     <button
                       type="button"
                       onClick={() => handleSelectWinner(1)}
+                      aria-pressed={isT1Winner}
                       data-testid="team-1-winner-button"
                       aria-label={matchType === "singles" ? "Select Player 1 as Winner" : "Select Team 1 as Winner"}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 whitespace-nowrap shrink-0 ${
+                      className={`inline-flex min-h-8 py-1 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-[#111111] text-xs font-bold leading-tight transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         isT1Winner
-                          ? "bg-black text-[#ccff00]"
-                          : "bg-[#fde047] hover:bg-[#facc15] text-black"
+                          ? "bg-[#111111] text-[#ccff00]"
+                          : "bg-[#fde047] hover:bg-[#facc15] text-[#111111]"
                       }`}
                     >
                       <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isT1Winner ? "fill-current" : ""}`} />
-                      <span>{isT1Winner ? "Winner" : "Select Winner"}</span>
+                      <span>{isT1Winner ? "Won" : "Win"}</span>
                     </button>
                   </div>
-                  <div className="space-y-2">
-                    <FilterablePlayerSelect
-                      ariaLabel={matchType === "singles" ? "Player 1" : "Team 1 Player 1"}
-                      placeholder="Select Player 1..."
-                      value={t1p1}
-                      onChange={(val) => handleSelectGamePlayer("t1p1", val)}
-                      options={getSlotOptions("t1p1")}
-                      dataTestId="select-team-1-player-1"
-                    />
-
-                    {matchType === "doubles" && (
+                  <div className="flex items-stretch gap-2.5">
+                    <div className="flex-1 min-w-0 space-y-2">
                       <FilterablePlayerSelect
-                        ariaLabel="Team 1 Player 2"
-                        placeholder="Select Player 2..."
-                        value={t1p2}
-                        onChange={(val) => handleSelectGamePlayer("t1p2", val)}
-                        options={getSlotOptions("t1p2")}
-                        dataTestId="select-team-1-player-2"
+                        ariaLabel={matchType === "singles" ? "Player 1" : "Team 1 Player 1"}
+                        placeholder="Player 1"
+                        value={t1p1}
+                        onChange={(val) => handleSelectGamePlayer("t1p1", val)}
+                        options={getSlotOptions("t1p1")}
+                        sizeVariant="sm"
+                        dataTestId="select-team-1-player-1"
                       />
-                    )}
 
-                    <div className="pt-2">
-                      <label className="block text-xs font-bold text-black mb-1">
-                        {matchType === "singles" ? "Player 1 Points" : "Team 1 Points"}
-                      </label>
+                      {hasT1P2 && (
+                        <FilterablePlayerSelect
+                          ariaLabel="Team 1 Player 2"
+                          placeholder="Player 2"
+                          value={t1p2}
+                          onChange={(val) => handleSelectGamePlayer("t1p2", val)}
+                          options={getSlotOptions("t1p2")}
+                          sizeVariant="sm"
+                          dataTestId="select-team-1-player-2"
+                        />
+                      )}
+                    </div>
+                    <div className="w-20 sm:w-24 shrink-0 flex">
                       <input
+                        id="open-play-t1-score"
                         type="number"
                         inputMode="numeric"
                         pattern="[0-9]*"
                         min="0"
-                        placeholder="e.g. 11"
+                        placeholder="0"
                         value={t1Score}
                         onChange={(e) => setT1Score(e.target.value)}
                         aria-label={matchType === "singles" ? "Player 1 Score" : "Team 1 Score"}
-                        className="w-full p-2.5 rounded-xl border-2 border-black bg-white font-mono font-bold text-base text-center"
+                        className="w-full h-full min-h-[42px] px-2 rounded-2xl border-2 border-[#111] bg-white font-mono font-black text-2xl sm:text-3xl text-center text-black placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#111]"
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Team 2 / Player 2 Card */}
-                <div className="p-4 bg-[#fde047]/20 border-2 border-black rounded-2xl space-y-3 shadow-[2px_2px_0px_0px_#000]">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-display text-sm font-black uppercase text-black">
+                {/* Team 2 / Player 2 Block */}
+                <div className="p-3 sm:p-3.5 bg-[#fef3c7]/60 border-2 border-[#111] rounded-2xl space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-xs sm:text-sm font-black uppercase tracking-wide text-black">
                       {matchType === "singles" ? "Player 2" : "Team 2"}
                     </h3>
                     <button
                       type="button"
                       onClick={() => handleSelectWinner(2)}
+                      aria-pressed={isT2Winner}
                       data-testid="team-2-winner-button"
                       aria-label={matchType === "singles" ? "Select Player 2 as Winner" : "Select Team 2 as Winner"}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 whitespace-nowrap shrink-0 ${
+                      className={`inline-flex min-h-8 py-1 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-[#111111] text-xs font-bold leading-tight transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         isT2Winner
-                          ? "bg-black text-[#ccff00]"
-                          : "bg-[#fde047] hover:bg-[#facc15] text-black"
+                          ? "bg-[#111111] text-[#ccff00]"
+                          : "bg-[#fde047] hover:bg-[#facc15] text-[#111111]"
                       }`}
                     >
                       <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isT2Winner ? "fill-current" : ""}`} />
-                      <span>{isT2Winner ? "Winner" : "Select Winner"}</span>
+                      <span>{isT2Winner ? "Won" : "Win"}</span>
                     </button>
                   </div>
-                  <div className="space-y-2">
-                    <FilterablePlayerSelect
-                      ariaLabel={matchType === "singles" ? "Player 2" : "Team 2 Player 1"}
-                      placeholder={matchType === "singles" ? "Select Player 2..." : "Select Player 1..."}
-                      value={t2p1}
-                      onChange={(val) => handleSelectGamePlayer("t2p1", val)}
-                      options={getSlotOptions("t2p1")}
-                      dataTestId="select-team-2-player-1"
-                    />
-
-                    {matchType === "doubles" && (
+                  <div className="flex items-stretch gap-2.5">
+                    <div className="flex-1 min-w-0 space-y-2">
                       <FilterablePlayerSelect
-                        ariaLabel="Team 2 Player 2"
-                        placeholder="Select Player 2..."
-                        value={t2p2}
-                        onChange={(val) => handleSelectGamePlayer("t2p2", val)}
-                        options={getSlotOptions("t2p2")}
-                        dataTestId="select-team-2-player-2"
+                        ariaLabel={matchType === "singles" ? "Player 2" : "Team 2 Player 1"}
+                        placeholder={matchType === "singles" ? "Player 2" : "Player 1"}
+                        value={t2p1}
+                        onChange={(val) => handleSelectGamePlayer("t2p1", val)}
+                        options={getSlotOptions("t2p1")}
+                        sizeVariant="sm"
+                        dataTestId="select-team-2-player-1"
                       />
-                    )}
 
-                    <div className="pt-2">
-                      <label className="block text-xs font-bold text-black mb-1">
-                        {matchType === "singles" ? "Player 2 Points" : "Team 2 Points"}
-                      </label>
+                      {hasT2P2 && (
+                        <FilterablePlayerSelect
+                          ariaLabel="Team 2 Player 2"
+                          placeholder="Player 2"
+                          value={t2p2}
+                          onChange={(val) => handleSelectGamePlayer("t2p2", val)}
+                          options={getSlotOptions("t2p2")}
+                          sizeVariant="sm"
+                          dataTestId="select-team-2-player-2"
+                        />
+                      )}
+                    </div>
+                    <div className="w-20 sm:w-24 shrink-0 flex">
                       <input
+                        id="open-play-t2-score"
                         type="number"
                         inputMode="numeric"
                         pattern="[0-9]*"
                         min="0"
-                        placeholder="e.g. 9"
+                        placeholder="0"
                         value={t2Score}
                         onChange={(e) => setT2Score(e.target.value)}
                         aria-label={matchType === "singles" ? "Player 2 Score" : "Team 2 Score"}
-                        className="w-full p-2.5 rounded-xl border-2 border-black bg-white font-mono font-bold text-base text-center"
+                        className="w-full h-full min-h-[42px] px-2 rounded-2xl border-2 border-[#111] bg-white font-mono font-black text-2xl sm:text-3xl text-center text-black placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#111]"
                       />
                     </div>
                   </div>
@@ -2342,7 +2460,7 @@ export function OpenPlayManagerClient({
                 type="submit"
                 disabled={isSubmittingGame}
                 data-testid="submit-game-button"
-                className="w-full py-3.5 px-6 rounded-xl bg-black hover:bg-neutral-900 text-white text-base font-bold shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer transition-all"
+                className="w-full py-3.5 px-6 rounded-xl bg-black hover:bg-neutral-900 text-white text-base font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer transition-all"
               >
                 {isSubmittingGame ? "Recording Game..." : isSessionActive ? "Record Game Result" : "Add Game Result"}
               </button>
@@ -2362,28 +2480,66 @@ export function OpenPlayManagerClient({
 
       {/* Games Played Section */}
       <section className="space-y-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-[#111] shrink-0"
-              aria-hidden="true"
-            />
-            <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
-              Games Played
-            </h2>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-[#111] shrink-0"
+                aria-hidden="true"
+              />
+              <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
+                Games Played
+              </h2>
+            </div>
+            <p className="text-xs font-bold text-neutral-700 pl-4">
+              {completedMatches.length} completed game{completedMatches.length === 1 ? "" : "s"}
+            </p>
           </div>
-          <p className="text-xs font-bold text-neutral-700 pl-4">
-            {completedMatches.length} completed game{completedMatches.length === 1 ? "" : "s"}
-          </p>
+          {allMatches.length > 0 && currentViewerPlayerId && (
+            <div
+              className="inline-flex rounded-xl border-2 border-[#111] bg-white p-0.5"
+              role="group"
+              aria-label="Filter games"
+            >
+              <button
+                type="button"
+                onClick={() => setGamesFilter("all")}
+                aria-pressed={gamesFilter === "all"}
+                className={`px-3 py-1 rounded-lg text-xs font-black transition-colors cursor-pointer ${
+                  gamesFilter === "all"
+                    ? "bg-[#111] text-white"
+                    : "text-neutral-600 hover:text-black"
+                }`}
+              >
+                All ({allMatches.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setGamesFilter("my_games")}
+                aria-pressed={gamesFilter === "my_games"}
+                className={`px-3 py-1 rounded-lg text-xs font-black transition-colors cursor-pointer ${
+                  gamesFilter === "my_games"
+                    ? "bg-[#111] text-white"
+                    : "text-neutral-600 hover:text-black"
+                }`}
+              >
+                My Games
+              </button>
+            </div>
+          )}
         </div>
 
         {allMatches.length === 0 ? (
           <p className="text-xs font-bold text-neutral-600 italic py-2">
             No games submitted yet for this session. Record your first game above!
           </p>
+        ) : visibleMatches.length === 0 ? (
+          <p className="text-sm font-bold text-neutral-600">
+            You didn&apos;t play in any games this session.
+          </p>
         ) : (
           <div className="space-y-2.5" data-testid="open-play-matches-list">
-            {allMatches.map((m, idx) => {
+            {visibleMatches.map(({ match: m, gameNumber }) => {
               const isT1Winner = (m.team1Score ?? 0) > (m.team2Score ?? 0);
               const isCompleted = m.status === "completed";
               const isCancelled = m.status === "cancelled";
@@ -2395,12 +2551,12 @@ export function OpenPlayManagerClient({
                     key={m.id}
                     onSubmit={handleSaveEdit}
                     data-testid={`edit-game-form-${m.id}`}
-                    className="p-4 bg-[#FFFDF7] border-2 border-black rounded-2xl space-y-4 shadow-[2px_2px_0px_0px_#000]"
+                    className="p-4 bg-[#FFFDF7] border-2 border-black rounded-2xl space-y-4"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-bold text-black">
-                          Edit Game {idx + 1}
+                          Edit Game {gameNumber}
                         </span>
                         {m.completedAt && (
                           <span className="text-xs font-bold text-neutral-600 flex items-center gap-1">
@@ -2413,7 +2569,7 @@ export function OpenPlayManagerClient({
                         <button
                           type="button"
                           onClick={() => setEditMatchType("doubles")}
-                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold whitespace-nowrap ${
+                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold whitespace-nowrap cursor-pointer ${
                             editMatchType === "doubles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
                           }`}
                         >
@@ -2426,11 +2582,26 @@ export function OpenPlayManagerClient({
                             setEditT1p2("");
                             setEditT2p2("");
                           }}
-                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold border-l-2 border-black whitespace-nowrap ${
+                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
                             editMatchType === "singles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
                           }`}
                         >
                           Singles
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editMatchType !== "2v1") {
+                              setEditMatchType("2v1");
+                              setEditTwoVOneSoloTeam(2);
+                              setEditT2p2("");
+                            }
+                          }}
+                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
+                            editMatchType === "2v1" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
+                          }`}
+                        >
+                          2v1
                         </button>
                       </div>
                     </div>
@@ -2450,7 +2621,7 @@ export function OpenPlayManagerClient({
                           sizeVariant="sm"
                           dataTestId={`select-edit-team-1-player-1-${m.id}`}
                         />
-                        {editMatchType === "doubles" && (
+                        {editHasT1P2 && (
                           <FilterablePlayerSelect
                             ariaLabel="Edit Team 1 Player 2"
                             placeholder="Select Player 2..."
@@ -2490,7 +2661,7 @@ export function OpenPlayManagerClient({
                           sizeVariant="sm"
                           dataTestId={`select-edit-team-2-player-1-${m.id}`}
                         />
-                        {editMatchType === "doubles" && (
+                        {editHasT2P2 && (
                           <FilterablePlayerSelect
                             ariaLabel="Edit Team 2 Player 2"
                             placeholder="Select Player 2..."
@@ -2555,15 +2726,21 @@ export function OpenPlayManagerClient({
                     key={m.id}
                     className="px-3.5 py-2.5 rounded-xl bg-neutral-100 border-2 border-black/20 text-xs font-bold text-neutral-600 flex items-center justify-between gap-2"
                   >
-                    <span>Game {idx + 1} — Deleted</span>
+                    <span>Game {gameNumber} — Deleted</span>
                   </article>
                 );
               }
 
                 const isT2Winner = isCompleted && (m.team2Score ?? 0) > (m.team1Score ?? 0);
                 const t1Won = isCompleted && isT1Winner;
-                const t1Display = m.team1Names.map(toTitleCase).join(" & ");
-                const t2Display = m.team2Names.map(toTitleCase).join(" & ");
+                const t1Players = m.team1PlayerIds.map((id, playerIdx) => ({
+                  id,
+                  name: toTitleCase(m.team1Names[playerIdx] ?? id),
+                }));
+                const t2Players = m.team2PlayerIds.map((id, playerIdx) => ({
+                  id,
+                  name: toTitleCase(m.team2Names[playerIdx] ?? id),
+                }));
 
                 return (
                   <article
@@ -2598,7 +2775,7 @@ export function OpenPlayManagerClient({
                     )}
 
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-black text-black">Game {idx + 1}</span>
+                      <span className="font-black text-black">Game {gameNumber}</span>
                       <div className="flex items-center gap-2 shrink-0">
                         {isCompleted && m.completedAt ? (
                           <ClientTime date={m.completedAt} className="text-[11px] font-bold text-neutral-500" />
@@ -2633,7 +2810,11 @@ export function OpenPlayManagerClient({
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className={t1Won ? "font-black text-black" : "font-medium text-neutral-700"}>
-                          {t1Display}
+                          <MatchTeamNames
+                            players={t1Players}
+                            viewerPlayerId={currentViewerPlayerId}
+                            fallbackLabel="Team 1"
+                          />
                         </span>
                         <span
                           className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-[#111] font-black tabular-nums ${
@@ -2645,7 +2826,11 @@ export function OpenPlayManagerClient({
                       </div>
                       <div className="flex items-center justify-between gap-2">
                         <span className={isT2Winner ? "font-black text-black" : "font-medium text-neutral-700"}>
-                          {t2Display}
+                          <MatchTeamNames
+                            players={t2Players}
+                            viewerPlayerId={currentViewerPlayerId}
+                            fallbackLabel="Team 2"
+                          />
                         </span>
                         <span
                           className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-[#111] font-black tabular-nums ${
@@ -2693,6 +2878,53 @@ export function OpenPlayManagerClient({
           onCancel={handleCancelDuplicateSubmission}
           onConfirm={handleConfirmDuplicateSubmission}
         />
+      )}
+
+      {(isOrganizer || isHost) && (
+        <BottomSheet
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          ariaLabel="Import players"
+          closeButtonAriaLabel="Close import players dialog"
+          dataTestId="session-import-players-sheet"
+        >
+          <div>
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
+              Import Players
+            </h2>
+            <p className="text-xs font-bold text-neutral-600 mt-1">
+              Paste a list, copy from another group, or upload a CSV to add players to this session.
+            </p>
+          </div>
+          <ImportPlayersPanel
+            groupId={groupId}
+            sessionId={session.id}
+            existingPlayers={localPlayers}
+            sessionPlayerIds={presentPlayerIds}
+            onImported={(importedPlayers, summaryMessage) => {
+              setLocalPlayers((prev) => {
+                const existingIds = new Set(prev.map((p) => p.id));
+                const newlyCreated = importedPlayers.filter((p) => !existingIds.has(p.id));
+                return newlyCreated.length > 0 ? [...prev, ...newlyCreated] : prev;
+              });
+              setLocalAttendance((prev) => {
+                const importedIds = new Set(importedPlayers.map((p) => p.id));
+                const retained = prev.filter((a) => !importedIds.has(a.playerId));
+                return [
+                  ...retained,
+                  ...importedPlayers.map((p) => ({
+                    sessionId: session.id,
+                    playerId: p.id,
+                    joinedRound: 1,
+                    leftRound: null,
+                  })),
+                ];
+              });
+              setIsImportModalOpen(false);
+              showToast(summaryMessage);
+            }}
+          />
+        </BottomSheet>
       )}
     </div>
   );

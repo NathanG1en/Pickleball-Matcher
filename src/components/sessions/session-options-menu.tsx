@@ -4,17 +4,29 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
+import { isStaleSessionError } from "@/lib/sessions/stale-session";
 import {
   deleteSessionAction,
   duplicateSessionAction,
   updateSessionNameAction,
 } from "@/app/actions/sessions";
-import { formatSessionDate } from "@/lib/utils/date";
+import { updateOpenPlaySessionDateAction } from "@/app/actions/open-play";
+import {
+  buildSessionDateFromInput,
+  formatSessionDate,
+  toLocalDateInputValue,
+} from "@/lib/utils/date";
 import type { SessionRecord } from "@/lib/domain/types";
 import {
+  ArrowDownToLineIcon,
   ArrowLeftRightIcon,
-  PencilIcon,
+  CalendarIcon,
+  CheckIcon,
   CopyIcon,
+  ImportIcon,
+  LinkIcon,
+  LogOutIcon,
+  PencilIcon,
   RotateCcwIcon,
   Trash2Icon,
 } from "@/components/ui/icons";
@@ -24,16 +36,23 @@ export interface SessionOptionsMenuProps {
   readonly sessionId: string;
   readonly sessionName?: string | null;
   readonly sessionDate?: Date | string | number | null;
+  readonly sessionType?: "regular" | "open_play";
   readonly redirectTo?: string;
   readonly onDeleted?: () => void;
   readonly onDuplicated?: (newSession: SessionRecord) => void;
   readonly onRenamed?: (newName: string) => void;
+  readonly onDateUpdated?: (updatedSession: SessionRecord) => void;
   readonly onUndoLatestRound?: () => void;
   /** Sends the round in progress back to setup with its lineup unchanged. */
   readonly onEditLineup?: () => void;
+  readonly onEndSession?: () => void;
+  readonly onShareSession?: () => void;
+  readonly onImportPlayers?: () => void;
+  readonly onExportResults?: () => void;
   readonly latestRoundNumber?: number;
   readonly dataTestId?: string;
   readonly variant?: "default" | "compact";
+  readonly buttonClassName?: string;
   readonly initialDeleteModalOpen?: boolean;
   readonly initialMenuOpen?: boolean;
 }
@@ -43,28 +62,49 @@ export function SessionOptionsMenu({
   sessionId,
   sessionName,
   sessionDate,
+  sessionType,
   redirectTo,
   onDeleted,
   onDuplicated,
   onRenamed,
+  onDateUpdated,
   onUndoLatestRound,
   onEditLineup,
+  onEndSession,
+  onShareSession,
+  onImportPlayers,
+  onExportResults,
   latestRoundNumber,
   dataTestId = "session-options-menu-button",
   variant = "default",
+  buttonClassName,
   initialDeleteModalOpen = false,
   initialMenuOpen = false,
 }: SessionOptionsMenuProps) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(initialMenuOpen);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
   const [showRenameModal, setShowRenameModal] = useState(false);
   const [renameInput, setRenameInput] = useState(sessionName ?? "");
   const [renameError, setRenameError] = useState<string | null>(null);
+  const [showDateModal, setShowDateModal] = useState(false);
+  const [dateInput, setDateInput] = useState(() =>
+    sessionDate ? toLocalDateInputValue(sessionDate) : toLocalDateInputValue(),
+  );
+  const [dateError, setDateError] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(initialDeleteModalOpen);
   const [showDuplicateModal, setShowDuplicateModal] = useState(false);
   const [isPending, setIsPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setRawError] = useState<string | null>(null);
+  const setError = (message: string | null) => {
+    if (message && isStaleSessionError(message)) {
+      setRawError(null);
+      router.refresh();
+      return;
+    }
+    setRawError(message);
+  };
   const menuRef = useRef<HTMLDivElement>(null);
 
   const effectiveSessionName =
@@ -150,6 +190,55 @@ export function SessionOptionsMenu({
     }
   };
 
+  const handleOpenDateModal = () => {
+    setMenuOpen(false);
+    setDateInput(sessionDate ? toLocalDateInputValue(sessionDate) : toLocalDateInputValue());
+    setDateError(null);
+    setShowDateModal(true);
+  };
+
+  const handleCloseDateModal = () => {
+    if (isPending) return;
+    setDateError(null);
+    setShowDateModal(false);
+  };
+
+  const handleConfirmDateChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!dateInput || isPending) return;
+    const currentDateStr = sessionDate ? toLocalDateInputValue(sessionDate) : "";
+    if (dateInput === currentDateStr) {
+      setShowDateModal(false);
+      return;
+    }
+    const targetDate = buildSessionDateFromInput(dateInput, sessionDate ?? new Date());
+    if (!targetDate) {
+      setDateError("Enter a valid session date.");
+      return;
+    }
+    setIsPending(true);
+    setDateError(null);
+    try {
+      const res = await updateOpenPlaySessionDateAction({
+        groupId,
+        sessionId,
+        startedAt: targetDate.toISOString(),
+      });
+      if (res.ok) {
+        setShowDateModal(false);
+        setIsPending(false);
+        onDateUpdated?.(res.data);
+        router.refresh();
+      } else {
+        setDateError(res.error ?? "Failed to update session date.");
+        setIsPending(false);
+      }
+    } catch (err) {
+      setDateError(err instanceof Error ? err.message : "Failed to update session date.");
+      setIsPending(false);
+    }
+  };
+
   const handleOpenDelete = () => {
     setMenuOpen(false);
     setError(null);
@@ -227,7 +316,9 @@ export function SessionOptionsMenu({
         aria-expanded={menuOpen}
         data-testid={dataTestId}
         className={
-          variant === "compact"
+          buttonClassName
+            ? buttonClassName
+            : variant === "compact"
             ? "flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-black text-base font-black leading-none select-none transition-colors"
             : "flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 select-none transition-colors"
         }
@@ -243,6 +334,59 @@ export function SessionOptionsMenu({
             openUpward ? "bottom-full mb-1.5 dropdown-animate-up" : "top-full mt-1.5 dropdown-animate"
           } z-40 w-[260px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 space-y-0.5`}
         >
+          {onShareSession && (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="share-session-menu-item"
+              onClick={() => {
+                onShareSession();
+                setLinkCopied(true);
+                setTimeout(() => {
+                  setLinkCopied(false);
+                  setMenuOpen(false);
+                }, 900);
+              }}
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+            >
+              {linkCopied ? (
+                <CheckIcon className="w-[18px] h-[18px] shrink-0 text-emerald-700 stroke-2" />
+              ) : (
+                <LinkIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+              )}
+              <span>{linkCopied ? "Link Copied!" : "Share Session Link"}</span>
+            </button>
+          )}
+          {onImportPlayers && (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="import-players-menu-item"
+              onClick={() => {
+                setMenuOpen(false);
+                onImportPlayers();
+              }}
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+            >
+              <ImportIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+              <span>Import Players</span>
+            </button>
+          )}
+          {onExportResults && (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="export-results-menu-item"
+              onClick={() => {
+                setMenuOpen(false);
+                onExportResults();
+              }}
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+            >
+              <ArrowDownToLineIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+              <span>Export Results</span>
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -253,6 +397,18 @@ export function SessionOptionsMenu({
             <PencilIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
             <span>Rename Session</span>
           </button>
+          {sessionType === "open_play" && (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="change-session-date-menu-item"
+              onClick={handleOpenDateModal}
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+            >
+              <CalendarIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+              <span>Change Date</span>
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -294,6 +450,21 @@ export function SessionOptionsMenu({
             </button>
           ) : null}
           <div className="my-1 border-t border-neutral-300" role="separator" />
+          {onEndSession && (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="end-session-button"
+              onClick={() => {
+                setMenuOpen(false);
+                onEndSession();
+              }}
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-[#E32929] hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+            >
+              <LogOutIcon className="w-[18px] h-[18px] shrink-0 text-[#E32929] stroke-2" />
+              <span>End Session</span>
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -356,6 +527,62 @@ export function SessionOptionsMenu({
               type="submit"
               disabled={isPending || !renameInput.trim()}
               data-testid="confirm-rename-session-button"
+              className="px-4 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
+            >
+              {isPending ? "Saving..." : "Save"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={showDateModal}
+        onClose={handleCloseDateModal}
+        title="Change Session Date"
+        description="Backdate this open play session to the day it was played."
+        size="sm"
+        role="dialog"
+      >
+        <form onSubmit={handleConfirmDateChange} className="space-y-4 pt-2">
+          <div>
+            <label
+              htmlFor="change-session-date-input"
+              className="block text-xs font-bold text-black mb-1.5"
+            >
+              Session Date
+            </label>
+            <input
+              id="change-session-date-input"
+              type="date"
+              required
+              max={toLocalDateInputValue()}
+              value={dateInput}
+              onChange={(e) => setDateInput(e.target.value)}
+              disabled={isPending}
+              data-testid="change-session-date-input"
+              className="w-full p-2.5 rounded-xl border-2 border-black bg-white text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none"
+            />
+          </div>
+
+          {dateError && (
+            <p role="alert" className="text-xs font-bold text-red-600">
+              {dateError}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={handleCloseDateModal}
+              disabled={isPending}
+              className="px-4 py-2 rounded-xl border-2 border-black bg-white text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isPending || !dateInput}
+              data-testid="confirm-change-session-date-button"
               className="px-4 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
             >
               {isPending ? "Saving..." : "Save"}

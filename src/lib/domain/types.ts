@@ -1,24 +1,34 @@
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import type { GeneratedRound, ScoreBreakdown } from "@/lib/matchmaking/types";
+import type { ResolvedUiPreferences } from "@/lib/preferences/ui-preferences";
 
 export type GroupOrganizerPermissionKey =
   | "edit_group_name"
   | "edit_group_privacy"
   | "manage_organizers"
-  | "delete_group";
+  | "manage_member_permissions"
+  | "delete_group"
+  | "members_revise_session"
+  | "members_start_open_play";
 
 export interface GroupOrganizerPermissions {
   readonly edit_group_name: boolean;
   readonly edit_group_privacy: boolean;
   readonly manage_organizers: boolean;
+  readonly manage_member_permissions: boolean;
   readonly delete_group: boolean;
+  readonly members_revise_session: boolean;
+  readonly members_start_open_play: boolean;
 }
 
 export const DEFAULT_GROUP_ORGANIZER_PERMISSIONS: GroupOrganizerPermissions = {
   edit_group_name: true,
   edit_group_privacy: true,
   manage_organizers: false,
+  manage_member_permissions: false,
   delete_group: false,
+  members_revise_session: false,
+  members_start_open_play: false,
 };
 
 export interface GroupRecord {
@@ -68,6 +78,7 @@ export interface PlayerAccountRecord {
   emailVerified?: boolean;
   avatarColor?: string | null;
   avatarIcon?: string | null;
+  readonly uiPreferences?: ResolvedUiPreferences;
   readonly createdAt: Date;
 }
 
@@ -134,6 +145,30 @@ export interface GroupOrganizerRecord {
   readonly isHost: boolean;
 }
 
+export interface GuestAccountRecord {
+  readonly id: string;
+  name: string;
+  gender?: PlayerGender | null;
+  readonly initialRating: number;
+  rating: number;
+  ratedGamesPlayed: number;
+  readonly shareToken: string;
+  readonly createdInGroupId?: string | null;
+  readonly createdAt: Date;
+}
+
+export interface SharedGroupGuestSummary {
+  readonly guestAccountId: string;
+  readonly name: string;
+  readonly gender?: PlayerGender | null;
+  readonly initialRating: number;
+  readonly rating: number;
+  readonly ratedGamesPlayed: number;
+  readonly shareToken: string;
+  readonly sourceGroupId: string;
+  readonly sourceGroupName: string;
+}
+
 export interface PlayerRecord {
   readonly id: string;
   readonly groupId: string;
@@ -143,12 +178,16 @@ export interface PlayerRecord {
   ratedGamesPlayed: number;
   readonly active: boolean;
   readonly accountId?: string | null;
+  readonly guestAccountId?: string | null;
+  readonly guestShareToken?: string | null;
   readonly username?: string | null;
   gender?: PlayerGender | null;
   readonly isPublic?: boolean;
   readonly visibilitySettings?: ProfileVisibilitySettings;
   readonly avatarColor?: string | null;
   readonly avatarIcon?: string | null;
+  readonly pinned?: boolean;
+  readonly initialRatingEdited?: boolean;
 }
 
 export type SessionType = "regular" | "open_play";
@@ -163,6 +202,43 @@ export interface PlayerSessionHistoryRecord {
   readonly rating: number;
   readonly type?: SessionType;
   readonly sessionName?: string | null;
+}
+
+export interface PlayerRecapParticipant {
+  readonly playerId: string;
+  readonly accountId: string | null;
+  readonly name: string;
+  readonly username: string | null;
+  readonly avatarColor: string | null;
+  readonly avatarIcon: string | null;
+  readonly team: 1 | 2;
+  readonly ratingBefore: number | null;
+  readonly ratingAfter: number | null;
+}
+
+export interface PlayerRecapMatch {
+  readonly matchId: string;
+  readonly sessionId: string;
+  readonly groupId: string;
+  readonly groupName: string;
+  readonly completedAt: Date;
+  readonly rated: boolean;
+  readonly playerTeam: 1 | 2;
+  readonly team1Score: number;
+  readonly team2Score: number;
+  readonly ratingBefore: number | null;
+  readonly ratingAfter: number | null;
+  readonly participants: readonly PlayerRecapParticipant[];
+}
+
+export interface GroupRecapMatch {
+  readonly matchId: string;
+  readonly groupId: string;
+  readonly completedAt: Date;
+  readonly rated: boolean;
+  readonly team1Score: number;
+  readonly team2Score: number;
+  readonly participants: readonly PlayerRecapParticipant[];
 }
 
 export interface SessionRecord {
@@ -204,6 +280,8 @@ export interface AttendanceRecord {
   readonly playerId: string;
   joinedRound: number;
   leftRound: number | null;
+  joinedAt?: Date | null;
+  leftAt?: Date | null;
 }
 
 export interface RoundRecord {
@@ -330,6 +408,7 @@ export interface RecordResultInput {
   readonly matchId: string;
   readonly team1Score: number;
   readonly team2Score: number;
+  readonly matchVersion?: number;
 }
 
 export interface BatchRecordResultInput extends RecordResultInput {
@@ -464,6 +543,8 @@ export type ChallengeSkillCategory =
   | "conditioning"
   | "strategy";
 
+export type ChallengeSkillLevel = PlayerSkillLevel;
+
 export interface ChallengeTemplateRecord {
   readonly id: string;
   readonly scope: "system" | "group";
@@ -473,6 +554,7 @@ export interface ChallengeTemplateRecord {
   readonly description: string;
   readonly instructions: string;
   readonly skillCategory: ChallengeSkillCategory;
+  readonly skillLevels?: readonly ChallengeSkillLevel[];
   readonly participantFormat: ChallengeParticipantFormat;
   readonly trackingFormat: ChallengeTrackingFormat;
   readonly scoreUnit: string;

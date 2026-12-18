@@ -2,24 +2,25 @@
 
 **Fair rounds. Fresh partners. Less time organizing, more time playing.**
 
-A mobile-first app for pickleball clubs and recurring groups. Manage attendance, generate varied court lineups, record scores, and follow player ratings and partner chemistry across sessions.
+An installable, mobile-first PWA for pickleball clubs and recurring groups. Manage attendance, generate balanced court lineups, score games courtside, track Elo-style ratings and partner chemistry, run training plans, and celebrate the season with an interactive Year-End Pickleball Recap.
 
 ![Pickleball Matchmaker home screen with account and quick-session options](docs/screenshots/home.webp)
 
-[Explore the screens](#screenshots) · [Run locally](#run-locally) · [Testing](#testing) · [Technical docs](#technical-docs)
+[What you can do](#what-you-can-do) · [Screenshots](#screenshots) · [Run locally](#run-locally) · [Testing](#testing) · [Stack & layout](#stack-and-project-layout) · [Docs](#documentation)
 
 ## What you can do
 
-- **Run organized sessions.** Choose up to six courts, mark attendance, and generate lineups that weigh playing time, consecutive sit-outs, repeat partners and opponents, and skill balance.
-- **Keep the group flexible.** Mix doubles, singles, and 2v1 courts; adjust attendance or court sizes as the session changes. Rated doubles affect Elo; singles and 2v1 games in normal sessions keep scores without changing ratings.
-- **Keep friends together.** Set session-specific Stay Together pairs, or let members request a partner for organizer approval. Friends generally play and sit together, with an exception when only one bench spot is available.
-- **Save scores and keep moving.** Save individual courts, batch-save results, or use **Save & Start** to save scores and start the next round in one action. Preview upcoming lineups before advancing.
-- **Correct mistakes.** Edit historical scores, cancel matches, or undo a round. Rating and chemistry replay keeps derived history consistent with corrected results.
-- **Choose another format.** Use Open Play for flexible game submissions, tournaments for bracket play, or a temporary quick session without creating an account.
-- **Follow progress.** Player profiles show ratings, results, and partner chemistry. Completed sessions include highlights and a player-by-player summary.
-- **Share the organizing.** Group hosts can appoint additional organizers. Public/private group and profile settings control visibility.
+- **Run balanced sessions courtside.** Configure up to 32 courts with Quick Presets (Doubles, Doubles + 2v1, Doubles + Singles) and generate lineups that weigh playing time, consecutive sit-outs, repeat partners and opponents, skill balance, and matchmaking variety (**Balanced / Varied / Wild**).
+- **Handle real-world mid-session changes.** Mix rated 2v2 doubles with unrated 2v1 and 1v1 courts, add pickup games (`+ Add Game`), and adjust attendance on the fly. Adding a player during a 0-score round automatically returns to matchup confirmation with them in **Sitting**; adding them after scores are entered places them in **Sitting** with next-round priority.
+- **Customize lineups without friction.** Pin regulars per group across roster and session attendance views, pair friends with **Stay Together** or organizer-approved partner requests, toggle the **First Server** indicator, and drag/tap to swap players in **Manual Edit** (with compact confirmation dialogs and account-synced *"Don't ask me again"* preferences).
+- **Keep rounds moving.** Enter scores per court, batch-save results, or use **Save & Start** to record scores and launch the next round in one tap—with an upcoming lineup preview and a 4-tab **Session Settings** modal (**Attendance**, **Courts**, **Partners**, **Prefs**).
+- **Correct mistakes safely.** Edit historical scores, cancel matches, edit an in-progress round's lineup, or undo/reshuffle a round. Deterministic global rating and chemistry replay keeps derived history consistent.
+- **Play any format.** Run structured matchmaking sessions, **Open Play** for flexible score logging, **Tournaments** for bracket play, or **Quick Sessions** without creating an account.
+- **Train between sessions.** Use the **Training Hub** (`/training`) to browse the categorized drill library, build personal or group training plans with editable target benchmarks, log practice sessions on a calendar, and send partner drill requests.
+- **Relive the season.** Open the **Year-End Pickleball Recap** (`/recap`) for an interactive, story-style deck of custom matchday posters—including an animated court rally, 2026 Court Calendar heatmap, Partner in Crime, Nemesis, Plot Armor, Rating Journey, and one-tap PNG share cards.
+- **Manage clubs & profiles.** Sign in with username/password or **Google OAuth** (with email recovery via Neon Auth), customize player avatars (colors & icons), view competition-ranked group leaderboards with hidden-rating masking, appoint co-organizers with granular permissions, and control group and profile privacy.
 
-The interface uses high contrast, large controls, a thumb-reachable action bar, and small pickleball animations with reduced-motion support.
+Built for one-handed courtside use with a high-contrast neobrutalist aesthetic, mobile bottom sheets, a sticky thumb-reachable action bar, an interactive onboarding walkthrough, and reduced-motion support.
 
 ## Screenshots
 
@@ -29,19 +30,19 @@ Captured from a local instance with a fictional **Riverside Pickleball Club** an
   <tr>
     <td width="50%" valign="top">
       <strong>Group dashboard</strong><br>
-      Manage the roster, search and filter players, and organize your club.<br><br>
+      Manage the roster, pin regulars, view competition-ranked leaderboards, and organize your club.<br><br>
       <a href="docs/screenshots/group-dashboard.webp"><img src="docs/screenshots/group-dashboard.webp" alt="Riverside club dashboard with a searchable roster and player ratings" width="100%"></a>
     </td>
     <td width="50%" valign="top">
       <strong>Session setup</strong><br>
-      Choose court sizes and select the players who are attending.<br><br>
+      Pick Quick Presets or custom court sizes and check in attending players.<br><br>
       <a href="docs/screenshots/session-setup.webp"><img src="docs/screenshots/session-setup.webp" alt="Session setup with two doubles courts and twelve selected players" width="100%"></a>
     </td>
   </tr>
   <tr>
     <td valign="top">
       <strong>Round lineups</strong><br>
-      Review teams, sitting players, and the matchmaking variety setting.<br><br>
+      Review teams, sitting players, First Server indicators, and matchmaking variety.<br><br>
       <a href="docs/screenshots/round-lineup.webp"><img src="docs/screenshots/round-lineup.webp" alt="Generated doubles lineups on two courts with four players sitting out" width="100%"></a>
     </td>
     <td valign="top">
@@ -53,30 +54,30 @@ Captured from a local instance with a fictional **Riverside Pickleball Club** an
   <tr>
     <td valign="top">
       <strong>Player profile</strong><br>
-      See your rating, partner chemistry, results, and groups.<br><br>
+      Track your rating history, partner chemistry, match results, and groups.<br><br>
       <a href="docs/screenshots/player-profile.webp"><img src="docs/screenshots/player-profile.webp" alt="Demo player profile showing current rating, chemistry spotlight, and match statistics" width="100%"></a>
     </td>
     <td valign="top">
-      <strong>Session recap</strong><br>
-      Look back at highlights and each player's results.<br><br>
+      <strong>Session summary</strong><br>
+      Look back at highlights, rating spotlight, and each player's results.<br><br>
       <a href="docs/screenshots/session-summary.webp"><img src="docs/screenshots/session-summary.webp" alt="Completed session showing game totals and closest-game, wins, and partnership highlights" width="100%"></a>
     </td>
   </tr>
 </table>
 
 <details>
-<summary><strong>On your phone</strong> — scoring with the action bar within reach</summary>
+<summary><strong>On your phone</strong> — scoring with the sticky action bar within reach</summary>
 <br>
 <img src="docs/screenshots/mobile-scoring.webp" alt="Mobile score entry with large score inputs and a sticky Save All and Save and Start action bar" width="390">
 </details>
 
 ## A typical club session
 
-1. Create an account and a group, then add registered players or guests.
-2. Start a normal session, select attendees and courts, and optionally pair friends with Stay Together.
-3. Review the proposed lineup, reshuffle or make manual changes, then confirm the round.
-4. Enter results and use **Save & Start** to advance. Adjust attendance as people arrive or leave.
-5. End the session and review its highlights, results, and rating changes.
+1. Create a player account (or sign in with Google) and set up a group, then add registered players or guests.
+2. Start a session, select attendees and court presets, and optionally pair friends with **Stay Together**.
+3. Review the proposed lineup, reshuffle or make swaps in **Manual Edit**, then start the round.
+4. Enter results and tap **Save & Start** to advance. Adjust attendance or courts mid-session as people arrive or leave.
+5. End the session to review the highlights carousel, rating changes, and full match history—and check your **Pickleball Recap** at the end of the season.
 
 ## Run locally
 
@@ -124,7 +125,7 @@ Generate a different secret for each secret variable; each must contain at least
 openssl rand -hex 32
 ```
 
-Keep environment files and database credentials out of Git. Use secure cookies (`SESSION_COOKIE_SECURE=true`) for HTTPS deployments. `.env.example` also includes `SETUP_TOKEN` for legacy setup compatibility; current group creation uses an authenticated player account.
+Keep environment files and database credentials out of Git. Use secure cookies (`SESSION_COOKIE_SECURE=true`) for HTTPS deployments. Optional Neon Auth / Google OAuth environment variables can be configured for email verification, password reset, and Google sign-in.
 
 ### 4. Migrate and start
 
@@ -158,10 +159,10 @@ npm run db:migrate:test
 npx playwright install chromium
 
 npm run test:integration
-npm run test:e2e
+npm run test:e2e -- --workers=4
 ```
 
-These suites create and modify test data; keep them off production and shared development databases. The browser suite covers desktop and mobile Chrome, organizer permissions, corrections, accessibility, failure recovery, and concurrent submissions. Its local server defaults to port **3100**.
+These suites create and modify test data; keep them off production and shared development databases. The browser suite covers desktop and mobile Chrome, organizer permissions, corrections, training, accessibility, failure recovery, and concurrent submissions. Its local server defaults to port **3100**.
 
 The maintenance suite creates its own temporary database on an explicitly supplied local PostgreSQL server:
 
@@ -175,26 +176,29 @@ MAINTENANCE_TEST_ADMIN_URL="$DATABASE_URL" npm run test:maintenance
 
 | Layer | Technology |
 | --- | --- |
-| Application | Next.js 16 App Router, React 19, TypeScript |
-| Styling | Tailwind CSS 4, Barlow Condensed, Atkinson Hyperlegible |
+| Application | Next.js 16 App Router (PWA), React 19, TypeScript |
+| Styling & Mobile UI | Tailwind CSS 4, `react-modal-sheet`, Barlow Condensed, Atkinson Hyperlegible |
 | Persistence | PostgreSQL / Neon with `postgres.js` |
-| Authentication | Player accounts, bcrypt password hashes, signed HTTP-only session cookies |
+| Authentication | Player accounts (bcrypt + signed HTTP-only cookies), Google OAuth, Neon Auth email recovery |
 | Hosting | Cloudflare Workers through OpenNext |
 | Verification | Vitest, Playwright, axe accessibility checks |
 
 ```text
-src/app/                 Routes and server actions
-src/components/          Shared UI and session screens
-src/lib/domain/          Session workflows, ratings, and chemistry replay
-src/lib/matchmaking/     Lineup generation, fairness scoring, and Stay Together
+src/app/                 Routes and server actions (sessions, groups, players, training, recap)
+src/components/          Shared UI, session screens, training hub, onboarding, and recap posters
+src/lib/domain/          Session workflows, ratings, leaderboards, avatars, and chemistry replay
+src/lib/matchmaking/     Lineup generation, fairness scoring, court presets, and Stay Together
+src/lib/recap/           Season recap engine, story book builder, and PNG share-card renderer
+src/lib/preferences/     Account-backed ui_preferences schema and dismissible prompt classes
+src/lib/onboarding/      Interactive onboarding walkthrough steps
 src/lib/db/              PostgreSQL repositories
-migrations/             Database migrations
-scripts/maintenance/    Controlled starting-rating corrections
-tests/                  Unit, component, simulation, integration, and E2E suites
-docs/                   Design notes, operations guides, and benchmarks
+migrations/              Database migrations
+scripts/maintenance/     Controlled starting-rating corrections
+tests/                   Unit, component, simulation, integration, and E2E suites
+docs/                    Page specs, architecture notes, operations guides, and benchmarks
 ```
 
-Matchmaking weights and the search iteration budget live in [`src/lib/matchmaking/config.ts`](src/lib/matchmaking/config.ts). Application request latency also includes database and rendering work; algorithm timings alone do not measure the full organizer experience.
+Matchmaking weights and the search iteration budget live in [`src/lib/matchmaking/config.ts`](src/lib/matchmaking/config.ts).
 
 ## Deployment
 
@@ -206,12 +210,17 @@ npm run preview:worker   # Build and preview with Wrangler
 npm run deploy:worker    # Build and deploy with Wrangler
 ```
 
-Configure the target database and authentication secrets in the deployment environment, and apply any pending migrations to that database. The deployment workflow and CI workflow run separately; the deploy workflow does not wait for the CI release gate.
+Configure the target database and authentication secrets in the deployment environment. Production deploys on Netlify (`[context.production]` in `netlify.toml`) automatically run `npm run db:migrate && npm run build` before going live, skipping already-applied migrations safely with a Postgres advisory lock. Cloudflare Workers deploys (`.github/workflows/deploy-cloudflare.yml`) target the development environment.
 
-## Technical docs
+## Documentation
 
+### System & architecture docs
+- [Matchmaking system](docs/matchmaking-system.md)
+- [Stay Together partners](docs/stay-together-partners.md)
 - [Elo rating system and displayed ratings](docs/elo-rating-system.md)
 - [Partner chemistry and privacy](docs/synergy-and-privacy-system.md)
 - [Controlled starting-rating maintenance](docs/operations/rating-maintenance.md)
 - [Organizer performance benchmarks](docs/benchmarks/2026-10-31-current-club-profile.md)
-- [Design specifications](docs/superpowers/specs/) and [implementation plans](docs/superpowers/plans/)
+
+### User-facing page docs
+- [Home](docs/pages/home.md) · [Auth](docs/pages/auth.md) · [Groups](docs/pages/groups.md) · [Sessions](docs/pages/sessions.md) · [Profile](docs/pages/profile.md) · [Players](docs/pages/players.md) · [Training](docs/pages/training.md) · [Recap](docs/pages/recap.md) · [Tournaments](docs/pages/tournaments.md)

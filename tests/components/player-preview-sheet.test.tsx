@@ -104,7 +104,7 @@ describe("PlayerPreviewSheet", () => {
       <PlayerPreviewSheet
         isOpen={true}
         onClose={vi.fn()}
-        player={baseGuestPlayer}
+        player={{ ...baseGuestPlayer, guestShareToken: "tok_jordan" }}
         rank={5}
         canViewDetails={true}
         canManage={true}
@@ -118,9 +118,26 @@ describe("PlayerPreviewSheet", () => {
 
     expect(html).toContain("Guest Jordan");
     expect(html).not.toContain("View Full Profile");
-    expect(html).toContain("Link to Existing Account");
-    expect(html).toContain("Edit Player Details");
-    expect(html).toContain("Remove from Group");
+    expect(html).toContain("View Guest Profile");
+    expect(html).toContain("Link/Merge Account");
+    expect(html).toContain("Share Profile");
+    expect(html).not.toContain("Edit Player Details");
+
+    const memberHtml = renderToStaticMarkup(
+      <PlayerPreviewSheet
+        isOpen={true}
+        onClose={vi.fn()}
+        player={{ ...baseGuestPlayer, guestShareToken: "tok_jordan" }}
+        rank={5}
+        canViewDetails={true}
+        canManage={false}
+        canRemove={false}
+      />,
+    );
+    expect(memberHtml).not.toContain("Share Profile");
+    expect(memberHtml).not.toContain("Link/Merge Account");
+    expect(html).toContain(">Remove<");
+    expect(html).not.toContain("Remove from Group");
     expect(html).not.toContain("GUEST");
   });
 

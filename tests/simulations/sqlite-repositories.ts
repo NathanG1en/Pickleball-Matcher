@@ -8,7 +8,9 @@ import type {
   PasswordResetTokenRecord,
   GroupRecord,
   GroupOrganizerRecord,
+  GroupRecapMatch,
   PlayerAccountRecord,
+  PlayerRecapMatch,
   PlayerSessionHistoryRecord,
   PlayerSynergyRecord,
   MatchPlayerRecord,
@@ -679,6 +681,10 @@ export class SqliteDomainRepository implements DomainRepository {
     // Avatar customization is not persisted in the simulation SQLite schema
   }
 
+  async updatePlayerAccountUiPreferences(): Promise<void> {
+    // UI preferences are not persisted in the simulation SQLite schema
+  }
+
   async updatePlayerPrivacy(accountId: string, isPublic: boolean, visibilitySettings?: ProfileVisibilitySettings): Promise<void> {
     if (visibilitySettings) {
       this.db.prepare("UPDATE player_accounts SET is_public = ?, visibility_settings = ? WHERE id = ?").run(isPublic ? 1 : 0, JSON.stringify(visibilitySettings), accountId);
@@ -832,6 +838,42 @@ export class SqliteDomainRepository implements DomainRepository {
     return updated ? { ...this.mapPlayerRecord(updated), username: account.username } : null;
   }
 
+  async getGuestAccount(): Promise<null> {
+    return null;
+  }
+
+  async getGuestAccountByShareToken(): Promise<null> {
+    return null;
+  }
+
+  async getGuestAccountStats(): Promise<{ sessions: number; wins: number; losses: number }> {
+    return { sessions: 0, wins: 0, losses: 0 };
+  }
+
+  async listGuestAccountGroups(): Promise<readonly { groupId: string; groupName: string; playerId: string; active: boolean }[]> {
+    return [];
+  }
+
+  async listSharedGroupGuests(): Promise<readonly []> {
+    return [];
+  }
+
+  async addGuestAccountToGroup(): Promise<PlayerRecord | null> {
+    return null;
+  }
+
+  async linkGuestToGuestAccount(): Promise<PlayerRecord | null> {
+    return null;
+  }
+
+  async claimGuestAccount(): Promise<null> {
+    return null;
+  }
+
+  async countGuestAccountRatedGroups(): Promise<number> {
+    return 0;
+  }
+
   async joinPublicGroup(accountId: string, groupId: string): Promise<PlayerRecord | null> {
     const group = await this.getGroup(groupId);
     if (!group?.isPublic && group?.ownerAccountId !== accountId) return null;
@@ -910,6 +952,14 @@ export class SqliteDomainRepository implements DomainRepository {
       rating: row.rating,
       type: (row.type as SessionType) ?? "regular",
     }));
+  }
+
+  async listPlayerRecapMatches(_accountId: string, _year: number): Promise<readonly PlayerRecapMatch[]> {
+    return [];
+  }
+
+  async listGroupRecapMatches(_groupId: string, _year: number): Promise<readonly GroupRecapMatch[]> {
+    return [];
   }
 
   async updateGroupVisibility(groupId: string, isPublic: boolean): Promise<void> {
@@ -1476,6 +1526,21 @@ export class SqliteDomainRepository implements DomainRepository {
         attendance.joinedRound,
         attendance.leftRound,
       );
+  }
+
+  async addRoundSit(roundId: string, playerId: string): Promise<void> {
+    this.db
+      .prepare(
+        `INSERT OR IGNORE INTO round_sits (round_id, player_id)
+         VALUES (?, ?)`,
+      )
+      .run(roundId, playerId);
+  }
+
+  async removeRoundSit(roundId: string, playerId: string): Promise<void> {
+    this.db
+      .prepare("DELETE FROM round_sits WHERE round_id = ? AND player_id = ?")
+      .run(roundId, playerId);
   }
 
   async insertStartedRound(record: StartedRoundRecord): Promise<void> {

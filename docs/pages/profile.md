@@ -12,14 +12,15 @@ The player profile page is where athletes can review their rating, track their g
 ## Profile Sections
 
 1. **Header & Identity**:
-   - **Avatar & Display Name**: A circular pastel avatar displaying the player's initials (or chosen icon) sits in the top-left of the profile header above the uppercase display name. In owner mode, a small black pencil button in a white circle on the bottom-right corner of the avatar opens a customization sheet (bottom sheet on mobile, centered modal on desktop) where the player can choose between their initials or an icon and pick a pastel background color.
+   - **Avatar & Display Name**: A circular pastel avatar displaying the player's initials (or chosen icon) sits in the top-left of the profile header above the display name (rendered in its original capitalization without forced uppercase). In owner mode, a small black pencil button in a white circle on the bottom-right corner of the avatar opens a customization sheet (bottom sheet on mobile, centered modal on desktop) where the player can choose between their initials or an icon and pick a pastel background color.
    - **Metadata Row**: Displays `@username`, gender (`Male` or `Female`), and the account visibility pill (`Everyone`, `Group Members Only`, or `Only You`) with its info tooltip trigger inline.
    - **Skill Tier & Rating Footer**: Separated by a thin divider at the bottom of the header card, showing `Skill Tier` on the left and a lime-filled `Rating` pill on the right (hidden if rating is private).
-   - **Recovery email banner:** on one's own profile, while no recovery email is on file or it isn't verified yet. The unverified version is one compact strip: a yellow envelope tile, **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →**. Hidden once verified. See [auth.md](auth.md).
-   - **Owner Controls**: "Edit Profile" button to enter edit mode, and three-dot options menu (`···`) with "Settings" and "Log Out".
+   - **Recovery email banner:** on one's own profile (`/players` and `/players/[username]` in owner mode), while no recovery email is on file or it isn't verified yet. When no recovery email is attached, an attention strip displays a yellow envelope-with-alert tile, **No recovery email**, "You don't have a way to recover your account if you forget your password.", **Not now**, and **Add email →**. The unverified version shows **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →**. Hidden once verified. See [auth.md](auth.md).
+   - **Owner Controls**: "Edit Profile" button to enter edit mode, and three-dot options menu (`···`) with "Settings", "Replay Tutorial", and "Log Out".
 2. **Overall Stats** (above Partner Chemistry):
    - Unified 3-column stat bar showing total **Sessions**, **Wins**, and **Losses** across all groups, paired with a bottom **Win Rate** percentage and lime progress bar.
    - **Privacy fallback**: Displays a locked notice ("Stats Private") if the player has hidden rating & stats.
+   - **Recap link (owner only)**: On `/players` and on their own `/players/[username]`, signed-in players see a lime **Your 2026 Recap** link card between Overall Stats and the Chemistry Spotlight, opening [`/recap`](recap.md). Other viewers never see it.
 3. **Chemistry Spotlight & Mutual Chemistry**:
    - **Best Partner**: Placed below Overall Stats, retaining the lime-to-yellow gradient card highlighting the partner with whom the player shares the highest synergy score, along with matches played together and percentage synergy boost.
    - **Mutual Chemistry**: When another signed-in player views the profile, displays mutual partner chemistry between the viewer and the profile owner in the main content stream.
@@ -45,11 +46,12 @@ The player profile page is where athletes can review their rating, track their g
    - Footer: "Last practiced N days ago" (or "No drills logged yet.").
 6. **Score History Chart**:
    - Visual trend of rating progression over time across completed sessions. Hidden if rating & stats are private.
-   - Week, Month, Year and All filters. Under the chart, a line reads "from → to rating" for the selected range. For **All**, "from" is the player's starting rating, so the line shows a change even after the first session.
+   - Week, Month, Year and All filters appear once the player has at least two sessions (hidden when there is no rating-over-time chart yet). Under the chart, a line reads "from → to rating" for the selected range. For **All**, "from" is the player's starting rating, so the line shows a change even after the first session.
    - **First session:** with exactly one session in range, there's no one-dot chart. A short note reads "[starting] → [current] rating after your first session." with "Play another session to see your rating trend over time." The chart appears from the second session.
    - **Interactive Swiping & Scrubbing**: Athletes can swipe across the rating timeline on touch devices or hover/drag on desktop to scrub through ratings over time without needing to tap individual dots. As you swipe across the chart, a vertical dashed guide line follows the gesture, highlighting the nearest session dot with an active ring, displaying a floating tooltip with the exact DUPR rating and session date, and updating active details under the chart. Tapping or releasing a swipe keeps the session pinned; clicking outside or pressing Escape dismisses the detail.
 7. **Past Sessions**:
-   - Chronological list of completed sessions with date, group name, session type (e.g. Regular or Open Play), and win/loss match records.
+   - Features a compact **List | Calendar** segmented tab toggle in the header so players can switch between the chronological session list and a monthly calendar view (with month stepper, `Today` button, clean Apple Calendar-style week rows on mobile with a color-coded bar underneath active dates reflecting games played, boxed tiles with session-count bubbles on desktop, and a selected-day inspector).
+   - Displays date, group name, session type (e.g. Regular or Open Play), and win/loss match records.
    - When viewed by the owner, includes direct links (`?from=profile`) to inspect session round results.
    - **Privacy fallback**: Displays a locked notice ("Past Sessions Private") if the player has hidden activity history.
 
@@ -64,12 +66,12 @@ Clicking the **Edit Profile** button switches the header into in-page edit mode:
 
 ## User Settings Modal (`···` Options Menu)
 
-Clicking the three dots (`···`) in the profile header opens the account actions dropdown, offering **Settings** and **Log Out**. Selecting **Settings** opens the User Settings Modal. It's styled like the Group Settings dialog: a fixed header, pill tabs and a scrolling content area. The header holds just **Settings** and a round **×** close button, which stays in view at any width. Clicking outside the dialog or pressing Escape also closes it. It's organized into tabs:
+Clicking the three dots (`···`) in the profile header opens the account actions dropdown, offering **Settings**, **Replay Tutorial** (resets first-visit tooltips and starts again on `/players/groups`), and **Log Out**. Selecting **Settings** opens the User Settings Modal. It's styled like the Session Settings and Group Settings dialogs: a fixed header with **Settings**, a gear icon, a **Close** button, full-width underline tabs (**Account** and **Privacy**), and a scrolling content area. Clicking outside the dialog or pressing Escape also closes it. It's organized into tabs:
 
-### 1. Account & Security Tab
+### 1. Account Tab
 - **Email**:
   - **Header:** **Email**, with a small **Change** link on the right (**Add** when there's no email).
-  - **Address:** the email itself, or "No email yet", followed by its status: a lime **✓ Verified** tag, or a yellow **Not verified** tag. Both are square-ish and black-bordered, like the rest of the app.
+  - **Address:** the email itself, or "No email yet" (with a note that you don't have a way to recover your account if you forget your password), followed by its status: a lime **✓ Verified** tag, or a yellow **Not verified** tag. Both are square-ish and black-bordered, like the rest of the app.
   - **Unverified email:** "Enter the 6-digit code we sent." with the code boxes from Verify Email right in the section.
     - **Checking:** a complete code is checked straight away. A right code switches the tag to **Verified**, hides the boxes and shows an "Email verified" toast. A wrong one shakes the boxes and says "That code didn't work. Check it, or send a new one."
     - **Didn't get it? Resend code:** sits under the boxes. It sends a fresh code, empties the boxes and changes to "New code sent."
@@ -117,6 +119,19 @@ In the community player directory (`/players/find`):
 - **Live Search & Filters**: Features live filtering as the user types (with internal magnifying glass icon) and a compact Filter button to filter by gender and minimum DUPR rating.
 - **Tappable Player Cards**: Player cards are directly tappable links with a subtle right chevron (`>`) to open the player's profile, eliminating separate "View Profile" buttons. Usernames are displayed in full without truncation.
 - **Privacy Controls**: For private players (`Only You`), their gender and current rating are hidden from other viewers to respect their privacy settings. Athletes with viewable profiles display their username, gender, and current rating.
+
+## Shareable Guest Profile (`/guests/[shareToken]`)
+
+Unclaimed guest players are backed by lightweight guest accounts so their rating stays unified across groups without appearing in global player search or Partner Chemistry.
+
+- **Unlisted & Organizer-Only Sharing:** Accessible via an unguessable `/guests/[shareToken]` link (`noindex, nofollow`). Only hosts and organizers of a group the guest belongs to can see the **Share** button (in the profile header, guest bottom sheet, and roster `···` menu) to copy or send the link.
+- **Navigation & Tab Memory:** Treated as part of the **Players** navigation tab (just like `/players/[username]`), so switching back to **Groups** and tapping **Players** returns to the guest profile; opening a guest profile from a group also displays a `← Back to Group` button.
+- **Muted Gray Profile Layout:** Mirrors the structure of a registered player profile (`/players/[username]`) in a muted neutral gray palette (`#F4F4F5` surfaces, neutral avatar and rating pill) with a top-right **Share** button for hosts/organizers.
+- **Visible vs. Blurred Sections:** Displays the guest's name, gender (if set), skill tier, DUPR rating (matching the group roster), overall stats (**Sessions**, **Wins**, **Losses**, and **Win Rate %**), and shared groups (only group names the viewer also belongs to). Account-only sections (**Partner Chemistry**, **Rating Trend**, and **Recent Activity / Past Sessions**) render as blurred locked previews explaining that they unlock once linked to a registered account.
+- **Claiming via Share Link:** Recipients of the link can claim the guest profile into their own account:
+  - **Signed-out visitors** see **Create Account & Claim** and **Sign in to claim** (preserving `?next=/guests/[shareToken]?claim=1` through signup, login, and Google OAuth).
+  - **Signed-in players** can confirm **Claim Profile** to merge all of the guest's group memberships and match history into their account (with a same-match collision guard), retire the guest share link, and replay ratings and partner chemistry.
+- **Organizer Add to Group:** Organizers who belong to another group without this guest can add the guest directly from the right column so their rating stays synced across groups.
 
 ## Visual Styling & Design System
 - **Crisp Neo-brutalist Borders**: Page headers, stat boxes, recovery banners, and static containers utilize crisp solid 2px borders (`border-2 border-black`) without drop shadows.

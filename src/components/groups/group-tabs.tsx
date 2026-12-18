@@ -31,6 +31,7 @@ export function GroupTabs({
       <div
         role="tablist"
         aria-label="Group sections"
+        data-tour="group-tabs"
         className="flex items-center gap-2 overflow-x-auto pb-0.5 lg:grid lg:grid-flow-col lg:auto-cols-fr lg:w-full lg:gap-1.5 lg:p-1.5 lg:rounded-2xl lg:border-[3px] lg:border-black lg:bg-white lg:overflow-visible"
       >
         <button

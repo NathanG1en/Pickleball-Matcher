@@ -526,5 +526,98 @@ describe("SessionService", () => {
       await expect(service.recalculateSynergies()).resolves.toBeUndefined();
     });
   });
+
+  it("clamps mid-round attendance joinedRound/leftRound when undoing the latest round so late joiners are included", async () => {
+    const extraPlayer = {
+      id: "player-9",
+      groupId: "group-1",
+      name: "Kevin",
+      initialRating: 1000,
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+    };
+    await repository.createPlayer(extraPlayer);
+
+    const session = await service.startSession({
+      groupId: "group-1",
+      courtCount: 2,
+      playerIds: players.slice(0, 8).map((player) => player.id),
+    });
+    const r1 = await service.startRound(session.id, await service.proposeRound(session.id, 1));
+    const r1Matches = repository.state.matches.filter((m) => m.roundId === r1.id);
+    await service.saveAndStartNextRound({
+      sessionId: session.id,
+      roundId: r1.id,
+      results: r1Matches.map((m) => ({ matchId: m.id, team1Score: 11, team2Score: 7 })),
+      nextProposal: await service.proposeRound(session.id, 2),
+    });
+
+    // Kevin joins while Round 2 is active (joinedRound = 3), and player-1 leaves (leftRound = 3).
+    await service.changeAttendance({ sessionId: session.id, playerId: extraPlayer.id, present: true });
+    await service.changeAttendance({ sessionId: session.id, playerId: "player-1", present: false });
+
+    // Undo Round 2 so Kevin can play in Round 2 (currentRoundNumber drops from 2 to 1).
+    await service.undoLatestRound(session.id);
+
+    const attendance = await repository.listAttendance(session.id);
+    const kevinAtt = attendance.find((a) => a.playerId === extraPlayer.id);
+    const p1Att = attendance.find((a) => a.playerId === "player-1");
+    expect(kevinAtt).toMatchObject({ joinedRound: 2, leftRound: null });
+    expect(p1Att).toMatchObject({ joinedRound: 1, leftRound: 2 });
+
+    // Kevin should now be included in matchmaking/court config (8 present players -> 2 courts of 4).
+    const updated = await service.updateCourtConfig({
+      sessionId: session.id,
+      courtCount: 2,
+      courtPlayerCounts: [4, 4],
+    });
+    expect(updated.proposal).toBeDefined();
+    const proposalIds = new Set([
+      ...updated.proposal!.courts.flatMap((c) => [...c.team1, ...c.team2]),
+      ...updated.proposal!.sitting,
+    ]);
+    expect(proposalIds.has(extraPlayer.id)).toBe(true);
+    expect(proposalIds.has("player-1")).toBe(false);
+  });
+
+  it("adds a mid-round joiner to active round sits and includes them when reshuffling the active round", async () => {
+    const finnick = {
+      id: "player-finnick",
+      groupId: "group-1",
+      name: "Finnick",
+      initialRating: 1000,
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+    };
+    await repository.createPlayer(finnick);
+
+    const session = await service.startSession({
+      groupId: "group-1",
+      courtCount: 2,
+      playerIds: players.slice(0, 8).map((player) => player.id),
+    });
+    const r1 = await service.startRound(session.id, await service.proposeRound(session.id, 1));
+
+    // Finnick arrives while Round 1 is active -> should be recorded as sitting in Round 1.
+    await service.changeAttendance({ sessionId: session.id, playerId: finnick.id, present: true });
+    const roundsAfterJoin = await repository.listStartedRounds(session.id);
+    expect(roundsAfterJoin[0].sits.some((s) => s.roundId === r1.id && s.playerId === finnick.id)).toBe(true);
+
+    // Reshuffling Round 1 should clamp Finnick's joinedRound to 1 and include him in the new proposal.
+    const reshuffled = await service.reshuffleRound(session.id, 42);
+    const reshuffledIds = new Set([
+      ...reshuffled.courts.flatMap((c) => [...c.team1, ...c.team2]),
+      ...reshuffled.sitting,
+    ]);
+    expect(reshuffledIds.has(finnick.id)).toBe(true);
+
+    const attendanceAfterReshuffle = await repository.listAttendance(session.id);
+    expect(attendanceAfterReshuffle.find((a) => a.playerId === finnick.id)).toMatchObject({
+      joinedRound: 1,
+      leftRound: null,
+    });
+  });
 });
 

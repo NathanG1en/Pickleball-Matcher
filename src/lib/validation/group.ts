@@ -31,7 +31,10 @@ export const groupOrganizerPermissionsSchema = z.object({
   edit_group_name: z.boolean(),
   edit_group_privacy: z.boolean(),
   manage_organizers: z.boolean(),
+  manage_member_permissions: z.boolean().default(false),
   delete_group: z.boolean(),
+  members_revise_session: z.boolean().default(false),
+  members_start_open_play: z.boolean().default(false),
 }).strict();
 
 export const updateGroupPermissionsSchema = z.object({
@@ -60,6 +63,12 @@ export const removeGroupPlayerSchema = z.object({
   playerId: entityIdSchema,
 }).strict();
 
+export const setPlayerPinnedSchema = z.object({
+  groupId: entityIdSchema,
+  playerId: entityIdSchema,
+  pinned: z.boolean(),
+}).strict();
+
 export const transferGroupHostSchema = z.object({
   groupId: entityIdSchema,
   playerId: entityIdSchema,
@@ -75,6 +84,26 @@ export const linkGuestPlayerSchema = z.object({
   groupId: entityIdSchema,
   playerId: entityIdSchema,
   targetAccountId: entityIdSchema,
+}).strict();
+
+export const linkGuestToGuestAccountSchema = z.object({
+  groupId: entityIdSchema,
+  playerId: entityIdSchema,
+  targetGuestAccountId: entityIdSchema,
+  startingRatingSource: z.enum(["source", "target"]).optional(),
+}).strict();
+
+export const addGuestAccountToGroupSchema = z.object({
+  groupId: entityIdSchema,
+  guestAccountId: entityIdSchema,
+}).strict();
+
+export const resolveGuestShareLinkSchema = z.object({
+  input: z.string().trim().min(1, "Paste a guest profile link or code.").max(300),
+}).strict();
+
+export const claimGuestProfileSchema = z.object({
+  shareToken: z.string().trim().min(1, "Invalid guest profile link.").max(128),
 }).strict();
 
 export const RESERVED_USERNAMES = new Set([
@@ -254,12 +283,37 @@ export const updatePlayerSchema = z
     name: z.string().trim().min(1).max(80).optional(),
     gender: z.enum(["male", "female"]).optional(),
     active: z.boolean().optional(),
+    initialRating: z.coerce
+      .number()
+      .finite()
+      .refine((val) => (val >= 2.0 && val <= 8.0) || (val >= 100 && val <= 3_000), {
+        message: "Starting rating must be between 2.000 and 8.000.",
+      })
+      .optional()
+      .transform((val) => (val === undefined ? undefined : normalizeInitialRating(val))),
+    confirmInitialRating: z.coerce
+      .number()
+      .finite()
+      .refine((val) => (val >= 2.0 && val <= 8.0) || (val >= 100 && val <= 3_000), {
+        message: "Confirmation rating must be between 2.000 and 8.000.",
+      })
+      .optional()
+      .transform((val) => (val === undefined ? undefined : normalizeInitialRating(val))),
     idempotencyKey: entityIdSchema,
   })
   .strict()
   .refine(
-    ({ name, gender, active }) => name !== undefined || gender !== undefined || active !== undefined,
+    ({ name, gender, active, initialRating }) =>
+      name !== undefined || gender !== undefined || active !== undefined || initialRating !== undefined,
     { message: "At least one player field must change" },
+  )
+  .refine(
+    ({ initialRating, confirmInitialRating }) =>
+      initialRating === undefined || confirmInitialRating === initialRating,
+    {
+      message: "Type the new starting rating twice to confirm.",
+      path: ["confirmInitialRating"],
+    },
   );
 
 export const deletePlayerSchema = z
@@ -279,4 +333,60 @@ export const mergeGuestPlayersSchema = z
     idempotencyKey: entityIdSchema.optional(),
   })
   .strict();
+
+export const importPlayerEntrySchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("account"),
+      accountId: entityIdSchema,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("guest_account"),
+      guestAccountId: entityIdSchema,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("guest"),
+      name: z.string().trim().min(1, "Player name is required.").max(80, "Name must be 80 characters or fewer."),
+      gender: z.enum(["male", "female"]).nullable().optional(),
+      initialRating: z.coerce
+        .number()
+        .finite()
+        .refine((val) => (val >= 2.0 && val <= 8.0) || (val >= 100 && val <= 3_000), {
+          message: "Initial rating must be between 2.000 and 8.000.",
+        })
+        .default(3.5)
+        .transform(normalizeInitialRating),
+    })
+    .strict(),
+]);
+
+export const importPlayersSchema = z
+  .object({
+    groupId: entityIdSchema,
+    sessionId: entityIdSchema.optional(),
+    entries: z
+      .array(importPlayerEntrySchema)
+      .min(1, "Select at least one player to import.")
+      .max(200, "Import up to 200 players at a time."),
+  })
+  .strict();
+
+export const resolveImportUsernamesSchema = z
+  .object({
+    groupId: entityIdSchema,
+    usernames: z.array(z.string().trim().min(1).max(30)).max(200),
+  })
+  .strict();
+
+export const getImportableGroupPlayersSchema = z
+  .object({
+    targetGroupId: entityIdSchema,
+    sourceGroupId: entityIdSchema,
+  })
+  .strict();
+
 

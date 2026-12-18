@@ -62,8 +62,11 @@ describe("AttendanceManager Component", () => {
     );
 
     expect(html).toContain("Alice");
-    expect(html).toContain("4 players selected");
-    expect(html).toContain("Available Courts");
+    expect(html).toContain("Attendance");
+    expect(html).toContain("4 players · 1 court");
+    expect(html).not.toContain("players selected");
+    expect(html).toContain("Courts");
+    expect(html).toContain("Active Courts");
     expect(html).toContain('aria-label="Court count"');
   });
 
@@ -284,12 +287,21 @@ describe("AttendanceManager Component", () => {
       />
     );
 
-    expect(html).toContain("Quick Presets (5 Players):");
+    expect(html).toContain("Quick Presets (5 Present)");
     expect(html).not.toContain("Odd Count");
     expect(html).toContain('data-testid="setup-preset-doubles_rotate"');
     expect(html).toContain('data-testid="setup-preset-all_active"');
-    expect(html).toContain("Only Doubles Matchups");
-    expect(html).toContain("Everyone Plays");
+    expect(html).toContain("Doubles");
+    expect(html).toContain("2v1 + Singles");
+  });
+
+  it("defaults to 0 players selected when selectedPlayerIds is omitted", () => {
+    const html = renderToStaticMarkup(
+      <AttendanceManager groupId="group-1" players={samplePlayers} />
+    );
+
+    expect(html).toContain("0 players · 1 court");
+    expect(html).toContain("⚠ Select at least 2 players to continue.");
   });
 });
 

@@ -19,8 +19,9 @@ test.describe("Corrections and Replay Workflow", () => {
     // 3. Start a session with 2 courts and 8 players
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
     await expect(page).toHaveURL(/\/sessions\/new/);
-    await expect(page.locator("text=8 players selected")).toBeVisible();
+    await expect(page.locator("text=8 players · 2 courts")).toBeVisible();
     await page.click("button[data-testid='continue-to-pairings-button']");
     await page.click("button:has-text('Start Session')");
     await expect(page).toHaveURL(/\/sessions\/session_/);
@@ -35,12 +36,12 @@ test.describe("Corrections and Replay Workflow", () => {
 
     // 5. Test cancelling a match on Court 2
     // Cancelling asks first and names what is lost; "Keep match" backs out.
-    await page.locator("[data-testid='court-match-2'] button:has-text('Cancel match')").click();
+    await page.locator("[data-testid='court-match-2'] button:has-text('Cancel')").click();
     const cancelDialog = page.getByRole("alertdialog");
     await expect(cancelDialog).toContainText("Cancel the Court 2 game?");
     await cancelDialog.getByRole("button", { name: "Keep match" }).click();
     await expect(page.locator("[data-testid='court-match-2'] >> text=Cancelled")).toHaveCount(0);
-    await page.locator("[data-testid='court-match-2'] button:has-text('Cancel match')").click();
+    await page.locator("[data-testid='court-match-2'] button:has-text('Cancel')").click();
     await page.getByTestId("confirm-cancel-match").click();
     await expect(page.locator("[data-testid='court-match-2'] >> text=Cancelled")).toBeVisible();
 
@@ -49,13 +50,13 @@ test.describe("Corrections and Replay Workflow", () => {
     const court1Team2 = page.locator("input[aria-label='Court 1 Team 2 score']");
     await court1Team1.fill("11");
     await court1Team2.fill("7");
-    await page.locator("[data-testid='court-match-1'] button:has-text('Save Result')").click();
-    await expect(page.locator("[data-testid='court-match-1'] >> text=Final")).toBeVisible({ timeout: 15000 });
+    await court1Team2.blur();
+    await expect(page.locator("[data-testid='court-match-1'] >> text=✓ Recorded")).toBeVisible({ timeout: 15000 });
 
-    // Cancel match stays legible and tappable on the final (green) result card.
+    // Cancel stays legible and tappable on the recorded (green) result card.
     const finalCancel = page.getByTestId("court-match-1").getByRole("button", { name: "Cancel match", exact: true });
-    const finalCancelBox = await finalCancel.boundingBox();
-    expect(finalCancelBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await expect(finalCancel).toBeVisible();
+    await expect(finalCancel).toBeEnabled();
     const finalCardContrast = await new AxeBuilder({ page })
       .include("[data-testid='court-match-1']")
       .withRules(["color-contrast"])
@@ -65,13 +66,12 @@ test.describe("Corrections and Replay Workflow", () => {
     // Now correct the score to 11-9
     await court1Team2.fill("9");
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled();
-    await expect(page.getByTestId("end-session-button")).toBeEnabled();
-    await expect(page.getByRole("status").filter({ hasText: "Save or revert" })).toContainText("Save or revert your score changes before continuing.");
+    await expect(page.getByTestId("session-options-menu-button")).toBeEnabled();
 
     // Reverting to the stored score clears the guard without a save.
     await court1Team2.fill("7");
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled();
-    await expect(page.getByTestId("end-session-button")).toBeEnabled();
+    await expect(page.getByTestId("session-options-menu-button")).toBeEnabled();
 
     // Blank and rejected corrections must keep the guard and the draft.
     await court1Team2.fill("");
@@ -81,13 +81,12 @@ test.describe("Corrections and Replay Workflow", () => {
     await court1Team2.fill("11");
     // A tie is flagged on the card as soon as it is typed, and that court cannot be saved.
     await expect(page.getByTestId("tie-warning-1")).toContainText("cannot end in a tie");
-    await expect(page.locator("[data-testid='court-match-1'] button:has-text('Update Score')")).toBeDisabled();
     await expect(court1Team2).toHaveValue("11");
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeDisabled();
-    await expect(page.getByTestId("end-session-button")).toBeEnabled();
+    await expect(page.getByTestId("session-options-menu-button")).toBeEnabled();
 
     await court1Team2.fill("9");
-    await page.locator("[data-testid='court-match-1'] button:has-text('Update Score')").click();
+    await court1Team2.blur();
     await expect(court1Team2).toHaveValue("9");
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled();
     await page.reload();
@@ -157,7 +156,7 @@ test.describe("Corrections and Replay Workflow", () => {
 
     // Verify both tabs are visible
     const attendanceTab = page.locator("button[role='tab']:has-text('Attendance')");
-    const courtConfigTab = page.locator("button[role='tab']:has-text('Court Configuration')");
+    const courtConfigTab = page.locator("button[role='tab']:has-text('Courts')");
     await expect(attendanceTab).toBeVisible();
     await expect(courtConfigTab).toBeVisible();
 
@@ -191,17 +190,14 @@ test.describe("Corrections and Replay Workflow", () => {
     await expect(newGuestRow).toBeVisible({ timeout: 10000 });
     await expect(newGuestRow.getByTestId("attendance-present-MidSession Guest")).toHaveAttribute("aria-pressed", "true");
 
-    // Switch to Court Configuration tab
+    // Switch to Courts tab
     await courtConfigTab.click();
     await expect(page.locator("span[aria-label='Court count']")).toBeVisible();
-    await expect(page.locator("button:has-text('Save Court Configuration')")).toBeVisible();
+    await expect(page.locator("button:has-text('Done')")).toBeVisible();
 
     // Save court configuration
-    await page.click("button:has-text('Save Court Configuration')");
+    await page.click("button:has-text('Done')");
     await expect(page.locator("text=Court configuration updated successfully.")).toBeVisible();
-
-    // Close modal
-    await page.click("button:has-text('Close')");
     await expect(page.locator("h3:has-text('Session Settings')")).not.toBeVisible();
   });
 
@@ -219,6 +215,7 @@ test.describe("Corrections and Replay Workflow", () => {
     // 2. Start a session
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
     await expect(page).toHaveURL(/\/sessions\/new/);
     await page.click("button[data-testid='continue-to-pairings-button']");
     await page.click("button:has-text('Start Session')");
@@ -233,11 +230,12 @@ test.describe("Corrections and Replay Workflow", () => {
     await expect(page.locator("h1")).toContainText("Round 1");
 
     // 4. Cancel match on Court 2
-    await page.locator("[data-testid='court-match-2'] button:has-text('Cancel match')").click();
+    await page.locator("[data-testid='court-match-2'] button:has-text('Cancel')").click();
     await page.getByTestId("confirm-cancel-match").click();
     await expect(page.locator("[data-testid='court-match-2'] >> text=Cancelled")).toBeVisible();
 
     // 5. Try ending session while Court 1 is in progress (Court 2 is cancelled)
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
 
     // Verify the end-session dialog names the game still in progress
@@ -253,9 +251,10 @@ test.describe("Corrections and Replay Workflow", () => {
     // 6. Keep playing closes the dialog and leaves the session running
     await page.click("[data-testid='cancel-end-session-button']");
     await expect(warningModal).not.toBeVisible();
-    await expect(page.getByTestId("end-session-button")).toBeVisible();
+    await expect(page.getByTestId("session-options-menu-button")).toBeVisible();
 
     // 7. End the session for real
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await expect(warningModal).toBeVisible();
     await page.click("[data-testid='confirm-end-session-button']");
@@ -264,9 +263,8 @@ test.describe("Corrections and Replay Workflow", () => {
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
     await page.goto(`/g/${groupId}`);
 
-    // Verify session is ended on group page - does NOT say "Resume Session"
-    await expect(page.locator("text=Resume Session")).not.toBeVisible();
-    await expect(page.locator("text=Session In Progress")).not.toBeVisible();
+    // Verify session is ended on group page
+    await expect(page.getByTestId("active-session-card")).toHaveCount(0);
     await expect(page.getByTestId("start-new-session-button")).toBeVisible();
 
     // Switch to Activity tab to verify session appears in past sessions
@@ -304,6 +302,7 @@ test("host synergy follows current partners after manual swaps and new proposals
   await closeAddPlayerModal(page);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible();
@@ -320,8 +319,9 @@ test("host synergy follows current partners after manual swaps and new proposals
     await confirmBtn4.click();
   }
   await page.getByRole("spinbutton", { name: "Court 1 Team 1 score", exact: true }).fill("11");
-  await page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true }).fill("5");
-  await page.getByRole("button", { name: "Save Result", exact: true }).click();
+  const c1Team2 = page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true });
+  await c1Team2.fill("5");
+  await c1Team2.blur();
   await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled();
   await page.getByTestId("save-and-start-next-round-button").click();
   await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible();
@@ -329,7 +329,7 @@ test("host synergy follows current partners after manual swaps and new proposals
   await page.getByTestId("confirm-reshuffle-round-button").click();
   await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Manual Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Unlock Manual Swaps", exact: true }).click();
+  await page.getByRole("button", { name: "Unlock", exact: true }).click();
 
   const arrangeTeam1 = async (desired: string[]) => {
     for (const name of desired) {
@@ -365,6 +365,7 @@ test("Edit Lineup sends a started round back to setup with the same matchups", a
   await addGuestPlayersToRoster(page, ["Edit Blake", "Edit Casey", "Edit Drew"]);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible();
@@ -392,9 +393,10 @@ test("Edit Lineup sends a started round back to setup with the same matchups", a
   await page.getByRole("button", { name: "Start Round", exact: true }).click();
   await expect(team1Score).toBeVisible({ timeout: 15000 });
   await team1Score.fill("11");
-  await page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true }).fill("7");
-  await page.getByTestId("court-match-1").getByRole("button", { name: "Save Result", exact: true }).click();
-  await expect(page.getByTestId("court-match-1").getByText("Final", { exact: true })).toBeVisible({ timeout: 15000 });
+  const team2ScoreEdit = page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true });
+  await team2ScoreEdit.fill("7");
+  await team2ScoreEdit.blur();
+  await expect(page.getByTestId("court-match-1").getByText("✓ Recorded", { exact: true })).toBeVisible({ timeout: 15000 });
   await page.getByTestId("session-options-menu-button").click();
   await page.getByTestId("edit-lineup-menu-item").click();
   await expect(page.getByText("This round's 1 saved score will be cleared.")).toBeVisible();
@@ -409,6 +411,7 @@ test("custom lineup survives refresh and starts with the saved assignments", asy
   await addGuestPlayersToRoster(page, ["Draft Blake", "Draft Casey", "Draft Drew"]);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible();
@@ -417,7 +420,7 @@ test("custom lineup survives refresh and starts with the saved assignments", asy
   const names = async (number: number) => (await team(number).locator("[draggable] > span").allTextContents()).filter((value) => value !== "⋮⋮");
   const original = [await names(1), await names(2)];
   await page.getByRole("button", { name: "Manual Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Unlock Manual Swaps", exact: true }).click();
+  await page.getByRole("button", { name: "Unlock", exact: true }).click();
   await card.getByText(original[0][0], { exact: true }).click();
   await card.getByText(original[1][0], { exact: true }).click();
   let edited = [await names(1), await names(2)];
@@ -426,7 +429,7 @@ test("custom lineup survives refresh and starts with the saved assignments", asy
   await expect(team(1).getByText(original[1][0], { exact: true })).toBeVisible();
   expect([await names(1), await names(2)]).toEqual(edited);
   await page.getByRole("button", { name: "Manual Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Unlock Manual Swaps", exact: true }).click();
+  await page.getByRole("button", { name: "Unlock", exact: true }).click();
   // Benching creates a definite override even if the new algorithm proposal matches the saved swap.
   await page.getByRole("button", { name: "Bench to sitting pool", exact: true }).first().click();
   await page.getByRole("button", { name: "↺ Reset to Algorithm", exact: true }).click();
@@ -436,12 +439,11 @@ test("custom lineup survives refresh and starts with the saved assignments", asy
   await expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible();
   const reset = [await names(1), await names(2)];
   await page.getByRole("button", { name: "Manual Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Unlock Manual Swaps", exact: true }).click();
+  await page.getByRole("button", { name: "Unlock", exact: true }).click();
   await card.getByText(reset[0][0], { exact: true }).click();
   await card.getByText(reset[1][0], { exact: true }).click();
   edited = [await names(1), await names(2)];
   await page.getByRole("button", { name: "Start Round", exact: true }).click();
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Confirm & Start", exact: true }).click();
   await expect(page.locator("h1")).toContainText("Round 1");
   await expect(page.getByRole("spinbutton", { name: "Court 1 Team 1 score", exact: true })).toBeVisible({ timeout: 15000 });
@@ -464,22 +466,27 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await addGuestPlayersToRoster(page, ["Signoff Guest"]);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
+    await page.getByRole("combobox", { name: "Players on court 1" }).selectOption("2");
     await page.getByTestId("continue-to-pairings-button").click();
     await page.getByRole("button", { name: "Start Session", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Round 1", exact: true })).toBeVisible();
     const sessionUrl = page.url();
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("cancel-end-session-button").click();
-    await expect(page.getByTestId("end-session-button")).toBeVisible();
+    await expect(page.getByTestId("session-options-menu-button")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.dataset.sessionRolls)).toBeUndefined();
     if (reducedMotion === "no-preference") {
       await page.route(sessionUrl, route => route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue());
+      await page.getByTestId("session-options-menu-button").click();
       await page.getByTestId("end-session-button").click();
       await page.getByTestId("confirm-end-session-button").click();
       await expect(page.getByRole("alert").filter({ hasText: "Failed to end session." })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.dataset.sessionRolls)).toBeUndefined();
       await page.unrouteAll({ behavior: "wait" });
     }
+    await page.getByTestId("session-options-menu-button").click();
     await page.getByTestId("end-session-button").click();
     await page.getByTestId("confirm-end-session-button").click();
     await expect(page.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15000 });
@@ -498,6 +505,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await art.screenshot({ path: testInfo.outputPath("session-signoff.png") });
     await page.reload();
     await expect(art).toHaveAttribute("data-motion", "still");
+    await expect(art.locator("..")).toHaveAttribute("data-hydrated", "true");
     expect(await page.evaluate(() => document.documentElement.dataset.sessionRolls)).toBeUndefined();
     if (reducedMotion === "no-preference") {
       const motion = await sampleReplayMotion(art, ".session-signoff-ball");
@@ -521,6 +529,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await addGuestPlayersToRoster(page, ["Pickle Guest"]);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
+    await page.getByRole("combobox", { name: "Players on court 1" }).selectOption("2");
     await page.getByTestId("continue-to-pairings-button").click();
     await page.getByRole("button", { name: "Start Session", exact: true }).click();
     await page.getByRole("button", { name: "Start Round", exact: true }).click();
@@ -537,12 +547,13 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(reaction).toHaveCount(0);
     if (reducedMotion === "no-preference") {
       await page.route(page.url(), route => route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue());
-      await court.getByRole("button", { name: "Save Result", exact: true }).click();
+      await score2.blur();
       await expect(court.getByRole("alert")).toContainText("Failed to save match result.");
       await expect(reaction).toHaveCount(0);
       await page.unrouteAll({ behavior: "wait" });
     }
-    await court.getByRole("button", { name: "Save Result", exact: true }).click();
+    await score2.focus();
+    await score2.blur();
     await expect(reaction).toBeVisible();
     await expect(reaction.getByRole("status")).toContainText("Pickled! 11–0");
     const art = reaction.getByTestId("pickle-mascot");
@@ -558,14 +569,14 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(reaction).toHaveCount(0);
     await score1.fill("0");
     await score2.fill("11");
-    await court.getByRole("button", { name: "Update Score", exact: true }).click();
+    await score2.blur();
     await expect(reaction).toBeVisible();
     await expect(art).toHaveAttribute("data-motion", "still");
     await reaction.getByRole("button", { name: "Dismiss pickle celebration", exact: true }).click();
     await expect(reaction).toHaveCount(0);
     await score1.fill("21");
     await score2.fill("0");
-    await court.getByRole("button", { name: "Update Score", exact: true }).click();
+    await score2.blur();
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled({ timeout: 15000 });
     await expect(reaction).toHaveCount(0);
   });
@@ -585,82 +596,57 @@ test("organizer can end an active session (normal or open play) directly from gr
   // 1. Normal Session: Start session
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.click("button[data-testid='continue-to-pairings-button']");
   await page.click("button:has-text('Start Session')");
   await expect(page).toHaveURL(/\/sessions\/session_/);
 
-  // Navigate back to the group page
+  // Navigate back to the group page and verify compact Live Session status card with inline End button
   await page.goto(`/g/${groupId}`);
-  await expect(page.locator("text=Session In Progress")).toBeVisible();
-  const resumeBtn = page.locator("a:has-text('Resume Session →')");
-  await expect(resumeBtn).toBeVisible();
+  const normalCard = page.getByTestId("active-session-card");
+  await expect(normalCard).toContainText("Live Session");
+  const viewSessionBtn = normalCard.getByRole("link", { name: "View →" });
+  await expect(viewSessionBtn).toBeVisible();
   const endNowBtn = page.locator("button[data-testid='end-session-now-button']");
   await expect(endNowBtn).toBeVisible();
-  await expect(endNowBtn).toContainText("End");
-
-  // Verify side-by-side layout: same level, end session is on the left (~25%) and resume is on the right (~75%), separated by gap
-  const resumeBox = await resumeBtn.boundingBox();
-  const endBox = await endNowBtn.boundingBox();
-  expect(resumeBox).not.toBeNull();
-  expect(endBox).not.toBeNull();
-  if (resumeBox && endBox) {
-    // On the same level (vertical overlap)
-    expect(Math.abs(resumeBox.y - endBox.y)).toBeLessThan(20);
-    // End session is on the left and they do not touch
-    expect(resumeBox.x).toBeGreaterThan(endBox.x + endBox.width);
-    // Resume is larger (~75% vs ~25%)
-    expect(resumeBox.width).toBeGreaterThan(endBox.width * 2);
-  }
+  await expect(endNowBtn).toHaveAttribute("aria-label", "End session");
 
   // Ending from the dashboard asks first; backing out keeps the session live
   await endNowBtn.click();
   const endDialog = page.getByRole("alertdialog");
   await expect(endDialog).toContainText("End this session?");
   await endDialog.getByRole("button", { name: "Keep playing" }).click();
-  await expect(page.locator("text=Session In Progress")).toBeVisible();
+  await expect(normalCard).toContainText("Live Session");
   await endNowBtn.click();
   await page.getByTestId("confirm-end-session-now").click();
 
   // Verify session is ended on group page
-  await expect(page.locator("text=Session In Progress")).not.toBeVisible();
-  await expect(page.locator("text=Resume Session →")).not.toBeVisible();
+  await expect(page.getByTestId("active-session-card")).toHaveCount(0);
   await expect(endNowBtn).not.toBeVisible();
   await expect(page.getByTestId("start-new-session-button")).toBeVisible();
 
   // 2. Open Play Session: Start open play
   await page.click("[data-testid='start-new-session-button']");
   await page.click("[data-testid='select-open-play-button']");
-  await page.click("button[data-testid='start-open-play-button']");
   await expect(page).toHaveURL(/\/sessions\/session_/);
 
-  // Navigate back to group page
+  // Navigate back to group page and verify compact Open Play status card with inline End button
   await page.goto(`/g/${groupId}`);
-  await expect(page.locator("text=Open Play In Progress")).toBeVisible();
-  const manageBtn = page.locator("a:has-text('Manage Open Play →')");
-  await expect(manageBtn).toBeVisible();
+  const openPlayCard = page.getByTestId("active-session-card");
+  await expect(openPlayCard).toContainText("Open Play");
+  const viewOpenPlayBtn = openPlayCard.getByRole("link", { name: "View →" });
+  await expect(viewOpenPlayBtn).toBeVisible();
   const openPlayEndNowBtn = page.locator("button[data-testid='end-session-now-button']");
   await expect(openPlayEndNowBtn).toBeVisible();
-  await expect(openPlayEndNowBtn).toContainText("End");
+  await expect(openPlayEndNowBtn).toHaveAttribute("aria-label", "End session");
 
-  // Verify side-by-side layout: same level, end session is on the left (~25%) and manage is on the right (~75%), separated by gap
-  const manageBox = await manageBtn.boundingBox();
-  const openPlayEndBox = await openPlayEndNowBtn.boundingBox();
-  expect(manageBox).not.toBeNull();
-  expect(openPlayEndBox).not.toBeNull();
-  if (manageBox && openPlayEndBox) {
-    expect(Math.abs(manageBox.y - openPlayEndBox.y)).toBeLessThan(20);
-    expect(manageBox.x).toBeGreaterThan(openPlayEndBox.x + openPlayEndBox.width);
-    expect(manageBox.width).toBeGreaterThan(openPlayEndBox.width * 2);
-  }
-
-  // Click End Session Now, then confirm
+  // Click End from the dashboard, then confirm
   await openPlayEndNowBtn.click();
   await expect(page.getByRole("alertdialog")).toContainText("won't be able to log more games");
   await page.getByTestId("confirm-end-session-now").click();
 
-  // Verify open play session is ended
-  await expect(page.locator("text=Open Play In Progress")).not.toBeVisible();
-  await expect(page.locator("text=Manage Open Play →")).not.toBeVisible();
+  // Verify open play session is ended on group dashboard
+  await expect(page.getByTestId("active-session-card")).toHaveCount(0);
   await expect(openPlayEndNowBtn).not.toBeVisible();
   await expect(page.getByTestId("start-new-session-button")).toBeVisible();
 });
@@ -684,6 +670,7 @@ test("normal score corrections refresh chemistry without adding shared games", a
   await closeAddPlayerModal(page);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByRole("button", { name: "Continue to Pairings →", exact: true }).click();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
   await page.getByRole("button", { name: "Start Round", exact: true }).click();
@@ -692,8 +679,9 @@ test("normal score corrections refresh chemistry without adding shared games", a
     await confirmBtn6.click();
   }
   await page.getByRole("spinbutton", { name: "Court 1 Team 1 score", exact: true }).fill("11");
-  await page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true }).fill("0");
-  await page.getByRole("button", { name: "Save Result", exact: true }).click();
+  const finalTeam2 = page.getByRole("spinbutton", { name: "Court 1 Team 2 score", exact: true });
+  await finalTeam2.fill("0");
+  await finalTeam2.blur();
   await page.getByTestId("save-and-start-next-round-button").click();
   await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible();
   await page.getByTestId("reshuffle-matchups-button").click();

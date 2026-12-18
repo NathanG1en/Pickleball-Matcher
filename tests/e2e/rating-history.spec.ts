@@ -6,7 +6,6 @@ test("joining a new session without playing does not reset the rating graph", as
   const { groupId, hostName, hostUsername } = await createTestGroup(page, `History carry-forward ${Date.now()}`);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-open-play-button").click();
-  await page.getByTestId("start-open-play-button").click();
   await expect(page).toHaveURL(/\/sessions\/session_/);
   for (const name of ["History Ally", "History Opponent A", "History Opponent B"]) {
     await page.locator("#guest-name-input").fill(name);
@@ -27,12 +26,14 @@ test("joining a new session without playing does not reset the rating graph", as
   await card.getByTestId("submit-game-button").click();
   await expect(page.getByTestId("open-play-matches-list")).toContainText("11");
   await expect(page.getByTestId("open-play-matches-list")).toContainText("7");
+  await page.getByTestId("session-options-menu-button").click();
   await page.getByTestId("end-session-button").click();
   await page.getByTestId("confirm-end-session-button").click();
   await expect(page.getByTestId("completed-session-full-view")).toBeVisible();
   await page.goto(`/g/${groupId}`);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
+  await page.getByRole("button", { name: "Select All", exact: true }).click();
   await page.getByTestId("continue-to-pairings-button").click();
   await page.getByRole("button", { name: "Start Session", exact: true }).click();
   await expect(page).toHaveURL(/\/sessions\/session_/);

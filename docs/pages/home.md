@@ -1,6 +1,6 @@
 # Home — `/`
 
-The home page provides a modern, editorial neo-brutalist entry point to the Pickleball Matchmaker application, getting players back to their groups and running sessions quickly.
+The home page provides a modern, editorial neo-brutalist entry point to the Pickleball Matchmaker application, getting players back to their groups and running sessions quickly. Static section containers (**Live Now**, the hero card, and **Your groups**) use crisp black borders without offset drop shadows, reserving drop shadows for clickable controls and action cards.
 
 ## Responsive Navigation System
 
@@ -33,10 +33,11 @@ The application features an Instagram-inspired responsive navigation system shar
 
 ## Live Now
 
-When any group the viewer belongs to has a session in progress, a compact, informative status card appears at the top:
+When any group the viewer belongs to has a session in progress, a single compact grouped banner appears at the top of the page so the hero section stays visible above the fold on mobile (and is hidden completely when 0 sessions are active):
 
-- **What the card shows:** An eye-catching lime live badge ("Live now · Round N in play", "Lineup being set", or "Open play is running"), the group name, and an obvious action button.
-- **What tapping it does:** **See my court →** opens the running session with the viewer's court pinned at the top.
+- **Header:** A slim top bar with a pulsing lime indicator dot and muted uppercase `LIVE NOW (<count>)` label.
+- **Session rows:** Each active session renders as a horizontal, fully tappable row separated by thin 1px dividers showing the group name in bold display text (wrapping gracefully without truncation), a short muted status subtitle (`Round N in play`, `Lineup being set`, or `Open play running`), and a compact black **Court →** pill on the right.
+- **What tapping it does:** Tapping anywhere on a row opens that running session with the viewer's court pinned at the top.
 
 ## Hero
 
@@ -49,13 +50,24 @@ The hero section introduces the application's core identity with balanced, refin
   - **Signed In:** Features a horizontally spread profile footer row beneath the divider spanning across the card with a neon-lime initial avatar and "PLAYING AS" @username on the left, and a distinct neon-lime "View Profile →" button on the right.
   - **Signed Out:** Integrates the **Sign In to Play →**, **Create an Account**, and **Start a Quick Session** actions within the card.
 
+## Pickleball Recap Portal & Access
+
+For signed-in players (see [recap.md](recap.md)):
+
+- **First-launch portal slam**: If the player has not yet seen the current recap year (`seenRecapYears` in `uiPreferences`), the regular home screen renders normally and stays visible underneath. After 500ms, a lime-and-cream **Pickleball Recap** portal card (featuring the court-line frame, bouncing Lottie pickleball, large year numeral, and personalized ready message) slams diagonally in from the top-left, driven by `lottie-web` with top-left speed streaks and an impact starburst.
+  - **Open Your 2026 Recap →**: Marks the recap year as seen and launches `/recap?from=home`.
+  - **Go to Home** (or clicking outside the portal / pressing `Escape`): Marks the recap year as seen and dismisses the portal directly back to the visible home screen.
+  - Under `prefers-reduced-motion: reduce`, the portal displays immediately in its settled pose without motion.
+  - In development, visiting `/?recapPortal=1` replays the portal animation without persisting seen state.
+- **Persistent home access**: Once the recap has been opened or dismissed, the normal home screen displays a lime **Your 2026 Recap** entry card below the hero linking to `/recap?from=home`, alongside the player profile entry card on `/players`.
+
 ## Main Actions
 
-Three primary action cards provide fast, direct access to core features across both mobile and desktop (available to signed-in users):
+Three primary action cards provide fast, direct access to core features across both mobile and desktop (available to signed-in users). Each clickable card pairs a flat bordered icon badge (without a drop shadow) on `#FFFDF7` with a top-right chevron matching the 2026 Recap card (no redundant bottom CTA text):
 
 1. **Find Groups:** Discover recurring pickleball groups, check skill levels, and join rosters.
-2. **Find Players:** Look up players across groups, inspect chemistry rankings, and match history.
-3. **Create A Group:** Set up new groups, configure courts, and run automated round-robins.
+2. **Find Players:** Look up registered players by name or `@username`, inspect chemistry rankings, and match history.
+3. **Create A Group:** Configure courts, invite members, and auto-generate balanced round-robins.
 
 ## User States & Actions
 
@@ -63,6 +75,7 @@ Three primary action cards provide fast, direct access to core features across b
   - Active live session status cards and organizer session indicators (if in progress).
   - **Recovery email banner**: not shown on the home page; it lives on the player's own profile (see [profile.md](profile.md)), so the home page stays focused on playing. On the profile it appears while the player has no verified recovery email. It's one compact strip. With an unverified email it shows a yellow envelope tile, **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →** on the right (on a phone, the links and button share a row). With no email it reads **Add a recovery email** with **Add email →** and **Not now**. See [auth.md](auth.md).
   - Refined hero section containing "FAIR ROUNDS. FRESH PARTNERS.", subtitle, pickleball divider, and the compact profile footer row (**Playing as @username** and **View Profile →**).
+  - **Your 2026 Recap** entry card (and on first launch when unseen, the home screen slams in the Recap portal first).
   - **Your groups** listing showing all active groups.
   - Three main action cards (**Find Groups**, **Find Players**, and **Create A Group**).
   - Account logout is available via the Profile page and the desktop top navigation account dropdown.

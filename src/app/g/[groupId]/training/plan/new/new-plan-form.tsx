@@ -9,6 +9,7 @@ import type {
   GroupTrainingPlanItemRecord,
 } from "@/lib/domain/types";
 import { formatWeekOf, getWeekNumberFromDate } from "@/lib/domain/training-calculator";
+import { drillSkillLevelSearchText } from "@/lib/domain/drill-skill-levels";
 import { CheckIcon, SearchIcon, XIcon } from "@/components/ui/icons";
 
 export interface NewPlanFormProps {
@@ -130,7 +131,8 @@ export function NewPlanForm({
       const inTitle = c.title.toLowerCase().includes(q);
       const inDesc = c.description.toLowerCase().includes(q);
       const inCat = catLabel.includes(q);
-      if (!inTitle && !inDesc && !inCat) return false;
+      const inLevel = drillSkillLevelSearchText(c.skillLevels).includes(q);
+      if (!inTitle && !inDesc && !inCat && !inLevel) return false;
     }
     return true;
   });

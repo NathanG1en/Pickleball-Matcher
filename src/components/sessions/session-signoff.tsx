@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { PickleballIcon } from "@/components/ui/icons";
 import { consumeSessionEnded } from "@/lib/animations/session-signoff";
+
+const emptySubscribe = () => () => {};
+const useHydrated = () => useSyncExternalStore(emptySubscribe, () => true, () => false);
 
 export function SessionSignOffSvg({
   svgRef,
@@ -61,6 +64,7 @@ export function AnimatedSessionSignOffIcon({
 }) {
   const artRef = useRef<SVGSVGElement>(null);
   const played = useRef(false);
+  const isHydrated = useHydrated();
 
   useEffect(() => {
     const art = artRef.current;
@@ -86,6 +90,7 @@ export function AnimatedSessionSignOffIcon({
   return (
     <button
       type="button"
+      data-hydrated={isHydrated ? "true" : undefined}
       aria-label={ariaLabel}
       title={ariaLabel}
       onClick={replay}
@@ -111,6 +116,7 @@ export function SessionSignOff({
 }) {
   const artRef = useRef<SVGSVGElement>(null);
   const played = useRef(false);
+  const isHydrated = useHydrated();
 
   useEffect(() => {
     const art = artRef.current;
@@ -131,6 +137,7 @@ export function SessionSignOff({
   return (
     <button
       type="button"
+      data-hydrated={isHydrated ? "true" : undefined}
       aria-label="Replay session sign-off"
       title="Replay session sign-off"
       className="inline-flex h-11 w-[72px] shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 text-black"

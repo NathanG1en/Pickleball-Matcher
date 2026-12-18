@@ -1,0 +1,105 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { ActivityCalendar, ActivityViewTabs } from "@/components/ui/activity-calendar";
+import { ClientDate } from "@/components/ui/client-date-time";
+import { ChevronRightIcon } from "@/components/ui/icons";
+import type { PlayerSessionHistoryRecord } from "@/lib/domain/types";
+
+export interface PlayerActivityViewProps {
+  readonly history: readonly PlayerSessionHistoryRecord[];
+  readonly showSessionLinks?: boolean;
+  readonly emptyMessage?: string;
+  readonly initialView?: "list" | "calendar";
+}
+
+function renderSessionRow(
+  item: PlayerSessionHistoryRecord,
+  showSessionLinks: boolean,
+  isCalendarItem = false,
+) {
+  return (
+    <article
+      key={`${item.groupId}-${item.sessionId}`}
+      data-testid={`player-session-${item.sessionId}`}
+      className={
+        isCalendarItem
+          ? "flex items-center justify-between gap-3 rounded-xl bg-neutral-100/80 px-3.5 py-2.5"
+          : "flex items-center justify-between gap-3 border-t-2 border-neutral-100 py-3"
+      }
+    >
+      <div className="min-w-0">
+        <h3 className="font-black text-black truncate">
+          {item.sessionName ? `${item.sessionName} · ` : null}
+          <ClientDate
+            date={item.startedAt}
+            options={{ month: "short", day: "numeric", year: "numeric" }}
+          />
+        </h3>
+        <p className="text-xs font-bold text-neutral-600">
+          {item.groupName}
+          {item.type === "open_play" ? " (Open Play)" : ""}
+          {" · "}
+          {item.wins}W – {item.losses}L
+        </p>
+      </div>
+      {showSessionLinks && (
+        <Link
+          href={`/g/${item.groupId}/sessions/${item.sessionId}?from=profile`}
+          aria-label="Go to session"
+          title="Go to session"
+          className="p-1.5 text-black hover:translate-x-0.5 transition-transform cursor-pointer shrink-0"
+        >
+          <span className="sr-only">Go to session</span>
+          <ChevronRightIcon className="w-5 h-5 stroke-[2.5]" />
+        </Link>
+      )}
+    </article>
+  );
+}
+
+export function PlayerActivityView({
+  history,
+  showSessionLinks = true,
+  emptyMessage = "Sessions you attend will show up here.",
+  initialView = "list",
+}: PlayerActivityViewProps) {
+  const [viewMode, setViewMode] = useState<"list" | "calendar">(initialView);
+
+  return (
+    <section className="space-y-3 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
+          Past Sessions
+        </h2>
+        <ActivityViewTabs
+          viewMode={viewMode}
+          onChange={setViewMode}
+          ariaLabel="Past sessions view"
+        />
+      </div>
+
+      {viewMode === "list" ? (
+        history.length === 0 ? (
+          <p className="text-sm font-bold text-neutral-600">{emptyMessage}</p>
+        ) : (
+          <div>{history.map((item) => renderSessionRow(item, showSessionLinks, false))}</div>
+        )
+      ) : (
+        <ActivityCalendar
+          items={history}
+          getItemDate={(item) => item.startedAt}
+          getItemCount={(item) => item.wins + item.losses}
+          intensityThresholds={[3, 6]}
+          dataTestId="player-activity-calendar"
+          renderDayItems={(dayItems) => (
+            <div className="space-y-2">
+              {dayItems.map((item) => renderSessionRow(item, showSessionLinks, true))}
+            </div>
+          )}
+        />
+      )}
+    </section>
+  );
+}

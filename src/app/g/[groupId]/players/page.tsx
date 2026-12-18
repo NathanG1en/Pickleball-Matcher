@@ -54,7 +54,7 @@ export default async function GroupPlayersPage({
       </div>
 
       <header>
-        <h1 className="font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-black break-words [overflow-wrap:anywhere]">
+        <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-black break-words [overflow-wrap:anywhere]">
           {group.name} Roster
         </h1>
         <p className="text-sm font-bold text-neutral-700 mt-1">

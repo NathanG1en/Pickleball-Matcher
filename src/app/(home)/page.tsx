@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HomePickleball } from "@/components/home/home-pickleball";
+import { HomeRecapCard, HomeRecapPortal } from "@/components/home/home-recap-portal";
 import {
   getActiveOrganizerSession,
   getActivePlayerAccountId,
@@ -13,7 +14,9 @@ import {
 } from "@/components/home/your-groups-home";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { GroupRecord, PlayerAccountRecord } from "@/lib/domain/types";
-import { UsersIcon, SearchIcon, ZapIcon } from "@/components/ui/icons";
+import { hasSeenRecapYear } from "@/lib/preferences/ui-preferences";
+import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
+import { ChevronRightIcon, UsersIcon, SearchIcon, ZapIcon } from "@/components/ui/icons";
 
 
 async function getGuestGroups(): Promise<Record<string, string>> {
@@ -74,7 +77,14 @@ async function loadHomeGroups(
   );
 }
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ recapPortal?: string }>;
+} = {}) {
+  const resolvedSearchParams = await (searchParams ?? Promise.resolve<{ recapPortal?: string }>({}));
+  const forcePortalPreview =
+    process.env.NODE_ENV === "development" && resolvedSearchParams.recapPortal === "1";
   const session = await getActiveOrganizerSession();
   const playerAccountId = await getActivePlayerAccountId();
   let activeGroup: GroupRecord | null = null;
@@ -100,7 +110,7 @@ export default async function HomePage() {
       <main className="min-h-full px-4 py-6 sm:py-12 max-w-2xl mx-auto">
         {/* Welcome / Hero Section with combined Sign In & Registration actions */}
         <section
-          className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 sm:p-8 shadow-[3px_3px_0px_0px_#000] sm:shadow-[4px_4px_0px_0px_#000]"
+          className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 sm:p-8"
           aria-labelledby="home-title"
         >
           {/* Distinctive Barlow Condensed Display Heading */}
@@ -158,7 +168,12 @@ export default async function HomePage() {
     );
   }
 
-  return (
+  const recapAvailable = canViewRecap(playerAccount.username);
+  const showRecapPortal =
+    recapAvailable &&
+    (forcePortalPreview || !hasSeenRecapYear(playerAccount.uiPreferences, RECAP_YEAR));
+
+  const homeContent = (
     <main className="min-h-full px-4 py-6 sm:py-8 max-w-4xl mx-auto space-y-6 sm:space-y-8">
       {/* 1. Live Sessions Banner (if any live games in progress) */}
       <LiveSessionsHome groups={homeGroups} />
@@ -177,7 +192,7 @@ export default async function HomePage() {
               </span>
             </div>
 
-            <h2 className="font-display text-2xl font-black uppercase text-black leading-tight truncate">
+            <h2 className="font-display text-2xl font-black text-black leading-tight truncate">
               {activeGroup.name}
             </h2>
             <p className="text-xs font-bold text-neutral-700">
@@ -198,7 +213,7 @@ export default async function HomePage() {
 
       {/* 3. Hero Section: Refined brand introduction with compact profile footer */}
       <section
-        className="text-center space-y-4 sm:space-y-5 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 sm:p-7 shadow-[3px_3px_0px_0px_#000] sm:shadow-[4px_4px_0px_0px_#000]"
+        className="text-center space-y-4 sm:space-y-5 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 sm:p-7"
         aria-labelledby="home-title"
       >
         {/* Distinctive Barlow Condensed Display Heading */}
@@ -228,9 +243,9 @@ export default async function HomePage() {
         {/* Subtle, horizontally aligned profile footer row */}
         <div
           aria-label="Account status"
-          className="pt-1.5 sm:pt-2 flex items-center justify-between gap-3 sm:gap-4 w-full max-w-3xl mx-auto px-1 sm:px-2"
+          className="pt-1.5 sm:pt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-3.5 sm:gap-4 w-full max-w-3xl mx-auto px-1 sm:px-2"
         >
-          <div className="flex items-center gap-2.5 text-left min-w-0">
+          <div className="flex items-center gap-2.5 text-left min-w-[120px] flex-1">
             <span className="w-8 h-8 rounded-full bg-[#ccff00] border-2 border-black flex items-center justify-center font-display font-black text-sm text-black shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
               {playerAccount.username.charAt(0).toUpperCase()}
             </span>
@@ -245,14 +260,17 @@ export default async function HomePage() {
           </div>
           <Link
             href="/players"
-            className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black font-bold text-sm sm:text-sm border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center text-center leading-tight px-3.5 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black font-bold text-sm sm:text-sm border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all shrink-0 cursor-pointer"
           >
             View Profile →
           </Link>
         </div>
       </section>
 
-      {/* 4. Your Groups Section */}
+      {/* 4. Pickleball Recap Entry Card */}
+      {recapAvailable && <HomeRecapCard year={RECAP_YEAR} />}
+
+      {/* 5. Your Groups Section */}
       <YourGroupsHome groups={homeGroups} />
 
       {/* 6. Main Action Cards: Cohesive, Refined 3-Card Layout */}
@@ -261,83 +279,83 @@ export default async function HomePage() {
           {/* Action 1: Find Groups */}
           <Link
             href="/players/groups"
-            className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
+            data-tour="home-find-groups"
+            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
           >
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="w-10 h-10 rounded-xl bg-[#fde047] border-2 border-black flex items-center justify-center text-black shadow-[2px_2px_0px_0px_#000]">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-[#fde047] border-2 border-black flex items-center justify-center text-black">
                   <UsersIcon className="w-5 h-5 stroke-[2.5]" />
                 </span>
-                <span className="text-neutral-600 group-hover:text-black group-hover:translate-x-0.5 transition-all font-black text-lg">
-                  →
-                </span>
+                <h3 className="font-display text-2xl font-black uppercase text-black leading-tight">
+                  Find Groups
+                </h3>
               </div>
-              <h3 className="font-display text-2xl font-black uppercase text-black mt-4">
-                Find Groups
-              </h3>
-              <p className="text-xs text-neutral-600 font-medium mt-1 leading-relaxed">
-                Discover recurring pickleball groups, check skill levels, and join rosters.
-              </p>
+              <ChevronRightIcon className="h-5 w-5 shrink-0 stroke-[2.5] text-black mt-1 group-hover:translate-x-0.5 transition-transform" />
             </div>
-            <span className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-black group-hover:underline">
-              Browse groups →
-            </span>
+            <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
+              Discover recurring pickleball groups, check skill levels, and join rosters.
+            </p>
           </Link>
 
           {/* Action 2: Find Players */}
           <Link
             href="/players/find"
-            className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
+            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
           >
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="w-10 h-10 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center text-black shadow-[2px_2px_0px_0px_#000]">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center text-black">
                   <SearchIcon className="w-5 h-5 stroke-[2.5]" />
                 </span>
-                <span className="text-neutral-600 group-hover:text-black group-hover:translate-x-0.5 transition-all font-black text-lg">
-                  →
-                </span>
+                <h3 className="font-display text-2xl font-black uppercase text-black leading-tight">
+                  Find Players
+                </h3>
               </div>
-              <h3 className="font-display text-2xl font-black uppercase text-black mt-4">
-                Find Players
-              </h3>
-              <p className="text-xs text-neutral-600 font-medium mt-1 leading-relaxed">
-                Look up players across groups, inspect chemistry rankings, and match history.
-              </p>
+              <ChevronRightIcon className="h-5 w-5 shrink-0 stroke-[2.5] text-black mt-1 group-hover:translate-x-0.5 transition-transform" />
             </div>
-            <span className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-black group-hover:underline">
-              Search roster →
-            </span>
+            <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
+              Look up registered players by name or @username, inspect chemistry rankings, and match history.
+            </p>
           </Link>
 
           {/* Action 3: Create A Group */}
           <Link
             href="/setup"
-            className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#e0f2fe] hover:bg-sky-100 shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
+            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
           >
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="w-10 h-10 rounded-xl bg-[#7dd3fc] border-2 border-black flex items-center justify-center text-black shadow-[2px_2px_0px_0px_#000]">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-[#7dd3fc] border-2 border-black flex items-center justify-center text-black">
                   <ZapIcon className="w-5 h-5" />
                 </span>
-                <span className="text-neutral-600 group-hover:text-black group-hover:translate-x-0.5 transition-all font-black text-lg">
-                  →
-                </span>
+                <h3 className="font-display text-2xl font-black uppercase text-black leading-tight">
+                  Create A Group
+                </h3>
               </div>
-              <h3 className="font-display text-2xl font-black uppercase text-black mt-4">
-                Create A Group
-              </h3>
-              <p className="text-xs text-neutral-600 font-medium mt-1 leading-relaxed">
-                Configure courts, invite members, and auto-generate balanced round-robins.
-              </p>
+              <ChevronRightIcon className="h-5 w-5 shrink-0 stroke-[2.5] text-black mt-1 group-hover:translate-x-0.5 transition-transform" />
             </div>
-            <span className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-black group-hover:underline">
-              Start group setup →
-            </span>
+            <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
+              Configure courts, invite members, and auto-generate balanced round-robins.
+            </p>
           </Link>
         </div>
       </section>
 
     </main>
   );
+
+  if (showRecapPortal) {
+    return (
+      <HomeRecapPortal
+        year={RECAP_YEAR}
+        playerName={playerAccount.name}
+        persistSeen={!forcePortalPreview}
+      >
+        {homeContent}
+      </HomeRecapPortal>
+    );
+  }
+
+  return homeContent;
 }

@@ -68,7 +68,7 @@ export function GroupWeeklyPlanCard({
           </span>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight">
+              <h2 className="font-display text-lg sm:text-xl font-black text-black leading-tight">
                 {group.name}
               </h2>
               <span

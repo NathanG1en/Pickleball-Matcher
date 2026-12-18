@@ -10,7 +10,9 @@ import {
   TargetIcon,
   PickleballIcon,
   LogOutIcon,
+  InfoIcon,
 } from "@/components/ui/icons";
+import { dispatchStartOnboardingTour } from "@/lib/onboarding/tutorial-steps";
 import { useState, useRef, useEffect, useSyncExternalStore, useMemo } from "react";
 import { playerLogoutAction } from "@/app/actions/player-account";
 import { clearRecentGroups } from "@/lib/storage/recent-groups";
@@ -215,6 +217,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                 <IntentPrefetchLink
                   key={item.id}
                   href={item.href}
+                  data-tour={`nav-${item.id}`}
                   aria-current={item.active ? "page" : undefined}
                   onClick={() => handleTabClick(item.id)}
                   className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
@@ -235,6 +238,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
               <>
                 <IntentPrefetchLink
                   href={resolveTabHref("profile", activeTabId, rememberedPaths)}
+                  data-tour="nav-profile"
                   aria-current={isProfileActive ? "page" : undefined}
                   aria-label={`Profile for @${playerAccount.username}`}
                   onClick={() => handleTabClick("profile")}
@@ -301,6 +305,19 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                         <UsersIcon className="w-4 h-4" />
                         <span>Create A Group</span>
                       </IntentPrefetchLink>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-testid="nav-replay-tutorial-button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          dispatchStartOnboardingTour();
+                        }}
+                        className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-sm font-bold text-black hover:bg-neutral-100 transition-colors cursor-pointer"
+                      >
+                        <InfoIcon className="w-4 h-4" />
+                        <span>Replay Tutorial</span>
+                      </button>
                       <div className="border-t border-black/10 my-1" />
                       <button
                         type="button"
@@ -347,10 +364,11 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                 <IntentPrefetchLink
                   key={item.id}
                   href={item.href}
+                  data-tour={`nav-${item.id}`}
                   aria-label={item.label}
                   aria-current={item.active ? "page" : undefined}
                   onClick={() => handleTabClick(item.id)}
-                  className={`flex flex-col items-center justify-center py-1 standalone:py-1.5 standalone:min-h-[48px] px-1 rounded-xl transition-transform duration-100 active:scale-95 select-none [-webkit-touch-callout:none] touch-manipulation ${
+                  className={`flex flex-col items-center justify-center min-w-0 py-1 standalone:py-1.5 standalone:min-h-[48px] px-1 rounded-xl transition-transform duration-100 active:scale-95 select-none [-webkit-touch-callout:none] touch-manipulation ${
                     item.active
                       ? "text-black"
                       : "text-neutral-500 hover:text-black"
@@ -366,7 +384,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                     <Icon className="w-4 h-4 standalone:w-[18px] standalone:h-[18px] stroke-[2.2]" />
                   </span>
                   <span
-                    className={`text-[11px] mt-0.5 leading-tight ${
+                    className={`max-w-full truncate text-[11px] mt-0.5 leading-tight ${
                       item.active ? "font-bold text-black" : "font-medium text-neutral-500"
                     }`}
                   >

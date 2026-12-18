@@ -5,9 +5,11 @@ import { PlayerProfileHeader } from "@/components/players/player-profile-control
 import { RecoveryEmailBanner } from "@/components/players/recovery-email-banner";
 import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
 import { ScoreHistoryChart } from "@/components/players/score-history-chart";
+import { PlayerActivityView } from "@/components/players/player-activity-view";
 import { SynergyExplainerButton } from "@/components/players/synergy-explainer";
-import { ClientDate } from "@/components/ui/client-date-time";
 import { ChevronRightIcon } from "@/components/ui/icons";
+import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
+import { formatSynergyPercent, toSynergyPercent } from "@/lib/synergy/display";
 
 export const dynamic = "force-dynamic";
 
@@ -54,27 +56,27 @@ export default async function PlayerProfilePage() {
       {/* Overall Stats Card (Above Partner Chemistry) */}
       <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-white overflow-hidden">
         <div className="grid grid-cols-3 divide-x-2 divide-black/15 text-center">
-          <div className="py-4 px-2">
+          <div className="min-w-0 py-4 px-1">
             <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
               {sessionCount}
             </div>
-            <div className="text-xs font-bold text-neutral-600 mt-1">
+            <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
               Sessions
             </div>
           </div>
-          <div className="py-4 px-2">
+          <div className="min-w-0 py-4 px-1">
             <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
               {wins}
             </div>
-            <div className="text-xs font-bold text-neutral-600 mt-1">
+            <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
               Wins
             </div>
           </div>
-          <div className="py-4 px-2">
+          <div className="min-w-0 py-4 px-1">
             <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
               {losses}
             </div>
-            <div className="text-xs font-bold text-neutral-600 mt-1">
+            <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
               Losses
             </div>
           </div>
@@ -92,6 +94,16 @@ export default async function PlayerProfilePage() {
         </div>
       </section>
 
+      {canViewRecap(account.username) && (
+        <Link
+          href="/recap"
+          className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-[#ccff00] px-5 py-4 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+        >
+          <span className="font-display text-xl font-black uppercase leading-none text-black">Your {RECAP_YEAR} Recap</span>
+          <ChevronRightIcon className="w-5 h-5 stroke-[2.5] text-black group-hover:translate-x-0.5 transition-transform" />
+        </Link>
+      )}
+
       {/* Partner Chemistry Spotlight (Preserving existing gradient background) */}
       <div>
         {bestPartner ? (
@@ -104,9 +116,8 @@ export default async function PlayerProfilePage() {
               <div className="mt-1.5 flex items-center justify-between gap-3">
                 <h2 className="font-display text-2xl sm:text-3xl font-black uppercase leading-none text-black">Best Partner</h2>
                 {(() => {
-                  const raw = bestPartner.synergyScore;
-                  const score = Math.round(raw > -1 && raw < 1 && raw !== 0 ? raw * 100 : raw);
-                  const sign = score > 0 ? `+${score}%` : `${score}%`;
+                  const score = toSynergyPercent(bestPartner.synergyScore);
+                  const sign = formatSynergyPercent(score);
                   return (
                     <span className={`inline-block shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-sm sm:text-base font-extrabold uppercase ${
                       score > 0
@@ -149,11 +160,11 @@ export default async function PlayerProfilePage() {
         {/* My Groups: 1st on mobile, right column (4-5 cols) on desktop */}
         <div className="space-y-5 lg:col-span-5 xl:col-span-4 order-1 lg:order-2">
           <section className="rounded-2xl border-2 border-black bg-white p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">My Groups</h2>
-              <div className="flex gap-2">
-                <Link href="/setup" className="rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Create</Link>
-                <Link href="/players/groups" className="rounded-xl border-2 border-black bg-white px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Find groups</Link>
+              <div className="flex flex-wrap gap-2">
+                <Link href="/setup" className="inline-flex items-center justify-center text-center leading-tight rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Create</Link>
+                <Link href="/players/groups" className="inline-flex items-center justify-center text-center leading-tight rounded-xl border-2 border-black bg-white px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Find groups</Link>
               </div>
             </div>
             {groups.length === 0 ? (
@@ -191,44 +202,11 @@ export default async function PlayerProfilePage() {
             <ScoreHistoryChart history={history} startingRating={account.initialRating} />
           </section>
 
-          <section className="space-y-3 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
-            <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">Past Sessions</h2>
-            {history.length === 0 ? (
-              <p className="text-sm font-bold text-neutral-600">Sessions you attend will show up here.</p>
-            ) : (
-              history.map((item) => {
-                return (
-                  <article
-                    key={`${item.groupId}-${item.sessionId}`}
-                    data-testid={`player-session-${item.sessionId}`}
-                    className="flex items-center justify-between gap-3 border-t-2 border-neutral-100 py-3"
-                  >
-                    <div>
-                      <h3 className="font-black text-black">
-                        {item.sessionName ? `${item.sessionName} · ` : null}
-                        <ClientDate date={item.startedAt} options={{ month: "short", day: "numeric", year: "numeric" }} />
-                      </h3>
-                      <p className="text-xs font-bold text-neutral-600">
-                        {item.groupName}
-                        {item.type === "open_play" ? " (Open Play)" : ""}
-                        {" · "}
-                        {item.wins}W – {item.losses}L
-                      </p>
-                    </div>
-                    <Link
-                      href={`/g/${item.groupId}/sessions/${item.sessionId}?from=profile`}
-                      aria-label="Go to session"
-                      title="Go to session"
-                      className="p-1.5 text-black hover:translate-x-0.5 transition-transform cursor-pointer shrink-0"
-                    >
-                      <span className="sr-only">Go to session</span>
-                      <ChevronRightIcon className="w-5 h-5 stroke-[2.5]" />
-                    </Link>
-                  </article>
-                );
-              })
-            )}
-          </section>
+          <PlayerActivityView
+            history={history}
+            showSessionLinks={true}
+            emptyMessage="Sessions you attend will show up here."
+          />
         </div>
       </div>
     </section>

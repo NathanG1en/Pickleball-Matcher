@@ -6,6 +6,7 @@ import {
   getActiveOrganizerSession,
   getActivePlayerAccountId,
   requireGroupPermission,
+  requireOrganizer,
   requirePlayer,
 } from "@/app/actions/action-context";
 import {
@@ -13,6 +14,7 @@ import {
   addGroupPlayerSchema,
   removeGroupOrganizerSchema,
   removeGroupPlayerSchema,
+  setPlayerPinnedSchema,
   transferGroupHostSchema,
   updateGroupOrganizersSchema,
 } from "@/lib/validation/group";
@@ -211,6 +213,33 @@ export async function transferGroupHostAction(input: unknown): Promise<{ ok: boo
     return { ok: true };
   } catch {
     return { ok: false, error: "Unable to transfer host privileges." };
+  }
+}
+
+export async function setPlayerPinnedAction(
+  input: unknown,
+): Promise<{ ok: boolean; pinned?: boolean; error?: string }> {
+  const parsed = setPlayerPinnedSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid pin request." };
+  try {
+    await requireOrganizer(parsed.data.groupId);
+    const repository = getActionRepository();
+    const players = await repository.listPlayers(parsed.data.groupId, { includeInactive: true });
+    const target = players.find((p) => p.id === parsed.data.playerId);
+    if (!target) return { ok: false, error: "Player not found." };
+
+    await repository.updatePlayer({
+      id: parsed.data.playerId,
+      groupId: parsed.data.groupId,
+      pinned: parsed.data.pinned,
+    });
+
+    revalidatePath(`/g/${parsed.data.groupId}`);
+    revalidatePath(`/g/${parsed.data.groupId}/players`);
+    revalidatePath(`/g/${parsed.data.groupId}/sessions/new`);
+    return { ok: true, pinned: parsed.data.pinned };
+  } catch {
+    return { ok: false, error: "Unable to update pinned player." };
   }
 }
 

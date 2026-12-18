@@ -1,3 +1,5 @@
+import type { StartedRoundRecord } from "@/lib/domain/types";
+
 export const DUPR_BASE_ELO = 1000;
 export const DUPR_BASE_RATING = 3.5;
 export const ELO_PER_DUPR = 400;
@@ -124,6 +126,92 @@ export function formatDuprDelta(deltaElo: number): string {
   }
   const sign = rounded > 0 ? "+" : "";
   return `${sign}${rounded.toString()}`;
+}
+
+/**
+ * Formats a session Elo delta as a fixed 3-decimal DUPR string (e.g. "+0.050", "-0.025", "+0.000")
+ * and returns sign flags so floating-point noise near zero never renders "-0.000".
+ */
+export function formatSessionDuprDelta(deltaElo: number): {
+  formatted: string;
+  isPositive: boolean;
+  isNegative: boolean;
+} {
+  const rawDeltaDupr = deltaElo / ELO_PER_DUPR;
+  const rounded = Number(rawDeltaDupr.toFixed(3));
+  const normalized = rounded === 0 ? 0 : rounded;
+  return {
+    formatted: `${normalized >= 0 ? "+" : ""}${normalized.toFixed(3)}`,
+    isPositive: normalized > 0,
+    isNegative: normalized < 0,
+  };
+}
+
+/**
+ * Computes the viewer's rating before their first completed rated game and after their last one
+ * in a session, sorting by chronological match order (roundNumber, completedAt, courtNumber, matchId)
+ * rather than relying on the raw matchPlayers array order.
+ */
+export function computeViewerRatingChange(
+  startedRounds: readonly StartedRoundRecord[],
+  viewerPlayerId: string | null | undefined,
+  excludedMatchIds?: ReadonlySet<string>,
+): { before: number; after: number } | null {
+  if (!viewerPlayerId) return null;
+
+  const ratedEntries: Array<{
+    roundNumber: number;
+    completedAtMs: number;
+    courtNumber: number;
+    matchId: string;
+    ratingBefore: number;
+    ratingAfter: number;
+  }> = [];
+
+  for (const sr of startedRounds) {
+    const completedMatchesById = new Map(
+      sr.matches
+        .filter((m) => m.status === "completed" && !excludedMatchIds?.has(m.id))
+        .map((m) => [m.id, m]),
+    );
+
+    for (const mp of sr.matchPlayers ?? []) {
+      if (
+        mp.playerId !== viewerPlayerId ||
+        mp.ratingBefore === null ||
+        mp.ratingAfter === null
+      ) {
+        continue;
+      }
+      const match = completedMatchesById.get(mp.matchId);
+      if (!match) continue;
+      ratedEntries.push({
+        roundNumber: sr.round.roundNumber,
+        completedAtMs: match.completedAt
+          ? new Date(match.completedAt).getTime()
+          : Number.POSITIVE_INFINITY,
+        courtNumber: match.courtNumber,
+        matchId: match.id,
+        ratingBefore: mp.ratingBefore,
+        ratingAfter: mp.ratingAfter,
+      });
+    }
+  }
+
+  if (ratedEntries.length === 0) return null;
+
+  ratedEntries.sort(
+    (a, b) =>
+      a.roundNumber - b.roundNumber ||
+      a.completedAtMs - b.completedAtMs ||
+      a.courtNumber - b.courtNumber ||
+      a.matchId.localeCompare(b.matchId),
+  );
+
+  return {
+    before: ratedEntries[0]!.ratingBefore,
+    after: ratedEntries.at(-1)!.ratingAfter,
+  };
 }
 
 export function normalizeInitialRating(input: number): number {

@@ -51,7 +51,7 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(wallCard.getByText("42 dinks").first()).toBeVisible();
   await expect(wallCard.getByRole("link", { name: /drill page$/i }).first()).toBeVisible();
 
-  // Category filters apply in place: the URL updates and other drills are hidden
+  // Category and skill level filters apply in place: the URL updates and other drills are hidden
   await page.getByTestId("drill-filter-btn").click();
   const filters = page.getByTestId("drill-filters");
   await filters.getByRole("button", { name: "Serving", exact: true }).click();
@@ -60,6 +60,13 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(wallCard).toBeHidden();
   await filters.getByRole("button", { name: "All Drills", exact: true }).click();
   await expect(wallCard).toBeVisible();
+
+  const levelFilters = page.getByTestId("drill-level-filters");
+  await levelFilters.getByRole("button", { name: "Beginner", exact: true }).click();
+  await expect(page).toHaveURL(/level=beginner/);
+  await expect(levelFilters.getByRole("button", { name: "Beginner", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await levelFilters.getByRole("button", { name: "All Levels", exact: true }).click();
+  await expect(page).not.toHaveURL(/level=/);
 
   // The owner's Practice Profile scores the logged skill and links into filtered training
   await page.goto("/players");

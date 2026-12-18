@@ -29,6 +29,7 @@ export function getActiveNavTab(pathname: string, ownUsername?: string | null): 
 
   if (pathname.startsWith("/training")) return "training";
   if (pathname.startsWith("/players/find")) return "players";
+  if (pathname.startsWith("/guests/")) return "players";
   if (pathname === "/players") return "profile";
 
   if (pathname.startsWith("/players/")) {
@@ -109,6 +110,28 @@ export function resetTabPath(rememberedPaths: TabPathMap, tabId: NavTabId): TabP
 const TAB_PATHS_EVENT = "pickleball_nav_tab_paths_changed";
 export const TAB_URL_UPDATED_EVENT = "pickleball_tab_url_updated";
 
+// Keep remembered tab paths strictly in memory for the current app boot so
+// starting or reloading the app always begins from clean tab roots.
+let inMemoryTabPathsSnapshot = "{}";
+const tabPathListeners = new Set<() => void>();
+
+if (typeof window !== "undefined") {
+  try {
+    window.sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+function notifyTabPathListeners(): void {
+  for (const listener of tabPathListeners) {
+    listener();
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(TAB_PATHS_EVENT));
+  }
+}
+
 /**
  * Update a single query parameter in the browser URL via replaceState and notify
  * ResponsiveNavigation so the active navbar tab remembers the updated subtab URL.
@@ -145,45 +168,38 @@ export function parseRememberedTabPaths(raw: string): TabPathMap {
 }
 
 export function getRememberedTabPathsSnapshot(): string {
-  if (typeof window === "undefined") return "{}";
-  try {
-    return window.sessionStorage.getItem(STORAGE_KEY) || "{}";
-  } catch {
-    return "{}";
-  }
+  return inMemoryTabPathsSnapshot;
 }
 
 export function subscribeRememberedTabPaths(callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const handler = () => callback();
-  window.addEventListener(TAB_PATHS_EVENT, handler);
+  tabPathListeners.add(callback);
   return () => {
-    window.removeEventListener(TAB_PATHS_EVENT, handler);
+    tabPathListeners.delete(callback);
   };
 }
 
 export function loadRememberedTabPaths(): TabPathMap {
-  if (typeof window === "undefined") return {};
-  return parseRememberedTabPaths(getRememberedTabPathsSnapshot());
+  return parseRememberedTabPaths(inMemoryTabPathsSnapshot);
 }
 
 export function saveRememberedTabPaths(paths: TabPathMap): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(paths));
-    window.dispatchEvent(new Event(TAB_PATHS_EVENT));
-  } catch {
-    // Gracefully handle storage restrictions
-  }
+  const nextSnapshot = JSON.stringify(paths);
+  if (nextSnapshot === inMemoryTabPathsSnapshot) return;
+  inMemoryTabPathsSnapshot = nextSnapshot;
+  notifyTabPathListeners();
 }
 
 export function clearRememberedTabPaths(): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.removeItem(STORAGE_KEY);
-    window.dispatchEvent(new Event(TAB_PATHS_EVENT));
-  } catch {
-    // Ignore storage errors
+  if (inMemoryTabPathsSnapshot !== "{}") {
+    inMemoryTabPathsSnapshot = "{}";
+    notifyTabPathListeners();
+  }
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
   }
 }
 
