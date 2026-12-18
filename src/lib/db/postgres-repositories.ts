@@ -1498,10 +1498,6 @@ export class PostgresRepositories implements DomainRepository {
             select 1 from group_organizers go
             where go.group_id = g.id and go.account_id = ${organizerAccountId}
           )
-          or exists (
-            select 1 from players mine
-            where mine.group_id = g.id and mine.account_id = ${organizerAccountId} and mine.active = true
-          )
         )
         and not exists (
           select 1 from players existing

@@ -5,14 +5,12 @@ import {
   linkGuestPlayerAction,
   linkGuestToGuestAccountAction,
   listSharedGroupGuestsAction,
-  resolveGuestShareLinkAction,
   searchPlayersByUsernameAction,
-  type ResolvedGuestProfileSummary,
   type SearchPlayerResult,
 } from "@/app/actions/players";
 import type { PlayerRecord, SharedGroupGuestSummary } from "@/lib/domain/types";
 import { formatDupr } from "@/lib/domain/rating-display";
-import { LockIcon, CheckIcon, XIcon } from "@/components/ui/icons";
+import { LockIcon, CheckIcon, SearchIcon, XIcon } from "@/components/ui/icons";
 
 export interface LinkGuestModalProps {
   isOpen: boolean;
@@ -44,9 +42,7 @@ export function LinkGuestModal({
   // Guest profile linking state
   const [sharedGuests, setSharedGuests] = useState<readonly SharedGroupGuestSummary[]>([]);
   const [sharedGuestsLoaded, setSharedGuestsLoaded] = useState(false);
-  const [shareLinkInput, setShareLinkInput] = useState("");
-  const [resolvedGuest, setResolvedGuest] = useState<ResolvedGuestProfileSummary | null>(null);
-  const [resolvingShareLink, setResolvingShareLink] = useState(false);
+  const [guestSearchQuery, setGuestSearchQuery] = useState("");
 
   // Shared link action state
   const [pendingGuestMerge, setPendingGuestMerge] = useState<{
@@ -133,17 +129,24 @@ export function LinkGuestModal({
 
   const sharedGuestsLoading = activeTab === "guest" && !sharedGuestsLoaded;
 
+  const normalizedGuestQuery = guestSearchQuery.trim().toLowerCase();
+
   const sameGroupOtherGuests = allPlayers.filter(
     (p) =>
       !p.accountId &&
       p.active &&
       p.id !== guestPlayer.id &&
       Boolean(p.guestAccountId) &&
-      p.guestAccountId !== guestPlayer.guestAccountId,
+      p.guestAccountId !== guestPlayer.guestAccountId &&
+      (!normalizedGuestQuery || p.name.toLowerCase().includes(normalizedGuestQuery)),
   );
 
   const filteredSharedGuests = sharedGuests.filter(
-    (g) => g.guestAccountId !== guestPlayer.guestAccountId,
+    (g) =>
+      g.guestAccountId !== guestPlayer.guestAccountId &&
+      (!normalizedGuestQuery ||
+        g.name.toLowerCase().includes(normalizedGuestQuery) ||
+        g.sourceGroupName.toLowerCase().includes(normalizedGuestQuery)),
   );
 
   const handleSearchSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -240,31 +243,6 @@ export function LinkGuestModal({
       return;
     }
     void executeLinkGuestAccount(targetGuestAccountId, label, "target");
-  };
-
-  const handleResolveShareLink = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const trimmed = shareLinkInput.trim();
-    if (!trimmed) return;
-    setResolvingShareLink(true);
-    setError(null);
-    setResolvedGuest(null);
-    try {
-      const res = await resolveGuestShareLinkAction({ input: trimmed });
-      if (res.ok) {
-        if (res.data.guestAccountId === guestPlayer.guestAccountId) {
-          setError("That link already belongs to this guest.");
-        } else {
-          setResolvedGuest(res.data);
-        }
-      } else {
-        setError(res.error);
-      }
-    } catch {
-      setError("Failed to look up guest profile link.");
-    } finally {
-      setResolvingShareLink(false);
-    }
   };
 
   return (
@@ -534,60 +512,35 @@ export function LinkGuestModal({
           </div>
         ) : (
           <div className="space-y-4">
-            {/* Paste guest profile share link */}
-            <form onSubmit={handleResolveShareLink} className="space-y-2">
-              <label htmlFor="guest-share-link-input" className="block text-xs font-black text-black">
-                Paste guest profile link
+            {/* Search guests across groups you organize */}
+            <div className="relative">
+              <label htmlFor="guest-merge-search-input" className="sr-only">
+                Search guests across groups you organize
               </label>
-              <div className="flex gap-2">
-                <input
-                  id="guest-share-link-input"
-                  type="text"
-                  autoComplete="off"
-                  value={shareLinkInput}
-                  onChange={(e) => {
-                    setShareLinkInput(e.target.value);
-                    if (error) setError(null);
-                  }}
-                  placeholder="https://…/guests/…"
-                  className="flex-1 rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold focus:outline-none"
-                />
+              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+              <input
+                id="guest-merge-search-input"
+                type="text"
+                autoComplete="off"
+                value={guestSearchQuery}
+                onChange={(e) => {
+                  setGuestSearchQuery(e.target.value);
+                  if (error) setError(null);
+                }}
+                placeholder="Search guests by name or group…"
+                className="w-full rounded-xl border-2 border-black bg-white pl-9 pr-9 py-2 text-sm font-bold focus:outline-none"
+              />
+              {guestSearchQuery && (
                 <button
-                  type="submit"
-                  disabled={resolvingShareLink || !shareLinkInput.trim()}
-                  className="rounded-xl border-2 border-black bg-black px-3.5 py-2 text-xs font-bold text-white shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
+                  type="button"
+                  aria-label="Clear guest search"
+                  onClick={() => setGuestSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-black cursor-pointer"
                 >
-                  {resolvingShareLink ? "Finding…" : "Find"}
+                  <XIcon className="h-4 w-4" />
                 </button>
-              </div>
-              {resolvedGuest && (
-                <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-white p-3">
-                  <div className="min-w-0 flex-1 text-left">
-                    <p className="truncate text-sm font-black text-black">{resolvedGuest.name}</p>
-                    <p className="text-xs font-bold text-neutral-600">
-                      {formatDupr(resolvedGuest.rating)} · {resolvedGuest.ratedGamesPlayed}{" "}
-                      {resolvedGuest.ratedGamesPlayed === 1 ? "game" : "games"}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={isLinking}
-                    onClick={() =>
-                      handleLinkGuestAccount(
-                        resolvedGuest.guestAccountId,
-                        resolvedGuest.name,
-                        resolvedGuest.initialRating,
-                      )
-                    }
-                    className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
-                  >
-                    {isLinking && linkingTargetId === resolvedGuest.guestAccountId
-                      ? "Linking…"
-                      : "Link"}
-                  </button>
-                </div>
               )}
-            </form>
+            </div>
 
             {/* Same-group duplicate guests */}
             {sameGroupOtherGuests.length > 0 && (
@@ -627,9 +580,9 @@ export function LinkGuestModal({
               </div>
             )}
 
-            {/* Guests from other groups the organizer belongs to */}
+            {/* Guests from other groups the organizer organizes */}
             <div className="space-y-2">
-              <p className="text-xs font-black text-black">Guests in your other groups</p>
+              <p className="text-xs font-black text-black">Guests in other groups you organize</p>
               {sharedGuestsLoading ? (
                 <p className="text-xs font-bold text-neutral-500">Loading guests…</p>
               ) : filteredSharedGuests.length > 0 ? (
@@ -667,7 +620,9 @@ export function LinkGuestModal({
                 </ul>
               ) : (
                 <p className="rounded-xl border-2 border-dashed border-neutral-300 p-3 text-center text-xs font-bold text-neutral-600">
-                  No guests found in your other groups. Paste a shared guest link above to link from another organizer&apos;s group.
+                  {normalizedGuestQuery
+                    ? `No guests matching "${guestSearchQuery.trim()}" in groups you organize.`
+                    : "No guests found in other groups you organize."}
                 </p>
               )}
             </div>

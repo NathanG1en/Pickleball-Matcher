@@ -638,10 +638,7 @@ export class InMemoryRepositories implements DomainRepository {
       const isOrg = this.state.groupOrganizers.some(
         (go) => go.groupId === group.id && go.accountId === organizerAccountId,
       );
-      const isMember = this.state.players.some(
-        (p) => p.groupId === group.id && p.accountId === organizerAccountId && p.active,
-      );
-      if (isOwner || isOrg || isMember) {
+      if (isOwner || isOrg) {
         accessibleGroupIds.add(group.id);
       }
     }
