@@ -104,7 +104,7 @@ describe("PlayerPreviewSheet", () => {
       <PlayerPreviewSheet
         isOpen={true}
         onClose={vi.fn()}
-        player={baseGuestPlayer}
+        player={{ ...baseGuestPlayer, guestShareToken: "tok_jordan" }}
         rank={5}
         canViewDetails={true}
         canManage={true}
@@ -118,8 +118,10 @@ describe("PlayerPreviewSheet", () => {
 
     expect(html).toContain("Guest Jordan");
     expect(html).not.toContain("View Full Profile");
-    expect(html).toContain("Link to Account");
-    expect(html).toContain("Edit Player Details");
+    expect(html).toContain("View Guest Profile");
+    expect(html).toContain("Link/Merge Account");
+    expect(html).toContain("Share Profile");
+    expect(html).not.toContain("Edit Player Details");
     expect(html).toContain(">Remove<");
     expect(html).not.toContain("Remove from Group");
     expect(html).not.toContain("GUEST");

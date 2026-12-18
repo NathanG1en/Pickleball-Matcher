@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addGuestAccountToGroupAction } from "@/app/actions/players";
-import { CheckIcon, CopyIcon } from "@/components/ui/icons";
+import { CheckIcon, ShareIcon } from "@/components/ui/icons";
 
 interface OrganizableGroup {
   readonly id: string;
@@ -152,7 +152,7 @@ export function GuestProfileActions({
             </>
           ) : (
             <>
-              <CopyIcon className="h-4 w-4" />
+              <ShareIcon className="h-4 w-4" />
               <span>Share Guest Profile</span>
             </>
           )}

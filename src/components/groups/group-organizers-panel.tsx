@@ -48,7 +48,7 @@ import {
   StarIcon,
   Trash2Icon,
   PencilIcon,
-  CopyIcon,
+  ShareIcon,
   LinkIcon,
   ChevronDownIcon,
   ChevronRightIcon,
@@ -1367,9 +1367,10 @@ export function GroupOrganizersPanel({
                                     }}
                                     className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
                                   >
-                                    <CopyIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+                                    <ShareIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
                                     <span>Share profile</span>
                                   </button>
+                                  <div className="my-1 border-t border-neutral-300" role="separator" />
                                 </>
                               )}
                               <button
@@ -1394,7 +1395,7 @@ export function GroupOrganizersPanel({
                                 className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
                               >
                                 <LinkIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                                <span>Link to account</span>
+                                <span>Link/merge account</span>
                               </button>
                             </>
                           )}

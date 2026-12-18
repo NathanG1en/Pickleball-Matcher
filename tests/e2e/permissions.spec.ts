@@ -104,11 +104,11 @@ test.describe("Permissions and Security Workflow", () => {
     // Verify "Make a group organizer" is NOT present for guest
     await expect(guestItem.locator("button:has-text('Make a group organizer')")).not.toBeVisible();
 
-    // Verify "Link to account" IS present
-    const linkButton = guestItem.locator("button:has-text('Link to account')");
+    // Verify "Link/merge account" IS present
+    const linkButton = guestItem.locator("button:has-text('Link/merge account')");
     await expect(linkButton).toBeVisible();
 
-    // 4. Click "Link to account" to open popup modal
+    // 4. Click "Link/merge account" to open popup modal
     await linkButton.click();
 
     const modal = page.locator("div[role='dialog'][aria-labelledby='link-guest-title']");
@@ -144,8 +144,8 @@ test.describe("Permissions and Security Workflow", () => {
     await expect(viewProfileLink).toHaveClass(/hover:bg-\[#F0EEE7\]/);
     await expect(viewProfileLink).toHaveClass(/text-black/);
 
-    // "Link to account" should no longer be present
-    await expect(linkedItem.locator("button:has-text('Link to account')")).not.toBeVisible();
+    // "Link/merge account" should no longer be present
+    await expect(linkedItem.locator("button:has-text('Link/merge account')")).not.toBeVisible();
 
     // "Make a group organizer" should now be available since they have an account
     await expect(linkedItem.locator("button:has-text('Make a group organizer')")).toBeVisible();
@@ -180,9 +180,9 @@ test.describe("Permissions and Security Workflow", () => {
     const guestItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Jordan" });
     await expect(guestItem).toBeVisible();
 
-    // 5. Open options dropdown for Guest Jordan and click "Link to account"
+    // 5. Open options dropdown for Guest Jordan and click "Link/merge account"
     await guestItem.locator("summary").click();
-    const linkButton = guestItem.locator("button:has-text('Link to account')");
+    const linkButton = guestItem.locator("button:has-text('Link/merge account')");
     await expect(linkButton).toBeVisible();
     await linkButton.click();
 
@@ -323,12 +323,12 @@ test.describe("Permissions and Security Workflow", () => {
 
     // Open three dots for Guest Samantha
     await samanthaItem.locator("summary").click();
-    const linkAccountBtn = samanthaItem.locator("button:has-text('Link to account')");
+    const linkAccountBtn = samanthaItem.locator("button:has-text('Link/merge account')");
     await expect(linkAccountBtn).toBeVisible();
     await expect(samanthaItem.locator("button:has-text('Edit guest')")).toBeVisible();
     await expect(samanthaItem.locator("button:has-text('Remove player')")).toBeVisible();
 
-    // Click Link to account and switch to Guest Profile tab to merge guests
+    // Click Link/merge account and switch to Guest Profile tab to merge guests
     await linkAccountBtn.click();
     const linkModal = page.locator("div[role='dialog'][aria-labelledby='link-guest-title']");
     await expect(linkModal).toBeVisible();
