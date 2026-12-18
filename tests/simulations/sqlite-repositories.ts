@@ -846,6 +846,10 @@ export class SqliteDomainRepository implements DomainRepository {
     return null;
   }
 
+  async getGuestAccountStats(): Promise<{ sessions: number; wins: number; losses: number }> {
+    return { sessions: 0, wins: 0, losses: 0 };
+  }
+
   async listGuestAccountGroups(): Promise<readonly { groupId: string; groupName: string; playerId: string; active: boolean }[]> {
     return [];
   }

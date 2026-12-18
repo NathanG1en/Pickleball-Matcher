@@ -11,7 +11,7 @@ import {
   type SearchPlayerResult,
 } from "@/app/actions/players";
 import type { PlayerRecord, SharedGroupGuestSummary } from "@/lib/domain/types";
-import { eloToDupr, formatDupr } from "@/lib/domain/rating-display";
+import { formatDupr } from "@/lib/domain/rating-display";
 import { LockIcon, CheckIcon, XIcon } from "@/components/ui/icons";
 
 export interface LinkGuestModalProps {
@@ -381,7 +381,7 @@ export function LinkGuestModal({
                           <p className="truncate text-xs font-bold text-neutral-600">
                             @{player.username}
                             {!player.isRestricted && player.rating !== undefined && player.rating !== null && (
-                              <> · {formatDupr(eloToDupr(player.rating))}</>
+                              <> · {formatDupr(player.rating)}</>
                             )}
                           </p>
                           {player.alreadyInGroup && (
@@ -454,7 +454,7 @@ export function LinkGuestModal({
                   <div className="min-w-0 flex-1 text-left">
                     <p className="truncate text-sm font-black text-black">{resolvedGuest.name}</p>
                     <p className="text-xs font-bold text-neutral-600">
-                      {formatDupr(eloToDupr(resolvedGuest.rating))} · {resolvedGuest.ratedGamesPlayed}{" "}
+                      {formatDupr(resolvedGuest.rating)} · {resolvedGuest.ratedGamesPlayed}{" "}
                       {resolvedGuest.ratedGamesPlayed === 1 ? "game" : "games"}
                     </p>
                   </div>
@@ -490,7 +490,7 @@ export function LinkGuestModal({
                         <div className="min-w-0 flex-1 text-left">
                           <p className="truncate text-sm font-black text-black">{other.name}</p>
                           <p className="text-xs font-bold text-neutral-600">
-                            {formatDupr(eloToDupr(other.rating))} · {other.ratedGamesPlayed}{" "}
+                            {formatDupr(other.rating)} · {other.ratedGamesPlayed}{" "}
                             {other.ratedGamesPlayed === 1 ? "game" : "games"}
                           </p>
                         </div>
@@ -527,7 +527,7 @@ export function LinkGuestModal({
                         <div className="min-w-0 flex-1 text-left">
                           <p className="truncate text-sm font-black text-black">{guest.name}</p>
                           <p className="truncate text-xs font-bold text-neutral-600">
-                            {guest.sourceGroupName} · {formatDupr(eloToDupr(guest.rating))}
+                            {guest.sourceGroupName} · {formatDupr(guest.rating)}
                           </p>
                         </div>
                         <button

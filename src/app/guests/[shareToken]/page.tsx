@@ -42,8 +42,9 @@ export default async function GuestProfilePage({
     notFound();
   }
 
-  const [guestGroups, viewerAccountId] = await Promise.all([
+  const [guestGroups, stats, viewerAccountId] = await Promise.all([
     repository.listGuestAccountGroups(guest.id),
+    repository.getGuestAccountStats(guest.id),
     getActivePlayerAccountId(),
   ]);
 
@@ -60,9 +61,10 @@ export default async function GuestProfilePage({
     .filter((g) => (g.isHost || g.isOrganizer) && !activeGuestGroupIds.has(g.id))
     .map((g) => ({ id: g.id, name: g.name }));
 
-  const dupr = eloToDupr(guest.rating);
-  const tier = getSkillTier(dupr);
+  const tier = getSkillTier(eloToDupr(guest.rating));
   const groupCount = activeGuestGroups.length;
+  const totalGames = stats.wins + stats.losses;
+  const winRatePercent = totalGames > 0 ? Number(((stats.wins / totalGames) * 100).toFixed(1)) : 0;
 
   return (
     <main className="min-h-screen p-4 sm:p-6 lg:p-8 pb-24">
@@ -121,7 +123,7 @@ export default async function GuestProfilePage({
                     Rating
                   </span>
                   <span className="rounded-full border-2 border-black bg-neutral-200 px-3 py-0.5 font-mono text-sm sm:text-base font-black text-black">
-                    {formatDupr(dupr)}
+                    {formatDupr(guest.rating)}
                   </span>
                 </div>
               </div>
@@ -129,45 +131,44 @@ export default async function GuestProfilePage({
           </div>
         </header>
 
-        {/* Overall Stats Card (games visible, detailed record blurred) */}
+        {/* Overall Stats Card (mirrors normal player profile in muted gray) */}
         <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-[#F4F4F5] overflow-hidden">
           <div className="grid grid-cols-3 divide-x-2 divide-black/15 text-center">
             <div className="min-w-0 py-4 px-1">
               <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
-                {guest.ratedGamesPlayed}
+                {stats.sessions}
               </div>
               <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
-                Games
+                Sessions
               </div>
             </div>
-            <div className="min-w-0 py-4 px-1" aria-hidden="true">
-              <div className="font-display text-3xl sm:text-4xl font-black text-neutral-500 leading-none blur-[6px] select-none">
-                12
+            <div className="min-w-0 py-4 px-1">
+              <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
+                {stats.wins}
               </div>
-              <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-500 mt-1">
+              <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
                 Wins
               </div>
             </div>
-            <div className="min-w-0 py-4 px-1" aria-hidden="true">
-              <div className="font-display text-3xl sm:text-4xl font-black text-neutral-500 leading-none blur-[6px] select-none">
-                8
+            <div className="min-w-0 py-4 px-1">
+              <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
+                {stats.losses}
               </div>
-              <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-500 mt-1">
+              <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
                 Losses
               </div>
             </div>
           </div>
           <div className="border-t-2 border-black/15 px-4 py-2.5 flex items-center gap-3">
-            <span aria-hidden="true" className="text-xs font-mono font-black uppercase text-neutral-500 whitespace-nowrap blur-[5px] select-none">
-              60.0% Win Rate
+            <span className="text-xs font-mono font-black uppercase text-black whitespace-nowrap">
+              {winRatePercent}% Win Rate
             </span>
-            <div aria-hidden="true" className="flex-1 h-2.5 rounded-full border-2 border-neutral-400 bg-neutral-200 overflow-hidden blur-[2px]">
-              <div className="h-full w-3/5 bg-neutral-400" />
+            <div className="flex-1 h-2.5 rounded-full border-2 border-black bg-neutral-200 overflow-hidden">
+              <div
+                className="h-full bg-neutral-700 transition-all"
+                style={{ width: `${Math.min(100, Math.max(0, winRatePercent))}%` }}
+              />
             </div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-600 whitespace-nowrap">
-              <LockIcon className="h-3 w-3 shrink-0" />
-              <span>Account only</span>
-            </span>
           </div>
         </section>
 

@@ -90,6 +90,9 @@ export interface DomainRepository {
   linkGuestPlayer(groupId: string, playerId: string, accountId: string): Promise<PlayerRecord | null>;
   getGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null>;
   getGuestAccountByShareToken(shareToken: string): Promise<GuestAccountRecord | null>;
+  getGuestAccountStats(
+    guestAccountId: string,
+  ): Promise<{ sessions: number; wins: number; losses: number }>;
   listGuestAccountGroups(
     guestAccountId: string,
   ): Promise<readonly { groupId: string; groupName: string; playerId: string; active: boolean }[]>;

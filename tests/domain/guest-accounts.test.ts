@@ -330,4 +330,91 @@ describe("Scoped Guest Accounts", () => {
 
     expect(await repo.countGuestAccountRatedGroups("guest_p_guest_g1")).toBe(2);
   });
+
+  it("computes cross-group sessions, wins, and losses via getGuestAccountStats", async () => {
+    const repo = new InMemoryRepositories({
+      groups: [
+        makeGroup("g1", "Group 1", "acc_host"),
+        makeGroup("g2", "Group 2", "acc_host"),
+      ],
+    });
+
+    await repo.createPlayer({
+      id: "p_guest_g1",
+      groupId: "g1",
+      name: "Stat Guest",
+      initialRating: 1000,
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+    });
+    const g2Guest = await repo.addGuestAccountToGroup("guest_p_guest_g1", "g2");
+
+    const emptyBreakdown = {
+      playingTime: 0,
+      consecutiveSit: 0,
+      partnerRepeat: 0,
+      skillBalance: 0,
+      opponentRepeat: 0,
+      tieBreak: 0,
+      total: 0,
+    };
+
+    repo.state.rounds.push(
+      {
+        id: "r1",
+        sessionId: "s1",
+        roundNumber: 1,
+        status: "completed",
+        seed: 1,
+        scoreBreakdown: emptyBreakdown,
+        createdAt: new Date("2026-01-02T00:00:00Z"),
+        startedAt: new Date("2026-01-02T00:00:00Z"),
+        completedAt: new Date("2026-01-02T01:00:00Z"),
+        version: 1,
+      },
+      {
+        id: "r2",
+        sessionId: "s2",
+        roundNumber: 1,
+        status: "completed",
+        seed: 2,
+        scoreBreakdown: emptyBreakdown,
+        createdAt: new Date("2026-01-03T00:00:00Z"),
+        startedAt: new Date("2026-01-03T00:00:00Z"),
+        completedAt: new Date("2026-01-03T01:00:00Z"),
+        version: 1,
+      },
+    );
+    repo.state.matches.push(
+      {
+        id: "m_win",
+        roundId: "r1",
+        courtNumber: 1,
+        status: "completed",
+        team1Score: 11,
+        team2Score: 6,
+        completedAt: new Date("2026-01-02T01:00:00Z"),
+        version: 1,
+      },
+      {
+        id: "m_loss",
+        roundId: "r2",
+        courtNumber: 1,
+        status: "completed",
+        team1Score: 11,
+        team2Score: 9,
+        completedAt: new Date("2026-01-03T01:00:00Z"),
+        version: 1,
+      },
+    );
+    repo.state.matchPlayers.push(
+      { matchId: "m_win", playerId: "p_guest_g1", team: 1, ratingBefore: 1000, ratingAfter: 1010 },
+      { matchId: "m_loss", playerId: g2Guest!.id, team: 2, ratingBefore: 1010, ratingAfter: 1002 },
+    );
+
+    const stats = await repo.getGuestAccountStats("guest_p_guest_g1");
+    expect(stats).toEqual({ sessions: 2, wins: 1, losses: 1 });
+  });
 });

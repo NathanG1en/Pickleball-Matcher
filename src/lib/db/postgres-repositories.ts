@@ -1409,6 +1409,38 @@ export class PostgresRepositories implements DomainRepository {
     return rows[0] ? mapGuestAccount(rows[0]) : null;
   }
 
+  async getGuestAccountStats(
+    guestAccountId: string,
+  ): Promise<{ sessions: number; wins: number; losses: number }> {
+    const rows = await this.query<
+      { sessions: string | number; wins: string | number; losses: string | number }[]
+    >`
+      select
+        count(distinct r.session_id) as sessions,
+        count(*) filter (
+          where (mp.team = 1 and m.team1_score > m.team2_score)
+             or (mp.team = 2 and m.team2_score > m.team1_score)
+        ) as wins,
+        count(*) filter (
+          where (mp.team = 1 and m.team1_score < m.team2_score)
+             or (mp.team = 2 and m.team2_score < m.team1_score)
+        ) as losses
+      from players p
+      join match_players mp on mp.player_id = p.id
+      join matches m on m.id = mp.match_id
+      join rounds r on r.id = m.round_id
+      where p.guest_account_id = ${guestAccountId}
+        and m.status = 'completed'
+        and m.team1_score is not null
+        and m.team2_score is not null
+    `;
+    return {
+      sessions: Number(rows[0]?.sessions ?? 0),
+      wins: Number(rows[0]?.wins ?? 0),
+      losses: Number(rows[0]?.losses ?? 0),
+    };
+  }
+
   async listGuestAccountGroups(
     guestAccountId: string,
   ): Promise<readonly { groupId: string; groupName: string; playerId: string; active: boolean }[]> {

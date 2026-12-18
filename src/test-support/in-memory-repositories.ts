@@ -576,6 +576,40 @@ export class InMemoryRepositories implements DomainRepository {
     return this.state.guestAccounts.find((g) => g.shareToken === trimmed) ?? null;
   }
 
+  async getGuestAccountStats(
+    guestAccountId: string,
+  ): Promise<{ sessions: number; wins: number; losses: number }> {
+    const playerIds = new Set(
+      this.state.players
+        .filter((p) => p.guestAccountId === guestAccountId)
+        .map((p) => p.id),
+    );
+    const matchById = new Map(this.state.matches.map((m) => [m.id, m]));
+    const roundById = new Map(this.state.rounds.map((r) => [r.id, r]));
+    const sessionIds = new Set<string>();
+    let wins = 0;
+    let losses = 0;
+
+    for (const mp of this.state.matchPlayers) {
+      if (!playerIds.has(mp.playerId)) continue;
+      const match = matchById.get(mp.matchId);
+      if (!match || match.status !== "completed") continue;
+      if (match.team1Score === null || match.team2Score === null) continue;
+      const round = roundById.get(match.roundId);
+      if (round) sessionIds.add(round.sessionId);
+      const won =
+        (mp.team === 1 && match.team1Score > match.team2Score) ||
+        (mp.team === 2 && match.team2Score > match.team1Score);
+      const lost =
+        (mp.team === 1 && match.team1Score < match.team2Score) ||
+        (mp.team === 2 && match.team2Score < match.team1Score);
+      if (won) wins += 1;
+      else if (lost) losses += 1;
+    }
+
+    return { sessions: sessionIds.size, wins, losses };
+  }
+
   async listGuestAccountGroups(
     guestAccountId: string,
   ): Promise<readonly { groupId: string; groupName: string; playerId: string; active: boolean }[]> {
