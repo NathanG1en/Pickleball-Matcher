@@ -326,7 +326,7 @@ export default async function HomePage({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 shrink-0 rounded-xl bg-white border-2 border-black flex items-center justify-center text-black">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-[#7dd3fc] border-2 border-black flex items-center justify-center text-black">
                   <ZapIcon className="w-5 h-5" />
                 </span>
                 <h3 className="font-display text-2xl font-black uppercase text-black leading-tight">
