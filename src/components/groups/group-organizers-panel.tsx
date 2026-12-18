@@ -1338,7 +1338,7 @@ export function GroupOrganizersPanel({
                               {player.guestShareToken && (
                                 <>
                                   <Link
-                                    href={`/guests/${encodeURIComponent(player.guestShareToken)}`}
+                                    href={`/guests/${encodeURIComponent(player.guestShareToken)}?fromGroup=${encodeURIComponent(groupId)}`}
                                     role="menuitem"
                                     onClick={closeAllMenus}
                                     className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"

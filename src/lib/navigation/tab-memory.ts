@@ -29,6 +29,7 @@ export function getActiveNavTab(pathname: string, ownUsername?: string | null): 
 
   if (pathname.startsWith("/training")) return "training";
   if (pathname.startsWith("/players/find")) return "players";
+  if (pathname.startsWith("/guests/")) return "players";
   if (pathname === "/players") return "profile";
 
   if (pathname.startsWith("/players/")) {

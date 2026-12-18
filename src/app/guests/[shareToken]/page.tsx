@@ -10,6 +10,7 @@ import {
   GuestClaimCard,
   GuestShareButton,
 } from "@/components/players/guest-profile-actions";
+import { BackButton } from "@/components/ui/back-button";
 import { ChevronRightIcon, LockIcon } from "@/components/ui/icons";
 import { eloToDupr, formatDupr, getSkillTier } from "@/lib/domain/rating-display";
 
@@ -35,11 +36,12 @@ export default async function GuestProfilePage({
   searchParams,
 }: {
   params: Promise<{ shareToken: string }>;
-  searchParams?: Promise<{ claim?: string }>;
+  searchParams?: Promise<{ claim?: string; fromGroup?: string }>;
 }) {
   const { shareToken } = await params;
   const queryParams = searchParams ? await searchParams : undefined;
   const autoConfirmClaim = queryParams?.claim === "1";
+  const fromGroupId = queryParams?.fromGroup?.trim() || null;
   const repository = getActionRepository();
   const guest = await repository.getGuestAccountByShareToken(shareToken);
 
@@ -78,9 +80,26 @@ export default async function GuestProfilePage({
   const totalGames = stats.wins + stats.losses;
   const winRatePercent = totalGames > 0 ? Number(((stats.wins / totalGames) * 100).toFixed(1)) : 0;
 
+  const canReturnToFromGroup = Boolean(
+    fromGroupId && viewerGroupIds.has(fromGroupId) && activeGuestGroupIds.has(fromGroupId),
+  );
+
   return (
     <main className="min-h-screen p-4 sm:p-6 lg:p-8 pb-24">
       <div className="mx-auto max-w-2xl lg:max-w-6xl xl:max-w-7xl space-y-5">
+        {viewerAccountId && (
+          <div>
+            {canReturnToFromGroup && fromGroupId ? (
+              <BackButton
+                href={`/g/${encodeURIComponent(fromGroupId)}`}
+                label="Back to Group"
+                ariaLabel="Back to group"
+              />
+            ) : (
+              <BackButton fallbackHref="/players/find" label="Back" />
+            )}
+          </div>
+        )}
         {/* Profile Header (mirrors normal player profile in muted gray) */}
         <header className="rounded-2xl border-2 border-black bg-[#F4F4F5] p-5 lg:p-7">
           <div className="min-w-0 flex-1 space-y-3">

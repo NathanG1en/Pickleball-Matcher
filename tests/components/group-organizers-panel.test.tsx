@@ -410,7 +410,7 @@ describe("GroupOrganizersPanel and Actions", () => {
 
       expect(html).toContain("Link/merge account");
       expect(html).toContain("View profile");
-      expect(html).toContain('href="/guests/tok_guest1"');
+      expect(html).toContain('href="/guests/tok_guest1?fromGroup=g1"');
       expect(html).toContain("Share profile");
       expect(html).toContain("Edit guest");
       expect(html).not.toContain("Merge with another guest player");

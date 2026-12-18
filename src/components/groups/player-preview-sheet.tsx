@@ -201,7 +201,7 @@ export function PlayerPreviewSheet({
 
           {!activePlayer.accountId && activePlayer.guestShareToken && (
             <Link
-              href={`/guests/${encodeURIComponent(activePlayer.guestShareToken)}`}
+              href={`/guests/${encodeURIComponent(activePlayer.guestShareToken)}?fromGroup=${encodeURIComponent(activePlayer.groupId)}`}
               onClick={onClose}
               data-testid="player-preview-guest-profile-link"
               className="flex items-center justify-center w-full min-h-[48px] px-4 py-3 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black font-black text-sm sm:text-base shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"

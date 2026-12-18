@@ -207,6 +207,7 @@ describe("Navigation Tab Subpage Memory", () => {
     expect(getActiveNavTab("/g/grp-123/sessions/ses-456", "dinkmaster")).toBe("groups");
     expect(getActiveNavTab("/players/find", "dinkmaster")).toBe("players");
     expect(getActiveNavTab("/players/other_player", "dinkmaster")).toBe("players");
+    expect(getActiveNavTab("/guests/tok_abc123", "dinkmaster")).toBe("players");
     expect(getActiveNavTab("/players", "dinkmaster")).toBe("profile");
     expect(getActiveNavTab("/players/dinkmaster", "dinkmaster")).toBe("profile");
     expect(getActiveNavTab("/training", "dinkmaster")).toBe("training");
