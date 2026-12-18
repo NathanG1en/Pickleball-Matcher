@@ -125,9 +125,9 @@ In the community player directory (`/players/find`):
 Unclaimed guest players are backed by lightweight guest accounts so their rating stays unified across groups without appearing in global player search or Partner Chemistry.
 
 - **Unlisted & Non-Indexed:** Accessible via an unguessable `/guests/[shareToken]` link (`noindex, nofollow`) that organizers can open from a guest's `···` menu (**View profile** / **Share profile**) and send to the guest or another organizer.
-- **Basic Stats Only:** Displays the guest's name, gender (if set), estimated DUPR rating, skill tier, and rated games played. Partner Chemistry, full match history, Recaps, and Training are intentionally excluded.
-- **Shared Groups:** Signed-in viewers only see group names for groups they also belong to.
-- **Organizer Add to Group:** Organizers who belong to another group without this guest can add the guest directly from the shared profile page so their rating stays synced across groups.
+- **Muted Gray Profile Layout:** Mirrors the structure of a registered player profile (`/players/[username]`) in a muted neutral gray palette (`#F4F4F5` surfaces, neutral avatar and rating pill) with a top-right **Share** button in the profile header.
+- **Visible vs. Blurred Sections:** Displays the guest's name, gender (if set), skill tier, estimated DUPR rating, rated games count, and shared groups (only group names the viewer also belongs to). Account-only sections (**Wins/Losses & Win Rate**, **Partner Chemistry**, **Rating Trend**, and **Recent Activity / Past Sessions**) render as blurred locked previews explaining that they unlock once linked to a registered account.
+- **Organizer Add to Group:** Organizers who belong to another group without this guest can add the guest directly from the right column so their rating stays synced across groups.
 - **Signed-Out Prompt:** Visitors without an account see a **Create Free Account** CTA explaining that they can share their `@username` with their group organizer to link their guest history.
 
 ## Visual Styling & Design System
