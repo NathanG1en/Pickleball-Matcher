@@ -16,7 +16,7 @@ import type { DomainRepository } from "@/lib/domain/repositories";
 import type { GroupRecord, PlayerAccountRecord } from "@/lib/domain/types";
 import { hasSeenRecapYear } from "@/lib/preferences/ui-preferences";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
-import { ArrowRightIcon, UsersIcon, SearchIcon, ZapIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, UsersIcon, SearchIcon, ZapIcon } from "@/components/ui/icons";
 
 
 async function getGuestGroups(): Promise<Record<string, string>> {
@@ -280,10 +280,10 @@ export default async function HomePage({
           <Link
             href="/players/groups"
             data-tour="home-find-groups"
-            className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
+            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
           >
-            <div>
-              <div className="flex items-center gap-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <span className="w-10 h-10 shrink-0 rounded-xl bg-[#fde047] border-2 border-black flex items-center justify-center text-black">
                   <UsersIcon className="w-5 h-5 stroke-[2.5]" />
                 </span>
@@ -291,23 +291,20 @@ export default async function HomePage({
                   Find Groups
                 </h3>
               </div>
-              <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
-                Discover recurring pickleball groups, check skill levels, and join rosters.
-              </p>
+              <ChevronRightIcon className="h-5 w-5 shrink-0 stroke-[2.5] text-black mt-1 group-hover:translate-x-0.5 transition-transform" />
             </div>
-            <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-black group-hover:underline">
-              <span>Browse groups</span>
-              <ArrowRightIcon className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-1" />
-            </span>
+            <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
+              Discover recurring pickleball groups, check skill levels, and join rosters.
+            </p>
           </Link>
 
           {/* Action 2: Find Players */}
           <Link
             href="/players/find"
-            className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
+            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
           >
-            <div>
-              <div className="flex items-center gap-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <span className="w-10 h-10 shrink-0 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center text-black">
                   <SearchIcon className="w-5 h-5 stroke-[2.5]" />
                 </span>
@@ -315,38 +312,32 @@ export default async function HomePage({
                   Find Players
                 </h3>
               </div>
-              <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
-                Look up players across groups, inspect chemistry rankings, and match history.
-              </p>
+              <ChevronRightIcon className="h-5 w-5 shrink-0 stroke-[2.5] text-black mt-1 group-hover:translate-x-0.5 transition-transform" />
             </div>
-            <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-black group-hover:underline">
-              <span>Search roster</span>
-              <ArrowRightIcon className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-1" />
-            </span>
+            <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
+              Look up registered players by name or @username, inspect chemistry rankings, and match history.
+            </p>
           </Link>
 
           {/* Action 3: Create A Group */}
           <Link
             href="/setup"
-            className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#e0f2fe] hover:bg-sky-100 shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
+            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
           >
-            <div>
-              <div className="flex items-center gap-3">
-                <span className="w-10 h-10 shrink-0 rounded-xl bg-[#7dd3fc] border-2 border-black flex items-center justify-center text-black">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-white border-2 border-black flex items-center justify-center text-black">
                   <ZapIcon className="w-5 h-5" />
                 </span>
                 <h3 className="font-display text-2xl font-black uppercase text-black leading-tight">
                   Create A Group
                 </h3>
               </div>
-              <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
-                Configure courts, invite members, and auto-generate balanced round-robins.
-              </p>
+              <ChevronRightIcon className="h-5 w-5 shrink-0 stroke-[2.5] text-black mt-1 group-hover:translate-x-0.5 transition-transform" />
             </div>
-            <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-black group-hover:underline">
-              <span>Start group setup</span>
-              <ArrowRightIcon className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-1" />
-            </span>
+            <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
+              Configure courts, invite members, and auto-generate balanced round-robins.
+            </p>
           </Link>
         </div>
       </section>

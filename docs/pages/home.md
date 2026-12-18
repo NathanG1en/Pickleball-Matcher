@@ -63,11 +63,11 @@ For signed-in players (see [recap.md](recap.md)):
 
 ## Main Actions
 
-Three primary action cards provide fast, direct access to core features across both mobile and desktop (available to signed-in users). Each clickable card pairs a flat bordered icon badge (without a drop shadow) with a single clear bottom action label and right arrow:
+Three primary action cards provide fast, direct access to core features across both mobile and desktop (available to signed-in users). Each clickable card pairs a flat bordered icon badge (without a drop shadow) on `#FFFDF7` with a top-right chevron matching the 2026 Recap card (no redundant bottom CTA text):
 
-1. **Find Groups:** Discover recurring pickleball groups, check skill levels, and join rosters (**Browse groups**).
-2. **Find Players:** Look up players across groups, inspect chemistry rankings, and match history (**Search roster**).
-3. **Create A Group:** Set up new groups, configure courts, and run automated round-robins (**Start group setup**).
+1. **Find Groups:** Discover recurring pickleball groups, check skill levels, and join rosters.
+2. **Find Players:** Look up registered players by name or `@username`, inspect chemistry rankings, and match history.
+3. **Create A Group:** Configure courts, invite members, and auto-generate balanced round-robins.
 
 ## User States & Actions
 
