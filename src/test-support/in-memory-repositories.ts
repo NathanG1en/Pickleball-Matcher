@@ -666,6 +666,7 @@ export class InMemoryRepositories implements DomainRepository {
         guestAccountId: guest.id,
         name: guest.name,
         gender: guest.gender ?? null,
+        initialRating: guest.initialRating,
         rating: guest.rating,
         ratedGamesPlayed: guest.ratedGamesPlayed,
         shareToken: guest.shareToken,
@@ -720,6 +721,7 @@ export class InMemoryRepositories implements DomainRepository {
     groupId: string,
     playerId: string,
     targetGuestAccountId: string,
+    options?: { startingRatingSource?: "source" | "target" },
   ): Promise<PlayerRecord | null> {
     const targetGuest = this.state.guestAccounts.find((g) => g.id === targetGuestAccountId);
     if (!targetGuest) return null;
@@ -730,6 +732,19 @@ export class InMemoryRepositories implements DomainRepository {
     if (sourceIndex === -1) return null;
     const sourcePlayer = this.state.players[sourceIndex];
     const oldGuestAccountId = sourcePlayer.guestAccountId ?? null;
+    const sourceGuest = oldGuestAccountId
+      ? this.state.guestAccounts.find((g) => g.id === oldGuestAccountId)
+      : undefined;
+    const sourceInitialRating = sourceGuest?.initialRating ?? sourcePlayer.initialRating;
+    const chosenInitialRating =
+      options?.startingRatingSource === "source" ? sourceInitialRating : targetGuest.initialRating;
+    const combinedInitialRatingEdited = this.state.players.some(
+      (p) =>
+        p.initialRatingEdited === true &&
+        (p.id === playerId ||
+          p.guestAccountId === targetGuestAccountId ||
+          (oldGuestAccountId !== null && p.guestAccountId === oldGuestAccountId)),
+    );
 
     if (oldGuestAccountId === targetGuestAccountId) {
       return { ...sourcePlayer, guestShareToken: targetGuest.shareToken };
@@ -837,6 +852,16 @@ export class InMemoryRepositories implements DomainRepository {
         };
       }
 
+      (targetGuest as { initialRating: number }).initialRating = chosenInitialRating;
+      for (const p of this.state.players) {
+        if (p.guestAccountId === targetGuestAccountId) {
+          Object.assign(p, {
+            initialRating: chosenInitialRating,
+            initialRatingEdited: combinedInitialRatingEdited,
+          });
+        }
+      }
+
       if (oldGuestAccountId && !this.state.players.some((p) => p.guestAccountId === oldGuestAccountId)) {
         this.state.guestAccounts = this.state.guestAccounts.filter((g) => g.id !== oldGuestAccountId);
       }
@@ -851,11 +876,22 @@ export class InMemoryRepositories implements DomainRepository {
       guestShareToken: targetGuest.shareToken,
       name: targetGuest.name,
       gender: sourcePlayer.gender ?? targetGuest.gender ?? null,
-      initialRating: targetGuest.initialRating,
+      initialRating: chosenInitialRating,
+      initialRatingEdited: combinedInitialRatingEdited,
       rating: targetGuest.rating,
       ratedGamesPlayed: targetGuest.ratedGamesPlayed,
       active: true,
     };
+
+    (targetGuest as { initialRating: number }).initialRating = chosenInitialRating;
+    for (const p of this.state.players) {
+      if (p.guestAccountId === targetGuestAccountId) {
+        Object.assign(p, {
+          initialRating: chosenInitialRating,
+          initialRatingEdited: combinedInitialRatingEdited,
+        });
+      }
+    }
 
     if (oldGuestAccountId && !this.state.players.some((p) => p.guestAccountId === oldGuestAccountId)) {
       this.state.guestAccounts = this.state.guestAccounts.filter((g) => g.id !== oldGuestAccountId);

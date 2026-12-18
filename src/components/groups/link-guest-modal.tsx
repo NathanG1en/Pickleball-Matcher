@@ -49,6 +49,12 @@ export function LinkGuestModal({
   const [resolvingShareLink, setResolvingShareLink] = useState(false);
 
   // Shared link action state
+  const [pendingGuestMerge, setPendingGuestMerge] = useState<{
+    targetGuestAccountId: string;
+    label: string;
+    targetInitialRating: number;
+  } | null>(null);
+  const [startingRatingSource, setStartingRatingSource] = useState<"source" | "target">("target");
   const [isLinking, setIsLinking] = useState(false);
   const [linkingTargetId, setLinkingTargetId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -191,7 +197,11 @@ export function LinkGuestModal({
     }
   };
 
-  const handleLinkGuestAccount = async (targetGuestAccountId: string, label: string) => {
+  const executeLinkGuestAccount = async (
+    targetGuestAccountId: string,
+    label: string,
+    ratingSource: "source" | "target" = "target",
+  ) => {
     setIsLinking(true);
     setLinkingTargetId(targetGuestAccountId);
     setError(null);
@@ -201,6 +211,7 @@ export function LinkGuestModal({
         groupId,
         playerId: guestPlayer.id,
         targetGuestAccountId,
+        startingRatingSource: ratingSource,
       });
 
       if (result.ok) {
@@ -215,6 +226,20 @@ export function LinkGuestModal({
       setIsLinking(false);
       setLinkingTargetId(null);
     }
+  };
+
+  const handleLinkGuestAccount = (
+    targetGuestAccountId: string,
+    label: string,
+    targetInitialRating: number,
+  ) => {
+    if (Math.abs(targetInitialRating - guestPlayer.initialRating) > 0.001) {
+      setPendingGuestMerge({ targetGuestAccountId, label, targetInitialRating });
+      setStartingRatingSource("target");
+      setError(null);
+      return;
+    }
+    void executeLinkGuestAccount(targetGuestAccountId, label, "target");
   };
 
   const handleResolveShareLink = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -282,6 +307,7 @@ export function LinkGuestModal({
             aria-selected={activeTab === "public"}
             onClick={() => {
               setActiveTab("public");
+              setPendingGuestMerge(null);
               setError(null);
             }}
             className={`rounded-xl border-2 border-black px-3 py-2 text-xs font-black transition-colors cursor-pointer ${
@@ -319,6 +345,9 @@ export function LinkGuestModal({
         {activeTab === "public" ? (
           <>
             <form onSubmit={handleSearchSubmit} className="space-y-2">
+              <p className="text-[11px] font-bold text-neutral-600">
+                Linking to a public account uses that account&apos;s starting rating and replays games.
+              </p>
               <label htmlFor="link-player-search-input" className="sr-only">
                 Search players by username or name
               </label>
@@ -421,6 +450,88 @@ export function LinkGuestModal({
               )}
             </div>
           </>
+        ) : pendingGuestMerge ? (
+          <div className="space-y-4 rounded-2xl border-2 border-black bg-white p-4">
+            <div className="space-y-1 text-left">
+              <h3 className="text-base font-black text-black">Choose starting rating</h3>
+              <p className="text-xs font-bold text-neutral-600">
+                {guestPlayer.name} and {pendingGuestMerge.label} have different starting ratings. Pick which starting rating to keep when replaying their combined games.
+              </p>
+            </div>
+            <div className="space-y-2" role="radiogroup" aria-label="Starting rating to keep">
+              <label
+                className={`flex items-center gap-3 rounded-xl border-2 border-black p-3 cursor-pointer ${
+                  startingRatingSource === "source" ? "bg-[#ccff00]" : "bg-[#FFFDF7] hover:bg-neutral-50"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="starting-rating-source"
+                  value="source"
+                  checked={startingRatingSource === "source"}
+                  onChange={() => setStartingRatingSource("source")}
+                  className="h-4 w-4 accent-black"
+                />
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="text-xs font-black text-black truncate">
+                    Keep {guestPlayer.name}&apos;s starting rating
+                  </p>
+                  <p className="text-xs font-bold text-neutral-700">
+                    Starting rating: {formatDupr(guestPlayer.initialRating)}
+                  </p>
+                </div>
+              </label>
+              <label
+                className={`flex items-center gap-3 rounded-xl border-2 border-black p-3 cursor-pointer ${
+                  startingRatingSource === "target" ? "bg-[#ccff00]" : "bg-[#FFFDF7] hover:bg-neutral-50"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="starting-rating-source"
+                  value="target"
+                  checked={startingRatingSource === "target"}
+                  onChange={() => setStartingRatingSource("target")}
+                  className="h-4 w-4 accent-black"
+                />
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="text-xs font-black text-black truncate">
+                    Keep {pendingGuestMerge.label}&apos;s starting rating
+                  </p>
+                  <p className="text-xs font-bold text-neutral-700">
+                    Starting rating: {formatDupr(pendingGuestMerge.targetInitialRating)}
+                  </p>
+                </div>
+              </label>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={isLinking}
+                onClick={() =>
+                  void executeLinkGuestAccount(
+                    pendingGuestMerge.targetGuestAccountId,
+                    pendingGuestMerge.label,
+                    startingRatingSource,
+                  )
+                }
+                className="flex-1 rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
+              >
+                {isLinking ? "Merging…" : "Confirm Merge"}
+              </button>
+              <button
+                type="button"
+                disabled={isLinking}
+                onClick={() => {
+                  setPendingGuestMerge(null);
+                  setError(null);
+                }}
+                className="rounded-xl border-2 border-black bg-white px-4 py-2 text-xs font-bold text-black hover:bg-neutral-50 disabled:opacity-60 cursor-pointer"
+              >
+                Go back
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="space-y-4">
             {/* Paste guest profile share link */}
@@ -462,7 +573,11 @@ export function LinkGuestModal({
                     type="button"
                     disabled={isLinking}
                     onClick={() =>
-                      handleLinkGuestAccount(resolvedGuest.guestAccountId, resolvedGuest.name)
+                      handleLinkGuestAccount(
+                        resolvedGuest.guestAccountId,
+                        resolvedGuest.name,
+                        resolvedGuest.initialRating,
+                      )
                     }
                     className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
                   >
@@ -498,7 +613,9 @@ export function LinkGuestModal({
                           type="button"
                           data-testid={`link-guest-target-${other.id}`}
                           disabled={isLinking}
-                          onClick={() => handleLinkGuestAccount(targetId, other.name)}
+                          onClick={() =>
+                            handleLinkGuestAccount(targetId, other.name, other.initialRating)
+                          }
                           className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
                         >
                           {isLinkingThis ? "Merging…" : "Merge"}
@@ -533,7 +650,13 @@ export function LinkGuestModal({
                         <button
                           type="button"
                           disabled={isLinking}
-                          onClick={() => handleLinkGuestAccount(guest.guestAccountId, guest.name)}
+                          onClick={() =>
+                            handleLinkGuestAccount(
+                              guest.guestAccountId,
+                              guest.name,
+                              guest.initialRating,
+                            )
+                          }
                           className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
                         >
                           {isLinkingThis ? "Linking…" : "Link"}

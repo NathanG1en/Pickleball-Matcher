@@ -497,4 +497,43 @@ describe("Scoped Guest Accounts", () => {
       "Cannot claim: this guest and your account played in the same match.",
     );
   });
+
+  it("lets organizers pick source vs target starting rating on guest merge and preserves initialRatingEdited", async () => {
+    const repo = new InMemoryRepositories({
+      groups: [makeGroup("g1", "Group 1", "acc_host")],
+      playerAccounts: [makeAccount("acc_host", "host", "Host")],
+    });
+
+    await repo.createPlayer({
+      id: "p_source",
+      groupId: "g1",
+      name: "Alex Source",
+      initialRating: 1000, // 3.5 DUPR
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+      initialRatingEdited: true,
+    });
+    await repo.createPlayer({
+      id: "p_target",
+      groupId: "g1",
+      name: "Alex Target",
+      initialRating: 1200, // 4.0 DUPR
+      rating: 1200,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+      initialRatingEdited: false,
+    });
+
+    const merged = await repo.linkGuestToGuestAccount("g1", "p_source", "guest_p_target", {
+      startingRatingSource: "source",
+    });
+
+    expect(merged?.initialRating).toBe(1000);
+    expect(merged?.initialRatingEdited).toBe(true);
+    const guestAccount = await repo.getGuestAccount("guest_p_target");
+    expect(guestAccount?.initialRating).toBe(1000);
+  });
 });

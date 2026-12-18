@@ -1470,6 +1470,7 @@ export class PostgresRepositories implements DomainRepository {
         guest_account_id: string;
         name: string;
         gender: "male" | "female" | null;
+        initial_rating: number;
         rating: number;
         rated_games_played: number;
         share_token: string;
@@ -1481,6 +1482,7 @@ export class PostgresRepositories implements DomainRepository {
         ga.id as guest_account_id,
         ga.name,
         ga.gender,
+        ga.initial_rating,
         ga.rating,
         ga.rated_games_played,
         ga.share_token,
@@ -1514,6 +1516,7 @@ export class PostgresRepositories implements DomainRepository {
         guestAccountId: row.guest_account_id,
         name: row.name,
         gender: row.gender ?? null,
+        initialRating: row.initial_rating,
         rating: row.rating,
         ratedGamesPlayed: row.rated_games_played,
         shareToken: row.share_token,
@@ -1594,12 +1597,13 @@ export class PostgresRepositories implements DomainRepository {
     groupId: string,
     playerId: string,
     targetGuestAccountId: string,
+    options?: { startingRatingSource?: "source" | "target" },
   ): Promise<PlayerRecord | null> {
     return (await this.transaction(async (tx) => {
       const txRepo = tx as PostgresRepositories;
 
       const sourceRows = await txRepo.query<PlayerRow[]>`
-        select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
+        select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, initial_rating_edited
         from players
         where id = ${playerId} and group_id = ${groupId}
       `;
@@ -1623,6 +1627,26 @@ export class PostgresRepositories implements DomainRepository {
       `;
       if (!targetGuestRows[0]) return null;
       const targetGuest = mapGuestAccount(targetGuestRows[0]);
+
+      const sourceGuestRows = oldGuestAccountId
+        ? await txRepo.query<GuestAccountRow[]>`
+            select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
+            from guest_accounts
+            where id = ${oldGuestAccountId}
+          `
+        : [];
+      const sourceInitialRating = sourceGuestRows[0]?.initial_rating ?? sourceRows[0].initial_rating;
+      const chosenInitialRating =
+        options?.startingRatingSource === "source" ? sourceInitialRating : targetGuest.initialRating;
+
+      const editedRows = await txRepo.query<{ any_edited: boolean }[]>`
+        select coalesce(bool_or(initial_rating_edited), false) as any_edited
+        from players
+        where id = ${playerId}
+           or guest_account_id = ${targetGuestAccountId}
+           ${oldGuestAccountId ? txRepo.query`or guest_account_id = ${oldGuestAccountId}` : txRepo.query``}
+      `;
+      const combinedInitialRatingEdited = Boolean(editedRows[0]?.any_edited);
 
       if (oldGuestAccountId === targetGuestAccountId) {
         return {
@@ -1754,6 +1778,18 @@ export class PostgresRepositories implements DomainRepository {
           where id = ${targetPlayerId} and group_id = ${groupId}
         `;
 
+        await txRepo.query`
+          update guest_accounts
+          set initial_rating = ${chosenInitialRating}
+          where id = ${targetGuestAccountId}
+        `;
+        await txRepo.query`
+          update players
+          set initial_rating = ${chosenInitialRating},
+              initial_rating_edited = ${combinedInitialRatingEdited}
+          where guest_account_id = ${targetGuestAccountId}
+        `;
+
         if (oldGuestAccountId) {
           await txRepo.query`
             delete from guest_accounts
@@ -1783,7 +1819,8 @@ export class PostgresRepositories implements DomainRepository {
         set guest_account_id = ${targetGuestAccountId},
             name = ${targetGuest.name},
             gender = coalesce(players.gender, ${targetGuest.gender ?? null}),
-            initial_rating = ${targetGuest.initialRating},
+            initial_rating = ${chosenInitialRating},
+            initial_rating_edited = ${combinedInitialRatingEdited},
             rating = ${targetGuest.rating},
             rated_games_played = ${targetGuest.ratedGamesPlayed},
             active = true
@@ -1791,6 +1828,18 @@ export class PostgresRepositories implements DomainRepository {
         returning id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
       `;
       if (!updatedRows[0]) return null;
+
+      await txRepo.query`
+        update guest_accounts
+        set initial_rating = ${chosenInitialRating}
+        where id = ${targetGuestAccountId}
+      `;
+      await txRepo.query`
+        update players
+        set initial_rating = ${chosenInitialRating},
+            initial_rating_edited = ${combinedInitialRatingEdited}
+        where guest_account_id = ${targetGuestAccountId}
+      `;
 
       if (oldGuestAccountId) {
         await txRepo.query`

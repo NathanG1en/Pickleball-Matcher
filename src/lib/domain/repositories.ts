@@ -105,6 +105,7 @@ export interface DomainRepository {
     groupId: string,
     playerId: string,
     targetGuestAccountId: string,
+    options?: { startingRatingSource?: "source" | "target" },
   ): Promise<PlayerRecord | null>;
   claimGuestAccount(
     guestAccountId: string,
