@@ -25,6 +25,7 @@ import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility
 import { LinkGuestModal } from "./link-guest-modal";
 import { EditGuestModal } from "./edit-guest-modal";
 import { ConfirmGroupNameModal } from "./confirm-group-name-modal";
+import { ShareGuestModal } from "@/components/players/share-guest-modal";
 import { ImportPlayersPanel } from "./import-players-panel";
 import { checkSessionAndRedirectIfSignedOut } from "@/lib/auth/client-session-guard";
 import { usePlayerPreview } from "./player-preview-provider";
@@ -120,6 +121,7 @@ export function GroupOrganizersPanel({
   const [pendingPlayerId, setPendingPlayerId] = useState<string | null>(null);
   const [linkingPlayer, setLinkingPlayer] = useState<PlayerRecord | null>(null);
   const [editingGuest, setEditingGuest] = useState<PlayerRecord | null>(null);
+  const [sharingGuest, setSharingGuest] = useState<PlayerRecord | null>(null);
   const [guestToRemove, setGuestToRemove] = useState<PlayerRecord | null>(null);
   const [sharedGroupGuests, setSharedGroupGuests] = useState<readonly SharedGroupGuestSummary[]>([]);
   const [addingGuestAccountId, setAddingGuestAccountId] = useState<string | null>(null);
@@ -331,23 +333,9 @@ export function GroupOrganizersPanel({
     router.refresh();
   };
 
-  const handleShareGuestProfile = async (player: PlayerRecord) => {
+  const handleShareGuestProfile = (player: PlayerRecord) => {
     if (!player.guestShareToken) return;
-    const url = `${window.location.origin}/guests/${player.guestShareToken}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: `${player.name} · Guest Profile`, url });
-        return;
-      }
-    } catch {
-      // Fall back to clipboard
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      showToast(`Copied profile link for ${player.name}.`);
-    } catch {
-      setRosterStatus("Could not copy guest profile link.");
-    }
+    setSharingGuest(player);
   };
 
   // Guest mode state
@@ -1541,6 +1529,14 @@ export function GroupOrganizersPanel({
             setEditingGuest(null);
             router.refresh();
           }}
+        />
+      )}
+      {sharingGuest && sharingGuest.guestShareToken && (
+        <ShareGuestModal
+          isOpen={true}
+          onClose={() => setSharingGuest(null)}
+          guestName={sharingGuest.name}
+          shareToken={sharingGuest.guestShareToken}
         />
       )}
       <ConfirmGroupNameModal

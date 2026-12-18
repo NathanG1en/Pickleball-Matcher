@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addGuestAccountToGroupAction } from "@/app/actions/players";
-import { CheckIcon, ShareIcon } from "@/components/ui/icons";
+import { ShareGuestModal } from "@/components/players/share-guest-modal";
+import { ShareIcon } from "@/components/ui/icons";
 
 interface OrganizableGroup {
   readonly id: string;
@@ -18,49 +19,27 @@ export function GuestShareButton({
   readonly guestName: string;
   readonly shareToken: string;
 }) {
-  const [copied, setCopied] = useState(false);
-
-  const handleShare = async () => {
-    const url = `${window.location.origin}/guests/${shareToken}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: `${guestName} · Guest Profile`,
-          url,
-        });
-        return;
-      }
-    } catch {
-      // Fall back to clipboard if native share is cancelled or unavailable.
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard unavailable
-    }
-  };
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <button
-      type="button"
-      onClick={handleShare}
-      aria-label={`Share ${guestName}'s guest profile`}
-      className="min-h-10 py-2 px-3.5 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-    >
-      {copied ? (
-        <>
-          <CheckIcon className="w-4 h-4 shrink-0" />
-          <span>Copied</span>
-        </>
-      ) : (
-        <>
-          <ShareIcon className="w-4 h-4 shrink-0" />
-          <span>Share</span>
-        </>
-      )}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        aria-label={`Share ${guestName}'s guest profile`}
+        className="min-h-10 py-2 px-3.5 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+      >
+        <ShareIcon className="w-4 h-4 shrink-0" />
+        <span>Share</span>
+      </button>
+
+      <ShareGuestModal
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        guestName={guestName}
+        shareToken={shareToken}
+      />
+    </>
   );
 }
 

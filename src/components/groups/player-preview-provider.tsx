@@ -9,6 +9,7 @@ import { usePinnedPlayerIds, togglePinnedPlayer } from "@/lib/storage/pinned-pla
 import { ConfirmDialog, Toast } from "@/components/ui";
 import { LinkGuestModal } from "./link-guest-modal";
 import { EditGuestModal } from "./edit-guest-modal";
+import { ShareGuestModal } from "@/components/players/share-guest-modal";
 import {
   PlayerPreviewSheet,
   canViewGroupPlayerDetails,
@@ -49,6 +50,7 @@ export function PlayerPreviewProvider({
 
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerRecord | null>(null);
   const [linkingPlayer, setLinkingPlayer] = useState<PlayerRecord | null>(null);
+  const [sharingGuest, setSharingGuest] = useState<PlayerRecord | null>(null);
   const [editingGuest, setEditingGuest] = useState<PlayerRecord | null>(null);
   const [guestToRemove, setGuestToRemove] = useState<PlayerRecord | null>(null);
   const [pendingPlayerId, setPendingPlayerId] = useState<string | null>(null);
@@ -137,6 +139,7 @@ export function PlayerPreviewProvider({
             : undefined
         }
         onLinkGuest={canManage ? (player) => setLinkingPlayer(player) : undefined}
+        onShareGuest={(player) => setSharingGuest(player)}
         onEditGuest={canManage ? (player) => setEditingGuest(player) : undefined}
         onRemovePlayer={
           canRemoveSelected
@@ -179,6 +182,15 @@ export function PlayerPreviewProvider({
             setEditingGuest(null);
             router.refresh();
           }}
+        />
+      )}
+
+      {sharingGuest && sharingGuest.guestShareToken && (
+        <ShareGuestModal
+          isOpen={true}
+          onClose={() => setSharingGuest(null)}
+          guestName={sharingGuest.name}
+          shareToken={sharingGuest.guestShareToken}
         />
       )}
 

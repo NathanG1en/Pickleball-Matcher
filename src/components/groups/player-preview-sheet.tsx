@@ -9,7 +9,6 @@ import { AvatarContent } from "@/components/players/avatar-content";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import {
-  CheckIcon,
   LinkIcon,
   PinIcon,
   PinOffIcon,
@@ -51,6 +50,7 @@ export interface PlayerPreviewSheetProps {
   isPending?: boolean;
   onTogglePin?: (playerId: string) => void;
   onLinkGuest?: (player: PlayerRecord) => void;
+  onShareGuest?: (player: PlayerRecord) => void;
   onEditGuest?: (player: PlayerRecord) => void;
   onRemovePlayer?: (player: PlayerRecord) => void;
 }
@@ -68,17 +68,16 @@ export function PlayerPreviewSheet({
   isPending = false,
   onTogglePin,
   onLinkGuest,
+  onShareGuest,
   onRemovePlayer,
 }: PlayerPreviewSheetProps) {
   const [renderedPlayer, setRenderedPlayer] = useState<PlayerRecord | null>(player);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const [prevPlayer, setPrevPlayer] = useState<PlayerRecord | null>(player);
-  const [shareCopied, setShareCopied] = useState(false);
 
   if (isOpen !== prevIsOpen || player !== prevPlayer) {
     setPrevIsOpen(isOpen);
     setPrevPlayer(player);
-    setShareCopied(false);
     if (isOpen && player) {
       setRenderedPlayer(player);
     }
@@ -230,41 +229,15 @@ export function PlayerPreviewSheet({
               {activePlayer.guestShareToken && (
                 <button
                   type="button"
-                  onClick={async () => {
-                    const url = `${window.location.origin}/guests/${activePlayer.guestShareToken}`;
-                    try {
-                      if (navigator.share) {
-                        await navigator.share({
-                          title: `${activePlayer.name} · Guest Profile`,
-                          url,
-                        });
-                        return;
-                      }
-                    } catch {
-                      // Fall back to clipboard
-                    }
-                    try {
-                      await navigator.clipboard.writeText(url);
-                      setShareCopied(true);
-                      setTimeout(() => setShareCopied(false), 2000);
-                    } catch {
-                      // Clipboard unavailable
-                    }
+                  onClick={() => {
+                    onClose();
+                    onShareGuest?.(activePlayer);
                   }}
                   data-testid="player-preview-share-profile-button"
                   className="inline-flex items-center justify-center gap-2 w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
                 >
-                  {shareCopied ? (
-                    <>
-                      <CheckIcon className="w-4 h-4 shrink-0" />
-                      <span>Link Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShareIcon className="w-4 h-4 shrink-0" />
-                      <span>Share Profile</span>
-                    </>
-                  )}
+                  <ShareIcon className="w-4 h-4 shrink-0" />
+                  <span>Share Profile</span>
                 </button>
               )}
             </div>
