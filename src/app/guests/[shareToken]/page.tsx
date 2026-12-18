@@ -7,6 +7,7 @@ import {
 } from "@/app/actions/action-context";
 import {
   GuestAddToGroupCard,
+  GuestClaimCard,
   GuestShareButton,
 } from "@/components/players/guest-profile-actions";
 import { ChevronRightIcon, LockIcon } from "@/components/ui/icons";
@@ -31,10 +32,14 @@ function getInitials(name: string): string {
 
 export default async function GuestProfilePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ shareToken: string }>;
+  searchParams?: Promise<{ claim?: string }>;
 }) {
   const { shareToken } = await params;
+  const queryParams = searchParams ? await searchParams : undefined;
+  const autoConfirmClaim = queryParams?.claim === "1";
   const repository = getActionRepository();
   const guest = await repository.getGuestAccountByShareToken(shareToken);
 
@@ -51,12 +56,19 @@ export default async function GuestProfilePage({
   const activeGuestGroups = guestGroups.filter((g) => g.active);
   const activeGuestGroupIds = new Set(activeGuestGroups.map((g) => g.groupId));
 
-  const viewerGroups = viewerAccountId
-    ? await repository.listAccountGroups(viewerAccountId)
-    : [];
+  const [viewerGroups, viewerAccount] = viewerAccountId
+    ? await Promise.all([
+        repository.listAccountGroups(viewerAccountId),
+        repository.getPlayerAccount(viewerAccountId),
+      ])
+    : [[], null];
   const viewerGroupIds = new Set(viewerGroups.map((g) => g.id));
 
   const sharedGroups = activeGuestGroups.filter((g) => viewerGroupIds.has(g.groupId));
+  const canShareGuest = Boolean(
+    viewerAccountId &&
+      viewerGroups.some((g) => (g.isHost || g.isOrganizer) && activeGuestGroupIds.has(g.id)),
+  );
   const organizableGroups = viewerGroups
     .filter((g) => (g.isHost || g.isOrganizer) && !activeGuestGroupIds.has(g.id))
     .map((g) => ({ id: g.id, name: g.name }));
@@ -79,7 +91,9 @@ export default async function GuestProfilePage({
               >
                 {getInitials(guest.name)}
               </div>
-              <GuestShareButton guestName={guest.name} shareToken={guest.shareToken} />
+              {canShareGuest && (
+                <GuestShareButton guestName={guest.name} shareToken={guest.shareToken} />
+              )}
             </div>
 
             <div className="space-y-3">
@@ -242,25 +256,12 @@ export default async function GuestProfilePage({
               organizableGroups={organizableGroups}
             />
 
-            {!viewerAccountId && (
-              <section className="rounded-2xl border-2 border-black bg-[#F4F4F5] p-5 space-y-3">
-                <div className="space-y-1">
-                  <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
-                    Is this you?
-                  </h2>
-                  <p className="text-xs font-bold text-neutral-600">
-                    Create a free account and share your <span className="text-black">@username</span> with
-                    your organizer to link your games and unlock the full profile.
-                  </p>
-                </div>
-                <Link
-                  href="/player-signup"
-                  className="inline-flex w-full items-center justify-center rounded-xl border-2 border-black bg-neutral-900 px-4 py-2.5 text-sm font-black text-white shadow-[2px_2px_0px_0px_#000] transition-transform hover:bg-black active:translate-y-0.5"
-                >
-                  Create Free Account
-                </Link>
-              </section>
-            )}
+            <GuestClaimCard
+              guestName={guest.name}
+              shareToken={guest.shareToken}
+              viewerUsername={viewerAccount?.username ?? null}
+              autoConfirm={autoConfirmClaim}
+            />
           </div>
 
           {/* Left column: Blurred Rating Trend & Activity */}

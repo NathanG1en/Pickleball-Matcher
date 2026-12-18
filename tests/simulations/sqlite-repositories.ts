@@ -866,6 +866,10 @@ export class SqliteDomainRepository implements DomainRepository {
     return null;
   }
 
+  async claimGuestAccount(): Promise<null> {
+    return null;
+  }
+
   async countGuestAccountRatedGroups(): Promise<number> {
     return 0;
   }

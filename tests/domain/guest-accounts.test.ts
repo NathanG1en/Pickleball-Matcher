@@ -417,4 +417,84 @@ describe("Scoped Guest Accounts", () => {
     const stats = await repo.getGuestAccountStats("guest_p_guest_g1");
     expect(stats).toEqual({ sessions: 2, wins: 1, losses: 1 });
   });
+
+  it("claims a guest account across multiple groups into a registered account and invalidates the guest account", async () => {
+    const repo = new InMemoryRepositories({
+      groups: [
+        makeGroup("g1", "Tuesday Night", "acc_host"),
+        makeGroup("g2", "Saturday Morning", "acc_host"),
+      ],
+      playerAccounts: [
+        makeAccount("acc_host", "host", "Host"),
+        makeAccount("acc_claimer", "jordan_real", "Jordan Real"),
+      ],
+    });
+
+    await repo.createPlayer({
+      id: "p_guest_g1",
+      groupId: "g1",
+      name: "Jordan Guest",
+      initialRating: 1000,
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+    });
+    await repo.addGuestAccountToGroup("guest_p_guest_g1", "g2");
+
+    const claimed = await repo.claimGuestAccount("guest_p_guest_g1", "acc_claimer");
+    expect(claimed?.username).toBe("jordan_real");
+    expect(claimed?.mergedGroupIds).toEqual(["g1", "g2"]);
+
+    // Guest account is retired so the share link cannot be claimed twice
+    expect(await repo.getGuestAccount("guest_p_guest_g1")).toBeNull();
+
+    // Both groups now point to acc_claimer
+    const g1Players = await repo.listPlayers("g1");
+    const g2Players = await repo.listPlayers("g2");
+    expect(g1Players[0].accountId).toBe("acc_claimer");
+    expect(g2Players[0].accountId).toBe("acc_claimer");
+  });
+
+  it("rejects claiming a guest account if the guest and claimer played in the same match", async () => {
+    const repo = new InMemoryRepositories({
+      groups: [makeGroup("g1", "Group 1", "acc_host")],
+      playerAccounts: [
+        makeAccount("acc_host", "host", "Host"),
+        makeAccount("acc_claimer", "claimer", "Claimer"),
+      ],
+      players: [
+        {
+          id: "p_claimer",
+          groupId: "g1",
+          name: "Claimer",
+          initialRating: 1000,
+          rating: 1000,
+          ratedGamesPlayed: 0,
+          active: true,
+          accountId: "acc_claimer",
+        },
+      ],
+    });
+
+    await repo.createPlayer({
+      id: "p_guest",
+      groupId: "g1",
+      name: "Guest",
+      initialRating: 1000,
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+    });
+
+    repo.state.matchPlayers.push(
+      { matchId: "m_same", playerId: "p_claimer", team: 1, ratingBefore: 1000, ratingAfter: 1010 },
+      { matchId: "m_same", playerId: "p_guest", team: 2, ratingBefore: 1000, ratingAfter: 990 },
+    );
+
+    await expect(repo.claimGuestAccount("guest_p_guest", "acc_claimer")).rejects.toThrow(
+      "Cannot claim: this guest and your account played in the same match.",
+    );
+  });
 });

@@ -3,7 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { addGuestAccountToGroupAction } from "@/app/actions/players";
+import {
+  addGuestAccountToGroupAction,
+  claimGuestProfileAction,
+} from "@/app/actions/players";
 import { ShareGuestModal } from "@/components/players/share-guest-modal";
 import { ShareIcon } from "@/components/ui/icons";
 
@@ -125,6 +128,128 @@ export function GuestAddToGroupCard({
       )}
       {error && (
         <p role="alert" className="rounded-xl border-2 border-black bg-neutral-200 px-3 py-2 text-xs font-bold text-black">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+export function GuestClaimCard({
+  guestName,
+  shareToken,
+  viewerUsername,
+  autoConfirm = false,
+}: {
+  readonly guestName: string;
+  readonly shareToken: string;
+  readonly viewerUsername: string | null;
+  readonly autoConfirm?: boolean;
+}) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(autoConfirm && Boolean(viewerUsername));
+  const [claiming, setClaiming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const returnPath = `/guests/${shareToken}?claim=1`;
+  const signupHref = `/player-signup?next=${encodeURIComponent(returnPath)}`;
+  const loginHref = `/player-login?next=${encodeURIComponent(returnPath)}`;
+
+  const handleClaim = async () => {
+    if (claiming) return;
+    setClaiming(true);
+    setError(null);
+    const result = await claimGuestProfileAction({ shareToken });
+    if (!result.ok) {
+      setError(result.error);
+      setClaiming(false);
+      return;
+    }
+    router.push(`/players/${encodeURIComponent(result.data.username)}`);
+    router.refresh();
+  };
+
+  if (!viewerUsername) {
+    return (
+      <section className="rounded-2xl border-2 border-black bg-[#F4F4F5] p-5 space-y-3">
+        <div className="space-y-1">
+          <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
+            Claim this profile
+          </h2>
+          <p className="text-xs font-bold text-neutral-600">
+            Create an account or sign in to claim {guestName}&apos;s rating and match history and unlock Partner Chemistry, rating trends, and past sessions.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Link
+            href={signupHref}
+            className="inline-flex w-full items-center justify-center rounded-xl border-2 border-black bg-neutral-900 px-4 py-2.5 text-sm font-black text-white shadow-[2px_2px_0px_0px_#000] transition-transform hover:bg-black active:translate-y-0.5"
+          >
+            Create Account &amp; Claim
+          </Link>
+          <Link
+            href={loginHref}
+            className="inline-flex w-full items-center justify-center rounded-xl border-2 border-black bg-white px-4 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] transition-transform hover:bg-neutral-50 active:translate-y-0.5"
+          >
+            Already have an account? Sign in to claim
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="rounded-2xl border-2 border-black bg-[#F4F4F5] p-5 space-y-3">
+      <div className="space-y-1">
+        <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
+          Claim this profile
+        </h2>
+        <p className="text-xs font-bold text-neutral-600">
+          Merge {guestName}&apos;s games and group memberships into{" "}
+          <span className="text-black">@{viewerUsername}</span>.
+        </p>
+      </div>
+
+      {confirming ? (
+        <div className="space-y-2 rounded-xl border-2 border-black bg-white p-3">
+          <p className="text-xs font-bold text-neutral-800">
+            Claim <span className="font-black text-black">{guestName}</span> as{" "}
+            <span className="font-black text-black">@{viewerUsername}</span>? This combines your match history and recalculates ratings.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={claiming}
+              onClick={handleClaim}
+              className="flex-1 inline-flex items-center justify-center rounded-xl border-2 border-black bg-neutral-900 px-3 py-2 text-xs font-black text-white shadow-[2px_2px_0px_0px_#000] hover:bg-black active:translate-y-0.5 disabled:opacity-50 cursor-pointer"
+            >
+              {claiming ? "Claiming…" : "Confirm Claim"}
+            </button>
+            <button
+              type="button"
+              disabled={claiming}
+              onClick={() => {
+                setConfirming(false);
+                setError(null);
+              }}
+              className="inline-flex items-center justify-center rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-black hover:bg-neutral-50 disabled:opacity-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="inline-flex w-full items-center justify-center rounded-xl border-2 border-black bg-neutral-900 px-4 py-2.5 text-sm font-black text-white shadow-[2px_2px_0px_0px_#000] transition-transform hover:bg-black active:translate-y-0.5 cursor-pointer"
+        >
+          Claim Profile
+        </button>
+      )}
+
+      {error && (
+        <p role="alert" className="rounded-xl border-2 border-red-500 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
           {error}
         </p>
       )}

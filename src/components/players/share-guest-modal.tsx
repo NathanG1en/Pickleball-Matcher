@@ -120,7 +120,7 @@ export function ShareGuestModal({
             Share {guestName}
           </h2>
           <p className="text-xs font-bold text-neutral-600">
-            Send this unlisted guest profile to {guestName} or another group organizer to link their rating across groups.
+            Send this link to {guestName} so they can claim this profile into their own account, or share it with another organizer.
           </p>
         </div>
 

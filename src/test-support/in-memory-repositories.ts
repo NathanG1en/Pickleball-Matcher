@@ -865,6 +865,49 @@ export class InMemoryRepositories implements DomainRepository {
     return this.state.players.find((p) => p.id === playerId) ?? null;
   }
 
+  async claimGuestAccount(
+    guestAccountId: string,
+    accountId: string,
+  ): Promise<{ username: string; mergedGroupIds: readonly string[] } | null> {
+    const account = this.state.playerAccounts.find((a) => a.id === accountId);
+    if (!account) return null;
+    const guest = this.state.guestAccounts.find((g) => g.id === guestAccountId);
+    if (!guest) return null;
+
+    const guestPlayers = this.state.players.filter(
+      (p) => p.guestAccountId === guestAccountId && !p.accountId,
+    );
+    const guestPlayerIds = new Set(guestPlayers.map((p) => p.id));
+    const accountPlayerIds = new Set(
+      this.state.players.filter((p) => p.accountId === accountId).map((p) => p.id),
+    );
+    const guestMatchIds = new Set(
+      this.state.matchPlayers
+        .filter((mp) => guestPlayerIds.has(mp.playerId))
+        .map((mp) => mp.matchId),
+    );
+    const hasCollision = this.state.matchPlayers.some(
+      (mp) => guestMatchIds.has(mp.matchId) && accountPlayerIds.has(mp.playerId),
+    );
+    if (hasCollision) {
+      throw new Error("Cannot claim: this guest and your account played in the same match.");
+    }
+
+    const mergedGroupIds: string[] = [];
+    for (const gp of guestPlayers) {
+      mergedGroupIds.push(gp.groupId);
+      await this.linkGuestPlayer(gp.groupId, gp.id, accountId);
+    }
+
+    this.state.guestAccounts = this.state.guestAccounts.filter((g) => g.id !== guestAccountId);
+    await replayRatingsAndSynergies(mergedGroupIds[0] ?? "", this);
+
+    return {
+      username: account.username,
+      mergedGroupIds,
+    };
+  }
+
   async countGuestAccountRatedGroups(guestAccountId: string): Promise<number> {
     const completedMatchIds = new Set(
       this.state.matches.filter((m) => m.status === "completed").map((m) => m.id),

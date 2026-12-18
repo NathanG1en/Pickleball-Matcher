@@ -101,6 +101,10 @@ export const resolveGuestShareLinkSchema = z.object({
   input: z.string().trim().min(1, "Paste a guest profile link or code.").max(300),
 }).strict();
 
+export const claimGuestProfileSchema = z.object({
+  shareToken: z.string().trim().min(1, "Invalid guest profile link.").max(128),
+}).strict();
+
 export const RESERVED_USERNAMES = new Set([
   "find",
   "groups",

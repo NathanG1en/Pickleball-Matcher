@@ -210,9 +210,9 @@ export function PlayerPreviewSheet({
             </Link>
           )}
 
-          {!activePlayer.accountId && (Boolean(activePlayer.guestShareToken) || (canManage && Boolean(onLinkGuest))) && (
+          {!activePlayer.accountId && canManage && (Boolean(onLinkGuest) || Boolean(activePlayer.guestShareToken)) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {canManage && onLinkGuest && (
+              {onLinkGuest && (
                 <button
                   type="button"
                   onClick={() => {

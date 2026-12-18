@@ -22,6 +22,7 @@ import { replayRatings } from "@/lib/domain/rating-replay";
 import { resolveProfileVisibility, type SanitizedProfileView } from "@/lib/privacy/profile-visibility";
 import {
   addGuestAccountToGroupSchema,
+  claimGuestProfileSchema,
   createPlayerSchema,
   deletePlayerSchema,
   getImportableGroupPlayersSchema,
@@ -1161,6 +1162,60 @@ export async function linkGuestToGuestAccountAction(
     return { ok: true, data: linked };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to link guest profiles";
+    return { ok: false, error: message };
+  }
+}
+
+export async function claimGuestProfileAction(
+  input: unknown,
+): Promise<ActionResult<{ username: string; mergedGroupCount: number }>> {
+  const parsed = claimGuestProfileSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid guest profile link.",
+    };
+  }
+
+  try {
+    const callerAccountId = await getActivePlayerAccountId();
+    if (!callerAccountId) {
+      return { ok: false, error: "Sign in or create an account to claim this guest profile." };
+    }
+
+    const repository = getActionRepository();
+    const guest = await repository.getGuestAccountByShareToken(parsed.data.shareToken);
+    if (!guest) {
+      return { ok: false, error: "This guest profile has already been claimed or no longer exists." };
+    }
+
+    const result = await repository.claimGuestAccount(guest.id, callerAccountId);
+    if (!result) {
+      return { ok: false, error: "Unable to claim this guest profile." };
+    }
+
+    try {
+      for (const groupId of result.mergedGroupIds) {
+        revalidatePath(`/g/${groupId}`);
+        revalidatePath(`/g/${groupId}/players`);
+      }
+      revalidatePath(`/guests/${parsed.data.shareToken}`);
+      revalidatePath("/players");
+      revalidatePath("/players/groups");
+      revalidatePath(`/players/${result.username}`);
+    } catch {
+      // Non-request test contexts.
+    }
+
+    return {
+      ok: true,
+      data: {
+        username: result.username,
+        mergedGroupCount: result.mergedGroupIds.length,
+      },
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to claim guest profile";
     return { ok: false, error: message };
   }
 }

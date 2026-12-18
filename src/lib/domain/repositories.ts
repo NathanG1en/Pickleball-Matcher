@@ -106,6 +106,10 @@ export interface DomainRepository {
     playerId: string,
     targetGuestAccountId: string,
   ): Promise<PlayerRecord | null>;
+  claimGuestAccount(
+    guestAccountId: string,
+    accountId: string,
+  ): Promise<{ username: string; mergedGroupIds: readonly string[] } | null>;
   countGuestAccountRatedGroups(guestAccountId: string): Promise<number>;
   joinPublicGroup(accountId: string, groupId: string): Promise<PlayerRecord | null>;
   leavePublicGroup(accountId: string, groupId: string): Promise<boolean>;
