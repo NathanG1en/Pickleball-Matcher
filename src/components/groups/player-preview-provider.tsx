@@ -158,6 +158,7 @@ export function PlayerPreviewProvider({
           onClose={() => setLinkingPlayer(null)}
           guestPlayer={linkingPlayer}
           groupId={groupId}
+          allPlayers={players}
           onLinked={(linkedAccountName) => {
             setStatusMessage(`Successfully linked ${linkingPlayer.name} to ${linkedAccountName}.`);
             setLinkingPlayer(null);

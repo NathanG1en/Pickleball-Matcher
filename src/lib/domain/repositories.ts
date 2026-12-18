@@ -7,7 +7,9 @@ import type {
   GroupOrganizerPermissions,
   GroupOrganizerRecord,
   GroupRecapMatch,
+  GuestAccountRecord,
   PublicGroupRecord,
+  SharedGroupGuestSummary,
   MatchPlayerRecord,
   MatchRecord,
   MatchResultContext,
@@ -86,6 +88,22 @@ export interface DomainRepository {
   listPlayerAccounts(search?: string, limit?: number): Promise<readonly PlayerAccountRecord[]>;
   addPlayerToGroup(accountId: string, groupId: string): Promise<PlayerRecord | null>;
   linkGuestPlayer(groupId: string, playerId: string, accountId: string): Promise<PlayerRecord | null>;
+  getGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null>;
+  getGuestAccountByShareToken(shareToken: string): Promise<GuestAccountRecord | null>;
+  listGuestAccountGroups(
+    guestAccountId: string,
+  ): Promise<readonly { groupId: string; groupName: string; playerId: string; active: boolean }[]>;
+  listSharedGroupGuests(
+    organizerAccountId: string,
+    excludeGroupId: string,
+  ): Promise<readonly SharedGroupGuestSummary[]>;
+  addGuestAccountToGroup(guestAccountId: string, groupId: string): Promise<PlayerRecord | null>;
+  linkGuestToGuestAccount(
+    groupId: string,
+    playerId: string,
+    targetGuestAccountId: string,
+  ): Promise<PlayerRecord | null>;
+  countGuestAccountRatedGroups(guestAccountId: string): Promise<number>;
   joinPublicGroup(accountId: string, groupId: string): Promise<PlayerRecord | null>;
   leavePublicGroup(accountId: string, groupId: string): Promise<boolean>;
   updateGroupVisibility(groupId: string, isPublic: boolean): Promise<void>;
@@ -139,7 +157,10 @@ export interface DomainRepository {
   listReplayMatches(groupId?: string): Promise<readonly ReplayMatch[]>;
   replaceRatingState(
     groupId: string,
-    players: readonly (Pick<PlayerRecord, "id" | "rating" | "ratedGamesPlayed"> & { accountId?: string | null })[],
+    players: readonly (Pick<PlayerRecord, "id" | "rating" | "ratedGamesPlayed"> & {
+      accountId?: string | null;
+      guestAccountId?: string | null;
+    })[],
     snapshots: ReadonlyMap<string, readonly RatingSnapshot[]>,
   ): Promise<void>;
   getTournament(tournamentId: string): Promise<TournamentRecord | null>;

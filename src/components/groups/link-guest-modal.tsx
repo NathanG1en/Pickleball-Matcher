@@ -3,11 +3,15 @@
 import React, { useEffect, useState } from "react";
 import {
   linkGuestPlayerAction,
+  linkGuestToGuestAccountAction,
+  listSharedGroupGuestsAction,
+  resolveGuestShareLinkAction,
   searchPlayersByUsernameAction,
+  type ResolvedGuestProfileSummary,
   type SearchPlayerResult,
 } from "@/app/actions/players";
-import type { PlayerRecord } from "@/lib/domain/types";
-import { formatDupr } from "@/lib/domain/rating-display";
+import type { PlayerRecord, SharedGroupGuestSummary } from "@/lib/domain/types";
+import { eloToDupr, formatDupr } from "@/lib/domain/rating-display";
 import { LockIcon, CheckIcon, XIcon } from "@/components/ui/icons";
 
 export interface LinkGuestModalProps {
@@ -15,22 +19,38 @@ export interface LinkGuestModalProps {
   onClose: () => void;
   guestPlayer: PlayerRecord | null;
   groupId: string;
+  allPlayers?: readonly PlayerRecord[];
   onLinked?: (linkedAccountName: string) => void;
 }
+
+type LinkTab = "public" | "guest";
 
 export function LinkGuestModal({
   isOpen,
   onClose,
   guestPlayer,
   groupId,
+  allPlayers = [],
   onLinked,
 }: LinkGuestModalProps) {
+  const [activeTab, setActiveTab] = useState<LinkTab>("public");
+
+  // Public account search state
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<readonly SearchPlayerResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchHasRun, setSearchHasRun] = useState(false);
+
+  // Guest profile linking state
+  const [sharedGuests, setSharedGuests] = useState<readonly SharedGroupGuestSummary[]>([]);
+  const [sharedGuestsLoaded, setSharedGuestsLoaded] = useState(false);
+  const [shareLinkInput, setShareLinkInput] = useState("");
+  const [resolvedGuest, setResolvedGuest] = useState<ResolvedGuestProfileSummary | null>(null);
+  const [resolvingShareLink, setResolvingShareLink] = useState(false);
+
+  // Shared link action state
   const [isLinking, setIsLinking] = useState(false);
-  const [linkingAccountId, setLinkingAccountId] = useState<string | null>(null);
+  const [linkingTargetId, setLinkingTargetId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Handle escape key
@@ -43,9 +63,9 @@ export function LinkGuestModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Live debounced search as user types
+  // Live debounced search for claimed/public accounts
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || activeTab !== "public") return;
     const trimmed = query.replace(/^@/, "").trim();
     if (trimmed.length < 2) {
       return;
@@ -81,9 +101,44 @@ export function LinkGuestModal({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, groupId, isOpen]);
+  }, [query, groupId, isOpen, activeTab]);
+
+  // Load shared-group guests when Guest Profile tab is opened
+  useEffect(() => {
+    if (!isOpen || activeTab !== "guest" || sharedGuestsLoaded) return;
+    let cancelled = false;
+    listSharedGroupGuestsAction(groupId)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.ok) {
+          setSharedGuests(res.data);
+        }
+        setSharedGuestsLoaded(true);
+      })
+      .catch(() => {
+        if (!cancelled) setSharedGuestsLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, activeTab, groupId, sharedGuestsLoaded]);
 
   if (!isOpen || !guestPlayer) return null;
+
+  const sharedGuestsLoading = activeTab === "guest" && !sharedGuestsLoaded;
+
+  const sameGroupOtherGuests = allPlayers.filter(
+    (p) =>
+      !p.accountId &&
+      p.active &&
+      p.id !== guestPlayer.id &&
+      Boolean(p.guestAccountId) &&
+      p.guestAccountId !== guestPlayer.guestAccountId,
+  );
+
+  const filteredSharedGuests = sharedGuests.filter(
+    (g) => g.guestAccountId !== guestPlayer.guestAccountId,
+  );
 
   const handleSearchSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -110,9 +165,9 @@ export function LinkGuestModal({
     }
   };
 
-  const handleLink = async (target: SearchPlayerResult) => {
+  const handleLinkPublicAccount = async (target: SearchPlayerResult) => {
     setIsLinking(true);
-    setLinkingAccountId(target.accountId);
+    setLinkingTargetId(target.accountId);
     setError(null);
 
     try {
@@ -132,7 +187,58 @@ export function LinkGuestModal({
       setError("An unexpected error occurred while linking the player.");
     } finally {
       setIsLinking(false);
-      setLinkingAccountId(null);
+      setLinkingTargetId(null);
+    }
+  };
+
+  const handleLinkGuestAccount = async (targetGuestAccountId: string, label: string) => {
+    setIsLinking(true);
+    setLinkingTargetId(targetGuestAccountId);
+    setError(null);
+
+    try {
+      const result = await linkGuestToGuestAccountAction({
+        groupId,
+        playerId: guestPlayer.id,
+        targetGuestAccountId,
+      });
+
+      if (result.ok) {
+        onLinked?.(label);
+        onClose();
+      } else {
+        setError(result.error ?? "Unable to link guest profile.");
+      }
+    } catch {
+      setError("An unexpected error occurred while linking the guest profile.");
+    } finally {
+      setIsLinking(false);
+      setLinkingTargetId(null);
+    }
+  };
+
+  const handleResolveShareLink = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmed = shareLinkInput.trim();
+    if (!trimmed) return;
+    setResolvingShareLink(true);
+    setError(null);
+    setResolvedGuest(null);
+    try {
+      const res = await resolveGuestShareLinkAction({ input: trimmed });
+      if (res.ok) {
+        if (res.data.guestAccountId === guestPlayer.guestAccountId) {
+          setError("That link already belongs to this guest.");
+        } else {
+          setResolvedGuest(res.data);
+        }
+      } else {
+        setError(res.error);
+      }
+    } catch {
+      setError("Failed to look up guest profile link.");
+    } finally {
+      setResolvingShareLink(false);
     }
   };
 
@@ -146,7 +252,7 @@ export function LinkGuestModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black shadow-[8px_8px_0px_0px_#000] sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto">
         <button
           type="button"
           onClick={onClose}
@@ -157,9 +263,6 @@ export function LinkGuestModal({
         </button>
 
         <div className="space-y-1 pr-6 text-left">
-          <span className="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-[#ccff00] border-2 border-black">
-            Link Guest Player
-          </span>
           <h2
             id="link-guest-title"
             className="font-display text-2xl font-black tracking-tight text-black"
@@ -167,51 +270,45 @@ export function LinkGuestModal({
             Link {guestPlayer.name}
           </h2>
           <p className="text-xs font-bold text-neutral-600">
-            Search for a registered public player account to link with {guestPlayer.name}. Their game history and ratings will be connected to their account.
+            Connect {guestPlayer.name} to a registered player account or merge with another guest profile.
           </p>
         </div>
 
-        {/* Search input form */}
-        <form onSubmit={handleSearchSubmit} className="space-y-2">
-          <label htmlFor="link-player-search-input" className="sr-only">
-            Search players by username or name
-          </label>
-          <div className="relative flex gap-2">
-            <div className="relative flex-1">
-              <input
-                id="link-player-search-input"
-                type="text"
-                autoComplete="off"
-                value={query}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setQuery(val);
-                  if (error) setError(null);
-                  if (val.replace(/^@/, "").trim().length < 2) {
-                    setSearchResults([]);
-                    setSearchHasRun(false);
-                    setIsSearching(false);
-                  }
-                }}
-                placeholder="Search username or name…"
-                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none"
-                autoFocus
-              />
-              {isSearching && (
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-600 motion-safe:animate-pulse">
-                  Searching…
-                </span>
-              )}
-            </div>
-            <button
-              type="submit"
-              disabled={isSearching || query.replace(/^@/, "").trim().length < 2}
-              className="rounded-xl border-2 border-black bg-black px-4 py-2 text-sm font-bold text-white shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
-            >
-              Search
-            </button>
-          </div>
-        </form>
+        {/* Mode Tabs */}
+        <div role="tablist" aria-label="Link target type" className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "public"}
+            onClick={() => {
+              setActiveTab("public");
+              setError(null);
+            }}
+            className={`rounded-xl border-2 border-black px-3 py-2 text-xs font-black transition-colors cursor-pointer ${
+              activeTab === "public"
+                ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
+                : "bg-white text-neutral-700 hover:bg-neutral-50"
+            }`}
+          >
+            Public Account
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "guest"}
+            onClick={() => {
+              setActiveTab("guest");
+              setError(null);
+            }}
+            className={`rounded-xl border-2 border-black px-3 py-2 text-xs font-black transition-colors cursor-pointer ${
+              activeTab === "guest"
+                ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
+                : "bg-white text-neutral-700 hover:bg-neutral-50"
+            }`}
+          >
+            Guest Profile
+          </button>
+        </div>
 
         {error && (
           <p role="alert" className="rounded-xl border-2 border-red-500 bg-red-50 p-2.5 text-xs font-bold text-red-600">
@@ -219,89 +316,240 @@ export function LinkGuestModal({
           </p>
         )}
 
-        {/* Search Results */}
-        {query.replace(/^@/, "").trim().length >= 2 && searchHasRun && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-bold text-neutral-600">
-                Matching Accounts ({searchResults.length})
-              </span>
-            </div>
+        {activeTab === "public" ? (
+          <>
+            <form onSubmit={handleSearchSubmit} className="space-y-2">
+              <label htmlFor="link-player-search-input" className="sr-only">
+                Search players by username or name
+              </label>
+              <div className="relative flex gap-2">
+                <div className="relative flex-1">
+                  <input
+                    id="link-player-search-input"
+                    type="text"
+                    autoComplete="off"
+                    value={query}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setQuery(val);
+                      if (error) setError(null);
+                      if (val.replace(/^@/, "").trim().length < 2) {
+                        setSearchResults([]);
+                        setSearchHasRun(false);
+                        setIsSearching(false);
+                      }
+                    }}
+                    placeholder="Search username or name…"
+                    className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold focus:outline-none"
+                    autoFocus
+                  />
+                  {isSearching && (
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-600 motion-safe:animate-pulse">
+                      Searching…
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="submit"
+                  disabled={isSearching || query.replace(/^@/, "").trim().length < 2}
+                  className="rounded-xl border-2 border-black bg-black px-4 py-2 text-sm font-bold text-white shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
+                >
+                  Search
+                </button>
+              </div>
+            </form>
 
-            {searchResults.length === 0 ? (
-              <p className="rounded-xl border-2 border-dashed border-neutral-300 p-4 text-center text-xs font-bold text-neutral-600">
-                No registered players found matching &ldquo;{query}&rdquo;.
-              </p>
-            ) : (
-              <ul className="divide-y-2 divide-neutral-100 max-h-56 overflow-y-auto rounded-xl border-2 border-black p-1 space-y-1">
-                {searchResults.map((result) => (
-                  <li
-                    key={result.accountId}
-                    className="flex items-center justify-between gap-2 p-2 hover:bg-neutral-50 rounded-lg transition-colors"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-sm font-black truncate">{result.name}</span>
-                        <span className="text-xs font-semibold text-neutral-600 shrink-0">
-                          (@{result.username})
-                        </span>
-                        {result.isRestricted && (
-                          <span className="inline-flex items-center gap-1 text-xs font-bold text-neutral-600">
-                            <LockIcon className="h-3 w-3 shrink-0" />
-                            <span>Private</span>
-                          </span>
-                        )}
-                      </div>
-                      {!result.isRestricted && result.rating !== undefined && (
-                        <div className="text-xs font-bold text-neutral-600 mt-0.5">
-                          Rating: {formatDupr(result.rating)}
+            <div className="space-y-2">
+              {searchResults.length > 0 ? (
+                <ul className="space-y-2" aria-label="Search results">
+                  {searchResults.map((player) => {
+                    const isLinkingThis = isLinking && linkingTargetId === player.accountId;
+                    return (
+                      <li
+                        key={player.accountId}
+                        className="flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-white p-3"
+                      >
+                        <div className="min-w-0 flex-1 space-y-0.5 text-left">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="truncate font-black text-sm text-black">
+                              {player.name}
+                            </span>
+                            {player.isRestricted && (
+                              <LockIcon className="h-3.5 w-3.5 shrink-0 text-neutral-600" />
+                            )}
+                          </div>
+                          <p className="truncate text-xs font-bold text-neutral-600">
+                            @{player.username}
+                            {!player.isRestricted && player.rating !== undefined && player.rating !== null && (
+                              <> · {formatDupr(eloToDupr(player.rating))}</>
+                            )}
+                          </p>
+                          {player.alreadyInGroup && (
+                            <p className="text-[11px] font-bold text-neutral-600">
+                              In Roster — will merge games
+                            </p>
+                          )}
                         </div>
-                      )}
-                    </div>
+                        <button
+                          type="button"
+                          data-testid={`link-target-${player.username}`}
+                          disabled={isLinking}
+                          onClick={() => handleLinkPublicAccount(player)}
+                          className="shrink-0 inline-flex items-center gap-1 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
+                        >
+                          {isLinkingThis ? (
+                            "Linking…"
+                          ) : (
+                            <>
+                              <CheckIcon className="h-3.5 w-3.5" />
+                              <span>{player.alreadyInGroup ? "Merge" : "Link"}</span>
+                            </>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : searchHasRun && !isSearching ? (
+                <p className="rounded-xl border-2 border-dashed border-neutral-300 p-4 text-center text-xs font-bold text-neutral-600">
+                  No player accounts found matching &ldquo;{query.trim()}&rdquo;.
+                </p>
+              ) : (
+                <p className="text-center text-xs font-bold text-neutral-500 py-2">
+                  Type at least 2 characters to search public accounts.
+                </p>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="space-y-4">
+            {/* Paste guest profile share link */}
+            <form onSubmit={handleResolveShareLink} className="space-y-2">
+              <label htmlFor="guest-share-link-input" className="block text-xs font-black text-black">
+                Paste guest profile link
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="guest-share-link-input"
+                  type="text"
+                  autoComplete="off"
+                  value={shareLinkInput}
+                  onChange={(e) => {
+                    setShareLinkInput(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  placeholder="https://…/guests/…"
+                  className="flex-1 rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={resolvingShareLink || !shareLinkInput.trim()}
+                  className="rounded-xl border-2 border-black bg-black px-3.5 py-2 text-xs font-bold text-white shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
+                >
+                  {resolvingShareLink ? "Finding…" : "Find"}
+                </button>
+              </div>
+              {resolvedGuest && (
+                <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-white p-3">
+                  <div className="min-w-0 flex-1 text-left">
+                    <p className="truncate text-sm font-black text-black">{resolvedGuest.name}</p>
+                    <p className="text-xs font-bold text-neutral-600">
+                      {formatDupr(eloToDupr(resolvedGuest.rating))} · {resolvedGuest.ratedGamesPlayed}{" "}
+                      {resolvedGuest.ratedGamesPlayed === 1 ? "game" : "games"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isLinking}
+                    onClick={() =>
+                      handleLinkGuestAccount(resolvedGuest.guestAccountId, resolvedGuest.name)
+                    }
+                    className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
+                  >
+                    {isLinking && linkingTargetId === resolvedGuest.guestAccountId
+                      ? "Linking…"
+                      : "Link"}
+                  </button>
+                </div>
+              )}
+            </form>
 
-                    {result.alreadyInGroup ? (
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="inline-flex items-center gap-1 rounded-lg border-2 border-neutral-300 bg-neutral-100 px-2.5 py-1 text-xs font-bold text-neutral-600">
-                          <span>In Roster</span>
-                          <CheckIcon className="h-3 w-3 shrink-0" />
-                        </span>
+            {/* Same-group duplicate guests */}
+            {sameGroupOtherGuests.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-black text-black">Guests in this group</p>
+                <ul className="space-y-2">
+                  {sameGroupOtherGuests.map((other) => {
+                    const targetId = other.guestAccountId!;
+                    const isLinkingThis = isLinking && linkingTargetId === targetId;
+                    return (
+                      <li
+                        key={other.id}
+                        className="flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-white p-3"
+                      >
+                        <div className="min-w-0 flex-1 text-left">
+                          <p className="truncate text-sm font-black text-black">{other.name}</p>
+                          <p className="text-xs font-bold text-neutral-600">
+                            {formatDupr(eloToDupr(other.rating))} · {other.ratedGamesPlayed}{" "}
+                            {other.ratedGamesPlayed === 1 ? "game" : "games"}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          data-testid={`link-guest-target-${other.id}`}
+                          disabled={isLinking}
+                          onClick={() => handleLinkGuestAccount(targetId, other.name)}
+                          className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
+                        >
+                          {isLinkingThis ? "Merging…" : "Merge"}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
+            {/* Guests from other groups the organizer belongs to */}
+            <div className="space-y-2">
+              <p className="text-xs font-black text-black">Guests in your other groups</p>
+              {sharedGuestsLoading ? (
+                <p className="text-xs font-bold text-neutral-500">Loading guests…</p>
+              ) : filteredSharedGuests.length > 0 ? (
+                <ul className="space-y-2">
+                  {filteredSharedGuests.map((guest) => {
+                    const isLinkingThis = isLinking && linkingTargetId === guest.guestAccountId;
+                    return (
+                      <li
+                        key={guest.guestAccountId}
+                        className="flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-white p-3"
+                      >
+                        <div className="min-w-0 flex-1 text-left">
+                          <p className="truncate text-sm font-black text-black">{guest.name}</p>
+                          <p className="truncate text-xs font-bold text-neutral-600">
+                            {guest.sourceGroupName} · {formatDupr(eloToDupr(guest.rating))}
+                          </p>
+                        </div>
                         <button
                           type="button"
                           disabled={isLinking}
-                          onClick={() => void handleLink(result)}
-                          data-testid={`link-target-${result.username}`}
-                          className="shrink-0 rounded-lg border-2 border-black px-3 py-1.5 text-sm font-bold bg-[#ccff00] text-black hover:bg-[#b8e600] cursor-pointer shadow-[1px_1px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200"
+                          onClick={() => handleLinkGuestAccount(guest.guestAccountId, guest.name)}
+                          className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
                         >
-                          {linkingAccountId === result.accountId ? "Merging…" : "Merge"}
+                          {isLinkingThis ? "Linking…" : "Link"}
                         </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={isLinking}
-                        onClick={() => void handleLink(result)}
-                        data-testid={`link-target-${result.username}`}
-                        className="shrink-0 rounded-lg border-2 border-black px-3 py-1.5 text-sm font-bold bg-[#ccff00] text-black hover:bg-[#b8e600] cursor-pointer shadow-[1px_1px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200"
-                      >
-                        {linkingAccountId === result.accountId ? "Linking…" : "Link Player"}
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="rounded-xl border-2 border-dashed border-neutral-300 p-3 text-center text-xs font-bold text-neutral-600">
+                  No guests found in your other groups. Paste a shared guest link above to link from another organizer&apos;s group.
+                </p>
+              )}
+            </div>
           </div>
         )}
-
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full rounded-xl border-2 border-black bg-neutral-100 hover:bg-neutral-200 px-4 py-2 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
-          >
-            Cancel
-          </button>
-        </div>
       </div>
     </div>
   );

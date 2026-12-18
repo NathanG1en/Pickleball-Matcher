@@ -118,7 +118,7 @@ describe("PlayerPreviewSheet", () => {
 
     expect(html).toContain("Guest Jordan");
     expect(html).not.toContain("View Full Profile");
-    expect(html).toContain("Link to Existing Account");
+    expect(html).toContain("Link to Account");
     expect(html).toContain("Edit Player Details");
     expect(html).toContain(">Remove<");
     expect(html).not.toContain("Remove from Group");

@@ -120,6 +120,16 @@ In the community player directory (`/players/find`):
 - **Tappable Player Cards**: Player cards are directly tappable links with a subtle right chevron (`>`) to open the player's profile, eliminating separate "View Profile" buttons. Usernames are displayed in full without truncation.
 - **Privacy Controls**: For private players (`Only You`), their gender and current rating are hidden from other viewers to respect their privacy settings. Athletes with viewable profiles display their username, gender, and current rating.
 
+## Shareable Guest Profile (`/guests/[shareToken]`)
+
+Unclaimed guest players are backed by lightweight guest accounts so their rating stays unified across groups without appearing in global player search or Partner Chemistry.
+
+- **Unlisted & Non-Indexed:** Accessible via an unguessable `/guests/[shareToken]` link (`noindex, nofollow`) that organizers can open from a guest's `···` menu (**View profile** / **Share profile**) and send to the guest or another organizer.
+- **Basic Stats Only:** Displays the guest's name, gender (if set), estimated DUPR rating, skill tier, and rated games played. Partner Chemistry, full match history, Recaps, and Training are intentionally excluded.
+- **Shared Groups:** Signed-in viewers only see group names for groups they also belong to.
+- **Organizer Add to Group:** Organizers who belong to another group without this guest can add the guest directly from the shared profile page so their rating stays synced across groups.
+- **Signed-Out Prompt:** Visitors without an account see a **Create Free Account** CTA explaining that they can share their `@username` with their group organizer to link their guest history.
+
 ## Visual Styling & Design System
 - **Crisp Neo-brutalist Borders**: Page headers, stat boxes, recovery banners, and static containers utilize crisp solid 2px borders (`border-2 border-black`) without drop shadows.
 - **Interactive Element Shadows**: Offset drop shadows (`shadow-[2px_2px_0px_0px_#000]` or `shadow-[3px_3px_0px_0px_#000]`) are reserved exclusively for interactive elements like action buttons, tappable cards, and active controls.

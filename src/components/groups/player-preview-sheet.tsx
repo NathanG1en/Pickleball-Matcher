@@ -198,6 +198,17 @@ export function PlayerPreviewSheet({
             </Link>
           )}
 
+          {!activePlayer.accountId && activePlayer.guestShareToken && (
+            <Link
+              href={`/guests/${encodeURIComponent(activePlayer.guestShareToken)}`}
+              onClick={onClose}
+              data-testid="player-preview-guest-profile-link"
+              className="flex items-center justify-center w-full min-h-[48px] px-4 py-3 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black font-black text-sm sm:text-base shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+            >
+              View Guest Profile →
+            </Link>
+          )}
+
           {!activePlayer.accountId && canManage && (onLinkGuest || onEditGuest) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {onLinkGuest && (
@@ -211,7 +222,7 @@ export function PlayerPreviewSheet({
                   className="inline-flex items-center justify-center gap-2 w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
                 >
                   <LinkIcon className="w-4 h-4 shrink-0" />
-                  <span>Link to Existing Account</span>
+                  <span>Link to Account</span>
                 </button>
               )}
               {onEditGuest && (

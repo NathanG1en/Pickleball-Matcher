@@ -1,0 +1,333 @@
+import { describe, expect, it } from "vitest";
+import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { replayRatings } from "@/lib/domain/rating-replay";
+import { calculateSynergyReplay } from "@/lib/domain/synergy-replay";
+import type { GroupRecord, PlayerAccountRecord, PlayerRecord } from "@/lib/domain/types";
+
+function makeGroup(id: string, name: string, ownerAccountId: string): GroupRecord {
+  return {
+    id,
+    name,
+    organizerPinHash: "hash",
+    createdAt: new Date("2026-01-01T00:00:00Z"),
+    isPublic: false,
+    ownerAccountId,
+  };
+}
+
+function makeAccount(id: string, username: string, name: string): PlayerAccountRecord {
+  return {
+    id,
+    username,
+    name,
+    gender: "male",
+    isPublic: true,
+    skillLevel: "intermediate",
+    initialRating: 1000,
+    rating: 1000,
+    ratedGamesPlayed: 0,
+    createdAt: new Date("2026-01-01T00:00:00Z"),
+  };
+}
+
+describe("Scoped Guest Accounts", () => {
+  it("automatically backs created guests with a guest account and share token", async () => {
+    const repo = new InMemoryRepositories({
+      groups: [makeGroup("g1", "Tuesday Night", "acc_host")],
+    });
+
+    await repo.createPlayer({
+      id: "p_guest_1",
+      groupId: "g1",
+      name: "Jordan Guest",
+      gender: "male",
+      initialRating: 1000,
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+    });
+
+    const players = await repo.listPlayers("g1");
+    expect(players).toHaveLength(1);
+    expect(players[0].accountId).toBeNull();
+    expect(players[0].guestAccountId).toBe("guest_p_guest_1");
+    expect(players[0].guestShareToken).toBeTruthy();
+
+    const fetchedByToken = await repo.getGuestAccountByShareToken(players[0].guestShareToken!);
+    expect(fetchedByToken?.id).toBe("guest_p_guest_1");
+    expect(fetchedByToken?.name).toBe("Jordan Guest");
+  });
+
+  it("shares one unified rating across groups for a linked guest account and excludes guests from synergy", async () => {
+    const repo = new InMemoryRepositories({
+      groups: [
+        makeGroup("g1", "Tuesday Night", "acc_host"),
+        makeGroup("g2", "Saturday Morning", "acc_host"),
+      ],
+      playerAccounts: [
+        makeAccount("acc_host", "host", "Host"),
+        makeAccount("acc_p2", "player2", "Player Two"),
+        makeAccount("acc_p3", "player3", "Player Three"),
+      ],
+      players: [
+        {
+          id: "p_host_g1",
+          groupId: "g1",
+          name: "Host",
+          initialRating: 1000,
+          rating: 1000,
+          ratedGamesPlayed: 0,
+          active: true,
+          accountId: "acc_host",
+        },
+        {
+          id: "p_2_g1",
+          groupId: "g1",
+          name: "Player Two",
+          initialRating: 1000,
+          rating: 1000,
+          ratedGamesPlayed: 0,
+          active: true,
+          accountId: "acc_p2",
+        },
+        {
+          id: "p_3_g1",
+          groupId: "g1",
+          name: "Player Three",
+          initialRating: 1000,
+          rating: 1000,
+          ratedGamesPlayed: 0,
+          active: true,
+          accountId: "acc_p3",
+        },
+      ],
+    });
+
+    // Create guest in g1 and add the same guest account to g2
+    await repo.createPlayer({
+      id: "p_guest_g1",
+      groupId: "g1",
+      name: "Shared Guest",
+      initialRating: 1000,
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+    });
+    const g1Guest = (await repo.listPlayers("g1")).find((p) => p.id === "p_guest_g1")!;
+    const g2Guest = await repo.addGuestAccountToGroup(g1Guest.guestAccountId!, "g2");
+    expect(g2Guest?.guestAccountId).toBe(g1Guest.guestAccountId);
+
+    // Record a completed match in g1 where Shared Guest + Host win
+    repo.state.replayMatches.push({
+      id: "m_1",
+      groupId: "g1",
+      status: "completed",
+      completedAt: new Date("2026-01-02T00:00:00Z"),
+      team1: ["p_guest_g1", "p_host_g1"],
+      team2: ["p_2_g1", "p_3_g1"],
+      team1Score: 11,
+      team2Score: 5,
+      synergyEligible: true,
+    });
+
+    await replayRatings("g1", repo);
+
+    // Both g1 and g2 rows for Shared Guest should reflect the updated unified rating
+    const g1Players = await repo.listPlayers("g1");
+    const g2Players = await repo.listPlayers("g2");
+    const updatedG1Guest = g1Players.find((p) => p.id === "p_guest_g1")!;
+    const updatedG2Guest = g2Players.find((p) => p.guestAccountId === g1Guest.guestAccountId)!;
+
+    expect(updatedG1Guest.rating).toBeGreaterThan(1000);
+    expect(updatedG1Guest.ratedGamesPlayed).toBe(1);
+    expect(updatedG2Guest.rating).toBe(updatedG1Guest.rating);
+    expect(updatedG2Guest.ratedGamesPlayed).toBe(1);
+
+    // Synergy replay must NOT include guest pairings (only claimed account pairs: acc_p2 + acc_p3)
+    const allPlayers = await repo.listPlayers(undefined, { includeInactive: true });
+    const synergies = calculateSynergyReplay(allPlayers, repo.state.replayMatches, repo.state.ratingSnapshots);
+    expect(synergies).toHaveLength(1);
+    expect(synergies[0].accountId1).toBe("acc_p2");
+    expect(synergies[0].accountId2).toBe("acc_p3");
+  });
+
+  it("scopes listSharedGroupGuests strictly to groups the organizer belongs to", async () => {
+    const repo = new InMemoryRepositories({
+      groups: [
+        makeGroup("g1", "My Group 1", "acc_org"),
+        makeGroup("g2", "My Group 2", "acc_org"),
+        makeGroup("g_stranger", "Stranger Group", "acc_stranger"),
+      ],
+      playerAccounts: [
+        makeAccount("acc_org", "org", "Organizer"),
+        makeAccount("acc_stranger", "stranger", "Stranger"),
+      ],
+    });
+
+    await repo.createPlayer({
+      id: "p_known",
+      groupId: "g2",
+      name: "Known Guest",
+      initialRating: 1050,
+      rating: 1050,
+      ratedGamesPlayed: 2,
+      active: true,
+      accountId: null,
+    });
+    await repo.createPlayer({
+      id: "p_unknown",
+      groupId: "g_stranger",
+      name: "Stranger Guest",
+      initialRating: 1100,
+      rating: 1100,
+      ratedGamesPlayed: 4,
+      active: true,
+      accountId: null,
+    });
+
+    const shared = await repo.listSharedGroupGuests("acc_org", "g1");
+    expect(shared.map((g) => g.name)).toEqual(["Known Guest"]);
+    expect(shared[0].sourceGroupName).toBe("My Group 2");
+  });
+
+  it("merges same-group duplicate guests via linkGuestToGuestAccount and rejects same-match collisions", async () => {
+    const repo = new InMemoryRepositories({
+      groups: [makeGroup("g1", "Group 1", "acc_host")],
+      playerAccounts: [makeAccount("acc_host", "host", "Host")],
+    });
+
+    const gA: PlayerRecord = {
+      id: "p_ga",
+      groupId: "g1",
+      name: "Alex A",
+      initialRating: 1000,
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+    };
+    const gB: PlayerRecord = {
+      id: "p_gb",
+      groupId: "g1",
+      name: "Alex B",
+      initialRating: 1000,
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+    };
+    await repo.createPlayer(gA);
+    await repo.createPlayer(gB);
+
+    // Put both guests in the exact same match -> linking must be rejected
+    repo.state.matchPlayers.push(
+      { matchId: "m_collision", playerId: "p_ga", team: 1, ratingBefore: 1000, ratingAfter: 1010 },
+      { matchId: "m_collision", playerId: "p_gb", team: 2, ratingBefore: 1000, ratingAfter: 990 },
+    );
+
+    await expect(
+      repo.linkGuestToGuestAccount("g1", "p_ga", "guest_p_gb"),
+    ).rejects.toThrow("Cannot link: these players played in the same match.");
+
+    // Clear the collision and merge cleanly
+    repo.state.matchPlayers = [];
+    const merged = await repo.linkGuestToGuestAccount("g1", "p_ga", "guest_p_gb");
+    expect(merged?.id).toBe("p_gb");
+    expect(merged?.guestAccountId).toBe("guest_p_gb");
+
+    // Orphaned guest_p_ga account should be cleaned up
+    expect(await repo.getGuestAccount("guest_p_ga")).toBeNull();
+    expect(await repo.listPlayers("g1")).toHaveLength(1);
+  });
+
+  it("rejects linking a guest to a claimed account if they played in the same match", async () => {
+    const repo = new InMemoryRepositories({
+      groups: [makeGroup("g1", "Group 1", "acc_host")],
+      playerAccounts: [makeAccount("acc_host", "host", "Host")],
+      players: [
+        {
+          id: "p_host",
+          groupId: "g1",
+          name: "Host",
+          initialRating: 1000,
+          rating: 1000,
+          ratedGamesPlayed: 0,
+          active: true,
+          accountId: "acc_host",
+        },
+      ],
+    });
+
+    await repo.createPlayer({
+      id: "p_guest",
+      groupId: "g1",
+      name: "Guest",
+      initialRating: 1000,
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+    });
+
+    repo.state.matchPlayers.push(
+      { matchId: "m_same", playerId: "p_host", team: 1, ratingBefore: 1000, ratingAfter: 1010 },
+      { matchId: "m_same", playerId: "p_guest", team: 2, ratingBefore: 1000, ratingAfter: 990 },
+    );
+
+    await expect(repo.linkGuestPlayer("g1", "p_guest", "acc_host")).rejects.toThrow(
+      "Cannot link: these players played in the same match.",
+    );
+  });
+
+  it("counts rated groups per guest account to guard cross-group starting rating edits", async () => {
+    const repo = new InMemoryRepositories({
+      groups: [
+        makeGroup("g1", "Group 1", "acc_host"),
+        makeGroup("g2", "Group 2", "acc_host"),
+      ],
+    });
+
+    await repo.createPlayer({
+      id: "p_guest_g1",
+      groupId: "g1",
+      name: "Traveler",
+      initialRating: 1000,
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+    });
+    const g2Guest = await repo.addGuestAccountToGroup("guest_p_guest_g1", "g2");
+
+    repo.state.matches.push(
+      {
+        id: "m1",
+        roundId: "r1",
+        courtNumber: 1,
+        status: "completed",
+        team1Score: 11,
+        team2Score: 7,
+        completedAt: new Date("2026-01-02T00:00:00Z"),
+        version: 1,
+      },
+      {
+        id: "m2",
+        roundId: "r2",
+        courtNumber: 1,
+        status: "completed",
+        team1Score: 11,
+        team2Score: 8,
+        completedAt: new Date("2026-01-03T00:00:00Z"),
+        version: 1,
+      },
+    );
+    repo.state.matchPlayers.push(
+      { matchId: "m1", playerId: "p_guest_g1", team: 1, ratingBefore: 1000, ratingAfter: 1010 },
+      { matchId: "m2", playerId: g2Guest!.id, team: 1, ratingBefore: 1010, ratingAfter: 1020 },
+    );
+
+    expect(await repo.countGuestAccountRatedGroups("guest_p_guest_g1")).toBe(2);
+  });
+});

@@ -10,7 +10,7 @@ export function calculateRatingReplay(
 
   const entityStates = new Map<string, { rating: number; ratedGamesPlayed: number; lastMatchAt: Date | null }>();
   for (const player of players) {
-    const key = player.accountId ?? player.id;
+    const key = player.accountId ?? player.guestAccountId ?? player.id;
     if (!entityStates.has(key)) {
       entityStates.set(key, {
         rating: player.initialRating,
@@ -34,7 +34,8 @@ export function calculateRatingReplay(
       continue;
     }
     const team1 = match.team1.map((playerId) => {
-      const key = playerMap.get(playerId)?.accountId ?? playerId;
+      const p = playerMap.get(playerId);
+      const key = p?.accountId ?? p?.guestAccountId ?? playerId;
       const state = entityStates.get(key) ?? { rating: 1_000, ratedGamesPlayed: 0, lastMatchAt: null };
       return {
         id: playerId,
@@ -47,7 +48,8 @@ export function calculateRatingReplay(
       { id: string; rating: number; ratedGames: number; lastMatchAt: Date | null },
     ];
     const team2 = match.team2.map((playerId) => {
-      const key = playerMap.get(playerId)?.accountId ?? playerId;
+      const p = playerMap.get(playerId);
+      const key = p?.accountId ?? p?.guestAccountId ?? playerId;
       const state = entityStates.get(key) ?? { rating: 1_000, ratedGamesPlayed: 0, lastMatchAt: null };
       return {
         id: playerId,
@@ -76,7 +78,8 @@ export function calculateRatingReplay(
       })),
     );
     for (const update of updates) {
-      const key = playerMap.get(update.playerId)?.accountId ?? update.playerId;
+      const p = playerMap.get(update.playerId);
+      const key = p?.accountId ?? p?.guestAccountId ?? update.playerId;
       const playerState = entityStates.get(key) ?? { rating: update.ratingBefore, ratedGamesPlayed: 0, lastMatchAt: null };
       entityStates.set(key, {
         rating: update.ratingAfter,
@@ -87,11 +90,12 @@ export function calculateRatingReplay(
   }
 
   const updatedPlayers = players.map((player) => {
-    const key = player.accountId ?? player.id;
+    const key = player.accountId ?? player.guestAccountId ?? player.id;
     const state = entityStates.get(key) ?? { rating: player.initialRating, ratedGamesPlayed: 0, lastMatchAt: null };
     return {
       id: player.id,
       accountId: player.accountId,
+      guestAccountId: player.guestAccountId,
       rating: state.rating,
       ratedGamesPlayed: state.ratedGamesPlayed,
     };
