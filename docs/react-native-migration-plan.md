@@ -172,7 +172,57 @@ pickleball-matcher/
 
 ---
 
-## 4. Risks, Gotchas & Open Decisions
+## 4. iOS vs. Android Platform Differences
+
+With React Native (Expo), **~90–95% of the codebase is identical** across iOS and Android. The remaining **~5–10%** consists of platform configuration and targeted `Platform.OS` handling:
+
+| Area | iOS | Android | Implementation Notes |
+| :--- | :--- | :--- | :--- |
+| **Sign-In** | Sign in with Apple (required) + Google + Email | Google + Email (Apple hidden) | Conditionally render Apple Sign-In via `Platform.OS === "ios"`. Configure separate Google OAuth client IDs (iOS bundle ID vs. Android package + SHA-1). |
+| **Neobrutalist Shadows** | Crisp `shadowOffset` / CSS `boxShadow` | CSS `boxShadow` (RN 0.76+ New Arch) or offset backing `<View>` | Avoid Android `elevation` (renders soft Material blur). Use RN New Architecture `boxShadow` or a shared offset shadow wrapper so interactive shadows look identical on both platforms. |
+| **Back Navigation** | Swipe-from-edge gesture | System hardware/gesture Back button | Intercept Android back events in bottom sheets and active score drafts so players don't accidentally exit a live round. |
+| **Keyboard & Safe Areas** | Notch / Dynamic Island / Home Indicator | Status bar + bottom system nav bar + `softwareKeyboardLayoutMode` | Handle once at the app shell via `react-native-safe-area-context` and `react-native-keyboard-controller`. |
+| **Custom Fonts** | Resolves `fontWeight` on base family | Requires explicit weight-mapped font family names | Map weights (`PlusJakartaSans-Regular`, `-Bold`, etc.) once inside the shared `Text` primitive. |
+| **Deep Links** | Universal Links (`/.well-known/apple-app-site-association`) | App Links (`/.well-known/assetlinks.json`) | Both hosted on the web domain (`apps/web/public/.well-known/`) and routed through Expo Router. |
+| **Push Notifications** | APNs credentials | Firebase Cloud Messaging (FCM) | Single JS API via `expo-notifications`; platform credentials managed in EAS. |
+| **Store Accounts** | Apple Developer Program (\$99/year) | Google Play Console (\$25 one-time) | New personal Google Play accounts require a 14-day closed test with 12 testers before production launch. |
+| **OS-Exclusive Extras** | Lock Screen Live Activities / Apple Watch (future) | Ongoing Notifications / Wear OS (future) | Optional Phase 3+ enhancements; isolated behind platform-specific modules. |
+
+---
+
+## 5. Mobile Testing & App Store Submission Checklist
+
+### 5.1 Apple App Store Review Requirements
+Apple does **not** require a mandatory beta period or minimum tester count, but Apple's human App Review team installs and manually tests every submission on real devices (typically 24–48 hours). Verify every item below before submitting:
+
+- [ ] **Working Demo Account:** Provide test credentials and step-by-step instructions in App Store Connect review notes so reviewers can test logged-in flows (groups, live sessions, scoring).
+- [ ] **Sign in with Apple (Guideline 4.8):** Present and functional on iOS (mandatory because Google Sign-In is offered).
+- [ ] **In-App Account Deletion (Guideline 5.1.1(v)):** Users must be able to permanently delete their account directly inside the app (not just via email/support).
+- [ ] **Completeness & Stability (Guideline 2.1):** Zero crashes, dead buttons, broken links, or "coming soon" placeholder screens.
+- [ ] **Native Functionality (Guideline 4.2):** Native Expo screens, native bottom sheets, haptics, and offline Temporary Sessions ensure the app is not flagged as a thin WebView wrapper.
+- [ ] **Screen Sizes & iPad Compatibility:** Test small (iPhone SE) to large (Pro Max) screens, Dynamic Type font scaling, and iPhone-scaled compatibility mode on iPad so modals and headers never clip.
+- [ ] **IPv6 & Offline Resilience:** Confirm the app handles IPv6-only networks and offline states gracefully without crashing or infinite loading spinners.
+- [ ] **Privacy & Permissions:** Hosted Privacy Policy URL, accurate App Privacy "nutrition labels" in App Store Connect, clear `Info.plist` permission strings (Camera for QR join, Notifications), and clean fallback if denied.
+
+### 5.2 Beta Distribution
+- **Apple TestFlight:**
+  - *Internal Testing* (up to 100 App Store Connect team members): Instant delivery after `eas build`, no Apple review. Use for daily device testing.
+  - *External Testing* (up to 10,000 testers): Distribute to real pickleball groups for court testing; only the first build of a new version requires a quick Beta App Review.
+- **Google Play Closed Testing:**
+  - Run a 14-day closed test with at least 12 opted-in Android testers (required for new personal Play Console accounts before production access).
+
+### 5.3 QA Testing Pyramid
+1. **Shared Domain & Algorithm Tests:** Continue running Vitest unit and simulation tests on `packages/core` (matchmaking, ratings, synergy).
+2. **Mobile E2E Smoke Tests (Maestro):** Author lightweight YAML flows (sign in → open group → start session → enter scores → complete round) and run on iOS Simulator / Android Emulator in CI.
+3. **Real-Device Court Testing:** Validate on physical phones at actual courts for:
+   - Outdoor sunlight legibility
+   - Flaky Wi-Fi / cellular handoffs during score submission and draft recovery
+   - One-handed score entry and keyboard avoidance
+   - App backgrounding/resuming mid-round (`live-stamp` sync recovery)
+
+---
+
+## 6. Risks, Gotchas & Open Decisions
 
 | Area | Risk / Consideration | Mitigation |
 | :--- | :--- | :--- |
@@ -184,7 +234,7 @@ pickleball-matcher/
 
 ---
 
-## 5. Recommended Next Steps to Kick Off
+## 7. Recommended Next Steps to Kick Off
 
 1. Confirm workspace package manager (**pnpm** recommended for strict React version isolation between Next 16 and Expo).
 2. Confirm Phase 1 MVP scope (Auth + Groups + Live Structured/Open Play Sessions + Temporary Session + Profile).
