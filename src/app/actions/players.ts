@@ -1018,6 +1018,7 @@ export interface ResolvedGuestProfileSummary {
   readonly guestAccountId: string;
   readonly name: string;
   readonly gender: PlayerGender | null;
+  readonly initialRating: number;
   readonly rating: number;
   readonly ratedGamesPlayed: number;
   readonly shareToken: string;
@@ -1065,6 +1066,7 @@ export async function resolveGuestShareLinkAction(
         guestAccountId: guest.id,
         name: guest.name,
         gender: guest.gender ?? null,
+        initialRating: guest.initialRating,
         rating: guest.rating,
         ratedGamesPlayed: guest.ratedGamesPlayed,
         shareToken: guest.shareToken,
@@ -1144,6 +1146,9 @@ export async function linkGuestToGuestAccountAction(
       parsed.data.groupId,
       parsed.data.playerId,
       parsed.data.targetGuestAccountId,
+      parsed.data.startingRatingSource
+        ? { startingRatingSource: parsed.data.startingRatingSource }
+        : undefined,
     );
     if (!linked) {
       return { ok: false, error: "Unable to link to that guest profile." };

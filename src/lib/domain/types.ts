@@ -161,6 +161,7 @@ export interface SharedGroupGuestSummary {
   readonly guestAccountId: string;
   readonly name: string;
   readonly gender?: PlayerGender | null;
+  readonly initialRating: number;
   readonly rating: number;
   readonly ratedGamesPlayed: number;
   readonly shareToken: string;

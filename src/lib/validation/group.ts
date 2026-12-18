@@ -90,6 +90,7 @@ export const linkGuestToGuestAccountSchema = z.object({
   groupId: entityIdSchema,
   playerId: entityIdSchema,
   targetGuestAccountId: entityIdSchema,
+  startingRatingSource: z.enum(["source", "target"]).optional(),
 }).strict();
 
 export const addGuestAccountToGroupSchema = z.object({

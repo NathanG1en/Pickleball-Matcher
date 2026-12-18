@@ -173,13 +173,19 @@ describe("HomePage authentication states", () => {
     expect(html).toMatch(/class="[^"]*font-bold[^"]*"[^>]*href="\/players\/groups"/);
     expect(html).toMatch(/class="[^"]*font-bold[^"]*"[^>]*href="\/players\/find"/);
 
-    // Main action cards: icon badges have no drop shadow, and each card has a single clear arrow CTA
+    // Main action cards: icon badges have no drop shadow, top-right chevrons replace bottom footer links, and Create A Group is not blue
     const mainActionsMatch = html.match(/aria-label="Main actions"[\s\S]*?<\/section>/);
     expect(mainActionsMatch).not.toBeNull();
     const mainActionsHtml = mainActionsMatch![0];
     expect(mainActionsHtml).not.toContain("shadow-[2px_2px_0px_0px_#000]");
     expect(mainActionsHtml).not.toContain("→");
-    expect((mainActionsHtml.match(/d="M5 12h14"/g) ?? []).length).toBe(3);
+    expect(mainActionsHtml).not.toContain("Browse groups");
+    expect(mainActionsHtml).not.toContain("Search roster");
+    expect(mainActionsHtml).not.toContain("Start group setup");
+    expect(mainActionsHtml).not.toContain("bg-[#e0f2fe]");
+    expect(mainActionsHtml).toContain("bg-[#7dd3fc]");
+    expect(mainActionsHtml).toContain("registered players");
+    expect((mainActionsHtml.match(/d="m9 18 6-6-6-6"/g) ?? []).length).toBe(3);
 
 
     // Sign In button, Make Temporary Group, legacy PIN link, and yellow matchmaker eyebrow badge should be GONE

@@ -153,16 +153,29 @@ describe("Scoped Guest Accounts", () => {
     expect(synergies[0].accountId2).toBe("acc_p3");
   });
 
-  it("scopes listSharedGroupGuests strictly to groups the organizer belongs to", async () => {
+  it("scopes listSharedGroupGuests strictly to groups the user is a host or organizer of", async () => {
     const repo = new InMemoryRepositories({
       groups: [
         makeGroup("g1", "My Group 1", "acc_org"),
         makeGroup("g2", "My Group 2", "acc_org"),
+        makeGroup("g_member_only", "Member Only Group", "acc_stranger"),
         makeGroup("g_stranger", "Stranger Group", "acc_stranger"),
       ],
       playerAccounts: [
         makeAccount("acc_org", "org", "Organizer"),
         makeAccount("acc_stranger", "stranger", "Stranger"),
+      ],
+      players: [
+        {
+          id: "p_org_member_only",
+          groupId: "g_member_only",
+          name: "Organizer",
+          initialRating: 1000,
+          rating: 1000,
+          ratedGamesPlayed: 0,
+          active: true,
+          accountId: "acc_org",
+        },
       ],
     });
 
@@ -173,6 +186,16 @@ describe("Scoped Guest Accounts", () => {
       initialRating: 1050,
       rating: 1050,
       ratedGamesPlayed: 2,
+      active: true,
+      accountId: null,
+    });
+    await repo.createPlayer({
+      id: "p_member_group_guest",
+      groupId: "g_member_only",
+      name: "Member Group Guest",
+      initialRating: 1020,
+      rating: 1020,
+      ratedGamesPlayed: 1,
       active: true,
       accountId: null,
     });
@@ -496,5 +519,44 @@ describe("Scoped Guest Accounts", () => {
     await expect(repo.claimGuestAccount("guest_p_guest", "acc_claimer")).rejects.toThrow(
       "Cannot claim: this guest and your account played in the same match.",
     );
+  });
+
+  it("lets organizers pick source vs target starting rating on guest merge and preserves initialRatingEdited", async () => {
+    const repo = new InMemoryRepositories({
+      groups: [makeGroup("g1", "Group 1", "acc_host")],
+      playerAccounts: [makeAccount("acc_host", "host", "Host")],
+    });
+
+    await repo.createPlayer({
+      id: "p_source",
+      groupId: "g1",
+      name: "Alex Source",
+      initialRating: 1000, // 3.5 DUPR
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+      initialRatingEdited: true,
+    });
+    await repo.createPlayer({
+      id: "p_target",
+      groupId: "g1",
+      name: "Alex Target",
+      initialRating: 1200, // 4.0 DUPR
+      rating: 1200,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+      initialRatingEdited: false,
+    });
+
+    const merged = await repo.linkGuestToGuestAccount("g1", "p_source", "guest_p_target", {
+      startingRatingSource: "source",
+    });
+
+    expect(merged?.initialRating).toBe(1000);
+    expect(merged?.initialRatingEdited).toBe(true);
+    const guestAccount = await repo.getGuestAccount("guest_p_target");
+    expect(guestAccount?.initialRating).toBe(1000);
   });
 });

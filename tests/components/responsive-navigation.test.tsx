@@ -3,10 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ResponsiveNavigation } from "@/components/navigation/responsive-navigation";
 import { GroupTabs } from "@/components/groups/group-tabs";
 import {
+  clearRememberedTabPaths,
   getActiveNavTab,
+  getRememberedTabPathsSnapshot,
+  loadRememberedTabPaths,
   recordActiveTabPath,
   resetTabPath,
   resolveTabHref,
+  saveRememberedTabPaths,
   type TabPathMap,
 } from "@/lib/navigation/tab-memory";
 
@@ -265,6 +269,14 @@ describe("Navigation Tab Subpage Memory", () => {
     expect(html).toContain('id="tab-activity" aria-selected="true"');
     expect(html).toContain('id="tab-roster" aria-selected="false"');
     expect(html).toContain('id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" class="block');
+  });
+
+  it("keeps remembered tab paths in memory for the current launch and starts empty on boot", () => {
+    expect(getRememberedTabPathsSnapshot()).toBe("{}");
+    saveRememberedTabPaths({ groups: "/g/grp-123" });
+    expect(loadRememberedTabPaths()).toEqual({ groups: "/g/grp-123" });
+    clearRememberedTabPaths();
+    expect(loadRememberedTabPaths()).toEqual({});
   });
 });
 
