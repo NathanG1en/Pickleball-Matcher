@@ -38,9 +38,8 @@ export default async function NewCourtPollPage({
   }
 
   const pollRepo = getPollRepository();
-  const [eligible, savedCourts, existingPolls] = await Promise.all([
+  const [eligible, existingPolls] = await Promise.all([
     getEligibleGroupAccountIds(domainRepo, groupId),
-    pollRepo.listSavedGroupCourts(groupId),
     pollRepo.listGroupPolls(groupId).catch(() => []),
   ]);
   const latestPoll = existingPolls[0] ?? null;
@@ -82,7 +81,6 @@ export default async function NewCourtPollPage({
         groupName={group.name}
         hostAccountId={accountId}
         members={eligible.members}
-        savedCourts={savedCourts}
         lastPoll={lastPollDefaults}
         pollType={pollType}
       />

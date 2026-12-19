@@ -706,16 +706,14 @@ export function CourtPollClient({
               {showSuggestForm && (
                 <form onSubmit={handleSuggestCourt} className="rounded-xl border-2 border-black bg-[#FFFDF7] p-3.5 space-y-3">
                   {(() => {
-                    const availableSaved = isOpenSignup
-                      ? savedCourts
-                      : savedCourts.filter(
-                          (court) =>
-                            !data.options.some(
-                              (opt) =>
-                                opt.courtName.trim().toLowerCase() ===
-                                court.courtName.trim().toLowerCase(),
-                            ),
-                        );
+                    const availableSaved = savedCourts.filter(
+                      (court) =>
+                        !data.options.some(
+                          (opt) =>
+                            opt.courtName.trim().toLowerCase() ===
+                            court.courtName.trim().toLowerCase(),
+                        ),
+                    );
                     if (availableSaved.length === 0) return null;
                     return (
                       <div className="space-y-1.5">

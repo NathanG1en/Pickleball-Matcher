@@ -2,7 +2,7 @@
 
 import React, { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import type { CourtPollType, SavedGroupCourt } from "@/lib/polls/types";
+import type { CourtPollType } from "@/lib/polls/types";
 import {
   buildInitialPollFormDefaults,
   type CourtOptionDraft,
@@ -22,7 +22,6 @@ export function CreatePollForm({
   groupName,
   hostAccountId,
   members,
-  savedCourts = [],
   lastPoll = null,
   pollType = "vote",
 }: {
@@ -30,7 +29,6 @@ export function CreatePollForm({
   groupName: string;
   hostAccountId: string;
   members: readonly AudienceOption[];
-  savedCourts?: readonly SavedGroupCourt[];
   lastPoll?: LastPollDefaults | null;
   pollType?: CourtPollType;
 }) {
@@ -78,36 +76,6 @@ export function CreatePollForm({
   function removeOption(index: number) {
     if (options.length <= minOptions) return;
     setOptions((prev) => prev.filter((_, idx) => idx !== index));
-  }
-
-  function applySavedCourt(court: SavedGroupCourt) {
-    const normalized = court.courtName.trim().toLowerCase();
-    setOptions((prev) => {
-      if (!isOpenSignup && prev.some((opt) => opt.courtName.trim().toLowerCase() === normalized)) {
-        return prev;
-      }
-      const emptyIndex = prev.findIndex((opt) => opt.courtName.trim().length === 0);
-      if (emptyIndex >= 0) {
-        return prev.map((opt, idx) =>
-          idx === emptyIndex
-            ? {
-                courtName: court.courtName,
-                mapUrl: court.mapUrl ?? "",
-                playAt: opt.playAt || playAt,
-              }
-            : opt,
-        );
-      }
-      if (prev.length >= 12) return prev;
-      return [
-        ...prev,
-        {
-          courtName: court.courtName,
-          mapUrl: court.mapUrl ?? "",
-          playAt: prev.at(-1)?.playAt || playAt,
-        },
-      ];
-    });
   }
 
   function toggleAudienceMember(accountId: string) {
@@ -297,39 +265,6 @@ export function CreatePollForm({
             >
               Clear courts
             </button>
-          </div>
-        )}
-
-        {savedCourts.length > 0 && (
-          <div data-testid="saved-group-courts" className="space-y-1.5">
-            <p className="text-xs font-black uppercase text-neutral-700">
-              Recent group courts (tap to add)
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {savedCourts.map((court) => {
-                const alreadyAdded =
-                  !isOpenSignup &&
-                  options.some(
-                    (opt) =>
-                      opt.courtName.trim().toLowerCase() === court.courtName.trim().toLowerCase(),
-                  );
-                return (
-                  <button
-                    key={court.courtName}
-                    type="button"
-                    disabled={alreadyAdded || options.length >= 12}
-                    onClick={() => applySavedCourt(court)}
-                    className={`px-3 py-1.5 rounded-xl border-2 border-black text-xs font-bold transition-all ${
-                      alreadyAdded
-                        ? "bg-[#ecfccb] text-neutral-700 cursor-default"
-                        : "bg-white hover:bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
-                    }`}
-                  >
-                    {alreadyAdded ? `✓ ${court.courtName}` : `+ ${court.courtName}`}
-                  </button>
-                );
-              })}
-            </div>
           </div>
         )}
 
