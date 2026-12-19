@@ -54,6 +54,12 @@ export function CreatePollForm({
 
   const isOpenSignup = pollType === "open_signup";
   const minOptions = isOpenSignup ? 1 : 2;
+  const requiredOptionsFilled =
+    options.length >= minOptions &&
+    options
+      .slice(0, Math.min(2, options.length))
+      .every((opt) => opt.courtName.trim().length > 0);
+  const canAddMoreOptions = requiredOptionsFilled && options.length < 12;
 
   function updateOption(index: number, field: keyof CourtOptionDraft, value: string) {
     setOptions((prev) =>
@@ -218,7 +224,7 @@ export function CreatePollForm({
       }}
       className="space-y-6"
     >
-      <section className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-4">
+      <section className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-5 space-y-4">
         {canCreateVotePoll ? (
           <div className="space-y-1.5">
             <span className="block text-xs font-black uppercase text-neutral-700">
@@ -232,7 +238,7 @@ export function CreatePollForm({
                 className={`rounded-xl border-2 border-black px-3 py-2.5 text-left transition-all cursor-pointer ${
                   !isOpenSignup
                     ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
-                    : "bg-[#FFFDF7] text-neutral-700 hover:bg-neutral-100"
+                    : "bg-white text-neutral-700 hover:bg-neutral-100"
                 }`}
               >
                 <span className="block text-sm font-black text-black">Vote on a Court</span>
@@ -247,7 +253,7 @@ export function CreatePollForm({
                 className={`rounded-xl border-2 border-black px-3 py-2.5 text-left transition-all cursor-pointer ${
                   isOpenSignup
                     ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
-                    : "bg-[#FFFDF7] text-neutral-700 hover:bg-neutral-100"
+                    : "bg-white text-neutral-700 hover:bg-neutral-100"
                 }`}
               >
                 <span className="block text-sm font-black text-black">Open Signup</span>
@@ -274,7 +280,7 @@ export function CreatePollForm({
             onChange={(e) => setTitle(e.target.value)}
             placeholder={isOpenSignup ? `${groupName} open signup` : `${groupName} court poll`}
             maxLength={120}
-            className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
           />
         </div>
 
@@ -290,7 +296,7 @@ export function CreatePollForm({
                 required
                 value={playAt}
                 onChange={(e) => setPlayAt(e.target.value)}
-                className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
               />
             </div>
             <div>
@@ -303,31 +309,22 @@ export function CreatePollForm({
                 required
                 value={votingDeadline}
                 onChange={(e) => setVotingDeadline(e.target.value)}
-                className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
               />
             </div>
           </div>
         )}
       </section>
 
-      <section className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-xl font-black uppercase text-black">
-            {isOpenSignup ? "Court & time slots" : "Court options"}
-          </h2>
-          <button
-            type="button"
-            onClick={addOption}
-            className="px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
-          >
-            {isOpenSignup ? "+ Add slot" : "+ Add court"}
-          </button>
-        </div>
+      <section className="rounded-2xl border-[3px] border-black bg-[#FEF9C3] p-5 space-y-4">
+        <h2 className="font-display text-xl font-black uppercase text-black">
+          {isOpenSignup ? "Court & time slots" : "Court options"}
+        </h2>
 
         {showPrefilledHint && (
           <div
             data-testid="prefilled-last-poll-hint"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-black bg-[#fef9c3] px-3 py-2 text-xs font-bold text-black"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-black"
           >
             <span>Prefilled from your last poll. Edit or add courts as needed.</span>
             <button
@@ -352,7 +349,7 @@ export function CreatePollForm({
 
         {savedCourts.length > 0 && (
           <div data-testid="saved-group-courts" className="space-y-1.5">
-            <p className="text-xs font-black uppercase text-neutral-600">
+            <p className="text-xs font-black uppercase text-neutral-700">
               Recent group courts (tap to add)
             </p>
             <div className="flex flex-wrap gap-2">
@@ -372,7 +369,7 @@ export function CreatePollForm({
                     className={`px-3 py-1.5 rounded-xl border-2 border-black text-xs font-bold transition-all ${
                       alreadyAdded
                         ? "bg-[#ecfccb] text-neutral-700 cursor-default"
-                        : "bg-[#FFFDF7] hover:bg-[#fef08a] text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                        : "bg-white hover:bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
                     }`}
                   >
                     {alreadyAdded ? `✓ ${court.courtName}` : `+ ${court.courtName}`}
@@ -387,7 +384,7 @@ export function CreatePollForm({
           {options.map((option, index) => (
             <div
               key={index}
-              className="rounded-xl border-2 border-black bg-[#FFFDF7] p-3.5 space-y-2.5"
+              className="rounded-xl border-2 border-black bg-white p-3.5 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-black uppercase text-neutral-600">
@@ -411,7 +408,7 @@ export function CreatePollForm({
                 onChange={(e) => updateOption(index, "courtName", e.target.value)}
                 placeholder="Court name (e.g. Riverfront Park)"
                 maxLength={120}
-                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
               />
               {isOpenSignup && (
                 <input
@@ -420,7 +417,7 @@ export function CreatePollForm({
                   aria-label={`Slot ${index + 1} date and time`}
                   value={option.playAt || playAt}
                   onChange={(e) => updateOption(index, "playAt", e.target.value)}
-                  className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                  className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
                 />
               )}
               <input
@@ -430,17 +427,28 @@ export function CreatePollForm({
                 onChange={(e) => updateOption(index, "mapUrl", e.target.value)}
                 placeholder="Map link (optional, https://maps.google.com/...)"
                 maxLength={500}
-                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-black"
+                className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-2 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-black"
               />
             </div>
           ))}
         </div>
+
+        {canAddMoreOptions && (
+          <button
+            type="button"
+            onClick={addOption}
+            data-testid="add-court-option-button"
+            className="w-full py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-[#ccff00] text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+          >
+            {isOpenSignup ? "+ Add another slot" : "+ Add another court"}
+          </button>
+        )}
       </section>
 
-      <section className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-3">
+      <section className="rounded-2xl border-[3px] border-black bg-[#E0F2FE] p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-xl font-black uppercase text-black">Eligible players</h2>
-          <span className="text-xs font-bold text-neutral-600">
+          <span className="text-xs font-bold text-neutral-700">
             {selectedAudience.length} of {members.length} selected
           </span>
         </div>
@@ -455,7 +463,7 @@ export function CreatePollForm({
               <label
                 key={member.accountId}
                 className={`flex items-center gap-2.5 rounded-xl border-2 border-black px-3 py-2 text-sm font-bold ${
-                  checked ? "bg-[#fef9c3]" : "bg-white"
+                  checked ? "bg-[#ccff00]" : "bg-white"
                 } ${isHostRow ? "opacity-80" : "cursor-pointer"}`}
               >
                 <input
