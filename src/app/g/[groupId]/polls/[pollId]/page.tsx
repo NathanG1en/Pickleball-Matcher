@@ -115,6 +115,7 @@ export default async function CourtPollPage({
         inAudience={inAudience}
         initialPushEnabled={subscriptions.length > 0}
         savedCourts={savedCourts}
+        currentAccountId={accountId}
       />
     </main>
   );

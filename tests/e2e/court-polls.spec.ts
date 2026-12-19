@@ -88,13 +88,17 @@ test.describe("Court Polls E2E", () => {
       await expect(outsiderPage.getByTestId("poll-access-denied")).toBeVisible();
       await expect(outsiderPage.getByRole("heading", { name: "Poll unavailable" })).toBeVisible();
 
-      // Host reloads, expands voter avatar stack to see voter name, confirms McCrimmon Pkwy, and deletes the poll
+      // Host reloads, taps voter avatar stack to open the voter bottom sheet, confirms McCrimmon Pkwy, and deletes the poll
       await hostPage.reload();
       await hostPage.waitForSelector("[data-hydrated='true']");
       const voterStackTrigger = hostPage.locator("[data-testid^='court-option-voters-']").first();
       await expect(voterStackTrigger).toBeVisible();
       await voterStackTrigger.click();
-      await expect(hostPage.getByText(player.name).first()).toBeVisible();
+      const voterSheet = hostPage.getByTestId("voter-list-sheet");
+      await expect(voterSheet).toBeVisible();
+      await expect(voterSheet).toContainText(player.name);
+      await hostPage.getByTestId("close-voter-list-sheet").click();
+      await expect(voterSheet).toBeHidden();
 
       await hostPage.getByTestId("open-confirm-venue-button").click();
       const confirmPanel = hostPage.getByTestId("host-confirm-panel");
