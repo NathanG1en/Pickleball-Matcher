@@ -670,7 +670,7 @@ export function CourtPollClient({
               ) : (
                 <form
                   onSubmit={handleSuggestCourt}
-                  className="rounded-xl border-2 border-black bg-[#FFFDF7] p-4 space-y-3"
+                  className="border-t border-neutral-200 pt-4 space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-display text-base font-black uppercase text-black">
