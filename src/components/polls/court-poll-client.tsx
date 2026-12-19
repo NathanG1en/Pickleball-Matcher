@@ -495,7 +495,6 @@ export function CourtPollClient({
       }
       setData(payload.poll);
       setShowSuggestTimeForm(false);
-      setFeedback("Suggested a new play time.");
     } catch {
       setError("Network error while suggesting a new time.");
     } finally {
