@@ -834,14 +834,9 @@ export function CourtPollClient({
         dataTestId="host-confirm-panel"
       >
         <div className="space-y-4">
-          <div>
-            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
-              Pick final court
-            </h2>
-            <p className="mt-1 text-xs font-bold text-neutral-700">
-              Choose the winning court to close voting and notify the group.
-            </p>
-          </div>
+          <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
+            Pick final court
+          </h2>
 
           <div className="space-y-2">
             {data.options.map((option) => {
