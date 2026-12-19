@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import type { CourtPollDetails } from "@/lib/polls/types";
 import { PollTimeDate } from "./poll-time-date";
+import { NewPollTrigger } from "./new-poll-trigger";
 
 export function GroupPollsCard({
   groupId,
@@ -19,9 +20,12 @@ export function GroupPollsCard({
       data-testid="group-polls-card"
       className="bg-white border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4"
     >
-      <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
-        {polls.length > 0 ? `Polls (${polls.length})` : "Polls"}
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
+          {polls.length > 0 ? `Polls (${polls.length})` : "Polls"}
+        </h2>
+        {canCreatePoll && <NewPollTrigger groupId={groupId} isOrganizer={isOrganizer} />}
+      </div>
 
       {polls.length === 0 ? (
         <p className="text-sm font-bold text-neutral-700">
