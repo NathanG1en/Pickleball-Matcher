@@ -281,57 +281,60 @@ export function CreatePollForm({
           </div>
         )}
 
-        <div className="space-y-3">
-          {options.map((option, index) => (
-            <div
-              key={index}
-              className={`rounded-xl border-2 border-black ${OPTION_BOX_COLORS[index % OPTION_BOX_COLORS.length]} p-3.5 space-y-2.5`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-black uppercase text-neutral-700">
-                  {isOpenSignup ? `Slot ${index + 1}` : `Option ${index + 1}`}
-                </span>
-                {options.length > minOptions && (
-                  <button
-                    type="button"
-                    onClick={() => removeOption(index)}
-                    className="text-xs font-black text-red-700 hover:underline cursor-pointer"
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-              <input
-                type="text"
-                required
-                aria-label={`Court ${index + 1} name`}
-                value={option.courtName}
-                onChange={(e) => updateOption(index, "courtName", e.target.value)}
-                placeholder="Court name (e.g. Riverfront Park)"
-                maxLength={120}
-                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
-              />
-              {isOpenSignup && (
+        <div className="space-y-4">
+          {options.map((option, index) => {
+            const inputTint = OPTION_BOX_COLORS[index % OPTION_BOX_COLORS.length];
+            return (
+              <div
+                key={index}
+                className={index > 0 ? "border-t-2 border-dashed border-neutral-200 pt-4 space-y-2" : "space-y-2"}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black uppercase text-neutral-700">
+                    {isOpenSignup ? `Slot ${index + 1}` : `Option ${index + 1}`}
+                  </span>
+                  {options.length > minOptions && (
+                    <button
+                      type="button"
+                      onClick={() => removeOption(index)}
+                      className="text-xs font-black text-red-700 hover:underline cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
                 <input
-                  type="datetime-local"
+                  type="text"
                   required
-                  aria-label={`Slot ${index + 1} date and time`}
-                  value={option.playAt || playAt}
-                  onChange={(e) => updateOption(index, "playAt", e.target.value)}
-                  className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                  aria-label={`Court ${index + 1} name`}
+                  value={option.courtName}
+                  onChange={(e) => updateOption(index, "courtName", e.target.value)}
+                  placeholder="Court name (e.g. Riverfront Park)"
+                  maxLength={120}
+                  className={`w-full rounded-xl border-2 border-black ${inputTint} px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black`}
                 />
-              )}
-              <input
-                type="url"
-                aria-label={`Court ${index + 1} map link`}
-                value={option.mapUrl}
-                onChange={(e) => updateOption(index, "mapUrl", e.target.value)}
-                placeholder="Map link (optional, https://maps.google.com/...)"
-                maxLength={500}
-                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-black"
-              />
-            </div>
-          ))}
+                {isOpenSignup && (
+                  <input
+                    type="datetime-local"
+                    required
+                    aria-label={`Slot ${index + 1} date and time`}
+                    value={option.playAt || playAt}
+                    onChange={(e) => updateOption(index, "playAt", e.target.value)}
+                    className={`w-full rounded-xl border-2 border-black ${inputTint} px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black`}
+                  />
+                )}
+                <input
+                  type="url"
+                  aria-label={`Court ${index + 1} map link`}
+                  value={option.mapUrl}
+                  onChange={(e) => updateOption(index, "mapUrl", e.target.value)}
+                  placeholder="Map link (optional, https://maps.google.com/...)"
+                  maxLength={500}
+                  className={`w-full rounded-xl border-2 border-black ${inputTint} px-3 py-2 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-black`}
+                />
+              </div>
+            );
+          })}
         </div>
 
         {canAddMoreOptions && (
