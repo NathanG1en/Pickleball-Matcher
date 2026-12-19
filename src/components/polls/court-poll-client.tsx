@@ -1063,11 +1063,6 @@ export function CourtPollClient({
                             <span>{distanceText ? `${distanceText} · Map` : "Map"}</span>
                           </a>
                         )}
-                        {forecast && (
-                          <div className="mt-2">
-                            <WeatherPill forecast={forecast} uppercase />
-                          </div>
-                        )}
                       </div>
                     </label>
                     <span
@@ -1081,6 +1076,11 @@ export function CourtPollClient({
                       {isOpenSignup ? "joined" : option.voteCount === 1 ? "vote" : "votes"}
                     </span>
                   </div>
+                  {forecast && (
+                    <div className="mt-2 pl-8">
+                      <WeatherPill forecast={forecast} uppercase />
+                    </div>
+                  )}
                   {(isOpenSignup || isHost) && option.voterNames.length > 0 && (
                     <p className="mt-2.5 pl-8 text-xs font-bold text-neutral-700">
                       {option.voterNames.join(", ")}

@@ -50,7 +50,7 @@ export function WeatherPill({
   return (
     <span
       data-testid="court-weather-pill"
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs leading-none tabular-nums ${
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs leading-none tabular-nums ${
         forecast.isAdverse
           ? "border-2 border-black bg-[#fef08a] font-black text-black"
           : "border border-neutral-400 bg-white font-bold text-black"
