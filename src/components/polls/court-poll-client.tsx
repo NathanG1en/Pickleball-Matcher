@@ -1023,26 +1023,35 @@ export function CourtPollClient({
                     )
                   : null;
               const forecast = weatherForecasts[option.id] ?? null;
-              const compactMeta = [distanceText, forecast ? `${forecast.tempF}°` : null]
-                .filter(Boolean)
-                .join(" · ");
-              const showRow2 = Boolean(mapHref || compactMeta || option.voters.length > 0);
+              const showRow2 = Boolean(mapHref || distanceText || option.voters.length > 0);
+              const hadMyResponse = Boolean(data.myResponse);
+              const hasDraftResponse = cantMakeIt || selectedOptionIds.length > 0;
+              const wasSelectedByMe = Boolean(
+                data.myResponse &&
+                  !data.myResponse.cantMakeIt &&
+                  data.myResponse.selectedOptionIds.includes(option.id),
+              );
+              const projectedVoteCount = data.isVotingOpen
+                ? Math.max(0, option.voteCount + (checked ? 1 : 0) - (wasSelectedByMe ? 1 : 0))
+                : option.voteCount;
+              const projectedTotalResponded = data.isVotingOpen
+                ? Math.max(
+                    0,
+                    data.totalResponded + (hasDraftResponse ? 1 : 0) - (hadMyResponse ? 1 : 0),
+                  )
+                : data.totalResponded;
               const voteBarPercent =
-                data.totalResponded > 0
-                  ? Math.min(100, Math.round((option.voteCount / data.totalResponded) * 100))
+                projectedTotalResponded > 0
+                  ? Math.min(100, Math.round((projectedVoteCount / projectedTotalResponded) * 100))
                   : 0;
 
               return (
                 <div
                   key={option.id}
-                  className={`relative overflow-hidden rounded-2xl border-2 border-black p-3.5 sm:p-4 transition-all ${
+                  className={`relative overflow-hidden rounded-2xl border-2 border-black p-3.5 sm:p-4 pb-4 sm:pb-4.5 transition-colors ${
                     isConfirmed || checked
                       ? "bg-[#ecfccb]"
                       : "bg-white"
-                  } ${
-                    data.isVotingOpen && (checked || isConfirmed)
-                      ? "shadow-[3px_3px_0px_0px_#000]"
-                      : ""
                   }`}
                 >
                   {/* Row 1: Checkbox + full-width court name + compact vote count */}
@@ -1085,14 +1094,14 @@ export function CourtPollClient({
                     </label>
                     <span
                       data-testid={`court-option-count-${option.id}`}
-                      aria-label={`${option.voteCount} ${isOpenSignup ? "joined" : option.voteCount === 1 ? "vote" : "votes"}`}
+                      aria-label={`${projectedVoteCount} ${isOpenSignup ? "joined" : projectedVoteCount === 1 ? "vote" : "votes"}`}
                       className="shrink-0 font-mono text-base font-black text-black tabular-nums leading-tight"
                     >
-                      {option.voteCount}
+                      {projectedVoteCount}
                     </span>
                   </div>
 
-                  {/* Row 2: MAP + compact distance/temp pill pinned left, avatar stack pinned right */}
+                  {/* Row 2: MAP (+ distance) pinned left, 22px avatar stack pinned right */}
                   {showRow2 && (
                     <div className="mt-2 pl-[30px] flex items-center justify-between gap-2 min-w-0">
                       <div className="flex items-center gap-2 min-w-0 flex-wrap">
@@ -1109,23 +1118,9 @@ export function CourtPollClient({
                             <span>MAP</span>
                           </a>
                         )}
-                        {compactMeta && (
-                          <span
-                            data-testid={forecast ? "court-weather-pill" : undefined}
-                            title={
-                              forecast
-                                ? `${forecast.tempF}°F · ${forecast.precipProbability}% rain · ${forecast.windMph} mph wind`
-                                : undefined
-                            }
-                            className={`inline-flex h-[22px] items-center whitespace-nowrap rounded-full px-2 text-[11px] leading-none tabular-nums ${
-                              forecast?.isAdverse
-                                ? "border-2 border-black bg-[#fef08a] font-black text-black"
-                                : "border border-black/15 bg-black/[0.04] font-bold text-neutral-700"
-                            }`}
-                          >
-                            {forecast?.isAdverse
-                              ? `${compactMeta} · ${forecast.precipProbability}%`
-                              : compactMeta}
+                        {distanceText && (
+                          <span className="inline-flex h-[22px] items-center whitespace-nowrap rounded-full border border-black/15 bg-black/[0.04] px-2 text-[11px] font-bold leading-none text-neutral-700 tabular-nums">
+                            {distanceText}
                           </span>
                         )}
                       </div>
@@ -1142,17 +1137,23 @@ export function CourtPollClient({
                     </div>
                   )}
 
-                  {option.voteCount > 0 && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-black/10"
-                    >
-                      <div
-                        className="h-full bg-black transition-[width] duration-200"
-                        style={{ width: `${voteBarPercent}%` }}
-                      />
+                  {forecast && (
+                    <div className="mt-2 pl-[30px]">
+                      <WeatherPill forecast={forecast} uppercase />
                     </div>
                   )}
+
+                  {/* Bottom shadow bar representing projected vote share */}
+                  <div
+                    aria-hidden="true"
+                    data-testid={`court-option-bar-${option.id}`}
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-black/[0.06]"
+                  >
+                    <div
+                      className="h-full bg-black transition-[width] duration-300 ease-out"
+                      style={{ width: `${voteBarPercent}%` }}
+                    />
+                  </div>
                 </div>
               );
             })}
