@@ -1072,21 +1072,23 @@ export function CourtPollClient({
                         data.isVotingOpen ? "cursor-pointer" : ""
                       }`}
                     >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={!data.isVotingOpen || busyAction !== null}
-                        onChange={() => toggleCourtOption(option.id)}
-                        data-testid={`court-option-${option.id}`}
-                        className="sr-only peer"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 border-black transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-black peer-focus-visible:ring-offset-1 ${
-                          checked ? "bg-black text-[#ccff00]" : "bg-white text-transparent"
-                        }`}
-                      >
-                        <CheckIcon className="h-3.5 w-3.5 stroke-[3]" />
+                      <span className="relative mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={!data.isVotingOpen || busyAction !== null}
+                          onChange={() => toggleCourtOption(option.id)}
+                          data-testid={`court-option-${option.id}`}
+                          className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none inline-flex h-5 w-5 items-center justify-center rounded-md border-2 border-black transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-black peer-focus-visible:ring-offset-1 ${
+                            checked ? "bg-black text-[#ccff00]" : "bg-white text-transparent"
+                          }`}
+                        >
+                          <CheckIcon className="h-3.5 w-3.5 stroke-[3]" />
+                        </span>
                       </span>
                       <div className="min-w-0 flex-1">
                         <span className="block font-display text-lg sm:text-xl font-black uppercase text-black leading-tight break-words">
@@ -1178,21 +1180,23 @@ export function CourtPollClient({
                     data.isVotingOpen ? "cursor-pointer" : ""
                   }`}
                 >
-                  <input
-                    type="checkbox"
-                    checked={cantMakeIt}
-                    disabled={!data.isVotingOpen || busyAction !== null}
-                    onChange={handleSelectCantMakeIt}
-                    data-testid="cant-make-it-option"
-                    className="sr-only peer"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 border-black transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-black peer-focus-visible:ring-offset-1 ${
-                      cantMakeIt ? "bg-black text-[#ccff00]" : "bg-white text-transparent"
-                    }`}
-                  >
-                    <CheckIcon className="h-3.5 w-3.5 stroke-[3]" />
+                  <span className="relative inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                    <input
+                      type="checkbox"
+                      checked={cantMakeIt}
+                      disabled={!data.isVotingOpen || busyAction !== null}
+                      onChange={handleSelectCantMakeIt}
+                      data-testid="cant-make-it-option"
+                      className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none inline-flex h-5 w-5 items-center justify-center rounded-md border-2 border-black transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-black peer-focus-visible:ring-offset-1 ${
+                        cantMakeIt ? "bg-black text-[#ccff00]" : "bg-white text-transparent"
+                      }`}
+                    >
+                      <CheckIcon className="h-3.5 w-3.5 stroke-[3]" />
+                    </span>
                   </span>
                   <span className="text-base font-black text-black">Can&apos;t make it</span>
                 </label>
