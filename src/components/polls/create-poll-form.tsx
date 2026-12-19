@@ -41,6 +41,7 @@ export function CreatePollForm({
   const [votingDeadline, setVotingDeadline] = useState(initialDefaults.votingDeadline);
   const [options, setOptions] = useState<CourtOptionDraft[]>(initialDefaults.options);
   const [showPrefilledHint, setShowPrefilledHint] = useState(initialDefaults.prefilledFromLastPoll);
+  const [inviteMode, setInviteMode] = useState<"everyone" | "specific">("everyone");
   const [selectedAudience, setSelectedAudience] = useState<string[]>(() =>
     members.map((m) => m.accountId),
   );
@@ -105,6 +106,11 @@ export function CreatePollForm({
       return;
     }
 
+    const audienceIds =
+      inviteMode === "everyone"
+        ? Array.from(new Set([...members.map((m) => m.accountId), hostAccountId]))
+        : Array.from(new Set([...selectedAudience, hostAccountId]));
+
     let requestBody: Record<string, unknown>;
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
 
@@ -127,7 +133,7 @@ export function CreatePollForm({
         pollType: "open_signup",
         title: title.trim() || null,
         options: slotOptions,
-        audienceAccountIds: Array.from(new Set([...selectedAudience, hostAccountId])),
+        audienceAccountIds: audienceIds,
         publishImmediately,
         timeZone,
       };
@@ -150,7 +156,7 @@ export function CreatePollForm({
         playAt: playDate.toISOString(),
         votingDeadline: deadlineDate.toISOString(),
         options: cleanedOptions.map(({ courtName, mapUrl }) => ({ courtName, mapUrl })),
-        audienceAccountIds: Array.from(new Set([...selectedAudience, hostAccountId])),
+        audienceAccountIds: audienceIds,
         publishImmediately,
         timeZone,
       };
@@ -335,40 +341,72 @@ export function CreatePollForm({
 
       <section className="rounded-2xl border-[3px] border-black bg-[#E0F2FE] p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-xl font-black uppercase text-black">Eligible players</h2>
-          <span className="text-xs font-bold text-neutral-700">
-            {selectedAudience.length} of {members.length} selected
-          </span>
+          <h2 className="font-display text-xl font-black uppercase text-black">Invite</h2>
+          {inviteMode === "specific" && (
+            <span className="text-xs font-bold text-neutral-700">
+              {selectedAudience.length} of {members.length} selected
+            </span>
+          )}
         </div>
-        <p className="text-xs font-bold text-neutral-700">
-          Only selected group members can view this poll, vote, or receive its push alerts.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {members.map((member) => {
-            const isHostRow = member.accountId === hostAccountId;
-            const checked = isHostRow || selectedAudience.includes(member.accountId);
-            return (
-              <label
-                key={member.accountId}
-                className={`flex items-center gap-2.5 rounded-xl border-2 border-black px-3 py-2 text-sm font-bold ${
-                  checked ? "bg-[#ccff00]" : "bg-white"
-                } ${isHostRow ? "opacity-80" : "cursor-pointer"}`}
-              >
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled={isHostRow}
-                  onChange={() => toggleAudienceMember(member.accountId)}
-                  className="h-4 w-4 accent-black"
-                />
-                <span className="truncate text-black">
-                  {member.name}
-                  {isHostRow ? " (Host)" : ""}
-                </span>
-              </label>
-            );
-          })}
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            data-testid="invite-everyone-button"
+            onClick={() => {
+              setInviteMode("everyone");
+              setSelectedAudience(members.map((m) => m.accountId));
+            }}
+            className={`rounded-xl border-2 border-black px-3 py-2 text-sm font-black transition-all cursor-pointer ${
+              inviteMode === "everyone"
+                ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
+                : "bg-white text-neutral-700 hover:bg-neutral-100"
+            }`}
+          >
+            Everyone ({members.length})
+          </button>
+          <button
+            type="button"
+            data-testid="invite-specific-button"
+            onClick={() => setInviteMode("specific")}
+            className={`rounded-xl border-2 border-black px-3 py-2 text-sm font-black transition-all cursor-pointer ${
+              inviteMode === "specific"
+                ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
+                : "bg-white text-neutral-700 hover:bg-neutral-100"
+            }`}
+          >
+            Pick players
+          </button>
         </div>
+
+        {inviteMode === "specific" && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            {members.map((member) => {
+              const isHostRow = member.accountId === hostAccountId;
+              const checked = isHostRow || selectedAudience.includes(member.accountId);
+              return (
+                <label
+                  key={member.accountId}
+                  className={`flex items-center gap-2.5 rounded-xl border-2 border-black px-3 py-2 text-sm font-bold ${
+                    checked ? "bg-[#ccff00]" : "bg-white"
+                  } ${isHostRow ? "opacity-80" : "cursor-pointer"}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={isHostRow}
+                    onChange={() => toggleAudienceMember(member.accountId)}
+                    className="h-4 w-4 accent-black"
+                  />
+                  <span className="truncate text-black">
+                    {member.name}
+                    {isHostRow ? " (Host)" : ""}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {error && (

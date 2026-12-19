@@ -47,7 +47,10 @@ test.describe("Court Polls E2E", () => {
       await hostPage.fill("#poll-title", "Saturday Morning Courts");
       await hostPage.getByLabel("Court 1 name").fill("NC State");
       await hostPage.getByLabel("Court 2 name").fill("Courtyards @ Oak");
+      await expect(hostPage.getByTestId("invite-everyone-button")).toContainText("Everyone (2)");
+      await hostPage.getByTestId("invite-specific-button").click();
       await expect(hostPage.getByText(player.name)).toBeVisible();
+      await hostPage.getByTestId("invite-everyone-button").click();
 
       await hostPage.getByTestId("publish-and-notify-button").click();
       await expect(hostPage).toHaveURL(new RegExp(`/g/${groupId}/polls/poll_`), {
