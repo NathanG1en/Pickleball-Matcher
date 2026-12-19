@@ -47,7 +47,6 @@ export function CreatePollForm({
   const [playAt, setPlayAt] = useState(initialDefaults.playAt);
   const [votingDeadline, setVotingDeadline] = useState(initialDefaults.votingDeadline);
   const [options, setOptions] = useState<CourtOptionDraft[]>(initialDefaults.options);
-  const [showPrefilledHint, setShowPrefilledHint] = useState(initialDefaults.prefilledFromLastPoll);
   const [inviteMode, setInviteMode] = useState<"everyone" | "specific">("everyone");
   const [selectedAudience, setSelectedAudience] = useState<string[]>(() =>
     members.map((m) => m.accountId),
@@ -254,32 +253,6 @@ export function CreatePollForm({
         <h2 className="font-display text-xl font-black uppercase text-black">
           {isOpenSignup ? "Court & time slots" : "Court options"}
         </h2>
-
-        {showPrefilledHint && (
-          <div
-            data-testid="prefilled-last-poll-hint"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-black bg-[#FEF7C3] px-3 py-2 text-xs font-bold text-black"
-          >
-            <span>Prefilled from your last poll. Edit or add courts as needed.</span>
-            <button
-              type="button"
-              onClick={() => {
-                setOptions(
-                  isOpenSignup
-                    ? [{ courtName: "", mapUrl: "", playAt }]
-                    : [
-                        { courtName: "", mapUrl: "", playAt },
-                        { courtName: "", mapUrl: "", playAt },
-                      ],
-                );
-                setShowPrefilledHint(false);
-              }}
-              className="underline font-black text-black hover:text-neutral-700 cursor-pointer"
-            >
-              Clear courts
-            </button>
-          </div>
-        )}
 
         <div className="space-y-4">
           {options.map((option, index) => {
