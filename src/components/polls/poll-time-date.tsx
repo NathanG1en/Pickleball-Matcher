@@ -34,17 +34,19 @@ export function formatRelativePollDate(date: Date, now: Date = new Date()): stri
 
 export interface PollTimeDateProps {
   readonly date: Date | string | number;
+  readonly format?: "time-first" | "date-comma-time";
   readonly className?: string;
   readonly timeClassName?: string;
   readonly dateClassName?: string;
 }
 
 /**
- * Renders a poll timestamp with the time prominent first and a relative/short date
- * secondary in parentheses (e.g. `6:30 PM (Tomorrow)`), SSR-safe via `useHydrated`.
+ * Renders a poll timestamp with either time-first (`6:30 PM (Tomorrow)`) or
+ * natural inline (`Tomorrow, 6:30 PM`) formatting, SSR-safe via `useHydrated`.
  */
 export function PollTimeDate({
   date,
+  format = "time-first",
   className,
   timeClassName = "font-black text-black tabular-nums",
   dateClassName = "font-semibold text-neutral-500",
@@ -55,6 +57,14 @@ export function PollTimeDate({
   const iso = isValid ? d.toISOString() : undefined;
   const timeStr = isHydrated && isValid ? d.toLocaleTimeString(undefined, TIME_FORMAT_OPTIONS) : "";
   const dateStr = isHydrated && isValid ? formatRelativePollDate(d) : "";
+
+  if (format === "date-comma-time") {
+    return (
+      <time dateTime={iso} className={isHydrated ? className : `${className ?? ""} invisible`.trim()}>
+        {dateStr && timeStr ? `${dateStr}, ${timeStr}` : timeStr}
+      </time>
+    );
+  }
 
   return (
     <time dateTime={iso} className={isHydrated ? className : `${className ?? ""} invisible`.trim()}>

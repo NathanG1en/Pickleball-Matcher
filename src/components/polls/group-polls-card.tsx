@@ -85,8 +85,8 @@ export function GroupPollsCard({
                         Ends{" "}
                         <PollTimeDate
                           date={item.poll.votingDeadline}
-                          timeClassName="font-black text-neutral-800 tabular-nums"
-                          dateClassName="font-semibold text-neutral-500"
+                          format="date-comma-time"
+                          className="tabular-nums"
                         />
                       </>
                     ) : (
@@ -95,15 +95,19 @@ export function GroupPollsCard({
                   </span>
                 </div>
 
-                {/* Row 2: Title + time-first play time + response count */}
+                {/* Row 2: Title + play time + response count */}
                 <div className="space-y-0.5">
                   <p className="text-base font-black text-black leading-snug">
-                    <span>{item.poll.title || (isOpenSignup ? "Open Signup" : "Court Poll")}</span>
-                    <span className="mx-1.5 text-neutral-400">·</span>
+                    {item.poll.title ? (
+                      <>
+                        <span>{item.poll.title}</span>
+                        <span className="mx-1.5 text-neutral-400">·</span>
+                      </>
+                    ) : null}
                     <PollTimeDate
                       date={item.poll.playAt}
-                      timeClassName="font-black text-black tabular-nums"
-                      dateClassName="text-xs font-semibold text-neutral-500"
+                      format="date-comma-time"
+                      className="tabular-nums"
                     />
                   </p>
                   <p className="text-xs font-semibold text-neutral-600">
@@ -133,8 +137,8 @@ export function GroupPollsCard({
                                 <span className="ml-1.5 text-xs font-semibold text-neutral-500">
                                   <PollTimeDate
                                     date={opt.playAt ?? item.poll.playAt}
-                                    timeClassName="font-bold text-neutral-700 tabular-nums"
-                                    dateClassName="font-medium text-neutral-500"
+                                    format="date-comma-time"
+                                    className="tabular-nums"
                                   />
                                 </span>
                               )}
