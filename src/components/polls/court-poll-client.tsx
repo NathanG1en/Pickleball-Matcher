@@ -544,19 +544,17 @@ export function CourtPollClient({
                   ? "Where can you play?"
                   : "Voting closed"}
             </h2>
-            <p className="text-xs font-bold text-neutral-700">
-              {isOpenSignup
-                ? data.isVotingOpen
-                  ? "Pick any slots you're playing — you can join multiple or add your own court & time below."
-                  : "All listed play times have passed."
-                : data.isVotingOpen
-                  ? "Select every court you can make, or choose Can't make it. You can change your vote until voting closes."
+            {!data.isVotingOpen && (
+              <p className="text-xs font-bold text-neutral-700">
+                {isOpenSignup
+                  ? "All listed play times have passed."
                   : confirmedOption
                     ? "The host has confirmed the venue."
                     : deadlinePassed
                       ? "The voting deadline has passed. Waiting for the host to confirm a court."
                       : "Voting is closed."}
-            </p>
+              </p>
+            )}
           </div>
 
           <div className="space-y-2.5">
