@@ -148,8 +148,8 @@ export function CourtPollClient({
     });
   }
 
-  async function handleSaveVote(event: React.FormEvent) {
-    event.preventDefault();
+  async function handleSaveVote(event?: React.FormEvent) {
+    event?.preventDefault();
     setError(null);
     setFeedback(null);
 
@@ -275,8 +275,8 @@ export function CourtPollClient({
     }
   }
 
-  async function handleSuggestCourt(event: React.FormEvent) {
-    event.preventDefault();
+  async function handleSuggestCourt(event?: React.FormEvent) {
+    event?.preventDefault();
     setError(null);
     setFeedback(null);
     const trimmedName = suggestCourtName.trim();
@@ -535,7 +535,7 @@ export function CourtPollClient({
       {data.poll.status !== "draft" && (inAudience || (data.isVotingOpen && isHost)) && (
         <section className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-4">
           {inAudience && (
-            <form onSubmit={handleSaveVote} className="space-y-4">
+            <div className="space-y-4">
           <div className="space-y-1">
             <h2 className="font-display text-xl font-black uppercase text-black">
               {isOpenSignup
@@ -615,7 +615,8 @@ export function CourtPollClient({
                       </div>
                     </label>
                     <span className="shrink-0 font-mono text-sm font-black text-black">
-                      {option.voteCount} {isOpenSignup ? "joined" : "available"}
+                      {option.voteCount}{" "}
+                      {isOpenSignup ? "joined" : option.voteCount === 1 ? "vote" : "votes"}
                     </span>
                   </div>
                   {(isOpenSignup || isHost) && option.voterNames.length > 0 && (
@@ -644,7 +645,8 @@ export function CourtPollClient({
                 <span className="text-base font-black text-black">Can&apos;t make it</span>
               </span>
               <span className="font-mono text-sm font-black text-neutral-700">
-                {data.cantMakeItCount}
+                {data.cantMakeItCount}{" "}
+                {isOpenSignup ? "" : data.cantMakeItCount === 1 ? "vote" : "votes"}
               </span>
             </label>
             {isHost && data.cantMakeItNames.length > 0 && (
@@ -654,59 +656,36 @@ export function CourtPollClient({
             )}
           </div>
 
-          {data.isVotingOpen && (
-            <button
-              type="submit"
-              disabled={busyAction !== null}
-              data-testid="save-poll-response-button"
-              className="w-full py-3.5 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
-            >
-              {busyAction === "vote"
-                ? "Saving..."
-                : isOpenSignup
-                  ? data.myResponse
-                    ? "Update signup"
-                    : "Save signup"
-                  : data.myResponse
-                    ? "Update response"
-                    : "Save response"}
-            </button>
-          )}
-            </form>
-          )}
-
           {data.isVotingOpen && (inAudience || isHost) && data.options.length < 12 && (
-            <div
-              data-testid="suggest-court-section"
-              className={inAudience ? "border-t-2 border-dashed border-neutral-200 pt-4 space-y-3" : "space-y-3"}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="font-display text-base font-black uppercase text-black">
-                    {isOpenSignup ? "Add a court & time" : "Suggest another court"}
-                  </h3>
-                  <p className="text-xs font-bold text-neutral-700">
-                    {isOpenSignup
-                      ? "Playing somewhere else or at another time? Post a slot so others can join."
-                      : "Have another spot in mind? Add it so everyone can vote on it."}
-                  </p>
-                </div>
+            <div data-testid="suggest-court-section">
+              {!showSuggestForm ? (
                 <button
                   type="button"
-                  onClick={() => setShowSuggestForm((prev) => !prev)}
+                  onClick={() => setShowSuggestForm(true)}
                   data-testid="toggle-suggest-court-button"
-                  className="px-3.5 py-2 rounded-xl border-2 border-black bg-white hover:bg-[#fef08a] text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                  className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-neutral-400 hover:border-black bg-white hover:bg-neutral-50 text-sm font-bold text-neutral-700 hover:text-black transition-colors cursor-pointer"
                 >
-                  {showSuggestForm
-                    ? "Cancel"
-                    : isOpenSignup
-                      ? "+ Add court & time"
-                      : "+ Suggest a court"}
+                  {isOpenSignup ? "+ Add a court & time" : "+ Suggest another court"}
                 </button>
-              </div>
+              ) : (
+                <form
+                  onSubmit={handleSuggestCourt}
+                  className="rounded-xl border-2 border-black bg-[#FFFDF7] p-4 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-base font-black uppercase text-black">
+                      {isOpenSignup ? "Add a court & time" : "Suggest a court"}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setShowSuggestForm(false)}
+                      data-testid="toggle-suggest-court-button"
+                      className="text-xs font-bold text-neutral-600 hover:text-black cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
 
-              {showSuggestForm && (
-                <form onSubmit={handleSuggestCourt} className="rounded-xl border-2 border-black bg-[#FFFDF7] p-3.5 space-y-3">
                   {(() => {
                     const availableSaved = savedCourts.filter(
                       (court) =>
@@ -747,10 +726,10 @@ export function CourtPollClient({
                     aria-label="Suggested court name"
                     value={suggestCourtName}
                     onChange={(e) => setSuggestCourtName(e.target.value)}
-                    placeholder="Court name (e.g. Courtyards @ Oak)"
+                    placeholder="Court or park name"
                     maxLength={120}
                     data-testid="suggest-court-name-input"
-                    className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                    className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black placeholder:font-semibold placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#ccff00]"
                   />
                   {isOpenSignup && (
                     <input
@@ -760,7 +739,7 @@ export function CourtPollClient({
                       value={suggestPlayAt}
                       onChange={(e) => setSuggestPlayAt(e.target.value)}
                       data-testid="suggest-court-time-input"
-                      className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                      className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-[#ccff00]"
                     />
                   )}
                   <input
@@ -768,21 +747,52 @@ export function CourtPollClient({
                     aria-label="Suggested court map link"
                     value={suggestMapUrl}
                     onChange={(e) => setSuggestMapUrl(e.target.value)}
-                    placeholder="Map link (optional, https://maps.google.com/...)"
+                    placeholder="Map URL (optional)"
                     maxLength={500}
                     data-testid="suggest-court-map-input"
-                    className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-black"
+                    className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-semibold text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#ccff00]"
                   />
-                  <button
-                    type="submit"
-                    disabled={busyAction !== null}
-                    data-testid="submit-suggest-court-button"
-                    className="px-4 py-2 rounded-xl border-2 border-black bg-black hover:bg-neutral-800 text-[#ccff00] text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
-                  >
-                    {busyAction === "suggest" ? "Adding..." : isOpenSignup ? "Add slot" : "Add court"}
-                  </button>
+                  <div className="flex items-center justify-end gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowSuggestForm(false)}
+                      className="text-sm font-bold text-neutral-600 hover:text-black cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={busyAction !== null}
+                      data-testid="submit-suggest-court-button"
+                      className="px-4 py-2.5 rounded-xl border-2 border-black bg-black hover:bg-neutral-800 text-[#ccff00] text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
+                    >
+                      {busyAction === "suggest" ? "Adding..." : isOpenSignup ? "Add slot" : "Add court"}
+                    </button>
+                  </div>
                 </form>
               )}
+            </div>
+          )}
+
+          {data.isVotingOpen && (
+            <button
+              type="button"
+              onClick={() => void handleSaveVote()}
+              disabled={busyAction !== null}
+              data-testid="save-poll-response-button"
+              className="w-full py-3.5 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+            >
+              {busyAction === "vote"
+                ? "Saving..."
+                : isOpenSignup
+                  ? data.myResponse
+                    ? "Update signup"
+                    : "Save signup"
+                  : data.myResponse
+                    ? "Update response"
+                    : "Save response"}
+            </button>
+          )}
             </div>
           )}
         </section>
@@ -799,7 +809,7 @@ export function CourtPollClient({
             </h2>
             <p className="text-xs font-bold text-neutral-700">
               {leadingOption
-                ? `Leading: ${leadingOption.courtName} (${leadingOption.voteCount} available)`
+                ? `Leading: ${leadingOption.courtName} (${leadingOption.voteCount} ${leadingOption.voteCount === 1 ? "vote" : "votes"})`
                 : "Ready to lock in a court and notify the group?"}
             </p>
           </div>
@@ -862,7 +872,7 @@ export function CourtPollClient({
                     )}
                   </span>
                   <span className="font-mono text-xs font-black text-neutral-700 shrink-0">
-                    {option.voteCount} available
+                    {option.voteCount} {option.voteCount === 1 ? "vote" : "votes"}
                   </span>
                 </label>
               );
