@@ -18,7 +18,7 @@ Court polls support two modes:
 - Only eligible poll audience members (and group hosts/organizers) can view a published poll. Users outside the audience see a **Poll unavailable** state and cannot vote or receive alerts.
 - Draft polls are visible to group hosts/organizers and to the poll's creator.
 - Only group hosts/organizers can publish a **Vote** poll or confirm a venue; the creator of an **Open Signup** poll can also publish their own draft.
-- Only the poll's creator or the group owner can delete a poll via the bottom **Delete This Poll** section (**Delete Poll** button opening a destructive confirmation dialog).
+- Only the poll's creator or the group owner can delete a poll via the `···` overflow menu on the poll title card (**Delete Poll**, opening a destructive confirmation dialog).
 
 ## Voting & Confirmation Flow
 

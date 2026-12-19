@@ -97,6 +97,7 @@ test.describe("Court Polls E2E", () => {
       await expect(banner).toBeVisible({ timeout: 15000 });
       await expect(banner).toContainText("Confirmed Court: McCrimmon Pkwy");
 
+      await hostPage.getByTestId("poll-options-menu-button").click();
       await hostPage.getByTestId("delete-poll-button").click();
       await hostPage.getByTestId("confirm-delete-poll-button").click();
       await expect(hostPage).toHaveURL(new RegExp(`/g/${groupId}\\?tab=polls`), {
