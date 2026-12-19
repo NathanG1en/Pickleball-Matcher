@@ -614,7 +614,7 @@ export function PushAlertsControl({
           <h3 className="font-display text-lg font-black uppercase text-black leading-tight">
             {scopeHeading}
           </h3>
-          {scopeSubtitle && (
+          {scopeSubtitle && hasAnyPushEnabled && (
             <p className="mt-0.5 text-xs font-semibold text-neutral-600">
               {scopeSubtitle}
             </p>
@@ -633,13 +633,25 @@ export function PushAlertsControl({
         )}
       </div>
 
-      {preferencesDisabled && isScoped && (
-        <div className="space-y-2.5 rounded-xl border-2 border-neutral-300 bg-[#F6F5EE] p-3">
-          <p className="text-xs font-bold text-neutral-700">
-            Turn on push notifications to customize alerts. You can manage device settings anytime in Profile → Settings.
+      {preferencesDisabled ? (
+        <div
+          data-testid="notifications-off-notice"
+          className="space-y-2.5"
+        >
+          <p className="text-sm font-bold text-neutral-700">
+            Notifications are not turned on.
           </p>
           {showHomeScreenPill ? (
-            homeScreenGuide
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-neutral-600">
+                Add this app to your Home Screen first so your device can receive push notifications.
+              </p>
+              {isScoped && homeScreenGuide}
+            </div>
+          ) : otherPlatformWarning ? (
+            <p className="text-xs font-semibold text-neutral-600">
+              {otherPlatformWarning}
+            </p>
           ) : (
             <button
               type="button"
@@ -651,67 +663,58 @@ export function PushAlertsControl({
               {busy ? "Enabling..." : "Enable notifications"}
             </button>
           )}
-          {otherPlatformWarning && (
-            <p className="text-xs font-bold text-neutral-700">{otherPlatformWarning}</p>
-          )}
-          {errorMessage && (
+          {isScoped && errorMessage && (
             <p role="alert" className="text-xs font-bold text-red-700">
               {errorMessage}
             </p>
           )}
         </div>
+      ) : (
+        <>
+          <div className="divide-y divide-neutral-200">
+            {preferenceItems.map((item) => {
+              const checked = preferences[item.key];
+              return (
+                <div
+                  key={item.key}
+                  className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-black text-black leading-tight">{item.label}</p>
+                    <p className="text-xs font-medium text-neutral-500 leading-snug">
+                      {item.description}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={checked}
+                    aria-label={item.label}
+                    disabled={savingPrefs}
+                    onClick={() => void handleTogglePreference(item.key)}
+                    data-testid={item.testId}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer disabled:opacity-50 ${
+                      checked ? "bg-[#ccff00]" : "bg-neutral-200 hover:bg-neutral-300"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`inline-block h-4 w-4 rounded-full bg-black transition-transform ${
+                        checked ? "translate-x-5" : "translate-x-0.5"
+                      }`}
+                    />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="flex items-center gap-1.5 border-t border-neutral-200 pt-2.5 text-xs font-semibold text-neutral-500">
+            <LockIcon className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
+            <span>Final court confirmations are always sent.</span>
+          </p>
+        </>
       )}
-
-      <div
-        className={`divide-y divide-neutral-200 transition-opacity ${
-          preferencesDisabled ? "opacity-45 select-none" : ""
-        }`}
-      >
-        {preferenceItems.map((item) => {
-          const checked = preferences[item.key];
-          return (
-            <div
-              key={item.key}
-              className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-black text-black leading-tight">{item.label}</p>
-                <p className="text-xs font-medium text-neutral-500 leading-snug">
-                  {item.description}
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={checked}
-                aria-label={item.label}
-                disabled={savingPrefs || preferencesDisabled}
-                onClick={() => void handleTogglePreference(item.key)}
-                data-testid={item.testId}
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black transition-colors ${
-                  preferencesDisabled
-                    ? "bg-neutral-200 cursor-not-allowed"
-                    : checked
-                      ? "bg-[#ccff00] cursor-pointer"
-                      : "bg-neutral-200 hover:bg-neutral-300 cursor-pointer"
-                } disabled:opacity-60`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`inline-block h-4 w-4 rounded-full bg-black transition-transform ${
-                    checked ? "translate-x-5" : "translate-x-0.5"
-                  }`}
-                />
-              </button>
-            </div>
-          );
-        })}
-      </div>
-
-      <p className="flex items-center gap-1.5 border-t border-neutral-200 pt-2.5 text-xs font-semibold text-neutral-500">
-        <LockIcon className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
-        <span>Final court confirmations are always sent.</span>
-      </p>
     </section>
   );
 

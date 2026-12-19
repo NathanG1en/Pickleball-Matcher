@@ -33,8 +33,8 @@ Court polls support two modes:
 
 ## Push Alerts
 
-- The master **Push Notifications** device toggle and **Default Alerts** live in **Profile → `···` → Settings → Alerts**. When push notifications are not enabled on any device, alert toggles are grayed out and disabled; on iOS/Android outside the installed Home Screen app, an expandable **`Requires home screen app`** pill shows step-by-step install instructions.
-- Players can set **per-group overrides** (`<Group> Alerts`) from the bell button in the group **Polls** tab (`/g/[groupId]?tab=polls`) and **per-poll overrides** (`This Poll's Alerts`) from any poll page via **`···` → Poll Notifications** (without duplicating the master device toggle — if push is off, the alerts are grayed out with an **Enable notifications** CTA).
+- The master **Push Notifications** device toggle and **Default Alerts** live in **Profile → `···` → Settings → Alerts**. When push notifications are not turned on, the alert toggles are hidden and replaced with a **"Notifications are not turned on."** message plus an **Enable notifications** button (or a short Home Screen app explanation and expandable **`Requires home screen app`** guide when not running as an installed PWA).
+- Players can set **per-group overrides** (`<Group> Alerts`) from the bell button in the group **Polls** tab (`/g/[groupId]?tab=polls`) and **per-poll overrides** (`This Poll's Alerts`) from any poll page via **`···` → Poll Notifications** (without duplicating the master device toggle).
 - Alert toggles cover **New courts**, **Votes**, and **New times** (cascading poll override → group override → default alerts, excluding the acting player). **Final court confirmations are always sent.**
 - Push alert status is checked per device (matching the current browser's active push subscription against the account's registered endpoints). If alerts are active on other devices, Settings notes this and lets the user toggle alerts on the current device too.
 - Browser notification permission is only requested after toggling alerts on.
