@@ -29,10 +29,24 @@ export default async function NewCourtPollPage({
     redirect(`/g/${groupId}`);
   }
 
-  const [eligible, savedCourts] = await Promise.all([
+  const pollRepo = getPollRepository();
+  const [eligible, savedCourts, existingPolls] = await Promise.all([
     getEligibleGroupAccountIds(domainRepo, groupId),
-    getPollRepository().listSavedGroupCourts(groupId),
+    pollRepo.listSavedGroupCourts(groupId),
+    pollRepo.listGroupPolls(groupId).catch(() => []),
   ]);
+  const latestPoll = existingPolls[0] ?? null;
+  const lastPollDefaults = latestPoll
+    ? {
+        title: latestPoll.poll.title,
+        playAtIso: latestPoll.poll.playAt.toISOString(),
+        votingDeadlineIso: latestPoll.poll.votingDeadline.toISOString(),
+        options: latestPoll.options.map((opt) => ({
+          courtName: opt.courtName,
+          mapUrl: opt.mapUrl,
+        })),
+      }
+    : null;
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
@@ -58,6 +72,7 @@ export default async function NewCourtPollPage({
         hostAccountId={accountId}
         members={eligible.members}
         savedCourts={savedCourts}
+        lastPoll={lastPollDefaults}
       />
     </main>
   );

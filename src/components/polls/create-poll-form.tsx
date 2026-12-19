@@ -3,6 +3,11 @@
 import React, { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import type { SavedGroupCourt } from "@/lib/polls/types";
+import {
+  buildInitialPollFormDefaults,
+  type CourtOptionDraft,
+  type LastPollDefaults,
+} from "@/lib/polls/defaults";
 
 interface AudienceOption {
   readonly accountId: string;
@@ -10,31 +15,7 @@ interface AudienceOption {
   readonly username: string | null;
 }
 
-interface CourtOptionDraft {
-  courtName: string;
-  mapUrl: string;
-}
-
 const emptySubscribe = () => () => {};
-
-function toLocalDateTimeInput(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function getDefaultTimes(): { playAt: string; votingDeadline: string } {
-  const play = new Date();
-  play.setDate(play.getDate() + 1);
-  play.setHours(18, 30, 0, 0);
-
-  const deadline = new Date(play);
-  deadline.setHours(12, 0, 0, 0);
-
-  return {
-    playAt: toLocalDateTimeInput(play),
-    votingDeadline: toLocalDateTimeInput(deadline),
-  };
-}
 
 export function CreatePollForm({
   groupId,
@@ -42,24 +23,24 @@ export function CreatePollForm({
   hostAccountId,
   members,
   savedCourts = [],
+  lastPoll = null,
 }: {
   groupId: string;
   groupName: string;
   hostAccountId: string;
   members: readonly AudienceOption[];
   savedCourts?: readonly SavedGroupCourt[];
+  lastPoll?: LastPollDefaults | null;
 }) {
   const router = useRouter();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
-  const defaults = getDefaultTimes();
+  const [initialDefaults] = useState(() => buildInitialPollFormDefaults(lastPoll));
 
-  const [title, setTitle] = useState("");
-  const [playAt, setPlayAt] = useState(defaults.playAt);
-  const [votingDeadline, setVotingDeadline] = useState(defaults.votingDeadline);
-  const [options, setOptions] = useState<CourtOptionDraft[]>([
-    { courtName: "", mapUrl: "" },
-    { courtName: "", mapUrl: "" },
-  ]);
+  const [title, setTitle] = useState(initialDefaults.title);
+  const [playAt, setPlayAt] = useState(initialDefaults.playAt);
+  const [votingDeadline, setVotingDeadline] = useState(initialDefaults.votingDeadline);
+  const [options, setOptions] = useState<CourtOptionDraft[]>(initialDefaults.options);
+  const [showPrefilledHint, setShowPrefilledHint] = useState(initialDefaults.prefilledFromLastPoll);
   const [selectedAudience, setSelectedAudience] = useState<string[]>(() =>
     members.map((m) => m.accountId),
   );
@@ -233,6 +214,28 @@ export function CreatePollForm({
             + Add court
           </button>
         </div>
+
+        {showPrefilledHint && (
+          <div
+            data-testid="prefilled-last-poll-hint"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-black bg-[#fef9c3] px-3 py-2 text-xs font-bold text-black"
+          >
+            <span>Prefilled from your last poll. Edit or add courts as needed.</span>
+            <button
+              type="button"
+              onClick={() => {
+                setOptions([
+                  { courtName: "", mapUrl: "" },
+                  { courtName: "", mapUrl: "" },
+                ]);
+                setShowPrefilledHint(false);
+              }}
+              className="underline font-black text-black hover:text-neutral-700 cursor-pointer"
+            >
+              Clear courts
+            </button>
+          </div>
+        )}
 
         {savedCourts.length > 0 && (
           <div data-testid="saved-group-courts" className="space-y-1.5">

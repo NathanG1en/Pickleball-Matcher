@@ -25,6 +25,7 @@ import {
   submitCourtPollResponse,
 } from "@/lib/polls/service";
 import { selectActiveOrUpcomingPolls } from "@/lib/polls/active";
+import { buildInitialPollFormDefaults } from "@/lib/polls/defaults";
 import type {
   CourtPollAudienceMember,
   CourtPollDetails,
@@ -1244,6 +1245,46 @@ describe("court polls and push alerts", () => {
       "Open Soon",
       "Open Later",
       "Confirmed Upcoming",
+    ]);
+  });
+
+  it("autofills new poll defaults from the group's last poll while keeping dates in the future", () => {
+    const now = new Date(2026, 11, 18, 10, 0, 0); // Dec 18, 2026 10:00 local
+    const prevPlay = new Date(2026, 11, 11, 19, 15, 0); // 7:15 PM
+    const prevDeadline = new Date(2026, 11, 11, 15, 15, 0); // 4h before play
+
+    const prefilled = buildInitialPollFormDefaults(
+      {
+        title: "Friday Rotation",
+        playAtIso: prevPlay.toISOString(),
+        votingDeadlineIso: prevDeadline.toISOString(),
+        options: [
+          { courtName: "NC State", mapUrl: "https://maps.google.com/?q=ncstate" },
+          { courtName: "Courtyards @ Oak", mapUrl: null },
+          { courtName: "McCrimmon Pkwy", mapUrl: null },
+        ],
+      },
+      now,
+    );
+
+    expect(prefilled.prefilledFromLastPoll).toBe(true);
+    expect(prefilled.title).toBe("Friday Rotation");
+    expect(prefilled.playAt).toBe("2026-12-19T19:15");
+    expect(prefilled.votingDeadline).toBe("2026-12-19T15:15");
+    expect(prefilled.options).toEqual([
+      { courtName: "NC State", mapUrl: "https://maps.google.com/?q=ncstate" },
+      { courtName: "Courtyards @ Oak", mapUrl: "" },
+      { courtName: "McCrimmon Pkwy", mapUrl: "" },
+    ]);
+
+    const fresh = buildInitialPollFormDefaults(null, now);
+    expect(fresh.prefilledFromLastPoll).toBe(false);
+    expect(fresh.title).toBe("");
+    expect(fresh.playAt).toBe("2026-12-19T18:30");
+    expect(fresh.votingDeadline).toBe("2026-12-19T12:00");
+    expect(fresh.options).toEqual([
+      { courtName: "", mapUrl: "" },
+      { courtName: "", mapUrl: "" },
     ]);
   });
 });
