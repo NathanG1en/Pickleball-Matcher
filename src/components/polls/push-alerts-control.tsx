@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
+import { ChevronDownIcon, LockIcon } from "@/components/ui/icons";
 import {
   DEFAULT_POLL_NOTIFICATION_PREFERENCES,
   type PollNotificationPreferences,
@@ -69,10 +70,12 @@ export function PushAlertsControl({
   );
   const [prefSource, setPrefSource] = useState<PollNotificationPreferenceSource>("default");
   const [hasOverride, setHasOverride] = useState(false);
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const isScoped = Boolean(groupId || pollId);
+  const hasAnyPushEnabled = enabled || otherDeviceCount > 0;
 
   const isIOS = mounted ? getIsIOS() : false;
   const isAndroid = mounted ? getIsAndroid() : false;
@@ -314,7 +317,7 @@ export function PushAlertsControl({
   }
 
   async function handleTogglePreference(key: keyof PollNotificationPreferences) {
-    if (savingPrefs) return;
+    if (savingPrefs || !hasAnyPushEnabled) return;
     setErrorMessage(null);
     const previous = preferences;
     const next: PollNotificationPreferences = {
@@ -441,14 +444,56 @@ export function PushAlertsControl({
     );
   }
 
-  // User Settings variant
+  // User Settings / Group / Poll variant
   const subtitle = enabled
-    ? "On for this device."
+    ? "On for this device"
     : otherDeviceCount > 0
       ? otherDeviceCount === 1
-        ? "On for 1 other device. Turn on here too."
-        : `On for ${otherDeviceCount} other devices. Turn on here too.`
-      : "Get notified when polls open or courts are confirmed.";
+        ? "On for 1 other device"
+        : `On for ${otherDeviceCount} other devices`
+      : "Off on this device";
+
+  const showHomeScreenPill = needsIOSInstall || (showAndroidTip && !enabled);
+  const otherPlatformWarning =
+    !showHomeScreenPill && platformHelpText ? platformHelpText : null;
+
+  const homeScreenGuide = showHomeScreenPill ? (
+    <div className="space-y-2">
+      <button
+        type="button"
+        onClick={() => setShowInstallGuide((prev) => !prev)}
+        aria-expanded={showInstallGuide}
+        data-testid={needsIOSInstall ? "ios-install-push-guide" : "platform-push-guide"}
+        className="inline-flex items-center gap-2 rounded-full border-2 border-black bg-[#fef9c3] hover:bg-[#fef08a] px-3.5 py-1.5 text-xs font-black text-black transition-colors cursor-pointer"
+      >
+        <LockIcon className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
+        <span>Requires home screen app</span>
+        <ChevronDownIcon
+          className={`h-3.5 w-3.5 shrink-0 stroke-[2.5] transition-transform ${
+            showInstallGuide ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {showInstallGuide && (
+        <ol className="rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-xs font-semibold text-neutral-800 space-y-1 list-decimal list-inside">
+          {needsIOSInstall ? (
+            <>
+              <li>Tap the Share button in Safari.</li>
+              <li>Scroll down and tap Add to Home Screen.</li>
+              <li>Open the app from your Home Screen and turn on notifications.</li>
+            </>
+          ) : (
+            <>
+              <li>Tap the ⋮ menu in Chrome.</li>
+              <li>Tap Add to Home screen.</li>
+              <li>Open the app from your Home screen and turn on notifications.</li>
+            </>
+          )}
+        </ol>
+      )}
+    </div>
+  ) : null;
 
   const preferenceItems: readonly {
     key: keyof PollNotificationPreferences;
@@ -458,44 +503,44 @@ export function PushAlertsControl({
   }[] = [
     {
       key: "notifyNewCourtProposals",
-      label: "New court proposals",
-      description: "When someone suggests another court.",
+      label: "New courts",
+      description: "When someone suggests a spot",
       testId: "pref-new-court-proposals",
     },
     {
       key: "notifyPollVotes",
-      label: "Votes on the poll",
-      description: "When someone votes or updates their response.",
+      label: "Votes",
+      description: "Vote updates & changes",
       testId: "pref-poll-votes",
     },
     {
       key: "notifyNewTimeProposals",
-      label: "New times proposed",
-      description: "When someone suggests an alternate play time.",
+      label: "New times",
+      description: "Alternate play time ideas",
       testId: "pref-new-time-proposals",
     },
   ];
 
   const targetGroupName = scopeLabel?.trim() || "this group";
   const scopeHeading = pollId
-    ? "This Poll's Notifications"
+    ? "This Poll's Alerts"
     : groupId
       ? scopeLabel?.trim()
-        ? `${scopeLabel.trim()} Notifications`
-        : "Group Notifications"
-      : "Global Notification Defaults";
+        ? `${scopeLabel.trim()} Alerts`
+        : "Group Alerts"
+      : "Default Alerts";
 
   const scopeSubtitle = pollId
     ? hasOverride
-      ? `Only affects this poll (overrides ${targetGroupName} & global defaults).`
+      ? `Custom for this poll (overrides ${targetGroupName})`
       : prefSource === "group"
-        ? `Using ${targetGroupName} settings. Changes here only affect this poll.`
-        : "Using global defaults. Changes here only affect this poll."
+        ? `Using ${targetGroupName} settings`
+        : "Using default alerts"
     : groupId
       ? hasOverride
-        ? `Only affects ${targetGroupName} (overrides global defaults).`
-        : `Using global defaults. Changes here only affect ${targetGroupName}.`
-      : "Default poll activity alerts across all your groups.";
+        ? `Custom for ${targetGroupName}`
+        : "Using default alerts"
+      : null;
 
   const deviceAlertsCard = (
     <section
@@ -504,10 +549,10 @@ export function PushAlertsControl({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-black uppercase tracking-wider text-black">
-            Court Alerts
+          <h3 className="font-display text-lg font-black uppercase text-black leading-tight">
+            Push Notifications
           </h3>
-          <p className="mt-0.5 text-xs font-medium text-neutral-600">
+          <p className="mt-0.5 text-xs font-semibold text-neutral-600">
             {subtitle}
           </p>
         </div>
@@ -516,7 +561,7 @@ export function PushAlertsControl({
           type="button"
           role="switch"
           aria-checked={enabled}
-          aria-label="Court alerts on this device"
+          aria-label="Push notifications on this device"
           disabled={busy || (!enabled && needsIOSInstall)}
           onClick={handleToggle}
           data-testid={enabled ? "disable-court-alerts-button" : "enable-court-alerts-button"}
@@ -533,12 +578,14 @@ export function PushAlertsControl({
         </button>
       </div>
 
-      {platformHelpText && (
+      {homeScreenGuide}
+
+      {otherPlatformWarning && (
         <p
-          data-testid={needsIOSInstall ? "ios-install-push-guide" : "platform-push-guide"}
+          data-testid="platform-push-guide"
           className="rounded-xl border-2 border-black bg-[#fef9c3] px-3 py-2 text-xs font-bold text-black"
         >
-          {platformHelpText}
+          {otherPlatformWarning}
         </p>
       )}
 
@@ -555,6 +602,8 @@ export function PushAlertsControl({
     </section>
   );
 
+  const preferencesDisabled = !hasAnyPushEnabled;
+
   const preferencesCard = (
     <section
       data-testid="manage-notifications-section"
@@ -562,14 +611,16 @@ export function PushAlertsControl({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-sm font-black uppercase tracking-wider text-black">
+          <h3 className="font-display text-lg font-black uppercase text-black leading-tight">
             {scopeHeading}
           </h3>
-          <p className="mt-0.5 text-xs font-medium text-neutral-600">
-            {scopeSubtitle}
-          </p>
+          {scopeSubtitle && (
+            <p className="mt-0.5 text-xs font-semibold text-neutral-600">
+              {scopeSubtitle}
+            </p>
+          )}
         </div>
-        {isScoped && hasOverride && (
+        {isScoped && hasOverride && hasAnyPushEnabled && (
           <button
             type="button"
             disabled={savingPrefs}
@@ -577,12 +628,45 @@ export function PushAlertsControl({
             data-testid="reset-notification-override-button"
             className="shrink-0 text-xs font-black text-black underline decoration-2 underline-offset-2 hover:text-neutral-700 cursor-pointer disabled:opacity-50"
           >
-            {pollId ? "Reset to default" : "Use global"}
+            {pollId ? "Reset" : "Use default"}
           </button>
         )}
       </div>
 
-      <div className="divide-y divide-neutral-200">
+      {preferencesDisabled && isScoped && (
+        <div className="space-y-2.5 rounded-xl border-2 border-neutral-300 bg-[#F6F5EE] p-3">
+          <p className="text-xs font-bold text-neutral-700">
+            Turn on push notifications to customize alerts. You can manage device settings anytime in Profile → Settings.
+          </p>
+          {showHomeScreenPill ? (
+            homeScreenGuide
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleEnable()}
+              data-testid="enable-notifications-cta"
+              className="w-full py-2.5 px-4 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+            >
+              {busy ? "Enabling..." : "Enable notifications"}
+            </button>
+          )}
+          {otherPlatformWarning && (
+            <p className="text-xs font-bold text-neutral-700">{otherPlatformWarning}</p>
+          )}
+          {errorMessage && (
+            <p role="alert" className="text-xs font-bold text-red-700">
+              {errorMessage}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div
+        className={`divide-y divide-neutral-200 transition-opacity ${
+          preferencesDisabled ? "opacity-45 select-none" : ""
+        }`}
+      >
         {preferenceItems.map((item) => {
           const checked = preferences[item.key];
           return (
@@ -591,8 +675,8 @@ export function PushAlertsControl({
               className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
             >
               <div className="min-w-0">
-                <p className="text-sm font-bold text-black leading-tight">{item.label}</p>
-                <p className="text-xs font-medium text-neutral-600 leading-snug">
+                <p className="text-sm font-black text-black leading-tight">{item.label}</p>
+                <p className="text-xs font-medium text-neutral-500 leading-snug">
                   {item.description}
                 </p>
               </div>
@@ -601,12 +685,16 @@ export function PushAlertsControl({
                 role="switch"
                 aria-checked={checked}
                 aria-label={item.label}
-                disabled={savingPrefs}
+                disabled={savingPrefs || preferencesDisabled}
                 onClick={() => void handleTogglePreference(item.key)}
                 data-testid={item.testId}
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer disabled:opacity-50 ${
-                  checked ? "bg-[#ccff00]" : "bg-neutral-200 hover:bg-neutral-300"
-                }`}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black transition-colors ${
+                  preferencesDisabled
+                    ? "bg-neutral-200 cursor-not-allowed"
+                    : checked
+                      ? "bg-[#ccff00] cursor-pointer"
+                      : "bg-neutral-200 hover:bg-neutral-300 cursor-pointer"
+                } disabled:opacity-60`}
               >
                 <span
                   aria-hidden="true"
@@ -620,25 +708,21 @@ export function PushAlertsControl({
         })}
       </div>
 
-      <p className="border-t border-neutral-200 pt-2.5 text-xs font-bold text-neutral-600">
-        Final court confirmations are always sent.
+      <p className="flex items-center gap-1.5 border-t border-neutral-200 pt-2.5 text-xs font-semibold text-neutral-500">
+        <LockIcon className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
+        <span>Final court confirmations are always sent.</span>
       </p>
     </section>
   );
 
+  if (isScoped) {
+    return <div className="space-y-4">{preferencesCard}</div>;
+  }
+
   return (
     <div className="space-y-4">
-      {isScoped ? (
-        <>
-          {preferencesCard}
-          {deviceAlertsCard}
-        </>
-      ) : (
-        <>
-          {deviceAlertsCard}
-          {preferencesCard}
-        </>
-      )}
+      {deviceAlertsCard}
+      {preferencesCard}
     </div>
   );
 }
