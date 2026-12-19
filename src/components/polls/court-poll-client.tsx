@@ -24,6 +24,7 @@ import { PollTimeDate } from "./poll-time-date";
 import { PushAlertsControl } from "./push-alerts-control";
 import { usePollWeather, type WeatherQueryItem } from "./use-poll-weather";
 import { useViewerLocation } from "./use-viewer-location";
+import { VoterAvatarStack } from "./voter-avatar-stack";
 import { WeatherPill } from "./weather-pill";
 
 const emptySubscribe = () => () => {};
@@ -1083,10 +1084,12 @@ export function CourtPollClient({
                       <WeatherPill forecast={forecast} uppercase />
                     </div>
                   )}
-                  {(isOpenSignup || isHost) && option.voterNames.length > 0 && (
-                    <p className="mt-2.5 pl-8 text-xs font-bold text-neutral-700">
-                      {option.voterNames.join(", ")}
-                    </p>
+                  {(isOpenSignup || isHost) && option.voters.length > 0 && (
+                    <VoterAvatarStack
+                      voters={option.voters}
+                      testId={`court-option-voters-${option.id}`}
+                      className="mt-2.5 pl-8"
+                    />
                   )}
                 </div>
               );
@@ -1113,10 +1116,13 @@ export function CourtPollClient({
                 {isOpenSignup ? "" : data.cantMakeItCount === 1 ? "vote" : "votes"}
               </span>
             </label>
-            {isHost && data.cantMakeItNames.length > 0 && (
-              <p className="pl-2 text-xs font-bold text-neutral-700">
-                Can&apos;t make it: {data.cantMakeItNames.join(", ")}
-              </p>
+            {isHost && data.cantMakeItVoters.length > 0 && (
+              <VoterAvatarStack
+                voters={data.cantMakeItVoters}
+                label="Can't make it"
+                testId="cant-make-it-voters"
+                className="pl-2"
+              />
             )}
           </div>
 

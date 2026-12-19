@@ -75,6 +75,8 @@ export interface CourtPollAudienceMember {
   readonly addedAt: Date;
   readonly name?: string;
   readonly username?: string;
+  readonly avatarColor?: string | null;
+  readonly avatarIcon?: string | null;
 }
 
 export interface CourtPollResponseRecord {
@@ -87,6 +89,15 @@ export interface CourtPollResponseRecord {
   readonly updatedAt: Date;
   readonly playerName?: string;
   readonly playerUsername?: string;
+  readonly playerAvatarColor?: string | null;
+  readonly playerAvatarIcon?: string | null;
+}
+
+export interface CourtPollVoter {
+  readonly accountId: string;
+  readonly name: string;
+  readonly avatarColor: string | null;
+  readonly avatarIcon: string | null;
 }
 
 export interface PushSubscriptionRecord {
@@ -130,6 +141,7 @@ export interface PollNotificationDeliveryRecord {
 export interface CourtPollOptionSummary extends CourtPollOptionRecord {
   readonly voteCount: number;
   readonly voterNames: readonly string[];
+  readonly voters: readonly CourtPollVoter[];
 }
 
 export interface CourtPollTimeSuggestionSummary {
@@ -152,6 +164,7 @@ export interface CourtPollDetails {
   readonly responses: readonly CourtPollResponseRecord[];
   readonly cantMakeItCount: number;
   readonly cantMakeItNames: readonly string[];
+  readonly cantMakeItVoters: readonly CourtPollVoter[];
   readonly totalResponded: number;
   readonly isVotingOpen: boolean;
 }
@@ -197,6 +210,7 @@ export interface SerializedCourtPollDetails {
     readonly sortOrder: number;
     readonly voteCount: number;
     readonly voterNames: readonly string[];
+    readonly voters: readonly CourtPollVoter[];
   }[];
   readonly timeSuggestions: readonly {
     readonly id: string;
@@ -212,6 +226,7 @@ export interface SerializedCourtPollDetails {
   readonly audienceCount: number;
   readonly cantMakeItCount: number;
   readonly cantMakeItNames: readonly string[];
+  readonly cantMakeItVoters: readonly CourtPollVoter[];
   readonly totalResponded: number;
   readonly isVotingOpen: boolean;
   readonly myResponse: {

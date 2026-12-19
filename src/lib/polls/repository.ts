@@ -11,6 +11,7 @@ import {
   type CourtPollStatus,
   type CourtPollTimeSuggestionSummary,
   type CourtPollType,
+  type CourtPollVoter,
   type PollActivityNotificationType,
   type PollNotificationDeliveryRecord,
   type PollNotificationDeliveryStatus,
@@ -196,26 +197,29 @@ export function buildPollDetails(
   now: Date,
   timeSuggestions: readonly CourtPollTimeSuggestionSummary[] = [],
 ): CourtPollDetails {
-  const audienceNameMap = new Map<string, string>();
+  const audienceMap = new Map<string, CourtPollAudienceMember>();
   for (const member of audience) {
-    if (member.name) {
-      audienceNameMap.set(member.accountId, member.name);
-    }
+    audienceMap.set(member.accountId, member);
   }
 
-  const votesByOption = new Map<string, string[]>();
-  const cantMakeItNames: string[] = [];
+  const votesByOption = new Map<string, CourtPollVoter[]>();
+  const cantMakeItVoters: CourtPollVoter[] = [];
 
   for (const response of responses) {
-    const displayName =
-      response.playerName ?? audienceNameMap.get(response.accountId) ?? response.accountId;
+    const audienceMember = audienceMap.get(response.accountId);
+    const voter: CourtPollVoter = {
+      accountId: response.accountId,
+      name: response.playerName ?? audienceMember?.name ?? response.accountId,
+      avatarColor: response.playerAvatarColor ?? audienceMember?.avatarColor ?? null,
+      avatarIcon: response.playerAvatarIcon ?? audienceMember?.avatarIcon ?? null,
+    };
     if (response.cantMakeIt) {
-      cantMakeItNames.push(displayName);
+      cantMakeItVoters.push(voter);
       continue;
     }
     for (const optionId of response.selectedOptionIds) {
       const list = votesByOption.get(optionId) ?? [];
-      list.push(displayName);
+      list.push(voter);
       votesByOption.set(optionId, list);
     }
   }
@@ -223,11 +227,12 @@ export function buildPollDetails(
   const options: CourtPollOptionSummary[] = [...rawOptions]
     .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))
     .map((option) => {
-      const voterNames = votesByOption.get(option.id) ?? [];
+      const voters = votesByOption.get(option.id) ?? [];
       return {
         ...option,
-        voteCount: voterNames.length,
-        voterNames,
+        voteCount: voters.length,
+        voterNames: voters.map((v) => v.name),
+        voters,
       };
     });
 
@@ -237,8 +242,9 @@ export function buildPollDetails(
     timeSuggestions,
     audience,
     responses,
-    cantMakeItCount: cantMakeItNames.length,
-    cantMakeItNames,
+    cantMakeItCount: cantMakeItVoters.length,
+    cantMakeItNames: cantMakeItVoters.map((v) => v.name),
+    cantMakeItVoters,
     totalResponded: responses.length,
     isVotingOpen: isPollVotingOpen(poll, now),
   };
@@ -281,6 +287,7 @@ export function serializePollDetails(
       sortOrder: opt.sortOrder,
       voteCount: opt.voteCount,
       voterNames: [...opt.voterNames],
+      voters: opt.voters.map((v) => ({ ...v })),
     })),
     timeSuggestions: details.timeSuggestions.map((ts) => ({
       id: ts.id,
@@ -296,6 +303,7 @@ export function serializePollDetails(
     audienceCount: details.audience.length,
     cantMakeItCount: details.cantMakeItCount,
     cantMakeItNames: [...details.cantMakeItNames],
+    cantMakeItVoters: details.cantMakeItVoters.map((v) => ({ ...v })),
     totalResponded: details.totalResponded,
     isVotingOpen: details.isVotingOpen,
     myResponse: myResponseRecord
@@ -834,14 +842,15 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
         order by sort_order asc, id asc
       `,
       this.sql`
-        select a.poll_id, a.account_id, a.added_at, pa.name, pa.username
+        select a.poll_id, a.account_id, a.added_at, pa.name, pa.username, pa.avatar_color, pa.avatar_icon
         from court_poll_audience a
         left join player_accounts pa on pa.id = a.account_id
         where a.poll_id = ${pollId}
         order by pa.name asc nulls last, a.account_id asc
       `,
       this.sql`
-        select r.*, pa.name as player_name, pa.username as player_username
+        select r.*, pa.name as player_name, pa.username as player_username,
+               pa.avatar_color as player_avatar_color, pa.avatar_icon as player_avatar_icon
         from court_poll_responses r
         left join player_accounts pa on pa.id = r.account_id
         where r.poll_id = ${pollId}
@@ -884,6 +893,8 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
       addedAt: toDate(row.added_at),
       name: row.name ? String(row.name) : undefined,
       username: row.username ? String(row.username) : undefined,
+      avatarColor: row.avatar_color ? String(row.avatar_color) : null,
+      avatarIcon: row.avatar_icon ? String(row.avatar_icon) : null,
     }));
     const responses: CourtPollResponseRecord[] = responseRows.map((row) => {
       const id = String(row.id);
@@ -897,6 +908,8 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
         updatedAt: toDate(row.updated_at),
         playerName: row.player_name ? String(row.player_name) : undefined,
         playerUsername: row.player_username ? String(row.player_username) : undefined,
+        playerAvatarColor: row.player_avatar_color ? String(row.player_avatar_color) : null,
+        playerAvatarIcon: row.player_avatar_icon ? String(row.player_avatar_icon) : null,
       };
     });
 
@@ -955,14 +968,15 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
         order by sort_order asc, id asc
       `,
       this.sql`
-        select a.poll_id, a.account_id, a.added_at, pa.name, pa.username
+        select a.poll_id, a.account_id, a.added_at, pa.name, pa.username, pa.avatar_color, pa.avatar_icon
         from court_poll_audience a
         left join player_accounts pa on pa.id = a.account_id
         where a.poll_id = any(${pollIds})
         order by pa.name asc nulls last, a.account_id asc
       `,
       this.sql`
-        select r.*, pa.name as player_name, pa.username as player_username
+        select r.*, pa.name as player_name, pa.username as player_username,
+               pa.avatar_color as player_avatar_color, pa.avatar_icon as player_avatar_icon
         from court_poll_responses r
         left join player_accounts pa on pa.id = r.account_id
         where r.poll_id = any(${pollIds})
@@ -999,6 +1013,8 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
         addedAt: toDate(row.added_at),
         name: row.name ? String(row.name) : undefined,
         username: row.username ? String(row.username) : undefined,
+        avatarColor: row.avatar_color ? String(row.avatar_color) : null,
+        avatarIcon: row.avatar_icon ? String(row.avatar_icon) : null,
       };
       const list = audienceByPoll.get(member.pollId) ?? [];
       list.push(member);
@@ -1018,6 +1034,8 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
         updatedAt: toDate(row.updated_at),
         playerName: row.player_name ? String(row.player_name) : undefined,
         playerUsername: row.player_username ? String(row.player_username) : undefined,
+        playerAvatarColor: row.player_avatar_color ? String(row.player_avatar_color) : null,
+        playerAvatarIcon: row.player_avatar_icon ? String(row.player_avatar_icon) : null,
       };
       const list = responsesByPoll.get(response.pollId) ?? [];
       list.push(response);
