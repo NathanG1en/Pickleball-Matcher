@@ -80,7 +80,7 @@ test.describe("Court Polls E2E", () => {
       // Also check NC State in addition to auto-selected McCrimmon Pkwy
       await playerPage.getByLabel("NC State").check();
       await playerPage.getByTestId("save-poll-response-button").click();
-      await expect(playerPage.getByText("Your response was saved.")).toBeVisible();
+      await expect(playerPage.getByTestId("save-poll-response-button")).toContainText("Response saved");
       await expect(playerPage.getByText(/1 of 2 responded/)).toBeVisible();
 
       // Outsider is blocked from viewing the poll

@@ -294,7 +294,6 @@ export function CourtPollClient({
         return;
       }
       setData(payload.poll);
-      setFeedback("Your response was saved.");
     } catch {
       setError("Network error while saving your response.");
     } finally {
