@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { replaceQueryParam } from "@/lib/navigation/tab-memory";
 
-export type GroupTab = "roster" | "leaderboard" | "polls" | "activity";
+export type GroupTab = "roster" | "activity" | "polls" | "leaderboard";
 
 export function GroupTabs({
   playerCount,
@@ -54,21 +54,23 @@ export function GroupTabs({
           <span>Roster ({playerCount})</span>
         </button>
 
-        <button
-          type="button"
-          role="tab"
-          id="tab-leaderboard"
-          aria-selected={activeTab === "leaderboard"}
-          aria-controls="panel-leaderboard"
-          onClick={() => handleSelectTab("leaderboard")}
-          className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 lg:rounded-xl lg:py-2.5 transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === "leaderboard"
-              ? "bg-black text-white border-black"
-              : "bg-white text-neutral-800 border-neutral-300 hover:border-black hover:text-black lg:border-transparent lg:bg-transparent lg:hover:border-transparent lg:hover:bg-neutral-100"
-          }`}
-        >
-          Leaderboard
-        </button>
+        {activityContent && (
+          <button
+            type="button"
+            role="tab"
+            id="tab-activity"
+            aria-selected={activeTab === "activity"}
+            aria-controls="panel-activity"
+            onClick={() => handleSelectTab("activity")}
+            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 lg:rounded-xl lg:py-2.5 transition-all cursor-pointer whitespace-nowrap ${
+              activeTab === "activity"
+                ? "bg-black text-white border-black"
+                : "bg-white text-neutral-800 border-neutral-300 hover:border-black hover:text-black lg:border-transparent lg:bg-transparent lg:hover:border-transparent lg:hover:bg-neutral-100"
+            }`}
+          >
+            Activity
+          </button>
+        )}
 
         {pollsContent && (
           <button
@@ -88,23 +90,21 @@ export function GroupTabs({
           </button>
         )}
 
-        {activityContent && (
-          <button
-            type="button"
-            role="tab"
-            id="tab-activity"
-            aria-selected={activeTab === "activity"}
-            aria-controls="panel-activity"
-            onClick={() => handleSelectTab("activity")}
-            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 lg:rounded-xl lg:py-2.5 transition-all cursor-pointer whitespace-nowrap ${
-              activeTab === "activity"
-                ? "bg-black text-white border-black"
-                : "bg-white text-neutral-800 border-neutral-300 hover:border-black hover:text-black lg:border-transparent lg:bg-transparent lg:hover:border-transparent lg:hover:bg-neutral-100"
-            }`}
-          >
-            Activity
-          </button>
-        )}
+        <button
+          type="button"
+          role="tab"
+          id="tab-leaderboard"
+          aria-selected={activeTab === "leaderboard"}
+          aria-controls="panel-leaderboard"
+          onClick={() => handleSelectTab("leaderboard")}
+          className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 lg:rounded-xl lg:py-2.5 transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === "leaderboard"
+              ? "bg-black text-white border-black"
+              : "bg-white text-neutral-800 border-neutral-300 hover:border-black hover:text-black lg:border-transparent lg:bg-transparent lg:hover:border-transparent lg:hover:bg-neutral-100"
+          }`}
+        >
+          Leaderboard
+        </button>
       </div>
 
       {/* Tab Panels */}
@@ -117,14 +117,16 @@ export function GroupTabs({
         {rosterContent}
       </div>
 
-      <div
-        id="panel-leaderboard"
-        role="tabpanel"
-        aria-labelledby="tab-leaderboard"
-        className={activeTab === "leaderboard" ? "block min-w-0 w-full" : "hidden"}
-      >
-        {leaderboardContent}
-      </div>
+      {activityContent && (
+        <div
+          id="panel-activity"
+          role="tabpanel"
+          aria-labelledby="tab-activity"
+          className={activeTab === "activity" ? "block min-w-0 w-full space-y-6" : "hidden"}
+        >
+          {activityContent}
+        </div>
+      )}
 
       {pollsContent && (
         <div
@@ -137,16 +139,14 @@ export function GroupTabs({
         </div>
       )}
 
-      {activityContent && (
-        <div
-          id="panel-activity"
-          role="tabpanel"
-          aria-labelledby="tab-activity"
-          className={activeTab === "activity" ? "block min-w-0 w-full space-y-6" : "hidden"}
-        >
-          {activityContent}
-        </div>
-      )}
+      <div
+        id="panel-leaderboard"
+        role="tabpanel"
+        aria-labelledby="tab-leaderboard"
+        className={activeTab === "leaderboard" ? "block min-w-0 w-full" : "hidden"}
+      >
+        {leaderboardContent}
+      </div>
     </div>
   );
 }
