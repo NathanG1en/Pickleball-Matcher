@@ -7,7 +7,7 @@ import type {
   SavedGroupCourt,
   SerializedCourtPollDetails,
 } from "@/lib/polls/types";
-import { BellIcon, CalendarIcon, MapPinIcon, ShareIcon, Trash2Icon } from "@/components/ui/icons";
+import { BellIcon, CalendarIcon, MapPinIcon, ShareIcon, Trash2Icon, XIcon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -149,7 +149,7 @@ export function CourtPollClient({
     return Number.isNaN(d.getTime()) ? toLocalDateKey(new Date()) : toLocalDateKey(d);
   });
   const [busyAction, setBusyAction] = useState<
-    "vote" | "publish" | "confirm" | "delete" | "suggest" | "suggestTime" | "voteTime" | null
+    "vote" | "publish" | "confirm" | "delete" | "suggest" | "suggestTime" | "voteTime" | "deleteTime" | null
   >(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -529,6 +529,32 @@ export function CourtPollClient({
     }
   }
 
+  async function handleDeleteTimeSuggestion(suggestionId: string) {
+    if (!data.isVotingOpen || busyAction !== null) return;
+    setError(null);
+    setFeedback(null);
+    setBusyAction("deleteTime");
+    try {
+      const response = await fetch(
+        `/api/polls/${data.poll.id}/time-suggestions/${suggestionId}`,
+        { method: "DELETE" },
+      );
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        poll?: SerializedCourtPollDetails;
+      };
+      if (!response.ok || !payload.poll) {
+        setError(payload.error || "Could not remove suggested time.");
+        return;
+      }
+      setData(payload.poll);
+    } catch {
+      setError("Network error while removing suggested time.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   async function handleDeletePoll() {
     setError(null);
     setFeedback(null);
@@ -731,29 +757,44 @@ export function CourtPollClient({
                             Suggested by {suggestion.suggestedByName}
                           </p>
                         </div>
-                        {canVoteTime ? (
-                          <button
-                            type="button"
-                            disabled={busyAction !== null}
-                            onClick={() => void handleToggleTimeVote(suggestion.id)}
-                            aria-pressed={suggestion.votedByMe}
-                            aria-label={`Vote for suggested time (${suggestion.voteCount} ${suggestion.voteCount === 1 ? "vote" : "votes"})`}
-                            data-testid={`vote-time-suggestion-${suggestion.id}`}
-                            className={`shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-xs font-black uppercase tabular-nums transition-colors cursor-pointer disabled:opacity-50 ${
-                              suggestion.votedByMe
-                                ? "bg-[#ccff00] text-black"
-                                : "bg-white text-black hover:bg-neutral-100"
-                            }`}
-                          >
-                            {suggestion.voteCount}{" "}
-                            {suggestion.voteCount === 1 ? "vote" : "votes"}
-                          </button>
-                        ) : (
-                          <span className="shrink-0 rounded-full border border-neutral-300 bg-white px-3.5 py-1 font-mono text-xs font-black uppercase text-neutral-700 tabular-nums">
-                            {suggestion.voteCount}{" "}
-                            {suggestion.voteCount === 1 ? "vote" : "votes"}
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {canVoteTime ? (
+                            <button
+                              type="button"
+                              disabled={busyAction !== null}
+                              onClick={() => void handleToggleTimeVote(suggestion.id)}
+                              aria-pressed={suggestion.votedByMe}
+                              aria-label={`Vote for suggested time (${suggestion.voteCount} ${suggestion.voteCount === 1 ? "vote" : "votes"})`}
+                              data-testid={`vote-time-suggestion-${suggestion.id}`}
+                              className={`shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-xs font-black uppercase tabular-nums transition-colors cursor-pointer disabled:opacity-50 ${
+                                suggestion.votedByMe
+                                  ? "bg-[#ccff00] text-black"
+                                  : "bg-white text-black hover:bg-neutral-100"
+                              }`}
+                            >
+                              {suggestion.voteCount}{" "}
+                              {suggestion.voteCount === 1 ? "vote" : "votes"}
+                            </button>
+                          ) : (
+                            <span className="shrink-0 rounded-full border border-neutral-300 bg-white px-3.5 py-1 font-mono text-xs font-black uppercase text-neutral-700 tabular-nums">
+                              {suggestion.voteCount}{" "}
+                              {suggestion.voteCount === 1 ? "vote" : "votes"}
+                            </span>
+                          )}
+                          {data.isVotingOpen && suggestion.suggestedByMe && (
+                            <button
+                              type="button"
+                              disabled={busyAction !== null}
+                              onClick={() => void handleDeleteTimeSuggestion(suggestion.id)}
+                              aria-label="Remove suggested time"
+                              title="Remove suggested time"
+                              data-testid={`delete-time-suggestion-${suggestion.id}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-black transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <XIcon className="h-3.5 w-3.5 stroke-[2.5]" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                     );
                   })}

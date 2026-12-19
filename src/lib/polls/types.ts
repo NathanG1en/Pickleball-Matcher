@@ -207,6 +207,7 @@ export interface SerializedCourtPollDetails {
     readonly voteCount: number;
     readonly voterNames: readonly string[];
     readonly votedByMe: boolean;
+    readonly suggestedByMe: boolean;
   }[];
   readonly audienceCount: number;
   readonly cantMakeItCount: number;

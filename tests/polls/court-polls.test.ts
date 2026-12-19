@@ -19,6 +19,7 @@ import {
   confirmCourtPoll,
   createCourtPoll,
   deleteCourtPoll,
+  deleteCourtPollTimeSuggestion,
   getCourtPollForViewer,
   listGroupSavedCourts,
   publishCourtPoll,
@@ -336,6 +337,31 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
     } else {
       target.voterAccountIds.push(params.accountId);
     }
+    return (await this.getPollDetails(params.pollId, now))!;
+  }
+
+  async deleteTimeSuggestion(params: {
+    pollId: string;
+    suggestionId: string;
+    actorAccountId: string;
+    now?: Date;
+  }): Promise<CourtPollDetails> {
+    const now = params.now ?? new Date();
+    const poll = this.polls.get(params.pollId);
+    if (!poll) throw new PollError("Poll not found.", 404);
+    if (poll.status !== "published" || now.getTime() >= poll.votingDeadline.getTime()) {
+      throw new PollError("Voting has closed for this poll.", 409);
+    }
+    const existing = this.timeSuggestions.get(params.pollId) ?? [];
+    const target = existing.find((item) => item.id === params.suggestionId);
+    if (!target) throw new PollError("Suggested time not found.", 404);
+    if (target.suggestedByAccountId !== params.actorAccountId) {
+      throw new PollError("Only the person who suggested this time can remove it.", 403);
+    }
+    this.timeSuggestions.set(
+      params.pollId,
+      existing.filter((item) => item.id !== params.suggestionId),
+    );
     return (await this.getPollDetails(params.pollId, now))!;
   }
 
@@ -1741,6 +1767,20 @@ describe("court polls and push alerts", () => {
     const afterUnvote = await toggleCourtPollTimeVote(deps, "acc_p2", created.poll.id, suggestionId);
     expect(afterUnvote.timeSuggestions[0]?.voteCount).toBe(1);
     expect(afterUnvote.timeSuggestions[0]?.voterNames).toEqual(["Alex"]);
+
+    // Another player cannot remove Alex's suggested time
+    await expect(
+      deleteCourtPollTimeSuggestion(deps, "acc_p2", created.poll.id, suggestionId),
+    ).rejects.toThrow(/only the person who suggested/i);
+
+    // Alex can remove their own suggested time
+    const afterDelete = await deleteCourtPollTimeSuggestion(
+      deps,
+      "acc_p1",
+      created.poll.id,
+      suggestionId,
+    );
+    expect(afterDelete.timeSuggestions).toHaveLength(0);
   });
 
   it("respects per-user notification preferences for court proposals, votes, and new times while always sending final confirmations", async () => {

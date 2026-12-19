@@ -98,6 +98,12 @@ export interface CourtPollRepository {
     accountId: string;
     now?: Date;
   }): Promise<CourtPollDetails>;
+  deleteTimeSuggestion(params: {
+    pollId: string;
+    suggestionId: string;
+    actorAccountId: string;
+    now?: Date;
+  }): Promise<CourtPollDetails>;
   listSavedGroupCourts(groupId: string): Promise<readonly SavedGroupCourt[]>;
   getPoll(pollId: string): Promise<CourtPollRecord | null>;
   getPollDetails(pollId: string, now?: Date): Promise<CourtPollDetails | null>;
@@ -285,6 +291,7 @@ export function serializePollDetails(
       voteCount: ts.voteCount,
       voterNames: [...ts.voterNames],
       votedByMe: Boolean(viewerAccountId && ts.voterAccountIds.includes(viewerAccountId)),
+      suggestedByMe: Boolean(viewerAccountId && ts.suggestedByAccountId === viewerAccountId),
     })),
     audienceCount: details.audience.length,
     cantMakeItCount: details.cantMakeItCount,
@@ -709,6 +716,58 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
           on conflict (suggestion_id, account_id) do nothing
         `;
       }
+    });
+
+    const details = await this.getPollDetails(params.pollId, now);
+    if (!details) {
+      throw new PollError("Poll not found.", 404);
+    }
+    return details;
+  }
+
+  async deleteTimeSuggestion(params: {
+    pollId: string;
+    suggestionId: string;
+    actorAccountId: string;
+    now?: Date;
+  }): Promise<CourtPollDetails> {
+    const now = params.now ?? new Date();
+
+    await this.sql.begin(async (tx) => {
+      const q = tx as unknown as postgres.Sql;
+      const pollRows = await q`
+        select id, group_id, created_by_account_id, poll_type, title, play_at, voting_deadline,
+               status, published_at, confirmed_option_id, confirmed_at, confirmed_by_account_id,
+               created_at, updated_at
+        from court_polls
+        where id = ${params.pollId}
+        for update
+      `;
+      if (!pollRows[0]) {
+        throw new PollError("Poll not found.", 404);
+      }
+      const poll = mapPollRow(pollRows[0] as Record<string, unknown>);
+      if (!isPollVotingOpen(poll, now)) {
+        throw new PollError("Voting has closed for this poll.", 409);
+      }
+
+      const suggestionRows = await q`
+        select id, suggested_by_account_id
+        from court_poll_time_suggestions
+        where id = ${params.suggestionId} and poll_id = ${params.pollId}
+        limit 1
+      `;
+      if (!suggestionRows[0]) {
+        throw new PollError("Suggested time not found.", 404);
+      }
+      if (String(suggestionRows[0].suggested_by_account_id) !== params.actorAccountId) {
+        throw new PollError("Only the person who suggested this time can remove it.", 403);
+      }
+
+      await q`
+        delete from court_poll_time_suggestions
+        where id = ${params.suggestionId} and poll_id = ${params.pollId}
+      `;
     });
 
     const details = await this.getPollDetails(params.pollId, now);

@@ -575,3 +575,22 @@ export async function toggleCourtPollTimeVote(
     now,
   });
 }
+
+export async function deleteCourtPollTimeSuggestion(
+  deps: PollServiceDeps,
+  viewerAccountId: string,
+  pollId: string,
+  suggestionId: string,
+): Promise<CourtPollDetails> {
+  const now = deps.now ? deps.now() : new Date();
+  const poll = await deps.pollRepo.getPoll(pollId);
+  if (!poll) {
+    throw new PollError("Poll not found.", 404);
+  }
+  return deps.pollRepo.deleteTimeSuggestion({
+    pollId,
+    suggestionId,
+    actorAccountId: viewerAccountId,
+    now,
+  });
+}

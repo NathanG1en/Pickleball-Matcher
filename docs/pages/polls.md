@@ -29,7 +29,7 @@ Court polls support two modes:
 - Hosts see per-court availability counts, voter names, and the **Can’t make it** count, plus a compact **Finalize court** card showing the current leader and a **Pick Final Court →** button. Opening the sheet pre-selects the court with the most votes, displays the play time in time-first format with an optional **Change time** toggle, and confirms via **Confirm [Court] & Notify**.
 - Confirmed polls display a highlighted confirmed venue banner with the court name, address and distance (when available), play time, weather pill, and an external Google Maps / Apple Maps directions link.
 - Published and confirmed polls expose a compact **Share** button (with share icon) next to the `···` menu in the poll title card so hosts or players can post the URL in a group chat.
-- While voting is open, eligible players and hosts can tap **Suggest new time** (or **+ Suggest time** once alternate times exist) to open an inline time + relative-day picker (**Add time**) inside the poll title card. Proposed times appear under **Alternate times** with a clickable vote count pill (`1 vote`, `2 votes`, etc.) that toggles the viewer's vote, and hosts can 1-tap apply a suggested time from the **Pick Final Court** sheet.
+- While voting is open, eligible players and hosts can tap **Suggest new time** (or **+ Suggest time** once alternate times exist) to open an inline time + relative-day picker (**Add time**) inside the poll title card. Proposed times appear under **Alternate times** with a clickable vote count pill (`1 vote`, `2 votes`, etc.) that toggles the viewer's vote, a remove (`×`) button for the player who suggested that time, and 1-tap selection for hosts inside the **Pick Final Court** sheet.
 
 ## Push Alerts
 
