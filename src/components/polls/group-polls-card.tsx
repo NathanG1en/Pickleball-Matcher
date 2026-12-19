@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
-import { ClientDate } from "@/components/ui/client-date-time";
 import type { CourtPollDetails } from "@/lib/polls/types";
+import { PollTimeDate } from "./poll-time-date";
 import { PushAlertsControl } from "./push-alerts-control";
 
 export function GroupPollsCard({
@@ -64,24 +64,36 @@ export function GroupPollsCard({
                     <p className="text-sm font-black text-black truncate">
                       {item.poll.title || "Court Poll"}
                     </p>
-                    <p className="text-xs font-bold text-neutral-700">
-                      <ClientDate
-                        date={item.poll.playAt}
-                        options={{
-                          weekday: "short",
-                          month: "short",
-                          day: "numeric",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        }}
-                      />
-                    </p>
                   </div>
                   <span className="shrink-0 text-xs font-black text-black">
                     {item.totalResponded}/{item.audience.length} voted
                   </span>
                 </div>
-                <p className="mt-1 text-xs font-bold text-neutral-600">{statusLabel}</p>
+                <div className="mt-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs">
+                  <p className="font-bold text-neutral-700">
+                    <span className="uppercase tracking-wide text-[10px] font-black text-neutral-500 mr-1">
+                      Play
+                    </span>
+                    <PollTimeDate
+                      date={item.poll.playAt}
+                      timeClassName="text-sm font-black text-black tabular-nums"
+                      dateClassName="text-xs font-semibold text-neutral-500"
+                    />
+                  </p>
+                  {item.poll.status !== "confirmed" && (
+                    <p className="font-bold text-neutral-700">
+                      <span className="uppercase tracking-wide text-[10px] font-black text-neutral-500 mr-1">
+                        {item.isVotingOpen || item.poll.status === "draft" ? "Vote by" : "Closed"}
+                      </span>
+                      <PollTimeDate
+                        date={item.poll.votingDeadline}
+                        timeClassName="text-sm font-black text-black tabular-nums"
+                        dateClassName="text-xs font-semibold text-neutral-500"
+                      />
+                    </p>
+                  )}
+                </div>
+                <p className="mt-1.5 text-xs font-bold text-neutral-600">{statusLabel}</p>
               </Link>
             );
           })}

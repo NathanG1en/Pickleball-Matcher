@@ -948,8 +948,8 @@ describe("court polls and push alerts", () => {
       timeZone: "America/New_York",
     });
 
-    expect(sentPayloads[0]?.body).toContain("6:30 PM EST");
-    expect(sentPayloads[0]?.body).toContain("12:00 PM EST");
+    expect(sentPayloads[0]?.body).toContain("6:30 PM EST (Sun, Dec 6)");
+    expect(sentPayloads[0]?.body).toContain("12:00 PM EST (Sun, Dec 6)");
     expect(sentPayloads[0]?.body).not.toContain("UTC");
 
     await confirmCourtPoll(deps, "acc_host", created.details.poll.id, {
@@ -958,7 +958,7 @@ describe("court polls and push alerts", () => {
       timeZone: "America/New_York",
     });
 
-    expect(sentPayloads[1]?.body).toContain("6:30 PM EST");
+    expect(sentPayloads[1]?.body).toContain("6:30 PM EST (Sun, Dec 6)");
     expect(sentPayloads[1]?.body).not.toContain("UTC");
   });
 

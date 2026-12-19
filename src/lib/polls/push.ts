@@ -147,15 +147,19 @@ function resolveTimeZone(timeZone?: string): string {
 export function formatShortDateTime(date: Date, timeZone?: string): string {
   const safeTimeZone = resolveTimeZone(timeZone);
   try {
-    return new Intl.DateTimeFormat("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
+    const timePart = new Intl.DateTimeFormat("en-US", {
       hour: "numeric",
       minute: "2-digit",
       timeZone: safeTimeZone,
       timeZoneName: "short",
     }).format(date);
+    const datePart = new Intl.DateTimeFormat("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      timeZone: safeTimeZone,
+    }).format(date);
+    return `${timePart} (${datePart})`;
   } catch {
     return date.toISOString();
   }
@@ -185,7 +189,7 @@ export function buildConfirmNotificationCopy(params: {
   const playLabel = formatShortDateTime(params.poll.playAt, params.timeZone);
   return {
     title: `Court confirmed: ${params.option.courtName}`,
-    body: `${params.groupName} is playing at ${params.option.courtName} (${playLabel}). Tap for details.`,
+    body: `${params.groupName} is playing at ${params.option.courtName} — ${playLabel}. Tap for details.`,
     url: `/g/${params.poll.groupId}/polls/${params.poll.id}`,
   };
 }

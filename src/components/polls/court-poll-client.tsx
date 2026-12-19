@@ -7,18 +7,10 @@ import type {
   SavedGroupCourt,
   SerializedCourtPollDetails,
 } from "@/lib/polls/types";
-import { ClientDate } from "@/components/ui/client-date-time";
+import { PollTimeDate } from "./poll-time-date";
 import { PushAlertsControl } from "./push-alerts-control";
 
 const emptySubscribe = () => () => {};
-
-const DATE_TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
-  weekday: "short",
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-};
 
 function getBrowserTimeZone(): string | undefined {
   try {
@@ -325,26 +317,43 @@ export function CourtPollClient({
     <div data-hydrated={mounted ? "true" : "false"} className="space-y-5">
       <header className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1 space-y-2.5">
             <h1 className="font-display text-2xl sm:text-3xl font-black uppercase text-black leading-tight">
               {data.poll.title || `${groupName} Court Poll`}
             </h1>
-            <p className="mt-1 text-sm font-bold text-neutral-700">
-              Play time:{" "}
-              <ClientDate
-                date={data.poll.playAt}
-                options={DATE_TIME_FORMAT_OPTIONS}
-                className="text-black"
-              />
-            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-2">
+                <p className="text-[11px] font-black uppercase tracking-wide text-neutral-600">
+                  Proposed play time
+                </p>
+                <p className="mt-0.5 text-base leading-snug">
+                  <PollTimeDate
+                    date={data.poll.playAt}
+                    timeClassName="font-black text-black tabular-nums"
+                    dateClassName="text-xs font-semibold text-neutral-500"
+                  />
+                </p>
+              </div>
+              <div
+                className={`rounded-xl border-2 border-black px-3 py-2 ${
+                  data.isVotingOpen ? "bg-[#fef9c3]" : "bg-neutral-100"
+                }`}
+              >
+                <p className="text-[11px] font-black uppercase tracking-wide text-neutral-600">
+                  {data.isVotingOpen ? "Vote by" : "Voting closed"}
+                </p>
+                <p className="mt-0.5 text-base leading-snug">
+                  <PollTimeDate
+                    date={data.poll.votingDeadline}
+                    timeClassName={`font-black tabular-nums ${
+                      data.isVotingOpen ? "text-black" : "text-neutral-700"
+                    }`}
+                    dateClassName="text-xs font-semibold text-neutral-500"
+                  />
+                </p>
+              </div>
+            </div>
             <p className="text-xs font-bold text-neutral-600">
-              Vote by:{" "}
-              <ClientDate
-                date={data.poll.votingDeadline}
-                options={DATE_TIME_FORMAT_OPTIONS}
-                className="text-black"
-              />
-              {" · "}
               {data.totalResponded} of {data.audienceCount} responded
             </p>
           </div>
@@ -421,9 +430,10 @@ export function CourtPollClient({
           </h2>
           <p className="text-sm font-bold text-black">
             Play time:{" "}
-            <ClientDate
+            <PollTimeDate
               date={data.poll.playAt}
-              options={DATE_TIME_FORMAT_OPTIONS}
+              timeClassName="font-black text-black tabular-nums"
+              dateClassName="font-semibold text-black/65"
             />
           </p>
           {confirmedOption.mapUrl && (

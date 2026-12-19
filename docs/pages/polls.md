@@ -18,6 +18,7 @@ Court polls let a group host or organizer propose a play date/time with multiple
 
 ## Voting & Confirmation Flow
 
+- Poll cards and the poll page header display both the **Proposed play time** and **Vote by** deadline with the **time first** in bold and the **date secondary** in lighter text inside parentheses (e.g. `6:30 PM (Sat, Dec 19)`), so players can scan when voting closes and when play starts at a glance.
 - While a poll is published and before the voting deadline, eligible players can select one or more courts they can make, or choose **Can’t make it** (mutually exclusive with court selections), and update their response until voting closes.
 - While voting is open, eligible players and hosts can also tap **+ Suggest a court** to add another court option (with an optional map link or via 1-tap **Recent group courts**) directly to the poll (up to 12 options total; duplicate names are rejected).
 - Voting closes automatically when the server clock reaches the voting deadline or when the host confirms a court, whichever happens first.
