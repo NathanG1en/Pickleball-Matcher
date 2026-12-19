@@ -101,7 +101,7 @@ Single unified source of truth for visibility, organized as collapsible drawers 
 - **Save Privacy Settings Button**: Persists privacy configurations and surfaces feedback toasts.
 
 ### 3. Alerts Tab
-- **Court Alerts**: A single compact toggle switch controlling account-wide Web Push court poll alerts on the current device (showing a concise 1-line Home Screen note on iPhone/iPad when not installed, and noting if alerts are already active on other devices). See [polls.md](polls.md).
+- **Court Alerts**: A single compact toggle switch controlling account-wide Web Push court poll alerts on the current device (with concise platform-specific 1-line guidance for iPhone/iPad Home Screen, Android Chrome, and blocked browser permissions, plus a note when alerts are active on other devices). See [polls.md](polls.md).
 
 ### Visibility Levels & Ceiling Rule (Modeled after Strava)
 - **Everyone**: Visible to all players and public visitors.

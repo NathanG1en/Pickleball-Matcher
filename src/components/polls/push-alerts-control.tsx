@@ -30,6 +30,12 @@ function getIsIOS(): boolean {
   return /iphone|ipad|ipod/.test(ua);
 }
 
+function getIsAndroid(): boolean {
+  if (typeof window === "undefined") return false;
+  const ua = window.navigator?.userAgent?.toLowerCase() ?? "";
+  return /android/.test(ua);
+}
+
 export function PushAlertsControl({
   initialEnabled = false,
   variant = "settings",
@@ -50,14 +56,34 @@ export function PushAlertsControl({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const isIOS = mounted ? getIsIOS() : false;
+  const isAndroid = mounted ? getIsAndroid() : false;
   const isStandalone = mounted ? getIsStandalone() : false;
   const needsIOSInstall = isIOS && !isStandalone;
+  const showAndroidTip = isAndroid && !isStandalone;
   const browserSupported =
     mounted &&
     typeof window !== "undefined" &&
     "serviceWorker" in navigator &&
     "PushManager" in window &&
     "Notification" in window;
+  const permissionDenied =
+    browserSupported && typeof Notification !== "undefined" && Notification.permission === "denied";
+
+  const platformHelpText = needsIOSInstall
+    ? "iPhone/iPad: Share → Add to Home Screen, then reopen."
+    : !browserSupported && mounted
+      ? isAndroid
+        ? "Android: open in Chrome to enable alerts."
+        : "Push alerts aren't supported in this browser."
+      : permissionDenied
+        ? isAndroid
+          ? "Blocked in Chrome: tap the address bar icon → Permissions → Notifications."
+          : isIOS
+            ? "Blocked: turn on in iPhone Settings → Notifications."
+            : "Blocked: allow notifications in your browser's site settings."
+        : showAndroidTip && !enabled
+          ? "Android: works in Chrome, or tap ⋮ → Add to Home screen."
+          : null;
 
   useEffect(() => {
     if (!mounted) return;
@@ -122,11 +148,15 @@ export function PushAlertsControl({
     setStatusMessage(null);
 
     if (needsIOSInstall) {
-      setErrorMessage("Add to Home Screen in Safari first, then reopen.");
+      setErrorMessage("iPhone/iPad: Share → Add to Home Screen, then reopen.");
       return;
     }
     if (!browserSupported) {
-      setErrorMessage("Push alerts aren't supported in this browser.");
+      setErrorMessage(
+        isAndroid
+          ? "Android: open in Chrome to enable push alerts."
+          : "Push alerts aren't supported in this browser.",
+      );
       return;
     }
     if (!vapidPublicKey) {
@@ -138,7 +168,13 @@ export function PushAlertsControl({
     try {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
-        setErrorMessage("Notification permission was blocked.");
+        setErrorMessage(
+          isAndroid
+            ? "Blocked in Chrome: tap the address bar icon → Permissions → Notifications."
+            : isIOS
+              ? "Blocked: turn on in iPhone Settings → Notifications."
+              : "Notification permission was blocked.",
+        );
         return;
       }
 
@@ -249,9 +285,7 @@ export function PushAlertsControl({
             <p className="text-xs font-medium text-neutral-600 leading-snug">
               {enabled
                 ? "On for this device. Manage in Profile → Settings."
-                : needsIOSInstall
-                  ? "iPhone/iPad: Share → Add to Home Screen, then reopen."
-                  : "Get notified when polls open or a court is confirmed."}
+                : platformHelpText ?? "Get notified when polls open or a court is confirmed."}
             </p>
           </div>
           <button
@@ -329,12 +363,12 @@ export function PushAlertsControl({
         </button>
       </div>
 
-      {needsIOSInstall && (
+      {platformHelpText && (
         <p
-          data-testid="ios-install-push-guide"
+          data-testid={needsIOSInstall ? "ios-install-push-guide" : "platform-push-guide"}
           className="rounded-xl border-2 border-black bg-[#fef9c3] px-3 py-2 text-xs font-bold text-black"
         >
-          iPhone/iPad: tap Share → Add to Home Screen, then reopen to enable.
+          {platformHelpText}
         </p>
       )}
 
