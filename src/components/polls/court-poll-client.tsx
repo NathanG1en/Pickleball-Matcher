@@ -483,6 +483,8 @@ export function CourtPollClient({
         )}
       </header>
 
+      <PushAlertsControl variant="prompt" initialEnabled={initialPushEnabled} />
+
       {confirmedOption && (
         <section
           data-testid="confirmed-court-banner"
@@ -946,8 +948,6 @@ export function CourtPollClient({
           {error}
         </p>
       )}
-
-      <PushAlertsControl variant="prompt" initialEnabled={initialPushEnabled} />
 
       <ConfirmDialog
         isOpen={confirmingDelete}
