@@ -19,6 +19,7 @@ import {
   type PollNotificationPreferences,
   type PushSubscriptionRecord,
   type SavedGroupCourt,
+  type ScopedPollNotificationPreferences,
   type SerializedCourtPollDetails,
 } from "./types";
 
@@ -146,6 +147,20 @@ export interface CourtPollRepository {
     preferences: PollNotificationPreferences,
     now?: Date,
   ): Promise<PollNotificationPreferences>;
+  getScopedNotificationPreferences(
+    accountId: string,
+    scope?: { groupId?: string; pollId?: string },
+  ): Promise<ScopedPollNotificationPreferences>;
+  upsertScopedNotificationPreferences(
+    accountId: string,
+    preferences: PollNotificationPreferences,
+    scope?: { groupId?: string; pollId?: string },
+    now?: Date,
+  ): Promise<ScopedPollNotificationPreferences>;
+  deleteScopedNotificationPreferences(
+    accountId: string,
+    scope: { groupId?: string; pollId?: string },
+  ): Promise<ScopedPollNotificationPreferences>;
   getNotificationEvent(pollId: string, eventType: PollNotificationEventType): Promise<PollNotificationEventRecord | null>;
   ensureDeliveryRecord(params: {
     eventId: string;
@@ -1387,6 +1402,160 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
     };
   }
 
+  async getScopedNotificationPreferences(
+    accountId: string,
+    scope?: { groupId?: string; pollId?: string },
+  ): Promise<ScopedPollNotificationPreferences> {
+    const pollId = scope?.pollId;
+    let groupId = scope?.groupId;
+
+    if (pollId && !groupId) {
+      const poll = await this.getPoll(pollId);
+      groupId = poll?.groupId;
+    }
+
+    if (pollId) {
+      const pollRows = await this.sql`
+        select notify_new_court_proposals, notify_poll_votes, notify_new_time_proposals
+        from poll_instance_notification_preferences
+        where account_id = ${accountId} and poll_id = ${pollId}
+        limit 1
+      `.catch(() => []);
+      const pollRow = pollRows[0] as Record<string, unknown> | undefined;
+      if (pollRow) {
+        return {
+          preferences: {
+            notifyNewCourtProposals: Boolean(pollRow.notify_new_court_proposals),
+            notifyPollVotes: Boolean(pollRow.notify_poll_votes),
+            notifyNewTimeProposals: Boolean(pollRow.notify_new_time_proposals),
+          },
+          source: "poll",
+          hasOverride: true,
+        };
+      }
+    }
+
+    if (groupId) {
+      const groupRows = await this.sql`
+        select notify_new_court_proposals, notify_poll_votes, notify_new_time_proposals
+        from group_poll_notification_preferences
+        where account_id = ${accountId} and group_id = ${groupId}
+        limit 1
+      `.catch(() => []);
+      const groupRow = groupRows[0] as Record<string, unknown> | undefined;
+      if (groupRow) {
+        return {
+          preferences: {
+            notifyNewCourtProposals: Boolean(groupRow.notify_new_court_proposals),
+            notifyPollVotes: Boolean(groupRow.notify_poll_votes),
+            notifyNewTimeProposals: Boolean(groupRow.notify_new_time_proposals),
+          },
+          source: "group",
+          hasOverride: !pollId,
+        };
+      }
+    }
+
+    const globalRows = await this.sql`
+      select notify_new_court_proposals, notify_poll_votes, notify_new_time_proposals
+      from poll_notification_preferences
+      where account_id = ${accountId}
+      limit 1
+    `.catch(() => []);
+    const globalRow = globalRows[0] as Record<string, unknown> | undefined;
+    if (globalRow) {
+      return {
+        preferences: {
+          notifyNewCourtProposals: Boolean(globalRow.notify_new_court_proposals),
+          notifyPollVotes: Boolean(globalRow.notify_poll_votes),
+          notifyNewTimeProposals: Boolean(globalRow.notify_new_time_proposals),
+        },
+        source: "global",
+        hasOverride: !pollId && !groupId,
+      };
+    }
+
+    return {
+      preferences: { ...DEFAULT_POLL_NOTIFICATION_PREFERENCES },
+      source: "default",
+      hasOverride: false,
+    };
+  }
+
+  async upsertScopedNotificationPreferences(
+    accountId: string,
+    preferences: PollNotificationPreferences,
+    scope?: { groupId?: string; pollId?: string },
+    now = new Date(),
+  ): Promise<ScopedPollNotificationPreferences> {
+    if (scope?.pollId) {
+      await this.sql`
+        insert into poll_instance_notification_preferences (
+          account_id, poll_id, notify_new_court_proposals, notify_poll_votes, notify_new_time_proposals, updated_at
+        )
+        values (
+          ${accountId},
+          ${scope.pollId},
+          ${preferences.notifyNewCourtProposals},
+          ${preferences.notifyPollVotes},
+          ${preferences.notifyNewTimeProposals},
+          ${now.toISOString()}
+        )
+        on conflict (account_id, poll_id)
+        do update set
+          notify_new_court_proposals = excluded.notify_new_court_proposals,
+          notify_poll_votes = excluded.notify_poll_votes,
+          notify_new_time_proposals = excluded.notify_new_time_proposals,
+          updated_at = excluded.updated_at
+      `;
+      return { preferences: { ...preferences }, source: "poll", hasOverride: true };
+    }
+
+    if (scope?.groupId) {
+      await this.sql`
+        insert into group_poll_notification_preferences (
+          account_id, group_id, notify_new_court_proposals, notify_poll_votes, notify_new_time_proposals, updated_at
+        )
+        values (
+          ${accountId},
+          ${scope.groupId},
+          ${preferences.notifyNewCourtProposals},
+          ${preferences.notifyPollVotes},
+          ${preferences.notifyNewTimeProposals},
+          ${now.toISOString()}
+        )
+        on conflict (account_id, group_id)
+        do update set
+          notify_new_court_proposals = excluded.notify_new_court_proposals,
+          notify_poll_votes = excluded.notify_poll_votes,
+          notify_new_time_proposals = excluded.notify_new_time_proposals,
+          updated_at = excluded.updated_at
+      `;
+      return { preferences: { ...preferences }, source: "group", hasOverride: true };
+    }
+
+    const saved = await this.upsertNotificationPreferences(accountId, preferences, now);
+    return { preferences: saved, source: "global", hasOverride: true };
+  }
+
+  async deleteScopedNotificationPreferences(
+    accountId: string,
+    scope: { groupId?: string; pollId?: string },
+  ): Promise<ScopedPollNotificationPreferences> {
+    if (scope.pollId) {
+      await this.sql`
+        delete from poll_instance_notification_preferences
+        where account_id = ${accountId} and poll_id = ${scope.pollId}
+      `.catch(() => []);
+    } else if (scope.groupId) {
+      await this.sql`
+        delete from group_poll_notification_preferences
+        where account_id = ${accountId} and group_id = ${scope.groupId}
+      `.catch(() => []);
+    }
+    return this.getScopedNotificationPreferences(accountId, scope);
+  }
+
   async listPushSubscriptionsForPollActivity(
     pollId: string,
     activityType: PollActivityNotificationType,
@@ -1398,10 +1567,21 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
             select ps.*
             from push_subscriptions ps
             inner join court_poll_audience a on a.account_id = ps.account_id
-            left join poll_notification_preferences pref on pref.account_id = ps.account_id
+            inner join court_polls p on p.id = a.poll_id
+            left join poll_instance_notification_preferences poll_pref
+              on poll_pref.account_id = ps.account_id and poll_pref.poll_id = a.poll_id
+            left join group_poll_notification_preferences group_pref
+              on group_pref.account_id = ps.account_id and group_pref.group_id = p.group_id
+            left join poll_notification_preferences global_pref
+              on global_pref.account_id = ps.account_id
             where a.poll_id = ${pollId}
               and ps.account_id <> ${excludeAccountId}
-              and coalesce(pref.notify_new_court_proposals, ${DEFAULT_POLL_NOTIFICATION_PREFERENCES.notifyNewCourtProposals}) = true
+              and coalesce(
+                poll_pref.notify_new_court_proposals,
+                group_pref.notify_new_court_proposals,
+                global_pref.notify_new_court_proposals,
+                ${DEFAULT_POLL_NOTIFICATION_PREFERENCES.notifyNewCourtProposals}
+              ) = true
             order by ps.created_at asc
           `.catch(() => [])
         : activityType === "poll_vote"
@@ -1409,20 +1589,42 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
               select ps.*
               from push_subscriptions ps
               inner join court_poll_audience a on a.account_id = ps.account_id
-              left join poll_notification_preferences pref on pref.account_id = ps.account_id
+              inner join court_polls p on p.id = a.poll_id
+              left join poll_instance_notification_preferences poll_pref
+                on poll_pref.account_id = ps.account_id and poll_pref.poll_id = a.poll_id
+              left join group_poll_notification_preferences group_pref
+                on group_pref.account_id = ps.account_id and group_pref.group_id = p.group_id
+              left join poll_notification_preferences global_pref
+                on global_pref.account_id = ps.account_id
               where a.poll_id = ${pollId}
                 and ps.account_id <> ${excludeAccountId}
-                and coalesce(pref.notify_poll_votes, ${DEFAULT_POLL_NOTIFICATION_PREFERENCES.notifyPollVotes}) = true
+                and coalesce(
+                  poll_pref.notify_poll_votes,
+                  group_pref.notify_poll_votes,
+                  global_pref.notify_poll_votes,
+                  ${DEFAULT_POLL_NOTIFICATION_PREFERENCES.notifyPollVotes}
+                ) = true
               order by ps.created_at asc
             `.catch(() => [])
           : await this.sql`
               select ps.*
               from push_subscriptions ps
               inner join court_poll_audience a on a.account_id = ps.account_id
-              left join poll_notification_preferences pref on pref.account_id = ps.account_id
+              inner join court_polls p on p.id = a.poll_id
+              left join poll_instance_notification_preferences poll_pref
+                on poll_pref.account_id = ps.account_id and poll_pref.poll_id = a.poll_id
+              left join group_poll_notification_preferences group_pref
+                on group_pref.account_id = ps.account_id and group_pref.group_id = p.group_id
+              left join poll_notification_preferences global_pref
+                on global_pref.account_id = ps.account_id
               where a.poll_id = ${pollId}
                 and ps.account_id <> ${excludeAccountId}
-                and coalesce(pref.notify_new_time_proposals, ${DEFAULT_POLL_NOTIFICATION_PREFERENCES.notifyNewTimeProposals}) = true
+                and coalesce(
+                  poll_pref.notify_new_time_proposals,
+                  group_pref.notify_new_time_proposals,
+                  global_pref.notify_new_time_proposals,
+                  ${DEFAULT_POLL_NOTIFICATION_PREFERENCES.notifyNewTimeProposals}
+                ) = true
               order by ps.created_at asc
             `.catch(() => []);
 

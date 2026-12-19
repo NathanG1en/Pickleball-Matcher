@@ -1407,7 +1407,12 @@ export function CourtPollClient({
         dataTestId="manage-notifications-sheet"
       >
         <div className="space-y-3">
-          <PushAlertsControl variant="settings" initialEnabled={initialPushEnabled} />
+          <PushAlertsControl
+            variant="settings"
+            initialEnabled={initialPushEnabled}
+            groupId={data.poll.groupId}
+            pollId={data.poll.id}
+          />
         </div>
       </BottomSheet>
 

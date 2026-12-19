@@ -15,6 +15,14 @@ export interface PollNotificationPreferences {
   readonly notifyNewTimeProposals: boolean;
 }
 
+export type PollNotificationPreferenceSource = "poll" | "group" | "global" | "default";
+
+export interface ScopedPollNotificationPreferences {
+  readonly preferences: PollNotificationPreferences;
+  readonly source: PollNotificationPreferenceSource;
+  readonly hasOverride: boolean;
+}
+
 export const DEFAULT_POLL_NOTIFICATION_PREFERENCES: PollNotificationPreferences = {
   notifyNewCourtProposals: true,
   notifyPollVotes: false,

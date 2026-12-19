@@ -256,6 +256,8 @@ export const pollNotificationPreferencesSchema = z.object({
   notifyNewCourtProposals: z.boolean(),
   notifyPollVotes: z.boolean(),
   notifyNewTimeProposals: z.boolean(),
+  groupId: z.string().trim().min(1).max(120).optional(),
+  pollId: z.string().trim().min(1).max(120).optional(),
 });
 
 export type CreateCourtPollInput = z.infer<typeof createCourtPollInputSchema>;

@@ -45,6 +45,7 @@ import {
   type PollNotificationPreferences,
   type PushSubscriptionRecord,
   type SavedGroupCourt,
+  type ScopedPollNotificationPreferences,
 } from "@/lib/polls/types";
 
 class InMemoryCourtPollRepository implements CourtPollRepository {
@@ -66,6 +67,8 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
   private responses = new Map<string, CourtPollResponseRecord>();
   private subscriptions = new Map<string, PushSubscriptionRecord>();
   private preferences = new Map<string, PollNotificationPreferences>();
+  private groupPreferences = new Map<string, PollNotificationPreferences>();
+  private pollPreferences = new Map<string, PollNotificationPreferences>();
   private events = new Map<string, PollNotificationEventRecord>();
   private deliveries = new Map<string, PollNotificationDeliveryRecord>();
   private accountNames = new Map<string, string>();
@@ -581,19 +584,78 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
     return next;
   }
 
+  async getScopedNotificationPreferences(
+    accountId: string,
+    scope?: { groupId?: string; pollId?: string },
+  ): Promise<ScopedPollNotificationPreferences> {
+    const pollId = scope?.pollId;
+    const groupId = scope?.groupId ?? (pollId ? this.polls.get(pollId)?.groupId : undefined);
+    if (pollId) {
+      const p = this.pollPreferences.get(`${accountId}:${pollId}`);
+      if (p) return { preferences: { ...p }, source: "poll", hasOverride: true };
+    }
+    if (groupId) {
+      const g = this.groupPreferences.get(`${accountId}:${groupId}`);
+      if (g) return { preferences: { ...g }, source: "group", hasOverride: !pollId };
+    }
+    const gl = this.preferences.get(accountId);
+    if (gl) return { preferences: { ...gl }, source: "global", hasOverride: !pollId && !groupId };
+    return { preferences: { ...DEFAULT_POLL_NOTIFICATION_PREFERENCES }, source: "default", hasOverride: false };
+  }
+
+  async upsertScopedNotificationPreferences(
+    accountId: string,
+    preferences: PollNotificationPreferences,
+    scope?: { groupId?: string; pollId?: string },
+  ): Promise<ScopedPollNotificationPreferences> {
+    if (scope?.pollId) {
+      this.pollPreferences.set(`${accountId}:${scope.pollId}`, { ...preferences });
+      return { preferences: { ...preferences }, source: "poll", hasOverride: true };
+    }
+    if (scope?.groupId) {
+      this.groupPreferences.set(`${accountId}:${scope.groupId}`, { ...preferences });
+      return { preferences: { ...preferences }, source: "group", hasOverride: true };
+    }
+    this.preferences.set(accountId, { ...preferences });
+    return { preferences: { ...preferences }, source: "global", hasOverride: true };
+  }
+
+  async deleteScopedNotificationPreferences(
+    accountId: string,
+    scope: { groupId?: string; pollId?: string },
+  ): Promise<ScopedPollNotificationPreferences> {
+    if (scope.pollId) {
+      this.pollPreferences.delete(`${accountId}:${scope.pollId}`);
+    } else if (scope.groupId) {
+      this.groupPreferences.delete(`${accountId}:${scope.groupId}`);
+    }
+    return this.getScopedNotificationPreferences(accountId, scope);
+  }
+
   async listPushSubscriptionsForPollActivity(
     pollId: string,
     activityType: PollActivityNotificationType,
     excludeAccountId: string,
   ): Promise<readonly PushSubscriptionRecord[]> {
     const audienceSubs = await this.listPushSubscriptionsForPollAudience(pollId);
-    return audienceSubs.filter((sub) => {
-      if (sub.accountId === excludeAccountId) return false;
-      const prefs = this.preferences.get(sub.accountId) ?? DEFAULT_POLL_NOTIFICATION_PREFERENCES;
-      if (activityType === "new_court_proposal") return prefs.notifyNewCourtProposals;
-      if (activityType === "poll_vote") return prefs.notifyPollVotes;
-      return prefs.notifyNewTimeProposals;
-    });
+    const poll = this.polls.get(pollId);
+    const results: PushSubscriptionRecord[] = [];
+    for (const sub of audienceSubs) {
+      if (sub.accountId === excludeAccountId) continue;
+      const resolved = await this.getScopedNotificationPreferences(sub.accountId, {
+        groupId: poll?.groupId,
+        pollId,
+      });
+      const prefs = resolved.preferences;
+      const enabled =
+        activityType === "new_court_proposal"
+          ? prefs.notifyNewCourtProposals
+          : activityType === "poll_vote"
+            ? prefs.notifyPollVotes
+            : prefs.notifyNewTimeProposals;
+      if (enabled) results.push(sub);
+    }
+    return results;
   }
 
   async getNotificationEvent(
@@ -1789,6 +1851,55 @@ describe("court polls and push alerts", () => {
       notifyPollVotes: false,
       notifyNewTimeProposals: false,
     });
+
+    // Per-group and per-poll overrides cascade over global defaults and reset cleanly
+    const globalOff = {
+      notifyNewCourtProposals: false,
+      notifyPollVotes: false,
+      notifyNewTimeProposals: false,
+    };
+    await pollRepo.upsertScopedNotificationPreferences("acc_p1", globalOff);
+
+    // Group override turns on poll votes for grp_1
+    const groupSaved = await pollRepo.upsertScopedNotificationPreferences(
+      "acc_p1",
+      { notifyNewCourtProposals: false, notifyPollVotes: true, notifyNewTimeProposals: false },
+      { groupId: "grp_1" },
+    );
+    expect(groupSaved.source).toBe("group");
+    expect(groupSaved.hasOverride).toBe(true);
+
+    const pollInherited = await pollRepo.getScopedNotificationPreferences("acc_p1", {
+      groupId: "grp_1",
+      pollId: created.poll.id,
+    });
+    expect(pollInherited.source).toBe("group");
+    expect(pollInherited.hasOverride).toBe(false);
+    expect(pollInherited.preferences.notifyPollVotes).toBe(true);
+
+    // Per-poll override turns poll votes back off for just this poll
+    const pollSaved = await pollRepo.upsertScopedNotificationPreferences(
+      "acc_p1",
+      globalOff,
+      { groupId: "grp_1", pollId: created.poll.id },
+    );
+    expect(pollSaved.source).toBe("poll");
+    expect(pollSaved.hasOverride).toBe(true);
+
+    // Resetting poll override falls back to the group override
+    const afterPollReset = await pollRepo.deleteScopedNotificationPreferences("acc_p1", {
+      groupId: "grp_1",
+      pollId: created.poll.id,
+    });
+    expect(afterPollReset.source).toBe("group");
+    expect(afterPollReset.preferences.notifyPollVotes).toBe(true);
+
+    // Resetting group override falls back to global default
+    const afterGroupReset = await pollRepo.deleteScopedNotificationPreferences("acc_p1", {
+      groupId: "grp_1",
+    });
+    expect(afterGroupReset.source).toBe("global");
+    expect(afterGroupReset.preferences.notifyPollVotes).toBe(false);
 
     await confirmCourtPoll(deps, "acc_host", created.poll.id, {
       confirmedOptionId: created.options[0]!.id,

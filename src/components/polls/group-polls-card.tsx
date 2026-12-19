@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { CourtPollDetails } from "@/lib/polls/types";
 import { PollTimeDate } from "./poll-time-date";
 import { NewPollTrigger } from "./new-poll-trigger";
+import { GroupNotificationsTrigger } from "./group-notifications-trigger";
 
 export function GroupPollsCard({
   groupId,
@@ -24,7 +25,12 @@ export function GroupPollsCard({
         <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
           {polls.length > 0 ? `Polls (${polls.length})` : "Polls"}
         </h2>
-        {canCreatePoll && <NewPollTrigger groupId={groupId} isOrganizer={isOrganizer} />}
+        {canCreatePoll && (
+          <div className="flex items-center gap-2 shrink-0">
+            <GroupNotificationsTrigger groupId={groupId} />
+            <NewPollTrigger groupId={groupId} isOrganizer={isOrganizer} />
+          </div>
+        )}
       </div>
 
       {polls.length === 0 ? (

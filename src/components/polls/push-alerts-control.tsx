@@ -4,6 +4,7 @@ import React, { useEffect, useState, useSyncExternalStore } from "react";
 import {
   DEFAULT_POLL_NOTIFICATION_PREFERENCES,
   type PollNotificationPreferences,
+  type PollNotificationPreferenceSource,
 } from "@/lib/polls/types";
 
 const emptySubscribe = () => () => {};
@@ -43,9 +44,13 @@ function getIsAndroid(): boolean {
 export function PushAlertsControl({
   initialEnabled = false,
   variant = "settings",
+  groupId,
+  pollId,
 }: {
   initialEnabled?: boolean;
   variant?: "settings" | "prompt";
+  groupId?: string;
+  pollId?: string;
 }) {
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [enabled, setEnabled] = useState(initialEnabled);
@@ -60,8 +65,12 @@ export function PushAlertsControl({
   const [preferences, setPreferences] = useState<PollNotificationPreferences>(
     DEFAULT_POLL_NOTIFICATION_PREFERENCES,
   );
+  const [prefSource, setPrefSource] = useState<PollNotificationPreferenceSource>("default");
+  const [hasOverride, setHasOverride] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const isScoped = Boolean(groupId || pollId);
 
   const isIOS = mounted ? getIsIOS() : false;
   const isAndroid = mounted ? getIsAndroid() : false;
@@ -99,9 +108,17 @@ export function PushAlertsControl({
 
     async function syncSubscriptionState() {
       try {
-        const res = await fetch("/api/push/subscriptions");
-        if (!res.ok) return;
-        const data = (await res.json()) as {
+        const prefParams = new URLSearchParams();
+        if (groupId) prefParams.set("groupId", groupId);
+        if (pollId) prefParams.set("pollId", pollId);
+
+        const [subRes, scopedPrefRes] = await Promise.all([
+          fetch("/api/push/subscriptions"),
+          isScoped ? fetch(`/api/push/preferences?${prefParams.toString()}`) : Promise.resolve(null),
+        ]);
+
+        if (!subRes.ok) return;
+        const data = (await subRes.json()) as {
           enabled?: boolean;
           subscriptionCount?: number;
           endpoints?: unknown;
@@ -111,8 +128,22 @@ export function PushAlertsControl({
         if (!active || !data) return;
 
         if (data.vapidPublicKey) setVapidPublicKey(data.vapidPublicKey);
-        if (data.preferences) {
+
+        if (scopedPrefRes && scopedPrefRes.ok) {
+          const scoped = (await scopedPrefRes.json()) as {
+            preferences?: PollNotificationPreferences;
+            source?: PollNotificationPreferenceSource;
+            hasOverride?: boolean;
+          };
+          if (active && scoped.preferences) {
+            setPreferences(scoped.preferences);
+            setPrefSource(scoped.source ?? "default");
+            setHasOverride(Boolean(scoped.hasOverride));
+          }
+        } else if (data.preferences) {
           setPreferences(data.preferences);
+          setPrefSource("global");
+          setHasOverride(false);
         }
 
         const accountEndpoints = Array.isArray(data.endpoints)
@@ -153,7 +184,7 @@ export function PushAlertsControl({
     return () => {
       active = false;
     };
-  }, [mounted, browserSupported]);
+  }, [mounted, browserSupported, groupId, pollId, isScoped]);
 
   async function handleEnable() {
     setErrorMessage(null);
@@ -294,20 +325,64 @@ export function PushAlertsControl({
       const response = await fetch("/api/push/preferences", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(next),
+        body: JSON.stringify({
+          ...next,
+          ...(groupId ? { groupId } : {}),
+          ...(pollId ? { pollId } : {}),
+        }),
       });
       if (!response.ok) {
         const payload = (await response.json().catch(() => ({}))) as { error?: string };
         throw new Error(payload.error || "Could not save notification preferences.");
       }
-      const data = (await response.json()) as { preferences?: PollNotificationPreferences };
+      const data = (await response.json()) as {
+        preferences?: PollNotificationPreferences;
+        source?: PollNotificationPreferenceSource;
+        hasOverride?: boolean;
+      };
       if (data.preferences) {
         setPreferences(data.preferences);
+        setPrefSource(data.source ?? prefSource);
+        setHasOverride(Boolean(data.hasOverride));
       }
     } catch (error) {
       setPreferences(previous);
       setErrorMessage(
         error instanceof Error ? error.message : "Could not save notification preferences.",
+      );
+    } finally {
+      setSavingPrefs(false);
+    }
+  }
+
+  async function handleResetOverride() {
+    if (savingPrefs || !isScoped) return;
+    setErrorMessage(null);
+    setSavingPrefs(true);
+    try {
+      const params = new URLSearchParams();
+      if (pollId) params.set("pollId", pollId);
+      if (groupId) params.set("groupId", groupId);
+      const response = await fetch(`/api/push/preferences?${params.toString()}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(payload.error || "Could not reset notification override.");
+      }
+      const data = (await response.json()) as {
+        preferences?: PollNotificationPreferences;
+        source?: PollNotificationPreferenceSource;
+        hasOverride?: boolean;
+      };
+      if (data.preferences) {
+        setPreferences(data.preferences);
+        setPrefSource(data.source ?? "default");
+        setHasOverride(Boolean(data.hasOverride));
+      }
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : "Could not reset notification override.",
       );
     } finally {
       setSavingPrefs(false);
@@ -461,13 +536,36 @@ export function PushAlertsControl({
         data-testid="manage-notifications-section"
         className="rounded-2xl border-2 border-black bg-white p-4 space-y-3"
       >
-        <div>
-          <h3 className="text-sm font-black uppercase tracking-wider text-black">
-            Manage Notifications
-          </h3>
-          <p className="mt-0.5 text-xs font-medium text-neutral-600">
-            Choose which poll activity alerts you receive.
-          </p>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="text-sm font-black uppercase tracking-wider text-black">
+              Manage Notifications
+            </h3>
+            <p className="mt-0.5 text-xs font-medium text-neutral-600">
+              {pollId
+                ? hasOverride
+                  ? "Custom settings for this poll."
+                  : prefSource === "group"
+                    ? "Using group settings. Toggle to override this poll."
+                    : "Using your global defaults. Toggle to override this poll."
+                : groupId
+                  ? hasOverride
+                    ? "Custom settings for this group."
+                    : "Using your global defaults. Toggle to override this group."
+                  : "Default poll activity alerts across all your groups."}
+            </p>
+          </div>
+          {isScoped && hasOverride && (
+            <button
+              type="button"
+              disabled={savingPrefs}
+              onClick={() => void handleResetOverride()}
+              data-testid="reset-notification-override-button"
+              className="shrink-0 text-xs font-black text-black underline decoration-2 underline-offset-2 hover:text-neutral-700 cursor-pointer disabled:opacity-50"
+            >
+              {pollId ? "Reset" : "Use global"}
+            </button>
+          )}
         </div>
 
         <div className="divide-y divide-neutral-200">
