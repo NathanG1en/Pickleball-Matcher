@@ -590,7 +590,7 @@ export function CourtPollClient({
                         <span className="block text-base font-black text-black break-words">
                           {option.courtName}
                         </span>
-                        {isOpenSignup && (
+                        {(isOpenSignup || option.playAt) && (
                           <span className="block mt-0.5 text-sm leading-snug">
                             <PollTimeDate
                               date={option.playAt ?? data.poll.playAt}

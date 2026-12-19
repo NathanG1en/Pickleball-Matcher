@@ -149,7 +149,7 @@ export async function createCourtPoll(
     mappedOptions = input.options.map((opt) => ({
       courtName: opt.courtName,
       mapUrl: opt.mapUrl,
-      playAt: null,
+      playAt: opt.playAt ? new Date(opt.playAt) : null,
     }));
   }
 

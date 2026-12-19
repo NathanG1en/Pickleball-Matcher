@@ -17,13 +17,6 @@ interface AudienceOption {
 
 const emptySubscribe = () => () => {};
 
-const OPTION_BOX_COLORS = [
-  "bg-[#E8F4FD]",
-  "bg-[#FEF7C3]",
-  "bg-[#ECFCCB]",
-  "bg-[#F3E8FF]",
-] as const;
-
 export function CreatePollForm({
   groupId,
   groupName,
@@ -46,6 +39,7 @@ export function CreatePollForm({
   const [title, setTitle] = useState(initialDefaults.title);
   const [playAt, setPlayAt] = useState(initialDefaults.playAt);
   const [votingDeadline, setVotingDeadline] = useState(initialDefaults.votingDeadline);
+  const [differentTimePerCourt, setDifferentTimePerCourt] = useState(false);
   const [options, setOptions] = useState<CourtOptionDraft[]>(initialDefaults.options);
   const [inviteMode, setInviteMode] = useState<"everyone" | "specific">("everyone");
   const [selectedAudience, setSelectedAudience] = useState<string[]>(() =>
@@ -55,6 +49,7 @@ export function CreatePollForm({
   const [error, setError] = useState<string | null>(null);
 
   const isOpenSignup = pollType === "open_signup";
+  const showPerOptionTime = isOpenSignup || differentTimePerCourt;
   const minOptions = isOpenSignup ? 1 : 2;
   const requiredOptionsFilled =
     options.length >= minOptions &&
@@ -155,13 +150,32 @@ export function CreatePollForm({
         setError("Voting deadline must be before play starts.");
         return;
       }
+
+      const voteOptions = [];
+      for (const opt of cleanedOptions) {
+        let optPlayAtIso: string | undefined;
+        if (differentTimePerCourt) {
+          const optDate = new Date(opt.rawPlayAt);
+          if (Number.isNaN(optDate.getTime())) {
+            setError(`Enter a valid date and time for ${opt.courtName}.`);
+            return;
+          }
+          optPlayAtIso = optDate.toISOString();
+        }
+        voteOptions.push({
+          courtName: opt.courtName,
+          mapUrl: opt.mapUrl,
+          ...(optPlayAtIso ? { playAt: optPlayAtIso } : {}),
+        });
+      }
+
       requestBody = {
         groupId,
         pollType: "vote",
         title: title.trim() || null,
         playAt: playDate.toISOString(),
         votingDeadline: deadlineDate.toISOString(),
-        options: cleanedOptions.map(({ courtName, mapUrl }) => ({ courtName, mapUrl })),
+        options: voteOptions,
         audienceAccountIds: audienceIds,
         publishImmediately,
         timeZone,
@@ -201,9 +215,10 @@ export function CreatePollForm({
       }}
       className="space-y-6"
     >
-      <section className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-5 space-y-4">
+      {/* Details Card */}
+      <section className="rounded-2xl border-2 border-black bg-white p-5 space-y-4">
         <div>
-          <label htmlFor="poll-title" className="block text-xs font-black uppercase text-neutral-700 mb-1">
+          <label htmlFor="poll-title" className="block text-xs font-black uppercase tracking-wide text-neutral-800 mb-1.5">
             Session label (optional)
           </label>
           <input
@@ -213,15 +228,15 @@ export function CreatePollForm({
             onChange={(e) => setTitle(e.target.value)}
             placeholder={isOpenSignup ? `${groupName} open signup` : `${groupName} court poll`}
             maxLength={120}
-            className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black placeholder:font-semibold placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black"
           />
         </div>
 
         {!isOpenSignup && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="rounded-xl border-2 border-black bg-[#E8F4FD] p-3">
-              <label htmlFor="poll-play-at" className="block text-xs font-black uppercase text-neutral-700 mb-1.5">
-                Proposed play date &amp; time
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="poll-play-at" className="block text-xs font-black uppercase tracking-wide text-neutral-800 mb-1.5">
+                {differentTimePerCourt ? "Default play date & time" : "Proposed play date & time"}
               </label>
               <input
                 id="poll-play-at"
@@ -229,11 +244,11 @@ export function CreatePollForm({
                 required
                 value={playAt}
                 onChange={(e) => setPlayAt(e.target.value)}
-                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
               />
             </div>
-            <div className="rounded-xl border-2 border-black bg-[#FEF7C3] p-3">
-              <label htmlFor="poll-deadline" className="block text-xs font-black uppercase text-neutral-700 mb-1.5">
+            <div>
+              <label htmlFor="poll-deadline" className="block text-xs font-black uppercase tracking-wide text-neutral-800 mb-1.5">
                 Voting deadline
               </label>
               <input
@@ -242,72 +257,96 @@ export function CreatePollForm({
                 required
                 value={votingDeadline}
                 onChange={(e) => setVotingDeadline(e.target.value)}
-                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
               />
             </div>
           </div>
         )}
       </section>
 
-      <section className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-5 space-y-4">
-        <h2 className="font-display text-xl font-black uppercase text-black">
-          {isOpenSignup ? "Court & time slots" : "Court options"}
-        </h2>
+      {/* Court Options Card */}
+      <section className="rounded-2xl border-2 border-black bg-white p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-black uppercase text-black">
+            {isOpenSignup ? "Court & time slots" : "Court options"}
+          </h2>
+
+          {!isOpenSignup && (
+            <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <span className="text-xs font-bold text-neutral-700">Different time per court</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={differentTimePerCourt}
+                aria-label="Different time per court"
+                data-testid="different-time-per-court-toggle"
+                onClick={() => setDifferentTimePerCourt((prev) => !prev)}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer ${
+                  differentTimePerCourt ? "bg-[#ccff00]" : "bg-neutral-200"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-4 w-4 rounded-full bg-black transition-transform ${
+                    differentTimePerCourt ? "translate-x-5" : "translate-x-0.5"
+                  }`}
+                />
+              </button>
+            </label>
+          )}
+        </div>
 
         <div className="space-y-4">
-          {options.map((option, index) => {
-            const inputTint = OPTION_BOX_COLORS[index % OPTION_BOX_COLORS.length];
-            return (
-              <div
-                key={index}
-                className={index > 0 ? "border-t-2 border-dashed border-neutral-200 pt-4 space-y-2" : "space-y-2"}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-black uppercase text-neutral-700">
-                    {isOpenSignup ? `Slot ${index + 1}` : `Option ${index + 1}`}
-                  </span>
-                  {options.length > minOptions && (
-                    <button
-                      type="button"
-                      onClick={() => removeOption(index)}
-                      className="text-xs font-black text-red-700 hover:underline cursor-pointer"
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-                <input
-                  type="text"
-                  required
-                  aria-label={`Court ${index + 1} name`}
-                  value={option.courtName}
-                  onChange={(e) => updateOption(index, "courtName", e.target.value)}
-                  placeholder="Court name (e.g. Riverfront Park)"
-                  maxLength={120}
-                  className={`w-full rounded-xl border-2 border-black ${inputTint} px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black`}
-                />
-                {isOpenSignup && (
-                  <input
-                    type="datetime-local"
-                    required
-                    aria-label={`Slot ${index + 1} date and time`}
-                    value={option.playAt || playAt}
-                    onChange={(e) => updateOption(index, "playAt", e.target.value)}
-                    className={`w-full rounded-xl border-2 border-black ${inputTint} px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black`}
-                  />
+          {options.map((option, index) => (
+            <div
+              key={index}
+              className={index > 0 ? "border-t border-neutral-200 pt-4 space-y-2.5" : "space-y-2.5"}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black uppercase tracking-wide text-neutral-800">
+                  {isOpenSignup ? `Slot ${index + 1}` : `Option ${index + 1}`}
+                </span>
+                {options.length > minOptions && (
+                  <button
+                    type="button"
+                    onClick={() => removeOption(index)}
+                    className="text-xs font-black text-red-700 hover:underline cursor-pointer"
+                  >
+                    Remove
+                  </button>
                 )}
-                <input
-                  type="url"
-                  aria-label={`Court ${index + 1} map link`}
-                  value={option.mapUrl}
-                  onChange={(e) => updateOption(index, "mapUrl", e.target.value)}
-                  placeholder="Map link (optional, https://maps.google.com/...)"
-                  maxLength={500}
-                  className={`w-full rounded-xl border-2 border-black ${inputTint} px-3 py-2 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-black`}
-                />
               </div>
-            );
-          })}
+              <input
+                type="text"
+                required
+                aria-label={`Court ${index + 1} name`}
+                value={option.courtName}
+                onChange={(e) => updateOption(index, "courtName", e.target.value)}
+                placeholder="Court or park name"
+                maxLength={120}
+                className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black placeholder:font-semibold placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black"
+              />
+              {showPerOptionTime && (
+                <input
+                  type="datetime-local"
+                  required
+                  aria-label={`Slot ${index + 1} date and time`}
+                  value={option.playAt || playAt}
+                  onChange={(e) => updateOption(index, "playAt", e.target.value)}
+                  className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                />
+              )}
+              <input
+                type="url"
+                aria-label={`Court ${index + 1} map link`}
+                value={option.mapUrl}
+                onChange={(e) => updateOption(index, "mapUrl", e.target.value)}
+                placeholder="Map URL (optional)"
+                maxLength={500}
+                className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-semibold text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black"
+              />
+            </div>
+          ))}
         </div>
 
         {canAddMoreOptions && (
@@ -315,83 +354,82 @@ export function CreatePollForm({
             type="button"
             onClick={addOption}
             data-testid="add-court-option-button"
-            className="w-full py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-[#ccff00] text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            className="w-full py-3 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
           >
-            {isOpenSignup ? "+ Add another slot" : "+ Add another court"}
+            {isOpenSignup ? "+ Add slot" : "+ Add option"}
           </button>
         )}
       </section>
 
-      <section className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-5 space-y-3">
+      {/* Invite — directly on canvas, segmented pill toggle */}
+      <section className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-xl font-black uppercase text-black">Invite</h2>
           {inviteMode === "specific" && (
-            <span className="text-xs font-bold text-neutral-700">
+            <span className="text-xs font-bold text-neutral-600">
               {selectedAudience.length} of {members.length} selected
             </span>
           )}
         </div>
 
-        <div className="rounded-xl border-2 border-black bg-[#E8F4FD] p-3 space-y-3">
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              data-testid="invite-everyone-button"
-              onClick={() => {
-                setInviteMode("everyone");
-                setSelectedAudience(members.map((m) => m.accountId));
-              }}
-              className={`rounded-xl border-2 border-black px-3 py-2 text-sm font-black transition-all cursor-pointer ${
-                inviteMode === "everyone"
-                  ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
-                  : "bg-white text-neutral-700 hover:bg-neutral-100"
-              }`}
-            >
-              Everyone ({members.length})
-            </button>
-            <button
-              type="button"
-              data-testid="invite-specific-button"
-              onClick={() => setInviteMode("specific")}
-              className={`rounded-xl border-2 border-black px-3 py-2 text-sm font-black transition-all cursor-pointer ${
-                inviteMode === "specific"
-                  ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
-                  : "bg-white text-neutral-700 hover:bg-neutral-100"
-              }`}
-            >
-              Pick players
-            </button>
-          </div>
-
-          {inviteMode === "specific" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {members.map((member) => {
-                const isHostRow = member.accountId === hostAccountId;
-                const checked = isHostRow || selectedAudience.includes(member.accountId);
-                return (
-                  <label
-                    key={member.accountId}
-                    className={`flex items-center gap-2.5 rounded-xl border-2 border-black px-3 py-2 text-sm font-bold ${
-                      checked ? "bg-[#FEF7C3]" : "bg-white"
-                    } ${isHostRow ? "opacity-80" : "cursor-pointer"}`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={isHostRow}
-                      onChange={() => toggleAudienceMember(member.accountId)}
-                      className="h-4 w-4 accent-black"
-                    />
-                    <span className="truncate text-black">
-                      {member.name}
-                      {isHostRow ? " (Host)" : ""}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          )}
+        <div className="grid grid-cols-2 gap-1 rounded-2xl border-2 border-black bg-white p-1.5 shadow-[3px_3px_0px_0px_#000]">
+          <button
+            type="button"
+            data-testid="invite-everyone-button"
+            onClick={() => {
+              setInviteMode("everyone");
+              setSelectedAudience(members.map((m) => m.accountId));
+            }}
+            className={`rounded-xl py-2.5 px-3 text-sm font-black transition-all cursor-pointer ${
+              inviteMode === "everyone"
+                ? "bg-[#ccff00] text-black border-2 border-black"
+                : "bg-transparent text-neutral-600 hover:text-black border-2 border-transparent"
+            }`}
+          >
+            Everyone ({members.length})
+          </button>
+          <button
+            type="button"
+            data-testid="invite-specific-button"
+            onClick={() => setInviteMode("specific")}
+            className={`rounded-xl py-2.5 px-3 text-sm font-black transition-all cursor-pointer ${
+              inviteMode === "specific"
+                ? "bg-[#ccff00] text-black border-2 border-black"
+                : "bg-transparent text-neutral-600 hover:text-black border-2 border-transparent"
+            }`}
+          >
+            Pick players
+          </button>
         </div>
+
+        {inviteMode === "specific" && (
+          <div className="rounded-2xl border-2 border-black bg-white p-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {members.map((member) => {
+              const isHostRow = member.accountId === hostAccountId;
+              const checked = isHostRow || selectedAudience.includes(member.accountId);
+              return (
+                <label
+                  key={member.accountId}
+                  className={`flex items-center gap-2.5 rounded-xl border-2 border-black px-3 py-2 text-sm font-bold ${
+                    checked ? "bg-[#FEF7C3]" : "bg-white"
+                  } ${isHostRow ? "opacity-80" : "cursor-pointer"}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={isHostRow}
+                    onChange={() => toggleAudienceMember(member.accountId)}
+                    className="h-4 w-4 accent-black"
+                  />
+                  <span className="truncate text-black">
+                    {member.name}
+                    {isHostRow ? " (Host)" : ""}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {error && (
