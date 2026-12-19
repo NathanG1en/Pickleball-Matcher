@@ -17,6 +17,13 @@ interface AudienceOption {
 
 const emptySubscribe = () => () => {};
 
+const OPTION_BOX_COLORS = [
+  "bg-[#E8F4FD]",
+  "bg-[#FEF7C3]",
+  "bg-[#ECFCCB]",
+  "bg-[#F3E8FF]",
+] as const;
+
 export function CreatePollForm({
   groupId,
   groupName,
@@ -212,9 +219,9 @@ export function CreatePollForm({
         </div>
 
         {!isOpenSignup && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="poll-play-at" className="block text-xs font-black uppercase text-neutral-700 mb-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-xl border-2 border-black bg-[#E8F4FD] p-3">
+              <label htmlFor="poll-play-at" className="block text-xs font-black uppercase text-neutral-700 mb-1.5">
                 Proposed play date &amp; time
               </label>
               <input
@@ -223,11 +230,11 @@ export function CreatePollForm({
                 required
                 value={playAt}
                 onChange={(e) => setPlayAt(e.target.value)}
-                className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
               />
             </div>
-            <div>
-              <label htmlFor="poll-deadline" className="block text-xs font-black uppercase text-neutral-700 mb-1">
+            <div className="rounded-xl border-2 border-black bg-[#FEF7C3] p-3">
+              <label htmlFor="poll-deadline" className="block text-xs font-black uppercase text-neutral-700 mb-1.5">
                 Voting deadline
               </label>
               <input
@@ -236,14 +243,14 @@ export function CreatePollForm({
                 required
                 value={votingDeadline}
                 onChange={(e) => setVotingDeadline(e.target.value)}
-                className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
               />
             </div>
           </div>
         )}
       </section>
 
-      <section className="rounded-2xl border-[3px] border-black bg-[#FEF9C3] p-5 space-y-4">
+      <section className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-5 space-y-4">
         <h2 className="font-display text-xl font-black uppercase text-black">
           {isOpenSignup ? "Court & time slots" : "Court options"}
         </h2>
@@ -251,7 +258,7 @@ export function CreatePollForm({
         {showPrefilledHint && (
           <div
             data-testid="prefilled-last-poll-hint"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-black"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-black bg-[#FEF7C3] px-3 py-2 text-xs font-bold text-black"
           >
             <span>Prefilled from your last poll. Edit or add courts as needed.</span>
             <button
@@ -278,10 +285,10 @@ export function CreatePollForm({
           {options.map((option, index) => (
             <div
               key={index}
-              className="rounded-xl border-2 border-black bg-white p-3.5 space-y-2.5"
+              className={`rounded-xl border-2 border-black ${OPTION_BOX_COLORS[index % OPTION_BOX_COLORS.length]} p-3.5 space-y-2.5`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-black uppercase text-neutral-600">
+                <span className="text-xs font-black uppercase text-neutral-700">
                   {isOpenSignup ? `Slot ${index + 1}` : `Option ${index + 1}`}
                 </span>
                 {options.length > minOptions && (
@@ -302,7 +309,7 @@ export function CreatePollForm({
                 onChange={(e) => updateOption(index, "courtName", e.target.value)}
                 placeholder="Court name (e.g. Riverfront Park)"
                 maxLength={120}
-                className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
               />
               {isOpenSignup && (
                 <input
@@ -311,7 +318,7 @@ export function CreatePollForm({
                   aria-label={`Slot ${index + 1} date and time`}
                   value={option.playAt || playAt}
                   onChange={(e) => updateOption(index, "playAt", e.target.value)}
-                  className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                  className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
                 />
               )}
               <input
@@ -321,7 +328,7 @@ export function CreatePollForm({
                 onChange={(e) => updateOption(index, "mapUrl", e.target.value)}
                 placeholder="Map link (optional, https://maps.google.com/...)"
                 maxLength={500}
-                className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-2 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-black"
+                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-black"
               />
             </div>
           ))}
@@ -339,7 +346,7 @@ export function CreatePollForm({
         )}
       </section>
 
-      <section className="rounded-2xl border-[3px] border-black bg-[#E0F2FE] p-5 space-y-3">
+      <section className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-xl font-black uppercase text-black">Invite</h2>
           {inviteMode === "specific" && (
@@ -349,64 +356,66 @@ export function CreatePollForm({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            data-testid="invite-everyone-button"
-            onClick={() => {
-              setInviteMode("everyone");
-              setSelectedAudience(members.map((m) => m.accountId));
-            }}
-            className={`rounded-xl border-2 border-black px-3 py-2 text-sm font-black transition-all cursor-pointer ${
-              inviteMode === "everyone"
-                ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
-                : "bg-white text-neutral-700 hover:bg-neutral-100"
-            }`}
-          >
-            Everyone ({members.length})
-          </button>
-          <button
-            type="button"
-            data-testid="invite-specific-button"
-            onClick={() => setInviteMode("specific")}
-            className={`rounded-xl border-2 border-black px-3 py-2 text-sm font-black transition-all cursor-pointer ${
-              inviteMode === "specific"
-                ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
-                : "bg-white text-neutral-700 hover:bg-neutral-100"
-            }`}
-          >
-            Pick players
-          </button>
-        </div>
-
-        {inviteMode === "specific" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-            {members.map((member) => {
-              const isHostRow = member.accountId === hostAccountId;
-              const checked = isHostRow || selectedAudience.includes(member.accountId);
-              return (
-                <label
-                  key={member.accountId}
-                  className={`flex items-center gap-2.5 rounded-xl border-2 border-black px-3 py-2 text-sm font-bold ${
-                    checked ? "bg-[#ccff00]" : "bg-white"
-                  } ${isHostRow ? "opacity-80" : "cursor-pointer"}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={isHostRow}
-                    onChange={() => toggleAudienceMember(member.accountId)}
-                    className="h-4 w-4 accent-black"
-                  />
-                  <span className="truncate text-black">
-                    {member.name}
-                    {isHostRow ? " (Host)" : ""}
-                  </span>
-                </label>
-              );
-            })}
+        <div className="rounded-xl border-2 border-black bg-[#E8F4FD] p-3 space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              data-testid="invite-everyone-button"
+              onClick={() => {
+                setInviteMode("everyone");
+                setSelectedAudience(members.map((m) => m.accountId));
+              }}
+              className={`rounded-xl border-2 border-black px-3 py-2 text-sm font-black transition-all cursor-pointer ${
+                inviteMode === "everyone"
+                  ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
+                  : "bg-white text-neutral-700 hover:bg-neutral-100"
+              }`}
+            >
+              Everyone ({members.length})
+            </button>
+            <button
+              type="button"
+              data-testid="invite-specific-button"
+              onClick={() => setInviteMode("specific")}
+              className={`rounded-xl border-2 border-black px-3 py-2 text-sm font-black transition-all cursor-pointer ${
+                inviteMode === "specific"
+                  ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
+                  : "bg-white text-neutral-700 hover:bg-neutral-100"
+              }`}
+            >
+              Pick players
+            </button>
           </div>
-        )}
+
+          {inviteMode === "specific" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {members.map((member) => {
+                const isHostRow = member.accountId === hostAccountId;
+                const checked = isHostRow || selectedAudience.includes(member.accountId);
+                return (
+                  <label
+                    key={member.accountId}
+                    className={`flex items-center gap-2.5 rounded-xl border-2 border-black px-3 py-2 text-sm font-bold ${
+                      checked ? "bg-[#FEF7C3]" : "bg-white"
+                    } ${isHostRow ? "opacity-80" : "cursor-pointer"}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={isHostRow}
+                      onChange={() => toggleAudienceMember(member.accountId)}
+                      className="h-4 w-4 accent-black"
+                    />
+                    <span className="truncate text-black">
+                      {member.name}
+                      {isHostRow ? " (Host)" : ""}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </section>
 
       {error && (
