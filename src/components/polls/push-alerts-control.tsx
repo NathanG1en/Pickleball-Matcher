@@ -457,6 +457,27 @@ export function PushAlertsControl({
   const otherPlatformWarning =
     !showHomeScreenPill && platformHelpText ? platformHelpText : null;
 
+  const homeScreenStepsBox = showHomeScreenPill ? (
+    <ol
+      data-testid={isScoped ? (needsIOSInstall ? "ios-install-push-guide" : "platform-push-guide") : undefined}
+      className="rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-xs font-semibold text-neutral-800 space-y-1 list-decimal list-inside"
+    >
+      {needsIOSInstall ? (
+        <>
+          <li>Tap the Share button in Safari.</li>
+          <li>Scroll down and tap Add to Home Screen.</li>
+          <li>Open the app from your Home Screen and turn on notifications.</li>
+        </>
+      ) : (
+        <>
+          <li>Tap the ⋮ menu in Chrome.</li>
+          <li>Tap Add to Home screen.</li>
+          <li>Open the app from your Home screen and turn on notifications.</li>
+        </>
+      )}
+    </ol>
+  ) : null;
+
   const homeScreenGuide = showHomeScreenPill ? (
     <div className="space-y-2">
       <button
@@ -475,23 +496,7 @@ export function PushAlertsControl({
         />
       </button>
 
-      {showInstallGuide && (
-        <ol className="rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-xs font-semibold text-neutral-800 space-y-1 list-decimal list-inside">
-          {needsIOSInstall ? (
-            <>
-              <li>Tap the Share button in Safari.</li>
-              <li>Scroll down and tap Add to Home Screen.</li>
-              <li>Open the app from your Home Screen and turn on notifications.</li>
-            </>
-          ) : (
-            <>
-              <li>Tap the ⋮ menu in Chrome.</li>
-              <li>Tap Add to Home screen.</li>
-              <li>Open the app from your Home screen and turn on notifications.</li>
-            </>
-          )}
-        </ol>
-      )}
+      {showInstallGuide && homeScreenStepsBox}
     </div>
   ) : null;
 
@@ -647,7 +652,7 @@ export function PushAlertsControl({
               <p className="text-xs font-semibold text-neutral-600">
                 Add this app to your Home Screen to enable push notifications on this device.
               </p>
-              {isScoped && homeScreenGuide}
+              {homeScreenStepsBox}
             </div>
           ) : otherPlatformWarning ? (
             <p className="text-xs font-semibold text-neutral-600">
