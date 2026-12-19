@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { createECDH, randomBytes } from "node:crypto";
+import * as webpushNamespace from "web-push";
+import { describe, expect, it, vi } from "vitest";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { GroupRecord, PlayerAccountRecord, PlayerRecord } from "@/lib/domain/types";
-import type { PushPayload, PushSendResult, PushTransport } from "@/lib/polls/push";
+import { WebPushTransport, type PushPayload, type PushSendResult, type PushTransport } from "@/lib/polls/push";
 import {
   buildPollDetails,
   PollError,
@@ -1107,5 +1109,76 @@ describe("court polls and push alerts", () => {
     expect(polls[1]?.poll.id).toBe("poll_2");
     expect(polls[1]?.options[0]?.courtName).toBe("Court B");
     expect(executedQueries).toHaveLength(5);
+  });
+
+  it("WebPushTransport sends encrypted VAPID requests via fetch without Node https.request", async () => {
+    const webpush =
+      (webpushNamespace as unknown as { default?: typeof webpushNamespace }).default ??
+      webpushNamespace;
+    const vapidKeys = webpush.generateVAPIDKeys();
+    const clientEcdh = createECDH("prime256v1");
+    clientEcdh.generateKeys();
+
+    const prevPublic = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    const prevPrivate = process.env.VAPID_PRIVATE_KEY;
+    const prevSubject = process.env.VAPID_SUBJECT;
+    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY = vapidKeys.publicKey;
+    process.env.VAPID_PRIVATE_KEY = vapidKeys.privateKey;
+    process.env.VAPID_SUBJECT = "https://db-pickleball.nathanglen.workers.dev";
+
+    try {
+      const fetchMock = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(new Response("", { status: 201 }))
+        .mockResolvedValueOnce(new Response("Gone", { status: 410 }));
+
+      const transport = new WebPushTransport(fetchMock);
+      const sub: PushSubscriptionRecord = {
+        id: "psub_1",
+        accountId: "acc_p1",
+        endpoint: "https://web.push.apple.com/test-endpoint",
+        p256dh: clientEcdh.getPublicKey().toString("base64url"),
+        auth: randomBytes(16).toString("base64url"),
+        userAgent: null,
+        deviceLabel: "iPhone",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        lastSeenAt: new Date(),
+      };
+      const payload: PushPayload = {
+        title: "Court confirmed: Riva",
+        body: "DB Pickleball is playing at Riva.",
+        url: "/g/grp_1/polls/poll_1",
+        tag: "pevt_1",
+        pollId: "poll_1",
+        eventId: "pevt_1",
+      };
+
+      const okResult = await transport.send(sub, payload);
+      expect(okResult).toEqual({ ok: true, statusCode: 201 });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [calledUrl, calledInit] = fetchMock.mock.calls[0]!;
+      expect(calledUrl).toBe(sub.endpoint);
+      expect(calledInit?.method).toBe("POST");
+      expect(calledInit?.body).toBeInstanceOf(Uint8Array);
+      const sentHeaders = calledInit?.headers as Record<string, string>;
+      expect(sentHeaders.Authorization).toMatch(/^vapid /i);
+      expect(sentHeaders["Content-Length"]).toBeUndefined();
+
+      const expiredResult = await transport.send(sub, payload);
+      expect(expiredResult).toEqual({
+        ok: false,
+        statusCode: 410,
+        expired: true,
+        errorMessage: "Gone",
+      });
+    } finally {
+      if (prevPublic === undefined) delete process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+      else process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY = prevPublic;
+      if (prevPrivate === undefined) delete process.env.VAPID_PRIVATE_KEY;
+      else process.env.VAPID_PRIVATE_KEY = prevPrivate;
+      if (prevSubject === undefined) delete process.env.VAPID_SUBJECT;
+      else process.env.VAPID_SUBJECT = prevSubject;
+    }
   });
 });

@@ -47,6 +47,8 @@ function getServerVapidConfig(): { publicKey: string; privateKey: string; subjec
 }
 
 export class WebPushTransport implements PushTransport {
+  constructor(private readonly fetchImpl: typeof fetch = fetch) {}
+
   isConfigured(): boolean {
     return getServerVapidConfig() !== null;
   }
@@ -61,8 +63,7 @@ export class WebPushTransport implements PushTransport {
     }
 
     try {
-      webpush.setVapidDetails(config.subject, config.publicKey, config.privateKey);
-      const response = await webpush.sendNotification(
+      const requestDetails = webpush.generateRequestDetails(
         {
           endpoint: subscription.endpoint,
           keys: {
@@ -75,11 +76,42 @@ export class WebPushTransport implements PushTransport {
           TTL: 60 * 60 * 12,
           urgency: "high",
           topic: payload.tag.slice(0, 32),
+          vapidDetails: {
+            subject: config.subject,
+            publicKey: config.publicKey,
+            privateKey: config.privateKey,
+          },
         },
       );
+
+      const headers: Record<string, string> = {};
+      for (const [key, value] of Object.entries(requestDetails.headers)) {
+        if (key.toLowerCase() === "content-length" || value === undefined) continue;
+        headers[key] = String(value);
+      }
+
+      const response = await this.fetchImpl(requestDetails.endpoint, {
+        method: requestDetails.method,
+        headers,
+        body: requestDetails.body ? new Uint8Array(requestDetails.body) : undefined,
+      });
+
+      if (response.status >= 200 && response.status < 300) {
+        return {
+          ok: true,
+          statusCode: response.status,
+        };
+      }
+
+      const responseText = await response.text().catch(() => "");
+      const expired = response.status === 404 || response.status === 410;
+      const errorMessage =
+        responseText.trim() || `Push service responded with HTTP ${response.status}.`;
       return {
-        ok: true,
-        statusCode: response.statusCode,
+        ok: false,
+        statusCode: response.status,
+        expired,
+        errorMessage: errorMessage.slice(0, 500),
       };
     } catch (error: unknown) {
       const statusCode =
