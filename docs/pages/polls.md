@@ -22,7 +22,7 @@ Court polls support two modes:
 
 ## Voting & Confirmation Flow
 
-- Poll cards and the poll page header display both the **Proposed play time** and **Vote by** deadline with the **time first** in bold and the **date secondary** in lighter text inside parentheses (e.g. `6:30 PM (Sat, Dec 19)`), so players can scan when voting closes and when play starts at a glance.
+- Poll cards and the poll page header display both the **Proposed play time** and **Vote by** deadline with the **time first** in bold and the **date secondary** in lighter text inside parentheses — using relative labels (`Today`, `Tomorrow`, `In 2 days`, `Yesterday`) for nearby dates and a short date otherwise (e.g. `6:30 PM (Tomorrow)`).
 - While a poll is published and before the voting deadline, eligible players can select one or more courts they can make, or choose **Can’t make it** (mutually exclusive with court selections), and update their response until voting closes.
 - On **Open Signup** polls, every eligible player sees each slot's time-first schedule, how many players have joined, and the names of everyone signed up; players can join multiple slots, switch to **Can’t make it**, or tap **+ Add court & time** to post another slot (including the same court at a different time). Signups remain open until the latest slot's play time passes, with no host venue confirmation step.
 - Voting closes automatically when the server clock reaches the voting deadline or when the host confirms a court, whichever happens first.

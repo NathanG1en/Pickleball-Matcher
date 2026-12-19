@@ -26,6 +26,7 @@ import {
 } from "@/lib/polls/service";
 import { selectActiveOrUpcomingPolls } from "@/lib/polls/active";
 import { buildInitialPollFormDefaults } from "@/lib/polls/defaults";
+import { formatRelativePollDate } from "@/components/polls/poll-time-date";
 import type {
   CourtPollAudienceMember,
   CourtPollDetails,
@@ -1393,5 +1394,14 @@ describe("court polls and push alerts", () => {
         confirmedOptionId: multiSignup.options[0]!.id,
       }),
     ).rejects.toThrow(/open signup/i);
+  });
+
+  it("formats poll dates relatively for today, tomorrow, in 2 days, yesterday, and falls back to short date", () => {
+    const now = new Date(2026, 11, 19, 10, 0, 0); // Dec 19, 2026
+    expect(formatRelativePollDate(new Date(2026, 11, 19, 18, 30), now)).toBe("Today");
+    expect(formatRelativePollDate(new Date(2026, 11, 20, 12, 0), now)).toBe("Tomorrow");
+    expect(formatRelativePollDate(new Date(2026, 11, 21, 9, 0), now)).toBe("In 2 days");
+    expect(formatRelativePollDate(new Date(2026, 11, 18, 20, 0), now)).toBe("Yesterday");
+    expect(formatRelativePollDate(new Date(2026, 11, 25, 18, 0), now)).toMatch(/Dec\s+25|25/);
   });
 });
