@@ -2,18 +2,15 @@ import React from "react";
 import Link from "next/link";
 import type { CourtPollDetails } from "@/lib/polls/types";
 import { PollTimeDate } from "./poll-time-date";
-import { PushAlertsControl } from "./push-alerts-control";
 
 export function GroupPollsCard({
   groupId,
   polls,
   isOrganizer,
-  canEnableAlerts = false,
 }: {
   groupId: string;
   polls: readonly CourtPollDetails[];
   isOrganizer: boolean;
-  canEnableAlerts?: boolean;
 }) {
   return (
     <section
@@ -99,8 +96,6 @@ export function GroupPollsCard({
           })}
         </div>
       )}
-
-      {canEnableAlerts && <PushAlertsControl compact />}
     </section>
   );
 }

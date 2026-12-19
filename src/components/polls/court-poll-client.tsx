@@ -708,7 +708,7 @@ export function CourtPollClient({
         </p>
       )}
 
-      <PushAlertsControl initialEnabled={initialPushEnabled} />
+      <PushAlertsControl variant="prompt" initialEnabled={initialPushEnabled} />
 
       {canDelete && (
         <section className="rounded-2xl border-2 border-red-500 bg-red-50/50 p-4 flex flex-wrap items-center justify-between gap-3">

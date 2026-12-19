@@ -32,13 +32,15 @@ function getIsIOS(): boolean {
 
 export function PushAlertsControl({
   initialEnabled = false,
-  compact = false,
+  variant = "settings",
 }: {
   initialEnabled?: boolean;
-  compact?: boolean;
+  variant?: "settings" | "prompt";
 }) {
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [enabled, setEnabled] = useState(initialEnabled);
+  const [synced, setSynced] = useState(false);
+  const [justEnabled, setJustEnabled] = useState(false);
   const [otherDeviceCount, setOtherDeviceCount] = useState(0);
   const [vapidPublicKey, setVapidPublicKey] = useState<string | null>(
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null,
@@ -103,6 +105,8 @@ export function PushAlertsControl({
         setOtherDeviceCount(others);
       } catch {
         // Non-fatal status check
+      } finally {
+        if (active) setSynced(true);
       }
     }
 
@@ -118,15 +122,15 @@ export function PushAlertsControl({
     setStatusMessage(null);
 
     if (needsIOSInstall) {
-      setErrorMessage("Add Pickleball Matchmaker to your iPhone Home Screen first to enable court alerts.");
+      setErrorMessage("Add to Home Screen in Safari first, then reopen.");
       return;
     }
     if (!browserSupported) {
-      setErrorMessage("Push alerts are not supported in this browser.");
+      setErrorMessage("Push alerts aren't supported in this browser.");
       return;
     }
     if (!vapidPublicKey) {
-      setErrorMessage("Push alerts are not configured on this server yet.");
+      setErrorMessage("Push alerts aren't configured on this server yet.");
       return;
     }
 
@@ -134,7 +138,7 @@ export function PushAlertsControl({
     try {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
-        setErrorMessage("Notification permission was not granted.");
+        setErrorMessage("Notification permission was blocked.");
         return;
       }
 
@@ -173,7 +177,8 @@ export function PushAlertsControl({
       }
 
       setEnabled(true);
-      setStatusMessage("Court alerts enabled on this device.");
+      setJustEnabled(true);
+      setStatusMessage("Alerts on for this device.");
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Could not enable court alerts.");
     } finally {
@@ -208,8 +213,9 @@ export function PushAlertsControl({
       }
 
       setEnabled(false);
+      setJustEnabled(false);
       if (!endpoint) setOtherDeviceCount(0);
-      setStatusMessage("Court alerts turned off for this device.");
+      setStatusMessage("Alerts off for this device.");
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Could not turn off court alerts.");
     } finally {
@@ -217,69 +223,119 @@ export function PushAlertsControl({
     }
   }
 
+  function handleToggle() {
+    if (busy) return;
+    if (enabled) {
+      void handleDisable();
+    } else {
+      void handleEnable();
+    }
+  }
+
+  // Lightweight prompt variant: only shown when alerts aren't enabled yet on this device
+  if (variant === "prompt") {
+    if (!synced || (enabled && !justEnabled)) {
+      return null;
+    }
+
+    return (
+      <div
+        data-testid="push-alerts-prompt"
+        className="rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 space-y-1.5"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-black text-black leading-tight">Court alerts</p>
+            <p className="text-xs font-medium text-neutral-600 leading-snug">
+              {enabled
+                ? "On for this device. Manage in Profile → Settings."
+                : needsIOSInstall
+                  ? "iPhone/iPad: Share → Add to Home Screen, then reopen."
+                  : "Get notified when polls open or a court is confirmed."}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={enabled}
+            aria-label="Enable court alerts"
+            disabled={busy || needsIOSInstall || enabled}
+            onClick={handleToggle}
+            data-testid="enable-court-alerts-button"
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+              enabled ? "bg-[#ccff00]" : "bg-neutral-200 hover:bg-neutral-300"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`inline-block h-4 w-4 rounded-full bg-black transition-transform ${
+                enabled ? "translate-x-5" : "translate-x-0.5"
+              }`}
+            />
+          </button>
+        </div>
+
+        {errorMessage && (
+          <p role="alert" className="text-xs font-bold text-red-700">
+            {errorMessage}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  // User Settings variant
+  const subtitle = enabled
+    ? "On for this device."
+    : otherDeviceCount > 0
+      ? otherDeviceCount === 1
+        ? "On for 1 other device. Turn on here too."
+        : `On for ${otherDeviceCount} other devices. Turn on here too.`
+      : "Get notified when polls open or courts are confirmed.";
+
   return (
     <section
       data-testid="push-alerts-control"
-      className={
-        compact
-          ? "rounded-xl border-2 border-black bg-white p-3.5 space-y-2.5"
-          : "rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-4 space-y-2.5"
-      }
+      className="rounded-2xl border-2 border-black bg-white p-4 space-y-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2
-            className={
-              compact
-                ? "font-display text-sm font-black uppercase text-black"
-                : "font-display text-lg font-black uppercase text-black"
-            }
-          >
+          <h3 className="text-sm font-black uppercase tracking-wider text-black">
             Court Alerts
-          </h2>
-          <p className="text-xs font-bold text-neutral-700">
-            {enabled
-              ? "You'll get push alerts on this device when a court poll opens or the venue is confirmed."
-              : otherDeviceCount > 0
-                ? otherDeviceCount === 1
-                  ? "Alerts are active on another device. Enable on this device too so you don't miss court polls."
-                  : `Alerts are active on ${otherDeviceCount} other devices. Enable on this device too so you don't miss court polls.`
-                : "Get notified when a host posts a court poll or confirms where to play."}
+          </h3>
+          <p className="mt-0.5 text-xs font-medium text-neutral-600">
+            {subtitle}
           </p>
         </div>
 
-        {enabled ? (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={handleDisable}
-            data-testid="disable-court-alerts-button"
-            className="px-3.5 py-2 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
-          >
-            {busy ? "Updating..." : "Turn alerts off"}
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={busy || needsIOSInstall}
-            onClick={handleEnable}
-            data-testid="enable-court-alerts-button"
-            className="px-3.5 py-2 rounded-xl border-2 border-black bg-white hover:bg-[#fef08a] text-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
-          >
-            {busy ? "Enabling..." : "Enable court alerts"}
-          </button>
-        )}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          aria-label="Court alerts on this device"
+          disabled={busy || (!enabled && needsIOSInstall)}
+          onClick={handleToggle}
+          data-testid={enabled ? "disable-court-alerts-button" : "enable-court-alerts-button"}
+          className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+            enabled ? "bg-[#ccff00]" : "bg-neutral-200 hover:bg-neutral-300"
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`inline-block h-5 w-5 rounded-full bg-black transition-transform ${
+              enabled ? "translate-x-5" : "translate-x-0.5"
+            }`}
+          />
+        </button>
       </div>
 
       {needsIOSInstall && (
-        <div
+        <p
           data-testid="ios-install-push-guide"
-          className="rounded-xl border-2 border-black bg-[#fef08a] p-3 text-xs font-bold text-black space-y-1"
+          className="rounded-xl border-2 border-black bg-[#fef9c3] px-3 py-2 text-xs font-bold text-black"
         >
-          <p className="font-black">iPhone &amp; iPad require Home Screen installation for push alerts:</p>
-          <p>1. Tap the Share icon in Safari, then choose &quot;Add to Home Screen&quot;.</p>
-          <p>2. Open Pickleball Matchmaker from your Home Screen and tap &quot;Enable court alerts&quot;.</p>
-        </div>
+          iPhone/iPad: tap Share → Add to Home Screen, then reopen to enable.
+        </p>
       )}
 
       {statusMessage && (
