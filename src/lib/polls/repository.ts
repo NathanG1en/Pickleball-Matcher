@@ -37,7 +37,10 @@ export interface CreatePollParams {
   readonly votingDeadline: Date;
   readonly options: readonly {
     courtName: string;
-    mapUrl: string | null;
+    address?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    mapUrl?: string | null;
     playAt?: Date | null;
   }[];
   readonly audienceAccountIds: readonly string[];
@@ -71,7 +74,10 @@ export interface CourtPollRepository {
   addPollOption(params: {
     pollId: string;
     courtName: string;
-    mapUrl: string | null;
+    address?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    mapUrl?: string | null;
     playAt?: Date | null;
     now?: Date;
   }): Promise<CourtPollDetails>;
@@ -217,6 +223,9 @@ export function serializePollDetails(
       id: opt.id,
       pollId: opt.pollId,
       courtName: opt.courtName,
+      address: opt.address,
+      latitude: opt.latitude,
+      longitude: opt.longitude,
       mapUrl: opt.mapUrl,
       playAt: opt.playAt?.toISOString() ?? null,
       sortOrder: opt.sortOrder,
@@ -269,11 +278,20 @@ function mapPollRow(row: Record<string, unknown>): CourtPollRecord {
   };
 }
 
+function toNullableNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
 function mapOptionRow(row: Record<string, unknown>): CourtPollOptionRecord {
   return {
     id: String(row.id),
     pollId: String(row.poll_id),
     courtName: String(row.court_name),
+    address: row.address ? String(row.address) : null,
+    latitude: toNullableNumber(row.latitude),
+    longitude: toNullableNumber(row.longitude),
     mapUrl: row.map_url ? String(row.map_url) : null,
     playAt: toNullableDate(row.play_at),
     sortOrder: Number(row.sort_order),
@@ -366,8 +384,19 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
         const opt = params.options[index]!;
         const optPlayAtIso = opt.playAt ? opt.playAt.toISOString() : null;
         await q`
-          insert into court_poll_options (id, poll_id, court_name, map_url, play_at, sort_order, created_at)
-          values (${makeId("popt")}, ${pollId}, ${opt.courtName}, ${opt.mapUrl}, ${optPlayAtIso}, ${index}, ${now.toISOString()})
+          insert into court_poll_options (id, poll_id, court_name, address, latitude, longitude, map_url, play_at, sort_order, created_at)
+          values (
+            ${makeId("popt")},
+            ${pollId},
+            ${opt.courtName},
+            ${opt.address ?? null},
+            ${opt.latitude ?? null},
+            ${opt.longitude ?? null},
+            ${opt.mapUrl ?? null},
+            ${optPlayAtIso},
+            ${index},
+            ${now.toISOString()}
+          )
         `;
       }
 
@@ -399,7 +428,10 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
   async addPollOption(params: {
     pollId: string;
     courtName: string;
-    mapUrl: string | null;
+    address?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    mapUrl?: string | null;
     playAt?: Date | null;
     now?: Date;
   }): Promise<CourtPollDetails> {
@@ -461,12 +493,15 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
           : 0;
 
       await q`
-        insert into court_poll_options (id, poll_id, court_name, map_url, play_at, sort_order, created_at)
+        insert into court_poll_options (id, poll_id, court_name, address, latitude, longitude, map_url, play_at, sort_order, created_at)
         values (
           ${makeId("popt")},
           ${params.pollId},
           ${params.courtName.trim()},
-          ${params.mapUrl},
+          ${params.address ?? null},
+          ${params.latitude ?? null},
+          ${params.longitude ?? null},
+          ${params.mapUrl ?? null},
           ${optionPlayAt ? optionPlayAt.toISOString() : null},
           ${nextSortOrder},
           ${now.toISOString()}
@@ -502,12 +537,20 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
     const rows = await this.sql`
       select distinct on (lower(trim(o.court_name)))
         o.court_name,
+        o.address,
+        o.latitude,
+        o.longitude,
         o.map_url,
         o.created_at
       from court_poll_options o
       inner join court_polls p on p.id = o.poll_id
       where p.group_id = ${groupId}
-      order by lower(trim(o.court_name)), (o.map_url is not null) desc, o.created_at desc
+      order by
+        lower(trim(o.court_name)),
+        (o.latitude is not null and o.longitude is not null) desc,
+        (o.address is not null) desc,
+        (o.map_url is not null) desc,
+        o.created_at desc
     `;
     const sorted = [...rows].sort((a, b) => {
       const aTime = toDate(a.created_at).getTime();
@@ -516,6 +559,9 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
     });
     return sorted.slice(0, 12).map((row) => ({
       courtName: String(row.court_name),
+      address: row.address ? String(row.address) : null,
+      latitude: toNullableNumber(row.latitude),
+      longitude: toNullableNumber(row.longitude),
       mapUrl: row.map_url ? String(row.map_url) : null,
     }));
   }
@@ -538,7 +584,7 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
 
     const [optionRows, audienceRows, responseRows, responseOptionRows] = await Promise.all([
       this.sql`
-        select id, poll_id, court_name, map_url, play_at, sort_order, created_at
+        select id, poll_id, court_name, address, latitude, longitude, map_url, play_at, sort_order, created_at
         from court_poll_options
         where poll_id = ${pollId}
         order by sort_order asc, id asc
@@ -617,7 +663,7 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
 
     const [optionRows, audienceRows, responseRows, responseOptionRows] = await Promise.all([
       this.sql`
-        select id, poll_id, court_name, map_url, play_at, sort_order, created_at
+        select id, poll_id, court_name, address, latitude, longitude, map_url, play_at, sort_order, created_at
         from court_poll_options
         where poll_id = any(${pollIds})
         order by sort_order asc, id asc
@@ -832,7 +878,7 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
       }
 
       const optionRows = await q`
-        select id, poll_id, court_name, map_url, play_at, sort_order, created_at
+        select id, poll_id, court_name, address, latitude, longitude, map_url, play_at, sort_order, created_at
         from court_poll_options
         where id = ${params.confirmedOptionId} and poll_id = ${params.pollId}
         limit 1

@@ -4,13 +4,18 @@ export interface LastPollDefaults {
   readonly votingDeadlineIso: string;
   readonly options: readonly {
     readonly courtName: string;
-    readonly mapUrl: string | null;
+    readonly address?: string | null;
+    readonly latitude?: number | null;
+    readonly longitude?: number | null;
+    readonly mapUrl?: string | null;
   }[];
 }
 
 export interface CourtOptionDraft {
   courtName: string;
-  mapUrl: string;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
   playAt?: string;
 }
 
@@ -73,13 +78,21 @@ export function buildInitialPollFormDefaults(
     lastPoll && lastPoll.options.length > 0
       ? lastPoll.options.slice(0, 12).map((opt) => ({
           courtName: opt.courtName,
-          mapUrl: opt.mapUrl ?? "",
+          address: opt.address ?? null,
+          latitude: opt.latitude ?? null,
+          longitude: opt.longitude ?? null,
           playAt: defaultPlayAt,
         }))
       : [];
 
   while (carriedOptions.length < 2) {
-    carriedOptions.push({ courtName: "", mapUrl: "", playAt: defaultPlayAt });
+    carriedOptions.push({
+      courtName: "",
+      address: null,
+      latitude: null,
+      longitude: null,
+      playAt: defaultPlayAt,
+    });
   }
 
   return {

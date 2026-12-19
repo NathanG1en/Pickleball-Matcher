@@ -34,33 +34,68 @@ export function normalizeMapUrl(raw: string | null | undefined): string | null {
   }
 }
 
-export const pollOptionInputSchema = z.object({
-  courtName: z
-    .string()
-    .trim()
-    .min(1, "Court name is required.")
-    .max(120, "Court name must be 120 characters or fewer."),
-  mapUrl: z
-    .string()
-    .trim()
-    .max(500, "Map link is too long.")
-    .optional()
-    .nullable()
-    .transform((value) => {
-      if (!value) return null;
-      return value;
-    })
-    .refine((value) => value === null || normalizeMapUrl(value) !== null, {
-      message: "Map link must be a valid http or https URL.",
-    })
-    .transform((value) => (value ? normalizeMapUrl(value) : null)),
-  playAt: z
-    .string()
-    .datetime({ offset: true, message: "Slot date and time must include timezone info." })
-    .optional()
-    .nullable()
-    .transform((value) => value ?? null),
-});
+export const pollOptionInputSchema = z
+  .object({
+    courtName: z
+      .string()
+      .trim()
+      .min(1, "Court name is required.")
+      .max(120, "Court name must be 120 characters or fewer."),
+    address: z
+      .string()
+      .trim()
+      .max(240, "Address must be 240 characters or fewer.")
+      .optional()
+      .nullable()
+      .transform((value) => (value && value.length > 0 ? value : null)),
+    latitude: z
+      .number()
+      .finite()
+      .min(-90, "Latitude must be between -90 and 90.")
+      .max(90, "Latitude must be between -90 and 90.")
+      .optional()
+      .nullable()
+      .transform((value) => (typeof value === "number" ? value : null)),
+    longitude: z
+      .number()
+      .finite()
+      .min(-180, "Longitude must be between -180 and 180.")
+      .max(180, "Longitude must be between -180 and 180.")
+      .optional()
+      .nullable()
+      .transform((value) => (typeof value === "number" ? value : null)),
+    mapUrl: z
+      .string()
+      .trim()
+      .max(500, "Map link is too long.")
+      .optional()
+      .nullable()
+      .transform((value) => {
+        if (!value) return null;
+        return value;
+      })
+      .refine((value) => value === null || normalizeMapUrl(value) !== null, {
+        message: "Map link must be a valid http or https URL.",
+      })
+      .transform((value) => (value ? normalizeMapUrl(value) : null)),
+    playAt: z
+      .string()
+      .datetime({ offset: true, message: "Slot date and time must include timezone info." })
+      .optional()
+      .nullable()
+      .transform((value) => value ?? null),
+  })
+  .superRefine((data, ctx) => {
+    const hasLat = data.latitude !== null;
+    const hasLng = data.longitude !== null;
+    if (hasLat !== hasLng) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["latitude"],
+        message: "Both latitude and longitude must be provided together.",
+      });
+    }
+  });
 
 export const createCourtPollInputSchema = z
   .object({

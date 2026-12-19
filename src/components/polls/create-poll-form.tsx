@@ -1,13 +1,19 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import type { CourtPollType } from "@/lib/polls/types";
+import type { CourtPollType, SavedGroupCourt } from "@/lib/polls/types";
 import {
   buildInitialPollFormDefaults,
   type CourtOptionDraft,
   type LastPollDefaults,
 } from "@/lib/polls/defaults";
+import {
+  CourtLocationAutocomplete,
+  type CourtLocationValue,
+} from "./court-location-autocomplete";
+import { useViewerLocation } from "./use-viewer-location";
+import { usePollWeather, type WeatherQueryItem } from "./use-poll-weather";
 
 interface AudienceOption {
   readonly accountId: string;
@@ -23,6 +29,7 @@ export function CreatePollForm({
   hostAccountId,
   members,
   lastPoll = null,
+  savedCourts = [],
   pollType = "vote",
 }: {
   groupId: string;
@@ -30,10 +37,12 @@ export function CreatePollForm({
   hostAccountId: string;
   members: readonly AudienceOption[];
   lastPoll?: LastPollDefaults | null;
+  savedCourts?: readonly SavedGroupCourt[];
   pollType?: CourtPollType;
 }) {
   const router = useRouter();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const viewerCoords = useViewerLocation();
   const [initialDefaults] = useState(() => buildInitialPollFormDefaults(lastPoll));
 
   const [title, setTitle] = useState(initialDefaults.title);
@@ -53,9 +62,44 @@ export function CreatePollForm({
   const minOptions = isOpenSignup ? 1 : 2;
   const canAddMoreOptions = options.length < 12;
 
-  function updateOption(index: number, field: keyof CourtOptionDraft, value: string) {
+  const weatherQueries = useMemo<WeatherQueryItem[]>(() => {
+    const items: WeatherQueryItem[] = [];
+    options.forEach((opt, index) => {
+      if (opt.latitude === null || opt.longitude === null) return;
+      const rawTime = showPerOptionTime ? opt.playAt || playAt : playAt;
+      const parsed = rawTime ? new Date(rawTime) : null;
+      if (!parsed || Number.isNaN(parsed.getTime())) return;
+      items.push({
+        key: String(index),
+        latitude: opt.latitude,
+        longitude: opt.longitude,
+        playAt: parsed.toISOString(),
+      });
+    });
+    return items;
+  }, [options, playAt, showPerOptionTime]);
+
+  const weatherForecasts = usePollWeather(weatherQueries);
+
+  function updateOptionLocation(index: number, location: CourtLocationValue) {
     setOptions((prev) =>
-      prev.map((opt, idx) => (idx === index ? { ...opt, [field]: value } : opt)),
+      prev.map((opt, idx) =>
+        idx === index
+          ? {
+              ...opt,
+              courtName: location.courtName,
+              address: location.address,
+              latitude: location.latitude,
+              longitude: location.longitude,
+            }
+          : opt,
+      ),
+    );
+  }
+
+  function updateOptionPlayAt(index: number, value: string) {
+    setOptions((prev) =>
+      prev.map((opt, idx) => (idx === index ? { ...opt, playAt: value } : opt)),
     );
   }
 
@@ -64,7 +108,9 @@ export function CreatePollForm({
       ...prev,
       {
         courtName: "",
-        mapUrl: "",
+        address: null,
+        latitude: null,
+        longitude: null,
         playAt: prev.at(-1)?.playAt || playAt,
       },
     ]);
@@ -88,7 +134,9 @@ export function CreatePollForm({
     const cleanedOptions = options
       .map((o) => ({
         courtName: o.courtName.trim(),
-        mapUrl: o.mapUrl.trim() || null,
+        address: o.address,
+        latitude: o.latitude,
+        longitude: o.longitude,
         rawPlayAt: o.playAt || playAt,
       }))
       .filter((o) => o.courtName.length > 0);
@@ -120,7 +168,9 @@ export function CreatePollForm({
         }
         slotOptions.push({
           courtName: opt.courtName,
-          mapUrl: opt.mapUrl,
+          address: opt.address,
+          latitude: opt.latitude,
+          longitude: opt.longitude,
           playAt: slotDate.toISOString(),
         });
       }
@@ -159,7 +209,9 @@ export function CreatePollForm({
         }
         voteOptions.push({
           courtName: opt.courtName,
-          mapUrl: opt.mapUrl,
+          address: opt.address,
+          latitude: opt.latitude,
+          longitude: opt.longitude,
           ...(optPlayAtIso ? { playAt: optPlayAtIso } : {}),
         });
       }
@@ -311,15 +363,20 @@ export function CreatePollForm({
                   </button>
                 )}
               </div>
-              <input
-                type="text"
+              <CourtLocationAutocomplete
+                value={{
+                  courtName: option.courtName,
+                  address: option.address,
+                  latitude: option.latitude,
+                  longitude: option.longitude,
+                }}
+                onChange={(next) => updateOptionLocation(index, next)}
+                ariaLabel={`Court ${index + 1} name`}
                 required
-                aria-label={`Court ${index + 1} name`}
-                value={option.courtName}
-                onChange={(e) => updateOption(index, "courtName", e.target.value)}
-                placeholder="Court or park name"
-                maxLength={120}
-                className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black placeholder:font-semibold placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black"
+                placeholder="Search court, park, or address..."
+                viewerCoords={viewerCoords}
+                savedCourts={savedCourts}
+                forecast={weatherForecasts[String(index)] ?? null}
               />
               {showPerOptionTime && (
                 <input
@@ -327,19 +384,10 @@ export function CreatePollForm({
                   required
                   aria-label={`Slot ${index + 1} date and time`}
                   value={option.playAt || playAt}
-                  onChange={(e) => updateOption(index, "playAt", e.target.value)}
+                  onChange={(e) => updateOptionPlayAt(index, e.target.value)}
                   className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
                 />
               )}
-              <input
-                type="url"
-                aria-label={`Court ${index + 1} map link`}
-                value={option.mapUrl}
-                onChange={(e) => updateOption(index, "mapUrl", e.target.value)}
-                placeholder="Map URL (optional)"
-                maxLength={500}
-                className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-semibold text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black"
-              />
             </div>
           ))}
         </div>

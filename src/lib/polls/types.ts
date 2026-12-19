@@ -27,6 +27,9 @@ export interface CourtPollOptionRecord {
   readonly id: string;
   readonly pollId: string;
   readonly courtName: string;
+  readonly address: string | null;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
   readonly mapUrl: string | null;
   readonly playAt: Date | null;
   readonly sortOrder: number;
@@ -35,6 +38,9 @@ export interface CourtPollOptionRecord {
 
 export interface SavedGroupCourt {
   readonly courtName: string;
+  readonly address: string | null;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
   readonly mapUrl: string | null;
 }
 
@@ -145,6 +151,9 @@ export interface SerializedCourtPollDetails {
     readonly id: string;
     readonly pollId: string;
     readonly courtName: string;
+    readonly address: string | null;
+    readonly latitude: number | null;
+    readonly longitude: number | null;
     readonly mapUrl: string | null;
     readonly playAt: string | null;
     readonly sortOrder: number;

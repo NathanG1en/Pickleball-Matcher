@@ -123,7 +123,14 @@ export async function createCourtPoll(
 
   let pollPlayAt: Date;
   let pollDeadline: Date;
-  let mappedOptions: { courtName: string; mapUrl: string | null; playAt: Date | null }[];
+  let mappedOptions: {
+    courtName: string;
+    address: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    mapUrl: string | null;
+    playAt: Date | null;
+  }[];
 
   if (input.pollType === "open_signup") {
     const fallbackDate = input.playAt ? new Date(input.playAt) : null;
@@ -140,6 +147,9 @@ export async function createCourtPoll(
     pollDeadline = new Date(maxMs);
     mappedOptions = input.options.map((opt, idx) => ({
       courtName: opt.courtName,
+      address: opt.address,
+      latitude: opt.latitude,
+      longitude: opt.longitude,
       mapUrl: opt.mapUrl,
       playAt: slotDates[idx]!,
     }));
@@ -148,6 +158,9 @@ export async function createCourtPoll(
     pollDeadline = new Date(input.votingDeadline!);
     mappedOptions = input.options.map((opt) => ({
       courtName: opt.courtName,
+      address: opt.address,
+      latitude: opt.latitude,
+      longitude: opt.longitude,
       mapUrl: opt.mapUrl,
       playAt: opt.playAt ? new Date(opt.playAt) : null,
     }));
@@ -389,6 +402,9 @@ export async function addCourtPollOption(
   return deps.pollRepo.addPollOption({
     pollId,
     courtName: parsed.data.courtName,
+    address: parsed.data.address,
+    latitude: parsed.data.latitude,
+    longitude: parsed.data.longitude,
     mapUrl: parsed.data.mapUrl,
     playAt: parsed.data.playAt ? new Date(parsed.data.playAt) : null,
     now,

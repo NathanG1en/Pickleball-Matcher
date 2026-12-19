@@ -98,7 +98,10 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
       id: this.nextId("popt"),
       pollId: id,
       courtName: opt.courtName,
-      mapUrl: opt.mapUrl,
+      address: opt.address ?? null,
+      latitude: opt.latitude ?? null,
+      longitude: opt.longitude ?? null,
+      mapUrl: opt.mapUrl ?? null,
       playAt: opt.playAt ?? null,
       sortOrder: idx,
       createdAt: now,
@@ -135,7 +138,10 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
   async addPollOption(params: {
     pollId: string;
     courtName: string;
-    mapUrl: string | null;
+    address?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    mapUrl?: string | null;
     playAt?: Date | null;
     now?: Date;
   }): Promise<CourtPollDetails> {
@@ -174,7 +180,10 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
       id: this.nextId("popt"),
       pollId: params.pollId,
       courtName: params.courtName.trim(),
-      mapUrl: params.mapUrl,
+      address: params.address ?? null,
+      latitude: params.latitude ?? null,
+      longitude: params.longitude ?? null,
+      mapUrl: params.mapUrl ?? null,
       playAt: optionPlayAt,
       sortOrder: nextSortOrder,
       createdAt: now,
@@ -193,22 +202,53 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
   }
 
   async listSavedGroupCourts(groupId: string): Promise<readonly SavedGroupCourt[]> {
-    const byName = new Map<string, { courtName: string; mapUrl: string | null; createdAt: number }>();
+    const byName = new Map<
+      string,
+      {
+        courtName: string;
+        address: string | null;
+        latitude: number | null;
+        longitude: number | null;
+        mapUrl: string | null;
+        createdAt: number;
+      }
+    >();
     for (const poll of this.polls.values()) {
       if (poll.groupId !== groupId) continue;
       for (const opt of this.options.get(poll.id) ?? []) {
         const key = opt.courtName.trim().toLowerCase();
         const prev = byName.get(key);
         const createdAt = opt.createdAt.getTime();
-        if (!prev || (!prev.mapUrl && opt.mapUrl) || (Boolean(prev.mapUrl) === Boolean(opt.mapUrl) && createdAt > prev.createdAt)) {
-          byName.set(key, { courtName: opt.courtName, mapUrl: opt.mapUrl, createdAt });
+        const prevHasCoords = Boolean(prev?.latitude !== null && prev?.longitude !== null);
+        const optHasCoords = opt.latitude !== null && opt.longitude !== null;
+        if (
+          !prev ||
+          (!prevHasCoords && optHasCoords) ||
+          (prevHasCoords === optHasCoords &&
+            ((!prev.mapUrl && opt.mapUrl) ||
+              (Boolean(prev.mapUrl) === Boolean(opt.mapUrl) && createdAt > prev.createdAt)))
+        ) {
+          byName.set(key, {
+            courtName: opt.courtName,
+            address: opt.address,
+            latitude: opt.latitude,
+            longitude: opt.longitude,
+            mapUrl: opt.mapUrl,
+            createdAt,
+          });
         }
       }
     }
     return Array.from(byName.values())
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, 12)
-      .map(({ courtName, mapUrl }) => ({ courtName, mapUrl }));
+      .map(({ courtName, address, latitude, longitude, mapUrl }) => ({
+        courtName,
+        address,
+        latitude,
+        longitude,
+        mapUrl,
+      }));
   }
 
   async getPoll(pollId: string): Promise<CourtPollRecord | null> {
@@ -1292,9 +1332,15 @@ describe("court polls and push alerts", () => {
         playAtIso: prevPlay.toISOString(),
         votingDeadlineIso: prevDeadline.toISOString(),
         options: [
-          { courtName: "NC State", mapUrl: "https://maps.google.com/?q=ncstate" },
-          { courtName: "Courtyards @ Oak", mapUrl: null },
-          { courtName: "McCrimmon Pkwy", mapUrl: null },
+          {
+            courtName: "NC State",
+            address: "2101 Hillsborough St, Raleigh",
+            latitude: 35.7877,
+            longitude: -78.6705,
+            mapUrl: "https://maps.google.com/?q=ncstate",
+          },
+          { courtName: "Courtyards @ Oak", address: null, latitude: null, longitude: null, mapUrl: null },
+          { courtName: "McCrimmon Pkwy", address: null, latitude: null, longitude: null, mapUrl: null },
         ],
       },
       now,
@@ -1305,9 +1351,27 @@ describe("court polls and push alerts", () => {
     expect(prefilled.playAt).toBe("2026-12-19T19:15");
     expect(prefilled.votingDeadline).toBe("2026-12-19T15:15");
     expect(prefilled.options).toEqual([
-      { courtName: "NC State", mapUrl: "https://maps.google.com/?q=ncstate", playAt: "2026-12-19T19:15" },
-      { courtName: "Courtyards @ Oak", mapUrl: "", playAt: "2026-12-19T19:15" },
-      { courtName: "McCrimmon Pkwy", mapUrl: "", playAt: "2026-12-19T19:15" },
+      {
+        courtName: "NC State",
+        address: "2101 Hillsborough St, Raleigh",
+        latitude: 35.7877,
+        longitude: -78.6705,
+        playAt: "2026-12-19T19:15",
+      },
+      {
+        courtName: "Courtyards @ Oak",
+        address: null,
+        latitude: null,
+        longitude: null,
+        playAt: "2026-12-19T19:15",
+      },
+      {
+        courtName: "McCrimmon Pkwy",
+        address: null,
+        latitude: null,
+        longitude: null,
+        playAt: "2026-12-19T19:15",
+      },
     ]);
 
     const fresh = buildInitialPollFormDefaults(null, now);
@@ -1316,8 +1380,8 @@ describe("court polls and push alerts", () => {
     expect(fresh.playAt).toBe("2026-12-19T18:30");
     expect(fresh.votingDeadline).toBe("2026-12-19T12:00");
     expect(fresh.options).toEqual([
-      { courtName: "", mapUrl: "", playAt: "2026-12-19T18:30" },
-      { courtName: "", mapUrl: "", playAt: "2026-12-19T18:30" },
+      { courtName: "", address: null, latitude: null, longitude: null, playAt: "2026-12-19T18:30" },
+      { courtName: "", address: null, latitude: null, longitude: null, playAt: "2026-12-19T18:30" },
     ]);
   });
 

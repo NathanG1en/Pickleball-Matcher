@@ -7,11 +7,24 @@ import type {
   SavedGroupCourt,
   SerializedCourtPollDetails,
 } from "@/lib/polls/types";
-import { ShareIcon, Trash2Icon } from "@/components/ui/icons";
+import { MapPinIcon, ShareIcon, Trash2Icon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  buildExternalMapUrl,
+  formatDistanceMiles,
+  haversineDistanceMiles,
+  isApplePlatform,
+} from "@/lib/polls/location";
+import {
+  CourtLocationAutocomplete,
+  type CourtLocationValue,
+} from "./court-location-autocomplete";
 import { PollTimeDate } from "./poll-time-date";
 import { PushAlertsControl } from "./push-alerts-control";
+import { usePollWeather, type WeatherQueryItem } from "./use-poll-weather";
+import { useViewerLocation } from "./use-viewer-location";
+import { WeatherPill } from "./weather-pill";
 
 const emptySubscribe = () => () => {};
 
@@ -49,6 +62,8 @@ export function CourtPollClient({
 }) {
   const router = useRouter();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const viewerCoords = useViewerLocation();
+  const preferAppleMaps = mounted ? isApplePlatform() : false;
   const [data, setData] = useState<SerializedCourtPollDetails>(initialPoll);
   const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>(
     () => (initialPoll.myResponse && !initialPoll.myResponse.cantMakeIt ? [...initialPoll.myResponse.selectedOptionIds] : []),
@@ -65,8 +80,12 @@ export function CourtPollClient({
   const [showConfirmSheet, setShowConfirmSheet] = useState(false);
   const [editingConfirmTime, setEditingConfirmTime] = useState(false);
   const [showSuggestForm, setShowSuggestForm] = useState(false);
-  const [suggestCourtName, setSuggestCourtName] = useState("");
-  const [suggestMapUrl, setSuggestMapUrl] = useState("");
+  const [suggestLocation, setSuggestLocation] = useState<CourtLocationValue>({
+    courtName: "",
+    address: null,
+    latitude: null,
+    longitude: null,
+  });
   const [suggestPlayAt, setSuggestPlayAt] = useState(() =>
     toLocalDateTimeInput(initialPoll.poll.playAt),
   );
@@ -100,6 +119,34 @@ export function CourtPollClient({
 
   const isOpenSignup = data.poll.pollType === "open_signup";
   const canPublishDraft = isHost || (isOpenSignup && canDelete);
+
+  const weatherQueries = useMemo<WeatherQueryItem[]>(() => {
+    const items: WeatherQueryItem[] = [];
+    for (const option of data.options) {
+      if (option.latitude !== null && option.longitude !== null) {
+        items.push({
+          key: option.id,
+          latitude: option.latitude,
+          longitude: option.longitude,
+          playAt: option.playAt ?? data.poll.playAt,
+        });
+      }
+    }
+    if (showSuggestForm && suggestLocation.latitude !== null && suggestLocation.longitude !== null) {
+      const rawPlayAt = isOpenSignup && suggestPlayAt ? new Date(suggestPlayAt) : new Date(data.poll.playAt);
+      if (!Number.isNaN(rawPlayAt.getTime())) {
+        items.push({
+          key: "__suggest__",
+          latitude: suggestLocation.latitude,
+          longitude: suggestLocation.longitude,
+          playAt: rawPlayAt.toISOString(),
+        });
+      }
+    }
+    return items;
+  }, [data.options, data.poll.playAt, isOpenSignup, showSuggestForm, suggestLocation.latitude, suggestLocation.longitude, suggestPlayAt]);
+
+  const weatherForecasts = usePollWeather(weatherQueries);
 
   const confirmedOption = useMemo(
     () => data.options.find((opt) => opt.id === data.poll.confirmedOptionId) ?? null,
@@ -279,7 +326,7 @@ export function CourtPollClient({
     event?.preventDefault();
     setError(null);
     setFeedback(null);
-    const trimmedName = suggestCourtName.trim();
+    const trimmedName = suggestLocation.courtName.trim();
     if (!trimmedName) {
       setError("Enter a court name to add.");
       return;
@@ -300,7 +347,9 @@ export function CourtPollClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           courtName: trimmedName,
-          mapUrl: suggestMapUrl.trim() || null,
+          address: suggestLocation.address,
+          latitude: suggestLocation.latitude,
+          longitude: suggestLocation.longitude,
           ...(slotPlayAtIso ? { playAt: slotPlayAtIso } : {}),
         }),
       });
@@ -324,8 +373,12 @@ export function CourtPollClient({
           prev.includes(addedOption.id) ? prev : [...prev, addedOption.id],
         );
       }
-      setSuggestCourtName("");
-      setSuggestMapUrl("");
+      setSuggestLocation({
+        courtName: "",
+        address: null,
+        latitude: null,
+        longitude: null,
+      });
       setShowSuggestForm(false);
       setFeedback(`Added ${trimmedName} to the poll.`);
     } catch {
@@ -485,34 +538,68 @@ export function CourtPollClient({
 
       <PushAlertsControl variant="prompt" initialEnabled={initialPushEnabled} />
 
-      {confirmedOption && (
-        <section
-          data-testid="confirmed-court-banner"
-          className="rounded-2xl border-[3px] border-black bg-[#ccff00] p-5 space-y-2"
-        >
-          <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
-            Confirmed Court: {confirmedOption.courtName}
-          </h2>
-          <p className="text-sm font-bold text-black">
-            Play time:{" "}
-            <PollTimeDate
-              date={data.poll.playAt}
-              timeClassName="font-black text-black tabular-nums"
-              dateClassName="font-semibold text-black/65"
-            />
-          </p>
-          {confirmedOption.mapUrl && (
-            <a
-              href={confirmedOption.mapUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3.5 py-2 text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50"
-            >
-              Open court map →
-            </a>
-          )}
-        </section>
-      )}
+      {confirmedOption && (() => {
+        const confirmedMapHref = buildExternalMapUrl({
+          courtName: confirmedOption.courtName,
+          address: confirmedOption.address,
+          latitude: confirmedOption.latitude,
+          longitude: confirmedOption.longitude,
+          mapUrl: confirmedOption.mapUrl,
+          preferAppleMaps,
+        });
+        const confirmedDistance =
+          viewerCoords && confirmedOption.latitude !== null && confirmedOption.longitude !== null
+            ? formatDistanceMiles(
+                haversineDistanceMiles(viewerCoords, {
+                  latitude: confirmedOption.latitude,
+                  longitude: confirmedOption.longitude,
+                }),
+                "away",
+              )
+            : null;
+        const confirmedWeather = weatherForecasts[confirmedOption.id] ?? null;
+
+        return (
+          <section
+            data-testid="confirmed-court-banner"
+            className="rounded-2xl border-[3px] border-black bg-[#ccff00] p-5 space-y-2.5"
+          >
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
+              Confirmed Court: {confirmedOption.courtName}
+            </h2>
+            {confirmedOption.address && (
+              <p className="text-xs font-bold text-black/80">
+                {confirmedOption.address}
+                {confirmedDistance ? ` · ${confirmedDistance}` : ""}
+              </p>
+            )}
+            <p className="text-sm font-bold text-black">
+              Play time:{" "}
+              <PollTimeDate
+                date={data.poll.playAt}
+                timeClassName="font-black text-black tabular-nums"
+                dateClassName="font-semibold text-black/65"
+              />
+            </p>
+            {confirmedWeather && (
+              <div>
+                <WeatherPill forecast={confirmedWeather} uppercase />
+              </div>
+            )}
+            {confirmedMapHref && (
+              <a
+                href={confirmedMapHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3.5 py-2 text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50"
+              >
+                <MapPinIcon className="h-4 w-4 shrink-0 stroke-[2.25]" />
+                <span>Open court map →</span>
+              </a>
+            )}
+          </section>
+        );
+      })()}
 
       {data.poll.status === "draft" && canPublishDraft && (
         <section className="rounded-2xl border-[3px] border-black bg-[#fef08a] p-5 space-y-3">
@@ -559,19 +646,41 @@ export function CourtPollClient({
             )}
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {data.options.map((option) => {
               const checked = !cantMakeIt && selectedOptionIds.includes(option.id);
               const isConfirmed = data.poll.confirmedOptionId === option.id;
+              const mapHref = buildExternalMapUrl({
+                courtName: option.courtName,
+                address: option.address,
+                latitude: option.latitude,
+                longitude: option.longitude,
+                mapUrl: option.mapUrl,
+                preferAppleMaps,
+              });
+              const distanceText =
+                viewerCoords && option.latitude !== null && option.longitude !== null
+                  ? formatDistanceMiles(
+                      haversineDistanceMiles(viewerCoords, {
+                        latitude: option.latitude,
+                        longitude: option.longitude,
+                      }),
+                      "short",
+                    )
+                  : null;
+              const forecast = weatherForecasts[option.id] ?? null;
+
               return (
                 <div
                   key={option.id}
-                  className={`rounded-xl border-2 border-black p-3.5 transition-colors ${
-                    isConfirmed
+                  className={`rounded-2xl border-2 border-black p-4 transition-all ${
+                    isConfirmed || checked
                       ? "bg-[#ecfccb]"
-                      : checked
-                        ? "bg-[#fef9c3]"
-                        : "bg-[#FFFDF7]"
+                      : "bg-white"
+                  } ${
+                    data.isVotingOpen && (checked || isConfirmed)
+                      ? "shadow-[3px_3px_0px_0px_#000]"
+                      : ""
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -586,10 +695,10 @@ export function CourtPollClient({
                         disabled={!data.isVotingOpen || busyAction !== null}
                         onChange={() => toggleCourtOption(option.id)}
                         data-testid={`court-option-${option.id}`}
-                        className="mt-1 h-5 w-5 accent-black shrink-0"
+                        className="mt-1 h-5 w-5 rounded accent-black shrink-0"
                       />
                       <div className="min-w-0">
-                        <span className="block text-base font-black text-black break-words">
+                        <span className="block font-display text-lg sm:text-xl font-black uppercase text-black leading-tight break-words">
                           {option.courtName}
                         </span>
                         {(isOpenSignup || option.playAt) && (
@@ -601,26 +710,39 @@ export function CourtPollClient({
                             />
                           </span>
                         )}
-                        {option.mapUrl && (
+                        {mapHref && (
                           <a
-                            href={option.mapUrl}
+                            href={mapHref}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-block mt-0.5 text-xs font-bold underline text-neutral-700 hover:text-black"
+                            data-testid={`court-map-link-${option.id}`}
+                            className="inline-flex items-center gap-1 mt-1 text-xs font-black uppercase tracking-wide text-neutral-700 hover:text-black underline decoration-2 underline-offset-2"
                           >
-                            View map
+                            <MapPinIcon className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
+                            <span>{distanceText ? `${distanceText} · Map` : "Map"}</span>
                           </a>
+                        )}
+                        {forecast && (
+                          <div className="mt-2">
+                            <WeatherPill forecast={forecast} uppercase />
+                          </div>
                         )}
                       </div>
                     </label>
-                    <span className="shrink-0 font-mono text-sm font-black text-black">
+                    <span
+                      className={`shrink-0 rounded-full px-3 py-1 font-mono text-xs font-black uppercase tabular-nums ${
+                        checked || isConfirmed
+                          ? "border-2 border-black bg-white text-black"
+                          : "border border-neutral-300 bg-white text-neutral-700"
+                      }`}
+                    >
                       {option.voteCount}{" "}
                       {isOpenSignup ? "joined" : option.voteCount === 1 ? "vote" : "votes"}
                     </span>
                   </div>
                   {(isOpenSignup || isHost) && option.voterNames.length > 0 && (
-                    <p className="mt-2 pl-8 text-xs font-bold text-neutral-700">
+                    <p className="mt-2.5 pl-8 text-xs font-bold text-neutral-700">
                       {option.voterNames.join(", ")}
                     </p>
                   )}
@@ -707,8 +829,12 @@ export function CourtPollClient({
                               key={court.courtName}
                               type="button"
                               onClick={() => {
-                                setSuggestCourtName(court.courtName);
-                                setSuggestMapUrl(court.mapUrl ?? "");
+                                setSuggestLocation({
+                                  courtName: court.courtName,
+                                  address: court.address,
+                                  latitude: court.latitude,
+                                  longitude: court.longitude,
+                                });
                               }}
                               className="px-2.5 py-1 rounded-lg border-2 border-black bg-white hover:bg-[#fef08a] text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
                             >
@@ -720,16 +846,16 @@ export function CourtPollClient({
                     );
                   })()}
 
-                  <input
-                    type="text"
+                  <CourtLocationAutocomplete
+                    value={suggestLocation}
+                    onChange={setSuggestLocation}
+                    ariaLabel="Suggested court name"
+                    inputTestId="suggest-court-name-input"
                     required
-                    aria-label="Suggested court name"
-                    value={suggestCourtName}
-                    onChange={(e) => setSuggestCourtName(e.target.value)}
-                    placeholder="Court or park name"
-                    maxLength={120}
-                    data-testid="suggest-court-name-input"
-                    className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black placeholder:font-semibold placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#ccff00]"
+                    placeholder="Search court, park, or address..."
+                    viewerCoords={viewerCoords}
+                    savedCourts={savedCourts}
+                    forecast={weatherForecasts.__suggest__ ?? null}
                   />
                   {isOpenSignup && (
                     <input
@@ -742,16 +868,6 @@ export function CourtPollClient({
                       className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-[#ccff00]"
                     />
                   )}
-                  <input
-                    type="url"
-                    aria-label="Suggested court map link"
-                    value={suggestMapUrl}
-                    onChange={(e) => setSuggestMapUrl(e.target.value)}
-                    placeholder="Map URL (optional)"
-                    maxLength={500}
-                    data-testid="suggest-court-map-input"
-                    className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-semibold text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#ccff00]"
-                  />
                   <div className="flex items-center justify-end gap-3 pt-1">
                     <button
                       type="button"
