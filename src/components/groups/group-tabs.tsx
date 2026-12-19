@@ -3,18 +3,22 @@
 import { useState } from "react";
 import { replaceQueryParam } from "@/lib/navigation/tab-memory";
 
-export type GroupTab = "roster" | "leaderboard" | "activity";
+export type GroupTab = "roster" | "leaderboard" | "polls" | "activity";
 
 export function GroupTabs({
   playerCount,
+  activePollCount = 0,
   rosterContent,
   leaderboardContent,
+  pollsContent,
   activityContent,
   defaultTab = "roster",
 }: {
   playerCount: number;
+  activePollCount?: number;
   rosterContent: React.ReactNode;
   leaderboardContent: React.ReactNode;
+  pollsContent?: React.ReactNode;
   activityContent?: React.ReactNode;
   defaultTab?: GroupTab;
 }) {
@@ -66,6 +70,24 @@ export function GroupTabs({
           Leaderboard
         </button>
 
+        {pollsContent && (
+          <button
+            type="button"
+            role="tab"
+            id="tab-polls"
+            aria-selected={activeTab === "polls"}
+            aria-controls="panel-polls"
+            onClick={() => handleSelectTab("polls")}
+            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 lg:rounded-xl lg:py-2.5 transition-all cursor-pointer whitespace-nowrap ${
+              activeTab === "polls"
+                ? "bg-black text-white border-black"
+                : "bg-white text-neutral-800 border-neutral-300 hover:border-black hover:text-black lg:border-transparent lg:bg-transparent lg:hover:border-transparent lg:hover:bg-neutral-100"
+            }`}
+          >
+            <span>{activePollCount > 0 ? `Polls (${activePollCount})` : "Polls"}</span>
+          </button>
+        )}
+
         {activityContent && (
           <button
             type="button"
@@ -103,6 +125,17 @@ export function GroupTabs({
       >
         {leaderboardContent}
       </div>
+
+      {pollsContent && (
+        <div
+          id="panel-polls"
+          role="tabpanel"
+          aria-labelledby="tab-polls"
+          className={activeTab === "polls" ? "block min-w-0 w-full space-y-6" : "hidden"}
+        >
+          {pollsContent}
+        </div>
+      )}
 
       {activityContent && (
         <div

@@ -24,6 +24,7 @@ import {
   publishCourtPoll,
   submitCourtPollResponse,
 } from "@/lib/polls/service";
+import { selectActiveOrUpcomingPolls } from "@/lib/polls/active";
 import type {
   CourtPollAudienceMember,
   CourtPollDetails,
@@ -1180,5 +1181,69 @@ describe("court polls and push alerts", () => {
       if (prevSubject === undefined) delete process.env.VAPID_SUBJECT;
       else process.env.VAPID_SUBJECT = prevSubject;
     }
+  });
+
+  it("selects only active/upcoming polls for overview and home banners, ordering open voting soonest-deadline first", async () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    const pollRepo = new InMemoryCourtPollRepository({ acc_host: "Host" });
+    const make = async (
+      title: string,
+      playAt: string,
+      votingDeadline: string,
+      mode: "draft" | "published" | "confirmed",
+    ) => {
+      const created = await pollRepo.createPoll(
+        {
+          groupId: "grp_1",
+          createdByAccountId: "acc_host",
+          title,
+          playAt: new Date(playAt),
+          votingDeadline: new Date(votingDeadline),
+          options: [
+            { courtName: "Court A", mapUrl: null },
+            { courtName: "Court B", mapUrl: null },
+          ],
+          audienceAccountIds: ["acc_host"],
+        },
+        now,
+      );
+      if (mode !== "draft") {
+        await pollRepo.publishPollAndEnsureEvent({
+          pollId: created.poll.id,
+          actorAccountId: "acc_host",
+          title,
+          body: "body",
+          url: "/g/grp_1",
+          now,
+        });
+      }
+      if (mode === "confirmed") {
+        await pollRepo.confirmPollAndEnsureEvent({
+          pollId: created.poll.id,
+          confirmedOptionId: created.options[0]!.id,
+          actorAccountId: "acc_host",
+          notify: false,
+          buildNotification: () => ({ title, body: "body", url: "/g/grp_1" }),
+          now,
+        });
+      }
+      return (await pollRepo.getPollDetails(created.poll.id, now))!;
+    };
+
+    const draft = await make("Draft Poll", "2026-12-12T18:00:00Z", "2026-12-12T12:00:00Z", "draft");
+    const openLater = await make("Open Later", "2026-12-12T18:00:00Z", "2026-12-11T18:00:00Z", "published");
+    const openSoon = await make("Open Soon", "2026-12-12T20:00:00Z", "2026-12-10T15:00:00Z", "published");
+    const confirmedUpcoming = await make("Confirmed Upcoming", "2026-12-11T16:00:00Z", "2026-12-10T10:00:00Z", "confirmed");
+    const confirmedPast = await make("Confirmed Past", "2026-12-10T09:00:00Z", "2026-12-09T18:00:00Z", "confirmed");
+
+    const selected = selectActiveOrUpcomingPolls(
+      [draft, openLater, openSoon, confirmedUpcoming, confirmedPast],
+      now,
+    );
+    expect(selected.map((p) => p.poll.title)).toEqual([
+      "Open Soon",
+      "Open Later",
+      "Confirmed Upcoming",
+    ]);
   });
 });

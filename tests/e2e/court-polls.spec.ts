@@ -35,8 +35,8 @@ test.describe("Court Polls E2E", () => {
         name: "Poll Outsider",
       });
 
-      // Host opens Activity tab and creates a new court poll
-      await hostPage.goto(`/g/${groupId}?tab=activity`);
+      // Host opens Polls tab and creates a new court poll
+      await hostPage.goto(`/g/${groupId}?tab=polls`);
       await expect(hostPage.getByTestId("group-polls-card")).toBeVisible();
       await hostPage.getByTestId("create-court-poll-link").click();
       await expect(hostPage).toHaveURL(new RegExp(`/g/${groupId}/polls/new`));
@@ -52,6 +52,15 @@ test.describe("Court Polls E2E", () => {
         timeout: 15000,
       });
       const pollUrl = hostPage.url();
+
+      // Eligible player sees the active poll on both the Home screen and Group Dashboard overview
+      await playerPage.goto("/");
+      await expect(playerPage.getByTestId("home-court-polls")).toBeVisible({ timeout: 15000 });
+      await expect(playerPage.getByTestId("home-court-polls")).toContainText("Saturday Morning Courts");
+
+      await playerPage.goto(`/g/${groupId}`);
+      await expect(playerPage.getByTestId("group-active-poll-banner")).toBeVisible({ timeout: 15000 });
+      await expect(playerPage.getByTestId("group-active-poll-banner")).toContainText("Saturday Morning Courts");
 
       // Eligible player opens the poll, suggests a court, and saves a multi-court vote
       await playerPage.goto(pollUrl);
@@ -89,7 +98,7 @@ test.describe("Court Polls E2E", () => {
 
       await hostPage.getByTestId("delete-poll-button").click();
       await hostPage.getByTestId("confirm-delete-poll-button").click();
-      await expect(hostPage).toHaveURL(new RegExp(`/g/${groupId}\\?tab=activity`), {
+      await expect(hostPage).toHaveURL(new RegExp(`/g/${groupId}\\?tab=polls`), {
         timeout: 15000,
       });
     } finally {

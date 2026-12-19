@@ -278,7 +278,7 @@ export function CourtPollClient({
         setError(payload.error || "Could not delete poll.");
         return;
       }
-      router.push(`/g/${data.poll.groupId}?tab=activity`);
+      router.push(`/g/${data.poll.groupId}?tab=polls`);
       router.refresh();
     } catch {
       setError("Network error while deleting poll.");

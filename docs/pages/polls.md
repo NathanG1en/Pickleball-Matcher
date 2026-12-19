@@ -2,9 +2,11 @@
 
 Court polls let a group host or organizer propose a play date/time with multiple court options before a session, collect multi-select player availability, and confirm the final venue with optional Web Push notifications.
 
-## Routes
+## Routes & Entry Points
 
-- `/g/[groupId]?tab=activity`: Shows the **Court Polls** card for group members. Hosts and organizers see a **+ New Poll** link.
+- `/` (Home screen): Shows a compact **Court Polls** banner right below **Live Now** whenever the signed-in player has any open or upcoming confirmed polls across their groups, linking directly to each poll.
+- `/g/[groupId]` (Group overview): Displays a clickable active/upcoming court poll banner directly beneath the primary session area whenever the group has an open or upcoming confirmed poll (hidden when none are active so the overview stays uncluttered).
+- `/g/[groupId]?tab=polls`: Dedicated **Polls** tab (`Polls` or `Polls (N)` when active polls exist) showing the **Court Polls** card for group members, **+ New Poll** for hosts/organizers, and the **Court Alerts** opt-in control.
 - `/g/[groupId]/polls/new`: Host/organizer form to create a poll with play date/time, voting deadline (before play starts), at least two court options (with optional map links and 1-tap **Recent group courts** pills populated from previously used group courts), and eligible audience selection drawn from active signed-in group members. Supports **Publish & notify** or **Save as draft**.
 - `/g/[groupId]/polls/[pollId]`: Shared poll page for eligible players and hosts.
 
@@ -28,7 +30,7 @@ Court polls let a group host or organizer propose a play date/time with multiple
 
 ## Push Alerts
 
-- The **Court Alerts** panel appears both inside the **Court Polls** card on the group's **Activity** tab (`/g/[groupId]?tab=activity`) for signed-in members (so players can opt in before a poll is posted) and on each poll page (`/g/[groupId]/polls/[pollId]`), providing **Enable court alerts** and **Turn alerts off**.
+- The **Court Alerts** panel appears both inside the **Court Polls** card on the group's **Polls** tab (`/g/[groupId]?tab=polls`) for signed-in members (so players can opt in before a poll is posted) and on each poll page (`/g/[groupId]/polls/[pollId]`), providing **Enable court alerts** and **Turn alerts off**.
 - Push alert status is checked per device (matching the current browser's active push subscription against the account's registered endpoints). If alerts are active on another device, the panel notes this and still lets the user enable alerts on the current device.
 - Browser notification permission is only requested after tapping **Enable court alerts**.
 - On iPhone/iPad outside Home Screen standalone mode, the panel displays instructions to add Pickleball Matchmaker to the Home Screen before enabling push alerts.

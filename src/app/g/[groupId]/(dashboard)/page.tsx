@@ -18,8 +18,10 @@ import { PastSessionsList } from "@/components/groups/past-sessions-list";
 import { EndSessionNowButton } from "@/components/groups/end-session-now-button";
 import { GroupTournamentsList } from "@/components/tournaments/group-tournaments-list";
 import { GroupPollsCard } from "@/components/polls/group-polls-card";
+import { GroupActivePollBanner } from "@/components/polls/group-active-poll-banner";
 import { WeeklyTrainingCard } from "@/components/training/weekly-training-card";
 import { getPollRepository } from "@/lib/polls/context";
+import { selectActiveOrUpcomingPolls } from "@/lib/polls/active";
 import type { CourtPollDetails } from "@/lib/polls/types";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import { StartOpenPlayButton, StartSessionModal } from "@/components/groups/start-session-modal";
@@ -54,7 +56,13 @@ export default async function GroupDashboardPage({
   ]);
   const tab = resolvedSearchParams.tab;
   const defaultTab =
-    tab === "leaderboard" ? "leaderboard" : tab === "activity" ? "activity" : "roster";
+    tab === "leaderboard"
+      ? "leaderboard"
+      : tab === "polls"
+        ? "polls"
+        : tab === "activity"
+          ? "activity"
+          : "roster";
   const repository = getActionRepository();
   const group = await repository.getGroup(groupId);
   if (!group) {
@@ -148,6 +156,7 @@ export default async function GroupDashboardPage({
       visibleGroupPolls = [];
     }
   }
+  const activeGroupPolls = selectActiveOrUpcomingPolls(visibleGroupPolls);
   let completedChallengeIds: string[] = [];
   let trainingLastResults: ReturnType<typeof toLastResultRecord> = {};
   if (currentTrainingPlan && (accountId || viewerPlayerId)) {
@@ -524,6 +533,14 @@ export default async function GroupDashboardPage({
         </section>
       )}
 
+      {isPartOfGroup && activeGroupPolls.length > 0 && (
+        <GroupActivePollBanner
+          groupId={groupId}
+          polls={activeGroupPolls}
+          viewerAccountId={accountId}
+        />
+      )}
+
         </div>
 
         {/* Right Main Column on Desktop */}
@@ -540,6 +557,7 @@ export default async function GroupDashboardPage({
       >
         <GroupTabs
           playerCount={players.length}
+          activePollCount={activeGroupPolls.length}
           defaultTab={defaultTab}
           rosterContent={
             <GroupOrganizersPanel
@@ -561,15 +579,19 @@ export default async function GroupDashboardPage({
               isGroupMember={isPartOfGroup}
             />
           }
+          pollsContent={
+            isPartOfGroup ? (
+              <GroupPollsCard
+                groupId={groupId}
+                polls={visibleGroupPolls}
+                isOrganizer={isOrganizer}
+                canEnableAlerts={Boolean(accountId)}
+              />
+            ) : undefined
+          }
           activityContent={
             isPartOfGroup ? (
               <div className="space-y-6">
-                <GroupPollsCard
-                  groupId={groupId}
-                  polls={visibleGroupPolls}
-                  isOrganizer={isOrganizer}
-                  canEnableAlerts={Boolean(accountId)}
-                />
                 <WeeklyTrainingCard
                   groupId={groupId}
                   isOrganizer={isOrganizer}

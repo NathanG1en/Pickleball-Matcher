@@ -38,7 +38,7 @@ export default async function NewCourtPollPage({
     <main className="min-h-screen p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
       <div className="flex items-center gap-3">
         <Link
-          href={`/g/${groupId}?tab=activity`}
+          href={`/g/${groupId}?tab=polls`}
           aria-label="Back to group"
           className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white border-2 border-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50"
         >
