@@ -7,8 +7,8 @@ import {
   CourtLocationAutocomplete,
   type CourtLocationValue,
 } from "./court-location-autocomplete";
-import { toLocalDateTimeInput } from "./poll-client-utils";
-import { usePollWeather, type WeatherQueryItem } from "./use-poll-weather";
+import { buildWeatherQueryItems, toLocalDateTimeInput } from "./poll-client-utils";
+import { usePollWeather } from "./use-poll-weather";
 
 const EMPTY_LOCATION: CourtLocationValue = {
   courtName: "",
@@ -49,28 +49,27 @@ export function SuggestCourtForm({
   const [suggestPlayAt, setSuggestPlayAt] = useState(() => toLocalDateTimeInput(pollPlayAt));
   const [submitting, setSubmitting] = useState(false);
 
-  const weatherQueries = useMemo<WeatherQueryItem[]>(() => {
-    if (!showSuggestForm || suggestLocation.latitude === null || suggestLocation.longitude === null) {
-      return [];
-    }
-    const rawPlayAt = isOpenSignup && suggestPlayAt ? new Date(suggestPlayAt) : new Date(pollPlayAt);
-    if (Number.isNaN(rawPlayAt.getTime())) return [];
-    return [
-      {
-        key: "__suggest__",
-        latitude: suggestLocation.latitude,
-        longitude: suggestLocation.longitude,
-        playAt: rawPlayAt.toISOString(),
-      },
-    ];
-  }, [
-    showSuggestForm,
-    suggestLocation.latitude,
-    suggestLocation.longitude,
-    isOpenSignup,
-    suggestPlayAt,
-    pollPlayAt,
-  ]);
+  const weatherQueries = useMemo(
+    () =>
+      showSuggestForm
+        ? buildWeatherQueryItems([
+            {
+              key: "__suggest__",
+              latitude: suggestLocation.latitude,
+              longitude: suggestLocation.longitude,
+              playAt: isOpenSignup && suggestPlayAt ? suggestPlayAt : pollPlayAt,
+            },
+          ])
+        : [],
+    [
+      showSuggestForm,
+      suggestLocation.latitude,
+      suggestLocation.longitude,
+      isOpenSignup,
+      suggestPlayAt,
+      pollPlayAt,
+    ],
+  );
 
   const weatherForecasts = usePollWeather(weatherQueries);
 

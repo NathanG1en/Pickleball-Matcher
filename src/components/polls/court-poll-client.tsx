@@ -14,11 +14,15 @@ import {
   isApplePlatform,
 } from "@/lib/polls/location";
 import { ConfirmVenueSheet } from "./confirm-venue-sheet";
-import { formatNotificationSummary, getBrowserTimeZone } from "./poll-client-utils";
+import {
+  buildWeatherQueryItems,
+  formatNotificationSummary,
+  getBrowserTimeZone,
+} from "./poll-client-utils";
 import { PollHeaderCard } from "./poll-header-card";
 import { PollTimeDate } from "./poll-time-date";
 import { SuggestCourtForm } from "./suggest-court-form";
-import { usePollWeather, type WeatherQueryItem } from "./use-poll-weather";
+import { usePollWeather } from "./use-poll-weather";
 import { useViewerLocation } from "./use-viewer-location";
 import { WeatherPill } from "./weather-pill";
 
@@ -60,20 +64,18 @@ export function CourtPollClient({
   const isOpenSignup = data.poll.pollType === "open_signup";
   const canPublishDraft = isHost || (isOpenSignup && canDelete);
 
-  const weatherQueries = useMemo<WeatherQueryItem[]>(() => {
-    const items: WeatherQueryItem[] = [];
-    for (const option of data.options) {
-      if (option.latitude !== null && option.longitude !== null) {
-        items.push({
+  const weatherQueries = useMemo(
+    () =>
+      buildWeatherQueryItems(
+        data.options.map((option) => ({
           key: option.id,
           latitude: option.latitude,
           longitude: option.longitude,
           playAt: option.playAt ?? data.poll.playAt,
-        });
-      }
-    }
-    return items;
-  }, [data.options, data.poll.playAt]);
+        })),
+      ),
+    [data.options, data.poll.playAt],
+  );
 
   const weatherForecasts = usePollWeather(weatherQueries);
 
