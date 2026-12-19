@@ -221,15 +221,20 @@ export async function publishCourtPoll(
   if (!canHost && !canPublishOpenSignup) {
     throw new PollError("Only a group host or organizer can publish this poll.", 403);
   }
-  const group = await deps.domainRepo.getGroup(poll.groupId);
+  const [group, senderAccount] = await Promise.all([
+    deps.domainRepo.getGroup(poll.groupId),
+    deps.domainRepo.getPlayerAccount(actorAccountId),
+  ]);
   if (!group) {
     throw new PollError("Group not found.", 404);
   }
 
   const copy = buildPublishNotificationCopy({
     groupName: group.name,
+    senderName: senderAccount?.name ?? null,
     poll,
     timeZone: options?.timeZone,
+    now,
   });
 
   // Commit poll transition + durable notification event BEFORE delivering push alerts.

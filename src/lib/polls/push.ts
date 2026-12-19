@@ -165,28 +165,74 @@ export function formatShortDateTime(date: Date, timeZone?: string): string {
   }
 }
 
+export function formatTimeOnly(date: Date, timeZone?: string): string {
+  const safeTimeZone = resolveTimeZone(timeZone);
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: safeTimeZone,
+    }).format(date);
+  } catch {
+    return date.toISOString();
+  }
+}
+
+function getCalendarDayIndex(date: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone,
+  }).formatToParts(date);
+  const year = Number(parts.find((p) => p.type === "year")?.value ?? 0);
+  const month = Number(parts.find((p) => p.type === "month")?.value ?? 1);
+  const day = Number(parts.find((p) => p.type === "day")?.value ?? 1);
+  return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
+}
+
+export function formatRelativeNotificationDay(
+  date: Date,
+  now: Date = new Date(),
+  timeZone?: string,
+): string {
+  const safeTimeZone = resolveTimeZone(timeZone);
+  try {
+    const diffDays = getCalendarDayIndex(date, safeTimeZone) - getCalendarDayIndex(now, safeTimeZone);
+    if (diffDays === 0) return "today";
+    if (diffDays === 1) return "tomorrow";
+    if (diffDays > 1) return `in ${diffDays} days`;
+    const shortDate = new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      timeZone: safeTimeZone,
+    }).format(date);
+    return `on ${shortDate}`;
+  } catch {
+    return "soon";
+  }
+}
+
 export function buildPublishNotificationCopy(params: {
   groupName: string;
+  senderName?: string | null;
   poll: Pick<CourtPollRecord, "id" | "groupId" | "pollType" | "title" | "playAt" | "votingDeadline">;
   timeZone?: string;
+  now?: Date;
 }): { title: string; body: string; url: string } {
-  const playLabel = formatShortDateTime(params.poll.playAt, params.timeZone);
-  const heading =
-    params.poll.title ||
-    (params.poll.pollType === "open_signup"
-      ? `${params.groupName} open signup`
-      : `${params.groupName} court poll`);
-  if (params.poll.pollType === "open_signup") {
-    return {
-      title: heading,
-      body: `Open signup starting ${playLabel}. Join a court & time or add your own.`,
-      url: `/g/${params.poll.groupId}/polls/${params.poll.id}`,
-    };
-  }
-  const deadlineLabel = formatShortDateTime(params.poll.votingDeadline, params.timeZone);
+  const heading = params.poll.title?.trim() || params.groupName;
+  const sender = params.senderName?.trim() || params.groupName;
+  const timeLabel = formatTimeOnly(params.poll.playAt, params.timeZone);
+  const relativeDay = formatRelativeNotificationDay(
+    params.poll.playAt,
+    params.now ?? new Date(),
+    params.timeZone,
+  );
+  const cta = params.poll.pollType === "open_signup" ? "Join now?" : "Vote now?";
+
   return {
     title: heading,
-    body: `Pickleball ${playLabel}. Vote for a court by ${deadlineLabel}.`,
+    body: `${sender} is proposing pickleball at ${timeLabel} ${relativeDay}. ${cta}`,
     url: `/g/${params.poll.groupId}/polls/${params.poll.id}`,
   };
 }

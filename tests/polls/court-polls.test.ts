@@ -1118,8 +1118,10 @@ describe("court polls and push alerts", () => {
       timeZone: "America/New_York",
     });
 
-    expect(sentPayloads[0]?.body).toContain("6:30 PM EST (Sun, Dec 6)");
-    expect(sentPayloads[0]?.body).toContain("12:00 PM EST (Sun, Dec 6)");
+    expect(sentPayloads[0]?.title).toBe("Evening Rally");
+    expect(sentPayloads[0]?.body).toBe(
+      "Host Alex is proposing pickleball at 6:30 PM today. Vote now?",
+    );
     expect(sentPayloads[0]?.body).not.toContain("UTC");
 
     await confirmCourtPoll(deps, "acc_host", created.details.poll.id, {
@@ -1130,6 +1132,36 @@ describe("court polls and push alerts", () => {
 
     expect(sentPayloads[1]?.body).toContain("6:30 PM EST (Sun, Dec 6)");
     expect(sentPayloads[1]?.body).not.toContain("UTC");
+
+    // Untitled poll defaults notification title to group name and formats relative days (tomorrow / in X days)
+    const tomorrowPoll = await createCourtPoll(deps, "acc_host", {
+      groupId: "grp_1",
+      playAt: "2026-12-07T23:30:00Z",
+      votingDeadline: "2026-12-07T17:00:00Z",
+      options: [{ courtName: "Court A" }, { courtName: "Court B" }],
+      audienceAccountIds: ["acc_p1"],
+      publishImmediately: true,
+      timeZone: "America/New_York",
+    });
+    expect(tomorrowPoll.details.poll.title).toBeNull();
+    expect(sentPayloads[2]?.title).toBe("Riverfront Crew");
+    expect(sentPayloads[2]?.body).toBe(
+      "Host Alex is proposing pickleball at 6:30 PM tomorrow. Vote now?",
+    );
+
+    await createCourtPoll(deps, "acc_host", {
+      groupId: "grp_1",
+      playAt: "2026-12-09T23:30:00Z",
+      votingDeadline: "2026-12-09T17:00:00Z",
+      options: [{ courtName: "Court A" }, { courtName: "Court B" }],
+      audienceAccountIds: ["acc_p1"],
+      publishImmediately: true,
+      timeZone: "America/New_York",
+    });
+    expect(sentPayloads[3]?.title).toBe("Riverfront Crew");
+    expect(sentPayloads[3]?.body).toBe(
+      "Host Alex is proposing pickleball at 6:30 PM in 3 days. Vote now?",
+    );
   });
 
   it("delivers push notifications in bounded parallel batches with accurate mixed-outcome counts", async () => {

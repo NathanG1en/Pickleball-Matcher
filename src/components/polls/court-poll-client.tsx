@@ -483,7 +483,7 @@ export function CourtPollClient({
     try {
       if (navigator.share) {
         await navigator.share({
-          title: data.poll.title || `${groupName} court poll`,
+          title: data.poll.title || groupName,
           url,
         });
         setShareFeedback("Poll link shared.");
@@ -507,7 +507,7 @@ export function CourtPollClient({
       <header className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-3">
         <div className="flex items-start justify-between gap-2.5">
           <h1 className="min-w-0 flex-1 font-display text-2xl sm:text-3xl font-black uppercase text-black leading-tight">
-            {data.poll.title || `${groupName} Court Poll`}
+            {data.poll.title || groupName}
           </h1>
           <div className="flex items-center gap-2 shrink-0">
             {data.poll.status !== "draft" && (

@@ -273,7 +273,7 @@ export function CreatePollForm({
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder={isOpenSignup ? `${groupName} open signup` : `${groupName} court poll`}
+            placeholder={groupName}
             maxLength={120}
             className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black placeholder:font-semibold placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black"
           />
