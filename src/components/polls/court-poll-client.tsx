@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import type {
+  CourtPollVoter,
   NotificationDispatchSummary,
   SavedGroupCourt,
   SerializedCourtPollDetails,
@@ -102,6 +103,7 @@ export function CourtPollClient({
   initialPushEnabled,
   savedCourts = [],
   currentAccountId = null,
+  currentVoter = null,
 }: {
   initialPoll: SerializedCourtPollDetails;
   groupName: string;
@@ -111,6 +113,7 @@ export function CourtPollClient({
   initialPushEnabled: boolean;
   savedCourts?: readonly SavedGroupCourt[];
   currentAccountId?: string | null;
+  currentVoter?: CourtPollVoter | null;
 }) {
   const router = useRouter();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
@@ -186,6 +189,20 @@ export function CourtPollClient({
 
   const isOpenSignup = data.poll.pollType === "open_signup";
   const canPublishDraft = isHost || (isOpenSignup && canDelete);
+
+  function getProjectedVoters(
+    savedVoters: readonly CourtPollVoter[],
+    isSelected: boolean,
+  ): readonly CourtPollVoter[] {
+    if (!data.isVotingOpen || !currentVoter) {
+      return savedVoters;
+    }
+    const others = savedVoters.filter((v) => v.accountId !== currentVoter.accountId);
+    return isSelected ? [currentVoter, ...others] : others;
+  }
+
+  const projectedCantMakeItVoters = getProjectedVoters(data.cantMakeItVoters, cantMakeIt);
+  const projectedCantMakeItCount = projectedCantMakeItVoters.length;
 
   const weatherQueries = useMemo<WeatherQueryItem[]>(() => {
     const items: WeatherQueryItem[] = [];
@@ -1023,17 +1040,11 @@ export function CourtPollClient({
                     )
                   : null;
               const forecast = weatherForecasts[option.id] ?? null;
-              const showRow2 = Boolean(mapHref || option.voters.length > 0);
+              const projectedVoters = getProjectedVoters(option.voters, checked);
+              const projectedVoteCount = projectedVoters.length;
+              const showRow2 = Boolean(mapHref || projectedVoters.length > 0);
               const hadMyResponse = Boolean(data.myResponse);
               const hasDraftResponse = cantMakeIt || selectedOptionIds.length > 0;
-              const wasSelectedByMe = Boolean(
-                data.myResponse &&
-                  !data.myResponse.cantMakeIt &&
-                  data.myResponse.selectedOptionIds.includes(option.id),
-              );
-              const projectedVoteCount = data.isVotingOpen
-                ? Math.max(0, option.voteCount + (checked ? 1 : 0) - (wasSelectedByMe ? 1 : 0))
-                : option.voteCount;
               const projectedTotalResponded = data.isVotingOpen
                 ? Math.max(
                     0,
@@ -1123,11 +1134,11 @@ export function CourtPollClient({
                         </a>
                       )}
 
-                      {option.voters.length > 0 && (
+                      {projectedVoters.length > 0 && (
                         <VoterAvatarStack
-                          voters={option.voters}
+                          voters={projectedVoters}
                           onOpen={() => setVoterSheetTarget({ kind: "option", optionId: option.id })}
-                          ariaLabel={`View ${option.voters.length} ${option.voters.length === 1 ? "player" : "players"} for ${option.courtName}`}
+                          ariaLabel={`View ${projectedVoters.length} ${projectedVoters.length === 1 ? "player" : "players"} for ${option.courtName}`}
                           testId={`court-option-voters-${option.id}`}
                           className="shrink-0 ml-auto"
                         />
@@ -1187,19 +1198,19 @@ export function CourtPollClient({
                 </label>
 
                 <div className="flex items-center gap-2.5 shrink-0">
-                  {data.cantMakeItVoters.length > 0 && (
+                  {projectedCantMakeItVoters.length > 0 && (
                     <VoterAvatarStack
-                      voters={data.cantMakeItVoters}
+                      voters={projectedCantMakeItVoters}
                       onOpen={() => setVoterSheetTarget({ kind: "cantMakeIt" })}
-                      ariaLabel={`View ${data.cantMakeItVoters.length} ${data.cantMakeItVoters.length === 1 ? "player" : "players"} who can't make it`}
+                      ariaLabel={`View ${projectedCantMakeItVoters.length} ${projectedCantMakeItVoters.length === 1 ? "player" : "players"} who can't make it`}
                       testId="cant-make-it-voters"
                     />
                   )}
                   <span
-                    aria-label={`${data.cantMakeItCount} can't make it`}
+                    aria-label={`${projectedCantMakeItCount} can't make it`}
                     className="font-mono text-base font-black text-neutral-700 tabular-nums"
                   >
-                    {data.cantMakeItCount}
+                    {projectedCantMakeItCount}
                   </span>
                 </div>
               </div>
@@ -1591,7 +1602,7 @@ export function CourtPollClient({
         }
 
         if (voterSheetTarget.kind === "cantMakeIt") {
-          const count = data.cantMakeItVoters.length;
+          const count = projectedCantMakeItVoters.length;
           return (
             <VoterListSheet
               isOpen
@@ -1599,14 +1610,19 @@ export function CourtPollClient({
               title="Can't make it"
               subtitle={`${count} ${count === 1 ? "player" : "players"} can't make it`}
               statusLabel="Can't make it"
-              voters={data.cantMakeItVoters}
+              voters={projectedCantMakeItVoters}
               currentAccountId={currentAccountId}
             />
           );
         }
 
         const targetOption = data.options.find((opt) => opt.id === voterSheetTarget.optionId);
-        const voters = targetOption?.voters ?? [];
+        const isTargetSelected = Boolean(
+          targetOption && !cantMakeIt && selectedOptionIds.includes(targetOption.id),
+        );
+        const voters = targetOption
+          ? getProjectedVoters(targetOption.voters, isTargetSelected)
+          : [];
         const count = voters.length;
         const verb = isOpenSignup ? "joined" : "voted";
         return (

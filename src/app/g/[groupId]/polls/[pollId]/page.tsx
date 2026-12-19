@@ -7,6 +7,7 @@ import { CourtPollClient } from "@/components/polls/court-poll-client";
 import { getPollRepository, getPushTransport } from "@/lib/polls/context";
 import { PollError, serializePollDetails } from "@/lib/polls/repository";
 import { getCourtPollForViewer } from "@/lib/polls/service";
+import type { CourtPollVoter } from "@/lib/polls/types";
 
 export default async function CourtPollPage({
   params,
@@ -88,11 +89,19 @@ export default async function CourtPollPage({
     );
   }
 
-  const [subscriptions, savedCourts] = await Promise.all([
+  const audienceViewer = details.audience.find((member) => member.accountId === accountId);
+  const [subscriptions, savedCourts, fallbackViewerAccount] = await Promise.all([
     pollRepo.listPushSubscriptionsForAccount(accountId),
     pollRepo.listSavedGroupCourts(groupId),
+    audienceViewer ? Promise.resolve(null) : domainRepo.getPlayerAccount(accountId),
   ]);
-  const inAudience = details.audience.some((member) => member.accountId === accountId);
+  const inAudience = Boolean(audienceViewer);
+  const currentVoter: CourtPollVoter = {
+    accountId,
+    name: audienceViewer?.name ?? fallbackViewerAccount?.name ?? "You",
+    avatarColor: audienceViewer?.avatarColor ?? fallbackViewerAccount?.avatarColor ?? null,
+    avatarIcon: audienceViewer?.avatarIcon ?? fallbackViewerAccount?.avatarIcon ?? null,
+  };
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
@@ -116,6 +125,7 @@ export default async function CourtPollPage({
         initialPushEnabled={subscriptions.length > 0}
         savedCourts={savedCourts}
         currentAccountId={accountId}
+        currentVoter={currentVoter}
       />
     </main>
   );
