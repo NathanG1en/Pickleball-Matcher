@@ -31,19 +31,24 @@ export function GroupActivePollBanner({
           : isOpen
             ? "bg-[#FEF9C3]"
             : "bg-[#FFFDF7]";
-        const statusText = isOpenSignup
-          ? isOpen
-            ? viewerVoted
-              ? "Signed up · Open signup"
-              : `Open signup · ${item.options.length} ${item.options.length === 1 ? "slot" : "slots"}`
-            : "Open signup"
-          : isConfirmed
-            ? `Confirmed: ${confirmedOption?.courtName ?? "Venue set"}`
-            : isOpen
-              ? viewerVoted
-                ? "Voted · Open for voting"
-                : "Open for voting"
-              : "Voting closed · Awaiting venue";
+
+        const subtitleParts: string[] = [];
+        if (isOpenSignup) {
+          subtitleParts.push(
+            `${item.options.length} ${item.options.length === 1 ? "slot" : "slots"}`,
+          );
+          subtitleParts.push(`${item.totalResponded}/${item.audience.length} responded`);
+          if (viewerVoted) subtitleParts.push("Signed up");
+        } else if (isConfirmed) {
+          subtitleParts.push(`Confirmed: ${confirmedOption?.courtName ?? "Venue set"}`);
+          subtitleParts.push(`${item.totalResponded}/${item.audience.length} voted`);
+        } else if (isOpen) {
+          subtitleParts.push(`${item.totalResponded}/${item.audience.length} voted`);
+          if (viewerVoted) subtitleParts.push("Voted");
+        } else {
+          subtitleParts.push("Voting closed");
+          subtitleParts.push(`${item.totalResponded}/${item.audience.length} voted`);
+        }
 
         return (
           <Link
@@ -54,11 +59,21 @@ export function GroupActivePollBanner({
           >
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <p className="font-display text-lg font-black uppercase tracking-tight text-black leading-none truncate">
-                  {item.poll.title || (isOpenSignup ? "Open Signup" : "Court Poll")}
+                <p className="text-base sm:text-lg font-black text-black leading-snug truncate">
+                  {item.poll.title ? (
+                    <>
+                      <span>{item.poll.title}</span>
+                      <span className="mx-1.5 text-black/40">·</span>
+                    </>
+                  ) : null}
+                  <PollTimeDate
+                    date={item.poll.playAt}
+                    format="date-comma-time"
+                    className="tabular-nums"
+                  />
                 </p>
-                <p className="mt-1 text-xs font-bold text-neutral-700 truncate">
-                  {statusText} · {item.totalResponded}/{item.audience.length} {isOpenSignup ? "responded" : "voted"}
+                <p className="mt-0.5 text-xs font-bold text-neutral-700 truncate">
+                  {subtitleParts.join(" · ")}
                 </p>
               </div>
               <span className="inline-flex items-center justify-center shrink-0 h-9 px-3.5 rounded-xl bg-black text-white text-sm font-bold whitespace-nowrap">
@@ -66,30 +81,16 @@ export function GroupActivePollBanner({
               </span>
             </div>
 
-            <div className="mt-2.5 pt-2 border-t border-black/15 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs">
-              <p className="font-bold text-neutral-700">
-                <span className="uppercase tracking-wide text-[10px] font-black text-neutral-600 mr-1">
-                  {isOpenSignup ? "Starts" : "Play"}
-                </span>
+            {!isOpenSignup && !isConfirmed && isOpen && (
+              <p className="mt-2.5 pt-2 border-t border-black/15 text-xs font-bold text-neutral-700">
+                Poll ends{" "}
                 <PollTimeDate
-                  date={item.poll.playAt}
-                  timeClassName="text-sm font-black text-black tabular-nums"
-                  dateClassName="text-xs font-semibold text-neutral-600"
+                  date={item.poll.votingDeadline}
+                  format="date-comma-time"
+                  className="font-black text-black tabular-nums"
                 />
               </p>
-              {!isOpenSignup && !isConfirmed && (
-                <p className="font-bold text-neutral-700">
-                  <span className="uppercase tracking-wide text-[10px] font-black text-neutral-600 mr-1">
-                    {isOpen ? "Vote by" : "Closed"}
-                  </span>
-                  <PollTimeDate
-                    date={item.poll.votingDeadline}
-                    timeClassName="text-sm font-black text-black tabular-nums"
-                    dateClassName="text-xs font-semibold text-neutral-600"
-                  />
-                </p>
-              )}
-            </div>
+            )}
           </Link>
         );
       })}
