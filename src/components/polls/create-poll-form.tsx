@@ -363,14 +363,7 @@ export function CreatePollForm({
 
       {/* Invite — directly on canvas, segmented pill toggle */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-xl font-black uppercase text-black">Invite</h2>
-          {inviteMode === "specific" && (
-            <span className="text-xs font-bold text-neutral-600">
-              {selectedAudience.length} of {members.length} selected
-            </span>
-          )}
-        </div>
+        <h2 className="font-display text-xl font-black uppercase text-black">Invite</h2>
 
         <div className="grid grid-cols-2 gap-1 rounded-2xl border-2 border-black bg-white p-1.5 shadow-[3px_3px_0px_0px_#000]">
           <button
@@ -402,34 +395,67 @@ export function CreatePollForm({
           </button>
         </div>
 
-        {inviteMode === "specific" && (
-          <div className="rounded-2xl border-2 border-black bg-white p-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {members.map((member) => {
-              const isHostRow = member.accountId === hostAccountId;
-              const checked = isHostRow || selectedAudience.includes(member.accountId);
-              return (
-                <label
-                  key={member.accountId}
-                  className={`flex items-center gap-2.5 rounded-xl border-2 border-black px-3 py-2 text-sm font-bold ${
-                    checked ? "bg-[#FEF7C3]" : "bg-white"
-                  } ${isHostRow ? "opacity-80" : "cursor-pointer"}`}
+        {inviteMode === "specific" && (() => {
+          const allSelected = members.every(
+            (m) => m.accountId === hostAccountId || selectedAudience.includes(m.accountId),
+          );
+          const selectedCount = members.filter(
+            (m) => m.accountId === hostAccountId || selectedAudience.includes(m.accountId),
+          ).length;
+
+          return (
+            <div className="rounded-2xl border-2 border-black bg-white p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black uppercase tracking-wide text-neutral-700">
+                  Select players ({selectedCount}/{members.length})
+                </span>
+                <button
+                  type="button"
+                  data-testid="toggle-select-all-players-button"
+                  onClick={() => {
+                    if (allSelected) {
+                      setSelectedAudience([hostAccountId]);
+                    } else {
+                      setSelectedAudience(members.map((m) => m.accountId));
+                    }
+                  }}
+                  className="text-xs font-black text-black underline underline-offset-2 hover:text-neutral-700 cursor-pointer"
                 >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={isHostRow}
-                    onChange={() => toggleAudienceMember(member.accountId)}
-                    className="h-4 w-4 accent-black"
-                  />
-                  <span className="truncate text-black">
-                    {member.name}
-                    {isHostRow ? " (Host)" : ""}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        )}
+                  {allSelected ? "Clear all" : "Select all"}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {members.map((member) => {
+                  const isHostRow = member.accountId === hostAccountId;
+                  const checked = isHostRow || selectedAudience.includes(member.accountId);
+                  return (
+                    <label
+                      key={member.accountId}
+                      className={`flex items-center gap-3 rounded-xl border-2 px-3.5 py-2.5 text-sm font-bold transition-colors ${
+                        checked
+                          ? "border-black bg-[#ECFCCB]"
+                          : "border-neutral-200 bg-[#FAFAF8] hover:border-neutral-400"
+                      } ${isHostRow ? "opacity-80" : "cursor-pointer"}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={isHostRow}
+                        onChange={() => toggleAudienceMember(member.accountId)}
+                        className="h-4 w-4 rounded accent-black shrink-0"
+                      />
+                      <span className="truncate text-black">
+                        {member.name}
+                        {isHostRow ? " (You)" : ""}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       {error && (
