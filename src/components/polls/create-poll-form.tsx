@@ -51,12 +51,7 @@ export function CreatePollForm({
   const isOpenSignup = pollType === "open_signup";
   const showPerOptionTime = isOpenSignup || differentTimePerCourt;
   const minOptions = isOpenSignup ? 1 : 2;
-  const requiredOptionsFilled =
-    options.length >= minOptions &&
-    options
-      .slice(0, Math.min(2, options.length))
-      .every((opt) => opt.courtName.trim().length > 0);
-  const canAddMoreOptions = requiredOptionsFilled && options.length < 12;
+  const canAddMoreOptions = options.length < 12;
 
   function updateOption(index: number, field: keyof CourtOptionDraft, value: string) {
     setOptions((prev) =>
