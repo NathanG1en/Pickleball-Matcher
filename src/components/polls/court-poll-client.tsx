@@ -737,19 +737,21 @@ export function CourtPollClient({
                             disabled={busyAction !== null}
                             onClick={() => void handleToggleTimeVote(suggestion.id)}
                             aria-pressed={suggestion.votedByMe}
-                            aria-label={`Upvote time suggestion (${suggestion.voteCount})`}
+                            aria-label={`Vote for suggested time (${suggestion.voteCount} ${suggestion.voteCount === 1 ? "vote" : "votes"})`}
                             data-testid={`vote-time-suggestion-${suggestion.id}`}
-                            className={`shrink-0 rounded-full border-2 border-black px-3.5 py-1 text-sm font-black tabular-nums transition-colors cursor-pointer disabled:opacity-50 ${
+                            className={`shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-xs font-black uppercase tabular-nums transition-colors cursor-pointer disabled:opacity-50 ${
                               suggestion.votedByMe
                                 ? "bg-[#ccff00] text-black"
                                 : "bg-white text-black hover:bg-neutral-100"
                             }`}
                           >
-                            +1 · {suggestion.voteCount}
+                            {suggestion.voteCount}{" "}
+                            {suggestion.voteCount === 1 ? "vote" : "votes"}
                           </button>
                         ) : (
-                          <span className="shrink-0 rounded-full border border-neutral-300 bg-white px-3.5 py-1 text-sm font-black text-neutral-700 tabular-nums">
-                            +1 · {suggestion.voteCount}
+                          <span className="shrink-0 rounded-full border border-neutral-300 bg-white px-3.5 py-1 font-mono text-xs font-black uppercase text-neutral-700 tabular-nums">
+                            {suggestion.voteCount}{" "}
+                            {suggestion.voteCount === 1 ? "vote" : "votes"}
                           </span>
                         )}
                       </div>
