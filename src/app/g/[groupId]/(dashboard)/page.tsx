@@ -19,6 +19,7 @@ import { EndSessionNowButton } from "@/components/groups/end-session-now-button"
 import { GroupTournamentsList } from "@/components/tournaments/group-tournaments-list";
 import { GroupPollsCard } from "@/components/polls/group-polls-card";
 import { GroupActivePollBanner } from "@/components/polls/group-active-poll-banner";
+import { NewPollTrigger } from "@/components/polls/new-poll-trigger";
 import { WeeklyTrainingCard } from "@/components/training/weekly-training-card";
 import { getPollRepository } from "@/lib/polls/context";
 import { selectActiveOrUpcomingPolls } from "@/lib/polls/active";
@@ -533,6 +534,10 @@ export default async function GroupDashboardPage({
             There are no games in progress right now. Live matchups will appear here when an organizer starts a session.
           </p>
         </section>
+      )}
+
+      {isPartOfGroup && Boolean(accountId) && (
+        <NewPollTrigger groupId={groupId} isOrganizer={isOrganizer} />
       )}
 
       {isPartOfGroup && activeGroupPolls.length > 0 && (

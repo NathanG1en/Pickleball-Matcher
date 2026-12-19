@@ -14,14 +14,17 @@ export function NewPollTrigger({
 }) {
   const [isOpen, setIsOpen] = useState(false);
 
+  const buttonClasses =
+    "w-full min-h-[48px] py-3 px-5 rounded-2xl bg-white hover:bg-neutral-50 text-black border-2 border-black text-sm sm:text-base font-black tracking-tight shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all flex items-center justify-center gap-2 cursor-pointer";
+
   if (!isOrganizer) {
     return (
       <Link
         href={`/g/${groupId}/polls/new?type=open_signup`}
         data-testid="create-court-poll-link"
-        className="px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+        className={buttonClasses}
       >
-        + New Poll
+        <span>+ Create a Poll</span>
       </Link>
     );
   }
@@ -32,9 +35,9 @@ export function NewPollTrigger({
         type="button"
         onClick={() => setIsOpen(true)}
         data-testid="create-court-poll-link"
-        className="px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+        className={buttonClasses}
       >
-        + New Poll
+        <span>+ Create a Poll</span>
       </button>
 
       <BottomSheet
