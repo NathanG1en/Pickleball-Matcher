@@ -7,7 +7,7 @@ import type {
   SavedGroupCourt,
   SerializedCourtPollDetails,
 } from "@/lib/polls/types";
-import { BellIcon, CalendarIcon, MapPinIcon, ShareIcon, Trash2Icon, XIcon } from "@/components/ui/icons";
+import { BellIcon, CalendarIcon, CheckIcon, MapPinIcon, ShareIcon, Trash2Icon, XIcon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -228,6 +228,15 @@ export function CourtPollClient({
     () => data.options.find((opt) => opt.id === confirmOptionId) ?? null,
     [data.options, confirmOptionId],
   );
+
+  const hasUnsavedVoteChanges = useMemo(() => {
+    if (!data.myResponse) return true;
+    if (cantMakeIt !== data.myResponse.cantMakeIt) return true;
+    if (cantMakeIt) return false;
+    const savedSet = new Set(data.myResponse.selectedOptionIds);
+    if (savedSet.size !== selectedOptionIds.length) return true;
+    return selectedOptionIds.some((id) => !savedSet.has(id));
+  }, [data.myResponse, cantMakeIt, selectedOptionIds]);
 
   function handleOpenConfirmSheet() {
     setError(null);
@@ -1065,13 +1074,7 @@ export function CourtPollClient({
                         )}
                       </div>
                     </label>
-                    <span
-                      className={`shrink-0 rounded-full px-3 py-1 font-mono text-xs font-black uppercase tabular-nums ${
-                        checked || isConfirmed
-                          ? "border-2 border-black bg-white text-black"
-                          : "border border-neutral-300 bg-white text-neutral-700"
-                      }`}
-                    >
+                    <span className="shrink-0 font-mono text-sm font-black text-black tabular-nums">
                       {option.voteCount}{" "}
                       {isOpenSignup ? "joined" : option.voteCount === 1 ? "vote" : "votes"}
                     </span>
@@ -1230,25 +1233,37 @@ export function CourtPollClient({
             </div>
           )}
 
-          {data.isVotingOpen && (
-            <button
-              type="button"
-              onClick={() => void handleSaveVote()}
-              disabled={busyAction !== null}
-              data-testid="save-poll-response-button"
-              className="w-full py-3.5 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
-            >
-              {busyAction === "vote"
-                ? "Saving..."
-                : isOpenSignup
-                  ? data.myResponse
-                    ? "Update signup"
-                    : "Save signup"
-                  : data.myResponse
-                    ? "Update response"
-                    : "Save response"}
-            </button>
-          )}
+          {data.isVotingOpen && (() => {
+            const isSavedUpToDate = Boolean(data.myResponse) && !hasUnsavedVoteChanges;
+            return (
+              <button
+                type="button"
+                onClick={() => void handleSaveVote()}
+                disabled={busyAction !== null || isSavedUpToDate}
+                data-testid="save-poll-response-button"
+                className={`w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl border-2 text-base font-black transition-all ${
+                  isSavedUpToDate
+                    ? "bg-[#F6F5EE] text-neutral-600 border-neutral-300 cursor-default"
+                    : "bg-[#ccff00] hover:bg-[#b8eb00] text-black border-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
+                }`}
+              >
+                {busyAction === "vote" ? (
+                  "Saving..."
+                ) : isSavedUpToDate ? (
+                  <>
+                    <CheckIcon className="h-4 w-4 stroke-[3]" />
+                    <span>{isOpenSignup ? "Signed up" : "Response saved"}</span>
+                  </>
+                ) : isOpenSignup ? (
+                  data.myResponse ? "Update signup" : "Save signup"
+                ) : data.myResponse ? (
+                  "Update response"
+                ) : (
+                  "Save response"
+                )}
+              </button>
+            );
+          })()}
             </div>
           )}
         </section>
