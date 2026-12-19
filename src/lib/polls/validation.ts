@@ -54,11 +54,18 @@ export const pollOptionInputSchema = z.object({
       message: "Map link must be a valid http or https URL.",
     })
     .transform((value) => (value ? normalizeMapUrl(value) : null)),
+  playAt: z
+    .string()
+    .datetime({ offset: true, message: "Slot date and time must include timezone info." })
+    .optional()
+    .nullable()
+    .transform((value) => value ?? null),
 });
 
 export const createCourtPollInputSchema = z
   .object({
     groupId: z.string().trim().min(1, "Group ID is required."),
+    pollType: z.enum(["vote", "open_signup"]).optional().default("vote"),
     title: z
       .string()
       .trim()
@@ -66,13 +73,17 @@ export const createCourtPollInputSchema = z
       .optional()
       .nullable()
       .transform((value) => (value && value.length > 0 ? value : null)),
-    playAt: z.string().datetime({ offset: true, message: "Play date and time must include timezone info." }),
+    playAt: z
+      .string()
+      .datetime({ offset: true, message: "Play date and time must include timezone info." })
+      .optional(),
     votingDeadline: z
       .string()
-      .datetime({ offset: true, message: "Voting deadline must include timezone info." }),
+      .datetime({ offset: true, message: "Voting deadline must include timezone info." })
+      .optional(),
     options: z
       .array(pollOptionInputSchema)
-      .min(2, "Add at least two court options.")
+      .min(1, "Add at least one court option.")
       .max(12, "Polls support up to 12 court options."),
     audienceAccountIds: z
       .array(z.string().trim().min(1))
@@ -82,6 +93,41 @@ export const createCourtPollInputSchema = z
     timeZone: optionalTimeZoneSchema,
   })
   .superRefine((data, ctx) => {
+    if (data.pollType === "open_signup") {
+      const hasSlotTimes = data.options.every((opt) => Boolean(opt.playAt || data.playAt));
+      if (!hasSlotTimes) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["options"],
+          message: "Each court slot needs a date and time.",
+        });
+      }
+      return;
+    }
+
+    if (data.options.length < 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["options"],
+        message: "Add at least two court options.",
+      });
+    }
+    if (!data.playAt) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["playAt"],
+        message: "Play date and time is required.",
+      });
+      return;
+    }
+    if (!data.votingDeadline) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["votingDeadline"],
+        message: "Voting deadline is required.",
+      });
+      return;
+    }
     const playAtDate = new Date(data.playAt);
     const deadlineDate = new Date(data.votingDeadline);
     if (Number.isNaN(playAtDate.getTime())) {

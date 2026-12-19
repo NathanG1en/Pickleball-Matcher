@@ -19,6 +19,9 @@ export function isActiveOrUpcomingPoll(
   if (poll.status === "draft") return false;
   const nowMs = now.getTime();
   if (poll.status === "published") {
+    if (poll.pollType === "open_signup") {
+      return isVotingOpen || poll.votingDeadline.getTime() + CONFIRMED_POST_START_WINDOW_MS > nowMs;
+    }
     return isVotingOpen || poll.playAt.getTime() > nowMs;
   }
   // Confirmed poll: keep surfaced until 2 hours after play starts

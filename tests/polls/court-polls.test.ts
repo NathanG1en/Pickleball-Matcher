@@ -63,8 +63,15 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
   }
 
   async createPoll(params: CreatePollParams, now = new Date()): Promise<CourtPollDetails> {
-    if (params.options.length < 2) throw new PollError("Add at least two court options.", 400);
-    if (params.votingDeadline.getTime() >= params.playAt.getTime()) {
+    const pollType = params.pollType ?? "vote";
+    const minOptions = pollType === "open_signup" ? 1 : 2;
+    if (params.options.length < minOptions) {
+      throw new PollError(
+        pollType === "open_signup" ? "Add at least one court & time slot." : "Add at least two court options.",
+        400,
+      );
+    }
+    if (pollType === "vote" && params.votingDeadline.getTime() >= params.playAt.getTime()) {
       throw new PollError("Voting deadline must be before play starts.", 400);
     }
     const id = this.nextId("poll");
@@ -72,6 +79,7 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
       id,
       groupId: params.groupId,
       createdByAccountId: params.createdByAccountId,
+      pollType,
       title: params.title,
       playAt: params.playAt,
       votingDeadline: params.votingDeadline,
@@ -90,6 +98,7 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
       pollId: id,
       courtName: opt.courtName,
       mapUrl: opt.mapUrl,
+      playAt: opt.playAt ?? null,
       sortOrder: idx,
       createdAt: now,
     }));
@@ -126,6 +135,7 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
     pollId: string;
     courtName: string;
     mapUrl: string | null;
+    playAt?: Date | null;
     now?: Date;
   }): Promise<CourtPollDetails> {
     const now = params.now ?? new Date();
@@ -142,8 +152,20 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
       throw new PollError("Polls support up to 12 court options.", 400);
     }
     const normalized = params.courtName.trim().toLowerCase();
-    if (existing.some((opt) => opt.courtName.trim().toLowerCase() === normalized)) {
-      throw new PollError("That court is already on this poll.", 409);
+    const optionPlayAt = poll.pollType === "open_signup" ? (params.playAt ?? poll.playAt) : null;
+    const duplicate = existing.some((opt) => {
+      if (opt.courtName.trim().toLowerCase() !== normalized) return false;
+      if (poll.pollType !== "open_signup") return true;
+      const optTime = opt.playAt ?? poll.playAt;
+      return Math.floor(optTime.getTime() / 60_000) === Math.floor((optionPlayAt ?? poll.playAt).getTime() / 60_000);
+    });
+    if (duplicate) {
+      throw new PollError(
+        poll.pollType === "open_signup"
+          ? "That court and time slot is already listed."
+          : "That court is already on this poll.",
+        409,
+      );
     }
     const nextSortOrder =
       existing.length > 0 ? Math.max(...existing.map((opt) => opt.sortOrder)) + 1 : 0;
@@ -152,10 +174,20 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
       pollId: params.pollId,
       courtName: params.courtName.trim(),
       mapUrl: params.mapUrl,
+      playAt: optionPlayAt,
       sortOrder: nextSortOrder,
       createdAt: now,
     };
     this.options.set(params.pollId, [...existing, added]);
+    if (poll.pollType === "open_signup" && optionPlayAt) {
+      this.polls.set(params.pollId, {
+        ...poll,
+        playAt: optionPlayAt.getTime() < poll.playAt.getTime() ? optionPlayAt : poll.playAt,
+        votingDeadline:
+          optionPlayAt.getTime() > poll.votingDeadline.getTime() ? optionPlayAt : poll.votingDeadline,
+        updatedAt: now,
+      });
+    }
     return (await this.getPollDetails(params.pollId, now))!;
   }
 
@@ -1272,9 +1304,9 @@ describe("court polls and push alerts", () => {
     expect(prefilled.playAt).toBe("2026-12-19T19:15");
     expect(prefilled.votingDeadline).toBe("2026-12-19T15:15");
     expect(prefilled.options).toEqual([
-      { courtName: "NC State", mapUrl: "https://maps.google.com/?q=ncstate" },
-      { courtName: "Courtyards @ Oak", mapUrl: "" },
-      { courtName: "McCrimmon Pkwy", mapUrl: "" },
+      { courtName: "NC State", mapUrl: "https://maps.google.com/?q=ncstate", playAt: "2026-12-19T19:15" },
+      { courtName: "Courtyards @ Oak", mapUrl: "", playAt: "2026-12-19T19:15" },
+      { courtName: "McCrimmon Pkwy", mapUrl: "", playAt: "2026-12-19T19:15" },
     ]);
 
     const fresh = buildInitialPollFormDefaults(null, now);
@@ -1283,8 +1315,83 @@ describe("court polls and push alerts", () => {
     expect(fresh.playAt).toBe("2026-12-19T18:30");
     expect(fresh.votingDeadline).toBe("2026-12-19T12:00");
     expect(fresh.options).toEqual([
-      { courtName: "", mapUrl: "" },
-      { courtName: "", mapUrl: "" },
+      { courtName: "", mapUrl: "", playAt: "2026-12-19T18:30" },
+      { courtName: "", mapUrl: "", playAt: "2026-12-19T18:30" },
     ]);
+  });
+
+  it("lets any group member create an Open Signup poll, auto-joins creator, supports multi-slot signups & adding slots, and blocks single-venue confirm", async () => {
+    const now = new Date("2026-12-10T10:00:00Z");
+    const pollRepo = new InMemoryCourtPollRepository({
+      acc_host: "Host",
+      acc_p1: "Alex",
+      acc_p2: "Sam",
+    });
+    const deps = {
+      domainRepo: createFakeDomainRepo(),
+      pollRepo,
+      pushTransport: {
+        isConfigured: () => false,
+        send: async () => ({ ok: false }),
+      },
+      now: () => now,
+    };
+
+    // Regular member cannot create a Vote poll
+    await expect(
+      createCourtPoll(deps, "acc_p1", {
+        groupId: "grp_1",
+        pollType: "vote",
+        playAt: "2026-12-11T18:00:00Z",
+        votingDeadline: "2026-12-11T12:00:00Z",
+        options: [{ courtName: "NC State" }, { courtName: "Oak" }],
+        publishImmediately: true,
+      }),
+    ).rejects.toThrow(/host or organizer/i);
+
+    // Regular member CAN create and publish an Open Signup poll with 1 slot
+    const created = await createCourtPoll(deps, "acc_p1", {
+      groupId: "grp_1",
+      pollType: "open_signup",
+      title: "Friday Open Courts",
+      options: [{ courtName: "NC State", playAt: "2026-12-11T18:00:00Z" }],
+      publishImmediately: true,
+    });
+    expect(created.details.poll.pollType).toBe("open_signup");
+    expect(created.details.poll.status).toBe("published");
+    // Creator is automatically signed up for their initial slot
+    expect(created.details.options[0]?.voteCount).toBe(1);
+    expect(created.details.options[0]?.voterNames).toEqual(["Alex"]);
+
+    // Another member adds the SAME court at a DIFFERENT time
+    const withSecondSlot = await addCourtPollOption(deps, "acc_p2", created.details.poll.id, {
+      courtName: "NC State",
+      playAt: "2026-12-11T19:30:00Z",
+    });
+    expect(withSecondSlot.options).toHaveLength(2);
+    expect(withSecondSlot.poll.votingDeadline.toISOString()).toBe("2026-12-11T19:30:00.000Z");
+
+    // Exact duplicate court + time is rejected
+    await expect(
+      addCourtPollOption(deps, "acc_p2", created.details.poll.id, {
+        courtName: "nc state",
+        playAt: "2026-12-11T18:00:00Z",
+      }),
+    ).rejects.toThrow(/already listed/i);
+
+    // Member signs up for MULTIPLE slots
+    const multiSignup = await submitCourtPollResponse(deps, "acc_p2", created.details.poll.id, {
+      cantMakeIt: false,
+      selectedOptionIds: withSecondSlot.options.map((o) => o.id),
+    });
+    expect(multiSignup.options[0]?.voterNames).toEqual(["Alex", "Sam"]);
+    expect(multiSignup.options[1]?.voterNames).toEqual(["Sam"]);
+
+    // Confirming a single venue is blocked on Open Signup polls
+    await expect(
+      confirmCourtPoll(deps, "acc_host", created.details.poll.id, {
+        confirmedOptionId: multiSignup.options[0]!.id,
+      }),
+    ).rejects.toThrow(/open signup/i);
   });
 });

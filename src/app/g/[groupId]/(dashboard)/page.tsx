@@ -148,7 +148,9 @@ export default async function GroupDashboardPage({
       const allGroupPolls = await getPollRepository().listGroupPolls(groupId);
       visibleGroupPolls = allGroupPolls.filter((item) => {
         if (isOrganizer) return true;
-        if (item.poll.status === "draft") return false;
+        if (item.poll.status === "draft") {
+          return Boolean(accountId && item.poll.createdByAccountId === accountId);
+        }
         return Boolean(accountId && item.audience.some((m) => m.accountId === accountId));
       });
     } catch (error) {
@@ -585,6 +587,7 @@ export default async function GroupDashboardPage({
                 groupId={groupId}
                 polls={visibleGroupPolls}
                 isOrganizer={isOrganizer}
+                canCreatePoll={Boolean(accountId && isPartOfGroup)}
               />
             ) : undefined
           }

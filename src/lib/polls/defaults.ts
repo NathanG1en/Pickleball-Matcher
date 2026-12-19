@@ -11,6 +11,7 @@ export interface LastPollDefaults {
 export interface CourtOptionDraft {
   courtName: string;
   mapUrl: string;
+  playAt?: string;
 }
 
 export interface InitialPollFormDefaults {
@@ -66,21 +67,24 @@ export function buildInitialPollFormDefaults(
     }
   }
 
+  const defaultPlayAt = toLocalDateTimeInput(play);
+
   const carriedOptions: CourtOptionDraft[] =
     lastPoll && lastPoll.options.length > 0
       ? lastPoll.options.slice(0, 12).map((opt) => ({
           courtName: opt.courtName,
           mapUrl: opt.mapUrl ?? "",
+          playAt: defaultPlayAt,
         }))
       : [];
 
   while (carriedOptions.length < 2) {
-    carriedOptions.push({ courtName: "", mapUrl: "" });
+    carriedOptions.push({ courtName: "", mapUrl: "", playAt: defaultPlayAt });
   }
 
   return {
     title: lastPoll?.title ?? "",
-    playAt: toLocalDateTimeInput(play),
+    playAt: defaultPlayAt,
     votingDeadline: toLocalDateTimeInput(deadline),
     options: carriedOptions,
     prefilledFromLastPoll: Boolean(lastPoll && lastPoll.options.length > 0),

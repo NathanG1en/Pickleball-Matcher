@@ -67,11 +67,17 @@ export function CourtPollClient({
   const [showSuggestForm, setShowSuggestForm] = useState(false);
   const [suggestCourtName, setSuggestCourtName] = useState("");
   const [suggestMapUrl, setSuggestMapUrl] = useState("");
+  const [suggestPlayAt, setSuggestPlayAt] = useState(() =>
+    toLocalDateTimeInput(initialPoll.poll.playAt),
+  );
   const [busyAction, setBusyAction] = useState<"vote" | "publish" | "confirm" | "delete" | "suggest" | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+
+  const isOpenSignup = data.poll.pollType === "open_signup";
+  const canPublishDraft = isHost || (isOpenSignup && canDelete);
 
   const confirmedOption = useMemo(
     () => data.options.find((opt) => opt.id === data.poll.confirmedOptionId) ?? null,
@@ -253,8 +259,17 @@ export function CourtPollClient({
     setFeedback(null);
     const trimmedName = suggestCourtName.trim();
     if (!trimmedName) {
-      setError("Enter a court name to suggest.");
+      setError("Enter a court name to add.");
       return;
+    }
+    let slotPlayAtIso: string | undefined;
+    if (isOpenSignup) {
+      const parsedSlot = suggestPlayAt ? new Date(suggestPlayAt) : null;
+      if (!parsedSlot || Number.isNaN(parsedSlot.getTime())) {
+        setError("Enter a valid date and time for this slot.");
+        return;
+      }
+      slotPlayAtIso = parsedSlot.toISOString();
     }
     setBusyAction("suggest");
     try {
@@ -264,6 +279,7 @@ export function CourtPollClient({
         body: JSON.stringify({
           courtName: trimmedName,
           mapUrl: suggestMapUrl.trim() || null,
+          ...(slotPlayAtIso ? { playAt: slotPlayAtIso } : {}),
         }),
       });
       const payload = (await response.json().catch(() => ({}))) as {
@@ -275,8 +291,10 @@ export function CourtPollClient({
         return;
       }
       const addedOption = payload.poll.options.find(
-        (opt) => opt.courtName.trim().toLowerCase() === trimmedName.toLowerCase(),
-      );
+        (opt) =>
+          opt.courtName.trim().toLowerCase() === trimmedName.toLowerCase() &&
+          (!slotPlayAtIso || opt.playAt === slotPlayAtIso),
+      ) ?? payload.poll.options.at(-1);
       setData(payload.poll);
       if (addedOption && inAudience) {
         setCantMakeIt(false);
@@ -353,7 +371,7 @@ export function CourtPollClient({
         <div className="space-y-1">
           <p className="text-sm font-bold text-neutral-700">
             <span className="uppercase tracking-wide text-xs font-black text-neutral-500 mr-2">
-              Play
+              {isOpenSignup ? "Starts" : "Play"}
             </span>
             <PollTimeDate
               date={data.poll.playAt}
@@ -361,21 +379,29 @@ export function CourtPollClient({
               dateClassName="text-sm font-semibold text-neutral-500"
             />
           </p>
-          <p className="text-sm font-bold text-neutral-700">
-            <span className="uppercase tracking-wide text-xs font-black text-neutral-500 mr-2">
-              {data.isVotingOpen ? "Vote by" : "Voting closed"}
-            </span>
-            <PollTimeDate
-              date={data.poll.votingDeadline}
-              timeClassName={`text-base font-black tabular-nums ${
-                data.isVotingOpen ? "text-black" : "text-neutral-600"
-              }`}
-              dateClassName="text-sm font-semibold text-neutral-500"
-            />
-          </p>
-          <p className="pt-0.5 text-xs font-bold text-neutral-600">
-            {data.totalResponded} of {data.audienceCount} responded
-          </p>
+          {isOpenSignup ? (
+            <p className="text-xs font-bold text-neutral-600">
+              Open signup · {data.options.length} {data.options.length === 1 ? "slot" : "slots"} · {data.totalResponded} of {data.audienceCount} responded
+            </p>
+          ) : (
+            <>
+              <p className="text-sm font-bold text-neutral-700">
+                <span className="uppercase tracking-wide text-xs font-black text-neutral-500 mr-2">
+                  {data.isVotingOpen ? "Vote by" : "Voting closed"}
+                </span>
+                <PollTimeDate
+                  date={data.poll.votingDeadline}
+                  timeClassName={`text-base font-black tabular-nums ${
+                    data.isVotingOpen ? "text-black" : "text-neutral-600"
+                  }`}
+                  dateClassName="text-sm font-semibold text-neutral-500"
+                />
+              </p>
+              <p className="pt-0.5 text-xs font-bold text-neutral-600">
+                {data.totalResponded} of {data.audienceCount} responded
+              </p>
+            </>
+          )}
         </div>
 
         {data.poll.status !== "draft" && (
@@ -426,7 +452,7 @@ export function CourtPollClient({
         </section>
       )}
 
-      {data.poll.status === "draft" && isHost && (
+      {data.poll.status === "draft" && canPublishDraft && (
         <section className="rounded-2xl border-[3px] border-black bg-[#fef08a] p-5 space-y-3">
           <h2 className="font-display text-xl font-black uppercase text-black">Draft Poll</h2>
           <p className="text-sm font-bold text-neutral-900">
@@ -448,16 +474,26 @@ export function CourtPollClient({
         <form onSubmit={handleSaveVote} className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-4">
           <div className="space-y-1">
             <h2 className="font-display text-xl font-black uppercase text-black">
-              {data.isVotingOpen ? "Where can you play?" : "Voting closed"}
+              {isOpenSignup
+                ? data.isVotingOpen
+                  ? "Join a court & time"
+                  : "Signup closed"
+                : data.isVotingOpen
+                  ? "Where can you play?"
+                  : "Voting closed"}
             </h2>
             <p className="text-xs font-bold text-neutral-700">
-              {data.isVotingOpen
-                ? "Select every court you can make, or choose Can't make it. You can change your vote until voting closes."
-                : confirmedOption
-                  ? "The host has confirmed the venue."
-                  : deadlinePassed
-                    ? "The voting deadline has passed. Waiting for the host to confirm a court."
-                    : "Voting is closed."}
+              {isOpenSignup
+                ? data.isVotingOpen
+                  ? "Pick any slots you're playing — you can join multiple or add your own court & time below."
+                  : "All listed play times have passed."
+                : data.isVotingOpen
+                  ? "Select every court you can make, or choose Can't make it. You can change your vote until voting closes."
+                  : confirmedOption
+                    ? "The host has confirmed the venue."
+                    : deadlinePassed
+                      ? "The voting deadline has passed. Waiting for the host to confirm a court."
+                      : "Voting is closed."}
             </p>
           </div>
 
@@ -494,6 +530,15 @@ export function CourtPollClient({
                         <span className="block text-base font-black text-black break-words">
                           {option.courtName}
                         </span>
+                        {isOpenSignup && (
+                          <span className="block mt-0.5 text-sm leading-snug">
+                            <PollTimeDate
+                              date={option.playAt ?? data.poll.playAt}
+                              timeClassName="font-black text-black tabular-nums"
+                              dateClassName="text-xs font-semibold text-neutral-500"
+                            />
+                          </span>
+                        )}
                         {option.mapUrl && (
                           <a
                             href={option.mapUrl}
@@ -508,10 +553,10 @@ export function CourtPollClient({
                       </div>
                     </label>
                     <span className="shrink-0 font-mono text-sm font-black text-black">
-                      {option.voteCount} available
+                      {option.voteCount} {isOpenSignup ? "joined" : "available"}
                     </span>
                   </div>
-                  {isHost && option.voterNames.length > 0 && (
+                  {(isOpenSignup || isHost) && option.voterNames.length > 0 && (
                     <p className="mt-2 pl-8 text-xs font-bold text-neutral-700">
                       {option.voterNames.join(", ")}
                     </p>
@@ -556,9 +601,13 @@ export function CourtPollClient({
             >
               {busyAction === "vote"
                 ? "Saving..."
-                : data.myResponse
-                  ? "Update response"
-                  : "Save response"}
+                : isOpenSignup
+                  ? data.myResponse
+                    ? "Update signup"
+                    : "Save signup"
+                  : data.myResponse
+                    ? "Update response"
+                    : "Save response"}
             </button>
           )}
         </form>
@@ -572,10 +621,12 @@ export function CourtPollClient({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-base font-black uppercase text-black">
-                Suggest another court
+                {isOpenSignup ? "Add a court & time" : "Suggest another court"}
               </h2>
               <p className="text-xs font-bold text-neutral-700">
-                Have another spot in mind? Add it so everyone can vote on it.
+                {isOpenSignup
+                  ? "Playing somewhere else or at another time? Post a slot so others can join."
+                  : "Have another spot in mind? Add it so everyone can vote on it."}
               </p>
             </div>
             <button
@@ -584,21 +635,27 @@ export function CourtPollClient({
               data-testid="toggle-suggest-court-button"
               className="px-3.5 py-2 rounded-xl border-2 border-black bg-white hover:bg-[#fef08a] text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
             >
-              {showSuggestForm ? "Cancel" : "+ Suggest a court"}
+              {showSuggestForm
+                ? "Cancel"
+                : isOpenSignup
+                  ? "+ Add court & time"
+                  : "+ Suggest a court"}
             </button>
           </div>
 
           {showSuggestForm && (
             <form onSubmit={handleSuggestCourt} className="space-y-3 pt-1">
               {(() => {
-                const availableSaved = savedCourts.filter(
-                  (court) =>
-                    !data.options.some(
-                      (opt) =>
-                        opt.courtName.trim().toLowerCase() ===
-                        court.courtName.trim().toLowerCase(),
-                    ),
-                );
+                const availableSaved = isOpenSignup
+                  ? savedCourts
+                  : savedCourts.filter(
+                      (court) =>
+                        !data.options.some(
+                          (opt) =>
+                            opt.courtName.trim().toLowerCase() ===
+                            court.courtName.trim().toLowerCase(),
+                        ),
+                    );
                 if (availableSaved.length === 0) return null;
                 return (
                   <div className="space-y-1.5">
@@ -635,6 +692,17 @@ export function CourtPollClient({
                 data-testid="suggest-court-name-input"
                 className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
               />
+              {isOpenSignup && (
+                <input
+                  type="datetime-local"
+                  required
+                  aria-label="Slot date and time"
+                  value={suggestPlayAt}
+                  onChange={(e) => setSuggestPlayAt(e.target.value)}
+                  data-testid="suggest-court-time-input"
+                  className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                />
+              )}
               <input
                 type="url"
                 aria-label="Suggested court map link"
@@ -651,14 +719,14 @@ export function CourtPollClient({
                 data-testid="submit-suggest-court-button"
                 className="px-4 py-2 rounded-xl border-2 border-black bg-black hover:bg-neutral-800 text-[#ccff00] text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
               >
-                {busyAction === "suggest" ? "Adding..." : "Add court"}
+                {busyAction === "suggest" ? "Adding..." : isOpenSignup ? "Add slot" : "Add court"}
               </button>
             </form>
           )}
         </section>
       )}
 
-      {isHost && data.poll.status === "published" && (
+      {!isOpenSignup && isHost && data.poll.status === "published" && (
         <section
           data-testid="host-confirm-trigger-card"
           className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"

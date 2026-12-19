@@ -7,10 +7,12 @@ export function GroupPollsCard({
   groupId,
   polls,
   isOrganizer,
+  canCreatePoll = isOrganizer,
 }: {
   groupId: string;
   polls: readonly CourtPollDetails[];
   isOrganizer: boolean;
+  canCreatePoll?: boolean;
 }) {
   return (
     <section
@@ -19,7 +21,7 @@ export function GroupPollsCard({
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-xl font-black uppercase text-black">Court Polls</h2>
-        {isOrganizer && (
+        {canCreatePoll && (
           <Link
             href={`/g/${groupId}/polls/new`}
             data-testid="create-court-poll-link"
@@ -33,17 +35,25 @@ export function GroupPollsCard({
       {polls.length === 0 ? (
         <p className="text-sm font-bold text-neutral-700">
           {isOrganizer
-            ? "Create a court poll before your next session so players can vote on where to play."
-            : "No court polls yet. When a host posts one, you can vote here."}
+            ? "Create a court poll or open signup before your next session."
+            : canCreatePoll
+              ? "No polls yet. Start an open signup to post a court & time others can join."
+              : "No court polls yet. When someone posts one, you can respond here."}
         </p>
       ) : (
         <div className="space-y-2.5">
           {polls.map((item) => {
+            const isOpenSignup = item.poll.pollType === "open_signup";
             const confirmedOption = item.poll.confirmedOptionId
               ? item.options.find((opt) => opt.id === item.poll.confirmedOptionId)
               : null;
-            const statusLabel =
-              item.poll.status === "confirmed"
+            const statusLabel = isOpenSignup
+              ? item.poll.status === "draft"
+                ? "Draft · Open signup"
+                : item.isVotingOpen
+                  ? `Open signup · ${item.options.length} ${item.options.length === 1 ? "slot" : "slots"}`
+                  : "Open signup ended"
+              : item.poll.status === "confirmed"
                 ? `Confirmed: ${confirmedOption?.courtName ?? "Venue set"}`
                 : item.poll.status === "draft"
                   ? "Draft"
@@ -59,17 +69,17 @@ export function GroupPollsCard({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm font-black text-black truncate">
-                      {item.poll.title || "Court Poll"}
+                      {item.poll.title || (isOpenSignup ? "Open Signup" : "Court Poll")}
                     </p>
                   </div>
                   <span className="shrink-0 text-xs font-black text-black">
-                    {item.totalResponded}/{item.audience.length} voted
+                    {item.totalResponded}/{item.audience.length} {isOpenSignup ? "responded" : "voted"}
                   </span>
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs">
                   <p className="font-bold text-neutral-700">
                     <span className="uppercase tracking-wide text-[10px] font-black text-neutral-500 mr-1">
-                      Play
+                      {isOpenSignup ? "Starts" : "Play"}
                     </span>
                     <PollTimeDate
                       date={item.poll.playAt}
@@ -77,7 +87,7 @@ export function GroupPollsCard({
                       dateClassName="text-xs font-semibold text-neutral-500"
                     />
                   </p>
-                  {item.poll.status !== "confirmed" && (
+                  {!isOpenSignup && item.poll.status !== "confirmed" && (
                     <p className="font-bold text-neutral-700">
                       <span className="uppercase tracking-wide text-[10px] font-black text-neutral-500 mr-1">
                         {item.isVotingOpen || item.poll.status === "draft" ? "Vote by" : "Closed"}

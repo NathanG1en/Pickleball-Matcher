@@ -32,6 +32,16 @@ export async function isGroupPollHost(
   return domainRepo.isGroupOrganizer(groupId, accountId);
 }
 
+export async function isGroupPollMember(
+  domainRepo: DomainRepository,
+  groupId: string,
+  accountId: string,
+): Promise<boolean> {
+  if (await isGroupPollHost(domainRepo, groupId, accountId)) return true;
+  const players = await domainRepo.listPlayers(groupId);
+  return players.some((p) => p.active && p.accountId === accountId);
+}
+
 export async function getEligibleGroupAccountIds(
   domainRepo: DomainRepository,
   groupId: string,
@@ -85,8 +95,15 @@ export async function createCourtPoll(
   const now = deps.now ? deps.now() : new Date();
 
   const canHost = await isGroupPollHost(deps.domainRepo, input.groupId, actorAccountId);
-  if (!canHost) {
-    throw new PollError("Only a group host or organizer can create court polls.", 403);
+  if (input.pollType === "vote") {
+    if (!canHost) {
+      throw new PollError("Only a group host or organizer can create court voting polls.", 403);
+    }
+  } else {
+    const isMember = canHost || (await isGroupPollMember(deps.domainRepo, input.groupId, actorAccountId));
+    if (!isMember) {
+      throw new PollError("Only group members can create an open signup poll.", 403);
+    }
   }
 
   const eligible = await getEligibleGroupAccountIds(deps.domainRepo, input.groupId);
@@ -104,14 +121,47 @@ export async function createCourtPoll(
     audienceAccountIds = Array.from(allowedAccountIds);
   }
 
+  let pollPlayAt: Date;
+  let pollDeadline: Date;
+  let mappedOptions: { courtName: string; mapUrl: string | null; playAt: Date | null }[];
+
+  if (input.pollType === "open_signup") {
+    const fallbackDate = input.playAt ? new Date(input.playAt) : null;
+    const slotDates = input.options.map((opt) => {
+      const date = opt.playAt ? new Date(opt.playAt) : fallbackDate;
+      if (!date || Number.isNaN(date.getTime())) {
+        throw new PollError("Each court slot needs a valid date and time.", 400);
+      }
+      return date;
+    });
+    const minMs = Math.min(...slotDates.map((d) => d.getTime()));
+    const maxMs = Math.max(...slotDates.map((d) => d.getTime()));
+    pollPlayAt = new Date(minMs);
+    pollDeadline = new Date(maxMs);
+    mappedOptions = input.options.map((opt, idx) => ({
+      courtName: opt.courtName,
+      mapUrl: opt.mapUrl,
+      playAt: slotDates[idx]!,
+    }));
+  } else {
+    pollPlayAt = new Date(input.playAt!);
+    pollDeadline = new Date(input.votingDeadline!);
+    mappedOptions = input.options.map((opt) => ({
+      courtName: opt.courtName,
+      mapUrl: opt.mapUrl,
+      playAt: null,
+    }));
+  }
+
   const created = await deps.pollRepo.createPoll(
     {
       groupId: input.groupId,
       createdByAccountId: actorAccountId,
+      pollType: input.pollType,
       title: input.title,
-      playAt: new Date(input.playAt),
-      votingDeadline: new Date(input.votingDeadline),
-      options: input.options,
+      playAt: pollPlayAt,
+      votingDeadline: pollDeadline,
+      options: mappedOptions,
       audienceAccountIds,
     },
     now,
@@ -124,6 +174,19 @@ export async function createCourtPoll(
   const published = await publishCourtPoll(deps, actorAccountId, created.poll.id, {
     timeZone: input.timeZone,
   });
+
+  // For open signup polls, automatically sign up the creator for the initial slot(s) they posted.
+  if (input.pollType === "open_signup" && published.details.isVotingOpen && published.details.options.length > 0) {
+    const signedUp = await deps.pollRepo.upsertResponse({
+      pollId: published.details.poll.id,
+      accountId: actorAccountId,
+      cantMakeIt: false,
+      selectedOptionIds: published.details.options.map((opt) => opt.id),
+      now,
+    });
+    return { details: signedUp, notification: published.notification };
+  }
+
   return published;
 }
 
@@ -139,7 +202,9 @@ export async function publishCourtPoll(
     throw new PollError("Poll not found.", 404);
   }
   const canHost = await isGroupPollHost(deps.domainRepo, poll.groupId, actorAccountId);
-  if (!canHost) {
+  const canPublishOpenSignup =
+    poll.pollType === "open_signup" && poll.createdByAccountId === actorAccountId;
+  if (!canHost && !canPublishOpenSignup) {
     throw new PollError("Only a group host or organizer can publish this poll.", 403);
   }
   const group = await deps.domainRepo.getGroup(poll.groupId);
@@ -195,6 +260,9 @@ export async function confirmCourtPoll(
   const poll = await deps.pollRepo.getPoll(pollId);
   if (!poll) {
     throw new PollError("Poll not found.", 404);
+  }
+  if (poll.pollType === "open_signup") {
+    throw new PollError("Open signup polls don't require confirming a single venue.", 400);
   }
   const canHost = await isGroupPollHost(deps.domainRepo, poll.groupId, actorAccountId);
   if (!canHost) {
@@ -281,11 +349,12 @@ export async function getCourtPollForViewer(
   const canDelete =
     details.poll.createdByAccountId === viewerAccountId ||
     group?.ownerAccountId === viewerAccountId;
+  const isCreator = details.poll.createdByAccountId === viewerAccountId;
   const inAudience = details.audience.some((member) => member.accountId === viewerAccountId);
   if (!isHost && !inAudience) {
     throw new PollError("You don't have access to this court poll.", 403);
   }
-  if (details.poll.status === "draft" && !isHost) {
+  if (details.poll.status === "draft" && !isHost && !isCreator) {
     throw new PollError("This poll hasn't been published yet.", 403);
   }
 
@@ -321,6 +390,7 @@ export async function addCourtPollOption(
     pollId,
     courtName: parsed.data.courtName,
     mapUrl: parsed.data.mapUrl,
+    playAt: parsed.data.playAt ? new Date(parsed.data.playAt) : null,
     now,
   });
 }

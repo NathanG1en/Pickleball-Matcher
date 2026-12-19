@@ -2,7 +2,7 @@
 
 import React, { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import type { SavedGroupCourt } from "@/lib/polls/types";
+import type { CourtPollType, SavedGroupCourt } from "@/lib/polls/types";
 import {
   buildInitialPollFormDefaults,
   type CourtOptionDraft,
@@ -24,6 +24,7 @@ export function CreatePollForm({
   members,
   savedCourts = [],
   lastPoll = null,
+  canCreateVotePoll = true,
 }: {
   groupId: string;
   groupName: string;
@@ -31,11 +32,15 @@ export function CreatePollForm({
   members: readonly AudienceOption[];
   savedCourts?: readonly SavedGroupCourt[];
   lastPoll?: LastPollDefaults | null;
+  canCreateVotePoll?: boolean;
 }) {
   const router = useRouter();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [initialDefaults] = useState(() => buildInitialPollFormDefaults(lastPoll));
 
+  const [pollType, setPollType] = useState<CourtPollType>(
+    canCreateVotePoll ? "vote" : "open_signup",
+  );
   const [title, setTitle] = useState(initialDefaults.title);
   const [playAt, setPlayAt] = useState(initialDefaults.playAt);
   const [votingDeadline, setVotingDeadline] = useState(initialDefaults.votingDeadline);
@@ -47,6 +52,9 @@ export function CreatePollForm({
   const [submittingMode, setSubmittingMode] = useState<"draft" | "publish" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const isOpenSignup = pollType === "open_signup";
+  const minOptions = isOpenSignup ? 1 : 2;
+
   function updateOption(index: number, field: keyof CourtOptionDraft, value: string) {
     setOptions((prev) =>
       prev.map((opt, idx) => (idx === index ? { ...opt, [field]: value } : opt)),
@@ -54,30 +62,48 @@ export function CreatePollForm({
   }
 
   function addOption() {
-    setOptions((prev) => [...prev, { courtName: "", mapUrl: "" }]);
+    setOptions((prev) => [
+      ...prev,
+      {
+        courtName: "",
+        mapUrl: "",
+        playAt: prev.at(-1)?.playAt || playAt,
+      },
+    ]);
   }
 
   function removeOption(index: number) {
-    if (options.length <= 2) return;
+    if (options.length <= minOptions) return;
     setOptions((prev) => prev.filter((_, idx) => idx !== index));
   }
 
   function applySavedCourt(court: SavedGroupCourt) {
     const normalized = court.courtName.trim().toLowerCase();
     setOptions((prev) => {
-      if (prev.some((opt) => opt.courtName.trim().toLowerCase() === normalized)) {
+      if (!isOpenSignup && prev.some((opt) => opt.courtName.trim().toLowerCase() === normalized)) {
         return prev;
       }
       const emptyIndex = prev.findIndex((opt) => opt.courtName.trim().length === 0);
       if (emptyIndex >= 0) {
         return prev.map((opt, idx) =>
           idx === emptyIndex
-            ? { courtName: court.courtName, mapUrl: court.mapUrl ?? "" }
+            ? {
+                courtName: court.courtName,
+                mapUrl: court.mapUrl ?? "",
+                playAt: opt.playAt || playAt,
+              }
             : opt,
         );
       }
       if (prev.length >= 12) return prev;
-      return [...prev, { courtName: court.courtName, mapUrl: court.mapUrl ?? "" }];
+      return [
+        ...prev,
+        {
+          courtName: court.courtName,
+          mapUrl: court.mapUrl ?? "",
+          playAt: prev.at(-1)?.playAt || playAt,
+        },
+      ];
     });
   }
 
@@ -90,46 +116,81 @@ export function CreatePollForm({
 
   async function submitPoll(publishImmediately: boolean) {
     setError(null);
-    const playDate = new Date(playAt);
-    const deadlineDate = new Date(votingDeadline);
-
-    if (Number.isNaN(playDate.getTime()) || Number.isNaN(deadlineDate.getTime())) {
-      setError("Enter both a valid play time and voting deadline.");
-      return;
-    }
-    if (deadlineDate.getTime() >= playDate.getTime()) {
-      setError("Voting deadline must be before play starts.");
-      return;
-    }
 
     const cleanedOptions = options
       .map((o) => ({
         courtName: o.courtName.trim(),
         mapUrl: o.mapUrl.trim() || null,
+        rawPlayAt: o.playAt || playAt,
       }))
       .filter((o) => o.courtName.length > 0);
 
-    if (cleanedOptions.length < 2) {
-      setError("Add at least two court options.");
+    if (cleanedOptions.length < minOptions) {
+      setError(
+        isOpenSignup
+          ? "Add at least one court & time slot."
+          : "Add at least two court options.",
+      );
       return;
+    }
+
+    let requestBody: Record<string, unknown>;
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+
+    if (isOpenSignup) {
+      const slotOptions = [];
+      for (const opt of cleanedOptions) {
+        const slotDate = new Date(opt.rawPlayAt);
+        if (Number.isNaN(slotDate.getTime())) {
+          setError(`Enter a valid date and time for ${opt.courtName}.`);
+          return;
+        }
+        slotOptions.push({
+          courtName: opt.courtName,
+          mapUrl: opt.mapUrl,
+          playAt: slotDate.toISOString(),
+        });
+      }
+      requestBody = {
+        groupId,
+        pollType: "open_signup",
+        title: title.trim() || null,
+        options: slotOptions,
+        audienceAccountIds: Array.from(new Set([...selectedAudience, hostAccountId])),
+        publishImmediately,
+        timeZone,
+      };
+    } else {
+      const playDate = new Date(playAt);
+      const deadlineDate = new Date(votingDeadline);
+
+      if (Number.isNaN(playDate.getTime()) || Number.isNaN(deadlineDate.getTime())) {
+        setError("Enter both a valid play time and voting deadline.");
+        return;
+      }
+      if (deadlineDate.getTime() >= playDate.getTime()) {
+        setError("Voting deadline must be before play starts.");
+        return;
+      }
+      requestBody = {
+        groupId,
+        pollType: "vote",
+        title: title.trim() || null,
+        playAt: playDate.toISOString(),
+        votingDeadline: deadlineDate.toISOString(),
+        options: cleanedOptions.map(({ courtName, mapUrl }) => ({ courtName, mapUrl })),
+        audienceAccountIds: Array.from(new Set([...selectedAudience, hostAccountId])),
+        publishImmediately,
+        timeZone,
+      };
     }
 
     setSubmittingMode(publishImmediately ? "publish" : "draft");
     try {
-      const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
       const response = await fetch("/api/polls", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          groupId,
-          title: title.trim() || null,
-          playAt: playDate.toISOString(),
-          votingDeadline: deadlineDate.toISOString(),
-          options: cleanedOptions,
-          audienceAccountIds: Array.from(new Set([...selectedAudience, hostAccountId])),
-          publishImmediately,
-          timeZone,
-        }),
+        body: JSON.stringify(requestBody),
       });
       const data = (await response.json().catch(() => ({}))) as {
         error?: string;
@@ -158,6 +219,50 @@ export function CreatePollForm({
       className="space-y-6"
     >
       <section className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-4">
+        {canCreateVotePoll ? (
+          <div className="space-y-1.5">
+            <span className="block text-xs font-black uppercase text-neutral-700">
+              Poll type
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-testid="poll-mode-vote"
+                onClick={() => setPollType("vote")}
+                className={`rounded-xl border-2 border-black px-3 py-2.5 text-left transition-all cursor-pointer ${
+                  !isOpenSignup
+                    ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
+                    : "bg-[#FFFDF7] text-neutral-700 hover:bg-neutral-100"
+                }`}
+              >
+                <span className="block text-sm font-black text-black">Vote on a Court</span>
+                <span className="block text-[11px] font-bold text-neutral-700 leading-tight mt-0.5">
+                  One time, host confirms winner
+                </span>
+              </button>
+              <button
+                type="button"
+                data-testid="poll-mode-open-signup"
+                onClick={() => setPollType("open_signup")}
+                className={`rounded-xl border-2 border-black px-3 py-2.5 text-left transition-all cursor-pointer ${
+                  isOpenSignup
+                    ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
+                    : "bg-[#FFFDF7] text-neutral-700 hover:bg-neutral-100"
+                }`}
+              >
+                <span className="block text-sm font-black text-black">Open Signup</span>
+                <span className="block text-[11px] font-bold text-neutral-700 leading-tight mt-0.5">
+                  Post court &amp; time slots anyone can join
+                </span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs font-bold text-neutral-700">
+            Post one or more court &amp; time slots so others in {groupName} can join.
+          </p>
+        )}
+
         <div>
           <label htmlFor="poll-title" className="block text-xs font-black uppercase text-neutral-700 mb-1">
             Session label (optional)
@@ -167,51 +272,55 @@ export function CreatePollForm({
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder={`${groupName} court poll`}
+            placeholder={isOpenSignup ? `${groupName} open signup` : `${groupName} court poll`}
             maxLength={120}
             className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="poll-play-at" className="block text-xs font-black uppercase text-neutral-700 mb-1">
-              Proposed play date &amp; time
-            </label>
-            <input
-              id="poll-play-at"
-              type="datetime-local"
-              required
-              value={playAt}
-              onChange={(e) => setPlayAt(e.target.value)}
-              className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
-            />
+        {!isOpenSignup && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="poll-play-at" className="block text-xs font-black uppercase text-neutral-700 mb-1">
+                Proposed play date &amp; time
+              </label>
+              <input
+                id="poll-play-at"
+                type="datetime-local"
+                required
+                value={playAt}
+                onChange={(e) => setPlayAt(e.target.value)}
+                className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+              />
+            </div>
+            <div>
+              <label htmlFor="poll-deadline" className="block text-xs font-black uppercase text-neutral-700 mb-1">
+                Voting deadline
+              </label>
+              <input
+                id="poll-deadline"
+                type="datetime-local"
+                required
+                value={votingDeadline}
+                onChange={(e) => setVotingDeadline(e.target.value)}
+                className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+              />
+            </div>
           </div>
-          <div>
-            <label htmlFor="poll-deadline" className="block text-xs font-black uppercase text-neutral-700 mb-1">
-              Voting deadline
-            </label>
-            <input
-              id="poll-deadline"
-              type="datetime-local"
-              required
-              value={votingDeadline}
-              onChange={(e) => setVotingDeadline(e.target.value)}
-              className="w-full rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
-            />
-          </div>
-        </div>
+        )}
       </section>
 
       <section className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-xl font-black uppercase text-black">Court options</h2>
+          <h2 className="font-display text-xl font-black uppercase text-black">
+            {isOpenSignup ? "Court & time slots" : "Court options"}
+          </h2>
           <button
             type="button"
             onClick={addOption}
             className="px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
           >
-            + Add court
+            {isOpenSignup ? "+ Add slot" : "+ Add court"}
           </button>
         </div>
 
@@ -224,10 +333,14 @@ export function CreatePollForm({
             <button
               type="button"
               onClick={() => {
-                setOptions([
-                  { courtName: "", mapUrl: "" },
-                  { courtName: "", mapUrl: "" },
-                ]);
+                setOptions(
+                  isOpenSignup
+                    ? [{ courtName: "", mapUrl: "", playAt }]
+                    : [
+                        { courtName: "", mapUrl: "", playAt },
+                        { courtName: "", mapUrl: "", playAt },
+                      ],
+                );
                 setShowPrefilledHint(false);
               }}
               className="underline font-black text-black hover:text-neutral-700 cursor-pointer"
@@ -244,10 +357,12 @@ export function CreatePollForm({
             </p>
             <div className="flex flex-wrap gap-2">
               {savedCourts.map((court) => {
-                const alreadyAdded = options.some(
-                  (opt) =>
-                    opt.courtName.trim().toLowerCase() === court.courtName.trim().toLowerCase(),
-                );
+                const alreadyAdded =
+                  !isOpenSignup &&
+                  options.some(
+                    (opt) =>
+                      opt.courtName.trim().toLowerCase() === court.courtName.trim().toLowerCase(),
+                  );
                 return (
                   <button
                     key={court.courtName}
@@ -276,9 +391,9 @@ export function CreatePollForm({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-black uppercase text-neutral-600">
-                  Option {index + 1}
+                  {isOpenSignup ? `Slot ${index + 1}` : `Option ${index + 1}`}
                 </span>
-                {options.length > 2 && (
+                {options.length > minOptions && (
                   <button
                     type="button"
                     onClick={() => removeOption(index)}
@@ -298,6 +413,16 @@ export function CreatePollForm({
                 maxLength={120}
                 className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
               />
+              {isOpenSignup && (
+                <input
+                  type="datetime-local"
+                  required
+                  aria-label={`Slot ${index + 1} date and time`}
+                  value={option.playAt || playAt}
+                  onChange={(e) => updateOption(index, "playAt", e.target.value)}
+                  className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                />
+              )}
               <input
                 type="url"
                 aria-label={`Court ${index + 1} map link`}

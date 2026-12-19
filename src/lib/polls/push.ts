@@ -167,12 +167,23 @@ export function formatShortDateTime(date: Date, timeZone?: string): string {
 
 export function buildPublishNotificationCopy(params: {
   groupName: string;
-  poll: Pick<CourtPollRecord, "id" | "groupId" | "title" | "playAt" | "votingDeadline">;
+  poll: Pick<CourtPollRecord, "id" | "groupId" | "pollType" | "title" | "playAt" | "votingDeadline">;
   timeZone?: string;
 }): { title: string; body: string; url: string } {
   const playLabel = formatShortDateTime(params.poll.playAt, params.timeZone);
+  const heading =
+    params.poll.title ||
+    (params.poll.pollType === "open_signup"
+      ? `${params.groupName} open signup`
+      : `${params.groupName} court poll`);
+  if (params.poll.pollType === "open_signup") {
+    return {
+      title: heading,
+      body: `Open signup starting ${playLabel}. Join a court & time or add your own.`,
+      url: `/g/${params.poll.groupId}/polls/${params.poll.id}`,
+    };
+  }
   const deadlineLabel = formatShortDateTime(params.poll.votingDeadline, params.timeZone);
-  const heading = params.poll.title || `${params.groupName} court poll`;
   return {
     title: heading,
     body: `Pickleball ${playLabel}. Vote for a court by ${deadlineLabel}.`,

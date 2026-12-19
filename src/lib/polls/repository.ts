@@ -8,6 +8,7 @@ import type {
   CourtPollRecord,
   CourtPollResponseRecord,
   CourtPollStatus,
+  CourtPollType,
   PollNotificationDeliveryRecord,
   PollNotificationDeliveryStatus,
   PollNotificationEventRecord,
@@ -30,10 +31,15 @@ export class PollError extends Error {
 export interface CreatePollParams {
   readonly groupId: string;
   readonly createdByAccountId: string;
+  readonly pollType?: CourtPollType;
   readonly title: string | null;
   readonly playAt: Date;
   readonly votingDeadline: Date;
-  readonly options: readonly { courtName: string; mapUrl: string | null }[];
+  readonly options: readonly {
+    courtName: string;
+    mapUrl: string | null;
+    playAt?: Date | null;
+  }[];
   readonly audienceAccountIds: readonly string[];
 }
 
@@ -66,6 +72,7 @@ export interface CourtPollRepository {
     pollId: string;
     courtName: string;
     mapUrl: string | null;
+    playAt?: Date | null;
     now?: Date;
   }): Promise<CourtPollDetails>;
   listSavedGroupCourts(groupId: string): Promise<readonly SavedGroupCourt[]>;
@@ -194,6 +201,7 @@ export function serializePollDetails(
       id: details.poll.id,
       groupId: details.poll.groupId,
       createdByAccountId: details.poll.createdByAccountId,
+      pollType: details.poll.pollType,
       title: details.poll.title,
       playAt: details.poll.playAt.toISOString(),
       votingDeadline: details.poll.votingDeadline.toISOString(),
@@ -210,6 +218,7 @@ export function serializePollDetails(
       pollId: opt.pollId,
       courtName: opt.courtName,
       mapUrl: opt.mapUrl,
+      playAt: opt.playAt?.toISOString() ?? null,
       sortOrder: opt.sortOrder,
       voteCount: opt.voteCount,
       voterNames: [...opt.voterNames],
@@ -246,6 +255,7 @@ function mapPollRow(row: Record<string, unknown>): CourtPollRecord {
     id: String(row.id),
     groupId: String(row.group_id),
     createdByAccountId: String(row.created_by_account_id),
+    pollType: row.poll_type === "open_signup" ? "open_signup" : "vote",
     title: row.title ? String(row.title) : null,
     playAt: toDate(row.play_at),
     votingDeadline: toDate(row.voting_deadline),
@@ -265,6 +275,7 @@ function mapOptionRow(row: Record<string, unknown>): CourtPollOptionRecord {
     pollId: String(row.poll_id),
     courtName: String(row.court_name),
     mapUrl: row.map_url ? String(row.map_url) : null,
+    playAt: toNullableDate(row.play_at),
     sortOrder: Number(row.sort_order),
     createdAt: toDate(row.created_at),
   };
@@ -318,10 +329,17 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
   constructor(private readonly sql: postgres.Sql) {}
 
   async createPoll(params: CreatePollParams, now = new Date()): Promise<CourtPollDetails> {
-    if (params.options.length < 2) {
-      throw new PollError("Add at least two court options.", 400);
+    const pollType: CourtPollType = params.pollType ?? "vote";
+    const minOptions = pollType === "open_signup" ? 1 : 2;
+    if (params.options.length < minOptions) {
+      throw new PollError(
+        pollType === "open_signup"
+          ? "Add at least one court & time slot."
+          : "Add at least two court options.",
+        400,
+      );
     }
-    if (params.votingDeadline.getTime() >= params.playAt.getTime()) {
+    if (pollType === "vote" && params.votingDeadline.getTime() >= params.playAt.getTime()) {
       throw new PollError("Voting deadline must be before play starts.", 400);
     }
     const uniqueAudience = Array.from(new Set([...params.audienceAccountIds, params.createdByAccountId]));
@@ -335,10 +353,10 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
       const q = tx as unknown as postgres.Sql;
       await q`
         insert into court_polls (
-          id, group_id, created_by_account_id, title, play_at, voting_deadline, status, created_at, updated_at
+          id, group_id, created_by_account_id, poll_type, title, play_at, voting_deadline, status, created_at, updated_at
         )
         values (
-          ${pollId}, ${params.groupId}, ${params.createdByAccountId}, ${params.title},
+          ${pollId}, ${params.groupId}, ${params.createdByAccountId}, ${pollType}, ${params.title},
           ${params.playAt.toISOString()}, ${params.votingDeadline.toISOString()}, 'draft',
           ${now.toISOString()}, ${now.toISOString()}
         )
@@ -346,9 +364,10 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
 
       for (let index = 0; index < params.options.length; index++) {
         const opt = params.options[index]!;
+        const optPlayAtIso = opt.playAt ? opt.playAt.toISOString() : null;
         await q`
-          insert into court_poll_options (id, poll_id, court_name, map_url, sort_order, created_at)
-          values (${makeId("popt")}, ${pollId}, ${opt.courtName}, ${opt.mapUrl}, ${index}, ${now.toISOString()})
+          insert into court_poll_options (id, poll_id, court_name, map_url, play_at, sort_order, created_at)
+          values (${makeId("popt")}, ${pollId}, ${opt.courtName}, ${opt.mapUrl}, ${optPlayAtIso}, ${index}, ${now.toISOString()})
         `;
       }
 
@@ -381,6 +400,7 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
     pollId: string;
     courtName: string;
     mapUrl: string | null;
+    playAt?: Date | null;
     now?: Date;
   }): Promise<CourtPollDetails> {
     const now = params.now ?? new Date();
@@ -397,11 +417,14 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
         throw new PollError("This poll has already been confirmed.", 409);
       }
       if (poll.status === "published" && now.getTime() >= poll.votingDeadline.getTime()) {
-        throw new PollError("Voting deadline has passed.", 409);
+        throw new PollError(
+          poll.pollType === "open_signup" ? "This open signup has ended." : "Voting deadline has passed.",
+          409,
+        );
       }
 
       const existingRows = await q`
-        select id, court_name, sort_order
+        select id, court_name, play_at, sort_order
         from court_poll_options
         where poll_id = ${params.pollId}
         order by sort_order asc
@@ -409,11 +432,20 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
       if (existingRows.length >= 12) {
         throw new PollError("Polls support up to 12 court options.", 400);
       }
-      const duplicate = existingRows.some(
-        (row) => String(row.court_name).trim().toLowerCase() === normalizedName,
-      );
+      const optionPlayAt = poll.pollType === "open_signup" ? (params.playAt ?? poll.playAt) : null;
+      const duplicate = existingRows.some((row) => {
+        if (String(row.court_name).trim().toLowerCase() !== normalizedName) return false;
+        if (poll.pollType !== "open_signup") return true;
+        const rowPlayAt = toNullableDate(row.play_at) ?? poll.playAt;
+        return Math.floor(rowPlayAt.getTime() / 60_000) === Math.floor((optionPlayAt ?? poll.playAt).getTime() / 60_000);
+      });
       if (duplicate) {
-        throw new PollError("That court is already on this poll.", 409);
+        throw new PollError(
+          poll.pollType === "open_signup"
+            ? "That court and time slot is already listed."
+            : "That court is already on this poll.",
+          409,
+        );
       }
 
       const nextSortOrder =
@@ -422,20 +454,32 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
           : 0;
 
       await q`
-        insert into court_poll_options (id, poll_id, court_name, map_url, sort_order, created_at)
+        insert into court_poll_options (id, poll_id, court_name, map_url, play_at, sort_order, created_at)
         values (
           ${makeId("popt")},
           ${params.pollId},
           ${params.courtName.trim()},
           ${params.mapUrl},
+          ${optionPlayAt ? optionPlayAt.toISOString() : null},
           ${nextSortOrder},
           ${now.toISOString()}
         )
       `;
 
+      const nextDeadline =
+        poll.pollType === "open_signup" && optionPlayAt && optionPlayAt.getTime() > poll.votingDeadline.getTime()
+          ? optionPlayAt
+          : poll.votingDeadline;
+      const nextPlayAt =
+        poll.pollType === "open_signup" && optionPlayAt && optionPlayAt.getTime() < poll.playAt.getTime()
+          ? optionPlayAt
+          : poll.playAt;
+
       await q`
         update court_polls
-        set updated_at = ${now.toISOString()}
+        set play_at = ${nextPlayAt.toISOString()},
+            voting_deadline = ${nextDeadline.toISOString()},
+            updated_at = ${now.toISOString()}
         where id = ${params.pollId}
       `;
     });

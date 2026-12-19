@@ -6,11 +6,13 @@ export interface HomeCourtPollSummary {
   readonly pollId: string;
   readonly groupId: string;
   readonly groupName: string;
+  readonly pollType: "vote" | "open_signup";
   readonly title: string | null;
   readonly status: "published" | "confirmed";
   readonly isVotingOpen: boolean;
   readonly viewerVoted: boolean;
   readonly confirmedCourtName: string | null;
+  readonly slotCount: number;
   readonly playAtIso: string;
   readonly votingDeadlineIso: string;
   readonly totalResponded: number;
@@ -38,9 +40,10 @@ export function HomeCourtPolls({ polls }: { polls: readonly HomeCourtPollSummary
       </div>
       <ul className="divide-y divide-neutral-200">
         {polls.map((poll) => {
+          const isOpenSignup = poll.pollType === "open_signup";
           const isConfirmed = poll.status === "confirmed";
           const isOpen = poll.status === "published" && poll.isVotingOpen;
-          const ctaLabel = isOpen && !poll.viewerVoted ? "Vote" : "View";
+          const ctaLabel = isOpen && !poll.viewerVoted ? (isOpenSignup ? "Join" : "Vote") : "View";
 
           return (
             <li key={poll.pollId}>
@@ -61,7 +64,7 @@ export function HomeCourtPolls({ polls }: { polls: readonly HomeCourtPollSummary
                   <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs">
                     <p className="font-bold text-neutral-700">
                       <span className="uppercase tracking-wide text-[10px] font-black text-neutral-500 mr-1">
-                        Play
+                        {isOpenSignup ? "Starts" : "Play"}
                       </span>
                       <PollTimeDate
                         date={poll.playAtIso}
@@ -69,7 +72,11 @@ export function HomeCourtPolls({ polls }: { polls: readonly HomeCourtPollSummary
                         dateClassName="font-semibold text-neutral-500"
                       />
                     </p>
-                    {isConfirmed ? (
+                    {isOpenSignup ? (
+                      <p className="font-bold text-neutral-600">
+                        Open signup · {poll.slotCount} {poll.slotCount === 1 ? "slot" : "slots"}
+                      </p>
+                    ) : isConfirmed ? (
                       <p className="font-bold text-emerald-800">
                         Confirmed: {poll.confirmedCourtName ?? "Venue set"}
                       </p>

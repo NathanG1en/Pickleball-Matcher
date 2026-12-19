@@ -1,5 +1,7 @@
 export type CourtPollStatus = "draft" | "published" | "confirmed";
 
+export type CourtPollType = "vote" | "open_signup";
+
 export type PollNotificationEventType = "poll_published" | "poll_confirmed";
 
 export type PollNotificationDeliveryStatus = "pending" | "sent" | "failed" | "expired";
@@ -8,6 +10,7 @@ export interface CourtPollRecord {
   readonly id: string;
   readonly groupId: string;
   readonly createdByAccountId: string;
+  readonly pollType: CourtPollType;
   readonly title: string | null;
   readonly playAt: Date;
   readonly votingDeadline: Date;
@@ -25,6 +28,7 @@ export interface CourtPollOptionRecord {
   readonly pollId: string;
   readonly courtName: string;
   readonly mapUrl: string | null;
+  readonly playAt: Date | null;
   readonly sortOrder: number;
   readonly createdAt: Date;
 }
@@ -125,6 +129,7 @@ export interface SerializedCourtPollDetails {
     readonly id: string;
     readonly groupId: string;
     readonly createdByAccountId: string;
+    readonly pollType: CourtPollType;
     readonly title: string | null;
     readonly playAt: string;
     readonly votingDeadline: string;
@@ -141,6 +146,7 @@ export interface SerializedCourtPollDetails {
     readonly pollId: string;
     readonly courtName: string;
     readonly mapUrl: string | null;
+    readonly playAt: string | null;
     readonly sortOrder: number;
     readonly voteCount: number;
     readonly voterNames: readonly string[];
