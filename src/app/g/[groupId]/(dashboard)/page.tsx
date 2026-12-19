@@ -536,17 +536,15 @@ export default async function GroupDashboardPage({
         </section>
       )}
 
-      {isPartOfGroup && Boolean(accountId) && (
-        <NewPollTrigger groupId={groupId} isOrganizer={isOrganizer} variant="full" />
-      )}
-
-      {isPartOfGroup && activeGroupPolls.length > 0 && (
+      {isPartOfGroup && activeGroupPolls.length > 0 ? (
         <GroupActivePollBanner
           groupId={groupId}
           polls={activeGroupPolls}
           viewerAccountId={accountId}
         />
-      )}
+      ) : isPartOfGroup && Boolean(accountId) ? (
+        <NewPollTrigger groupId={groupId} isOrganizer={isOrganizer} variant="full" />
+      ) : null}
 
         </div>
 
