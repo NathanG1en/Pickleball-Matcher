@@ -88,6 +88,7 @@ test.describe("Court Polls E2E", () => {
       await hostPage.waitForSelector("[data-hydrated='true']");
       await expect(hostPage.getByText(player.name).first()).toBeVisible();
 
+      await hostPage.getByTestId("open-confirm-venue-button").click();
       const confirmPanel = hostPage.getByTestId("host-confirm-panel");
       await confirmPanel.getByLabel(/McCrimmon Pkwy/).check();
       await hostPage.getByTestId("confirm-and-notify-button").click();

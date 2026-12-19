@@ -8,6 +8,7 @@ import type {
   SerializedCourtPollDetails,
 } from "@/lib/polls/types";
 import { ShareIcon, Trash2Icon } from "@/components/ui/icons";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PollTimeDate } from "./poll-time-date";
 import { PushAlertsControl } from "./push-alerts-control";
@@ -61,6 +62,8 @@ export function CourtPollClient({
   const [confirmPlayAt, setConfirmPlayAt] = useState<string>(() =>
     toLocalDateTimeInput(initialPoll.poll.playAt),
   );
+  const [showConfirmSheet, setShowConfirmSheet] = useState(false);
+  const [editingConfirmTime, setEditingConfirmTime] = useState(false);
   const [showSuggestForm, setShowSuggestForm] = useState(false);
   const [suggestCourtName, setSuggestCourtName] = useState("");
   const [suggestMapUrl, setSuggestMapUrl] = useState("");
@@ -74,6 +77,29 @@ export function CourtPollClient({
     () => data.options.find((opt) => opt.id === data.poll.confirmedOptionId) ?? null,
     [data.options, data.poll.confirmedOptionId],
   );
+
+  const maxVotes = useMemo(
+    () => data.options.reduce((max, opt) => Math.max(max, opt.voteCount), 0),
+    [data.options],
+  );
+
+  const leadingOption = useMemo(
+    () => (maxVotes > 0 ? data.options.find((opt) => opt.voteCount === maxVotes) ?? null : null),
+    [data.options, maxVotes],
+  );
+
+  const selectedConfirmOption = useMemo(
+    () => data.options.find((opt) => opt.id === confirmOptionId) ?? null,
+    [data.options, confirmOptionId],
+  );
+
+  function handleOpenConfirmSheet() {
+    setError(null);
+    setConfirmOptionId(leadingOption?.id ?? data.options[0]?.id ?? "");
+    setConfirmPlayAt(toLocalDateTimeInput(data.poll.playAt));
+    setEditingConfirmTime(false);
+    setShowConfirmSheet(true);
+  }
 
   function toggleCourtOption(optionId: string) {
     if (!data.isVotingOpen || !inAudience) return;
@@ -183,8 +209,8 @@ export function CourtPollClient({
       setError("Pick a court before confirming.");
       return;
     }
-    const parsedPlayAt = confirmPlayAt ? new Date(confirmPlayAt) : null;
-    if (confirmPlayAt && (!parsedPlayAt || Number.isNaN(parsedPlayAt.getTime()))) {
+    const parsedPlayAt = editingConfirmTime && confirmPlayAt ? new Date(confirmPlayAt) : null;
+    if (editingConfirmTime && (!parsedPlayAt || Number.isNaN(parsedPlayAt.getTime()))) {
       setError("Enter a valid play date and time.");
       return;
     }
@@ -211,6 +237,8 @@ export function CourtPollClient({
         return;
       }
       setData(payload.poll);
+      setShowConfirmSheet(false);
+      setEditingConfirmTime(false);
       setFeedback(`Venue confirmed.${formatNotificationSummary(payload.notification ?? null)}`);
     } catch {
       setError("Network error while confirming venue.");
@@ -632,70 +660,153 @@ export function CourtPollClient({
 
       {isHost && data.poll.status === "published" && (
         <section
-          data-testid="host-confirm-panel"
-          className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-5 space-y-4"
+          data-testid="host-confirm-trigger-card"
+          className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
         >
-          <div>
-            <h2 className="font-display text-xl font-black uppercase text-black">Confirm venue</h2>
+          <div className="min-w-0 space-y-0.5">
+            <h2 className="font-display text-lg font-black uppercase text-black">
+              Finalize court
+            </h2>
             <p className="text-xs font-bold text-neutral-700">
-              Pick any proposed court to finalize the session. Confirming closes voting and notifies the group.
+              {leadingOption
+                ? `Leading: ${leadingOption.courtName} (${leadingOption.voteCount} available)`
+                : "Ready to lock in a court and notify the group?"}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={busyAction !== null}
+            onClick={handleOpenConfirmSheet}
+            data-testid="open-confirm-venue-button"
+            className="w-full sm:w-auto py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+          >
+            Pick Final Court →
+          </button>
+        </section>
+      )}
+
+      <BottomSheet
+        isOpen={showConfirmSheet}
+        onClose={() => {
+          if (busyAction !== "confirm") setShowConfirmSheet(false);
+        }}
+        ariaLabel="Pick final court"
+        dataTestId="host-confirm-panel"
+      >
+        <div className="space-y-4">
+          <div>
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
+              Pick final court
+            </h2>
+            <p className="mt-1 text-xs font-bold text-neutral-700">
+              Choose the winning court to close voting and notify the group.
             </p>
           </div>
 
           <div className="space-y-2">
-            {data.options.map((option) => (
-              <label
-                key={option.id}
-                className={`flex items-center justify-between gap-3 rounded-xl border-2 border-black px-3.5 py-2.5 cursor-pointer ${
-                  confirmOptionId === option.id ? "bg-[#fef08a]" : "bg-white"
-                }`}
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <input
-                    type="radio"
-                    name="confirm-court"
-                    value={option.id}
-                    checked={confirmOptionId === option.id}
-                    onChange={() => setConfirmOptionId(option.id)}
-                    className="h-4 w-4 accent-black"
-                  />
-                  <span className="text-sm font-black text-black truncate">{option.courtName}</span>
-                </span>
-                <span className="font-mono text-xs font-black text-neutral-700 shrink-0">
-                  {option.voteCount} available
-                </span>
-              </label>
-            ))}
+            {data.options.map((option) => {
+              const isLeader = maxVotes > 0 && option.voteCount === maxVotes;
+              return (
+                <label
+                  key={option.id}
+                  className={`flex items-center justify-between gap-3 rounded-xl border-2 border-black px-3.5 py-2.5 cursor-pointer ${
+                    confirmOptionId === option.id ? "bg-[#fef08a]" : "bg-white"
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <input
+                      type="radio"
+                      name="confirm-court"
+                      value={option.id}
+                      checked={confirmOptionId === option.id}
+                      onChange={() => setConfirmOptionId(option.id)}
+                      className="h-4 w-4 accent-black shrink-0"
+                    />
+                    <span className="text-sm font-black text-black truncate">
+                      {option.courtName}
+                    </span>
+                    {isLeader && (
+                      <span className="shrink-0 rounded-md border border-black bg-[#ccff00] px-1.5 py-0.5 text-[10px] font-black uppercase leading-none text-black">
+                        Most votes
+                      </span>
+                    )}
+                  </span>
+                  <span className="font-mono text-xs font-black text-neutral-700 shrink-0">
+                    {option.voteCount} available
+                  </span>
+                </label>
+              );
+            })}
           </div>
+
+          <div className="rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-neutral-700">
+                <span className="uppercase tracking-wide text-[10px] font-black text-neutral-500 mr-1.5">
+                  Play time
+                </span>
+                <PollTimeDate
+                  date={editingConfirmTime && confirmPlayAt ? confirmPlayAt : data.poll.playAt}
+                  timeClassName="text-sm font-black text-black tabular-nums"
+                  dateClassName="text-xs font-semibold text-neutral-500"
+                />
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (editingConfirmTime) {
+                    setConfirmPlayAt(toLocalDateTimeInput(data.poll.playAt));
+                    setEditingConfirmTime(false);
+                  } else {
+                    setEditingConfirmTime(true);
+                  }
+                }}
+                data-testid="toggle-confirm-time-button"
+                className="shrink-0 text-xs font-black text-black underline decoration-2 underline-offset-2 hover:text-neutral-700 cursor-pointer"
+              >
+                {editingConfirmTime ? "Keep original" : "Change time"}
+              </button>
+            </div>
+
+            {editingConfirmTime && (
+              <input
+                id="confirm-play-at"
+                type="datetime-local"
+                aria-label="Adjusted play date and time"
+                value={confirmPlayAt}
+                onChange={(e) => setConfirmPlayAt(e.target.value)}
+                data-testid="confirm-play-at-input"
+                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+              />
+            )}
+          </div>
+
+          {error && (
+            <p role="alert" className="rounded-xl border-2 border-red-700 bg-red-50 px-3 py-2 text-xs font-bold text-red-800">
+              {error}
+            </p>
+          )}
 
           <div className="space-y-1.5">
-            <label
-              htmlFor="confirm-play-at"
-              className="block text-xs font-black uppercase text-neutral-700"
+            <button
+              type="button"
+              disabled={busyAction !== null || !confirmOptionId}
+              onClick={handleConfirmAndNotify}
+              data-testid="confirm-and-notify-button"
+              className="w-full py-3 px-5 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
             >
-              Final play date &amp; time (optional adjustment)
-            </label>
-            <input
-              id="confirm-play-at"
-              type="datetime-local"
-              value={confirmPlayAt}
-              onChange={(e) => setConfirmPlayAt(e.target.value)}
-              data-testid="confirm-play-at-input"
-              className="w-full sm:w-auto rounded-xl border-2 border-black bg-white px-3.5 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
-            />
+              {busyAction === "confirm"
+                ? "Confirming..."
+                : selectedConfirmOption
+                  ? `Confirm ${selectedConfirmOption.courtName} & Notify`
+                  : "Confirm & Notify"}
+            </button>
+            <p className="text-center text-[11px] font-bold text-neutral-600">
+              Closes voting and alerts the group.
+            </p>
           </div>
-
-          <button
-            type="button"
-            disabled={busyAction !== null || !confirmOptionId}
-            onClick={handleConfirmAndNotify}
-            data-testid="confirm-and-notify-button"
-            className="w-full sm:w-auto py-3 px-5 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
-          >
-            {busyAction === "confirm" ? "Confirming..." : "Confirm & notify"}
-          </button>
-        </section>
-      )}
+        </div>
+      </BottomSheet>
 
       {feedback && (
         <p role="status" className="rounded-xl border-2 border-black bg-[#ecfccb] px-4 py-3 text-sm font-bold text-black">
