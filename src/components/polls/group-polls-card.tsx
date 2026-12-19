@@ -7,11 +7,13 @@ import { GroupNotificationsTrigger } from "./group-notifications-trigger";
 
 export function GroupPollsCard({
   groupId,
+  groupName,
   polls,
   isOrganizer,
   canCreatePoll = isOrganizer,
 }: {
   groupId: string;
+  groupName?: string;
   polls: readonly CourtPollDetails[];
   isOrganizer: boolean;
   canCreatePoll?: boolean;
@@ -27,7 +29,7 @@ export function GroupPollsCard({
         </h2>
         {canCreatePoll && (
           <div className="flex items-center gap-2 shrink-0">
-            <GroupNotificationsTrigger groupId={groupId} />
+            <GroupNotificationsTrigger groupId={groupId} groupName={groupName} />
             <NewPollTrigger groupId={groupId} isOrganizer={isOrganizer} />
           </div>
         )}

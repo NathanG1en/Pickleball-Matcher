@@ -5,7 +5,13 @@ import { BellIcon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { PushAlertsControl } from "./push-alerts-control";
 
-export function GroupNotificationsTrigger({ groupId }: { groupId: string }) {
+export function GroupNotificationsTrigger({
+  groupId,
+  groupName,
+}: {
+  groupId: string;
+  groupName?: string;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -13,7 +19,8 @@ export function GroupNotificationsTrigger({ groupId }: { groupId: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Manage group notifications"
+        aria-label="Group notification settings"
+        title="Group notification settings"
         data-testid="group-manage-notifications-button"
         className="inline-flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white hover:bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
       >
@@ -23,11 +30,11 @@ export function GroupNotificationsTrigger({ groupId }: { groupId: string }) {
       <BottomSheet
         isOpen={open}
         onClose={() => setOpen(false)}
-        ariaLabel="Manage group notifications"
+        ariaLabel={groupName ? `${groupName} notifications` : "Group notifications"}
         dataTestId="group-manage-notifications-sheet"
       >
         <div className="space-y-3">
-          <PushAlertsControl variant="settings" groupId={groupId} />
+          <PushAlertsControl variant="settings" groupId={groupId} scopeLabel={groupName} />
         </div>
       </BottomSheet>
     </>

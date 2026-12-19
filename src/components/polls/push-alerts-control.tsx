@@ -46,11 +46,13 @@ export function PushAlertsControl({
   variant = "settings",
   groupId,
   pollId,
+  scopeLabel,
 }: {
   initialEnabled?: boolean;
   variant?: "settings" | "prompt";
   groupId?: string;
   pollId?: string;
+  scopeLabel?: string;
 }) {
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [enabled, setEnabled] = useState(initialEnabled);
@@ -474,142 +476,169 @@ export function PushAlertsControl({
     },
   ];
 
-  return (
-    <div className="space-y-4">
-      <section
-        data-testid="push-alerts-control"
-        className="rounded-2xl border-2 border-black bg-white p-4 space-y-3"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="text-sm font-black uppercase tracking-wider text-black">
-              Court Alerts
-            </h3>
-            <p className="mt-0.5 text-xs font-medium text-neutral-600">
-              {subtitle}
-            </p>
-          </div>
+  const targetGroupName = scopeLabel?.trim() || "this group";
+  const scopeHeading = pollId
+    ? "This Poll's Notifications"
+    : groupId
+      ? scopeLabel?.trim()
+        ? `${scopeLabel.trim()} Notifications`
+        : "Group Notifications"
+      : "Global Notification Defaults";
 
+  const scopeSubtitle = pollId
+    ? hasOverride
+      ? `Only affects this poll (overrides ${targetGroupName} & global defaults).`
+      : prefSource === "group"
+        ? `Using ${targetGroupName} settings. Changes here only affect this poll.`
+        : "Using global defaults. Changes here only affect this poll."
+    : groupId
+      ? hasOverride
+        ? `Only affects ${targetGroupName} (overrides global defaults).`
+        : `Using global defaults. Changes here only affect ${targetGroupName}.`
+      : "Default poll activity alerts across all your groups.";
+
+  const deviceAlertsCard = (
+    <section
+      data-testid="push-alerts-control"
+      className="rounded-2xl border-2 border-black bg-white p-4 space-y-3"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-sm font-black uppercase tracking-wider text-black">
+            Court Alerts
+          </h3>
+          <p className="mt-0.5 text-xs font-medium text-neutral-600">
+            {subtitle}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          aria-label="Court alerts on this device"
+          disabled={busy || (!enabled && needsIOSInstall)}
+          onClick={handleToggle}
+          data-testid={enabled ? "disable-court-alerts-button" : "enable-court-alerts-button"}
+          className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+            enabled ? "bg-[#ccff00]" : "bg-neutral-200 hover:bg-neutral-300"
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`inline-block h-5 w-5 rounded-full bg-black transition-transform ${
+              enabled ? "translate-x-5" : "translate-x-0.5"
+            }`}
+          />
+        </button>
+      </div>
+
+      {platformHelpText && (
+        <p
+          data-testid={needsIOSInstall ? "ios-install-push-guide" : "platform-push-guide"}
+          className="rounded-xl border-2 border-black bg-[#fef9c3] px-3 py-2 text-xs font-bold text-black"
+        >
+          {platformHelpText}
+        </p>
+      )}
+
+      {statusMessage && (
+        <p role="status" className="text-xs font-bold text-[#3f6212]">
+          {statusMessage}
+        </p>
+      )}
+      {errorMessage && (
+        <p role="alert" className="text-xs font-bold text-red-700">
+          {errorMessage}
+        </p>
+      )}
+    </section>
+  );
+
+  const preferencesCard = (
+    <section
+      data-testid="manage-notifications-section"
+      className="rounded-2xl border-2 border-black bg-white p-4 space-y-3"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-sm font-black uppercase tracking-wider text-black">
+            {scopeHeading}
+          </h3>
+          <p className="mt-0.5 text-xs font-medium text-neutral-600">
+            {scopeSubtitle}
+          </p>
+        </div>
+        {isScoped && hasOverride && (
           <button
             type="button"
-            role="switch"
-            aria-checked={enabled}
-            aria-label="Court alerts on this device"
-            disabled={busy || (!enabled && needsIOSInstall)}
-            onClick={handleToggle}
-            data-testid={enabled ? "disable-court-alerts-button" : "enable-court-alerts-button"}
-            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-              enabled ? "bg-[#ccff00]" : "bg-neutral-200 hover:bg-neutral-300"
-            }`}
+            disabled={savingPrefs}
+            onClick={() => void handleResetOverride()}
+            data-testid="reset-notification-override-button"
+            className="shrink-0 text-xs font-black text-black underline decoration-2 underline-offset-2 hover:text-neutral-700 cursor-pointer disabled:opacity-50"
           >
-            <span
-              aria-hidden="true"
-              className={`inline-block h-5 w-5 rounded-full bg-black transition-transform ${
-                enabled ? "translate-x-5" : "translate-x-0.5"
-              }`}
-            />
+            {pollId ? "Reset to default" : "Use global"}
           </button>
-        </div>
-
-        {platformHelpText && (
-          <p
-            data-testid={needsIOSInstall ? "ios-install-push-guide" : "platform-push-guide"}
-            className="rounded-xl border-2 border-black bg-[#fef9c3] px-3 py-2 text-xs font-bold text-black"
-          >
-            {platformHelpText}
-          </p>
         )}
+      </div>
 
-        {statusMessage && (
-          <p role="status" className="text-xs font-bold text-[#3f6212]">
-            {statusMessage}
-          </p>
-        )}
-        {errorMessage && (
-          <p role="alert" className="text-xs font-bold text-red-700">
-            {errorMessage}
-          </p>
-        )}
-      </section>
-
-      <section
-        data-testid="manage-notifications-section"
-        className="rounded-2xl border-2 border-black bg-white p-4 space-y-3"
-      >
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="text-sm font-black uppercase tracking-wider text-black">
-              Manage Notifications
-            </h3>
-            <p className="mt-0.5 text-xs font-medium text-neutral-600">
-              {pollId
-                ? hasOverride
-                  ? "Custom settings for this poll."
-                  : prefSource === "group"
-                    ? "Using group settings. Toggle to override this poll."
-                    : "Using your global defaults. Toggle to override this poll."
-                : groupId
-                  ? hasOverride
-                    ? "Custom settings for this group."
-                    : "Using your global defaults. Toggle to override this group."
-                  : "Default poll activity alerts across all your groups."}
-            </p>
-          </div>
-          {isScoped && hasOverride && (
-            <button
-              type="button"
-              disabled={savingPrefs}
-              onClick={() => void handleResetOverride()}
-              data-testid="reset-notification-override-button"
-              className="shrink-0 text-xs font-black text-black underline decoration-2 underline-offset-2 hover:text-neutral-700 cursor-pointer disabled:opacity-50"
+      <div className="divide-y divide-neutral-200">
+        {preferenceItems.map((item) => {
+          const checked = preferences[item.key];
+          return (
+            <div
+              key={item.key}
+              className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
             >
-              {pollId ? "Reset" : "Use global"}
-            </button>
-          )}
-        </div>
-
-        <div className="divide-y divide-neutral-200">
-          {preferenceItems.map((item) => {
-            const checked = preferences[item.key];
-            return (
-              <div
-                key={item.key}
-                className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-black leading-tight">{item.label}</p>
-                  <p className="text-xs font-medium text-neutral-600 leading-snug">
-                    {item.description}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={checked}
-                  aria-label={item.label}
-                  disabled={savingPrefs}
-                  onClick={() => void handleTogglePreference(item.key)}
-                  data-testid={item.testId}
-                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer disabled:opacity-50 ${
-                    checked ? "bg-[#ccff00]" : "bg-neutral-200 hover:bg-neutral-300"
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`inline-block h-4 w-4 rounded-full bg-black transition-transform ${
-                      checked ? "translate-x-5" : "translate-x-0.5"
-                    }`}
-                  />
-                </button>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-black leading-tight">{item.label}</p>
+                <p className="text-xs font-medium text-neutral-600 leading-snug">
+                  {item.description}
+                </p>
               </div>
-            );
-          })}
-        </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={checked}
+                aria-label={item.label}
+                disabled={savingPrefs}
+                onClick={() => void handleTogglePreference(item.key)}
+                data-testid={item.testId}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer disabled:opacity-50 ${
+                  checked ? "bg-[#ccff00]" : "bg-neutral-200 hover:bg-neutral-300"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-4 w-4 rounded-full bg-black transition-transform ${
+                    checked ? "translate-x-5" : "translate-x-0.5"
+                  }`}
+                />
+              </button>
+            </div>
+          );
+        })}
+      </div>
 
-        <p className="border-t border-neutral-200 pt-2.5 text-xs font-bold text-neutral-600">
-          Final court confirmations are always sent.
-        </p>
-      </section>
+      <p className="border-t border-neutral-200 pt-2.5 text-xs font-bold text-neutral-600">
+        Final court confirmations are always sent.
+      </p>
+    </section>
+  );
+
+  return (
+    <div className="space-y-4">
+      {isScoped ? (
+        <>
+          {preferencesCard}
+          {deviceAlertsCard}
+        </>
+      ) : (
+        <>
+          {deviceAlertsCard}
+          {preferencesCard}
+        </>
+      )}
     </div>
   );
 }

@@ -624,7 +624,7 @@ export function CourtPollClient({
                     className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
                   >
                     <BellIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                    <span>Manage Notifications</span>
+                    <span>Poll Notifications</span>
                   </button>
                   {canDelete && (
                     <button
@@ -1412,6 +1412,7 @@ export function CourtPollClient({
             initialEnabled={initialPushEnabled}
             groupId={data.poll.groupId}
             pollId={data.poll.id}
+            scopeLabel={groupName}
           />
         </div>
       </BottomSheet>

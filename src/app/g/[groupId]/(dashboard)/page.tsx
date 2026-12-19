@@ -588,6 +588,7 @@ export default async function GroupDashboardPage({
             isPartOfGroup ? (
               <GroupPollsCard
                 groupId={groupId}
+                groupName={group.name}
                 polls={visibleGroupPolls}
                 isOrganizer={isOrganizer}
                 canCreatePoll={Boolean(accountId && isPartOfGroup)}
