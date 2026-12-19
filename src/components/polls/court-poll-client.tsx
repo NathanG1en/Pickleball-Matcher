@@ -823,14 +823,14 @@ export function CourtPollClient({
                     value={suggestTimeClock}
                     onChange={(e) => setSuggestTimeClock(e.target.value)}
                     data-testid="suggest-new-time-clock-input"
-                    className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-sm font-black text-black tabular-nums focus:outline-none focus:ring-2 focus:ring-black"
+                    className="w-full rounded-xl border-2 border-black bg-white px-3 py-2.5 text-sm font-black text-black tabular-nums focus:outline-none focus:ring-2 focus:ring-black"
                   />
                   <select
                     aria-label="Suggested play day"
                     value={suggestTimeDate}
                     onChange={(e) => setSuggestTimeDate(e.target.value)}
                     data-testid="suggest-new-time-day-select"
-                    className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-sm font-black text-black focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
+                    className="w-full rounded-xl border-2 border-black bg-white px-3 py-2.5 text-sm font-black text-black focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
                   >
                     {relativeDayOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -1207,7 +1207,7 @@ export function CourtPollClient({
                       value={suggestPlayAt}
                       onChange={(e) => setSuggestPlayAt(e.target.value)}
                       data-testid="suggest-court-time-input"
-                      className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-[#ccff00]"
+                      className="w-full rounded-xl border-2 border-black bg-white px-3 sm:px-4 py-3 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-[#ccff00]"
                     />
                   )}
                   <div className="flex items-center justify-end gap-3 pt-1">
