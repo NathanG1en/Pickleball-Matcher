@@ -1023,7 +1023,7 @@ export function CourtPollClient({
                     )
                   : null;
               const forecast = weatherForecasts[option.id] ?? null;
-              const showRow2 = Boolean(mapHref || distanceText || option.voters.length > 0);
+              const showRow2 = Boolean(mapHref || option.voters.length > 0);
               const hadMyResponse = Boolean(data.myResponse);
               const hasDraftResponse = cantMakeIt || selectedOptionIds.length > 0;
               const wasSelectedByMe = Boolean(
@@ -1054,7 +1054,7 @@ export function CourtPollClient({
                       : "bg-white"
                   }`}
                 >
-                  {/* Row 1: Checkbox + full-width court name + compact vote count */}
+                  {/* Row 1: Checkbox + full-width court name & address + compact vote count */}
                   <div className="flex items-start justify-between gap-3">
                     <label
                       className={`flex items-start gap-2.5 flex-1 min-w-0 ${
@@ -1090,6 +1090,11 @@ export function CourtPollClient({
                             />
                           </span>
                         )}
+                        {option.address && (
+                          <span className="block mt-0.5 text-xs font-semibold text-neutral-600 leading-snug break-words">
+                            {option.address}
+                          </span>
+                        )}
                       </div>
                     </label>
                     <span
@@ -1101,29 +1106,22 @@ export function CourtPollClient({
                     </span>
                   </div>
 
-                  {/* Row 2: MAP (+ distance) pinned left, 22px avatar stack pinned right */}
+                  {/* Row 2: Distance · Map pinned left, 22px avatar stack pinned right */}
                   {showRow2 && (
                     <div className="mt-2 pl-[30px] flex items-center justify-between gap-2 min-w-0">
-                      <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                        {mapHref && (
-                          <a
-                            href={mapHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            data-testid={`court-map-link-${option.id}`}
-                            className="inline-flex h-[22px] items-center gap-1 text-xs font-black uppercase tracking-wide text-black underline decoration-2 underline-offset-2 hover:text-neutral-700 shrink-0"
-                          >
-                            <MapPinIcon className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
-                            <span>MAP</span>
-                          </a>
-                        )}
-                        {distanceText && (
-                          <span className="inline-flex h-[22px] items-center whitespace-nowrap rounded-full border border-black/15 bg-black/[0.04] px-2 text-[11px] font-bold leading-none text-neutral-700 tabular-nums">
-                            {distanceText}
-                          </span>
-                        )}
-                      </div>
+                      {mapHref && (
+                        <a
+                          href={mapHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          data-testid={`court-map-link-${option.id}`}
+                          className="inline-flex h-[22px] items-center gap-1 text-xs font-black uppercase tracking-wide text-neutral-700 hover:text-black underline decoration-2 underline-offset-2 shrink-0"
+                        >
+                          <MapPinIcon className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
+                          <span>{distanceText ? `${distanceText} · Map` : "Map"}</span>
+                        </a>
+                      )}
 
                       {option.voters.length > 0 && (
                         <VoterAvatarStack
