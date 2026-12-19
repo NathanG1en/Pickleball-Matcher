@@ -75,7 +75,7 @@ export function PushAlertsControl({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const isScoped = Boolean(groupId || pollId);
-  const hasAnyPushEnabled = enabled || otherDeviceCount > 0;
+  const canEditAlerts = enabled;
 
   const isIOS = mounted ? getIsIOS() : false;
   const isAndroid = mounted ? getIsAndroid() : false;
@@ -317,7 +317,7 @@ export function PushAlertsControl({
   }
 
   async function handleTogglePreference(key: keyof PollNotificationPreferences) {
-    if (savingPrefs || !hasAnyPushEnabled) return;
+    if (savingPrefs || !canEditAlerts) return;
     setErrorMessage(null);
     const previous = preferences;
     const next: PollNotificationPreferences = {
@@ -602,7 +602,7 @@ export function PushAlertsControl({
     </section>
   );
 
-  const preferencesDisabled = !hasAnyPushEnabled;
+  const preferencesDisabled = !canEditAlerts;
 
   const preferencesCard = (
     <section
@@ -614,13 +614,13 @@ export function PushAlertsControl({
           <h3 className="font-display text-lg font-black uppercase text-black leading-tight">
             {scopeHeading}
           </h3>
-          {scopeSubtitle && hasAnyPushEnabled && (
+          {scopeSubtitle && canEditAlerts && (
             <p className="mt-0.5 text-xs font-semibold text-neutral-600">
               {scopeSubtitle}
             </p>
           )}
         </div>
-        {isScoped && hasOverride && hasAnyPushEnabled && (
+        {isScoped && hasOverride && canEditAlerts && (
           <button
             type="button"
             disabled={savingPrefs}
@@ -639,7 +639,9 @@ export function PushAlertsControl({
           className="space-y-2.5"
         >
           <p className="text-sm font-bold text-neutral-700">
-            Notifications are not turned on.
+            {otherDeviceCount > 0
+              ? `Notifications are off on this device (on for ${otherDeviceCount} other ${otherDeviceCount === 1 ? "device" : "devices"}).`
+              : "Notifications are not turned on."}
           </p>
           {showHomeScreenPill ? (
             <div className="space-y-2">
