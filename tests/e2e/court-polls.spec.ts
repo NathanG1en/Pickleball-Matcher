@@ -35,11 +35,13 @@ test.describe("Court Polls E2E", () => {
         name: "Poll Outsider",
       });
 
-      // Host opens Polls tab and creates a new court poll
+      // Host opens Polls tab and creates a new court poll via the type picker sheet
       await hostPage.goto(`/g/${groupId}?tab=polls`);
       await expect(hostPage.getByTestId("group-polls-card")).toBeVisible();
       await hostPage.getByTestId("create-court-poll-link").click();
-      await expect(hostPage).toHaveURL(new RegExp(`/g/${groupId}/polls/new`));
+      await expect(hostPage.getByTestId("new-poll-type-sheet")).toBeVisible();
+      await hostPage.getByTestId("select-vote-poll-button").click();
+      await expect(hostPage).toHaveURL(new RegExp(`/g/${groupId}/polls/new\\?type=vote`));
       await hostPage.waitForSelector("form[data-hydrated='true']");
 
       await hostPage.fill("#poll-title", "Saturday Morning Courts");

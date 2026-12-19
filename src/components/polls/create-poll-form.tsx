@@ -24,7 +24,7 @@ export function CreatePollForm({
   members,
   savedCourts = [],
   lastPoll = null,
-  canCreateVotePoll = true,
+  pollType = "vote",
 }: {
   groupId: string;
   groupName: string;
@@ -32,15 +32,12 @@ export function CreatePollForm({
   members: readonly AudienceOption[];
   savedCourts?: readonly SavedGroupCourt[];
   lastPoll?: LastPollDefaults | null;
-  canCreateVotePoll?: boolean;
+  pollType?: CourtPollType;
 }) {
   const router = useRouter();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [initialDefaults] = useState(() => buildInitialPollFormDefaults(lastPoll));
 
-  const [pollType, setPollType] = useState<CourtPollType>(
-    canCreateVotePoll ? "vote" : "open_signup",
-  );
   const [title, setTitle] = useState(initialDefaults.title);
   const [playAt, setPlayAt] = useState(initialDefaults.playAt);
   const [votingDeadline, setVotingDeadline] = useState(initialDefaults.votingDeadline);
@@ -225,50 +222,6 @@ export function CreatePollForm({
       className="space-y-6"
     >
       <section className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-5 space-y-4">
-        {canCreateVotePoll ? (
-          <div className="space-y-1.5">
-            <span className="block text-xs font-black uppercase text-neutral-700">
-              Poll type
-            </span>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                data-testid="poll-mode-vote"
-                onClick={() => setPollType("vote")}
-                className={`rounded-xl border-2 border-black px-3 py-2.5 text-left transition-all cursor-pointer ${
-                  !isOpenSignup
-                    ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
-                    : "bg-white text-neutral-700 hover:bg-neutral-100"
-                }`}
-              >
-                <span className="block text-sm font-black text-black">Vote on a Court</span>
-                <span className="block text-[11px] font-bold text-neutral-700 leading-tight mt-0.5">
-                  One time, host confirms winner
-                </span>
-              </button>
-              <button
-                type="button"
-                data-testid="poll-mode-open-signup"
-                onClick={() => setPollType("open_signup")}
-                className={`rounded-xl border-2 border-black px-3 py-2.5 text-left transition-all cursor-pointer ${
-                  isOpenSignup
-                    ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
-                    : "bg-white text-neutral-700 hover:bg-neutral-100"
-                }`}
-              >
-                <span className="block text-sm font-black text-black">Open Signup</span>
-                <span className="block text-[11px] font-bold text-neutral-700 leading-tight mt-0.5">
-                  Post court &amp; time slots anyone can join
-                </span>
-              </button>
-            </div>
-          </div>
-        ) : (
-          <p className="text-xs font-bold text-neutral-700">
-            Post one or more court &amp; time slots so others in {groupName} can join.
-          </p>
-        )}
-
         <div>
           <label htmlFor="poll-title" className="block text-xs font-black uppercase text-neutral-700 mb-1">
             Session label (optional)

@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import type { CourtPollDetails } from "@/lib/polls/types";
 import { PollTimeDate } from "./poll-time-date";
+import { NewPollTrigger } from "./new-poll-trigger";
 
 export function GroupPollsCard({
   groupId,
@@ -21,15 +22,7 @@ export function GroupPollsCard({
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-xl font-black uppercase text-black">Court Polls</h2>
-        {canCreatePoll && (
-          <Link
-            href={`/g/${groupId}/polls/new`}
-            data-testid="create-court-poll-link"
-            className="px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
-          >
-            + New Poll
-          </Link>
-        )}
+        {canCreatePoll && <NewPollTrigger groupId={groupId} isOrganizer={isOrganizer} />}
       </div>
 
       {polls.length === 0 ? (

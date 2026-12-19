@@ -9,10 +9,15 @@ import { getEligibleGroupAccountIds, isGroupPollHost, isGroupPollMember } from "
 
 export default async function NewCourtPollPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ groupId: string }>;
+  searchParams?: Promise<{ type?: string }>;
 }) {
-  const { groupId } = await params;
+  const [{ groupId }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams ?? Promise.resolve<{ type?: string }>({}),
+  ]);
   const accountId = await getActivePlayerAccountId();
   if (!accountId) {
     redirect(`/player-login?next=${encodeURIComponent(`/g/${groupId}/polls/new`)}`);
@@ -51,6 +56,9 @@ export default async function NewCourtPollPage({
       }
     : null;
 
+  const pollType =
+    !canHost || resolvedSearchParams.type === "open_signup" ? "open_signup" : "vote";
+
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
       <div className="flex items-center gap-3">
@@ -63,7 +71,7 @@ export default async function NewCourtPollPage({
         </Link>
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-black uppercase text-black leading-none">
-            New Court Poll
+            {pollType === "open_signup" ? "New Open Signup" : "New Court Poll"}
           </h1>
           <p className="text-xs font-bold text-neutral-600 mt-1">{group.name}</p>
         </div>
@@ -76,7 +84,7 @@ export default async function NewCourtPollPage({
         members={eligible.members}
         savedCourts={savedCourts}
         lastPoll={lastPollDefaults}
-        canCreateVotePoll={canHost}
+        pollType={pollType}
       />
     </main>
   );
