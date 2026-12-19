@@ -313,7 +313,7 @@ export function CourtLocationAutocomplete({
 
             return (
               <li
-                key={suggestion.id}
+                key={`${suggestion.id}_${idx}`}
                 role="option"
                 aria-selected={isActive}
               >

@@ -51,6 +51,7 @@ function formatPhotonAddress(props: NonNullable<PhotonFeature["properties"]>): s
 
 function normalizePhotonFeatures(features: readonly PhotonFeature[]): PlaceSuggestion[] {
   const seen = new Set<string>();
+  const seenOsm = new Set<string>();
   const results: PlaceSuggestion[] = [];
 
   for (const feature of features) {
@@ -66,13 +67,19 @@ function normalizePhotonFeatures(features: readonly PhotonFeature[]): PlaceSugge
     const name = (props.name || streetLine || props.city || "").trim();
     if (!name) continue;
 
+    if (props.osm_id !== undefined && props.osm_id !== null) {
+      const osmKey = `${props.osm_type ?? "n"}_${props.osm_id}`;
+      if (seenOsm.has(osmKey)) continue;
+      seenOsm.add(osmKey);
+    }
+
     const address = formatPhotonAddress(props);
     const dedupeKey = `${name.toLowerCase()}|${address.toLowerCase()}`;
     if (seen.has(dedupeKey)) continue;
     seen.add(dedupeKey);
 
     results.push({
-      id: `osm_${props.osm_type ?? "n"}_${props.osm_id ?? results.length}_${latitude.toFixed(4)}_${longitude.toFixed(4)}`,
+      id: `osm_${props.osm_type ?? "n"}_${props.osm_id ?? "x"}_${results.length}_${latitude.toFixed(4)}_${longitude.toFixed(4)}`,
       name,
       address: address && address.toLowerCase() !== name.toLowerCase() ? address : [props.city || props.town || props.county, props.state].filter(Boolean).join(", "),
       latitude,
