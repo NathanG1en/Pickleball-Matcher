@@ -607,7 +607,11 @@ export function PushAlertsControl({
   const preferencesCard = (
     <section
       data-testid="manage-notifications-section"
-      className="rounded-2xl border-2 border-black bg-white p-4 space-y-3"
+      className={
+        isScoped
+          ? "space-y-3"
+          : "rounded-2xl border-2 border-black bg-white p-4 space-y-3"
+      }
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
