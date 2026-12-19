@@ -16,7 +16,7 @@ Court polls let a group host or organizer propose a play date/time with multiple
 - Only eligible poll audience members (and group hosts/organizers) can view a published poll. Users outside the audience see a **Poll unavailable** state and cannot vote or receive alerts.
 - Draft polls are only visible to group hosts/organizers.
 - Only group hosts/organizers can publish a poll (**Publish & notify**) or confirm the venue (**Confirm & notify**).
-- Only the poll's creator or the group owner can delete a poll (**Delete poll** with confirmation on the poll page).
+- Only the poll's creator or the group owner can delete a poll via the bottom **Delete This Poll** section (**Delete Poll** button opening a destructive confirmation dialog).
 
 ## Voting & Confirmation Flow
 
@@ -26,7 +26,7 @@ Court polls let a group host or organizer propose a play date/time with multiple
 - Voting closes automatically when the server clock reaches the voting deadline or when the host confirms a court, whichever happens first.
 - Hosts see per-court availability counts, voter names, and the **Can’t make it** count, and can confirm any proposed court (including on ties) while optionally adjusting the **Final play date & time** before sending **Confirm & notify**.
 - Confirmed polls display a highlighted confirmed venue banner with the court name, play time, and map link (when provided).
-- Published and confirmed polls expose **Share poll link** so hosts or players can post the URL in a group chat.
+- Published and confirmed polls expose a full-width **Share poll link** button (with share icon) inside the poll title card so hosts or players can post the URL in a group chat.
 
 ## Push Alerts
 

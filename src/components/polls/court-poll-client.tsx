@@ -7,6 +7,8 @@ import type {
   SavedGroupCourt,
   SerializedCourtPollDetails,
 } from "@/lib/polls/types";
+import { ShareIcon, Trash2Icon } from "@/components/ui/icons";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PollTimeDate } from "./poll-time-date";
 import { PushAlertsControl } from "./push-alerts-control";
 
@@ -316,35 +318,9 @@ export function CourtPollClient({
   return (
     <div data-hydrated={mounted ? "true" : "false"} className="space-y-5">
       <header className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 className="min-w-0 flex-1 font-display text-2xl sm:text-3xl font-black uppercase text-black leading-tight">
-            {data.poll.title || `${groupName} Court Poll`}
-          </h1>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {data.poll.status !== "draft" && (
-              <button
-                type="button"
-                onClick={handleShareLink}
-                data-testid="share-poll-link-button"
-                className="px-3.5 py-2 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
-              >
-                Share poll link
-              </button>
-            )}
-            {canDelete && !confirmingDelete && (
-              <button
-                type="button"
-                disabled={busyAction !== null}
-                onClick={() => setConfirmingDelete(true)}
-                data-testid="delete-poll-button"
-                className="px-3.5 py-2 rounded-xl border-2 border-red-700 bg-white hover:bg-red-50 text-sm font-bold text-red-700 shadow-[2px_2px_0px_0px_#b91c1c] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
-              >
-                Delete poll
-              </button>
-            )}
-          </div>
-        </div>
+        <h1 className="font-display text-2xl sm:text-3xl font-black uppercase text-black leading-tight">
+          {data.poll.title || `${groupName} Court Poll`}
+        </h1>
 
         <div className="space-y-1">
           <p className="text-sm font-bold text-neutral-700">
@@ -374,34 +350,16 @@ export function CourtPollClient({
           </p>
         </div>
 
-        {canDelete && confirmingDelete && (
-          <div
-            data-testid="delete-poll-confirm"
-            className="rounded-xl border-2 border-red-700 bg-red-50 p-3 flex flex-wrap items-center justify-between gap-2"
+        {data.poll.status !== "draft" && (
+          <button
+            type="button"
+            onClick={handleShareLink}
+            data-testid="share-poll-link-button"
+            className="inline-flex w-full items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
           >
-            <p className="text-xs font-bold text-red-900">
-              Delete this court poll? All votes and options will be permanently removed.
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={busyAction !== null}
-                onClick={() => setConfirmingDelete(false)}
-                className="px-3 py-1.5 rounded-lg border-2 border-black bg-white hover:bg-neutral-100 text-xs font-bold text-black cursor-pointer disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={busyAction !== null}
-                onClick={handleDeletePoll}
-                data-testid="confirm-delete-poll-button"
-                className="px-3 py-1.5 rounded-lg border-2 border-black bg-red-600 hover:bg-red-700 text-xs font-bold text-white shadow-[2px_2px_0px_0px_#000] cursor-pointer disabled:opacity-50"
-              >
-                {busyAction === "delete" ? "Deleting..." : "Confirm delete"}
-              </button>
-            </div>
-          </div>
+            <ShareIcon className="w-4 h-4 shrink-0 stroke-[2.5]" />
+            <span>Share poll link</span>
+          </button>
         )}
 
         {shareFeedback && (
@@ -751,6 +709,47 @@ export function CourtPollClient({
       )}
 
       <PushAlertsControl initialEnabled={initialPushEnabled} />
+
+      {canDelete && (
+        <section className="rounded-2xl border-2 border-red-500 bg-red-50/50 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
+            <h2 className="font-display text-base font-black uppercase text-red-900 tracking-tight">
+              Delete This Poll
+            </h2>
+            <p className="text-xs font-medium text-neutral-700">
+              Permanently removes this court poll, its options, and all votes.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={busyAction !== null}
+            onClick={() => setConfirmingDelete(true)}
+            data-testid="delete-poll-button"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-black bg-[#E32929] hover:bg-red-700 text-white text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            <Trash2Icon className="h-4 w-4 stroke-2" />
+            <span>Delete Poll</span>
+          </button>
+        </section>
+      )}
+
+      <ConfirmDialog
+        isOpen={confirmingDelete}
+        onClose={() => {
+          if (busyAction !== "delete") setConfirmingDelete(false);
+        }}
+        onConfirm={() => {
+          void handleDeletePoll();
+        }}
+        title="Delete Poll"
+        description="Are you sure you want to delete this court poll? All court options and votes will be permanently removed. This action cannot be undone."
+        confirmText={busyAction === "delete" ? "Deleting..." : "Delete Poll"}
+        cancelText="Cancel"
+        confirmVariant="danger"
+        confirmDataTestId="confirm-delete-poll-button"
+        dataTestId="delete-poll-confirm"
+        disabled={busyAction === "delete"}
+      />
     </div>
   );
 }
