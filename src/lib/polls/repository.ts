@@ -408,7 +408,14 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
 
     await this.sql.begin(async (tx) => {
       const q = tx as unknown as postgres.Sql;
-      const pollRows = await q`select * from court_polls where id = ${params.pollId} for update`;
+      const pollRows = await q`
+        select id, group_id, created_by_account_id, poll_type, title, play_at, voting_deadline,
+               status, published_at, confirmed_option_id, confirmed_at, confirmed_by_account_id,
+               created_at, updated_at
+        from court_polls
+        where id = ${params.pollId}
+        for update
+      `;
       if (!pollRows[0]) {
         throw new PollError("Poll not found.", 404);
       }
@@ -514,7 +521,14 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
   }
 
   async getPoll(pollId: string): Promise<CourtPollRecord | null> {
-    const rows = await this.sql`select * from court_polls where id = ${pollId} limit 1`;
+    const rows = await this.sql`
+      select id, group_id, created_by_account_id, poll_type, title, play_at, voting_deadline,
+             status, published_at, confirmed_option_id, confirmed_at, confirmed_by_account_id,
+             created_at, updated_at
+      from court_polls
+      where id = ${pollId}
+      limit 1
+    `;
     return rows[0] ? mapPollRow(rows[0] as Record<string, unknown>) : null;
   }
 
@@ -524,7 +538,8 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
 
     const [optionRows, audienceRows, responseRows, responseOptionRows] = await Promise.all([
       this.sql`
-        select * from court_poll_options
+        select id, poll_id, court_name, map_url, play_at, sort_order, created_at
+        from court_poll_options
         where poll_id = ${pollId}
         order by sort_order asc, id asc
       `,
@@ -585,7 +600,10 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
 
   async listGroupPolls(groupId: string, now = new Date()): Promise<readonly CourtPollDetails[]> {
     const pollRows = await this.sql`
-      select * from court_polls
+      select id, group_id, created_by_account_id, poll_type, title, play_at, voting_deadline,
+             status, published_at, confirmed_option_id, confirmed_at, confirmed_by_account_id,
+             created_at, updated_at
+      from court_polls
       where group_id = ${groupId}
       order by created_at desc
       limit 20
@@ -599,7 +617,8 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
 
     const [optionRows, audienceRows, responseRows, responseOptionRows] = await Promise.all([
       this.sql`
-        select * from court_poll_options
+        select id, poll_id, court_name, map_url, play_at, sort_order, created_at
+        from court_poll_options
         where poll_id = any(${pollIds})
         order by sort_order asc, id asc
       `,
@@ -704,7 +723,14 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
     const now = params.now ?? new Date();
     return this.sql.begin(async (tx) => {
       const q = tx as unknown as postgres.Sql;
-      const pollRows = await q`select * from court_polls where id = ${params.pollId} for update`;
+      const pollRows = await q`
+        select id, group_id, created_by_account_id, poll_type, title, play_at, voting_deadline,
+               status, published_at, confirmed_option_id, confirmed_at, confirmed_by_account_id,
+               created_at, updated_at
+        from court_polls
+        where id = ${params.pollId}
+        for update
+      `;
       if (!pollRows[0]) {
         throw new PollError("Poll not found.", 404);
       }
@@ -720,7 +746,9 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
               published_at = ${now.toISOString()},
               updated_at = ${now.toISOString()}
           where id = ${params.pollId}
-          returning *
+          returning id, group_id, created_by_account_id, poll_type, title, play_at, voting_deadline,
+                    status, published_at, confirmed_option_id, confirmed_at, confirmed_by_account_id,
+                    created_at, updated_at
         `;
         poll = mapPollRow(updatedRows[0] as Record<string, unknown>);
       }
@@ -787,7 +815,14 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
     const now = params.now ?? new Date();
     return this.sql.begin(async (tx) => {
       const q = tx as unknown as postgres.Sql;
-      const pollRows = await q`select * from court_polls where id = ${params.pollId} for update`;
+      const pollRows = await q`
+        select id, group_id, created_by_account_id, poll_type, title, play_at, voting_deadline,
+               status, published_at, confirmed_option_id, confirmed_at, confirmed_by_account_id,
+               created_at, updated_at
+        from court_polls
+        where id = ${params.pollId}
+        for update
+      `;
       if (!pollRows[0]) {
         throw new PollError("Poll not found.", 404);
       }
@@ -797,7 +832,8 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
       }
 
       const optionRows = await q`
-        select * from court_poll_options
+        select id, poll_id, court_name, map_url, play_at, sort_order, created_at
+        from court_poll_options
         where id = ${params.confirmedOptionId} and poll_id = ${params.pollId}
         limit 1
       `;
@@ -826,7 +862,9 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
               confirmed_by_account_id = ${params.actorAccountId},
               updated_at = ${now.toISOString()}
           where id = ${params.pollId}
-          returning *
+          returning id, group_id, created_by_account_id, poll_type, title, play_at, voting_deadline,
+                    status, published_at, confirmed_option_id, confirmed_at, confirmed_by_account_id,
+                    created_at, updated_at
         `;
         poll = mapPollRow(updatedRows[0] as Record<string, unknown>);
       }
@@ -907,7 +945,14 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
 
     await this.sql.begin(async (tx) => {
       const q = tx as unknown as postgres.Sql;
-      const pollRows = await q`select * from court_polls where id = ${params.pollId} for share`;
+      const pollRows = await q`
+        select id, group_id, created_by_account_id, poll_type, title, play_at, voting_deadline,
+               status, published_at, confirmed_option_id, confirmed_at, confirmed_by_account_id,
+               created_at, updated_at
+        from court_polls
+        where id = ${params.pollId}
+        for share
+      `;
       if (!pollRows[0]) {
         throw new PollError("Poll not found.", 404);
       }
