@@ -7,7 +7,7 @@ import type {
   SavedGroupCourt,
   SerializedCourtPollDetails,
 } from "@/lib/polls/types";
-import { CalendarIcon, MapPinIcon, ShareIcon, Trash2Icon } from "@/components/ui/icons";
+import { BellIcon, CalendarIcon, MapPinIcon, ShareIcon, Trash2Icon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -90,6 +90,7 @@ export function CourtPollClient({
     toLocalDateTimeInput(initialPoll.poll.playAt),
   );
   const [showSuggestTimeSheet, setShowSuggestTimeSheet] = useState(false);
+  const [showManageNotificationsSheet, setShowManageNotificationsSheet] = useState(false);
   const [suggestTimeInput, setSuggestTimeInput] = useState(() =>
     toLocalDateTimeInput(initialPoll.poll.playAt),
   );
@@ -408,7 +409,10 @@ export function CourtPollClient({
       const response = await fetch(`/api/polls/${data.poll.id}/time-suggestions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ playAt: parsed.toISOString() }),
+        body: JSON.stringify({
+          playAt: parsed.toISOString(),
+          timeZone: getBrowserTimeZone(),
+        }),
       });
       const payload = (await response.json().catch(() => ({}))) as {
         error?: string;
@@ -521,24 +525,37 @@ export function CourtPollClient({
                 <span>Share</span>
               </button>
             )}
-            {canDelete && (
-              <div className="relative inline-block shrink-0" ref={menuRef}>
-                <button
-                  type="button"
-                  onClick={() => setMenuOpen((prev) => !prev)}
-                  aria-label="Poll options"
-                  aria-expanded={menuOpen}
-                  data-testid="poll-options-menu-button"
-                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 select-none transition-colors"
+            <div className="relative inline-block shrink-0" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-label="Poll options"
+                aria-expanded={menuOpen}
+                data-testid="poll-options-menu-button"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 select-none transition-colors"
+              >
+                ···
+              </button>
+              {menuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Poll actions"
+                  className="absolute right-0 top-full mt-1.5 z-40 w-[230px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 space-y-0.5 dropdown-animate"
                 >
-                  ···
-                </button>
-                {menuOpen && (
-                  <div
-                    role="menu"
-                    aria-label="Poll actions"
-                    className="absolute right-0 top-full mt-1.5 z-40 w-[220px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 space-y-0.5 dropdown-animate"
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setShowManageNotificationsSheet(true);
+                    }}
+                    data-testid="manage-notifications-menu-button"
+                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
                   >
+                    <BellIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+                    <span>Manage Notifications</span>
+                  </button>
+                  {canDelete && (
                     <button
                       type="button"
                       role="menuitem"
@@ -553,10 +570,10 @@ export function CourtPollClient({
                       <Trash2Icon className="w-[18px] h-[18px] shrink-0 text-[#E32929] stroke-2" />
                       <span>Delete Poll</span>
                     </button>
-                  </div>
-                )}
-              </div>
-            )}
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -1302,6 +1319,17 @@ export function CourtPollClient({
             {busyAction === "suggestTime" ? "Suggesting..." : "Suggest time"}
           </button>
         </form>
+      </BottomSheet>
+
+      <BottomSheet
+        isOpen={showManageNotificationsSheet}
+        onClose={() => setShowManageNotificationsSheet(false)}
+        ariaLabel="Manage notifications"
+        dataTestId="manage-notifications-sheet"
+      >
+        <div className="space-y-3">
+          <PushAlertsControl variant="settings" initialEnabled={initialPushEnabled} />
+        </div>
       </BottomSheet>
 
       <ConfirmDialog

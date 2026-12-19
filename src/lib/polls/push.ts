@@ -8,6 +8,7 @@ import type {
   CourtPollOptionRecord,
   CourtPollRecord,
   NotificationDispatchSummary,
+  PollActivityNotificationType,
   PollNotificationEventRecord,
   PushSubscriptionRecord,
 } from "./types";
@@ -402,4 +403,55 @@ export async function deliverPollNotificationEvent(params: {
     expiredPrunedCount,
     pushConfigured: true,
   };
+}
+
+/**
+ * Best-effort delivery for optional poll activity notifications
+ * (new court proposals, votes, and new time proposals), filtered by each
+ * recipient's saved notification preferences and excluding the acting player.
+ */
+export async function deliverPollActivityNotification(params: {
+  repository: CourtPollRepository;
+  transport: PushTransport;
+  pollId: string;
+  groupId: string;
+  activityType: PollActivityNotificationType;
+  actorAccountId: string;
+  title: string;
+  body: string;
+}): Promise<void> {
+  if (!params.transport.isConfigured()) return;
+
+  const subscriptions = await params.repository.listPushSubscriptionsForPollActivity(
+    params.pollId,
+    params.activityType,
+    params.actorAccountId,
+  );
+  if (subscriptions.length === 0) return;
+
+  const eventId = `act_${params.activityType}_${Date.now()}`;
+  const payload: PushPayload = {
+    title: params.title,
+    body: params.body,
+    url: `/g/${params.groupId}/polls/${params.pollId}`,
+    tag: `poll-${params.pollId}-${params.activityType}`,
+    pollId: params.pollId,
+    eventId,
+  };
+
+  for (let i = 0; i < subscriptions.length; i += PUSH_DELIVERY_BATCH_SIZE) {
+    const batch = subscriptions.slice(i, i + PUSH_DELIVERY_BATCH_SIZE);
+    await Promise.all(
+      batch.map(async (subscription) => {
+        try {
+          const result = await params.transport.send(subscription, payload);
+          if (result.expired) {
+            await params.repository.deletePushSubscriptionByEndpoint(subscription.endpoint);
+          }
+        } catch {
+          // Best-effort activity alerts never fail the primary poll mutation
+        }
+      }),
+    );
+  }
 }

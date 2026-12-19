@@ -1,6 +1,10 @@
 "use client";
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  DEFAULT_POLL_NOTIFICATION_PREFERENCES,
+  type PollNotificationPreferences,
+} from "@/lib/polls/types";
 
 const emptySubscribe = () => () => {};
 
@@ -52,6 +56,10 @@ export function PushAlertsControl({
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null,
   );
   const [busy, setBusy] = useState(false);
+  const [savingPrefs, setSavingPrefs] = useState(false);
+  const [preferences, setPreferences] = useState<PollNotificationPreferences>(
+    DEFAULT_POLL_NOTIFICATION_PREFERENCES,
+  );
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -98,10 +106,14 @@ export function PushAlertsControl({
           subscriptionCount?: number;
           endpoints?: unknown;
           vapidPublicKey?: string | null;
+          preferences?: PollNotificationPreferences;
         } | null;
         if (!active || !data) return;
 
         if (data.vapidPublicKey) setVapidPublicKey(data.vapidPublicKey);
+        if (data.preferences) {
+          setPreferences(data.preferences);
+        }
 
         const accountEndpoints = Array.isArray(data.endpoints)
           ? data.endpoints.filter((ep): ep is string => typeof ep === "string")
@@ -268,6 +280,40 @@ export function PushAlertsControl({
     }
   }
 
+  async function handleTogglePreference(key: keyof PollNotificationPreferences) {
+    if (savingPrefs) return;
+    setErrorMessage(null);
+    const previous = preferences;
+    const next: PollNotificationPreferences = {
+      ...preferences,
+      [key]: !preferences[key],
+    };
+    setPreferences(next);
+    setSavingPrefs(true);
+    try {
+      const response = await fetch("/api/push/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(next),
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(payload.error || "Could not save notification preferences.");
+      }
+      const data = (await response.json()) as { preferences?: PollNotificationPreferences };
+      if (data.preferences) {
+        setPreferences(data.preferences);
+      }
+    } catch (error) {
+      setPreferences(previous);
+      setErrorMessage(
+        error instanceof Error ? error.message : "Could not save notification preferences.",
+      );
+    } finally {
+      setSavingPrefs(false);
+    }
+  }
+
   // Lightweight prompt variant: only shown when alerts aren't enabled yet on this device
   if (variant === "prompt") {
     if (!synced || (enabled && !justEnabled)) {
@@ -327,61 +373,145 @@ export function PushAlertsControl({
         : `On for ${otherDeviceCount} other devices. Turn on here too.`
       : "Get notified when polls open or courts are confirmed.";
 
+  const preferenceItems: readonly {
+    key: keyof PollNotificationPreferences;
+    label: string;
+    description: string;
+    testId: string;
+  }[] = [
+    {
+      key: "notifyNewCourtProposals",
+      label: "New court proposals",
+      description: "When someone suggests another court.",
+      testId: "pref-new-court-proposals",
+    },
+    {
+      key: "notifyPollVotes",
+      label: "Votes on the poll",
+      description: "When someone votes or updates their response.",
+      testId: "pref-poll-votes",
+    },
+    {
+      key: "notifyNewTimeProposals",
+      label: "New times proposed",
+      description: "When someone suggests an alternate play time.",
+      testId: "pref-new-time-proposals",
+    },
+  ];
+
   return (
-    <section
-      data-testid="push-alerts-control"
-      className="rounded-2xl border-2 border-black bg-white p-4 space-y-3"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
+    <div className="space-y-4">
+      <section
+        data-testid="push-alerts-control"
+        className="rounded-2xl border-2 border-black bg-white p-4 space-y-3"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-sm font-black uppercase tracking-wider text-black">
+              Court Alerts
+            </h3>
+            <p className="mt-0.5 text-xs font-medium text-neutral-600">
+              {subtitle}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={enabled}
+            aria-label="Court alerts on this device"
+            disabled={busy || (!enabled && needsIOSInstall)}
+            onClick={handleToggle}
+            data-testid={enabled ? "disable-court-alerts-button" : "enable-court-alerts-button"}
+            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+              enabled ? "bg-[#ccff00]" : "bg-neutral-200 hover:bg-neutral-300"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`inline-block h-5 w-5 rounded-full bg-black transition-transform ${
+                enabled ? "translate-x-5" : "translate-x-0.5"
+              }`}
+            />
+          </button>
+        </div>
+
+        {platformHelpText && (
+          <p
+            data-testid={needsIOSInstall ? "ios-install-push-guide" : "platform-push-guide"}
+            className="rounded-xl border-2 border-black bg-[#fef9c3] px-3 py-2 text-xs font-bold text-black"
+          >
+            {platformHelpText}
+          </p>
+        )}
+
+        {statusMessage && (
+          <p role="status" className="text-xs font-bold text-[#3f6212]">
+            {statusMessage}
+          </p>
+        )}
+        {errorMessage && (
+          <p role="alert" className="text-xs font-bold text-red-700">
+            {errorMessage}
+          </p>
+        )}
+      </section>
+
+      <section
+        data-testid="manage-notifications-section"
+        className="rounded-2xl border-2 border-black bg-white p-4 space-y-3"
+      >
+        <div>
           <h3 className="text-sm font-black uppercase tracking-wider text-black">
-            Court Alerts
+            Manage Notifications
           </h3>
           <p className="mt-0.5 text-xs font-medium text-neutral-600">
-            {subtitle}
+            Choose which poll activity alerts you receive.
           </p>
         </div>
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
-          aria-label="Court alerts on this device"
-          disabled={busy || (!enabled && needsIOSInstall)}
-          onClick={handleToggle}
-          data-testid={enabled ? "disable-court-alerts-button" : "enable-court-alerts-button"}
-          className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-            enabled ? "bg-[#ccff00]" : "bg-neutral-200 hover:bg-neutral-300"
-          }`}
-        >
-          <span
-            aria-hidden="true"
-            className={`inline-block h-5 w-5 rounded-full bg-black transition-transform ${
-              enabled ? "translate-x-5" : "translate-x-0.5"
-            }`}
-          />
-        </button>
-      </div>
+        <div className="divide-y divide-neutral-200">
+          {preferenceItems.map((item) => {
+            const checked = preferences[item.key];
+            return (
+              <div
+                key={item.key}
+                className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-black leading-tight">{item.label}</p>
+                  <p className="text-xs font-medium text-neutral-600 leading-snug">
+                    {item.description}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={checked}
+                  aria-label={item.label}
+                  disabled={savingPrefs}
+                  onClick={() => void handleTogglePreference(item.key)}
+                  data-testid={item.testId}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer disabled:opacity-50 ${
+                    checked ? "bg-[#ccff00]" : "bg-neutral-200 hover:bg-neutral-300"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block h-4 w-4 rounded-full bg-black transition-transform ${
+                      checked ? "translate-x-5" : "translate-x-0.5"
+                    }`}
+                  />
+                </button>
+              </div>
+            );
+          })}
+        </div>
 
-      {platformHelpText && (
-        <p
-          data-testid={needsIOSInstall ? "ios-install-push-guide" : "platform-push-guide"}
-          className="rounded-xl border-2 border-black bg-[#fef9c3] px-3 py-2 text-xs font-bold text-black"
-        >
-          {platformHelpText}
+        <p className="border-t border-neutral-200 pt-2.5 text-xs font-bold text-neutral-600">
+          Final court confirmations are always sent.
         </p>
-      )}
-
-      {statusMessage && (
-        <p role="status" className="text-xs font-bold text-[#3f6212]">
-          {statusMessage}
-        </p>
-      )}
-      {errorMessage && (
-        <p role="alert" className="text-xs font-bold text-red-700">
-          {errorMessage}
-        </p>
-      )}
-    </section>
+      </section>
+    </div>
   );
 }

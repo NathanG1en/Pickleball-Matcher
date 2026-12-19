@@ -29,19 +29,22 @@ import {
 import { selectActiveOrUpcomingPolls } from "@/lib/polls/active";
 import { buildInitialPollFormDefaults } from "@/lib/polls/defaults";
 import { formatRelativePollDate } from "@/components/polls/poll-time-date";
-import type {
-  CourtPollAudienceMember,
-  CourtPollDetails,
-  CourtPollOptionRecord,
-  CourtPollRecord,
-  CourtPollResponseRecord,
-  CourtPollTimeSuggestionSummary,
-  PollNotificationDeliveryRecord,
-  PollNotificationDeliveryStatus,
-  PollNotificationEventRecord,
-  PollNotificationEventType,
-  PushSubscriptionRecord,
-  SavedGroupCourt,
+import {
+  DEFAULT_POLL_NOTIFICATION_PREFERENCES,
+  type CourtPollAudienceMember,
+  type CourtPollDetails,
+  type CourtPollOptionRecord,
+  type CourtPollRecord,
+  type CourtPollResponseRecord,
+  type CourtPollTimeSuggestionSummary,
+  type PollActivityNotificationType,
+  type PollNotificationDeliveryRecord,
+  type PollNotificationDeliveryStatus,
+  type PollNotificationEventRecord,
+  type PollNotificationEventType,
+  type PollNotificationPreferences,
+  type PushSubscriptionRecord,
+  type SavedGroupCourt,
 } from "@/lib/polls/types";
 
 class InMemoryCourtPollRepository implements CourtPollRepository {
@@ -62,6 +65,7 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
   private audience = new Map<string, CourtPollAudienceMember[]>();
   private responses = new Map<string, CourtPollResponseRecord>();
   private subscriptions = new Map<string, PushSubscriptionRecord>();
+  private preferences = new Map<string, PollNotificationPreferences>();
   private events = new Map<string, PollNotificationEventRecord>();
   private deliveries = new Map<string, PollNotificationDeliveryRecord>();
   private accountNames = new Map<string, string>();
@@ -562,6 +566,34 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
   async listPushSubscriptionsForPollAudience(pollId: string): Promise<readonly PushSubscriptionRecord[]> {
     const audienceIds = new Set((this.audience.get(pollId) ?? []).map((m) => m.accountId));
     return Array.from(this.subscriptions.values()).filter((s) => audienceIds.has(s.accountId));
+  }
+
+  async getNotificationPreferences(accountId: string): Promise<PollNotificationPreferences> {
+    return this.preferences.get(accountId) ?? { ...DEFAULT_POLL_NOTIFICATION_PREFERENCES };
+  }
+
+  async upsertNotificationPreferences(
+    accountId: string,
+    preferences: PollNotificationPreferences,
+  ): Promise<PollNotificationPreferences> {
+    const next = { ...preferences };
+    this.preferences.set(accountId, next);
+    return next;
+  }
+
+  async listPushSubscriptionsForPollActivity(
+    pollId: string,
+    activityType: PollActivityNotificationType,
+    excludeAccountId: string,
+  ): Promise<readonly PushSubscriptionRecord[]> {
+    const audienceSubs = await this.listPushSubscriptionsForPollAudience(pollId);
+    return audienceSubs.filter((sub) => {
+      if (sub.accountId === excludeAccountId) return false;
+      const prefs = this.preferences.get(sub.accountId) ?? DEFAULT_POLL_NOTIFICATION_PREFERENCES;
+      if (activityType === "new_court_proposal") return prefs.notifyNewCourtProposals;
+      if (activityType === "poll_vote") return prefs.notifyPollVotes;
+      return prefs.notifyNewTimeProposals;
+    });
   }
 
   async getNotificationEvent(
@@ -1647,6 +1679,122 @@ describe("court polls and push alerts", () => {
     const afterUnvote = await toggleCourtPollTimeVote(deps, "acc_p2", created.poll.id, suggestionId);
     expect(afterUnvote.timeSuggestions[0]?.voteCount).toBe(1);
     expect(afterUnvote.timeSuggestions[0]?.voterNames).toEqual(["Alex"]);
+  });
+
+  it("respects per-user notification preferences for court proposals, votes, and new times while always sending final confirmations", async () => {
+    const now = new Date("2026-12-10T10:00:00Z");
+    const pollRepo = new InMemoryCourtPollRepository({
+      acc_host: "Host Alex",
+      acc_p1: "Maya",
+      acc_p2: "Sam",
+    });
+    const sent: { accountId: string; payload: PushPayload }[] = [];
+    await pollRepo.upsertPushSubscription({
+      accountId: "acc_p1",
+      endpoint: "https://push.example/maya",
+      p256dh: "p256",
+      auth: "auth",
+    });
+    await pollRepo.upsertPushSubscription({
+      accountId: "acc_p2",
+      endpoint: "https://push.example/sam",
+      p256dh: "p256",
+      auth: "auth",
+    });
+
+    // Maya opts into votes ONLY; turns off court & time proposals
+    await pollRepo.upsertNotificationPreferences("acc_p1", {
+      notifyNewCourtProposals: false,
+      notifyPollVotes: true,
+      notifyNewTimeProposals: false,
+    });
+    // Sam turns off ALL optional activity notifications
+    await pollRepo.upsertNotificationPreferences("acc_p2", {
+      notifyNewCourtProposals: false,
+      notifyPollVotes: false,
+      notifyNewTimeProposals: false,
+    });
+
+    const deps = {
+      domainRepo: createFakeDomainRepo(),
+      pollRepo,
+      pushTransport: {
+        isConfigured: () => true,
+        async send(sub: PushSubscriptionRecord, payload: PushPayload): Promise<PushSendResult> {
+          sent.push({ accountId: sub.accountId, payload });
+          return { ok: true, statusCode: 201 };
+        },
+      },
+      now: () => now,
+    };
+
+    const { details: created } = await createCourtPoll(deps, "acc_host", {
+      groupId: "grp_1",
+      playAt: "2026-12-11T18:00:00Z",
+      votingDeadline: "2026-12-11T12:00:00Z",
+      options: [{ courtName: "Riverfront Park" }, { courtName: "Southern Boundaries Park" }],
+      publishImmediately: true,
+    });
+    sent.length = 0;
+
+    // Host proposes a new court -> neither Maya nor Sam opted in
+    await addCourtPollOption(deps, "acc_host", created.poll.id, {
+      courtName: "Whippoorwill Park",
+    });
+    expect(sent).toHaveLength(0);
+
+    // Sam enables court & time proposals -> receives them when Maya acts
+    await pollRepo.upsertNotificationPreferences("acc_p2", {
+      notifyNewCourtProposals: true,
+      notifyPollVotes: false,
+      notifyNewTimeProposals: true,
+    });
+
+    await addCourtPollOption(deps, "acc_p1", created.poll.id, {
+      courtName: "Garrett Road Park",
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.accountId).toBe("acc_p2");
+    expect(sent[0]?.payload.body).toContain("Maya proposed Garrett Road Park");
+    sent.length = 0;
+
+    // Sam votes -> Maya opted in for votes, Sam excluded as actor
+    await submitCourtPollResponse(deps, "acc_p2", created.poll.id, {
+      cantMakeIt: false,
+      selectedOptionIds: [created.options[0]!.id],
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.accountId).toBe("acc_p1");
+    expect(sent[0]?.payload.body).toContain("Sam voted on the poll");
+    sent.length = 0;
+
+    // Maya suggests a new time -> Sam opted in, Maya excluded as actor
+    await suggestCourtPollTime(deps, "acc_p1", created.poll.id, {
+      playAt: "2026-12-11T19:00:00Z",
+      timeZone: "UTC",
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.accountId).toBe("acc_p2");
+    expect(sent[0]?.payload.body).toContain("Maya proposed a new time: 7:00 PM tomorrow");
+    sent.length = 0;
+
+    // Both disable all optional alerts -> final confirmation is STILL sent to both!
+    await pollRepo.upsertNotificationPreferences("acc_p1", {
+      notifyNewCourtProposals: false,
+      notifyPollVotes: false,
+      notifyNewTimeProposals: false,
+    });
+    await pollRepo.upsertNotificationPreferences("acc_p2", {
+      notifyNewCourtProposals: false,
+      notifyPollVotes: false,
+      notifyNewTimeProposals: false,
+    });
+
+    await confirmCourtPoll(deps, "acc_host", created.poll.id, {
+      confirmedOptionId: created.options[0]!.id,
+      notify: true,
+    });
+    expect(sent.map((s) => s.accountId).sort()).toEqual(["acc_p1", "acc_p2"]);
   });
 
   it("formats poll dates relatively for today, tomorrow, in 2 days, yesterday, and falls back to short date", () => {

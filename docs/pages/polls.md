@@ -33,7 +33,8 @@ Court polls support two modes:
 
 ## Push Alerts
 
-- The permanent **Court Alerts** toggle lives in **Profile → `···` → Settings → Alerts** (account- and device-wide across all groups), using a compact switch control.
+- The permanent **Court Alerts** toggle and separate **Manage Notifications** section live in **Profile → `···` → Settings → Alerts** (account- and device-wide across all groups), and are also accessible from any poll page via **`···` → Manage Notifications**.
+- **Manage Notifications** lets each player toggle optional activity alerts for **New court proposals**, **Votes on the poll**, and **New times proposed** (excluding their own actions). **Final court confirmations are always sent** whenever push alerts are enabled.
 - On poll pages (`/g/[groupId]/polls/[pollId]`), if alerts are not yet enabled on the current device, a lightweight one-row **Court alerts** toggle prompt appears so players can opt in with one tap (and disappears once already enabled).
 - Push alert status is checked per device (matching the current browser's active push subscription against the account's registered endpoints). If alerts are active on other devices, Settings notes this and lets the user toggle alerts on the current device too.
 - Browser notification permission is only requested after toggling alerts on.

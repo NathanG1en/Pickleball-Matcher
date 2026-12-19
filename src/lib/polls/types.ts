@@ -4,6 +4,23 @@ export type CourtPollType = "vote" | "open_signup";
 
 export type PollNotificationEventType = "poll_published" | "poll_confirmed";
 
+export type PollActivityNotificationType =
+  | "new_court_proposal"
+  | "poll_vote"
+  | "new_time_proposal";
+
+export interface PollNotificationPreferences {
+  readonly notifyNewCourtProposals: boolean;
+  readonly notifyPollVotes: boolean;
+  readonly notifyNewTimeProposals: boolean;
+}
+
+export const DEFAULT_POLL_NOTIFICATION_PREFERENCES: PollNotificationPreferences = {
+  notifyNewCourtProposals: true,
+  notifyPollVotes: false,
+  notifyNewTimeProposals: true,
+};
+
 export type PollNotificationDeliveryStatus = "pending" | "sent" | "failed" | "expired";
 
 export interface CourtPollRecord {

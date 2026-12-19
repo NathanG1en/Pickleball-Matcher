@@ -2,7 +2,10 @@ import type { DomainRepository } from "@/lib/domain/repositories";
 import {
   buildConfirmNotificationCopy,
   buildPublishNotificationCopy,
+  deliverPollActivityNotification,
   deliverPollNotificationEvent,
+  formatRelativeNotificationDay,
+  formatTimeOnly,
   type PushTransport,
 } from "./push";
 import { PollError, type CourtPollRepository } from "./repository";
@@ -405,7 +408,7 @@ export async function addCourtPollOption(
     throw new PollError("This poll hasn't been published yet.", 403);
   }
 
-  return deps.pollRepo.addPollOption({
+  const updated = await deps.pollRepo.addPollOption({
     pollId,
     courtName: parsed.data.courtName,
     address: parsed.data.address,
@@ -415,6 +418,27 @@ export async function addCourtPollOption(
     playAt: parsed.data.playAt ? new Date(parsed.data.playAt) : null,
     now,
   });
+
+  if (poll.status === "published") {
+    const [group, actor] = await Promise.all([
+      deps.domainRepo.getGroup(poll.groupId),
+      deps.domainRepo.getPlayerAccount(viewerAccountId),
+    ]);
+    const title = poll.title?.trim() || group?.name || "Court Poll";
+    const actorName = actor?.name?.trim() || "Someone";
+    await deliverPollActivityNotification({
+      repository: deps.pollRepo,
+      transport: deps.pushTransport,
+      pollId: poll.id,
+      groupId: poll.groupId,
+      activityType: "new_court_proposal",
+      actorAccountId: viewerAccountId,
+      title,
+      body: `${actorName} proposed ${parsed.data.courtName}.`,
+    });
+  }
+
+  return updated;
 }
 
 export async function listGroupSavedCourts(
@@ -435,13 +459,39 @@ export async function submitCourtPollResponse(
     throw new PollError(parsed.error.issues[0]?.message ?? "Invalid vote.", 400);
   }
   const now = deps.now ? deps.now() : new Date();
-  return deps.pollRepo.upsertResponse({
+  const updated = await deps.pollRepo.upsertResponse({
     pollId,
     accountId: viewerAccountId,
     cantMakeIt: parsed.data.cantMakeIt,
     selectedOptionIds: parsed.data.selectedOptionIds,
     now,
   });
+
+  if (updated.poll.status === "published") {
+    const [group, actor] = await Promise.all([
+      deps.domainRepo.getGroup(updated.poll.groupId),
+      deps.domainRepo.getPlayerAccount(viewerAccountId),
+    ]);
+    const title = updated.poll.title?.trim() || group?.name || "Court Poll";
+    const actorName = actor?.name?.trim() || "Someone";
+    const body = parsed.data.cantMakeIt
+      ? `${actorName} can't make it.`
+      : updated.poll.pollType === "open_signup"
+        ? `${actorName} signed up on the poll.`
+        : `${actorName} voted on the poll.`;
+    await deliverPollActivityNotification({
+      repository: deps.pollRepo,
+      transport: deps.pushTransport,
+      pollId: updated.poll.id,
+      groupId: updated.poll.groupId,
+      activityType: "poll_vote",
+      actorAccountId: viewerAccountId,
+      title,
+      body,
+    });
+  }
+
+  return updated;
 }
 
 export async function suggestCourtPollTime(
@@ -470,12 +520,35 @@ export async function suggestCourtPollTime(
     throw new PollError("Only eligible players or group hosts can suggest a new time.", 403);
   }
 
-  return deps.pollRepo.addTimeSuggestion({
+  const updated = await deps.pollRepo.addTimeSuggestion({
     pollId,
     proposedPlayAt,
     suggestedByAccountId: viewerAccountId,
     now,
   });
+
+  if (poll.status === "published") {
+    const [group, actor] = await Promise.all([
+      deps.domainRepo.getGroup(poll.groupId),
+      deps.domainRepo.getPlayerAccount(viewerAccountId),
+    ]);
+    const title = poll.title?.trim() || group?.name || "Court Poll";
+    const actorName = actor?.name?.trim() || "Someone";
+    const timeLabel = formatTimeOnly(proposedPlayAt, parsed.data.timeZone);
+    const relativeDay = formatRelativeNotificationDay(proposedPlayAt, now, parsed.data.timeZone);
+    await deliverPollActivityNotification({
+      repository: deps.pollRepo,
+      transport: deps.pushTransport,
+      pollId: poll.id,
+      groupId: poll.groupId,
+      activityType: "new_time_proposal",
+      actorAccountId: viewerAccountId,
+      title,
+      body: `${actorName} proposed a new time: ${timeLabel} ${relativeDay}.`,
+    });
+  }
+
+  return updated;
 }
 
 export async function toggleCourtPollTimeVote(

@@ -236,6 +236,7 @@ export const suggestPollTimeInputSchema = z.object({
   playAt: z
     .string()
     .datetime({ offset: true, message: "Suggested date and time must include timezone info." }),
+  timeZone: optionalTimeZoneSchema,
 });
 
 export const pushSubscriptionInputSchema = z.object({
@@ -249,6 +250,12 @@ export const pushSubscriptionInputSchema = z.object({
 
 export const deletePushSubscriptionInputSchema = z.object({
   endpoint: z.string().url("Push subscription endpoint must be a valid URL.").max(2048).optional(),
+});
+
+export const pollNotificationPreferencesSchema = z.object({
+  notifyNewCourtProposals: z.boolean(),
+  notifyPollVotes: z.boolean(),
+  notifyNewTimeProposals: z.boolean(),
 });
 
 export type CreateCourtPollInput = z.infer<typeof createCourtPollInputSchema>;

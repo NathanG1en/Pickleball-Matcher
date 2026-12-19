@@ -13,7 +13,11 @@ export async function GET() {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
 
-  const subscriptions = await getPollRepository().listPushSubscriptionsForAccount(accountId);
+  const pollRepo = getPollRepository();
+  const [subscriptions, preferences] = await Promise.all([
+    pollRepo.listPushSubscriptionsForAccount(accountId),
+    pollRepo.getNotificationPreferences(accountId),
+  ]);
   const vapidPublicKey = getPublicVapidKey();
 
   return NextResponse.json({
@@ -21,6 +25,7 @@ export async function GET() {
     subscriptionCount: subscriptions.length,
     endpoints: subscriptions.map((s) => s.endpoint),
     vapidPublicKey,
+    preferences,
   });
 }
 

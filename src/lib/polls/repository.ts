@@ -1,22 +1,25 @@
 import { randomUUID } from "node:crypto";
 import type postgres from "postgres";
-import type {
-  CourtPollAudienceMember,
-  CourtPollDetails,
-  CourtPollOptionRecord,
-  CourtPollOptionSummary,
-  CourtPollRecord,
-  CourtPollResponseRecord,
-  CourtPollStatus,
-  CourtPollTimeSuggestionSummary,
-  CourtPollType,
-  PollNotificationDeliveryRecord,
-  PollNotificationDeliveryStatus,
-  PollNotificationEventRecord,
-  PollNotificationEventType,
-  PushSubscriptionRecord,
-  SavedGroupCourt,
-  SerializedCourtPollDetails,
+import {
+  DEFAULT_POLL_NOTIFICATION_PREFERENCES,
+  type CourtPollAudienceMember,
+  type CourtPollDetails,
+  type CourtPollOptionRecord,
+  type CourtPollOptionSummary,
+  type CourtPollRecord,
+  type CourtPollResponseRecord,
+  type CourtPollStatus,
+  type CourtPollTimeSuggestionSummary,
+  type CourtPollType,
+  type PollActivityNotificationType,
+  type PollNotificationDeliveryRecord,
+  type PollNotificationDeliveryStatus,
+  type PollNotificationEventRecord,
+  type PollNotificationEventType,
+  type PollNotificationPreferences,
+  type PushSubscriptionRecord,
+  type SavedGroupCourt,
+  type SerializedCourtPollDetails,
 } from "./types";
 
 export class PollError extends Error {
@@ -132,6 +135,17 @@ export interface CourtPollRepository {
   deletePushSubscriptionByEndpoint(endpoint: string): Promise<void>;
   listPushSubscriptionsForAccount(accountId: string): Promise<readonly PushSubscriptionRecord[]>;
   listPushSubscriptionsForPollAudience(pollId: string): Promise<readonly PushSubscriptionRecord[]>;
+  listPushSubscriptionsForPollActivity(
+    pollId: string,
+    activityType: PollActivityNotificationType,
+    excludeAccountId: string,
+  ): Promise<readonly PushSubscriptionRecord[]>;
+  getNotificationPreferences(accountId: string): Promise<PollNotificationPreferences>;
+  upsertNotificationPreferences(
+    accountId: string,
+    preferences: PollNotificationPreferences,
+    now?: Date,
+  ): Promise<PollNotificationPreferences>;
   getNotificationEvent(pollId: string, eventType: PollNotificationEventType): Promise<PollNotificationEventRecord | null>;
   ensureDeliveryRecord(params: {
     eventId: string;
@@ -1319,6 +1333,99 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
       where a.poll_id = ${pollId}
       order by ps.created_at asc
     `;
+    return rows.map((row) => mapSubscriptionRow(row as Record<string, unknown>));
+  }
+
+  async getNotificationPreferences(accountId: string): Promise<PollNotificationPreferences> {
+    const rows = await this.sql`
+      select notify_new_court_proposals, notify_poll_votes, notify_new_time_proposals
+      from poll_notification_preferences
+      where account_id = ${accountId}
+      limit 1
+    `.catch(() => []);
+    const row = rows[0] as Record<string, unknown> | undefined;
+    if (!row) {
+      return { ...DEFAULT_POLL_NOTIFICATION_PREFERENCES };
+    }
+    return {
+      notifyNewCourtProposals: Boolean(row.notify_new_court_proposals),
+      notifyPollVotes: Boolean(row.notify_poll_votes),
+      notifyNewTimeProposals: Boolean(row.notify_new_time_proposals),
+    };
+  }
+
+  async upsertNotificationPreferences(
+    accountId: string,
+    preferences: PollNotificationPreferences,
+    now = new Date(),
+  ): Promise<PollNotificationPreferences> {
+    const rows = await this.sql`
+      insert into poll_notification_preferences (
+        account_id, notify_new_court_proposals, notify_poll_votes, notify_new_time_proposals, updated_at
+      )
+      values (
+        ${accountId},
+        ${preferences.notifyNewCourtProposals},
+        ${preferences.notifyPollVotes},
+        ${preferences.notifyNewTimeProposals},
+        ${now.toISOString()}
+      )
+      on conflict (account_id)
+      do update set
+        notify_new_court_proposals = excluded.notify_new_court_proposals,
+        notify_poll_votes = excluded.notify_poll_votes,
+        notify_new_time_proposals = excluded.notify_new_time_proposals,
+        updated_at = excluded.updated_at
+      returning notify_new_court_proposals, notify_poll_votes, notify_new_time_proposals
+    `;
+    const row = rows[0] as Record<string, unknown> | undefined;
+    if (!row) return { ...preferences };
+    return {
+      notifyNewCourtProposals: Boolean(row.notify_new_court_proposals),
+      notifyPollVotes: Boolean(row.notify_poll_votes),
+      notifyNewTimeProposals: Boolean(row.notify_new_time_proposals),
+    };
+  }
+
+  async listPushSubscriptionsForPollActivity(
+    pollId: string,
+    activityType: PollActivityNotificationType,
+    excludeAccountId: string,
+  ): Promise<readonly PushSubscriptionRecord[]> {
+    const rows =
+      activityType === "new_court_proposal"
+        ? await this.sql`
+            select ps.*
+            from push_subscriptions ps
+            inner join court_poll_audience a on a.account_id = ps.account_id
+            left join poll_notification_preferences pref on pref.account_id = ps.account_id
+            where a.poll_id = ${pollId}
+              and ps.account_id <> ${excludeAccountId}
+              and coalesce(pref.notify_new_court_proposals, ${DEFAULT_POLL_NOTIFICATION_PREFERENCES.notifyNewCourtProposals}) = true
+            order by ps.created_at asc
+          `.catch(() => [])
+        : activityType === "poll_vote"
+          ? await this.sql`
+              select ps.*
+              from push_subscriptions ps
+              inner join court_poll_audience a on a.account_id = ps.account_id
+              left join poll_notification_preferences pref on pref.account_id = ps.account_id
+              where a.poll_id = ${pollId}
+                and ps.account_id <> ${excludeAccountId}
+                and coalesce(pref.notify_poll_votes, ${DEFAULT_POLL_NOTIFICATION_PREFERENCES.notifyPollVotes}) = true
+              order by ps.created_at asc
+            `.catch(() => [])
+          : await this.sql`
+              select ps.*
+              from push_subscriptions ps
+              inner join court_poll_audience a on a.account_id = ps.account_id
+              left join poll_notification_preferences pref on pref.account_id = ps.account_id
+              where a.poll_id = ${pollId}
+                and ps.account_id <> ${excludeAccountId}
+                and coalesce(pref.notify_new_time_proposals, ${DEFAULT_POLL_NOTIFICATION_PREFERENCES.notifyNewTimeProposals}) = true
+              order by ps.created_at asc
+            `.catch(() => []);
+
     return rows.map((row) => mapSubscriptionRow(row as Record<string, unknown>));
   }
 
