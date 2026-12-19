@@ -107,9 +107,22 @@ export interface CourtPollOptionSummary extends CourtPollOptionRecord {
   readonly voterNames: readonly string[];
 }
 
+export interface CourtPollTimeSuggestionSummary {
+  readonly id: string;
+  readonly pollId: string;
+  readonly proposedPlayAt: Date;
+  readonly suggestedByAccountId: string;
+  readonly suggestedByName: string;
+  readonly voteCount: number;
+  readonly voterAccountIds: readonly string[];
+  readonly voterNames: readonly string[];
+  readonly createdAt: Date;
+}
+
 export interface CourtPollDetails {
   readonly poll: CourtPollRecord;
   readonly options: readonly CourtPollOptionSummary[];
+  readonly timeSuggestions: readonly CourtPollTimeSuggestionSummary[];
   readonly audience: readonly CourtPollAudienceMember[];
   readonly responses: readonly CourtPollResponseRecord[];
   readonly cantMakeItCount: number;
@@ -159,6 +172,16 @@ export interface SerializedCourtPollDetails {
     readonly sortOrder: number;
     readonly voteCount: number;
     readonly voterNames: readonly string[];
+  }[];
+  readonly timeSuggestions: readonly {
+    readonly id: string;
+    readonly pollId: string;
+    readonly proposedPlayAt: string;
+    readonly suggestedByAccountId: string;
+    readonly suggestedByName: string;
+    readonly voteCount: number;
+    readonly voterNames: readonly string[];
+    readonly votedByMe: boolean;
   }[];
   readonly audienceCount: number;
   readonly cantMakeItCount: number;

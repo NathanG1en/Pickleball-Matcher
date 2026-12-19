@@ -23,6 +23,8 @@ import {
   listGroupSavedCourts,
   publishCourtPoll,
   submitCourtPollResponse,
+  suggestCourtPollTime,
+  toggleCourtPollTimeVote,
 } from "@/lib/polls/service";
 import { selectActiveOrUpcomingPolls } from "@/lib/polls/active";
 import { buildInitialPollFormDefaults } from "@/lib/polls/defaults";
@@ -33,6 +35,7 @@ import type {
   CourtPollOptionRecord,
   CourtPollRecord,
   CourtPollResponseRecord,
+  CourtPollTimeSuggestionSummary,
   PollNotificationDeliveryRecord,
   PollNotificationDeliveryStatus,
   PollNotificationEventRecord,
@@ -45,6 +48,17 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
   private seq = 1;
   private polls = new Map<string, CourtPollRecord>();
   private options = new Map<string, CourtPollOptionRecord[]>();
+  private timeSuggestions = new Map<
+    string,
+    {
+      id: string;
+      pollId: string;
+      proposedPlayAt: Date;
+      suggestedByAccountId: string;
+      voterAccountIds: string[];
+      createdAt: Date;
+    }[]
+  >();
   private audience = new Map<string, CourtPollAudienceMember[]>();
   private responses = new Map<string, CourtPollResponseRecord>();
   private subscriptions = new Map<string, PushSubscriptionRecord>();
@@ -251,6 +265,73 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
       }));
   }
 
+  async addTimeSuggestion(params: {
+    pollId: string;
+    proposedPlayAt: Date;
+    suggestedByAccountId: string;
+    now?: Date;
+  }): Promise<CourtPollDetails> {
+    const now = params.now ?? new Date();
+    const poll = this.polls.get(params.pollId);
+    if (!poll) throw new PollError("Poll not found.", 404);
+    if (poll.status !== "published") {
+      throw new PollError("Time suggestions are only open while a poll is live.", 409);
+    }
+    if (now.getTime() >= poll.votingDeadline.getTime()) {
+      throw new PollError("Voting has closed for this poll.", 409);
+    }
+    const normalizedMs = Math.floor(params.proposedPlayAt.getTime() / 60_000) * 60_000;
+    if (Math.floor(poll.playAt.getTime() / 60_000) === Math.floor(normalizedMs / 60_000)) {
+      throw new PollError("That is already the current proposed play time.", 409);
+    }
+    const existing = this.timeSuggestions.get(params.pollId) ?? [];
+    const duplicate = existing.find(
+      (item) => Math.floor(item.proposedPlayAt.getTime() / 60_000) === Math.floor(normalizedMs / 60_000),
+    );
+    if (duplicate) {
+      if (!duplicate.voterAccountIds.includes(params.suggestedByAccountId)) {
+        duplicate.voterAccountIds.push(params.suggestedByAccountId);
+      }
+    } else {
+      if (existing.length >= 10) {
+        throw new PollError("Polls support up to 10 suggested times.", 400);
+      }
+      existing.push({
+        id: this.nextId("pts"),
+        pollId: params.pollId,
+        proposedPlayAt: new Date(normalizedMs),
+        suggestedByAccountId: params.suggestedByAccountId,
+        voterAccountIds: [params.suggestedByAccountId],
+        createdAt: now,
+      });
+      this.timeSuggestions.set(params.pollId, existing);
+    }
+    return (await this.getPollDetails(params.pollId, now))!;
+  }
+
+  async toggleTimeSuggestionVote(params: {
+    pollId: string;
+    suggestionId: string;
+    accountId: string;
+    now?: Date;
+  }): Promise<CourtPollDetails> {
+    const now = params.now ?? new Date();
+    const poll = this.polls.get(params.pollId);
+    if (!poll) throw new PollError("Poll not found.", 404);
+    if (poll.status !== "published" || now.getTime() >= poll.votingDeadline.getTime()) {
+      throw new PollError("Voting has closed for this poll.", 409);
+    }
+    const existing = this.timeSuggestions.get(params.pollId) ?? [];
+    const target = existing.find((item) => item.id === params.suggestionId);
+    if (!target) throw new PollError("Suggested time not found.", 404);
+    if (target.voterAccountIds.includes(params.accountId)) {
+      target.voterAccountIds = target.voterAccountIds.filter((id) => id !== params.accountId);
+    } else {
+      target.voterAccountIds.push(params.accountId);
+    }
+    return (await this.getPollDetails(params.pollId, now))!;
+  }
+
   async getPoll(pollId: string): Promise<CourtPollRecord | null> {
     return this.polls.get(pollId) ?? null;
   }
@@ -261,7 +342,21 @@ class InMemoryCourtPollRepository implements CourtPollRepository {
     const opts = this.options.get(pollId) ?? [];
     const aud = this.audience.get(pollId) ?? [];
     const resps = Array.from(this.responses.values()).filter((r) => r.pollId === pollId);
-    return buildPollDetails(poll, opts, aud, resps, now);
+    const timeSuggs: CourtPollTimeSuggestionSummary[] = (this.timeSuggestions.get(pollId) ?? [])
+      .slice()
+      .sort((a, b) => a.proposedPlayAt.getTime() - b.proposedPlayAt.getTime())
+      .map((ts) => ({
+        id: ts.id,
+        pollId: ts.pollId,
+        proposedPlayAt: ts.proposedPlayAt,
+        suggestedByAccountId: ts.suggestedByAccountId,
+        suggestedByName: this.accountNames.get(ts.suggestedByAccountId) ?? ts.suggestedByAccountId,
+        voteCount: ts.voterAccountIds.length,
+        voterAccountIds: [...ts.voterAccountIds],
+        voterNames: ts.voterAccountIds.map((id) => this.accountNames.get(id) ?? id),
+        createdAt: ts.createdAt,
+      }));
+    return buildPollDetails(poll, opts, aud, resps, now, timeSuggs);
   }
 
   async listGroupPolls(groupId: string, now = new Date()): Promise<readonly CourtPollDetails[]> {
@@ -1458,6 +1553,68 @@ describe("court polls and push alerts", () => {
         confirmedOptionId: multiSignup.options[0]!.id,
       }),
     ).rejects.toThrow(/open signup/i);
+  });
+
+  it("lets eligible players suggest and vote on alternate play times while blocking outsiders", async () => {
+    const now = new Date("2026-12-10T10:00:00Z");
+    const pollRepo = new InMemoryCourtPollRepository({
+      acc_host: "Host",
+      acc_p1: "Alex",
+      acc_p2: "Sam",
+    });
+    const deps = {
+      domainRepo: createFakeDomainRepo(),
+      pollRepo,
+      pushTransport: {
+        isConfigured: () => false,
+        send: async () => ({ ok: false }),
+      },
+      now: () => now,
+    };
+
+    const { details: created } = await createCourtPoll(deps, "acc_host", {
+      groupId: "grp_1",
+      pollType: "vote",
+      title: "Evening Games",
+      playAt: "2026-12-11T18:00:00Z",
+      votingDeadline: "2026-12-11T12:00:00Z",
+      options: [{ courtName: "Riverfront Park" }, { courtName: "Southern Boundaries Park" }],
+      publishImmediately: true,
+    });
+
+    // Rejects proposing the exact same play time
+    await expect(
+      suggestCourtPollTime(deps, "acc_p1", created.poll.id, {
+        playAt: "2026-12-11T18:00:00Z",
+      }),
+    ).rejects.toThrow(/already the current proposed play time/i);
+
+    // Outsider cannot suggest a time
+    await expect(
+      suggestCourtPollTime(deps, "acc_outsider", created.poll.id, {
+        playAt: "2026-12-11T19:00:00Z",
+      }),
+    ).rejects.toThrow(/eligible players/i);
+
+    // Eligible player suggests 7:00 PM (auto-votes for themselves)
+    const afterSuggest = await suggestCourtPollTime(deps, "acc_p1", created.poll.id, {
+      playAt: "2026-12-11T19:00:00Z",
+    });
+    expect(afterSuggest.timeSuggestions).toHaveLength(1);
+    expect(afterSuggest.timeSuggestions[0]?.voteCount).toBe(1);
+    expect(afterSuggest.timeSuggestions[0]?.voterNames).toEqual(["Alex"]);
+
+    const suggestionId = afterSuggest.timeSuggestions[0]!.id;
+
+    // Another player upvotes it
+    const afterUpvote = await toggleCourtPollTimeVote(deps, "acc_p2", created.poll.id, suggestionId);
+    expect(afterUpvote.timeSuggestions[0]?.voteCount).toBe(2);
+    expect(afterUpvote.timeSuggestions[0]?.voterNames).toEqual(["Alex", "Sam"]);
+
+    // Toggling again removes Sam's vote
+    const afterUnvote = await toggleCourtPollTimeVote(deps, "acc_p2", created.poll.id, suggestionId);
+    expect(afterUnvote.timeSuggestions[0]?.voteCount).toBe(1);
+    expect(afterUnvote.timeSuggestions[0]?.voterNames).toEqual(["Alex"]);
   });
 
   it("formats poll dates relatively for today, tomorrow, in 2 days, yesterday, and falls back to short date", () => {

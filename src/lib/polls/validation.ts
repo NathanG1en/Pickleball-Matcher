@@ -232,6 +232,12 @@ export const confirmPollInputSchema = z.object({
 
 export const addPollOptionInputSchema = pollOptionInputSchema;
 
+export const suggestPollTimeInputSchema = z.object({
+  playAt: z
+    .string()
+    .datetime({ offset: true, message: "Suggested date and time must include timezone info." }),
+});
+
 export const pushSubscriptionInputSchema = z.object({
   endpoint: z.string().url("Push subscription endpoint must be a valid URL.").max(2048),
   keys: z.object({

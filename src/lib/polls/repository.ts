@@ -8,6 +8,7 @@ import type {
   CourtPollRecord,
   CourtPollResponseRecord,
   CourtPollStatus,
+  CourtPollTimeSuggestionSummary,
   CourtPollType,
   PollNotificationDeliveryRecord,
   PollNotificationDeliveryStatus,
@@ -81,6 +82,18 @@ export interface CourtPollRepository {
     playAt?: Date | null;
     now?: Date;
   }): Promise<CourtPollDetails>;
+  addTimeSuggestion(params: {
+    pollId: string;
+    proposedPlayAt: Date;
+    suggestedByAccountId: string;
+    now?: Date;
+  }): Promise<CourtPollDetails>;
+  toggleTimeSuggestionVote(params: {
+    pollId: string;
+    suggestionId: string;
+    accountId: string;
+    now?: Date;
+  }): Promise<CourtPollDetails>;
   listSavedGroupCourts(groupId: string): Promise<readonly SavedGroupCourt[]>;
   getPoll(pollId: string): Promise<CourtPollRecord | null>;
   getPollDetails(pollId: string, now?: Date): Promise<CourtPollDetails | null>;
@@ -146,6 +159,7 @@ export function buildPollDetails(
   audience: readonly CourtPollAudienceMember[],
   responses: readonly CourtPollResponseRecord[],
   now: Date,
+  timeSuggestions: readonly CourtPollTimeSuggestionSummary[] = [],
 ): CourtPollDetails {
   const audienceNameMap = new Map<string, string>();
   for (const member of audience) {
@@ -185,6 +199,7 @@ export function buildPollDetails(
   return {
     poll,
     options,
+    timeSuggestions,
     audience,
     responses,
     cantMakeItCount: cantMakeItNames.length,
@@ -231,6 +246,16 @@ export function serializePollDetails(
       sortOrder: opt.sortOrder,
       voteCount: opt.voteCount,
       voterNames: [...opt.voterNames],
+    })),
+    timeSuggestions: details.timeSuggestions.map((ts) => ({
+      id: ts.id,
+      pollId: ts.pollId,
+      proposedPlayAt: ts.proposedPlayAt.toISOString(),
+      suggestedByAccountId: ts.suggestedByAccountId,
+      suggestedByName: ts.suggestedByName,
+      voteCount: ts.voteCount,
+      voterNames: [...ts.voterNames],
+      votedByMe: Boolean(viewerAccountId && ts.voterAccountIds.includes(viewerAccountId)),
     })),
     audienceCount: details.audience.length,
     cantMakeItCount: details.cantMakeItCount,
@@ -533,6 +558,137 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
     return details;
   }
 
+  async addTimeSuggestion(params: {
+    pollId: string;
+    proposedPlayAt: Date;
+    suggestedByAccountId: string;
+    now?: Date;
+  }): Promise<CourtPollDetails> {
+    const now = params.now ?? new Date();
+    const roundedMs = Math.floor(params.proposedPlayAt.getTime() / 60_000) * 60_000;
+    const normalizedTime = new Date(roundedMs);
+
+    await this.sql.begin(async (tx) => {
+      const q = tx as unknown as postgres.Sql;
+      const pollRows = await q`
+        select id, group_id, created_by_account_id, poll_type, title, play_at, voting_deadline,
+               status, published_at, confirmed_option_id, confirmed_at, confirmed_by_account_id,
+               created_at, updated_at
+        from court_polls
+        where id = ${params.pollId}
+        for update
+      `;
+      if (!pollRows[0]) {
+        throw new PollError("Poll not found.", 404);
+      }
+      const poll = mapPollRow(pollRows[0] as Record<string, unknown>);
+      if (poll.status !== "published") {
+        throw new PollError("Time suggestions are only open while a poll is live.", 409);
+      }
+      if (now.getTime() >= poll.votingDeadline.getTime()) {
+        throw new PollError("Voting has closed for this poll.", 409);
+      }
+      if (Math.floor(poll.playAt.getTime() / 60_000) === Math.floor(normalizedTime.getTime() / 60_000)) {
+        throw new PollError("That is already the current proposed play time.", 409);
+      }
+
+      const existingRows = await q`
+        select id, proposed_play_at
+        from court_poll_time_suggestions
+        where poll_id = ${params.pollId}
+      `;
+      if (existingRows.length >= 10) {
+        throw new PollError("Polls support up to 10 suggested times.", 400);
+      }
+      const duplicate = existingRows.find(
+        (row) =>
+          Math.floor(toDate(row.proposed_play_at).getTime() / 60_000) ===
+          Math.floor(normalizedTime.getTime() / 60_000),
+      );
+      if (duplicate) {
+        await q`
+          insert into court_poll_time_votes (suggestion_id, poll_id, account_id, created_at)
+          values (${String(duplicate.id)}, ${params.pollId}, ${params.suggestedByAccountId}, ${now.toISOString()})
+          on conflict (suggestion_id, account_id) do nothing
+        `;
+        return;
+      }
+
+      const suggestionId = makeId("pts");
+      await q`
+        insert into court_poll_time_suggestions (id, poll_id, proposed_play_at, suggested_by_account_id, created_at)
+        values (${suggestionId}, ${params.pollId}, ${normalizedTime.toISOString()}, ${params.suggestedByAccountId}, ${now.toISOString()})
+      `;
+      await q`
+        insert into court_poll_time_votes (suggestion_id, poll_id, account_id, created_at)
+        values (${suggestionId}, ${params.pollId}, ${params.suggestedByAccountId}, ${now.toISOString()})
+        on conflict (suggestion_id, account_id) do nothing
+      `;
+    });
+
+    const details = await this.getPollDetails(params.pollId, now);
+    if (!details) {
+      throw new PollError("Poll not found.", 404);
+    }
+    return details;
+  }
+
+  async toggleTimeSuggestionVote(params: {
+    pollId: string;
+    suggestionId: string;
+    accountId: string;
+    now?: Date;
+  }): Promise<CourtPollDetails> {
+    const now = params.now ?? new Date();
+
+    await this.sql.begin(async (tx) => {
+      const q = tx as unknown as postgres.Sql;
+      const pollRows = await q`
+        select id, group_id, created_by_account_id, poll_type, title, play_at, voting_deadline,
+               status, published_at, confirmed_option_id, confirmed_at, confirmed_by_account_id,
+               created_at, updated_at
+        from court_polls
+        where id = ${params.pollId}
+        for update
+      `;
+      if (!pollRows[0]) {
+        throw new PollError("Poll not found.", 404);
+      }
+      const poll = mapPollRow(pollRows[0] as Record<string, unknown>);
+      if (!isPollVotingOpen(poll, now)) {
+        throw new PollError("Voting has closed for this poll.", 409);
+      }
+
+      const suggestionRows = await q`
+        select id from court_poll_time_suggestions
+        where id = ${params.suggestionId} and poll_id = ${params.pollId}
+        limit 1
+      `;
+      if (!suggestionRows[0]) {
+        throw new PollError("Suggested time not found.", 404);
+      }
+
+      const deleted = await q`
+        delete from court_poll_time_votes
+        where suggestion_id = ${params.suggestionId} and account_id = ${params.accountId}
+        returning suggestion_id
+      `;
+      if (deleted.length === 0) {
+        await q`
+          insert into court_poll_time_votes (suggestion_id, poll_id, account_id, created_at)
+          values (${params.suggestionId}, ${params.pollId}, ${params.accountId}, ${now.toISOString()})
+          on conflict (suggestion_id, account_id) do nothing
+        `;
+      }
+    });
+
+    const details = await this.getPollDetails(params.pollId, now);
+    if (!details) {
+      throw new PollError("Poll not found.", 404);
+    }
+    return details;
+  }
+
   async listSavedGroupCourts(groupId: string): Promise<readonly SavedGroupCourt[]> {
     const rows = await this.sql`
       select distinct on (lower(trim(o.court_name)))
@@ -582,7 +738,7 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
     const poll = await this.getPoll(pollId);
     if (!poll) return null;
 
-    const [optionRows, audienceRows, responseRows, responseOptionRows] = await Promise.all([
+    const [optionRows, audienceRows, responseRows, responseOptionRows, timeSuggestionRows, timeVoteRows] = await Promise.all([
       this.sql`
         select id, poll_id, court_name, address, latitude, longitude, map_url, play_at, sort_order, created_at
         from court_poll_options
@@ -608,6 +764,21 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
         from court_poll_response_options
         where poll_id = ${pollId}
       `,
+      this.sql`
+        select ts.id, ts.poll_id, ts.proposed_play_at, ts.suggested_by_account_id, ts.created_at,
+               pa.name as suggester_name
+        from court_poll_time_suggestions ts
+        left join player_accounts pa on pa.id = ts.suggested_by_account_id
+        where ts.poll_id = ${pollId}
+        order by ts.proposed_play_at asc, ts.created_at asc
+      `.catch(() => []),
+      this.sql`
+        select tv.suggestion_id, tv.account_id, pa.name as voter_name
+        from court_poll_time_votes tv
+        left join player_accounts pa on pa.id = tv.account_id
+        where tv.poll_id = ${pollId}
+        order by tv.created_at asc
+      `.catch(() => []),
     ]);
 
     const optionsByResponse = new Map<string, string[]>();
@@ -641,7 +812,34 @@ export class PostgresCourtPollRepository implements CourtPollRepository {
       };
     });
 
-    return buildPollDetails(poll, options, audience, responses, now);
+    const votesBySuggestion = new Map<string, { accountIds: string[]; names: string[] }>();
+    for (const row of timeVoteRows) {
+      const suggestionId = String(row.suggestion_id);
+      const entry = votesBySuggestion.get(suggestionId) ?? { accountIds: [], names: [] };
+      const voterId = String(row.account_id);
+      entry.accountIds.push(voterId);
+      entry.names.push(row.voter_name ? String(row.voter_name) : voterId);
+      votesBySuggestion.set(suggestionId, entry);
+    }
+
+    const timeSuggestions: CourtPollTimeSuggestionSummary[] = timeSuggestionRows.map((row) => {
+      const id = String(row.id);
+      const votes = votesBySuggestion.get(id) ?? { accountIds: [], names: [] };
+      const suggestedByAccountId = String(row.suggested_by_account_id);
+      return {
+        id,
+        pollId: String(row.poll_id),
+        proposedPlayAt: toDate(row.proposed_play_at),
+        suggestedByAccountId,
+        suggestedByName: row.suggester_name ? String(row.suggester_name) : suggestedByAccountId,
+        voteCount: votes.accountIds.length,
+        voterAccountIds: votes.accountIds,
+        voterNames: votes.names,
+        createdAt: toDate(row.created_at),
+      };
+    });
+
+    return buildPollDetails(poll, options, audience, responses, now, timeSuggestions);
   }
 
   async listGroupPolls(groupId: string, now = new Date()): Promise<readonly CourtPollDetails[]> {

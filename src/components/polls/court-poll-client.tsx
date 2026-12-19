@@ -7,7 +7,7 @@ import type {
   SavedGroupCourt,
   SerializedCourtPollDetails,
 } from "@/lib/polls/types";
-import { MapPinIcon, ShareIcon, Trash2Icon } from "@/components/ui/icons";
+import { CalendarIcon, MapPinIcon, ShareIcon, Trash2Icon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -89,7 +89,13 @@ export function CourtPollClient({
   const [suggestPlayAt, setSuggestPlayAt] = useState(() =>
     toLocalDateTimeInput(initialPoll.poll.playAt),
   );
-  const [busyAction, setBusyAction] = useState<"vote" | "publish" | "confirm" | "delete" | "suggest" | null>(null);
+  const [showSuggestTimeSheet, setShowSuggestTimeSheet] = useState(false);
+  const [suggestTimeInput, setSuggestTimeInput] = useState(() =>
+    toLocalDateTimeInput(initialPoll.poll.playAt),
+  );
+  const [busyAction, setBusyAction] = useState<
+    "vote" | "publish" | "confirm" | "delete" | "suggest" | "suggestTime" | "voteTime" | null
+  >(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -238,7 +244,7 @@ export function CourtPollClient({
       return " Push alerts are not configured on this server yet, so share the poll link in your group chat.";
     }
     if (summary.targetedSubscriptions === 0) {
-      return " No opted-in devices yet — use Share poll link to post it in your group chat.";
+      return " No opted-in devices yet — use Share to post it in your group chat.";
     }
     const parts: string[] = [];
     if (summary.sentCount > 0) parts.push(`${summary.sentCount} alert${summary.sentCount === 1 ? "" : "s"} sent`);
@@ -388,6 +394,66 @@ export function CourtPollClient({
     }
   }
 
+  async function handleSuggestTime(event?: React.FormEvent) {
+    event?.preventDefault();
+    setError(null);
+    setFeedback(null);
+    const parsed = suggestTimeInput ? new Date(suggestTimeInput) : null;
+    if (!parsed || Number.isNaN(parsed.getTime())) {
+      setError("Enter a valid date and time.");
+      return;
+    }
+    setBusyAction("suggestTime");
+    try {
+      const response = await fetch(`/api/polls/${data.poll.id}/time-suggestions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ playAt: parsed.toISOString() }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        poll?: SerializedCourtPollDetails;
+      };
+      if (!response.ok || !payload.poll) {
+        setError(payload.error || "Could not suggest a new time.");
+        return;
+      }
+      setData(payload.poll);
+      setShowSuggestTimeSheet(false);
+      setFeedback("Suggested a new play time.");
+    } catch {
+      setError("Network error while suggesting a new time.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleToggleTimeVote(suggestionId: string) {
+    if (!data.isVotingOpen || (!inAudience && !isHost) || busyAction !== null) return;
+    setError(null);
+    setFeedback(null);
+    setBusyAction("voteTime");
+    try {
+      const response = await fetch(
+        `/api/polls/${data.poll.id}/time-suggestions/${suggestionId}/vote`,
+        { method: "POST" },
+      );
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        poll?: SerializedCourtPollDetails;
+      };
+      if (!response.ok || !payload.poll) {
+        setError(payload.error || "Could not update time vote.");
+        return;
+      }
+      setData(payload.poll);
+    } catch {
+      setError("Network error while updating time vote.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   async function handleDeletePoll() {
     setError(null);
     setFeedback(null);
@@ -439,46 +505,59 @@ export function CourtPollClient({
   return (
     <div data-hydrated={mounted ? "true" : "false"} className="space-y-5">
       <header className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-3">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-2.5">
           <h1 className="min-w-0 flex-1 font-display text-2xl sm:text-3xl font-black uppercase text-black leading-tight">
             {data.poll.title || `${groupName} Court Poll`}
           </h1>
-          {canDelete && (
-            <div className="relative inline-block shrink-0" ref={menuRef}>
+          <div className="flex items-center gap-2 shrink-0">
+            {data.poll.status !== "draft" && (
               <button
                 type="button"
-                onClick={() => setMenuOpen((prev) => !prev)}
-                aria-label="Poll options"
-                aria-expanded={menuOpen}
-                data-testid="poll-options-menu-button"
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 select-none transition-colors"
+                onClick={handleShareLink}
+                data-testid="share-poll-link-button"
+                className="inline-flex h-9 items-center gap-1.5 px-3 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
               >
-                ···
+                <ShareIcon className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" />
+                <span>Share</span>
               </button>
-              {menuOpen && (
-                <div
-                  role="menu"
-                  aria-label="Poll actions"
-                  className="absolute right-0 top-full mt-1.5 z-40 w-[220px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 space-y-0.5 dropdown-animate"
+            )}
+            {canDelete && (
+              <div className="relative inline-block shrink-0" ref={menuRef}>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((prev) => !prev)}
+                  aria-label="Poll options"
+                  aria-expanded={menuOpen}
+                  data-testid="poll-options-menu-button"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 select-none transition-colors"
                 >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={busyAction !== null}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setConfirmingDelete(true);
-                    }}
-                    data-testid="delete-poll-button"
-                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-[#E32929] hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none disabled:opacity-50"
+                  ···
+                </button>
+                {menuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Poll actions"
+                    className="absolute right-0 top-full mt-1.5 z-40 w-[220px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 space-y-0.5 dropdown-animate"
                   >
-                    <Trash2Icon className="w-[18px] h-[18px] shrink-0 text-[#E32929] stroke-2" />
-                    <span>Delete Poll</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={busyAction !== null}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setConfirmingDelete(true);
+                      }}
+                      data-testid="delete-poll-button"
+                      className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-[#E32929] hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none disabled:opacity-50"
+                    >
+                      <Trash2Icon className="w-[18px] h-[18px] shrink-0 text-[#E32929] stroke-2" />
+                      <span>Delete Poll</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="space-y-1">
@@ -517,15 +596,84 @@ export function CourtPollClient({
           )}
         </div>
 
-        {data.poll.status !== "draft" && (
+        {data.timeSuggestions.length > 0 && (
+          <div
+            data-testid="suggested-times-list"
+            className="border-t border-neutral-200 pt-3 space-y-2"
+          >
+            <p className="text-[11px] font-black uppercase tracking-wide text-neutral-500">
+              Suggested alternate times
+            </p>
+            <div className="space-y-1.5">
+              {data.timeSuggestions.map((suggestion) => {
+                const canVoteTime = data.isVotingOpen && (inAudience || isHost);
+                return (
+                  <div
+                    key={suggestion.id}
+                    data-testid={`time-suggestion-${suggestion.id}`}
+                    className="flex items-center justify-between gap-2 rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm leading-snug">
+                        <PollTimeDate
+                          date={suggestion.proposedPlayAt}
+                          timeClassName="font-black text-black tabular-nums"
+                          dateClassName="text-xs font-semibold text-neutral-500"
+                        />
+                      </p>
+                      <p className="text-[11px] font-bold text-neutral-600 truncate">
+                        Suggested by {suggestion.suggestedByName}
+                        {isHost && suggestion.voterNames.length > 0
+                          ? ` · ${suggestion.voterNames.join(", ")}`
+                          : ""}
+                      </p>
+                    </div>
+                    {canVoteTime ? (
+                      <button
+                        type="button"
+                        disabled={busyAction !== null}
+                        onClick={() => void handleToggleTimeVote(suggestion.id)}
+                        aria-pressed={suggestion.votedByMe}
+                        data-testid={`vote-time-suggestion-${suggestion.id}`}
+                        className={`shrink-0 rounded-full border-2 border-black px-3 py-1 font-mono text-xs font-black uppercase tabular-nums shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 ${
+                          suggestion.votedByMe
+                            ? "bg-[#ccff00] text-black"
+                            : "bg-white text-black hover:bg-neutral-100"
+                        }`}
+                      >
+                        {suggestion.voteCount}{" "}
+                        {suggestion.voteCount === 1 ? "vote" : "votes"}
+                      </button>
+                    ) : (
+                      <span className="shrink-0 rounded-full border border-neutral-300 bg-white px-3 py-1 font-mono text-xs font-black uppercase text-neutral-700 tabular-nums">
+                        {suggestion.voteCount}{" "}
+                        {suggestion.voteCount === 1 ? "vote" : "votes"}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {data.poll.status !== "draft" && data.isVotingOpen && (inAudience || isHost) && (
           <button
             type="button"
-            onClick={handleShareLink}
-            data-testid="share-poll-link-button"
+            onClick={() => {
+              setError(null);
+              const base = new Date(data.poll.playAt);
+              const nextHour = Number.isNaN(base.getTime())
+                ? new Date()
+                : new Date(base.getTime() + 60 * 60 * 1000);
+              setSuggestTimeInput(toLocalDateTimeInput(nextHour.toISOString()));
+              setShowSuggestTimeSheet(true);
+            }}
+            data-testid="suggest-new-time-button"
             className="inline-flex w-full items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
           >
-            <ShareIcon className="w-4 h-4 shrink-0 stroke-[2.5]" />
-            <span>Share poll link</span>
+            <CalendarIcon className="w-4 h-4 shrink-0 stroke-[2.5]" />
+            <span>Suggest new time</span>
           </button>
         )}
 
@@ -1019,6 +1167,36 @@ export function CourtPollClient({
               </button>
             </div>
 
+            {data.timeSuggestions.length > 0 && (
+              <div className="space-y-1.5 pt-1 border-t border-neutral-200">
+                <p className="text-[10px] font-black uppercase tracking-wide text-neutral-500">
+                  Use a suggested time
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {data.timeSuggestions.map((ts) => (
+                    <button
+                      key={ts.id}
+                      type="button"
+                      onClick={() => {
+                        setConfirmPlayAt(toLocalDateTimeInput(ts.proposedPlayAt));
+                        setEditingConfirmTime(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-white hover:bg-[#fef08a] px-2.5 py-1 text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                    >
+                      <PollTimeDate
+                        date={ts.proposedPlayAt}
+                        timeClassName="font-black text-black tabular-nums"
+                        dateClassName="text-[11px] font-semibold text-neutral-600"
+                      />
+                      <span className="font-mono text-[11px] font-black text-neutral-700">
+                        ({ts.voteCount})
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {editingConfirmTime && (
               <input
                 id="confirm-play-at"
@@ -1069,6 +1247,62 @@ export function CourtPollClient({
           {error}
         </p>
       )}
+
+      <BottomSheet
+        isOpen={showSuggestTimeSheet}
+        onClose={() => {
+          if (busyAction !== "suggestTime") setShowSuggestTimeSheet(false);
+        }}
+        ariaLabel="Suggest new time"
+        dataTestId="suggest-time-sheet"
+      >
+        <form onSubmit={handleSuggestTime} className="space-y-4">
+          <div className="space-y-1">
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
+              Suggest new time
+            </h2>
+            <p className="text-xs font-bold text-neutral-600">
+              Propose an alternate play time for the group to vote on.
+            </p>
+          </div>
+
+          <div>
+            <label
+              htmlFor="suggest-play-at"
+              className="block text-xs font-black uppercase tracking-wide text-neutral-800 mb-1.5"
+            >
+              Proposed date &amp; time
+            </label>
+            <input
+              id="suggest-play-at"
+              type="datetime-local"
+              required
+              value={suggestTimeInput}
+              onChange={(e) => setSuggestTimeInput(e.target.value)}
+              data-testid="suggest-new-time-input"
+              className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+            />
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl border-2 border-red-700 bg-red-50 px-3 py-2 text-xs font-bold text-red-800"
+            >
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={busyAction !== null}
+            data-testid="submit-suggest-time-button"
+            className="w-full py-3 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+          >
+            {busyAction === "suggestTime" ? "Suggesting..." : "Suggest time"}
+          </button>
+        </form>
+      </BottomSheet>
 
       <ConfirmDialog
         isOpen={confirmingDelete}

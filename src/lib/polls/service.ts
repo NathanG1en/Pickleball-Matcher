@@ -12,6 +12,7 @@ import {
   confirmPollInputSchema,
   createCourtPollInputSchema,
   submitPollResponseInputSchema,
+  suggestPollTimeInputSchema,
 } from "./validation";
 
 export interface PollServiceDeps {
@@ -434,6 +435,65 @@ export async function submitCourtPollResponse(
     accountId: viewerAccountId,
     cantMakeIt: parsed.data.cantMakeIt,
     selectedOptionIds: parsed.data.selectedOptionIds,
+    now,
+  });
+}
+
+export async function suggestCourtPollTime(
+  deps: PollServiceDeps,
+  viewerAccountId: string,
+  pollId: string,
+  rawInput: unknown,
+): Promise<CourtPollDetails> {
+  const parsed = suggestPollTimeInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new PollError(parsed.error.issues[0]?.message ?? "Invalid suggested time.", 400);
+  }
+  const proposedPlayAt = new Date(parsed.data.playAt);
+  if (Number.isNaN(proposedPlayAt.getTime())) {
+    throw new PollError("Enter a valid date and time.", 400);
+  }
+
+  const now = deps.now ? deps.now() : new Date();
+  const poll = await deps.pollRepo.getPoll(pollId);
+  if (!poll) {
+    throw new PollError("Poll not found.", 404);
+  }
+  const isHost = await isGroupPollHost(deps.domainRepo, poll.groupId, viewerAccountId);
+  const inAudience = await deps.pollRepo.isAccountInAudience(pollId, viewerAccountId);
+  if (!isHost && !inAudience) {
+    throw new PollError("Only eligible players or group hosts can suggest a new time.", 403);
+  }
+
+  return deps.pollRepo.addTimeSuggestion({
+    pollId,
+    proposedPlayAt,
+    suggestedByAccountId: viewerAccountId,
+    now,
+  });
+}
+
+export async function toggleCourtPollTimeVote(
+  deps: PollServiceDeps,
+  viewerAccountId: string,
+  pollId: string,
+  suggestionId: string,
+): Promise<CourtPollDetails> {
+  const now = deps.now ? deps.now() : new Date();
+  const poll = await deps.pollRepo.getPoll(pollId);
+  if (!poll) {
+    throw new PollError("Poll not found.", 404);
+  }
+  const isHost = await isGroupPollHost(deps.domainRepo, poll.groupId, viewerAccountId);
+  const inAudience = await deps.pollRepo.isAccountInAudience(pollId, viewerAccountId);
+  if (!isHost && !inAudience) {
+    throw new PollError("Only eligible players or group hosts can vote on suggested times.", 403);
+  }
+
+  return deps.pollRepo.toggleTimeSuggestionVote({
+    pollId,
+    suggestionId,
+    accountId: viewerAccountId,
     now,
   });
 }
