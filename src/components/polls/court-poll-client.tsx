@@ -43,6 +43,55 @@ function toLocalDateTimeInput(iso: string): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function toLocalDateKey(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function toLocalTimeValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function buildRelativeDayOptions(anchorDateIso: string): { value: string; label: string }[] {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const options: { value: string; label: string }[] = [];
+  const seen = new Set<string>();
+
+  const formatLabel = (d: Date, diffDays: number) => {
+    if (diffDays === 0) return "Today";
+    if (diffDays === 1) return "Tomorrow";
+    return new Intl.DateTimeFormat("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    }).format(d);
+  };
+
+  for (let i = 0; i <= 14; i += 1) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const value = toLocalDateKey(d);
+    seen.add(value);
+    options.push({ value, label: formatLabel(d, i) });
+  }
+
+  const anchor = new Date(anchorDateIso);
+  if (!Number.isNaN(anchor.getTime())) {
+    const anchorMidnight = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate());
+    const anchorKey = toLocalDateKey(anchorMidnight);
+    if (!seen.has(anchorKey)) {
+      const diffDays = Math.round((anchorMidnight.getTime() - today.getTime()) / 86_400_000);
+      options.push({ value: anchorKey, label: formatLabel(anchorMidnight, diffDays) });
+      options.sort((a, b) => a.value.localeCompare(b.value));
+    }
+  }
+
+  return options;
+}
+
 export function CourtPollClient({
   initialPoll,
   groupName,
@@ -89,11 +138,16 @@ export function CourtPollClient({
   const [suggestPlayAt, setSuggestPlayAt] = useState(() =>
     toLocalDateTimeInput(initialPoll.poll.playAt),
   );
-  const [showSuggestTimeSheet, setShowSuggestTimeSheet] = useState(false);
+  const [showSuggestTimeForm, setShowSuggestTimeForm] = useState(false);
   const [showManageNotificationsSheet, setShowManageNotificationsSheet] = useState(false);
-  const [suggestTimeInput, setSuggestTimeInput] = useState(() =>
-    toLocalDateTimeInput(initialPoll.poll.playAt),
-  );
+  const [suggestTimeClock, setSuggestTimeClock] = useState(() => {
+    const d = new Date(initialPoll.poll.playAt);
+    return Number.isNaN(d.getTime()) ? "19:00" : toLocalTimeValue(new Date(d.getTime() + 60 * 60 * 1000));
+  });
+  const [suggestTimeDate, setSuggestTimeDate] = useState(() => {
+    const d = new Date(initialPoll.poll.playAt);
+    return Number.isNaN(d.getTime()) ? toLocalDateKey(new Date()) : toLocalDateKey(d);
+  });
   const [busyAction, setBusyAction] = useState<
     "vote" | "publish" | "confirm" | "delete" | "suggest" | "suggestTime" | "voteTime" | null
   >(null);
@@ -395,11 +449,28 @@ export function CourtPollClient({
     }
   }
 
+  const relativeDayOptions = useMemo(
+    () => buildRelativeDayOptions(data.poll.playAt),
+    [data.poll.playAt],
+  );
+
+  function openSuggestTimeForm() {
+    setError(null);
+    const base = new Date(data.poll.playAt);
+    const nextHour = Number.isNaN(base.getTime())
+      ? new Date()
+      : new Date(base.getTime() + 60 * 60 * 1000);
+    setSuggestTimeClock(toLocalTimeValue(nextHour));
+    setSuggestTimeDate(toLocalDateKey(nextHour));
+    setShowSuggestTimeForm(true);
+  }
+
   async function handleSuggestTime(event?: React.FormEvent) {
     event?.preventDefault();
     setError(null);
     setFeedback(null);
-    const parsed = suggestTimeInput ? new Date(suggestTimeInput) : null;
+    const combined = `${suggestTimeDate}T${suggestTimeClock}`;
+    const parsed = suggestTimeDate && suggestTimeClock ? new Date(combined) : null;
     if (!parsed || Number.isNaN(parsed.getTime())) {
       setError("Enter a valid date and time.");
       return;
@@ -423,7 +494,7 @@ export function CourtPollClient({
         return;
       }
       setData(payload.poll);
-      setShowSuggestTimeSheet(false);
+      setShowSuggestTimeForm(false);
       setFeedback("Suggested a new play time.");
     } catch {
       setError("Network error while suggesting a new time.");
@@ -613,86 +684,150 @@ export function CourtPollClient({
           )}
         </div>
 
-        {data.timeSuggestions.length > 0 && (
+        {(data.timeSuggestions.length > 0 || showSuggestTimeForm) && (
           <div
             data-testid="suggested-times-list"
-            className="border-t border-neutral-200 pt-3 space-y-2"
+            className="border-t border-neutral-200 pt-3.5 space-y-2.5"
           >
-            <p className="text-[11px] font-black uppercase tracking-wide text-neutral-500">
-              Suggested alternate times
-            </p>
-            <div className="space-y-1.5">
-              {data.timeSuggestions.map((suggestion) => {
-                const canVoteTime = data.isVotingOpen && (inAudience || isHost);
-                return (
-                  <div
-                    key={suggestion.id}
-                    data-testid={`time-suggestion-${suggestion.id}`}
-                    className="flex items-center justify-between gap-2 rounded-xl border-2 border-black bg-[#FFFDF7] px-3 py-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm leading-snug">
-                        <PollTimeDate
-                          date={suggestion.proposedPlayAt}
-                          timeClassName="font-black text-black tabular-nums"
-                          dateClassName="text-xs font-semibold text-neutral-500"
-                        />
-                      </p>
-                      <p className="text-[11px] font-bold text-neutral-600 truncate">
-                        Suggested by {suggestion.suggestedByName}
-                        {isHost && suggestion.voterNames.length > 0
-                          ? ` · ${suggestion.voterNames.join(", ")}`
-                          : ""}
-                      </p>
-                    </div>
-                    {canVoteTime ? (
+            {data.timeSuggestions.length > 0 && (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-black uppercase tracking-wide text-neutral-500">
+                    Alternate times
+                  </p>
+                  {data.poll.status !== "draft" &&
+                    data.isVotingOpen &&
+                    (inAudience || isHost) &&
+                    !showSuggestTimeForm && (
                       <button
                         type="button"
-                        disabled={busyAction !== null}
-                        onClick={() => void handleToggleTimeVote(suggestion.id)}
-                        aria-pressed={suggestion.votedByMe}
-                        data-testid={`vote-time-suggestion-${suggestion.id}`}
-                        className={`shrink-0 rounded-full border-2 border-black px-3 py-1 font-mono text-xs font-black uppercase tabular-nums shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 ${
-                          suggestion.votedByMe
-                            ? "bg-[#ccff00] text-black"
-                            : "bg-white text-black hover:bg-neutral-100"
-                        }`}
+                        onClick={openSuggestTimeForm}
+                        data-testid="suggest-new-time-button"
+                        className="text-sm font-black text-black hover:underline cursor-pointer"
                       >
-                        {suggestion.voteCount}{" "}
-                        {suggestion.voteCount === 1 ? "vote" : "votes"}
+                        + Suggest time
                       </button>
-                    ) : (
-                      <span className="shrink-0 rounded-full border border-neutral-300 bg-white px-3 py-1 font-mono text-xs font-black uppercase text-neutral-700 tabular-nums">
-                        {suggestion.voteCount}{" "}
-                        {suggestion.voteCount === 1 ? "vote" : "votes"}
-                      </span>
                     )}
-                  </div>
-                );
-              })}
-            </div>
+                </div>
+
+                <div className="space-y-2">
+                  {data.timeSuggestions.map((suggestion) => {
+                    const canVoteTime = data.isVotingOpen && (inAudience || isHost);
+                    return (
+                      <div
+                        key={suggestion.id}
+                        data-testid={`time-suggestion-${suggestion.id}`}
+                        className="flex items-center justify-between gap-3 rounded-2xl bg-[#F6F5EE] px-4 py-3"
+                      >
+                        <div className="min-w-0">
+                          <p className="leading-snug">
+                            <PollTimeDate
+                              date={suggestion.proposedPlayAt}
+                              timeClassName="text-base font-black text-black tabular-nums"
+                              dateClassName="text-base font-bold text-neutral-500"
+                            />
+                          </p>
+                          <p className="mt-0.5 text-xs font-semibold text-neutral-500 truncate">
+                            Suggested by {suggestion.suggestedByName}
+                          </p>
+                        </div>
+                        {canVoteTime ? (
+                          <button
+                            type="button"
+                            disabled={busyAction !== null}
+                            onClick={() => void handleToggleTimeVote(suggestion.id)}
+                            aria-pressed={suggestion.votedByMe}
+                            aria-label={`Upvote time suggestion (${suggestion.voteCount})`}
+                            data-testid={`vote-time-suggestion-${suggestion.id}`}
+                            className={`shrink-0 rounded-full border-2 border-black px-3.5 py-1 text-sm font-black tabular-nums transition-colors cursor-pointer disabled:opacity-50 ${
+                              suggestion.votedByMe
+                                ? "bg-[#ccff00] text-black"
+                                : "bg-white text-black hover:bg-neutral-100"
+                            }`}
+                          >
+                            +1 · {suggestion.voteCount}
+                          </button>
+                        ) : (
+                          <span className="shrink-0 rounded-full border border-neutral-300 bg-white px-3.5 py-1 text-sm font-black text-neutral-700 tabular-nums">
+                            +1 · {suggestion.voteCount}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {showSuggestTimeForm && (
+              <form
+                onSubmit={handleSuggestTime}
+                data-testid="suggest-time-inline-form"
+                className="rounded-2xl bg-[#F6F5EE] p-3.5 space-y-3"
+              >
+                <div className="grid grid-cols-2 gap-2.5">
+                  <input
+                    type="time"
+                    required
+                    aria-label="Suggested play time"
+                    value={suggestTimeClock}
+                    onChange={(e) => setSuggestTimeClock(e.target.value)}
+                    data-testid="suggest-new-time-clock-input"
+                    className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-sm font-black text-black tabular-nums focus:outline-none focus:ring-2 focus:ring-black"
+                  />
+                  <select
+                    aria-label="Suggested play day"
+                    value={suggestTimeDate}
+                    onChange={(e) => setSuggestTimeDate(e.target.value)}
+                    data-testid="suggest-new-time-day-select"
+                    className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-sm font-black text-black focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
+                  >
+                    {relativeDayOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center justify-end gap-4">
+                  <button
+                    type="button"
+                    disabled={busyAction === "suggestTime"}
+                    onClick={() => setShowSuggestTimeForm(false)}
+                    className="text-sm font-bold text-neutral-500 hover:text-black cursor-pointer disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busyAction !== null}
+                    data-testid="submit-suggest-time-button"
+                    className="rounded-xl bg-black hover:bg-neutral-800 px-4 py-2 text-sm font-black text-[#ccff00] transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {busyAction === "suggestTime" ? "Adding..." : "Add time"}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         )}
 
-        {data.poll.status !== "draft" && data.isVotingOpen && (inAudience || isHost) && (
-          <button
-            type="button"
-            onClick={() => {
-              setError(null);
-              const base = new Date(data.poll.playAt);
-              const nextHour = Number.isNaN(base.getTime())
-                ? new Date()
-                : new Date(base.getTime() + 60 * 60 * 1000);
-              setSuggestTimeInput(toLocalDateTimeInput(nextHour.toISOString()));
-              setShowSuggestTimeSheet(true);
-            }}
-            data-testid="suggest-new-time-button"
-            className="inline-flex w-full items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
-          >
-            <CalendarIcon className="w-4 h-4 shrink-0 stroke-[2.5]" />
-            <span>Suggest new time</span>
-          </button>
-        )}
+        {data.poll.status !== "draft" &&
+          data.isVotingOpen &&
+          (inAudience || isHost) &&
+          data.timeSuggestions.length === 0 &&
+          !showSuggestTimeForm && (
+            <button
+              type="button"
+              onClick={openSuggestTimeForm}
+              data-testid="suggest-new-time-button"
+              className="inline-flex w-full items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            >
+              <CalendarIcon className="w-4 h-4 shrink-0 stroke-[2.5]" />
+              <span>Suggest new time</span>
+            </button>
+          )}
 
         {shareFeedback && (
           <p role="status" className="text-xs font-bold text-[#3f6212]">
@@ -1264,62 +1399,6 @@ export function CourtPollClient({
           {error}
         </p>
       )}
-
-      <BottomSheet
-        isOpen={showSuggestTimeSheet}
-        onClose={() => {
-          if (busyAction !== "suggestTime") setShowSuggestTimeSheet(false);
-        }}
-        ariaLabel="Suggest new time"
-        dataTestId="suggest-time-sheet"
-      >
-        <form onSubmit={handleSuggestTime} className="space-y-4">
-          <div className="space-y-1">
-            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
-              Suggest new time
-            </h2>
-            <p className="text-xs font-bold text-neutral-600">
-              Propose an alternate play time for the group to vote on.
-            </p>
-          </div>
-
-          <div>
-            <label
-              htmlFor="suggest-play-at"
-              className="block text-xs font-black uppercase tracking-wide text-neutral-800 mb-1.5"
-            >
-              Proposed date &amp; time
-            </label>
-            <input
-              id="suggest-play-at"
-              type="datetime-local"
-              required
-              value={suggestTimeInput}
-              onChange={(e) => setSuggestTimeInput(e.target.value)}
-              data-testid="suggest-new-time-input"
-              className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
-            />
-          </div>
-
-          {error && (
-            <p
-              role="alert"
-              className="rounded-xl border-2 border-red-700 bg-red-50 px-3 py-2 text-xs font-bold text-red-800"
-            >
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={busyAction !== null}
-            data-testid="submit-suggest-time-button"
-            className="w-full py-3 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
-          >
-            {busyAction === "suggestTime" ? "Suggesting..." : "Suggest time"}
-          </button>
-        </form>
-      </BottomSheet>
 
       <BottomSheet
         isOpen={showManageNotificationsSheet}
