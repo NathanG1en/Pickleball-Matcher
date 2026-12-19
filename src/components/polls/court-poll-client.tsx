@@ -765,7 +765,7 @@ export function CourtPollClient({
                               aria-pressed={suggestion.votedByMe}
                               aria-label={`Vote for suggested time (${suggestion.voteCount} ${suggestion.voteCount === 1 ? "vote" : "votes"})`}
                               data-testid={`vote-time-suggestion-${suggestion.id}`}
-                              className={`shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-xs font-black uppercase tabular-nums transition-colors cursor-pointer disabled:opacity-50 ${
+                              className={`shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-xs font-black uppercase tabular-nums shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 ${
                                 suggestion.votedByMe
                                   ? "bg-[#ccff00] text-black"
                                   : "bg-white text-black hover:bg-neutral-100"
