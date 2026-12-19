@@ -281,7 +281,7 @@ export function CreatePollForm({
 
         {!isOpenSignup && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
+            <div className="min-w-0">
               <label htmlFor="poll-play-at" className="block text-xs font-black uppercase tracking-wide text-neutral-800 mb-1.5">
                 {differentTimePerCourt ? "Default play date & time" : "Proposed play date & time"}
               </label>
@@ -294,7 +294,7 @@ export function CreatePollForm({
                 className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label htmlFor="poll-deadline" className="block text-xs font-black uppercase tracking-wide text-neutral-800 mb-1.5">
                 Voting deadline
               </label>
