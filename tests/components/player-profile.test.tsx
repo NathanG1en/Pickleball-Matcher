@@ -1018,7 +1018,8 @@ describe("PlayerProfilePage and Group Leaving", () => {
       />
     );
     expect(alertsHtml).toContain('data-testid="push-alerts-control"');
-    expect(alertsHtml).toContain("Court Alerts");
+    expect(alertsHtml).toContain("Push Notifications");
+    expect(alertsHtml).toContain("Default Alerts");
   });
 
   it("UserSettingsModal Account tab renders email update section with verification status and password update with current, new, and confirm inputs", () => {
