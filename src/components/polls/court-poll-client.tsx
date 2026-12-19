@@ -836,8 +836,6 @@ export function CourtPollClient({
         )}
       </header>
 
-      <PushAlertsControl variant="prompt" initialEnabled={initialPushEnabled} />
-
       {confirmedOption && (() => {
         const confirmedMapHref = buildExternalMapUrl({
           courtName: confirmedOption.courtName,
