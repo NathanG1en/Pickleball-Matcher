@@ -530,8 +530,10 @@ export function CourtPollClient({
         </section>
       )}
 
-      {data.poll.status !== "draft" && inAudience && (
-        <form onSubmit={handleSaveVote} className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-4">
+      {data.poll.status !== "draft" && (inAudience || (data.isVotingOpen && isHost)) && (
+        <section className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-4">
+          {inAudience && (
+            <form onSubmit={handleSaveVote} className="space-y-4">
           <div className="space-y-1">
             <h2 className="font-display text-xl font-black uppercase text-black">
               {isOpenSignup
@@ -670,118 +672,120 @@ export function CourtPollClient({
                     : "Save response"}
             </button>
           )}
-        </form>
-      )}
-
-      {data.isVotingOpen && (inAudience || isHost) && data.options.length < 12 && (
-        <section
-          data-testid="suggest-court-section"
-          className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-4 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-base font-black uppercase text-black">
-                {isOpenSignup ? "Add a court & time" : "Suggest another court"}
-              </h2>
-              <p className="text-xs font-bold text-neutral-700">
-                {isOpenSignup
-                  ? "Playing somewhere else or at another time? Post a slot so others can join."
-                  : "Have another spot in mind? Add it so everyone can vote on it."}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowSuggestForm((prev) => !prev)}
-              data-testid="toggle-suggest-court-button"
-              className="px-3.5 py-2 rounded-xl border-2 border-black bg-white hover:bg-[#fef08a] text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
-            >
-              {showSuggestForm
-                ? "Cancel"
-                : isOpenSignup
-                  ? "+ Add court & time"
-                  : "+ Suggest a court"}
-            </button>
-          </div>
-
-          {showSuggestForm && (
-            <form onSubmit={handleSuggestCourt} className="space-y-3 pt-1">
-              {(() => {
-                const availableSaved = isOpenSignup
-                  ? savedCourts
-                  : savedCourts.filter(
-                      (court) =>
-                        !data.options.some(
-                          (opt) =>
-                            opt.courtName.trim().toLowerCase() ===
-                            court.courtName.trim().toLowerCase(),
-                        ),
-                    );
-                if (availableSaved.length === 0) return null;
-                return (
-                  <div className="space-y-1.5">
-                    <p className="text-xs font-black uppercase text-neutral-600">
-                      Recent group courts
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {availableSaved.map((court) => (
-                        <button
-                          key={court.courtName}
-                          type="button"
-                          onClick={() => {
-                            setSuggestCourtName(court.courtName);
-                            setSuggestMapUrl(court.mapUrl ?? "");
-                          }}
-                          className="px-2.5 py-1 rounded-lg border-2 border-black bg-white hover:bg-[#fef08a] text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
-                        >
-                          + {court.courtName}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })()}
-
-              <input
-                type="text"
-                required
-                aria-label="Suggested court name"
-                value={suggestCourtName}
-                onChange={(e) => setSuggestCourtName(e.target.value)}
-                placeholder="Court name (e.g. Courtyards @ Oak)"
-                maxLength={120}
-                data-testid="suggest-court-name-input"
-                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
-              />
-              {isOpenSignup && (
-                <input
-                  type="datetime-local"
-                  required
-                  aria-label="Slot date and time"
-                  value={suggestPlayAt}
-                  onChange={(e) => setSuggestPlayAt(e.target.value)}
-                  data-testid="suggest-court-time-input"
-                  className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
-                />
-              )}
-              <input
-                type="url"
-                aria-label="Suggested court map link"
-                value={suggestMapUrl}
-                onChange={(e) => setSuggestMapUrl(e.target.value)}
-                placeholder="Map link (optional, https://maps.google.com/...)"
-                maxLength={500}
-                data-testid="suggest-court-map-input"
-                className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-black"
-              />
-              <button
-                type="submit"
-                disabled={busyAction !== null}
-                data-testid="submit-suggest-court-button"
-                className="px-4 py-2 rounded-xl border-2 border-black bg-black hover:bg-neutral-800 text-[#ccff00] text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
-              >
-                {busyAction === "suggest" ? "Adding..." : isOpenSignup ? "Add slot" : "Add court"}
-              </button>
             </form>
+          )}
+
+          {data.isVotingOpen && (inAudience || isHost) && data.options.length < 12 && (
+            <div
+              data-testid="suggest-court-section"
+              className={inAudience ? "border-t-2 border-dashed border-neutral-200 pt-4 space-y-3" : "space-y-3"}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-base font-black uppercase text-black">
+                    {isOpenSignup ? "Add a court & time" : "Suggest another court"}
+                  </h3>
+                  <p className="text-xs font-bold text-neutral-700">
+                    {isOpenSignup
+                      ? "Playing somewhere else or at another time? Post a slot so others can join."
+                      : "Have another spot in mind? Add it so everyone can vote on it."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSuggestForm((prev) => !prev)}
+                  data-testid="toggle-suggest-court-button"
+                  className="px-3.5 py-2 rounded-xl border-2 border-black bg-white hover:bg-[#fef08a] text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                >
+                  {showSuggestForm
+                    ? "Cancel"
+                    : isOpenSignup
+                      ? "+ Add court & time"
+                      : "+ Suggest a court"}
+                </button>
+              </div>
+
+              {showSuggestForm && (
+                <form onSubmit={handleSuggestCourt} className="rounded-xl border-2 border-black bg-[#FFFDF7] p-3.5 space-y-3">
+                  {(() => {
+                    const availableSaved = isOpenSignup
+                      ? savedCourts
+                      : savedCourts.filter(
+                          (court) =>
+                            !data.options.some(
+                              (opt) =>
+                                opt.courtName.trim().toLowerCase() ===
+                                court.courtName.trim().toLowerCase(),
+                            ),
+                        );
+                    if (availableSaved.length === 0) return null;
+                    return (
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-black uppercase text-neutral-600">
+                          Recent group courts
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {availableSaved.map((court) => (
+                            <button
+                              key={court.courtName}
+                              type="button"
+                              onClick={() => {
+                                setSuggestCourtName(court.courtName);
+                                setSuggestMapUrl(court.mapUrl ?? "");
+                              }}
+                              className="px-2.5 py-1 rounded-lg border-2 border-black bg-white hover:bg-[#fef08a] text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                            >
+                              + {court.courtName}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  <input
+                    type="text"
+                    required
+                    aria-label="Suggested court name"
+                    value={suggestCourtName}
+                    onChange={(e) => setSuggestCourtName(e.target.value)}
+                    placeholder="Court name (e.g. Courtyards @ Oak)"
+                    maxLength={120}
+                    data-testid="suggest-court-name-input"
+                    className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                  />
+                  {isOpenSignup && (
+                    <input
+                      type="datetime-local"
+                      required
+                      aria-label="Slot date and time"
+                      value={suggestPlayAt}
+                      onChange={(e) => setSuggestPlayAt(e.target.value)}
+                      data-testid="suggest-court-time-input"
+                      className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-black"
+                    />
+                  )}
+                  <input
+                    type="url"
+                    aria-label="Suggested court map link"
+                    value={suggestMapUrl}
+                    onChange={(e) => setSuggestMapUrl(e.target.value)}
+                    placeholder="Map link (optional, https://maps.google.com/...)"
+                    maxLength={500}
+                    data-testid="suggest-court-map-input"
+                    className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-black"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busyAction !== null}
+                    data-testid="submit-suggest-court-button"
+                    className="px-4 py-2 rounded-xl border-2 border-black bg-black hover:bg-neutral-800 text-[#ccff00] text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {busyAction === "suggest" ? "Adding..." : isOpenSignup ? "Add slot" : "Add court"}
+                  </button>
+                </form>
+              )}
+            </div>
           )}
         </section>
       )}
