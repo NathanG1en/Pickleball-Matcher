@@ -11,6 +11,7 @@ import {
 import { OtpInput, isCompleteOtp } from "@/components/ui/otp-input";
 import { updatePlayerPrivacyAction } from "@/app/actions/players";
 import { Toast } from "@/components/ui/toast";
+import { PushAlertsControl } from "@/components/polls/push-alerts-control";
 import {
   AlertCircleSolidIcon,
   CheckIcon,
@@ -125,7 +126,7 @@ export function validateEmailFormat(val: string): { isValid: boolean; message: s
 export interface UserSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialTab?: "account" | "privacy";
+  initialTab?: "account" | "privacy" | "notifications";
   initialEmail?: string | null;
   initialEmailVerified?: boolean;
   hasPassword?: boolean;
@@ -154,7 +155,7 @@ export function UserSettingsModal({
   const router = useRouter();
   const generatedId = useId();
   const titleId = `${generatedId}-title`;
-  const [activeTab, setActiveTab] = useState<"account" | "privacy">(initialTab);
+  const [activeTab, setActiveTab] = useState<"account" | "privacy" | "notifications">(initialTab);
 
   // Handle escape key
   useEffect(() => {
@@ -470,7 +471,7 @@ export function UserSettingsModal({
           <div
             role="tablist"
             aria-label="Settings categories"
-            className="grid grid-cols-2 border-b border-[#E5E5E0] -mx-5 px-2"
+            className="grid grid-cols-3 border-b border-[#E5E5E0] -mx-5 px-2"
           >
             <button
               type="button"
@@ -504,6 +505,23 @@ export function UserSettingsModal({
               }`}
             >
               Privacy
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              id="tab-notifications"
+              aria-selected={activeTab === "notifications"}
+              aria-controls="tabpanel-notifications"
+              data-testid="tab-notifications"
+              onClick={() => setActiveTab("notifications")}
+              className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
+                activeTab === "notifications"
+                  ? "border-[#111111] text-[#111111] font-black"
+                  : "border-transparent text-neutral-500 font-bold hover:text-[#111111]"
+              }`}
+            >
+              Alerts
             </button>
           </div>
         </div>
@@ -1076,6 +1094,16 @@ export function UserSettingsModal({
             </button>
           </div>
         </div>
+
+          {/* Alerts / Notifications Tab Panel */}
+          <div
+            id="tabpanel-notifications"
+            role="tabpanel"
+            aria-labelledby="tab-notifications"
+            className={activeTab === "notifications" ? "space-y-4" : "hidden"}
+          >
+            <PushAlertsControl variant="settings" />
+          </div>
       </div>
 
       {/* Success Toast */}

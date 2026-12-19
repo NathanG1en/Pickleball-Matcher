@@ -993,7 +993,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
     expect(html).not.toContain('data-testid="privacy-controls-section"');
   });
 
-  it("UserSettingsModal renders tabbable categories: Account and Privacy", () => {
+  it("UserSettingsModal renders tabbable categories: Account, Privacy, and Alerts", () => {
     const html = renderToStaticMarkup(
       <UserSettingsModal
         isOpen={true}
@@ -1005,8 +1005,21 @@ describe("PlayerProfilePage and Group Leaving", () => {
     expect(html).toContain('role="tablist"');
     expect(html).toContain('data-testid="tab-account"');
     expect(html).toContain('data-testid="tab-privacy"');
+    expect(html).toContain('data-testid="tab-notifications"');
     expect(html).toContain("Account");
     expect(html).toContain("Privacy");
+    expect(html).toContain("Alerts");
+
+    const alertsHtml = renderToStaticMarkup(
+      <UserSettingsModal
+        isOpen={true}
+        onClose={() => {}}
+        initialTab="notifications"
+      />
+    );
+    expect(alertsHtml).toContain('data-testid="push-alerts-control"');
+    expect(alertsHtml).toContain("Push Notifications");
+    expect(alertsHtml).toContain("Default Alerts");
   });
 
   it("UserSettingsModal Account tab renders email update section with verification status and password update with current, new, and confirm inputs", () => {

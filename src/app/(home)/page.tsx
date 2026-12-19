@@ -12,6 +12,15 @@ import {
   YourGroupsHome,
   type HomeGroupSummary,
 } from "@/components/home/your-groups-home";
+import {
+  HomeCourtPolls,
+  type HomeCourtPollSummary,
+} from "@/components/home/home-court-polls";
+import { getPollRepository } from "@/lib/polls/context";
+import {
+  hasAccountVotedInPoll,
+  selectActiveOrUpcomingPolls,
+} from "@/lib/polls/active";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { GroupRecord, PlayerAccountRecord } from "@/lib/domain/types";
 import { hasSeenRecapYear } from "@/lib/preferences/ui-preferences";
@@ -77,6 +86,54 @@ async function loadHomeGroups(
   );
 }
 
+/** Active or upcoming court polls across all groups the signed-in account belongs to. */
+async function loadHomeCourtPolls(
+  groups: readonly { id: string; name: string }[],
+  playerAccountId: string,
+): Promise<HomeCourtPollSummary[]> {
+  if (groups.length === 0) return [];
+  const pollRepo = getPollRepository();
+  const groupNameById = new Map(groups.map((g) => [g.id, g.name]));
+  const perGroup = await Promise.all(
+    groups.map(async (g) => {
+      try {
+        return await pollRepo.listGroupPolls(g.id);
+      } catch {
+        return [];
+      }
+    }),
+  );
+  const eligible = perGroup
+    .flat()
+    .filter(
+      (item) =>
+        item.poll.status !== "draft" &&
+        item.audience.some((m) => m.accountId === playerAccountId),
+    );
+  const active = selectActiveOrUpcomingPolls(eligible);
+  return active.map((item): HomeCourtPollSummary => {
+    const confirmedOption = item.poll.confirmedOptionId
+      ? item.options.find((opt) => opt.id === item.poll.confirmedOptionId)
+      : null;
+    return {
+      pollId: item.poll.id,
+      groupId: item.poll.groupId,
+      groupName: groupNameById.get(item.poll.groupId) ?? "Group",
+      pollType: item.poll.pollType,
+      title: item.poll.title,
+      status: item.poll.status === "confirmed" ? "confirmed" : "published",
+      isVotingOpen: item.isVotingOpen,
+      viewerVoted: hasAccountVotedInPoll(item, playerAccountId),
+      confirmedCourtName: confirmedOption?.courtName ?? null,
+      slotCount: item.options.length,
+      playAtIso: item.poll.playAt.toISOString(),
+      votingDeadlineIso: item.poll.votingDeadline.toISOString(),
+      totalResponded: item.totalResponded,
+      audienceCount: item.audience.length,
+    };
+  });
+}
+
 export default async function HomePage({
   searchParams,
 }: {
@@ -90,6 +147,7 @@ export default async function HomePage({
   let activeGroup: GroupRecord | null = null;
   let playerAccount: PlayerAccountRecord | null = null;
   let homeGroups: HomeGroupSummary[] = [];
+  let homePolls: HomeCourtPollSummary[] = [];
 
   try {
     const repo = getActionRepository();
@@ -98,6 +156,10 @@ export default async function HomePage({
       playerAccount = await getCachedPlayerAccount(playerAccountId);
       if (playerAccount) {
         homeGroups = await loadHomeGroups(repo, playerAccountId, activeGroup?.id);
+        const pollGroups = activeGroup
+          ? [{ id: activeGroup.id, name: activeGroup.name }, ...homeGroups]
+          : homeGroups;
+        homePolls = await loadHomeCourtPolls(pollGroups, playerAccountId);
       }
     }
   } catch {
@@ -177,6 +239,9 @@ export default async function HomePage({
     <main className="min-h-full px-4 py-6 sm:py-8 max-w-4xl mx-auto space-y-6 sm:space-y-8">
       {/* 1. Live Sessions Banner (if any live games in progress) */}
       <LiveSessionsHome groups={homeGroups} />
+
+      {/* 1b. Active / Upcoming Court Polls Banner (if any open or confirmed upcoming polls) */}
+      <HomeCourtPolls polls={homePolls} />
 
       {/* 2. Active Organizer Session (if signed in as group organizer) */}
       {activeGroup && (

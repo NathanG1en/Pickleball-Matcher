@@ -66,7 +66,7 @@ Clicking the **Edit Profile** button switches the header into in-page edit mode:
 
 ## User Settings Modal (`···` Options Menu)
 
-Clicking the three dots (`···`) in the profile header opens the account actions dropdown, offering **Settings**, **Replay Tutorial** (resets first-visit tooltips and starts again on `/players/groups`), and **Log Out**. Selecting **Settings** opens the User Settings Modal. It's styled like the Session Settings and Group Settings dialogs: a fixed header with **Settings**, a gear icon, a **Close** button, full-width underline tabs (**Account** and **Privacy**), and a scrolling content area. Clicking outside the dialog or pressing Escape also closes it. It's organized into tabs:
+Clicking the three dots (`···`) in the profile header opens the account actions dropdown, offering **Settings**, **Replay Tutorial** (resets first-visit tooltips and starts again on `/players/groups`), and **Log Out**. Selecting **Settings** opens the User Settings Modal. It's styled like the Session Settings and Group Settings dialogs: a fixed header with **Settings**, a gear icon, a **Close** button, full-width underline tabs (**Account**, **Privacy**, and **Alerts**), and a scrolling content area. Clicking outside the dialog or pressing Escape also closes it. It's organized into tabs:
 
 ### 1. Account Tab
 - **Email**:
@@ -99,6 +99,9 @@ Single unified source of truth for visibility, organized as collapsible drawers 
 - **Chemistry Spotlight**: Controls who can see synergy scores and best partner (`Everyone`, `Group Members`, or `Only You`, capped by Profile Page).
 - **Groups**: Controls who can see joined groups and clubs (`Everyone`, `Group Members`, or `Only You`, capped by Profile Page).
 - **Save Privacy Settings Button**: Persists privacy configurations and surfaces feedback toasts.
+
+### 3. Alerts Tab
+- **Court Alerts**: A single compact toggle switch controlling account-wide Web Push court poll alerts on the current device (with concise platform-specific 1-line guidance for iPhone/iPad Home Screen, Android Chrome, and blocked browser permissions, plus a note when alerts are active on other devices). See [polls.md](polls.md).
 
 ### Visibility Levels & Ceiling Rule (Modeled after Strava)
 - **Everyone**: Visible to all players and public visitors.

@@ -1,0 +1,457 @@
+import * as webpushNamespace from "web-push";
+import type { CourtPollRepository } from "./repository";
+
+const webpush =
+  (webpushNamespace as unknown as { default?: typeof webpushNamespace }).default ??
+  webpushNamespace;
+import type {
+  CourtPollOptionRecord,
+  CourtPollRecord,
+  NotificationDispatchSummary,
+  PollActivityNotificationType,
+  PollNotificationEventRecord,
+  PushSubscriptionRecord,
+} from "./types";
+
+export interface PushPayload {
+  readonly title: string;
+  readonly body: string;
+  readonly url: string;
+  readonly tag: string;
+  readonly pollId: string;
+  readonly eventId: string;
+}
+
+export interface PushSendResult {
+  readonly ok: boolean;
+  readonly statusCode?: number;
+  readonly expired?: boolean;
+  readonly errorMessage?: string;
+}
+
+export interface PushTransport {
+  isConfigured(): boolean;
+  send(subscription: PushSubscriptionRecord, payload: PushPayload): Promise<PushSendResult>;
+}
+
+export function getPublicVapidKey(): string | null {
+  const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+  return key && key.length > 0 ? key : null;
+}
+
+function getServerVapidConfig(): { publicKey: string; privateKey: string; subject: string } | null {
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  const subject = process.env.VAPID_SUBJECT?.trim() || "mailto:alerts@pickleball-matchmaker.local";
+  if (!publicKey || !privateKey) return null;
+  return { publicKey, privateKey, subject };
+}
+
+export class WebPushTransport implements PushTransport {
+  constructor(private readonly fetchImpl: typeof fetch = fetch) {}
+
+  isConfigured(): boolean {
+    return getServerVapidConfig() !== null;
+  }
+
+  async send(subscription: PushSubscriptionRecord, payload: PushPayload): Promise<PushSendResult> {
+    const config = getServerVapidConfig();
+    if (!config) {
+      return {
+        ok: false,
+        errorMessage: "Web Push VAPID keys are not configured on the server.",
+      };
+    }
+
+    try {
+      const requestDetails = webpush.generateRequestDetails(
+        {
+          endpoint: subscription.endpoint,
+          keys: {
+            p256dh: subscription.p256dh,
+            auth: subscription.auth,
+          },
+        },
+        JSON.stringify(payload),
+        {
+          TTL: 60 * 60 * 12,
+          urgency: "high",
+          topic: payload.tag.slice(0, 32),
+          vapidDetails: {
+            subject: config.subject,
+            publicKey: config.publicKey,
+            privateKey: config.privateKey,
+          },
+        },
+      );
+
+      const headers: Record<string, string> = {};
+      for (const [key, value] of Object.entries(requestDetails.headers)) {
+        if (key.toLowerCase() === "content-length" || value === undefined) continue;
+        headers[key] = String(value);
+      }
+
+      const response = await this.fetchImpl(requestDetails.endpoint, {
+        method: requestDetails.method,
+        headers,
+        body: requestDetails.body ? new Uint8Array(requestDetails.body) : undefined,
+      });
+
+      if (response.status >= 200 && response.status < 300) {
+        return {
+          ok: true,
+          statusCode: response.status,
+        };
+      }
+
+      const responseText = await response.text().catch(() => "");
+      const expired = response.status === 404 || response.status === 410;
+      const errorMessage =
+        responseText.trim() || `Push service responded with HTTP ${response.status}.`;
+      return {
+        ok: false,
+        statusCode: response.status,
+        expired,
+        errorMessage: errorMessage.slice(0, 500),
+      };
+    } catch (error: unknown) {
+      const statusCode =
+        typeof error === "object" && error !== null && "statusCode" in error
+          ? Number((error as { statusCode?: unknown }).statusCode)
+          : undefined;
+      const expired = statusCode === 404 || statusCode === 410;
+      const errorMessage =
+        error instanceof Error ? error.message : "Push service rejected notification.";
+      return {
+        ok: false,
+        statusCode: Number.isFinite(statusCode) ? statusCode : undefined,
+        expired,
+        errorMessage: errorMessage.slice(0, 500),
+      };
+    }
+  }
+}
+
+const PUSH_DELIVERY_BATCH_SIZE = 8;
+
+function resolveTimeZone(timeZone?: string): string {
+  const trimmed = timeZone?.trim();
+  if (!trimmed) return "UTC";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: trimmed });
+    return trimmed;
+  } catch {
+    return "UTC";
+  }
+}
+
+export function formatShortDateTime(date: Date, timeZone?: string): string {
+  const safeTimeZone = resolveTimeZone(timeZone);
+  try {
+    const timePart = new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: safeTimeZone,
+      timeZoneName: "short",
+    }).format(date);
+    const datePart = new Intl.DateTimeFormat("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      timeZone: safeTimeZone,
+    }).format(date);
+    return `${timePart} (${datePart})`;
+  } catch {
+    return date.toISOString();
+  }
+}
+
+export function formatTimeOnly(date: Date, timeZone?: string): string {
+  const safeTimeZone = resolveTimeZone(timeZone);
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: safeTimeZone,
+    }).format(date);
+  } catch {
+    return date.toISOString();
+  }
+}
+
+function getCalendarDayIndex(date: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone,
+  }).formatToParts(date);
+  const year = Number(parts.find((p) => p.type === "year")?.value ?? 0);
+  const month = Number(parts.find((p) => p.type === "month")?.value ?? 1);
+  const day = Number(parts.find((p) => p.type === "day")?.value ?? 1);
+  return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
+}
+
+export function formatRelativeNotificationDay(
+  date: Date,
+  now: Date = new Date(),
+  timeZone?: string,
+): string {
+  const safeTimeZone = resolveTimeZone(timeZone);
+  try {
+    const diffDays = getCalendarDayIndex(date, safeTimeZone) - getCalendarDayIndex(now, safeTimeZone);
+    if (diffDays === 0) return "today";
+    if (diffDays === 1) return "tomorrow";
+    if (diffDays > 1) return `in ${diffDays} days`;
+    const shortDate = new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      timeZone: safeTimeZone,
+    }).format(date);
+    return `on ${shortDate}`;
+  } catch {
+    return "soon";
+  }
+}
+
+export function buildPublishNotificationCopy(params: {
+  groupName: string;
+  senderName?: string | null;
+  poll: Pick<CourtPollRecord, "id" | "groupId" | "pollType" | "title" | "playAt" | "votingDeadline">;
+  timeZone?: string;
+  now?: Date;
+}): { title: string; body: string; url: string } {
+  const heading = params.poll.title?.trim() || params.groupName;
+  const sender = params.senderName?.trim() || params.groupName;
+  const timeLabel = formatTimeOnly(params.poll.playAt, params.timeZone);
+  const relativeDay = formatRelativeNotificationDay(
+    params.poll.playAt,
+    params.now ?? new Date(),
+    params.timeZone,
+  );
+  const cta = params.poll.pollType === "open_signup" ? "Join now?" : "Vote now?";
+
+  return {
+    title: heading,
+    body: `${sender} is proposing pickleball at ${timeLabel} ${relativeDay}. ${cta}`,
+    url: `/g/${params.poll.groupId}/polls/${params.poll.id}`,
+  };
+}
+
+export function buildConfirmNotificationCopy(params: {
+  groupName: string;
+  poll: Pick<CourtPollRecord, "id" | "groupId" | "title" | "playAt">;
+  option: Pick<CourtPollOptionRecord, "courtName">;
+  timeZone?: string;
+}): { title: string; body: string; url: string } {
+  const playLabel = formatShortDateTime(params.poll.playAt, params.timeZone);
+  return {
+    title: `Court confirmed: ${params.option.courtName}`,
+    body: `${params.groupName} is playing at ${params.option.courtName} — ${playLabel}. Tap for details.`,
+    url: `/g/${params.poll.groupId}/polls/${params.poll.id}`,
+  };
+}
+
+type SingleDeliveryOutcome =
+  | "sent"
+  | "already_sent"
+  | "skipped_expired"
+  | "expired_pruned"
+  | "failed";
+
+async function deliverToSubscription(params: {
+  repository: CourtPollRepository;
+  event: PollNotificationEventRecord;
+  subscription: PushSubscriptionRecord;
+  payload: PushPayload;
+  transport: PushTransport;
+  now: Date;
+}): Promise<SingleDeliveryOutcome> {
+  const { repository, event, subscription, payload, transport, now } = params;
+  try {
+    const delivery = await repository.ensureDeliveryRecord({
+      eventId: event.id,
+      subscription,
+      now,
+    });
+
+    if (delivery.status === "sent") {
+      return "already_sent";
+    }
+    if (delivery.status === "expired") {
+      return "skipped_expired";
+    }
+
+    let result: PushSendResult;
+    try {
+      result = await transport.send(subscription, payload);
+    } catch (error: unknown) {
+      result = {
+        ok: false,
+        errorMessage:
+          error instanceof Error ? error.message.slice(0, 500) : "Unexpected push delivery error.",
+      };
+    }
+
+    if (result.ok) {
+      await repository.updateDeliveryRecord({
+        deliveryId: delivery.id,
+        status: "sent",
+        httpStatus: result.statusCode ?? 201,
+        sentAt: now,
+        now,
+      });
+      return "sent";
+    }
+
+    if (result.expired) {
+      await repository.updateDeliveryRecord({
+        deliveryId: delivery.id,
+        status: "expired",
+        httpStatus: result.statusCode ?? 410,
+        errorMessage: result.errorMessage ?? "Push subscription expired.",
+        now,
+      });
+      await repository.deletePushSubscriptionByEndpoint(subscription.endpoint);
+      return "expired_pruned";
+    }
+
+    await repository.updateDeliveryRecord({
+      deliveryId: delivery.id,
+      status: "failed",
+      httpStatus: result.statusCode ?? null,
+      errorMessage: result.errorMessage ?? "Push delivery failed.",
+      now,
+    });
+    return "failed";
+  } catch {
+    return "failed";
+  }
+}
+
+export async function deliverPollNotificationEvent(params: {
+  repository: CourtPollRepository;
+  event: PollNotificationEventRecord;
+  reusedExistingEvent: boolean;
+  transport: PushTransport;
+  now?: Date;
+}): Promise<NotificationDispatchSummary> {
+  const { repository, event, reusedExistingEvent, transport } = params;
+  const now = params.now ?? new Date();
+  const subscriptions = await repository.listPushSubscriptionsForPollAudience(event.pollId);
+  const pushConfigured = transport.isConfigured();
+
+  let sentCount = 0;
+  let alreadySentCount = 0;
+  let failedCount = 0;
+  let expiredPrunedCount = 0;
+
+  if (!pushConfigured) {
+    return {
+      eventId: event.id,
+      eventType: event.eventType,
+      reusedExistingEvent,
+      targetedSubscriptions: subscriptions.length,
+      sentCount: 0,
+      alreadySentCount: 0,
+      failedCount: 0,
+      expiredPrunedCount: 0,
+      pushConfigured: false,
+    };
+  }
+
+  const payload: PushPayload = {
+    title: event.title,
+    body: event.body,
+    url: event.url,
+    tag: event.id,
+    pollId: event.pollId,
+    eventId: event.id,
+  };
+
+  for (let i = 0; i < subscriptions.length; i += PUSH_DELIVERY_BATCH_SIZE) {
+    const batch = subscriptions.slice(i, i + PUSH_DELIVERY_BATCH_SIZE);
+    const outcomes = await Promise.all(
+      batch.map((subscription) =>
+        deliverToSubscription({
+          repository,
+          event,
+          subscription,
+          payload,
+          transport,
+          now,
+        }),
+      ),
+    );
+
+    for (const outcome of outcomes) {
+      if (outcome === "sent") sentCount += 1;
+      else if (outcome === "already_sent") alreadySentCount += 1;
+      else if (outcome === "expired_pruned") expiredPrunedCount += 1;
+      else if (outcome === "failed") failedCount += 1;
+    }
+  }
+
+  return {
+    eventId: event.id,
+    eventType: event.eventType,
+    reusedExistingEvent,
+    targetedSubscriptions: subscriptions.length,
+    sentCount,
+    alreadySentCount,
+    failedCount,
+    expiredPrunedCount,
+    pushConfigured: true,
+  };
+}
+
+/**
+ * Best-effort delivery for optional poll activity notifications
+ * (new court proposals, votes, and new time proposals), filtered by each
+ * recipient's saved notification preferences and excluding the acting player.
+ */
+export async function deliverPollActivityNotification(params: {
+  repository: CourtPollRepository;
+  transport: PushTransport;
+  pollId: string;
+  groupId: string;
+  activityType: PollActivityNotificationType;
+  actorAccountId: string;
+  title: string;
+  body: string;
+}): Promise<void> {
+  if (!params.transport.isConfigured()) return;
+
+  const subscriptions = await params.repository.listPushSubscriptionsForPollActivity(
+    params.pollId,
+    params.activityType,
+    params.actorAccountId,
+  );
+  if (subscriptions.length === 0) return;
+
+  const eventId = `act_${params.activityType}_${Date.now()}`;
+  const payload: PushPayload = {
+    title: params.title,
+    body: params.body,
+    url: `/g/${params.groupId}/polls/${params.pollId}`,
+    tag: `poll-${params.pollId}-${params.activityType}`,
+    pollId: params.pollId,
+    eventId,
+  };
+
+  for (let i = 0; i < subscriptions.length; i += PUSH_DELIVERY_BATCH_SIZE) {
+    const batch = subscriptions.slice(i, i + PUSH_DELIVERY_BATCH_SIZE);
+    await Promise.all(
+      batch.map(async (subscription) => {
+        try {
+          const result = await params.transport.send(subscription, payload);
+          if (result.expired) {
+            await params.repository.deletePushSubscriptionByEndpoint(subscription.endpoint);
+          }
+        } catch {
+          // Best-effort activity alerts never fail the primary poll mutation
+        }
+      }),
+    );
+  }
+}

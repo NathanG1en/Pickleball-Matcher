@@ -39,6 +39,13 @@ When any group the viewer belongs to has a session in progress, a single compact
 - **Session rows:** Each active session renders as a horizontal, fully tappable row separated by thin 1px dividers showing the group name in bold display text (wrapping gracefully without truncation), a short muted status subtitle (`Round N in play`, `Lineup being set`, or `Open play running`), and a compact black **Court →** pill on the right.
 - **What tapping it does:** Tapping anywhere on a row opens that running session with the viewer's court pinned at the top.
 
+## Court Polls
+
+Directly below **Live Now**, when the signed-in viewer has any open or upcoming confirmed court polls across their groups, a compact grouped banner appears (hidden completely when 0 polls are active/upcoming):
+
+- **Header:** A slim top bar with a yellow indicator dot and muted uppercase `COURT POLLS (<count>)` label.
+- **Poll rows:** Each active/upcoming poll renders as a fully tappable row showing the group name (and optional poll title), time-first proposed **Play** time and **Vote by** deadline (or confirmed venue name), and a compact black **Vote →** / **View →** pill on the right linking directly to `/g/[groupId]/polls/[pollId]`. See [polls.md](./polls.md).
+
 ## Hero
 
 The hero section introduces the application's core identity with balanced, refined proportions that do not dominate the initial viewport:
