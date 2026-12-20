@@ -129,40 +129,16 @@ function ReviseSessionContainer({
           <h2 className="pr-14 font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
             Revise Session
           </h2>
-          <div
-            className="grid grid-cols-2 rounded-xl border-2 border-black bg-white p-1 gap-1"
-            role="tablist"
-            aria-label="Revise session sections"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={reviseTab === "game"}
-              data-testid="revise-tab-game"
-              onClick={() => onSelectTab("game")}
-              className={`py-2 px-3 rounded-lg text-xs font-black uppercase tracking-wider transition-colors cursor-pointer ${
-                reviseTab === "game"
-                  ? "bg-black text-white"
-                  : "text-neutral-600 hover:text-black"
-              }`}
-            >
-              Add Game
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={reviseTab === "players"}
-              data-testid="revise-tab-players"
-              onClick={() => onSelectTab("players")}
-              className={`py-2 px-3 rounded-lg text-xs font-black uppercase tracking-wider transition-colors cursor-pointer ${
-                reviseTab === "players"
-                  ? "bg-black text-white"
-                  : "text-neutral-600 hover:text-black"
-              }`}
-            >
-              Players ({playerCount})
-            </button>
-          </div>
+          <SegmentedTabs
+            ariaLabel="Revise session sections"
+            size="sm"
+            value={reviseTab}
+            onChange={(next) => onSelectTab(next)}
+            items={[
+              { value: "game", label: "Add Game", testId: "revise-tab-game" },
+              { value: "players", label: `Players (${playerCount})`, testId: "revise-tab-players" },
+            ]}
+          />
         </div>
         {children}
       </div>
@@ -1599,7 +1575,7 @@ export function OpenPlayManagerClient({
             setGuestAddedPopup(null);
           }}
         >
-          <span>you have added &quot;{guestAddedPopup}&quot; to the roster</span>
+          <span>Added &quot;{guestAddedPopup}&quot; to the roster.</span>
         </Toast>
       )}
 

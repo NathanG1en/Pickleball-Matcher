@@ -18,7 +18,7 @@ export interface ButtonStyleOptions {
 }
 
 const baseClasses =
-  "inline-flex items-center justify-center text-center leading-tight font-black rounded-xl border-2 border-black transition-[transform,background-color,box-shadow,border-color,color] select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200";
+  "inline-flex items-center justify-center text-center leading-tight font-black rounded-xl border-2 border-black transition-[transform,background-color,box-shadow,border-color,color] select-none cursor-pointer focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#ccff00] focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200";
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:

@@ -63,6 +63,7 @@ export function OnboardingWalkthrough({
   const pathname = usePathname();
   const router = useRouter();
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const activeTargetRef = useRef<HTMLElement | null>(null);
   const lastScrolledKeyRef = useRef<string | null>(null);
 
   const [status, setStatus] = useState<OnboardingStatus>(initialOnboardingStatus);
@@ -70,7 +71,6 @@ export function OnboardingWalkthrough({
   const [activePageKey, setActivePageKey] = useState<OnboardingPageKey | null>(null);
   const [pageSteps, setPageSteps] = useState<readonly OnboardingStep[]>([]);
   const [stepIndex, setStepIndex] = useState(0);
-  const [targetRect, setTargetRect] = useState<TourRect | null>(null);
   const [popoverLayout, setPopoverLayout] = useState<TourPopoverLayout>({
     left: 16,
     top: 84,
@@ -104,7 +104,6 @@ export function OnboardingWalkthrough({
     setActivePageKey(null);
     setPageSteps([]);
     setStepIndex(0);
-    setTargetRect(null);
 
     const local = readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES;
     const nextSeen = local.seenOnboardingPages.includes(pageKey)
@@ -119,7 +118,6 @@ export function OnboardingWalkthrough({
     setActivePageKey(null);
     setPageSteps([]);
     setStepIndex(0);
-    setTargetRect(null);
 
     const local = readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES;
     writeLocalUiPreferences({ ...local, onboardingStatus: "skipped" });
@@ -225,7 +223,14 @@ export function OnboardingWalkthrough({
     const targetEl = findVisibleTarget(currentStep.targetSelectors);
     const nextRect = targetEl ? toTourRect(targetEl.getBoundingClientRect()) : null;
 
+    if (activeTargetRef.current && activeTargetRef.current !== targetEl) {
+      activeTargetRef.current.removeAttribute("data-tour-active");
+      activeTargetRef.current = null;
+    }
+
     if (targetEl) {
+      targetEl.setAttribute("data-tour-active", "true");
+      activeTargetRef.current = targetEl;
       const scrollKey = `${currentStep.id}:${pathname}`;
       if (lastScrolledKeyRef.current !== scrollKey) {
         lastScrolledKeyRef.current = scrollKey;
@@ -242,21 +247,6 @@ export function OnboardingWalkthrough({
         }
       }
     }
-
-    setTargetRect((prev) => {
-      if (!prev && !nextRect) return prev;
-      if (
-        prev &&
-        nextRect &&
-        Math.abs(prev.left - nextRect.left) < 1 &&
-        Math.abs(prev.top - nextRect.top) < 1 &&
-        Math.abs(prev.width - nextRect.width) < 1 &&
-        Math.abs(prev.height - nextRect.height) < 1
-      ) {
-        return prev;
-      }
-      return nextRect;
-    });
 
     const popoverEl = popoverRef.current;
     const popoverSize = popoverEl
@@ -313,12 +303,14 @@ export function OnboardingWalkthrough({
       window.removeEventListener("resize", handleUpdate);
       window.removeEventListener("scroll", handleUpdate, true);
       observer.disconnect();
+      if (activeTargetRef.current) {
+        activeTargetRef.current.removeAttribute("data-tour-active");
+        activeTargetRef.current = null;
+      }
     };
   }, [isActive, measureAndPosition, stepIndex, pathname]);
 
   if (!isActive || !currentStep || !activePageKey) return null;
-
-  const pad = 6;
 
   const handleNext = () => {
     if (isLastStep) {
@@ -330,22 +322,6 @@ export function OnboardingWalkthrough({
 
   return (
     <>
-      {/* Non-blocking spotlight ring around the active button/control */}
-      {targetRect && (
-        <div
-          aria-hidden="true"
-          data-testid="onboarding-spotlight"
-          className="fixed z-[25] pointer-events-none rounded-2xl border-[3px] border-black transition-[left,top,width,height] duration-200 ease-out"
-          style={{
-            left: `${Math.round(targetRect.left - pad)}px`,
-            top: `${Math.round(targetRect.top - pad)}px`,
-            width: `${Math.round(targetRect.width + pad * 2)}px`,
-            height: `${Math.round(targetRect.height + pad * 2)}px`,
-            boxShadow: "0 0 0 4px #ccff00, 0 0 0 6px #000000",
-          }}
-        />
-      )}
-
       {/* Compact lime green, black, and cream accented contextual tooltip (unnumbered) */}
       <div
         ref={popoverRef}

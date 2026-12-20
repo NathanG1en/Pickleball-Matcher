@@ -82,7 +82,7 @@ test.describe("Open Play Workflow", () => {
     await page.locator("form").filter({ has: page.locator("#guest-name-input") }).locator("button[type='submit']").click();
     const guestPopup = page.locator("[data-testid='guest-added-popup']");
     await expect(guestPopup).toBeVisible();
-    await expect(guestPopup).toContainText('you have added "Guest Gary" to the roster');
+    await expect(guestPopup).toContainText('Added "Guest Gary" to the roster.');
     await guestPopup.locator("button[aria-label='Dismiss']").click();
     await expect(guestPopup).not.toBeVisible();
     await expect(page.locator("[data-testid='open-play-attendees']").getByText("Guest Gary")).toBeVisible();

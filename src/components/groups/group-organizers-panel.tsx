@@ -29,7 +29,7 @@ import { ShareGuestModal } from "@/components/players/share-guest-modal";
 import { ImportPlayersPanel } from "./import-players-panel";
 import { checkSessionAndRedirectIfSignedOut } from "@/lib/auth/client-session-guard";
 import { usePlayerPreview } from "./player-preview-provider";
-import { ConfirmDialog, RatingSlider, Toast, CustomDropdown } from "@/components/ui";
+import { ConfirmDialog, RatingSlider, SegmentedTabs, Toast, CustomDropdown } from "@/components/ui";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
@@ -670,38 +670,35 @@ export function GroupOrganizersPanel({
             </div>
 
             {/* Mode Switch Tabs */}
-            <div className="grid grid-cols-2 gap-1 p-1 bg-white border-2 border-black rounded-xl">
-              <button
-                type="button"
-                onClick={() => {
-                  setAddMode("search");
-                  setAddError(null);
-                }}
-                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-black rounded-lg transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-                  addMode === "search"
-                    ? "bg-black text-white"
-                    : "text-neutral-700 hover:bg-neutral-100"
-                }`}
-              >
-                <SearchIcon className="h-3.5 w-3.5 shrink-0" />
-                <span>Find Player</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAddMode("guest");
-                  setAddError(null);
-                }}
-                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-black rounded-lg transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-                  addMode === "guest"
-                    ? "bg-black text-white"
-                    : "text-neutral-700 hover:bg-neutral-100"
-                }`}
-              >
-                <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
-                <span>Add Guest</span>
-              </button>
-            </div>
+            <SegmentedTabs
+              ariaLabel="Add player mode"
+              size="sm"
+              value={addMode}
+              onChange={(nextMode) => {
+                setAddMode(nextMode);
+                setAddError(null);
+              }}
+              items={[
+                {
+                  value: "search",
+                  label: (
+                    <span className="inline-flex items-center justify-center gap-1.5">
+                      <SearchIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span>Find Player</span>
+                    </span>
+                  ),
+                },
+                {
+                  value: "guest",
+                  label: (
+                    <span className="inline-flex items-center justify-center gap-1.5">
+                      <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span>Add Guest</span>
+                    </span>
+                  ),
+                },
+              ]}
+            />
 
             {addMode === "search" ? (
               <div className="space-y-3">
