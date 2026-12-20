@@ -406,7 +406,7 @@ describe("Reusable UI Components", () => {
       expect(html).toContain('aria-label="Close test dialog"');
       expect(html).toContain('data-testid="test-close-btn"');
       expect(html).toContain("h-11 w-11");
-      expect(html).toContain("rounded-xl");
+      expect(html).toContain("rounded-full");
       expect(html).toContain("border-2 border-black bg-white");
       expect(html).toContain("shadow-[2px_2px_0px_0px_#000]");
       expect(html).toContain("absolute top-4 right-4");
