@@ -7,8 +7,8 @@ import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { Toast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { AddGuestForm } from "@/components/players/add-guest-form";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
-import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import { PickleCelebration, isPickleScore } from "@/components/results/pickle-celebration";
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
@@ -59,7 +59,7 @@ import type {
   StartedRoundRecord,
 } from "@/lib/domain/types";
 
-import { RatingSlider, RATING_TICKS, type RatingTick } from "@/components/ui/rating-slider";
+import { RATING_TICKS, type RatingTick } from "@/components/ui/rating-slider";
 import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { formatSessionDate } from "@/lib/utils/date";
 import { useHydrated } from "@/lib/utils/hydration";
@@ -70,13 +70,7 @@ import {
   RotateCwIcon,
   UserPlusIcon,
   UsersIcon,
-  XIcon,
 } from "@/components/ui/icons";
-import {
-  DISMISS_GUEST_DESC_STORAGE_KEY,
-  getGuestDescDismissedSnapshot,
-  subscribeGuestDescDismissed,
-} from "@/components/groups/group-organizers-panel";
 export { RATING_TICKS, type RatingTick };
 
 export interface OpenPlayManagerClientProps {
@@ -603,23 +597,6 @@ export function OpenPlayManagerClient({
   const [guestName, setGuestName] = useState("");
   const [guestGender, setGuestGender] = useState<"male" | "female">("male");
   const [guestRating, setGuestRating] = useState(3.5);
-
-  const isGuestDescDismissed = useSyncExternalStore(
-    subscribeGuestDescDismissed,
-    getGuestDescDismissedSnapshot,
-    getGuestDescDismissedSnapshot
-  );
-
-  const handleDismissGuestDesc = () => {
-    try {
-      if (typeof window !== "undefined") {
-        window.sessionStorage.setItem(DISMISS_GUEST_DESC_STORAGE_KEY, "true");
-        window.dispatchEvent(new Event("pickleball_guest_desc_dismissed"));
-      }
-    } catch {
-      // sessionStorage unavailable
-    }
-  };
 
   const rosterPlayerOptions = useMemo(
     () =>
@@ -2016,78 +1993,24 @@ export function OpenPlayManagerClient({
 
           {/* Tab Panel: Add Guest */}
           {addPlayerTab === "guest" && (
-            <form
-              role="tabpanel"
+            <AddGuestForm
               id="tabpanel-add-guest"
-              aria-labelledby="tab-add-guest"
+              role="tabpanel"
+              ariaLabelledBy="tab-add-guest"
+              guestName={guestName}
+              onGuestNameChange={setGuestName}
+              guestGender={guestGender}
+              onGuestGenderChange={setGuestGender}
+              guestRating={guestRating}
+              onGuestRatingChange={setGuestRating}
               onSubmit={handleAddGuest}
-              className="pt-2 border-t-2 border-neutral-200 space-y-3"
-            >
-              {!isGuestDescDismissed && (
-                <div
-                  data-testid="guest-description-banner"
-                  className="flex items-center justify-between gap-2 p-2 bg-neutral-100/90 rounded-lg border border-neutral-300 text-neutral-700"
-                >
-                  <p className="text-xs font-bold text-neutral-600 leading-tight">
-                    Adding a guest here will add them to your roster.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleDismissGuestDesc}
-                    aria-label="Dismiss guest description"
-                    title="Dismiss"
-                    data-testid="dismiss-guest-desc-button"
-                    className="p-1 text-neutral-600 hover:text-black rounded hover:bg-neutral-200 transition-colors cursor-pointer shrink-0"
-                  >
-                    <XIcon className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  id="guest-name-input"
-                  type="text"
-                  aria-label="Guest player name"
-                  placeholder="Guest player name"
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-500 text-sm focus:ring-2 focus:ring-black focus:outline-none transition-shadow"
-                />
-                <div className="flex items-center gap-2 shrink-0">
-                  <CustomDropdown
-                    id="open-play-guest-gender"
-                    ariaLabel="Guest Gender"
-                    value={guestGender}
-                    onChange={(val) => setGuestGender(val as "male" | "female")}
-                    options={[
-                      { value: "male", label: "Male" },
-                      { value: "female", label: "Female" },
-                    ]}
-                    sizeVariant="sm"
-                    className="flex-1 sm:flex-initial shrink-0"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!guestName.trim() || isAddingGuest}
-                    className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
-                  >
-                    {isAddingGuest ? "Adding..." : "Add"}
-                  </button>
-                </div>
-              </div>
-
-              {/* Sliding Scale for Rating */}
-              <div className="bg-white border-2 border-black rounded-xl p-3">
-                <RatingSlider
-                  id="guest-rating-slider"
-                  dataTestId="guest-rating-slider"
-                  label="Guest Rating"
-                  value={guestRating}
-                  onChange={setGuestRating}
-                  showDescription={true}
-                />
-              </div>
-            </form>
+              isSubmitting={isAddingGuest}
+              showRosterNote={true}
+              nameInputId="guest-name-input"
+              ratingId="guest-rating-slider"
+              ratingTestId="guest-rating-slider"
+              className="pt-2 border-t-2 border-neutral-200"
+            />
           )}
         </section>
       )}

@@ -90,7 +90,7 @@ test.describe("Permissions and Security Workflow", () => {
     await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
     await sheet.locator("#guest-player-name").fill("Guest Taylor");
     await sheet.locator("[data-testid='rating-tick-2']").click();
-    await sheet.getByRole("button", { name: "Add Guest to Roster", exact: true }).click();
+    await sheet.getByRole("button", { name: "+ Add Guest", exact: true }).click();
     await closeAddPlayerModal(page);
 
     // Guest Taylor should appear in the roster
@@ -174,7 +174,7 @@ test.describe("Permissions and Security Workflow", () => {
     // 4. Add a guest player to the roster
     await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
     await sheet.locator("#guest-player-name").fill("Guest Jordan");
-    await sheet.getByRole("button", { name: "Add Guest to Roster", exact: true }).click();
+    await sheet.getByRole("button", { name: "+ Add Guest", exact: true }).click();
     await closeAddPlayerModal(page);
 
     const guestItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Jordan" });

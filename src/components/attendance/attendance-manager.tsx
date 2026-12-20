@@ -5,9 +5,9 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getCourtRebalanceChoices, type CourtChoice } from "@/lib/matchmaking/court-rebalance";
 import { CourtPresetCard } from "@/components/rounds/court-adjustment-modal";
 import { SetupCourtIllustration } from "@/components/attendance/setup-court-illustration";
+import { AddGuestForm } from "@/components/players/add-guest-form";
 import { Button } from "@/components/ui/button";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
-import { RatingSlider } from "@/components/ui/rating-slider";
 import { ChevronDownIcon, PinIcon, SearchIcon } from "@/components/ui/icons";
 import { formatDupr } from "@/lib/domain/rating-display";
 import {
@@ -509,50 +509,22 @@ export function AttendanceManager({
               />
             </button>
             {isAddGuestOpen && (
-              <form id="normal-session-add-guest-form" onSubmit={handleAddGuest} className="p-3.5 pt-0 space-y-3">
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  aria-label="Guest player name"
-                  placeholder="Guest player name"
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-500 text-base shadow-[2px_2px_0px_0px_#000] focus:shadow-[4px_4px_0px_0px_#000] focus:outline-none transition-shadow"
-                />
-                <div className="flex items-center gap-2 shrink-0">
-                  <CustomDropdown
-                    id="normal-session-guest-gender"
-                    ariaLabel="Guest Gender"
-                    value={guestGender}
-                    onChange={(val) => setGuestGender(val as "male" | "female")}
-                    options={[
-                      { value: "male", label: "Male" },
-                      { value: "female", label: "Female" },
-                    ]}
-                    sizeVariant="sm"
-                    className="flex-1 sm:flex-initial shrink-0"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!guestName.trim()}
-                    className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
-                  >
-                    Add
-                  </button>
-                </div>
-              </div>
-              <div className="bg-white border-2 border-black rounded-xl p-3">
-                <RatingSlider
-                  id="normal-session-guest-rating"
-                  dataTestId="normal-session-guest-rating"
-                  label="Guest Rating"
-                  value={guestRating}
-                  onChange={setGuestRating}
-                  showDescription={true}
-                />
-              </div>
-            </form>
-          )}
+              <AddGuestForm
+                id="normal-session-add-guest-form"
+                guestName={guestName}
+                onGuestNameChange={setGuestName}
+                guestGender={guestGender}
+                onGuestGenderChange={setGuestGender}
+                guestRating={guestRating}
+                onGuestRatingChange={setGuestRating}
+                onSubmit={handleAddGuest}
+                showRosterNote={true}
+                nameInputId="normal-session-guest-name"
+                ratingId="normal-session-guest-rating"
+                ratingTestId="normal-session-guest-rating"
+                className="p-3.5 pt-0"
+              />
+            )}
           </div>
         </div>
       </section>

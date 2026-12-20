@@ -16,6 +16,7 @@ export interface SkillTier {
   readonly maxDupr: number;
   readonly range: string;
   readonly description: string;
+  readonly shortDescription: string;
   readonly defaultPreset?: number;
 }
 
@@ -27,6 +28,7 @@ export const SKILL_TIERS: readonly SkillTier[] = [
     maxDupr: 2.499,
     range: "2.000 - 2.499",
     description: "At this level, players have a basic idea of the game and are working on building basic skills.",
+    shortDescription: "Learning rules, scoring & basic rallies",
     defaultPreset: 2.0,
   },
   {
@@ -36,6 +38,7 @@ export const SKILL_TIERS: readonly SkillTier[] = [
     maxDupr: 2.999,
     range: "2.500 - 2.999",
     description: "This group of players is more consistent and is beginning to understand how to play strategically.",
+    shortDescription: "Sustaining short rallies & court basics",
     defaultPreset: 2.5,
   },
   {
@@ -45,6 +48,7 @@ export const SKILL_TIERS: readonly SkillTier[] = [
     maxDupr: 3.499,
     range: "3.000 - 3.499",
     description: "This level shows that you are consistent, that your shots are accurate, and that you play the game strategically.",
+    shortDescription: "Consistent forehand & positioning",
     defaultPreset: 3.0,
   },
   {
@@ -54,6 +58,7 @@ export const SKILL_TIERS: readonly SkillTier[] = [
     maxDupr: 3.999,
     range: "3.500 - 3.999",
     description: "At this point, players have good basic skills and can think strategically. They may also be starting to play against others.",
+    shortDescription: "Reliable third-shot drops & dinking",
     defaultPreset: 3.5,
   },
   {
@@ -63,6 +68,7 @@ export const SKILL_TIERS: readonly SkillTier[] = [
     maxDupr: 4.499,
     range: "4.000 - 4.499",
     description: "In this bracket, some people are very skilled and can do well in neighborhood and regional tournaments.",
+    shortDescription: "Strong soft game, resets & strategy",
     defaultPreset: 4.0,
   },
   {
@@ -72,6 +78,7 @@ export const SKILL_TIERS: readonly SkillTier[] = [
     maxDupr: 4.999,
     range: "4.500 - 4.999",
     description: "At this level, players have very good skills and can do well in national events.",
+    shortDescription: "High consistency, spin & tournament pace",
     defaultPreset: 4.5,
   },
   {
@@ -81,6 +88,7 @@ export const SKILL_TIERS: readonly SkillTier[] = [
     maxDupr: 5.499,
     range: "5.000 - 5.499",
     description: "At this level, the best players compete in high-level tournaments and show off amazing skills and knowledge of the game.",
+    shortDescription: "Fast hands, deception & minimal errors",
   },
   {
     id: "professional",
@@ -89,6 +97,7 @@ export const SKILL_TIERS: readonly SkillTier[] = [
     maxDupr: 5.999,
     range: "5.500 - 5.999",
     description: "Top players fight at the national level, showing that they are the best and most consistent.",
+    shortDescription: "Elite shotmaking & national-level play",
   },
   {
     id: "world_class",
@@ -97,6 +106,7 @@ export const SKILL_TIERS: readonly SkillTier[] = [
     maxDupr: 8.0,
     range: "6.000 - 8.000",
     description: "These players are among the best in the world and are only allowed to play professionally. They show great skill, planning, and consistency.",
+    shortDescription: "Tour-level pace, power & precision",
   },
 ] as const;
 

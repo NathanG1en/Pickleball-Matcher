@@ -29,7 +29,8 @@ import { ShareGuestModal } from "@/components/players/share-guest-modal";
 import { ImportPlayersPanel } from "./import-players-panel";
 import { checkSessionAndRedirectIfSignedOut } from "@/lib/auth/client-session-guard";
 import { usePlayerPreview } from "./player-preview-provider";
-import { ConfirmDialog, RatingSlider, SegmentedTabs, Toast, CustomDropdown } from "@/components/ui";
+import { AddGuestForm } from "@/components/players/add-guest-form";
+import { ConfirmDialog, SegmentedTabs, Toast, CustomDropdown } from "@/components/ui";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
@@ -894,60 +895,20 @@ export function GroupOrganizersPanel({
                 })()}
               </div>
             ) : (
-              <form onSubmit={handleAddGuest} className="space-y-3.5">
-                <div className="space-y-1">
-                  <label htmlFor="guest-player-name" className="block text-[11px] font-black uppercase tracking-wide text-neutral-700">
-                    Guest Name *
-                  </label>
-                  <input
-                    id="guest-player-name"
-                    aria-label="Guest player name"
-                    required
-                    maxLength={60}
-                    value={guestName}
-                    onChange={(e) => setGuestName(e.target.value)}
-                    placeholder="e.g., Sam (Wed night)"
-                    className="w-full bg-white border-2 border-black rounded-xl px-3.5 py-2.5 text-black font-bold placeholder-neutral-500 text-base focus:outline-none focus:ring-2 focus:ring-black"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label htmlFor="guest-player-gender" className="block text-[11px] font-black uppercase tracking-wide text-neutral-700">
-                    Gender
-                  </label>
-                  <CustomDropdown
-                    id="guest-player-gender"
-                    ariaLabel="Guest Gender"
-                    value={guestGender}
-                    onChange={(val) => setGuestGender(val as "male" | "female")}
-                    options={[
-                      { value: "male", label: "Male" },
-                      { value: "female", label: "Female" },
-                    ]}
-                    sizeVariant="sm"
-                    className="w-full"
-                  />
-                </div>
-
-                <div className="bg-white border-2 border-black rounded-xl p-3.5">
-                  <RatingSlider
-                    id="guest-player-rating"
-                    label="Guest Rating"
-                    value={guestRating}
-                    onChange={setGuestRating}
-                    dataTestId="guest-player-rating"
-                    showDescription={true}
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={guestSaving || !guestName.trim()}
-                  className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer transition-colors"
-                >
-                  {guestSaving ? "Adding..." : "Add Guest to Roster"}
-                </button>
-              </form>
+              <AddGuestForm
+                guestName={guestName}
+                onGuestNameChange={setGuestName}
+                guestGender={guestGender}
+                onGuestGenderChange={setGuestGender}
+                guestRating={guestRating}
+                onGuestRatingChange={setGuestRating}
+                onSubmit={handleAddGuest}
+                isSubmitting={guestSaving}
+                showRosterNote={false}
+                nameInputId="guest-player-name"
+                ratingId="guest-player-rating"
+                ratingTestId="guest-player-rating"
+              />
             )}
 
             {addError && (

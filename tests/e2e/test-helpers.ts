@@ -208,7 +208,7 @@ export async function addGuestPlayersToRoster(page: Page, names: string[]) {
   await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
   for (const name of names) {
     await sheet.locator("#guest-player-name").fill(name);
-    await sheet.getByRole("button", { name: "Add Guest to Roster", exact: true }).click();
+    await sheet.getByRole("button", { name: "+ Add Guest", exact: true }).click();
     await expect(page.getByRole("status")).toContainText(`Guest player "${name}" added to the roster.`, { timeout: 10000 });
     await expect(sheet.locator("#guest-player-name")).toHaveValue("");
   }

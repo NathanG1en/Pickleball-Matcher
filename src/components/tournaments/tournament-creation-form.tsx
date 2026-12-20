@@ -2,8 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AddGuestForm } from "@/components/players/add-guest-form";
 import { Button } from "@/components/ui/button";
-import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import {
   TOURNAMENT_DIVISIONS,
   TOURNAMENT_DIVISION_DESCRIPTIONS,
@@ -16,7 +16,6 @@ import { createPlayerAction } from "@/app/actions/players";
 import { MIN_DIVISION_ENTRANTS, createParticipantsForDivision } from "@/lib/tournament/bracket";
 import { formatDupr } from "@/lib/domain/rating-display";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
-import { RatingSlider } from "@/components/ui/rating-slider";
 
 interface TournamentCreationFormProps {
   readonly groupId: string;
@@ -375,47 +374,20 @@ export function TournamentCreationForm({
           <label className="block text-xs font-bold text-black">
             Add Guest Player
           </label>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="text"
-              placeholder="Guest player name"
-              value={guestName}
-              onChange={(e) => setGuestName(e.target.value)}
-              className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-500 text-sm shadow-[2px_2px_0px_0px_#000] focus:shadow-[4px_4px_0px_0px_#000] focus:outline-none transition-shadow"
-            />
-            <div className="flex items-center gap-2 shrink-0">
-              <CustomDropdown
-                id="tournament-guest-gender"
-                ariaLabel="Guest Gender"
-                value={guestGender}
-                onChange={(val) => setGuestGender(val as "male" | "female")}
-                options={[
-                  { value: "male", label: "Male" },
-                  { value: "female", label: "Female" },
-                ]}
-                sizeVariant="sm"
-                className="flex-1 sm:flex-initial shrink-0"
-              />
-              <button
-                type="button"
-                onClick={handleAddGuest}
-                disabled={!guestName.trim()}
-                className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
-              >
-                Add
-              </button>
-            </div>
-          </div>
-          <div className="bg-white border-2 border-black rounded-xl p-3">
-            <RatingSlider
-              id="tournament-guest-rating"
-              dataTestId="tournament-guest-rating"
-              label="Guest Rating"
-              value={guestRating}
-              onChange={setGuestRating}
-              showDescription={true}
-            />
-          </div>
+          <AddGuestForm
+            as="div"
+            guestName={guestName}
+            onGuestNameChange={setGuestName}
+            guestGender={guestGender}
+            onGuestGenderChange={setGuestGender}
+            guestRating={guestRating}
+            onGuestRatingChange={setGuestRating}
+            onSubmit={handleAddGuest}
+            showRosterNote={true}
+            nameInputId="tournament-guest-name"
+            ratingId="tournament-guest-rating"
+            ratingTestId="tournament-guest-rating"
+          />
         </div>
       </section>
 

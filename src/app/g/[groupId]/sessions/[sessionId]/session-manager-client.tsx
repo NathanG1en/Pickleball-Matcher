@@ -47,7 +47,8 @@ import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
 import { isStaleSessionError } from "@/lib/sessions/stale-session";
-import { Button, Badge, CustomDropdown, RatingSlider, Toast } from "@/components/ui";
+import { AddGuestForm } from "@/components/players/add-guest-form";
+import { Button, Badge, CustomDropdown, Toast } from "@/components/ui";
 import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { BackButton } from "@/components/ui/back-button";
 import {
@@ -3451,52 +3452,22 @@ export function SessionManagerClient({
                 </div>
 
                 {canManage && isAddGuestOpen && (
-                  <form
+                  <AddGuestForm
                     id="session-add-guest-form"
+                    guestName={guestName}
+                    onGuestNameChange={setGuestName}
+                    guestGender={guestGender}
+                    onGuestGenderChange={setGuestGender}
+                    guestRating={guestRating}
+                    onGuestRatingChange={setGuestRating}
                     onSubmit={handleAddMidSessionGuest}
-                    className="pb-4 border-b border-[#E5E5E0] space-y-3"
-                  >
-                    <div className="flex flex-col sm:flex-row gap-2">
-                      <input
-                        id="session-guest-name"
-                        type="text"
-                        aria-label="Guest player name"
-                        placeholder="Guest player name"
-                        value={guestName}
-                        onChange={(e) => setGuestName(e.target.value)}
-                        className="flex-1 min-w-0 bg-white border-[1.5px] border-black rounded-xl px-3 py-2 text-black font-bold placeholder-neutral-500 text-sm focus:outline-none focus:ring-3 focus:ring-[#ccff00]"
-                      />
-                      <div className="flex items-center gap-2 shrink-0">
-                        <CustomDropdown
-                          id="session-guest-gender"
-                          ariaLabel="Guest Gender"
-                          value={guestGender}
-                          onChange={(val) => setGuestGender(val as "male" | "female")}
-                          options={[
-                            { value: "male", label: "Male" },
-                            { value: "female", label: "Female" },
-                          ]}
-                          sizeVariant="sm"
-                          className="flex-1 sm:flex-initial shrink-0"
-                        />
-                        <button
-                          type="submit"
-                          disabled={!guestName.trim() || isAddingGuest}
-                          className="px-4 py-2 rounded-xl border-[1.5px] border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-xs font-black disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 cursor-pointer shrink-0 transition-colors"
-                        >
-                          {isAddingGuest ? "Adding..." : "Add"}
-                        </button>
-                      </div>
-                    </div>
-                    <RatingSlider
-                      id="session-guest-rating"
-                      dataTestId="session-guest-rating"
-                      label="Guest Rating"
-                      value={guestRating}
-                      onChange={setGuestRating}
-                      showDescription={true}
-                    />
-                  </form>
+                    isSubmitting={isAddingGuest}
+                    showRosterNote={true}
+                    nameInputId="session-guest-name"
+                    ratingId="session-guest-rating"
+                    ratingTestId="session-guest-rating"
+                    className="pb-4 border-b border-[#E5E5E0]"
+                  />
                 )}
 
                 {displayedAttendancePlayers.length === 0 ? (
