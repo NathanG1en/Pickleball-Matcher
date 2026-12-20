@@ -243,7 +243,7 @@ export function DrillLibrary({
           {isFilterOpen && (
             <section
               data-testid="drill-filter-panel"
-              className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-3.5 sm:p-4 shadow-[2px_2px_0px_0px_#000] space-y-3.5"
+              className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-3.5 sm:p-4 space-y-3.5"
             >
               <div className="flex items-center justify-between gap-2 border-b border-black/10 pb-2">
                 <span className="text-xs font-black uppercase tracking-wider text-black">
@@ -315,7 +315,7 @@ export function DrillLibrary({
                         className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
                           isActive
                             ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
-                            : "bg-[#FFFDF7] hover:bg-neutral-100 text-neutral-700 border-black/30 hover:border-black"
+                            : "bg-white hover:bg-neutral-100 text-neutral-800 border-black"
                         }`}
                       >
                         {lvl.label}
@@ -346,7 +346,7 @@ export function DrillLibrary({
                         className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
                           isActive
                             ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
-                            : "bg-[#FFFDF7] hover:bg-neutral-100 text-neutral-700 border-black/30 hover:border-black"
+                            : "bg-white hover:bg-neutral-100 text-neutral-800 border-black"
                         }`}
                       >
                         {fmt.label}

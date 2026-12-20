@@ -25,6 +25,11 @@ Defined in `src/app/globals.css` (`@theme` and `:root`). Prefer semantic token u
 | `--color-emerald` / `--neo-emerald` | `#10b981` | `bg-emerald` | Success / confirmed status accents |
 | `--color-sky` / `--neo-sky` | `#7dd3fc` | `bg-sky` | Informational accents |
 
+### Surface Hierarchy (Cream Cards + White Controls)
+- **Top-level cards, headers, sections, modals, and sheets** use warm cream (`#FFFDF7` / `--color-surface`) with `rounded-2xl` and `border-2 border-black` (no outer dropshadow).
+- **Interactive controls and nested inset boxes** (buttons, inputs, clickable rows/chips, segmented tab bars, nested sub-cards) use pure white (`#FFFFFF`) so interactive controls stand out cleanly against cream cards.
+- **Selection vs. Primary Action:** Active tabs and selected states use solid black (`bg-black text-white` or `bg-black text-[#ccff00]`); solid lime (`bg-[#ccff00]`) is reserved for the primary CTA on each screen.
+
 ### Contrast Floor
 - Body text & placeholders: `>= 4.5:1` (`#737373` / `neutral-500` minimum on white/cream; `#525252` / `neutral-600` preferred for secondary labels and interactive icons).
 - Never use `text-neutral-400` (`~2.5:1`) for interactive icons, labels, or meaningful text on light surfaces.

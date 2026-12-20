@@ -67,7 +67,7 @@ export function PersonalBests({ challenge, ranked, ownResultIds, groupId }: Pers
     <section
       data-testid="personal-bests"
       aria-labelledby="personal-bests-heading"
-      className="overflow-hidden rounded-3xl border-[3px] border-black bg-[#FFFDF7] shadow-[4px_4px_0px_0px_#000]"
+      className="overflow-hidden rounded-2xl border-2 border-black bg-[#FFFDF7]"
     >
       <h2 id="personal-bests-heading" className="px-5 pt-5 font-display text-lg font-black uppercase text-black">
         Personal Bests

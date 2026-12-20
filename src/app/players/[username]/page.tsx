@@ -86,7 +86,7 @@ export default async function PlayerPublicProfilePage({
     return (
       <main className="min-h-screen p-4 sm:p-6 lg:p-8">
         <section className="mx-auto max-w-xl md:max-w-2xl space-y-5">
-          <header className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 lg:p-6">
+          <header className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 lg:p-6">
             <div className="space-y-1">
               <h1 className="font-display text-3xl font-black truncate text-black">
                 {targetAccount.name}
@@ -103,7 +103,7 @@ export default async function PlayerPublicProfilePage({
             </div>
           </header>
 
-          <section className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-6 text-center">
+          <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-6 text-center">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-black bg-neutral-100">
               <LockIcon className="h-6 w-6 text-neutral-700" />
             </div>
@@ -159,7 +159,7 @@ export default async function PlayerPublicProfilePage({
   return (
     <main className="min-h-screen p-4 sm:p-6 lg:p-8 pb-24">
       <div className="mx-auto max-w-2xl lg:max-w-6xl xl:max-w-7xl space-y-5">
-        <header className="rounded-2xl border-2 border-black bg-white p-5 lg:p-7">
+        <header className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 lg:p-7">
           {isOwner ? (
             <PlayerProfileHeader
               initialName={targetAccount.name}
@@ -277,7 +277,7 @@ export default async function PlayerPublicProfilePage({
 
         {/* Overall Stats Card (Above Partner Chemistry) */}
         {canViewRatingStats ? (
-          <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-white overflow-hidden">
+          <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-[#FFFDF7] overflow-hidden">
             <div className="grid grid-cols-3 divide-x-2 divide-black/15 text-center">
               <div className="min-w-0 py-4 px-1">
                 <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
@@ -317,7 +317,7 @@ export default async function PlayerPublicProfilePage({
             </div>
           </section>
         ) : (
-          <section className="rounded-2xl border-2 border-black bg-white p-5 text-center flex flex-col justify-center items-center">
+          <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 text-center flex flex-col justify-center items-center">
             <LockIcon className="h-5 w-5 text-neutral-600 mb-1" />
             <h2 className="font-display text-lg font-black uppercase text-neutral-800">Stats Private</h2>
             <p className="text-xs font-bold text-neutral-600">Performance stats are hidden by player.</p>
@@ -425,7 +425,7 @@ export default async function PlayerPublicProfilePage({
                 </p>
               </section>
             ) : (
-              <section className="rounded-2xl border-2 border-black bg-white p-5">
+              <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
                     {isOwner ? "My Groups" : "Groups"}
@@ -472,7 +472,7 @@ export default async function PlayerPublicProfilePage({
           {/* Everything Else (Mutual Chemistry, Score History Chart & Past Sessions): 2nd on mobile, left column (7-8 cols) on desktop */}
           <div className="space-y-5 lg:col-span-7 xl:col-span-8 order-2 lg:order-1">
             {canViewChemistry && viewerSynergy && viewerSynergy.matchesPlayed > 0 && (
-              <section className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
+              <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold text-neutral-600">Mutual Chemistry</p>
@@ -495,13 +495,13 @@ export default async function PlayerPublicProfilePage({
             )}
 
             {canViewRatingStats && (
-              <section className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
+              <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5">
                 <ScoreHistoryChart history={history} startingRating={targetAccount.initialRating} />
               </section>
             )}
 
             {!canViewActivities ? (
-              <section className="space-y-3 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
+              <section className="space-y-3 rounded-2xl border-2 border-black bg-[#FFFDF7] p-5">
                 <div className="flex items-center gap-2">
                   <LockIcon className="h-4 w-4 text-neutral-600" />
                   <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-neutral-800">Past Sessions</h2>

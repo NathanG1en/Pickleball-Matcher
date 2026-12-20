@@ -33,7 +33,7 @@ export default async function PlayerProfilePage() {
 
   return <main className="min-h-screen p-4 sm:p-6 lg:p-8 pb-24">
     <section className="mx-auto max-w-2xl lg:max-w-6xl xl:max-w-7xl space-y-5">
-      <header className="rounded-2xl border-2 border-black bg-white p-5 lg:p-7">
+      <header className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 lg:p-7">
         <PlayerProfileHeader
           initialName={account.name}
           initialUsername={account.username}
@@ -54,7 +54,7 @@ export default async function PlayerProfilePage() {
       <RecoveryEmailBanner currentEmail={account.email} isVerified={account.emailVerified} />
 
       {/* Overall Stats Card (Above Partner Chemistry) */}
-      <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-white overflow-hidden">
+      <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-[#FFFDF7] overflow-hidden">
         <div className="grid grid-cols-3 divide-x-2 divide-black/15 text-center">
           <div className="min-w-0 py-4 px-1">
             <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
@@ -159,7 +159,7 @@ export default async function PlayerProfilePage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* My Groups: 1st on mobile, right column (4-5 cols) on desktop */}
         <div className="space-y-5 lg:col-span-5 xl:col-span-4 order-1 lg:order-2">
-          <section className="rounded-2xl border-2 border-black bg-white p-5">
+          <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">My Groups</h2>
               <div className="flex flex-wrap gap-2">
@@ -198,7 +198,7 @@ export default async function PlayerProfilePage() {
 
         {/* Everything Else (Score History Chart & Past Sessions): 2nd on mobile, left column (7-8 cols) on desktop */}
         <div className="space-y-5 lg:col-span-7 xl:col-span-8 order-2 lg:order-1">
-          <section className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
+          <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5">
             <ScoreHistoryChart history={history} startingRating={account.initialRating} />
           </section>
 

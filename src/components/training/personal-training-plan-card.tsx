@@ -323,12 +323,12 @@ export function PersonalTrainingPlanCard({
               data-testid="past-plans-btn"
               onClick={() => setIsPastPlansModalOpen(true)}
               aria-label="Past Weeks"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-neutral-50 text-black border border-black/20 text-xs font-bold transition-colors select-none cursor-pointer"
+              className="inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-50 text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] select-none cursor-pointer"
             >
               <CalendarIcon className="w-3.5 h-3.5 text-black" />
               <span>Past Weeks</span>
               {pastPlans.length > 0 && (
-                <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#ccff00] border border-black/30 text-[10px] font-black leading-none">
+                <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#ccff00] border border-black text-[10px] font-black leading-none">
                   {pastPlans.length}
                 </span>
               )}
@@ -342,18 +342,18 @@ export function PersonalTrainingPlanCard({
             <span className="text-xs font-bold text-neutral-600 block">
               Week of {weekDateStr}
             </span>
-            <div className="flex items-center bg-white border border-black/25 rounded-lg overflow-hidden shadow-xs">
+            <div className="flex items-center bg-white border-2 border-black rounded-xl overflow-hidden shadow-[2px_2px_0px_0px_#000]">
               <Link
                 href={`/training?year=${prevYear}&week=${prevWeek}`}
                 aria-label="Previous training week"
-                className="px-2 py-1 hover:bg-neutral-100 text-black border-r border-black/15 flex items-center justify-center transition-colors"
+                className="min-h-9 w-9 hover:bg-neutral-100 text-black border-r-2 border-black flex items-center justify-center transition-colors"
               >
                 <ChevronLeftIcon className="w-3.5 h-3.5" />
               </Link>
               <Link
                 href={`/training?year=${nextYear}&week=${nextWeek}`}
                 aria-label="Next training week"
-                className="px-2 py-1 hover:bg-neutral-100 text-black flex items-center justify-center transition-colors"
+                className="min-h-9 w-9 hover:bg-neutral-100 text-black flex items-center justify-center transition-colors"
               >
                 <ChevronRightIcon className="w-3.5 h-3.5" />
               </Link>
@@ -362,7 +362,7 @@ export function PersonalTrainingPlanCard({
           {isViewingPastPlan && (
             <Link
               href="/training"
-              className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white hover:bg-neutral-100 text-black text-xs font-bold border border-black/20 shadow-xs active:translate-x-0.5 active:translate-y-0.5 transition-transform"
+              className="inline-flex min-h-9 items-center px-3 py-1 rounded-xl bg-white hover:bg-neutral-100 text-black text-xs font-bold border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow]"
             >
               ← Current Week
             </Link>
@@ -538,7 +538,7 @@ export function PersonalTrainingPlanCard({
                       onClick={() => handleRemoveDrill(item.challengeId)}
                       aria-label={`Remove ${item.challenge?.title ?? "drill"} from plan`}
                       title="Remove drill from weekly plan"
-                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border border-black/20 hover:border-black hover:bg-rose-50 text-neutral-400 hover:text-rose-700 flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-40"
+                      className="w-8 h-8 rounded-xl border-2 border-black hover:bg-rose-50 text-neutral-600 hover:text-rose-700 flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-40"
                     >
                       <XIcon className="w-3.5 h-3.5" />
                     </button>
@@ -637,7 +637,7 @@ export function PersonalTrainingPlanCard({
           </div>
 
           {visibleAvailableChallenges.length === 0 ? (
-            <div className="p-4 text-center rounded-xl bg-white border-2 border-black space-y-1.5 shadow-[2px_2px_0px_0px_#000]">
+            <div className="p-4 text-center rounded-xl bg-white border-2 border-black space-y-1.5">
               <p className="text-xs font-bold text-black">No matching drills found</p>
               <p className="text-xs font-medium text-neutral-600">Try adjusting your search terms or category filter.</p>
               {(pickerSearchQuery || pickerCategory !== "all") && (
@@ -728,7 +728,7 @@ export function PersonalTrainingPlanCard({
             className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer select-none ${
               items.length === 0 && !isEditMode
                 ? "bg-[#ccff00] hover:bg-[#b8eb00] text-black border border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5"
-                : "bg-white hover:bg-neutral-50 text-black border border-black/20 shadow-none"
+                : "bg-white hover:bg-neutral-50 text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
             }`}
           >
             {isEditMode ? "Done Editing" : "Edit Week"}

@@ -68,7 +68,7 @@ export function PlayerActivityView({
   const [viewMode, setViewMode] = useState<"list" | "calendar">(initialView);
 
   return (
-    <section className="space-y-3 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
+    <section className="space-y-3 rounded-2xl border-2 border-black bg-[#FFFDF7] p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
           Past Sessions

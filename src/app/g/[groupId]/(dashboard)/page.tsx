@@ -286,7 +286,7 @@ export default async function GroupDashboardPage({
         {/* Left Sticky Column on Desktop */}
         <div className="space-y-4 lg:sticky lg:top-6 min-w-0">
           {/* Group Header */}
-          <header className="bg-white border-2 border-black rounded-2xl p-5 sm:p-6 min-w-0 max-w-full overflow-hidden space-y-4">
+          <header className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6 min-w-0 max-w-full overflow-hidden space-y-4">
         <GroupHeaderTitle
           groupId={groupId}
           latestCompletedSessionId={!activeSession && isOrganizer && latestCompletedSession ? latestCompletedSession.id : null}
@@ -603,7 +603,7 @@ export default async function GroupDashboardPage({
                   completedChallengeIds={completedChallengeIds}
                   lastResults={trainingLastResults}
                 />
-                <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
+                <section className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <h2 className="font-display text-xl font-black uppercase text-black">Tournaments</h2>
                     {isOrganizer && (
@@ -621,7 +621,7 @@ export default async function GroupDashboardPage({
                     isOrganizer={isOrganizer}
                   />
                 </section>
-                <section className="bg-white border-[3px] border-black rounded-2xl p-4 sm:p-5">
+                <section className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5">
                   <PastSessionsList
                     groupId={groupId}
                     title="Past Sessions"
