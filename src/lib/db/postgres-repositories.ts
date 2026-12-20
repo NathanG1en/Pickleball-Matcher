@@ -673,13 +673,26 @@ export class PostgresRepositories implements DomainRepository {
 
   constructor(
     private readonly database: postgres.Sql,
-    transaction?: postgres.TransactionSql,
+    private readonly activeTransaction?: postgres.TransactionSql,
   ) {
-    this.query = (transaction ?? database) as unknown as postgres.Sql;
-    this.inTransaction = Boolean(transaction);
+    this.query = (activeTransaction ?? database) as unknown as postgres.Sql;
+    this.inTransaction = Boolean(activeTransaction);
   }
 
+  /**
+   * Run `operation` atomically. Called on a repository that is already inside a
+   * transaction, it opens a savepoint on the same connection (#228): the inner
+   * work sees the outer transaction's uncommitted writes and keeps its locks,
+   * and a failure rolls back only the inner work. Opening a second connection
+   * here instead would hide those writes and could deadlock on a lock the outer
+   * transaction already holds.
+   */
   async transaction<T>(operation: (repository: DomainRepository) => Promise<T>): Promise<T> {
+    if (this.activeTransaction) {
+      return (await this.activeTransaction.savepoint((savepoint) =>
+        operation(new PostgresRepositories(this.database, savepoint)),
+      )) as unknown as T;
+    }
     return (await this.database.begin((transaction) =>
       operation(new PostgresRepositories(this.database, transaction)),
     )) as unknown as T;

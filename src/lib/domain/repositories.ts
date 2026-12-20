@@ -41,6 +41,11 @@ import type {
 } from "@/lib/domain/types";
 
 export interface DomainRepository {
+  /**
+   * Run `operation` atomically. Nested calls act as savepoints: the inner work
+   * sees the outer transaction's writes, and an inner failure rolls back only
+   * the inner work (#228).
+   */
   transaction<T>(operation: (repository: DomainRepository) => Promise<T>): Promise<T>;
   getGroup(groupId: string): Promise<GroupRecord | null>;
   getGroupsByName(name: string): Promise<readonly GroupRecord[]>;
