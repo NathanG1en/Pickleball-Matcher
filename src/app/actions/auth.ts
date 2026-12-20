@@ -1,5 +1,6 @@
 "use server";
 
+import { isUniqueViolation } from "@/lib/errors/unique-violation";
 import { publicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
@@ -13,9 +14,8 @@ import {
 } from "@/lib/auth/session";
 import { createAccountGroupSchema, createGroupSchema } from "@/lib/validation/group";
 
-export type ActionResult<T = void> =
-  | { ok: true; data: T }
-  | { ok: false; error: string; fieldErrors?: Record<string, string[]> };
+import type { ActionResult } from "@/app/actions/action-result";
+export type { ActionResult };
 
 export async function createAccountGroupAction(input: unknown): Promise<ActionResult<{ groupId: string; name: string }>> {
   const parsed = createAccountGroupSchema.safeParse(input);
@@ -37,7 +37,7 @@ export async function createAccountGroupAction(input: unknown): Promise<ActionRe
     });
     return { ok: true, data: { groupId, name: parsed.data.name } };
   } catch (error) {
-    if (error && typeof error === "object" && "code" in error && (error.code === "23505" || error.code === "SQLITE_CONSTRAINT_UNIQUE")) {
+    if (isUniqueViolation(error)) {
       return { ok: false, error: "A group with this exact name already exists.", fieldErrors: { name: ["This group name is already taken."] } };
     }
     if (error instanceof Error && error.message === "Not signed in") {
@@ -100,10 +100,7 @@ export async function createGroupAction(input: unknown): Promise<ActionResult<{ 
       },
     };
   } catch (error) {
-    if (
-      error && typeof error === "object" && "code" in error &&
-      (error.code === "23505" || error.code === "SQLITE_CONSTRAINT_UNIQUE")
-    ) {
+    if (isUniqueViolation(error)) {
       return { ok: false, error: "A group with this exact name already exists.", fieldErrors: { name: ["This group name is already taken."] } };
     }
     return {

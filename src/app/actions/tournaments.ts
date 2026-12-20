@@ -1,5 +1,6 @@
 "use server";
 
+import { runAction } from "@/app/actions/action-result";
 import { publicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -43,17 +44,12 @@ import {
 export async function createTournamentAction(
   input: unknown,
 ): Promise<ActionResult<TournamentRecord>> {
-  const parsed = createTournamentSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid tournament parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    const { groupId, name, divisions, playerIds, playerGenders } = parsed.data;
+  return runAction(input, {
+    schema: createTournamentSchema,
+    invalid: { firstIssue: "Invalid tournament parameters", fieldErrors: true },
+    fallback: "Failed to create tournament",
+  }, async (values) => {
+    const { groupId, name, divisions, playerIds, playerGenders } = values;
     await requireOrganizer(groupId);
     const repo = getActionRepository();
 
@@ -106,28 +102,18 @@ export async function createTournamentAction(
     await repo.createTournament(tournament);
     revalidatePath(`/g/${groupId}`);
     return { ok: true, data: tournament };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to create tournament"),
-    };
-  }
+  });
 }
 
 export async function updateTournamentMatchAction(
   input: unknown,
 ): Promise<ActionResult<TournamentRecord>> {
-  const parsed = updateTournamentMatchSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid match update parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    const { tournamentId, groupId, division, matchId, winnerId, score1, score2 } = parsed.data;
+  return runAction(input, {
+    schema: updateTournamentMatchSchema,
+    invalid: { firstIssue: "Invalid match update parameters", fieldErrors: true },
+    fallback: "Failed to update match",
+  }, async (values) => {
+    const { tournamentId, groupId, division, matchId, winnerId, score1, score2 } = values;
     await requireOrganizer(groupId);
     const repo = getActionRepository();
 
@@ -160,28 +146,18 @@ export async function updateTournamentMatchAction(
     await repo.updateTournament(updatedTournament);
     revalidatePath(`/g/${groupId}/tournaments/${tournamentId}`);
     return { ok: true, data: updatedTournament };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to update match"),
-    };
-  }
+  });
 }
 
 export async function swapTournamentSlotsAction(
   input: unknown,
 ): Promise<ActionResult<TournamentRecord>> {
-  const parsed = swapTournamentSlotsSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid slot swap parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    const { tournamentId, groupId, division, match1Id, slot1, match2Id, slot2 } = parsed.data;
+  return runAction(input, {
+    schema: swapTournamentSlotsSchema,
+    invalid: { firstIssue: "Invalid slot swap parameters", fieldErrors: true },
+    fallback: "Failed to swap slots",
+  }, async (values) => {
+    const { tournamentId, groupId, division, match1Id, slot1, match2Id, slot2 } = values;
     await requireOrganizer(groupId);
     const repo = getActionRepository();
 
@@ -209,28 +185,18 @@ export async function swapTournamentSlotsAction(
     await repo.updateTournament(updatedTournament);
     revalidatePath(`/g/${groupId}/tournaments/${tournamentId}`);
     return { ok: true, data: updatedTournament };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to swap slots"),
-    };
-  }
+  });
 }
 
 export async function editTournamentSlotAction(
   input: unknown,
 ): Promise<ActionResult<TournamentRecord>> {
-  const parsed = editParticipantSlotSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid slot edit parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    const { tournamentId, groupId, division, matchId, slot, newParticipantId } = parsed.data;
+  return runAction(input, {
+    schema: editParticipantSlotSchema,
+    invalid: { firstIssue: "Invalid slot edit parameters", fieldErrors: true },
+    fallback: "Failed to edit slot",
+  }, async (values) => {
+    const { tournamentId, groupId, division, matchId, slot, newParticipantId } = values;
     await requireOrganizer(groupId);
     const repo = getActionRepository();
 
@@ -258,28 +224,18 @@ export async function editTournamentSlotAction(
     await repo.updateTournament(updatedTournament);
     revalidatePath(`/g/${groupId}/tournaments/${tournamentId}`);
     return { ok: true, data: updatedTournament };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to edit slot"),
-    };
-  }
+  });
 }
 
 export async function reshuffleTournamentDivisionAction(
   input: unknown,
 ): Promise<ActionResult<TournamentRecord>> {
-  const parsed = reshuffleDivisionSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid reshuffle parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    const { tournamentId, groupId, division } = parsed.data;
+  return runAction(input, {
+    schema: reshuffleDivisionSchema,
+    invalid: { firstIssue: "Invalid reshuffle parameters", fieldErrors: true },
+    fallback: "Failed to reshuffle matchups",
+  }, async (values) => {
+    const { tournamentId, groupId, division } = values;
     await requireOrganizer(groupId);
     const repo = getActionRepository();
 
@@ -307,28 +263,18 @@ export async function reshuffleTournamentDivisionAction(
     await repo.updateTournament(updatedTournament);
     revalidatePath(`/g/${groupId}/tournaments/${tournamentId}`);
     return { ok: true, data: updatedTournament };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to reshuffle matchups"),
-    };
-  }
+  });
 }
 
 export async function updateTournamentNameAction(
   input: unknown,
 ): Promise<ActionResult<TournamentRecord>> {
-  const parsed = updateTournamentNameSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid tournament name",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    const { tournamentId, groupId, name } = parsed.data;
+  return runAction(input, {
+    schema: updateTournamentNameSchema,
+    invalid: { firstIssue: "Invalid tournament name", fieldErrors: true },
+    fallback: "Failed to update tournament name",
+  }, async (values) => {
+    const { tournamentId, groupId, name } = values;
     await requireOrganizer(groupId);
     const repo = getActionRepository();
 
@@ -346,28 +292,18 @@ export async function updateTournamentNameAction(
     await repo.updateTournament(updatedTournament);
     revalidatePath(`/g/${groupId}/tournaments/${tournamentId}`);
     return { ok: true, data: updatedTournament };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to update tournament name"),
-    };
-  }
+  });
 }
 
 export async function updateTournamentStatusAction(
   input: unknown,
 ): Promise<ActionResult<TournamentRecord>> {
-  const parsed = updateTournamentStatusSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid tournament status",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    const { tournamentId, groupId, status } = parsed.data;
+  return runAction(input, {
+    schema: updateTournamentStatusSchema,
+    invalid: { firstIssue: "Invalid tournament status", fieldErrors: true },
+    fallback: "Failed to update tournament status",
+  }, async (values) => {
+    const { tournamentId, groupId, status } = values;
     await requireOrganizer(groupId);
     const repo = getActionRepository();
 
@@ -386,12 +322,7 @@ export async function updateTournamentStatusAction(
     revalidatePath(`/g/${groupId}`);
     revalidatePath(`/g/${groupId}/tournaments/${tournamentId}`);
     return { ok: true, data: updatedTournament };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to update tournament status"),
-    };
-  }
+  });
 }
 
 export async function deleteTournamentAction(
@@ -414,17 +345,12 @@ export async function deleteTournamentAction(
 export async function createTeamTournamentAction(
   input: unknown,
 ): Promise<ActionResult<TournamentRecord>> {
-  const parsed = createTeamTournamentSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid team tournament parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    const { groupId, name, teams: inputTeams, scoringType } = parsed.data;
+  return runAction(input, {
+    schema: createTeamTournamentSchema,
+    invalid: { firstIssue: "Invalid team tournament parameters", fieldErrors: true },
+    fallback: "Failed to create team tournament",
+  }, async (values) => {
+    const { groupId, name, teams: inputTeams, scoringType } = values;
     await requireOrganizer(groupId);
     const repo = getActionRepository();
 
@@ -479,27 +405,17 @@ export async function createTeamTournamentAction(
     await repo.createTournament(tournament);
     revalidatePath(`/g/${groupId}`);
     return { ok: true, data: tournament };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to create team tournament"),
-    };
-  }
+  });
 }
 
 export async function updateTeamTournamentLineAction(
   input: unknown,
 ): Promise<ActionResult<TournamentRecord>> {
-  const parsed = updateTeamTournamentLineSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid line update parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
+  return runAction(input, {
+    schema: updateTeamTournamentLineSchema,
+    invalid: { firstIssue: "Invalid line update parameters", fieldErrors: true },
+    fallback: "Failed to update match line",
+  }, async (values) => {
     const {
       tournamentId,
       groupId,
@@ -508,7 +424,7 @@ export async function updateTeamTournamentLineAction(
       team2Score,
       team1PlayerIds,
       team2PlayerIds,
-    } = parsed.data;
+    } = values;
     await requireOrganizer(groupId);
     const repo = getActionRepository();
 
@@ -551,28 +467,18 @@ export async function updateTeamTournamentLineAction(
     revalidatePath(`/g/${groupId}`);
     revalidatePath(`/g/${groupId}/tournaments/${tournamentId}`);
     return { ok: true, data: updatedTournament };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to update match line"),
-    };
-  }
+  });
 }
 
 export async function addTeamTournamentLineAction(
   input: unknown,
 ): Promise<ActionResult<TournamentRecord>> {
-  const parsed = addTeamTournamentLineSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid line parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    const { tournamentId, groupId, name, type, team1PlayerIds, team2PlayerIds } = parsed.data;
+  return runAction(input, {
+    schema: addTeamTournamentLineSchema,
+    invalid: { firstIssue: "Invalid line parameters", fieldErrors: true },
+    fallback: "Failed to add match line",
+  }, async (values) => {
+    const { tournamentId, groupId, name, type, team1PlayerIds, team2PlayerIds } = values;
     await requireOrganizer(groupId);
     const repo = getActionRepository();
 
@@ -606,11 +512,6 @@ export async function addTeamTournamentLineAction(
     revalidatePath(`/g/${groupId}`);
     revalidatePath(`/g/${groupId}/tournaments/${tournamentId}`);
     return { ok: true, data: updatedTournament };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to add match line"),
-    };
-  }
+  });
 }
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { isUniqueViolation } from "@/lib/errors/unique-violation";
 import { publicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
 import { getActionRepository, requirePlayer } from "@/app/actions/action-context";
@@ -212,7 +213,7 @@ export async function saveTemporaryGroupAction(input: unknown): Promise<{ ok: bo
 
     return { ok: true, groupId };
   } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "23505") return { ok: false, error: "A group with this exact name already exists." };
+    if (isUniqueViolation(error)) return { ok: false, error: "A group with this exact name already exists." };
     return { ok: false, error: publicErrorMessage(error, "Unable to save the session.") };
   }
 }

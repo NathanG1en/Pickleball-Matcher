@@ -1,5 +1,6 @@
 "use server";
 
+import { runAction } from "@/app/actions/action-result";
 import { publicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -104,64 +105,51 @@ const addPlayerByAccountSchema = z.object({
 });
 
 export async function createPlayerAction(input: unknown): Promise<ActionResult<PlayerRecord>> {
-  const parsed = createPlayerSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid player data",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: createPlayerSchema,
+    invalid: { message: "Invalid player data", fieldErrors: true },
+    fallback: "Failed to create player",
+  }, async (values) => {
+    await requireOrganizer(values.groupId);
     const repository = getActionRepository();
     const newPlayer: PlayerRecord = {
       id: `p_${randomUUID().slice(0, 10)}`,
-      groupId: parsed.data.groupId,
-      name: parsed.data.name,
-      gender: parsed.data.gender ?? null,
-      initialRating: parsed.data.initialRating,
-      rating: parsed.data.initialRating,
+      groupId: values.groupId,
+      name: values.name,
+      gender: values.gender ?? null,
+      initialRating: values.initialRating,
+      rating: values.initialRating,
       ratedGamesPlayed: 0,
       active: true,
     };
     await repository.createPlayer(newPlayer);
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/players`);
+    revalidatePath(`/g/${values.groupId}`);
+    revalidatePath(`/g/${values.groupId}/players`);
     revalidatePath("/players");
     return { ok: true, data: newPlayer };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to create player");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export async function updatePlayerAction(input: unknown): Promise<ActionResult> {
-  const parsed = updatePlayerSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid player update data",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: updatePlayerSchema,
+    invalid: { message: "Invalid player update data", fieldErrors: true },
+    fallback: "Failed to update player",
+  }, async (values) => {
+    await requireOrganizer(values.groupId);
     const repository = getActionRepository();
-    const players = await repository.listPlayers(parsed.data.groupId, { includeInactive: true });
-    const target = players.find((p) => p.id === parsed.data.playerId);
+    const players = await repository.listPlayers(values.groupId, { includeInactive: true });
+    const target = players.find((p) => p.id === values.playerId);
     if (!target) {
       return { ok: false, error: "Player not found in group" };
     }
-    if (parsed.data.name !== undefined && target.accountId) {
+    if (values.name !== undefined && target.accountId) {
       return { ok: false, error: "Cannot edit the name of a registered player account" };
     }
-    if (parsed.data.gender !== undefined && target.accountId) {
+    if (values.gender !== undefined && target.accountId) {
       return { ok: false, error: "Cannot edit the gender of a registered player account" };
     }
-    if (parsed.data.initialRating !== undefined) {
+    if (values.initialRating !== undefined) {
       if (target.accountId) {
         return { ok: false, error: "Cannot edit the starting rating of a registered player account." };
       }
@@ -180,65 +168,54 @@ export async function updatePlayerAction(input: unknown): Promise<ActionResult> 
           };
         }
       }
-      if (parsed.data.confirmInitialRating !== parsed.data.initialRating) {
+      if (values.confirmInitialRating !== values.initialRating) {
         return { ok: false, error: "Type the new starting rating twice to confirm." };
       }
     }
 
     await repository.updatePlayer({
-      id: parsed.data.playerId,
-      groupId: parsed.data.groupId,
-      name: parsed.data.name,
-      gender: parsed.data.gender,
-      active: parsed.data.active,
-      ...(parsed.data.initialRating !== undefined
+      id: values.playerId,
+      groupId: values.groupId,
+      name: values.name,
+      gender: values.gender,
+      active: values.active,
+      ...(values.initialRating !== undefined
         ? {
-            initialRating: parsed.data.initialRating,
+            initialRating: values.initialRating,
             initialRatingEdited: true,
           }
         : {}),
     });
 
-    if (parsed.data.initialRating !== undefined) {
-      await replayRatings(parsed.data.groupId, repository);
+    if (values.initialRating !== undefined) {
+      await replayRatings(values.groupId, repository);
     }
 
     try {
-      revalidatePath(`/g/${parsed.data.groupId}`);
-      revalidatePath(`/g/${parsed.data.groupId}/players`);
+      revalidatePath(`/g/${values.groupId}`);
+      revalidatePath(`/g/${values.groupId}/players`);
       revalidatePath("/players");
     } catch {
       // Non-request test contexts.
     }
     return { ok: true, data: undefined };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to update player");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export async function deletePlayerAction(input: unknown): Promise<ActionResult> {
-  const parsed = deletePlayerSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid player delete data",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: deletePlayerSchema,
+    invalid: { message: "Invalid player delete data", fieldErrors: true },
+    fallback: "Failed to delete player",
+  }, async (values) => {
+    await requireOrganizer(values.groupId);
     const repository = getActionRepository();
-    await repository.deletePlayer(parsed.data.playerId, parsed.data.groupId);
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/players`);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions`);
+    await repository.deletePlayer(values.playerId, values.groupId);
+    revalidatePath(`/g/${values.groupId}`);
+    revalidatePath(`/g/${values.groupId}/players`);
+    revalidatePath(`/g/${values.groupId}/sessions`);
     return { ok: true, data: undefined };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to delete player");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 async function buildSearchPlayerResults(
@@ -303,45 +280,32 @@ export async function listSuggestedPlayersForGroupAction(
 export async function searchPlayersByUsernameAction(
   input: unknown,
 ): Promise<ActionResult<readonly SearchPlayerResult[]>> {
-  const parsed = searchPlayersSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid search query",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
+  return runAction(input, {
+    schema: searchPlayersSchema,
+    invalid: { message: "Invalid search query", fieldErrors: true },
+    fallback: "Failed to search players",
+  }, async (values) => {
     const repository = getActionRepository();
     const viewerAccountId = await getActivePlayerAccountId();
-    const matchingAccounts = await repository.searchPlayerAccounts(parsed.data.query, 10);
+    const matchingAccounts = await repository.searchPlayerAccounts(values.query, 10);
     const results = await buildSearchPlayerResults(
       repository,
       matchingAccounts,
-      parsed.data.groupId,
+      values.groupId,
       viewerAccountId,
     );
     return { ok: true, data: results };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to search players");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export async function updatePlayerPrivacyAction(
   input: unknown,
 ): Promise<ActionResult<void>> {
-  const parsed = updatePrivacySchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid privacy setting",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
+  return runAction(input, {
+    schema: updatePrivacySchema,
+    invalid: { message: "Invalid privacy setting", fieldErrors: true },
+    fallback: "Failed to update privacy",
+  }, async (values) => {
     const accountId = await getActivePlayerAccountId();
     if (!accountId) {
       return { ok: false, error: "You must be signed in to change privacy settings." };
@@ -350,8 +314,8 @@ export async function updatePlayerPrivacyAction(
     const account = await repository.getPlayerAccount(accountId);
     await repository.updatePlayerPrivacy(
       accountId,
-      parsed.data.isPublic,
-      parsed.data.visibilitySettings,
+      values.isPublic,
+      values.visibilitySettings,
     );
     try {
       revalidatePath("/players");
@@ -363,90 +327,74 @@ export async function updatePlayerPrivacyAction(
       // Non-request test contexts.
     }
     return { ok: true, data: undefined };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to update privacy");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export async function addPlayerByAccountIdAction(
   input: unknown,
 ): Promise<ActionResult<PlayerRecord>> {
-  const parsed = addPlayerByAccountSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: addPlayerByAccountSchema,
+    invalid: { message: "Invalid parameters", fieldErrors: true },
+    fallback: "Failed to add player to group",
+  }, async (values) => {
+    await requireOrganizer(values.groupId);
     const repository = getActionRepository();
-    const player = await repository.addPlayerToGroup(parsed.data.accountId, parsed.data.groupId);
+    const player = await repository.addPlayerToGroup(values.accountId, values.groupId);
     if (!player) {
       return { ok: false, error: "Failed to add player to group roster." };
     }
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/players`);
+    revalidatePath(`/g/${values.groupId}`);
+    revalidatePath(`/g/${values.groupId}/players`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
     return { ok: true, data: player };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to add player to group");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export async function linkGuestPlayerAction(
   input: unknown,
 ): Promise<ActionResult<PlayerRecord>> {
-  const parsed = linkGuestPlayerSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
+  return runAction(input, {
+    schema: linkGuestPlayerSchema,
+    invalid: { message: "Invalid parameters", fieldErrors: true },
+    fallback: "Failed to link guest player",
+  }, async (values) => {
     const repository = getActionRepository();
-    const group = await repository.getGroup(parsed.data.groupId);
+    const group = await repository.getGroup(values.groupId);
     if (!group) return { ok: false, error: "Group not found." };
 
     const callerAccountId = await getActivePlayerAccountId();
     const isHost = Boolean(callerAccountId && group.ownerAccountId === callerAccountId);
     const isAccountOrganizer = Boolean(
-      callerAccountId && (await repository.isGroupOrganizer(parsed.data.groupId, callerAccountId)),
+      callerAccountId && (await repository.isGroupOrganizer(values.groupId, callerAccountId)),
     );
     const organizerSession = await getActiveOrganizerSession();
     const isSessionOrganizer = Boolean(
-      organizerSession && organizerSession.groupId === parsed.data.groupId,
+      organizerSession && organizerSession.groupId === values.groupId,
     );
 
     if (!isHost && !isAccountOrganizer && !isSessionOrganizer) {
       return { ok: false, error: "Only the host or a group organizer can link players." };
     }
 
-    const groupPlayers = await repository.listPlayers(parsed.data.groupId, { includeInactive: true });
-    const targetPlayer = groupPlayers.find((p) => p.id === parsed.data.playerId);
+    const groupPlayers = await repository.listPlayers(values.groupId, { includeInactive: true });
+    const targetPlayer = groupPlayers.find((p) => p.id === values.playerId);
     if (!targetPlayer) {
       return { ok: false, error: "Player not found." };
     }
     if (targetPlayer.accountId) {
       return { ok: false, error: "This player is already linked to an account." };
     }
-    const targetAccount = await repository.getPlayerAccount(parsed.data.targetAccountId);
+    const targetAccount = await repository.getPlayerAccount(values.targetAccountId);
     if (!targetAccount) {
       return { ok: false, error: "Player account not found." };
     }
 
     const linked = await repository.linkGuestPlayer(
-      parsed.data.groupId,
-      parsed.data.playerId,
-      parsed.data.targetAccountId,
+      values.groupId,
+      values.playerId,
+      values.targetAccountId,
     );
 
     if (!linked) {
@@ -454,56 +402,48 @@ export async function linkGuestPlayerAction(
     }
 
     try {
-      await replayRatings(parsed.data.groupId, repository);
+      await replayRatings(values.groupId, repository);
     } catch {
       // Replay rating fallback
     }
 
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/players`);
+    revalidatePath(`/g/${values.groupId}`);
+    revalidatePath(`/g/${values.groupId}/players`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
 
     return { ok: true, data: linked };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to link guest player");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export async function mergeGuestPlayersAction(
   input: unknown,
 ): Promise<ActionResult<PlayerRecord>> {
-  const parsed = mergeGuestPlayersSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
+  return runAction(input, {
+    schema: mergeGuestPlayersSchema,
+    invalid: { firstIssue: "Invalid parameters", fieldErrors: true },
+    fallback: "Failed to merge guest players",
+  }, async (values) => {
     const repository = getActionRepository();
-    const group = await repository.getGroup(parsed.data.groupId);
+    const group = await repository.getGroup(values.groupId);
     if (!group) return { ok: false, error: "Group not found." };
 
     const callerAccountId = await getActivePlayerAccountId();
     const isHost = Boolean(callerAccountId && group.ownerAccountId === callerAccountId);
     const isAccountOrganizer = Boolean(
-      callerAccountId && (await repository.isGroupOrganizer(parsed.data.groupId, callerAccountId)),
+      callerAccountId && (await repository.isGroupOrganizer(values.groupId, callerAccountId)),
     );
     const organizerSession = await getActiveOrganizerSession();
     const isSessionOrganizer = Boolean(
-      organizerSession && organizerSession.groupId === parsed.data.groupId,
+      organizerSession && organizerSession.groupId === values.groupId,
     );
 
     if (!isHost && !isAccountOrganizer && !isSessionOrganizer) {
       return { ok: false, error: "Only the host or a group organizer can merge guest players." };
     }
 
-    const groupPlayers = await repository.listPlayers(parsed.data.groupId, { includeInactive: true });
-    const targetPlayer = groupPlayers.find((p) => p.id === parsed.data.targetPlayerId);
+    const groupPlayers = await repository.listPlayers(values.groupId, { includeInactive: true });
+    const targetPlayer = groupPlayers.find((p) => p.id === values.targetPlayerId);
     if (!targetPlayer) {
       return { ok: false, error: "Target player not found." };
     }
@@ -511,7 +451,7 @@ export async function mergeGuestPlayersAction(
       return { ok: false, error: "Registered account players cannot be merged as guests." };
     }
 
-    for (const sourceId of parsed.data.sourcePlayerIds) {
+    for (const sourceId of values.sourcePlayerIds) {
       if (sourceId === targetPlayer.id) continue;
       const sourcePlayer = groupPlayers.find((p) => p.id === sourceId);
       if (!sourcePlayer) {
@@ -523,22 +463,19 @@ export async function mergeGuestPlayersAction(
     }
 
     const merged = await repository.mergeGuestPlayers(
-      parsed.data.groupId,
-      parsed.data.targetPlayerId,
-      parsed.data.sourcePlayerIds,
-      parsed.data.mergedName,
+      values.groupId,
+      values.targetPlayerId,
+      values.sourcePlayerIds,
+      values.mergedName,
     );
 
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/players`);
+    revalidatePath(`/g/${values.groupId}`);
+    revalidatePath(`/g/${values.groupId}/players`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
 
     return { ok: true, data: merged };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to merge guest players");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export interface ResolvedImportUsername {
@@ -579,27 +516,22 @@ export interface ImportPlayersResult {
 export async function resolveImportUsernamesAction(
   input: unknown,
 ): Promise<ActionResult<Readonly<Record<string, ResolvedImportUsername | null>>>> {
-  const parsed = resolveImportUsernamesSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid username lookup request.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: resolveImportUsernamesSchema,
+    invalid: { message: "Invalid username lookup request.", fieldErrors: true },
+    fallback: "Failed to look up usernames",
+  }, async (values) => {
+    await requireOrganizer(values.groupId);
     const repository = getActionRepository();
     const viewerAccountId = await getActivePlayerAccountId();
-    const groupPlayers = await repository.listPlayers(parsed.data.groupId);
+    const groupPlayers = await repository.listPlayers(values.groupId);
     const groupAccountIds = new Set(
       groupPlayers.map((p) => p.accountId).filter(Boolean) as string[],
     );
 
     const uniqueUsernames = Array.from(
       new Set(
-        parsed.data.usernames
+        values.usernames
           .map((u) => u.replace(/^@/, "").trim().toLowerCase())
           .filter(Boolean),
       ),
@@ -634,10 +566,7 @@ export async function resolveImportUsernamesAction(
     );
 
     return { ok: true, data: Object.fromEntries(resolvedEntries) };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to look up usernames");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export async function listImportableGroupsAction(
@@ -668,17 +597,12 @@ export async function listImportableGroupsAction(
 export async function getImportableGroupPlayersAction(
   input: unknown,
 ): Promise<ActionResult<readonly ImportableGroupPlayer[]>> {
-  const parsed = getImportableGroupPlayersSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid group selection.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.targetGroupId);
+  return runAction(input, {
+    schema: getImportableGroupPlayersSchema,
+    invalid: { message: "Invalid group selection.", fieldErrors: true },
+    fallback: "Failed to load group players",
+  }, async (values) => {
+    await requireOrganizer(values.targetGroupId);
     const callerAccountId = await getActivePlayerAccountId();
     if (!callerAccountId) {
       return { ok: false, error: "Sign in to a player account to import from another group." };
@@ -686,10 +610,10 @@ export async function getImportableGroupPlayersAction(
 
     const repository = getActionRepository();
     const [sourceGroup, sourcePlayers, targetPlayers, isSourceOrganizer] = await Promise.all([
-      repository.getGroup(parsed.data.sourceGroupId),
-      repository.listPlayers(parsed.data.sourceGroupId),
-      repository.listPlayers(parsed.data.targetGroupId),
-      repository.isGroupOrganizer(parsed.data.sourceGroupId, callerAccountId),
+      repository.getGroup(values.sourceGroupId),
+      repository.listPlayers(values.sourceGroupId),
+      repository.listPlayers(values.targetGroupId),
+      repository.isGroupOrganizer(values.sourceGroupId, callerAccountId),
     ]);
 
     if (!sourceGroup) {
@@ -769,34 +693,26 @@ export async function getImportableGroupPlayersAction(
     );
 
     return { ok: true, data: items };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to load group players");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export async function importPlayersAction(
   input: unknown,
 ): Promise<ActionResult<ImportPlayersResult>> {
-  const parsed = importPlayersSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid import data.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: importPlayersSchema,
+    invalid: { firstIssue: "Invalid import data.", fieldErrors: true },
+    fallback: "Failed to import players",
+  }, async (values) => {
+    await requireOrganizer(values.groupId);
     const repository = getActionRepository();
-    const existingPlayers = await repository.listPlayers(parsed.data.groupId);
+    const existingPlayers = await repository.listPlayers(values.groupId);
 
     let targetSessionId: string | null = null;
     const checkedInPlayerIds = new Set<string>();
-    if (parsed.data.sessionId) {
-      const session = await repository.getSession(parsed.data.sessionId);
-      if (!session || session.groupId !== parsed.data.groupId) {
+    if (values.sessionId) {
+      const session = await repository.getSession(values.sessionId);
+      if (!session || session.groupId !== values.groupId) {
         return { ok: false, error: "Session not found." };
       }
       if (session.status !== "active" && session.status !== "completed") {
@@ -831,7 +747,7 @@ export async function importPlayersAction(
     let skippedCount = 0;
     const errors: string[] = [];
 
-    for (const entry of parsed.data.entries) {
+    for (const entry of values.entries) {
       if (entry.kind === "account") {
         let player = existingAccountById.get(entry.accountId) ?? null;
         if (player && !targetSessionId) {
@@ -840,7 +756,7 @@ export async function importPlayersAction(
         }
         if (!player) {
           try {
-            const added = await repository.addPlayerToGroup(entry.accountId, parsed.data.groupId);
+            const added = await repository.addPlayerToGroup(entry.accountId, values.groupId);
             if (added) {
               existingAccountById.set(entry.accountId, added);
               player = added;
@@ -884,7 +800,7 @@ export async function importPlayersAction(
           try {
             const added = await repository.addGuestAccountToGroup(
               entry.guestAccountId,
-              parsed.data.groupId,
+              values.groupId,
             );
             if (added) {
               existingGuestAccountById.set(entry.guestAccountId, added);
@@ -950,7 +866,7 @@ export async function importPlayersAction(
 
         const newPlayer: PlayerRecord = {
           id: `p_${randomUUID().slice(0, 10)}`,
-          groupId: parsed.data.groupId,
+          groupId: values.groupId,
           name: entry.name.replace(/\s+/g, " ").trim(),
           gender: entry.gender ?? null,
           initialRating: entry.initialRating,
@@ -980,10 +896,10 @@ export async function importPlayersAction(
     }
 
     try {
-      revalidatePath(`/g/${parsed.data.groupId}`);
-      revalidatePath(`/g/${parsed.data.groupId}/players`);
+      revalidatePath(`/g/${values.groupId}`);
+      revalidatePath(`/g/${values.groupId}/players`);
       if (targetSessionId) {
-        revalidatePath(`/g/${parsed.data.groupId}/sessions/${targetSessionId}`);
+        revalidatePath(`/g/${values.groupId}/sessions/${targetSessionId}`);
       }
       revalidatePath("/players");
       revalidatePath("/players/groups");
@@ -1000,10 +916,7 @@ export async function importPlayersAction(
         errors,
       },
     };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to import players");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 function extractGuestShareToken(rawInput: string): string {
@@ -1046,16 +959,12 @@ export async function listSharedGroupGuestsAction(
 export async function resolveGuestShareLinkAction(
   input: unknown,
 ): Promise<ActionResult<ResolvedGuestProfileSummary>> {
-  const parsed = resolveGuestShareLinkSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Paste a valid guest profile link.",
-    };
-  }
-
-  try {
-    const token = extractGuestShareToken(parsed.data.input);
+  return runAction(input, {
+    schema: resolveGuestShareLinkSchema,
+    invalid: { firstIssue: "Paste a valid guest profile link." },
+    fallback: "Failed to look up guest profile",
+  }, async (values) => {
+    const token = extractGuestShareToken(values.input);
     const repository = getActionRepository();
     const guest = await repository.getGuestAccountByShareToken(token);
     if (!guest) {
@@ -1073,38 +982,30 @@ export async function resolveGuestShareLinkAction(
         shareToken: guest.shareToken,
       },
     };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to look up guest profile");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export async function addGuestAccountToGroupAction(
   input: unknown,
 ): Promise<ActionResult<PlayerRecord>> {
-  const parsed = addGuestAccountToGroupSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: addGuestAccountToGroupSchema,
+    invalid: { message: "Invalid parameters", fieldErrors: true },
+    fallback: "Failed to add guest profile",
+  }, async (values) => {
+    await requireOrganizer(values.groupId);
     const repository = getActionRepository();
     const added = await repository.addGuestAccountToGroup(
-      parsed.data.guestAccountId,
-      parsed.data.groupId,
+      values.guestAccountId,
+      values.groupId,
     );
     if (!added) {
       return { ok: false, error: "Guest profile not found." };
     }
 
     try {
-      revalidatePath(`/g/${parsed.data.groupId}`);
-      revalidatePath(`/g/${parsed.data.groupId}/players`);
+      revalidatePath(`/g/${values.groupId}`);
+      revalidatePath(`/g/${values.groupId}/players`);
       if (added.guestShareToken) {
         revalidatePath(`/guests/${added.guestShareToken}`);
       }
@@ -1113,29 +1014,21 @@ export async function addGuestAccountToGroupAction(
     }
 
     return { ok: true, data: added };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to add guest profile");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export async function linkGuestToGuestAccountAction(
   input: unknown,
 ): Promise<ActionResult<PlayerRecord>> {
-  const parsed = linkGuestToGuestAccountSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: linkGuestToGuestAccountSchema,
+    invalid: { message: "Invalid parameters", fieldErrors: true },
+    fallback: "Failed to link guest profiles",
+  }, async (values) => {
+    await requireOrganizer(values.groupId);
     const repository = getActionRepository();
-    const groupPlayers = await repository.listPlayers(parsed.data.groupId, { includeInactive: true });
-    const sourcePlayer = groupPlayers.find((p) => p.id === parsed.data.playerId);
+    const groupPlayers = await repository.listPlayers(values.groupId, { includeInactive: true });
+    const sourcePlayer = groupPlayers.find((p) => p.id === values.playerId);
     if (!sourcePlayer) {
       return { ok: false, error: "Guest player not found." };
     }
@@ -1144,11 +1037,11 @@ export async function linkGuestToGuestAccountAction(
     }
 
     const linked = await repository.linkGuestToGuestAccount(
-      parsed.data.groupId,
-      parsed.data.playerId,
-      parsed.data.targetGuestAccountId,
-      parsed.data.startingRatingSource
-        ? { startingRatingSource: parsed.data.startingRatingSource }
+      values.groupId,
+      values.playerId,
+      values.targetGuestAccountId,
+      values.startingRatingSource
+        ? { startingRatingSource: values.startingRatingSource }
         : undefined,
     );
     if (!linked) {
@@ -1156,8 +1049,8 @@ export async function linkGuestToGuestAccountAction(
     }
 
     try {
-      revalidatePath(`/g/${parsed.data.groupId}`);
-      revalidatePath(`/g/${parsed.data.groupId}/players`);
+      revalidatePath(`/g/${values.groupId}`);
+      revalidatePath(`/g/${values.groupId}/players`);
       if (linked.guestShareToken) {
         revalidatePath(`/guests/${linked.guestShareToken}`);
       }
@@ -1166,31 +1059,24 @@ export async function linkGuestToGuestAccountAction(
     }
 
     return { ok: true, data: linked };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to link guest profiles");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export async function claimGuestProfileAction(
   input: unknown,
 ): Promise<ActionResult<{ username: string; mergedGroupCount: number }>> {
-  const parsed = claimGuestProfileSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid guest profile link.",
-    };
-  }
-
-  try {
+  return runAction(input, {
+    schema: claimGuestProfileSchema,
+    invalid: { firstIssue: "Invalid guest profile link." },
+    fallback: "Failed to claim guest profile",
+  }, async (values) => {
     const callerAccountId = await getActivePlayerAccountId();
     if (!callerAccountId) {
       return { ok: false, error: "Sign in or create an account to claim this guest profile." };
     }
 
     const repository = getActionRepository();
-    const guest = await repository.getGuestAccountByShareToken(parsed.data.shareToken);
+    const guest = await repository.getGuestAccountByShareToken(values.shareToken);
     if (!guest) {
       return { ok: false, error: "This guest profile has already been claimed or no longer exists." };
     }
@@ -1205,7 +1091,7 @@ export async function claimGuestProfileAction(
         revalidatePath(`/g/${groupId}`);
         revalidatePath(`/g/${groupId}/players`);
       }
-      revalidatePath(`/guests/${parsed.data.shareToken}`);
+      revalidatePath(`/guests/${values.shareToken}`);
       revalidatePath("/players");
       revalidatePath("/players/groups");
       revalidatePath(`/players/${result.username}`);
@@ -1220,10 +1106,7 @@ export async function claimGuestProfileAction(
         mergedGroupCount: result.mergedGroupIds.length,
       },
     };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to claim guest profile");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 

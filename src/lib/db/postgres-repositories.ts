@@ -1,3 +1,4 @@
+import { AppError } from "@/lib/errors/app-error";
 import { randomBytes } from "node:crypto";
 import type postgres from "postgres";
 
@@ -65,9 +66,9 @@ import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import { calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
 import { normalizeDrillSkillLevels } from "@/lib/domain/drill-skill-levels";
 
-export class RepositoryConflictError extends Error {
+export class RepositoryConflictError extends AppError {
   constructor(message = "The record changed before this update was saved.") {
-    super(message);
+    super(message, 409);
     this.name = "RepositoryConflictError";
   }
 }

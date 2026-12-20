@@ -1,5 +1,6 @@
 "use server";
 
+import { isUniqueViolation } from "@/lib/errors/unique-violation";
 import { publicErrorMessage } from "@/lib/errors/public-error";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { compare, hash } from "bcryptjs";
@@ -183,7 +184,7 @@ export async function playerSignupAction(input: unknown): Promise<PlayerActionRe
     }
     return { ok: true, data: { accountId } };
   } catch (error) {
-    if (error && typeof error === "object" && "code" in error && (error.code === "23505" || error.code === "SQLITE_CONSTRAINT_UNIQUE")) {
+    if (isUniqueViolation(error)) {
       return { ok: false, error: "That username or email is already taken.", fieldErrors: { username: ["That username is already taken."] } };
     }
     return { ok: false, error: publicErrorMessage(error, "Unable to create player account.") };
@@ -245,7 +246,7 @@ export async function completeGoogleSignupAction(input: unknown): Promise<Player
     (await cookies()).set(PLAYER_SESSION_COOKIE, token, playerSessionCookieOptions);
     return { ok: true, data: { accountId } };
   } catch (error) {
-    if (error && typeof error === "object" && "code" in error && (error.code === "23505" || error.code === "SQLITE_CONSTRAINT_UNIQUE")) {
+    if (isUniqueViolation(error)) {
       return { ok: false, error: "That username is already taken.", fieldErrors: { username: ["That username is already taken."] } };
     }
     return { ok: false, error: "Couldn't create your account. Please try again." };
@@ -396,12 +397,7 @@ export async function updatePlayerUsernameAction(input: unknown): Promise<Player
     await repository.updatePlayerAccountUsername(accountId, username);
     return { ok: true, data: { username } };
   } catch (error) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      (error.code === "23505" || error.code === "SQLITE_CONSTRAINT_UNIQUE")
-    ) {
+    if (isUniqueViolation(error)) {
       return { ok: false, error: "That username is already taken." };
     }
     return { ok: false, error: publicErrorMessage(error, "Unable to update username.") };
@@ -711,12 +707,7 @@ export async function updatePlayerEmailAction(
       },
     };
   } catch (error) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      (error.code === "23505" || error.code === "SQLITE_CONSTRAINT_UNIQUE")
-    ) {
+    if (isUniqueViolation(error)) {
       return {
         ok: false,
         error: "That email is already registered to another account.",

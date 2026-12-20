@@ -1,3 +1,5 @@
+import { AppError } from "@/lib/errors/app-error";
+
 /**
  * Turns a thrown value into a message that is safe to send to the browser (#221).
  *
@@ -8,7 +10,10 @@
  * and replaced with the caller's fallback.
  */
 
-/** Errors this app throws on purpose; their `code` is a domain code, not a driver code. */
+/**
+ * Errors this app throws on purpose; their `code` is a domain code, not a driver code. They
+ * all extend AppError (#227); the names stay as a backstop for a duplicated module copy.
+ */
 const APPLICATION_ERROR_NAMES = new Set([
   "DomainError",
   "AuthorizationError",
@@ -17,7 +22,7 @@ const APPLICATION_ERROR_NAMES = new Set([
 ]);
 
 export function isInfrastructureError(error: Error): boolean {
-  if (APPLICATION_ERROR_NAMES.has(error.name)) return false;
+  if (error instanceof AppError || APPLICATION_ERROR_NAMES.has(error.name)) return false;
   if (error.name === "PostgresError") return true;
   const details = error as Error & { code?: unknown; errno?: unknown; syscall?: unknown };
   // postgres.js connection errors (CONNECT_TIMEOUT, CONNECTION_CLOSED, ...), SQLSTATE codes,

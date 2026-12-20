@@ -49,10 +49,10 @@ export default async function CourtPollPage({
     canDelete = result.canDelete;
   } catch (error) {
     if (error instanceof PollError) {
-      if (error.status === 404) {
+      if (error.httpStatus === 404) {
         notFound();
       }
-      if (error.status === 403) {
+      if (error.httpStatus === 403) {
         accessDeniedMessage = error.message;
       } else {
         throw error;
