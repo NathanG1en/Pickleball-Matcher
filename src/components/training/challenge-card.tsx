@@ -104,50 +104,24 @@ export function ChallengeCard({
     <div
       data-testid={`challenge-card-${challenge.id}`}
       onClick={handleCardClick}
-      className={`bg-white border-2 border-black rounded-3xl p-4 sm:p-5 flex flex-col justify-between overflow-hidden max-w-full ${
-        onOpenPopout ? "cursor-pointer hover:bg-[#FFFDF7] transition-colors" : ""
+      className={`bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5 flex flex-col justify-between overflow-hidden max-w-full ${
+        onOpenPopout ? "cursor-pointer hover:bg-white transition-colors" : ""
       }`}
     >
       <div>
-        {/* Top row: category pill + Add to Week */}
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {onCategorySelect ? (
-              <button
-                type="button"
-                onClick={() => onCategorySelect(challenge.skillCategory)}
-                aria-pressed={activeCategory === challenge.skillCategory}
-                className="px-3 py-1 rounded-full text-xs font-bold transition-colors border border-black select-none cursor-pointer inline-block bg-black text-[#ccff00] hover:bg-neutral-800"
-                title={badgeTitle}
-              >
-                {categoryLabel}
-              </button>
-            ) : (
-              <Link
-                href={filterHref}
-                className="px-3 py-1 rounded-full text-xs font-bold transition-colors border border-black select-none cursor-pointer inline-block bg-black text-[#ccff00] hover:bg-neutral-800"
-                title={badgeTitle}
-              >
-                {categoryLabel}
-              </Link>
-            )}
-
-            <span
-              data-testid={`drill-skill-level-${challenge.id}`}
-              className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#FFFDF7] text-neutral-800 border border-black/40 select-none"
+        {/* Top row: Challenge title on left + Add to Week always anchored top-right */}
+        <div className="flex items-start justify-between gap-3 mb-2">
+          <h3 className="min-w-0 flex-1 font-display text-2xl font-black uppercase tracking-tight text-black leading-tight">
+            <Link
+              href={`/training/drills/${challenge.id}${groupId ? `?group=${groupId}` : ""}`}
+              className="hover:underline focus:underline"
             >
-              {skillLevelLabel}
-            </span>
-
-            {completed && (
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#ccff00] text-black border border-black">
-                Practiced ✓
-              </span>
-            )}
-          </div>
+              {challenge.title}
+            </Link>
+          </h3>
 
           {/* Add to Week action */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             {planFeedback && (
               <span className="text-xs font-bold text-neutral-600 motion-safe:animate-pulse">
                 {planFeedback}
@@ -156,7 +130,7 @@ export function ChallengeCard({
             {challenge.participantFormat === "group" ? (
               <span
                 data-testid={`badge-group-drill-${challenge.id}`}
-                className="px-3 py-1 rounded-full text-xs font-bold bg-neutral-100 text-neutral-600 border-2 border-neutral-300 select-none cursor-default"
+                className="px-3 py-1 rounded-full text-xs font-bold bg-neutral-100 text-neutral-600 border-2 border-neutral-300 select-none cursor-default whitespace-nowrap"
                 title="Group drills can only be added to group training plans"
               >
                 Group Drill
@@ -194,7 +168,7 @@ export function ChallengeCard({
                     }
                   });
                 }}
-                className={`px-3.5 py-1.5 rounded-full border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] select-none touch-manipulation transition-colors cursor-pointer active:translate-x-[1px] active:translate-y-[1px] ${
+                className={`px-3.5 py-1.5 rounded-full border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] select-none touch-manipulation transition-colors cursor-pointer whitespace-nowrap active:translate-x-[1px] active:translate-y-[1px] ${
                   inPersonalPlan
                     ? "bg-white hover:bg-neutral-100 text-black"
                     : "bg-[#ccff00] hover:bg-[#b8eb00] text-black"
@@ -216,7 +190,7 @@ export function ChallengeCard({
             ) : (
               <Link
                 href="/player-login?returnTo=/training"
-                className="px-3.5 py-1.5 rounded-full border-2 border-black bg-white hover:bg-neutral-100 text-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors select-none touch-manipulation"
+                className="px-3.5 py-1.5 rounded-full border-2 border-black bg-white hover:bg-neutral-100 text-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors select-none touch-manipulation whitespace-nowrap"
                 title="Sign in to add this drill to your training week"
               >
                 + Add to Week
@@ -225,16 +199,43 @@ export function ChallengeCard({
           </div>
         </div>
 
-        {/* Challenge title & summary */}
-        <h3 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-tight">
-          <Link
-            href={`/training/drills/${challenge.id}${groupId ? `?group=${groupId}` : ""}`}
-            className="hover:underline focus:underline"
+        {/* Labels row: category + level + practiced */}
+        <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+          {onCategorySelect ? (
+            <button
+              type="button"
+              onClick={() => onCategorySelect(challenge.skillCategory)}
+              aria-pressed={activeCategory === challenge.skillCategory}
+              className="px-3 py-1 rounded-full text-xs font-bold transition-colors border-2 border-black select-none cursor-pointer inline-block bg-black text-[#ccff00] hover:bg-neutral-800"
+              title={badgeTitle}
+            >
+              {categoryLabel}
+            </button>
+          ) : (
+            <Link
+              href={filterHref}
+              className="px-3 py-1 rounded-full text-xs font-bold transition-colors border-2 border-black select-none cursor-pointer inline-block bg-black text-[#ccff00] hover:bg-neutral-800"
+              title={badgeTitle}
+            >
+              {categoryLabel}
+            </Link>
+          )}
+
+          <span
+            data-testid={`drill-skill-level-${challenge.id}`}
+            className="px-2.5 py-1 rounded-full text-xs font-bold bg-white text-black border-2 border-black select-none tabular-nums"
           >
-            {challenge.title}
-          </Link>
-        </h3>
-        <p className="text-xs sm:text-sm text-neutral-600 leading-snug mt-1 mb-3">
+            {skillLevelLabel}
+          </span>
+
+          {completed && (
+            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#ccff00] text-black border-2 border-black">
+              Practiced ✓
+            </span>
+          )}
+        </div>
+
+        <p className="text-xs sm:text-sm text-neutral-600 leading-snug mb-3">
           {challenge.description}
         </p>
 
