@@ -27,7 +27,7 @@ Defined in `src/app/globals.css` (`@theme` and `:root`). Prefer semantic token u
 
 ### Surface Hierarchy (Cream Cards + White Controls)
 - **Top-level cards, headers, sections, modals, and sheets** use warm cream (`#FFFDF7` / `--color-surface`) with `rounded-2xl` and `border-2 border-black` (no outer dropshadow).
-- **Interactive controls and nested inset boxes** (buttons, inputs, clickable rows/chips, segmented tab bars, nested sub-cards) use pure white (`#FFFFFF`) so interactive controls stand out cleanly against cream cards.
+- **Interactive controls, popout menus, and nested inset boxes** (buttons, inputs, clickable rows/chips, segmented tab bars, `···` overflow dropdown menus, nested sub-cards) use pure white (`#FFFFFF`) so they stand out cleanly against cream cards.
 - **Selection vs. Primary Action:** Active tabs and selected states use solid black (`bg-black text-white` or `bg-black text-[#ccff00]`); solid lime (`bg-[#ccff00]`) is reserved for the primary CTA on each screen.
 
 ### Contrast Floor

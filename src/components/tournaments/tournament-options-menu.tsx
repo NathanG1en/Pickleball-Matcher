@@ -152,7 +152,7 @@ export function TournamentOptionsMenu({
           aria-label="Tournament actions"
           className={`absolute right-0 ${
             openUpward ? "bottom-full mb-1.5 dropdown-animate-up" : "top-full mt-1.5 dropdown-animate"
-          } z-40 w-[260px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF7] p-2 space-y-0.5`}
+          } z-40 w-[260px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-white p-2 space-y-0.5`}
         >
           {status && (
             <button

@@ -81,7 +81,7 @@ describe("TournamentOptionsMenu Component", () => {
     expect(html).toContain("text-[#E32929]");
     expect(html).toContain("rounded-[20px]");
     expect(html).toContain("border-[2.5px]");
-    expect(html).toContain("bg-[#FFFDF7]");
+    expect(html).toContain("bg-white");
   });
 
   it("renders Reopen Tournament for completed tournament when open", () => {

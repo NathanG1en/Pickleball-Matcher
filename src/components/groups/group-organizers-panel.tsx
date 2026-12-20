@@ -1301,7 +1301,7 @@ export function GroupOrganizersPanel({
                           data-player-menu-dropdown
                           role="menu"
                           aria-label={`Options for ${player.name}`}
-                          className="absolute right-0 top-full mt-1.5 z-40 w-[260px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 dropdown-animate space-y-0.5"
+                          className="absolute right-0 top-full mt-1.5 z-40 w-[260px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-white p-2 dropdown-animate space-y-0.5"
                         >
                           {/* Section 1: Player Actions */}
                           <button

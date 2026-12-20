@@ -187,7 +187,7 @@ describe("Group Navigation and Options Menu", () => {
       expect(html).toContain("<span>Leave</span>");
       expect(html).not.toContain("Delete Group");
       expect(html).toContain("rounded-[20px]");
-      expect(html).toContain("bg-[#FFFDF7]");
+      expect(html).toContain("bg-white");
     });
   });
 

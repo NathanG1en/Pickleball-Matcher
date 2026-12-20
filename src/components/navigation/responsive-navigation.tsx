@@ -285,7 +285,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                     <div
                       role="menu"
                       aria-label="Account actions"
-                      className="absolute right-0 top-full mt-2 w-48 rounded-2xl border-2 border-black bg-[#FFFDF7] p-2 space-y-1 shadow-[4px_4px_0px_0px_#000] z-50 dropdown-animate"
+                      className="absolute right-0 top-full mt-2 w-48 rounded-2xl border-2 border-black bg-white p-2 space-y-1 z-50 dropdown-animate"
                     >
                       <IntentPrefetchLink
                         href="/players"
