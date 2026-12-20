@@ -21,7 +21,7 @@ export function GroupPollsCard({
   return (
     <section
       data-testid="group-polls-card"
-      className="bg-white border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4"
+      className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">

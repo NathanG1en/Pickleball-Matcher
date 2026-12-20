@@ -27,7 +27,7 @@ export function HomeCourtPolls({ polls }: { polls: readonly HomeCourtPollSummary
     <section
       aria-label={`Court polls (${polls.length})`}
       data-testid="home-court-polls"
-      className="rounded-2xl border-[1.5px] border-black bg-white overflow-hidden text-left"
+      className="rounded-2xl border-2 border-black bg-[#FFFDF7] overflow-hidden text-left"
     >
       <div className="flex items-center gap-2 px-3.5 py-2 border-b border-neutral-200 bg-[#FFFDF7]">
         <span

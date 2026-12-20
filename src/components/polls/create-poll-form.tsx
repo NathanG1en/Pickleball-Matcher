@@ -263,7 +263,7 @@ export function CreatePollForm({
       className="space-y-6"
     >
       {/* Details Card */}
-      <section className="rounded-2xl border-2 border-black bg-white p-5 space-y-4">
+      <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-4">
         <div>
           <label htmlFor="poll-title" className="block text-xs font-black uppercase tracking-wide text-neutral-800 mb-1.5">
             Session label (optional)
@@ -312,7 +312,7 @@ export function CreatePollForm({
       </section>
 
       {/* Court Options Card */}
-      <section className="rounded-2xl border-2 border-black bg-white p-5 space-y-4">
+      <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-black uppercase text-black">
             {isOpenSignup ? "Court & time slots" : "Court options"}
@@ -447,7 +447,7 @@ export function CreatePollForm({
           ).length;
 
           return (
-            <div className="rounded-2xl border-2 border-black bg-white p-4 sm:p-5 space-y-3">
+            <div className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-black uppercase tracking-wide text-neutral-700">
                   Select players ({selectedCount}/{members.length})

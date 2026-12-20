@@ -78,7 +78,7 @@ export default async function DrillHistoryPage({
     return (
       <main className="min-h-screen p-4 sm:p-6 w-full max-w-2xl mx-auto space-y-6 text-black pb-28 sm:pb-24 md:pb-12">
         {header}
-        <section className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 space-y-3">
+        <section className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 space-y-3">
           <p className="text-sm font-medium text-neutral-700">Sign in to see your results for this drill.</p>
           <Link
             href={`/player-login?returnTo=${encodeURIComponent(rangeHref(showAllTime))}`}
@@ -154,7 +154,7 @@ export default async function DrillHistoryPage({
       {/* Headline metric */}
       <section
         data-testid="drill-history-summary"
-        className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[4px_4px_0px_0px_#000] space-y-4"
+        className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4"
       >
         {latestOverall ? (
           <>

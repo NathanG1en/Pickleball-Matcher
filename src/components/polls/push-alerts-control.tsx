@@ -550,7 +550,7 @@ export function PushAlertsControl({
   const deviceAlertsCard = (
     <section
       data-testid="push-alerts-control"
-      className="rounded-2xl border-2 border-black bg-white p-4 space-y-3"
+      className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 space-y-3"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
@@ -615,7 +615,7 @@ export function PushAlertsControl({
       className={
         isScoped
           ? "space-y-3"
-          : "rounded-2xl border-2 border-black bg-white p-4 space-y-3"
+          : "rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 space-y-3"
       }
     >
       <div className="flex items-start justify-between gap-2">

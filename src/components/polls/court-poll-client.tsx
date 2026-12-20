@@ -635,7 +635,7 @@ export function CourtPollClient({
 
   return (
     <div data-hydrated={mounted ? "true" : "false"} className="space-y-5">
-      <header className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-3">
+      <header className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-3">
         <div className="flex items-start justify-between gap-2.5">
           <h1 className="min-w-0 flex-1 font-display text-2xl sm:text-3xl font-black uppercase text-black leading-tight">
             {data.poll.title || groupName}
@@ -991,7 +991,7 @@ export function CourtPollClient({
       )}
 
       {data.poll.status !== "draft" && (inAudience || (data.isVotingOpen && isHost)) && (
-        <section className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-4">
+        <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-4">
           {inAudience && (
             <div className="space-y-4">
           <div className="space-y-1">
@@ -1372,7 +1372,7 @@ export function CourtPollClient({
       {!isOpenSignup && isHost && data.poll.status === "published" && (
         <section
           data-testid="host-confirm-trigger-card"
-          className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
+          className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
         >
           <div className="min-w-0 space-y-0.5">
             <h2 className="font-display text-lg font-black uppercase text-black">
