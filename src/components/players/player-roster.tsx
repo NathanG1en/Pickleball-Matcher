@@ -292,7 +292,7 @@ export function PlayerRoster({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search roster by name or @username..."
                 aria-label="Search roster"
-                className="w-full rounded-lg border-2 border-black bg-white px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-3 focus:ring-[#ccff00] placeholder:text-neutral-500"
+                className="w-full rounded-lg border-2 border-black bg-white px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 placeholder:text-neutral-500"
               />
               {searchQuery && (
                 <button

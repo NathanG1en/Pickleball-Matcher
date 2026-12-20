@@ -3366,7 +3366,7 @@ export function SessionManagerClient({
                               aria-pressed={isPresent}
                               title="Mark Present"
                               data-testid={`attendance-present-${p.name}`}
-                              className={`relative rounded-md min-h-8 px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] ${
+                              className={`relative rounded-md px-2 py-0.5 text-xs font-bold transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${
                                 isPresent
                                   ? "bg-[#ccff00] text-black border border-black"
                                   : "border border-transparent text-neutral-600 hover:text-black"
@@ -3383,7 +3383,7 @@ export function SessionManagerClient({
                               aria-pressed={!isPresent}
                               title="Mark as not playing"
                               data-testid={`attendance-left-${p.name}`}
-                              className={`relative rounded-md min-h-8 px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] ${
+                              className={`relative rounded-md px-2 py-0.5 text-xs font-bold transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${
                                 !isPresent
                                   ? "bg-neutral-300 text-black border border-black"
                                   : "border border-transparent text-neutral-600 hover:text-black"

@@ -382,9 +382,9 @@ export function OnboardingWalkthrough({
               onClick={skipAllTips}
               aria-label="Skip tutorial"
               data-testid="onboarding-close-button"
-              className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-[1.5px] border-black bg-[#FFFDF7] text-black hover:bg-black hover:text-[#ccff00] transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-2 before:content-['']"
+              className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-black bg-[#FFFDF7] text-black hover:bg-black hover:text-[#ccff00] transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-2.5 before:content-['']"
             >
-              <XIcon className="h-3.5 w-3.5 stroke-[2.5]" />
+              <XIcon className="h-3 w-3 stroke-[2.5]" />
             </button>
           </div>
 
@@ -396,12 +396,12 @@ export function OnboardingWalkthrough({
           </div>
 
           {/* Compact cream footer with Skip, Back, and Next / Got it */}
-          <div className="bg-[#f7f4ee] border-t border-black/15 px-3 py-2 flex items-center justify-between gap-2">
+          <div className="bg-[#f7f4ee] border-t border-black/15 px-3 py-1.5 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={skipAllTips}
               data-testid="onboarding-skip-button"
-              className="min-h-8 px-1 text-xs font-bold text-neutral-700 hover:text-black underline-offset-2 hover:underline cursor-pointer touch-manipulation"
+              className="relative px-1 py-0.5 text-xs font-bold text-neutral-700 hover:text-black underline-offset-2 hover:underline cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:-inset-x-2 before:content-['']"
             >
               Skip
             </button>
@@ -413,7 +413,7 @@ export function OnboardingWalkthrough({
                   onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
                   aria-label="Previous tip"
                   data-testid="onboarding-back-button"
-                  className="min-h-8 min-w-8 rounded-lg border-[1.5px] border-black bg-[#FFFDF7] hover:bg-white px-2.5 py-1 text-xs font-bold text-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation"
+                  className="relative rounded-md border-[1.5px] border-black bg-[#FFFDF7] hover:bg-white px-2 py-0.5 text-xs font-bold text-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:-inset-x-1 before:content-['']"
                 >
                   ←
                 </button>
@@ -422,7 +422,7 @@ export function OnboardingWalkthrough({
                 type="button"
                 onClick={handleNext}
                 data-testid="onboarding-next-button"
-                className="min-h-8 rounded-lg border-[1.5px] border-black bg-black hover:bg-neutral-900 px-3 py-1 text-xs font-bold text-[#ccff00] shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation"
+                className="relative rounded-md border-[1.5px] border-black bg-black hover:bg-neutral-900 px-2.5 py-0.5 text-xs font-bold text-[#ccff00] shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:-inset-x-1 before:content-['']"
               >
                 {isLastStep ? "Got it" : "Next →"}
               </button>

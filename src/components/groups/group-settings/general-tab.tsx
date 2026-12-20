@@ -216,7 +216,7 @@ export function GeneralTab({
               readOnly
               value={groupId}
               aria-label="Group ID"
-              className="flex-1 min-w-0 rounded-xl border-2 border-black bg-neutral-100 px-3.5 py-2 font-mono text-base font-bold text-neutral-800 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-3 focus:ring-[#ccff00] select-all"
+              className="flex-1 min-w-0 rounded-xl border-2 border-black bg-neutral-100 px-3.5 py-2 font-mono text-base font-bold text-neutral-800 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 select-all"
             />
             <button
               type="button"

@@ -82,7 +82,7 @@ export function SessionNameEditor({
             maxLength={80}
             value={nameInput}
             onChange={(event) => setNameInput(event.target.value)}
-            className="min-w-0 max-w-xs rounded-xl border-2 border-black bg-white px-3 py-1.5 font-bold text-base shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-3 focus:ring-[#ccff00]"
+            className="min-w-0 max-w-xs rounded-xl border-2 border-black bg-white px-3 py-1.5 font-bold text-base shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
             autoFocus
           />
           <Button

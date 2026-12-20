@@ -566,7 +566,7 @@ export function TrainingCalendar({
                 id="calendar-log-drill-select"
                 value={logChallengeId}
                 onChange={(e) => setLogChallengeId(e.target.value)}
-                className="w-full h-10 px-3 text-xs font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:ring-3 focus:ring-[#ccff00]"
+                className="w-full h-10 px-3 text-xs font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
               >
                 {challenges.map((c) => (
                   <option key={c.id} value={c.id}>

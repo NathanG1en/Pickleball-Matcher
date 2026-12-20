@@ -144,7 +144,7 @@ export function ShareGuestModal({
               readOnly
               value={shareUrl}
               aria-label="Share guest profile link"
-              className="flex-1 min-w-0 px-3 py-2 text-base font-bold border-2 border-black rounded-xl bg-white focus:outline-none focus:ring-3 focus:ring-[#ccff00] select-all text-neutral-800"
+              className="flex-1 min-w-0 px-3 py-2 text-base font-bold border-2 border-black rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 select-all text-neutral-800"
             />
             <button
               type="button"
