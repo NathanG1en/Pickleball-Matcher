@@ -192,6 +192,8 @@ function getCalendarDayIndex(date: Date, timeZone: string): number {
   return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
 }
 
+const MAX_RELATIVE_NOTIFICATION_DAYS = 7;
+
 export function formatRelativeNotificationDay(
   date: Date,
   now: Date = new Date(),
@@ -202,7 +204,7 @@ export function formatRelativeNotificationDay(
     const diffDays = getCalendarDayIndex(date, safeTimeZone) - getCalendarDayIndex(now, safeTimeZone);
     if (diffDays === 0) return "today";
     if (diffDays === 1) return "tomorrow";
-    if (diffDays > 1) return `in ${diffDays} days`;
+    if (diffDays > 1 && diffDays <= MAX_RELATIVE_NOTIFICATION_DAYS) return `in ${diffDays} days`;
     const shortDate = new Intl.DateTimeFormat("en-US", {
       month: "short",
       day: "numeric",
@@ -214,26 +216,74 @@ export function formatRelativeNotificationDay(
   }
 }
 
+interface PublishNotificationTemplateVars {
+  sender: string;
+  day: string;
+  daySentence: string;
+  relativeDay: string;
+  time: string;
+  cta: string;
+}
+
+export const PUBLISH_NOTIFICATION_TEMPLATES: readonly ((
+  vars: PublishNotificationTemplateVars,
+) => string)[] = [
+  ({ sender, time, relativeDay, cta }) =>
+    `${sender} is proposing pickleball at ${time} ${relativeDay}. ${cta}`,
+  ({ sender, day, time }) => `${sender}'s cooking up a game! Can you make ${day} at ${time}?`,
+  ({ sender, day, time }) => `Dink appointment? ${sender} proposed ${day} at ${time}.`,
+  ({ day, time }) => `The court awaits! Are you in for ${day} at ${time}?`,
+  ({ day, time }) => `It's kind of a big dill. Pickleball ${day} at ${time}?`,
+  ({ day, time }) => `Your social calendar called. Pickleball ${day} at ${time}?`,
+  ({ sender, day, time }) => `Paddles up! ${sender} wants to play ${day} at ${time}.`,
+  ({ daySentence, time }) => `There's a court with your name on it. ${daySentence} at ${time}!`,
+  ({ sender, day, time }) => `Let's relish the opportunity! ${sender} proposed ${day} at ${time}.`,
+  ({ sender, day, time }) => `Don't leave ${sender} hanging! Can you make ${day} at ${time}?`,
+  ({ day, time }) => `The paddles are calling. Pickleball ${day} at ${time}?`,
+  ({ sender, day, time }) => `Ready to get in a pickle? ${sender} proposed ${day} at ${time}.`,
+  ({ day, time }) => `So... pickleball ${day} at ${time}. You coming?`,
+];
+
+function selectPublishTemplateIndex(pollId: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < pollId.length; i += 1) {
+    hash ^= pollId.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % PUBLISH_NOTIFICATION_TEMPLATES.length;
+}
+
 export function buildPublishNotificationCopy(params: {
   groupName: string;
   senderName?: string | null;
   poll: Pick<CourtPollRecord, "id" | "groupId" | "pollType" | "title" | "playAt" | "votingDeadline">;
   timeZone?: string;
   now?: Date;
+  variantIndex?: number;
 }): { title: string; body: string; url: string } {
   const heading = params.poll.title?.trim() || params.groupName;
   const sender = params.senderName?.trim() || params.groupName;
-  const timeLabel = formatTimeOnly(params.poll.playAt, params.timeZone);
+  const time = formatTimeOnly(params.poll.playAt, params.timeZone);
   const relativeDay = formatRelativeNotificationDay(
     params.poll.playAt,
     params.now ?? new Date(),
     params.timeZone,
   );
+  const day = relativeDay.startsWith("on ") ? relativeDay.slice(3) : relativeDay;
+  const daySentence = day.length > 0 ? `${day[0]!.toUpperCase()}${day.slice(1)}` : day;
   const cta = params.poll.pollType === "open_signup" ? "Join now?" : "Vote now?";
+
+  const index =
+    typeof params.variantIndex === "number"
+      ? ((params.variantIndex % PUBLISH_NOTIFICATION_TEMPLATES.length) +
+          PUBLISH_NOTIFICATION_TEMPLATES.length) %
+        PUBLISH_NOTIFICATION_TEMPLATES.length
+      : selectPublishTemplateIndex(params.poll.id);
+  const renderTemplate = PUBLISH_NOTIFICATION_TEMPLATES[index]!;
 
   return {
     title: heading,
-    body: `${sender} is proposing pickleball at ${timeLabel} ${relativeDay}. ${cta}`,
+    body: renderTemplate({ sender, day, daySentence, relativeDay, time, cta }),
     url: `/g/${params.poll.groupId}/polls/${params.poll.id}`,
   };
 }

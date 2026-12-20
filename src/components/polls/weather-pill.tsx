@@ -37,29 +37,26 @@ function WeatherIcon({
 
 export function WeatherPill({
   forecast,
-  uppercase = false,
   className = "",
 }: {
   forecast: CourtWeatherForecast;
   uppercase?: boolean;
   className?: string;
 }) {
-  const rainLabel = uppercase ? "RAIN" : "rain";
-  const windLabel = uppercase ? "MPH" : "mph";
-
   return (
     <span
       data-testid="court-weather-pill"
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs leading-none tabular-nums ${
-        forecast.isAdverse
-          ? "border-2 border-black bg-[#fef08a] font-black text-black"
-          : "border border-neutral-400 bg-white font-bold text-black"
-      } ${uppercase ? "tracking-wide uppercase" : ""} ${className}`}
+      className={`inline-flex flex-wrap items-center gap-x-2.5 gap-y-0.5 rounded-lg border-2 border-black bg-[#fde047] px-2 py-1 text-xs leading-none text-black tabular-nums ${className}`}
     >
-      <WeatherIcon condition={forecast.condition} className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
-      <span>
-        {forecast.tempF}°F · {forecast.precipProbability}% {rainLabel} · {forecast.windMph}{" "}
-        {windLabel}
+      <span className="inline-flex items-center gap-1 font-mono font-black text-black">
+        <WeatherIcon condition={forecast.condition} className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
+        <span>{forecast.tempF}°</span>
+      </span>
+      <span className="font-bold text-black">
+        {forecast.precipProbability}% rain
+      </span>
+      <span className="font-bold text-black">
+        {forecast.windMph} mph
       </span>
     </span>
   );

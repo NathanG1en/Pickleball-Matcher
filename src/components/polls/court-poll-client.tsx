@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState, useSyncExternalStore } from "react";
 import type {
+  CourtPollVoter,
   NotificationDispatchSummary,
   SavedGroupCourt,
   SerializedCourtPollDetails,
@@ -24,6 +25,7 @@ import { PollTimeDate } from "./poll-time-date";
 import { SuggestCourtForm } from "./suggest-court-form";
 import { usePollWeather } from "./use-poll-weather";
 import { useViewerLocation } from "./use-viewer-location";
+import { VoterAvatarStack, VoterListSheet } from "./voter-avatar-stack";
 import { WeatherPill } from "./weather-pill";
 
 const emptySubscribe = () => () => {};
@@ -36,6 +38,8 @@ export function CourtPollClient({
   inAudience,
   initialPushEnabled,
   savedCourts = [],
+  currentAccountId = null,
+  currentVoter = null,
 }: {
   initialPoll: SerializedCourtPollDetails;
   groupName: string;
@@ -44,6 +48,8 @@ export function CourtPollClient({
   inAudience: boolean;
   initialPushEnabled: boolean;
   savedCourts?: readonly SavedGroupCourt[];
+  currentAccountId?: string | null;
+  currentVoter?: CourtPollVoter | null;
 }) {
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const viewerCoords = useViewerLocation();
@@ -57,12 +63,29 @@ export function CourtPollClient({
   const [cantMakeIt, setCantMakeIt] = useState<boolean>(() =>
     Boolean(initialPoll.myResponse?.cantMakeIt),
   );
+  const [voterSheetTarget, setVoterSheetTarget] = useState<
+    { kind: "option"; optionId: string } | { kind: "cantMakeIt" } | null
+  >(null);
   const [busyAction, setBusyAction] = useState<"vote" | "publish" | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const isOpenSignup = data.poll.pollType === "open_signup";
   const canPublishDraft = isHost || (isOpenSignup && canDelete);
+
+  function getProjectedVoters(
+    savedVoters: readonly CourtPollVoter[],
+    isSelected: boolean,
+  ): readonly CourtPollVoter[] {
+    if (!data.isVotingOpen || !currentVoter) {
+      return savedVoters;
+    }
+    const others = savedVoters.filter((v) => v.accountId !== currentVoter.accountId);
+    return isSelected ? [currentVoter, ...others] : others;
+  }
+
+  const projectedCantMakeItVoters = getProjectedVoters(data.cantMakeItVoters, cantMakeIt);
+  const projectedCantMakeItCount = projectedCantMakeItVoters.length;
 
   const weatherQueries = useMemo(
     () =>
@@ -351,33 +374,55 @@ export function CourtPollClient({
                         )
                       : null;
                   const forecast = weatherForecasts[option.id] ?? null;
+                  const projectedVoters = getProjectedVoters(option.voters, checked);
+                  const projectedVoteCount = projectedVoters.length;
+                  const showRow2 = Boolean(mapHref || projectedVoters.length > 0);
+                  const hadMyResponse = Boolean(data.myResponse);
+                  const hasDraftResponse = cantMakeIt || selectedOptionIds.length > 0;
+                  const projectedTotalResponded = data.isVotingOpen
+                    ? Math.max(
+                        0,
+                        data.totalResponded + (hasDraftResponse ? 1 : 0) - (hadMyResponse ? 1 : 0),
+                      )
+                    : data.totalResponded;
+                  const voteBarPercent =
+                    projectedTotalResponded > 0
+                      ? Math.min(100, Math.round((projectedVoteCount / projectedTotalResponded) * 100))
+                      : 0;
 
                   return (
                     <div
                       key={option.id}
-                      className={`rounded-2xl border-2 border-black p-4 transition-all ${
+                      className={`relative overflow-hidden rounded-2xl border-2 border-black p-3.5 sm:p-4 pb-4 sm:pb-4.5 transition-colors ${
                         isConfirmed || checked ? "bg-[#ecfccb]" : "bg-white"
-                      } ${
-                        data.isVotingOpen && (checked || isConfirmed)
-                          ? "shadow-[3px_3px_0px_0px_#000]"
-                          : ""
                       }`}
                     >
+                      {/* Row 1: Checkbox + full-width court name & address + compact vote count */}
                       <div className="flex items-start justify-between gap-3">
                         <label
-                          className={`flex items-start gap-3 flex-1 min-w-0 ${
+                          className={`flex items-start gap-2.5 flex-1 min-w-0 ${
                             data.isVotingOpen ? "cursor-pointer" : ""
                           }`}
                         >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            disabled={!data.isVotingOpen || busyAction !== null}
-                            onChange={() => toggleCourtOption(option.id)}
-                            data-testid={`court-option-${option.id}`}
-                            className="mt-1 h-5 w-5 rounded accent-black shrink-0"
-                          />
-                          <div className="min-w-0">
+                          <span className="relative mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={!data.isVotingOpen || busyAction !== null}
+                              onChange={() => toggleCourtOption(option.id)}
+                              data-testid={`court-option-${option.id}`}
+                              className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className={`pointer-events-none inline-flex h-5 w-5 items-center justify-center rounded-md border-2 border-black transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-black peer-focus-visible:ring-offset-1 ${
+                                checked ? "bg-black text-[#ccff00]" : "bg-white text-transparent"
+                              }`}
+                            >
+                              <CheckIcon className="h-3.5 w-3.5 stroke-[3]" />
+                            </span>
+                          </span>
+                          <div className="min-w-0 flex-1">
                             <span className="block font-display text-lg sm:text-xl font-black uppercase text-black leading-tight break-words">
                               {option.courtName}
                             </span>
@@ -390,66 +435,122 @@ export function CourtPollClient({
                                 />
                               </span>
                             )}
-                            {mapHref && (
-                              <a
-                                href={mapHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={(e) => e.stopPropagation()}
-                                data-testid={`court-map-link-${option.id}`}
-                                className="inline-flex items-center gap-1 mt-1 text-xs font-black uppercase tracking-wide text-neutral-700 hover:text-black underline decoration-2 underline-offset-2"
-                              >
-                                <MapPinIcon className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
-                                <span>{distanceText ? `${distanceText} · Map` : "Map"}</span>
-                              </a>
+                            {option.address && (
+                              <span className="block mt-0.5 text-xs font-semibold text-neutral-600 leading-snug break-words">
+                                {option.address}
+                              </span>
                             )}
                           </div>
                         </label>
-                        <span className="shrink-0 font-mono text-sm font-black text-black tabular-nums">
-                          {option.voteCount}{" "}
-                          {isOpenSignup ? "joined" : option.voteCount === 1 ? "vote" : "votes"}
+                        <span
+                          data-testid={`court-option-count-${option.id}`}
+                          aria-label={`${projectedVoteCount} ${isOpenSignup ? "joined" : projectedVoteCount === 1 ? "vote" : "votes"}`}
+                          className="shrink-0 font-mono text-base font-black text-black tabular-nums leading-tight"
+                        >
+                          {projectedVoteCount}
                         </span>
                       </div>
+
+                      {/* Row 2: Distance · Map pinned left, 22px avatar stack pinned right */}
+                      {showRow2 && (
+                        <div className="mt-2 pl-[30px] flex items-center justify-between gap-2 min-w-0">
+                          {mapHref && (
+                            <a
+                              href={mapHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              data-testid={`court-map-link-${option.id}`}
+                              className="inline-flex h-[22px] items-center gap-1 text-xs font-black uppercase tracking-wide text-neutral-700 hover:text-black underline decoration-2 underline-offset-2 shrink-0"
+                            >
+                              <MapPinIcon className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
+                              <span>{distanceText ? `${distanceText} · Map` : "Map"}</span>
+                            </a>
+                          )}
+
+                          {projectedVoters.length > 0 && (
+                            <VoterAvatarStack
+                              voters={projectedVoters}
+                              onOpen={() => setVoterSheetTarget({ kind: "option", optionId: option.id })}
+                              ariaLabel={`View ${projectedVoters.length} ${projectedVoters.length === 1 ? "player" : "players"} for ${option.courtName}`}
+                              testId={`court-option-voters-${option.id}`}
+                              className="shrink-0 ml-auto"
+                            />
+                          )}
+                        </div>
+                      )}
+
                       {forecast && (
-                        <div className="mt-2 pl-8">
+                        <div className="mt-2 pl-[30px]">
                           <WeatherPill forecast={forecast} uppercase />
                         </div>
                       )}
-                      {(isOpenSignup || isHost) && option.voterNames.length > 0 && (
-                        <p className="mt-2.5 pl-8 text-xs font-bold text-neutral-700">
-                          {option.voterNames.join(", ")}
-                        </p>
-                      )}
+
+                      {/* Bottom shadow bar representing projected vote share */}
+                      <div
+                        aria-hidden="true"
+                        data-testid={`court-option-bar-${option.id}`}
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-black/[0.06]"
+                      >
+                        <div
+                          className="h-full bg-black transition-[width] duration-300 ease-out"
+                          style={{ width: `${voteBarPercent}%` }}
+                        />
+                      </div>
                     </div>
                   );
                 })}
 
-                <label
-                  className={`flex items-center justify-between gap-3 rounded-xl border-2 border-black p-3.5 ${
+                <div
+                  className={`rounded-2xl border-2 border-black p-3.5 transition-all ${
                     cantMakeIt ? "bg-neutral-200" : "bg-white"
-                  } ${data.isVotingOpen ? "cursor-pointer" : ""}`}
+                  }`}
                 >
-                  <span className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={cantMakeIt}
-                      disabled={!data.isVotingOpen || busyAction !== null}
-                      onChange={handleSelectCantMakeIt}
-                      data-testid="cant-make-it-option"
-                      className="h-5 w-5 accent-black"
-                    />
-                    <span className="text-base font-black text-black">Can&apos;t make it</span>
-                  </span>
-                  <span className="font-mono text-sm font-black text-neutral-700">
-                    {data.cantMakeItCount}{" "}
-                    {isOpenSignup ? "" : data.cantMakeItCount === 1 ? "vote" : "votes"}
-                  </span>
-                </label>
-                {isHost && data.cantMakeItNames.length > 0 && (
-                  <p className="pl-2 text-xs font-bold text-neutral-700">
-                    Can&apos;t make it: {data.cantMakeItNames.join(", ")}
-                  </p>
-                )}
+                  <div className="flex items-center justify-between gap-3">
+                    <label
+                      className={`flex items-center gap-2.5 flex-1 min-w-0 ${
+                        data.isVotingOpen ? "cursor-pointer" : ""
+                      }`}
+                    >
+                      <span className="relative inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                        <input
+                          type="checkbox"
+                          checked={cantMakeIt}
+                          disabled={!data.isVotingOpen || busyAction !== null}
+                          onChange={handleSelectCantMakeIt}
+                          data-testid="cant-make-it-option"
+                          className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none inline-flex h-5 w-5 items-center justify-center rounded-md border-2 border-black transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-black peer-focus-visible:ring-offset-1 ${
+                            cantMakeIt ? "bg-black text-[#ccff00]" : "bg-white text-transparent"
+                          }`}
+                        >
+                          <CheckIcon className="h-3.5 w-3.5 stroke-[3]" />
+                        </span>
+                      </span>
+                      <span className="text-base font-black text-black">Can&apos;t make it</span>
+                    </label>
+
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      {projectedCantMakeItVoters.length > 0 && (
+                        <VoterAvatarStack
+                          voters={projectedCantMakeItVoters}
+                          onOpen={() => setVoterSheetTarget({ kind: "cantMakeIt" })}
+                          ariaLabel={`View ${projectedCantMakeItVoters.length} ${projectedCantMakeItVoters.length === 1 ? "player" : "players"} who can't make it`}
+                          testId="cant-make-it-voters"
+                        />
+                      )}
+                      <span
+                        aria-label={`${projectedCantMakeItCount} can't make it`}
+                        className="font-mono text-base font-black text-neutral-700 tabular-nums"
+                      >
+                        {projectedCantMakeItCount}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {data.isVotingOpen && (inAudience || isHost) && data.options.length < 12 && (
@@ -534,6 +635,57 @@ export function CourtPollClient({
           {error}
         </p>
       )}
+      {(() => {
+        if (!voterSheetTarget) {
+          return (
+            <VoterListSheet
+              isOpen={false}
+              onClose={() => setVoterSheetTarget(null)}
+              title=""
+              subtitle=""
+              statusLabel={isOpenSignup ? "Joined" : "Voted"}
+              voters={[]}
+              currentAccountId={currentAccountId}
+            />
+          );
+        }
+
+        if (voterSheetTarget.kind === "cantMakeIt") {
+          const count = projectedCantMakeItVoters.length;
+          return (
+            <VoterListSheet
+              isOpen
+              onClose={() => setVoterSheetTarget(null)}
+              title="Can't make it"
+              subtitle={`${count} ${count === 1 ? "player" : "players"} can't make it`}
+              statusLabel="Can't make it"
+              voters={projectedCantMakeItVoters}
+              currentAccountId={currentAccountId}
+            />
+          );
+        }
+
+        const targetOption = data.options.find((opt) => opt.id === voterSheetTarget.optionId);
+        const isTargetSelected = Boolean(
+          targetOption && !cantMakeIt && selectedOptionIds.includes(targetOption.id),
+        );
+        const voters = targetOption
+          ? getProjectedVoters(targetOption.voters, isTargetSelected)
+          : [];
+        const count = voters.length;
+        const verb = isOpenSignup ? "joined" : "voted";
+        return (
+          <VoterListSheet
+            isOpen={Boolean(targetOption)}
+            onClose={() => setVoterSheetTarget(null)}
+            title={targetOption?.courtName ?? ""}
+            subtitle={`${count} ${count === 1 ? "player" : "players"} ${verb}`}
+            statusLabel={isOpenSignup ? "Joined" : "Voted"}
+            voters={voters}
+            currentAccountId={currentAccountId}
+          />
+        );
+      })()}
     </div>
   );
 }

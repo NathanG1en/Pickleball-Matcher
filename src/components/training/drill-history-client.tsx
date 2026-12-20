@@ -192,7 +192,7 @@ export function EditableAttemptRow({
 
             {!isPartnerAttempt && (
               <>
-                <div>
+                <div className="min-w-0">
                   <label htmlFor={`edit-date-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
                     Practice Date
                   </label>
@@ -389,7 +389,7 @@ export function EditAttemptButton({
           </div>
         )}
 
-        <div>
+        <div className="min-w-0">
           <label htmlFor={`edit-date-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
             Date
           </label>
