@@ -988,7 +988,19 @@ export class InMemoryRepositories implements DomainRepository {
     this.state.players = this.state.players.map((player) =>
       player.id === membership.id ? { ...player, active: false } : player,
     );
+    this.closeAttendanceOnDeactivation(membership.id, groupId);
     return true;
+  }
+
+  /** Mirrors the Postgres players_close_attendance_on_deactivation trigger (#231). */
+  private closeAttendanceOnDeactivation(playerId: string, groupId: string) {
+    this.state.attendance = this.state.attendance.map((att) => {
+      const session = this.state.sessions.find((s) => s.id === att.sessionId);
+      if (att.playerId === playerId && att.leftRound === null && session?.groupId === groupId && session.status === "active") {
+        return { ...att, leftRound: session.currentRoundNumber + 1 };
+      }
+      return att;
+    });
   }
 
   async listPlayerSessionHistory(accountId: string): Promise<readonly PlayerSessionHistoryRecord[]> {
@@ -1263,7 +1275,11 @@ export class InMemoryRepositories implements DomainRepository {
           }
         }
       }
-      if (player.active !== undefined) Object.assign(existing, { active: player.active });
+      if (player.active !== undefined) {
+        const wasActive = existing.active;
+        Object.assign(existing, { active: player.active });
+        if (wasActive && !player.active) this.closeAttendanceOnDeactivation(existing.id, existing.groupId);
+      }
       if (player.pinned !== undefined) Object.assign(existing, { pinned: player.pinned });
       if (player.initialRatingEdited !== undefined) {
         Object.assign(existing, { initialRatingEdited: player.initialRatingEdited });

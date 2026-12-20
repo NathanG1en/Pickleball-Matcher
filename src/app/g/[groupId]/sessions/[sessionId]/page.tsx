@@ -11,7 +11,7 @@ import {
   getActivePlayerAccountId,
   getCachedPlayerAccount,
 } from "@/app/actions/action-context";
-import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
+import { viewOpenPlaySession } from "@/lib/sessions/open-play-auto-close";
 import { SessionManagerClient } from "./session-manager-client";
 import { OpenPlayManagerClient } from "./open-play-manager-client";
 import type { RoundProposal } from "@/lib/domain/types";
@@ -68,31 +68,12 @@ export default async function ActiveSessionPage({
     redirect(`/g/${groupId}/join?next=${encodeURIComponent(sessionPath)}`);
   }
 
-  const autoCloseResult =
-    sessionRecord.type === "open_play" && sessionRecord.status === "active"
-      ? await autoCloseOpenPlaySessionIfInactive(
-          repository,
-          sessionRecord,
-          defaultDependencies.now(),
-          startedRounds,
-        )
-      : { session: sessionRecord, closed: false };
-  const effectiveSession = autoCloseResult.session;
-  const effectiveRounds = autoCloseResult.closed
-    ? await repository.listStartedRounds(sessionId)
-    : startedRounds;
+  // Viewing never writes (#231): a session past the inactivity window is shown closed.
+  const { session: effectiveSession, startedRounds: effectiveRounds } =
+    viewOpenPlaySession(sessionRecord, startedRounds, defaultDependencies.now());
 
   const isHost = Boolean(accountId && group.ownerAccountId === accountId);
 
-  const activePlayerIds = new Set(players.filter((p) => p.active).map((p) => p.id));
-  const sanitizedAttendance = effectiveSession.status === "active"
-    ? attendance.map((a) => {
-        if (a.leftRound === null && !activePlayerIds.has(a.playerId)) {
-          return { ...a, leftRound: effectiveSession.currentRoundNumber + 1 };
-        }
-        return a;
-      })
-    : attendance;
 
   if (effectiveSession.type === "open_play") {
     const groupPermissions = parseGroupOrganizerPermissions(group.organizerPermissions);
@@ -105,7 +86,7 @@ export default async function ActiveSessionPage({
           groupName={group.name}
           session={effectiveSession}
           players={players}
-          attendance={sanitizedAttendance}
+          attendance={attendance}
           startedRounds={effectiveRounds}
           isOrganizer={isOrganizer}
           isHost={isHost}
@@ -155,7 +136,7 @@ export default async function ActiveSessionPage({
         groupName={group.name}
         session={sessionRecord}
         players={players}
-        attendance={sanitizedAttendance}
+        attendance={attendance}
         startedRounds={startedRounds}
         partnerRequests={partnerRequests}
         initialProposal={initialProposal}

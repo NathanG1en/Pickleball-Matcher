@@ -871,9 +871,8 @@ describe("Open Play Server Actions", () => {
     expect(shouldAutoCloseOpenPlay(startRes.data, rounds, new Date())).toBe(false);
   });
 
-  it("auto-closes a stale Open Play session when starting a new Open Play session", async () => {
+  async function insertStaleOpenPlaySession(staleId = "ses_stale_open_play") {
     const fiveHoursAgo = new Date(Date.now() - 5 * 60 * 60 * 1000);
-    const staleId = "ses_stale_open_play";
     await repository.insertSession(
       {
         id: staleId,
@@ -914,6 +913,11 @@ describe("Open Play Server Actions", () => {
       matchPlayers: [],
       sits: [],
     });
+    return { staleId, fiveHoursAgo };
+  }
+
+  it("auto-closes a stale Open Play session when starting a new Open Play session", async () => {
+    const { staleId, fiveHoursAgo } = await insertStaleOpenPlaySession();
 
     const newRes = await startOpenPlaySessionAction({ groupId: "g1" });
     expect(newRes.ok).toBe(true);
@@ -921,6 +925,32 @@ describe("Open Play Server Actions", () => {
     const staleSession = await repository.getSession(staleId);
     expect(staleSession?.status).toBe("completed");
     expect(staleSession?.endedAt?.getTime()).toBe(fiveHoursAgo.getTime() + 60_000);
+  });
+
+  it("shows a stale Open Play session as closed when syncing, without writing it (#231)", async () => {
+    const { staleId, fiveHoursAgo } = await insertStaleOpenPlaySession();
+
+    const res = await syncOpenPlaySessionAction({ groupId: "g1", sessionId: staleId });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.data.session.status).toBe("completed");
+    expect(res.data.session.endedAt?.getTime()).toBe(fiveHoursAgo.getTime() + 60_000);
+    expect(res.data.startedRounds.map(sr => sr.round.status)).toEqual(["completed"]);
+
+    const stored = await repository.getSession(staleId);
+    expect(stored?.status).toBe("active");
+    expect((await repository.listStartedRounds(staleId))[0].round.status).toBe("started");
+  });
+
+  it("closes a stale Open Play session at its last activity before ending it (#231)", async () => {
+    const { staleId, fiveHoursAgo } = await insertStaleOpenPlaySession();
+
+    const res = await endOpenPlaySessionAction({ groupId: "g1", sessionId: staleId });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    // Not "now": the same end time the old page-load close would have written.
+    expect(res.data.endedAt?.getTime()).toBe(fiveHoursAgo.getTime() + 60_000);
+    expect((await repository.getSession(staleId))?.status).toBe("completed");
   });
 
   it("allows regular members to start Open Play only when members_start_open_play is enabled", async () => {

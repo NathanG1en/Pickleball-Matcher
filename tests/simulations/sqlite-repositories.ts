@@ -890,10 +890,33 @@ export class SqliteDomainRepository implements DomainRepository {
     const group = await this.getGroup(groupId);
     if (group?.ownerAccountId === accountId) return false;
     this.db.prepare("DELETE FROM group_organizers WHERE group_id = ? AND account_id = ?").run(groupId, accountId);
+    const leaving = this.db
+      .prepare("SELECT id FROM players WHERE group_id = ? AND account_id = ? AND active = 1")
+      .all(groupId, accountId) as { id: string }[];
     const result = this.db.prepare(
       "UPDATE players SET active = 0 WHERE group_id = ? AND account_id = ? AND active = 1",
     ).run(groupId, accountId);
+    for (const { id } of leaving) this.closeAttendanceOnDeactivation(id, groupId);
     return result.changes > 0;
+  }
+
+  /** Mirrors the Postgres players_close_attendance_on_deactivation trigger (#231). */
+  private closeAttendanceOnDeactivation(playerId: string, groupId: string) {
+    this.db
+      .prepare(`
+          UPDATE session_attendance
+          SET left_round = (
+            SELECT COALESCE(s.current_round_number + 1, 1)
+            FROM sessions s
+            WHERE s.id = session_attendance.session_id
+          )
+          WHERE player_id = ?
+            AND left_round IS NULL
+            AND session_id IN (
+              SELECT id FROM sessions WHERE group_id = ? AND status = 'active'
+            )
+      `)
+      .run(playerId, groupId);
   }
 
   private mapPlayerRecord(row: PlayerRow): PlayerRecord {
@@ -1148,9 +1171,13 @@ export class SqliteDomainRepository implements DomainRepository {
         .run(player.gender ?? null, player.id, player.groupId);
     }
     if (player.active !== undefined) {
+      const wasActive = (this.db
+        .prepare("SELECT active FROM players WHERE id = ? AND group_id = ?")
+        .get(player.id, player.groupId) as { active: number } | undefined)?.active === 1;
       this.db
         .prepare("UPDATE players SET active = ? WHERE id = ? AND group_id = ?")
         .run(player.active ? 1 : 0, player.id, player.groupId);
+      if (wasActive && !player.active) this.closeAttendanceOnDeactivation(player.id, player.groupId);
     }
     if (player.initialRating !== undefined) {
       this.db

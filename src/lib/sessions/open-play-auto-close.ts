@@ -72,6 +72,43 @@ export function computeOpenPlayAutoCloseEndedAt(
   return new Date(Math.min(now.getTime(), candidateMs));
 }
 
+/**
+ * What an inactive Open Play session looks like once it is closed: the session
+ * completed at `endedAt`, and every started round completed with it. Pure; the
+ * persisted close below writes exactly this.
+ */
+function closedOpenPlayState(
+  session: SessionRecord,
+  startedRounds: readonly StartedRoundRecord[],
+  now: Date,
+): { session: SessionRecord; startedRounds: StartedRoundRecord[] } {
+  const endedAt = computeOpenPlayAutoCloseEndedAt(session, startedRounds, now);
+  return {
+    session: { ...session, status: "completed", endedAt, version: session.version + 1 },
+    startedRounds: startedRounds.map(sr =>
+      sr.round.status === "started"
+        ? { ...sr, round: { ...sr.round, status: "completed", completedAt: endedAt, version: sr.round.version + 1 } }
+        : sr),
+  };
+}
+
+/**
+ * Read-side view of an Open Play session (#231): pages and polling show a session
+ * past the inactivity window as closed without writing anything. The row itself is
+ * closed by the next write that touches the session (see `loadOpenPlaySessionForWrite`)
+ * or the group's next session start.
+ */
+export function viewOpenPlaySession(
+  session: SessionRecord,
+  startedRounds: readonly StartedRoundRecord[],
+  now: Date,
+): { session: SessionRecord; startedRounds: readonly StartedRoundRecord[] } {
+  if (!shouldAutoCloseOpenPlay(session, startedRounds, now)) {
+    return { session, startedRounds };
+  }
+  return closedOpenPlayState(session, startedRounds, now);
+}
+
 export async function autoCloseOpenPlaySessionIfInactive(
   repository: DomainRepository,
   session: SessionRecord,
@@ -100,30 +137,32 @@ export async function autoCloseOpenPlaySessionIfInactive(
       return freshSession;
     }
 
-    const endedAt = computeOpenPlayAutoCloseEndedAt(freshSession, freshRounds, now);
-
-    for (const sr of freshRounds) {
-      if (sr.round.status === "started") {
-        await transaction.updateRound({
-          ...sr.round,
-          status: "completed",
-          completedAt: endedAt,
-          version: sr.round.version + 1,
-        });
+    const closedState = closedOpenPlayState(freshSession, freshRounds, now);
+    for (let index = 0; index < freshRounds.length; index++) {
+      if (freshRounds[index].round.status === "started") {
+        await transaction.updateRound(closedState.startedRounds[index].round);
       }
     }
-
-    const completedSession: SessionRecord = {
-      ...freshSession,
-      status: "completed",
-      endedAt,
-      version: freshSession.version + 1,
-    };
-    await transaction.updateSession(completedSession);
+    await transaction.updateSession(closedState.session);
     await replayRatingsAndSynergies(freshSession.groupId, transaction);
     closed = true;
-    return completedSession;
+    return closedState.session;
   });
 
   return { session: updatedSession, closed };
+}
+
+/**
+ * Loads a session for an action that is about to change it, first closing it if it
+ * has passed the Open Play inactivity window, so writes see the same closed session
+ * that pages show.
+ */
+export async function loadOpenPlaySessionForWrite(
+  repository: DomainRepository,
+  sessionId: string,
+  now: Date,
+): Promise<SessionRecord | null> {
+  const session = await repository.getSession(sessionId);
+  if (!session) return null;
+  return (await autoCloseOpenPlaySessionIfInactive(repository, session, now)).session;
 }
