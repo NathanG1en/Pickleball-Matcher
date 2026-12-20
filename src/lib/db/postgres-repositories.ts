@@ -18,6 +18,7 @@ import {
   type SharedGroupGuestSummary,
   DEFAULT_GROUP_ORGANIZER_PERMISSIONS,
   MatchPlayerRecord,
+  LiveStampRound,
   MatchRecord,
   MatchResultContext,
   OAuthAccountRecord,
@@ -2875,6 +2876,34 @@ export class PostgresRepositories implements DomainRepository {
       from session_attendance where session_id = ${sessionId} order by player_id
     `;
     return rows.map(mapAttendance);
+  }
+
+  async listLiveStampRounds(sessionId: string): Promise<readonly LiveStampRound[]> {
+    type StampRow = { round_id: string; round_status: RoundRecord["status"]; match_id: string | null;
+      court_number: number | null; match_status: MatchRecord["status"] | null;
+      team1_score: number | null; team2_score: number | null };
+    // One flat join over only the columns the fingerprint reads (#234); the poll
+    // runs every few seconds per viewer, so skip match players, sits and JSON.
+    const rows = await this.query<StampRow[]>`
+      select r.id as round_id, r.status as round_status, m.id as match_id, m.court_number,
+             m.status as match_status, m.team1_score, m.team2_score
+      from rounds r left join matches m on m.round_id = r.id
+      where r.session_id = ${sessionId}
+      order by r.round_number, m.court_number, m.id
+    `;
+    const rounds: { round: LiveStampRound["round"]; matches: LiveStampRound["matches"][number][] }[] = [];
+    for (const row of rows) {
+      let current = rounds.at(-1);
+      if (current?.round.id !== row.round_id) {
+        current = { round: { id: row.round_id, status: row.round_status }, matches: [] };
+        rounds.push(current);
+      }
+      if (row.match_id !== null) {
+        current.matches.push({ id: row.match_id, courtNumber: row.court_number!, status: row.match_status!,
+          team1Score: row.team1_score, team2Score: row.team2_score });
+      }
+    }
+    return rounds;
   }
 
   async listStartedRounds(sessionId: string): Promise<readonly StartedRoundRecord[]> {

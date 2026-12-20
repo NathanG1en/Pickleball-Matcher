@@ -20,6 +20,7 @@ import type {
   PlayerSynergyRecord,
   PairMatchSynergyResult,
   MatchPlayerRecord,
+  LiveStampRound,
   MatchRecord,
   MatchResultContext,
   OAuthAccountRecord,
@@ -1515,6 +1516,10 @@ export class InMemoryRepositories implements DomainRepository {
 
   async listAttendance(sessionId: string) {
     return this.state.attendance.filter((item) => item.sessionId === sessionId);
+  }
+
+  async listLiveStampRounds(sessionId: string): Promise<readonly LiveStampRound[]> {
+    return (await this.listStartedRounds(sessionId)).map(({ round, matches }) => ({ round, matches }));
   }
 
   async listStartedRounds(sessionId: string): Promise<readonly StartedRoundRecord[]> {

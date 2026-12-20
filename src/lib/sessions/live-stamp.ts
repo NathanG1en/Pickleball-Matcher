@@ -1,5 +1,6 @@
 import type {
   AttendanceRecord,
+  LiveStampRound,
   PlayerRecord,
   SessionRecord,
   StartedRoundRecord,
@@ -13,7 +14,7 @@ import type {
  */
 export function buildSessionLiveStamp(
   session: Pick<SessionRecord, "status" | "currentRoundNumber" | "version">,
-  startedRounds: readonly Pick<StartedRoundRecord, "round" | "matches">[],
+  startedRounds: readonly LiveStampRound[],
 ): string {
   const rounds = startedRounds.map(({ round, matches }) => {
     const matchParts = [...matches]

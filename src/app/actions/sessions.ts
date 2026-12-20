@@ -912,7 +912,7 @@ export async function getSessionLiveStampAction(input: unknown): Promise<ActionR
     const repository = getActionRepository();
     const [session, startedRounds, canView] = await Promise.all([
       repository.getSession(parsed.data.sessionId),
-      repository.listStartedRounds(parsed.data.sessionId),
+      repository.listLiveStampRounds(parsed.data.sessionId),
       canViewGroupSession(parsed.data.groupId),
     ]);
     if (!session || session.groupId !== parsed.data.groupId || !canView) {

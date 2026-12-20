@@ -31,7 +31,7 @@ export async function GET(
     const repository = getActionRepository();
     const [session, startedRounds, canView] = await Promise.all([
       repository.getSession(sessionId),
-      repository.listStartedRounds(sessionId),
+      repository.listLiveStampRounds(sessionId),
       canViewGroupSession(groupId),
     ]);
 

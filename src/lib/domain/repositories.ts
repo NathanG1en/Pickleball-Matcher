@@ -38,6 +38,7 @@ import type {
   TrainingResultParticipantRecord,
   PartnerTrainingRequest,
   TrainingProgressSummary,
+  LiveStampRound,
 } from "@/lib/domain/types";
 
 export interface DomainRepository {
@@ -154,6 +155,11 @@ export interface DomainRepository {
   ): Promise<PlayerRecord>;
   listAttendance(sessionId: string): Promise<readonly AttendanceRecord[]>;
   listStartedRounds(sessionId: string): Promise<readonly StartedRoundRecord[]>;
+  /**
+   * Just the round and match fields the live-session fingerprint reads, in round
+   * order (#234). Cheap enough to poll; use listStartedRounds for anything else.
+   */
+  listLiveStampRounds(sessionId: string): Promise<readonly LiveStampRound[]>;
   getRound(roundId: string): Promise<RoundRecord | null>;
   getRoundCompletionContext(roundId: string): Promise<RoundCompletionContext | null>;
   getMatch(matchId: string): Promise<MatchRecord | null>;

@@ -14,6 +14,7 @@ import type {
   PlayerSessionHistoryRecord,
   PlayerSynergyRecord,
   MatchPlayerRecord,
+  LiveStampRound,
   MatchRecord,
   MatchResultContext,
   OAuthAccountRecord,
@@ -1341,6 +1342,10 @@ export class SqliteDomainRepository implements DomainRepository {
       joinedRound: row.joined_round,
       leftRound: row.left_round,
     }));
+  }
+
+  async listLiveStampRounds(sessionId: string): Promise<readonly LiveStampRound[]> {
+    return (await this.listStartedRounds(sessionId)).map(({ round, matches }) => ({ round, matches }));
   }
 
   async listStartedRounds(sessionId: string): Promise<readonly StartedRoundRecord[]> {
