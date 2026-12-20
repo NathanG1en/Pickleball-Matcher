@@ -562,7 +562,7 @@ export function ScoreHistoryChart({
               <polyline
                 points={points.map((point) => `${point.x},${point.y}`).join(" ")}
                 fill="none"
-                stroke="#111"
+                stroke="#000"
                 strokeWidth="2.25"
                 strokeLinejoin="round"
                 strokeLinecap="round"

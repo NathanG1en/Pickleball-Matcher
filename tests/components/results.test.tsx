@@ -188,7 +188,7 @@ describe("ResultsEntryView Component", () => {
     expect(html).toContain('<span class="text-neutral-500 font-semibold"> &amp; </span>');
     expect(html).toContain('<span class="text-black">Christopher-Alexander Longname</span>');
     // Serving-first team box is outlined, while non-serving viewer team box is not outlined
-    expect(html).toContain("ring-1 ring-[#111111]");
+    expect(html).toContain("ring-1 ring-black");
   });
 
   it("flags a tied draft on the card and disables Save & Start Next Round", () => {
@@ -421,7 +421,7 @@ describe("ResultsEntryView Component", () => {
     expect(html).toContain("+ Add Game");
     expect(html).toContain("Reshuffle");
     expect(html).toContain('data-testid="reshuffle-matchups-button"');
-    expect(html).toContain("shadow-[2px_2px_0px_0px_#111111]");
+    expect(html).toContain("shadow-[2px_2px_0px_0px_#000]");
     expect(html).toContain("rounded-xl");
     expect(html).toContain("bg-white");
   });
@@ -759,7 +759,7 @@ describe("ResultsEntryView Component", () => {
       // Court 1 has m1 with scores 11-9 (Team 1 won)
       expect(html).toContain('data-testid="court-1-team-1-winner-button"');
       expect(html).toContain('data-testid="court-1-team-2-winner-button"');
-      expect(html).toContain("bg-[#111111] text-[#ccff00]");
+      expect(html).toContain("bg-black text-[#ccff00]");
       expect(html).toContain(">Won<");
 
       // Court 2 has m2 which is cancelled, so it does not render winner buttons

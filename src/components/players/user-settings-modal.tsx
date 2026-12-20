@@ -458,9 +458,9 @@ export function UserSettingsModal({
           <div className="flex items-center justify-between gap-3 pb-3">
             <h2
               id={titleId}
-              className="min-w-0 font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-[#111111] flex items-center gap-2"
+              className="min-w-0 font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-black flex items-center gap-2"
             >
-              <GearIcon className="h-5 w-5 text-[#111111] shrink-0" />
+              <GearIcon className="h-5 w-5 text-black shrink-0" />
               <span>Settings</span>
             </h2>
             {/* shrink-0 so nothing in the header can push the close button out of the dialog */}
@@ -491,8 +491,8 @@ export function UserSettingsModal({
               onClick={() => setActiveTab("account")}
               className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === "account"
-                  ? "border-[#111111] text-[#111111] font-black"
-                  : "border-transparent text-neutral-500 font-bold hover:text-[#111111]"
+                  ? "border-black text-black font-black"
+                  : "border-transparent text-neutral-500 font-bold hover:text-black"
               }`}
             >
               Account
@@ -508,8 +508,8 @@ export function UserSettingsModal({
               onClick={() => setActiveTab("privacy")}
               className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === "privacy"
-                  ? "border-[#111111] text-[#111111] font-black"
-                  : "border-transparent text-neutral-500 font-bold hover:text-[#111111]"
+                  ? "border-black text-black font-black"
+                  : "border-transparent text-neutral-500 font-bold hover:text-black"
               }`}
             >
               Privacy
@@ -525,8 +525,8 @@ export function UserSettingsModal({
               onClick={() => setActiveTab("notifications")}
               className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === "notifications"
-                  ? "border-[#111111] text-[#111111] font-black"
-                  : "border-transparent text-neutral-500 font-bold hover:text-[#111111]"
+                  ? "border-black text-black font-black"
+                  : "border-transparent text-neutral-500 font-bold hover:text-black"
               }`}
             >
               Alerts

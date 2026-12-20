@@ -141,9 +141,9 @@ export function GroupSettingsModal({
           <div className="flex items-center justify-between gap-3 pb-3">
             <h2
               id={titleId}
-              className="min-w-0 font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-[#111111] flex items-center gap-2"
+              className="min-w-0 font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-black flex items-center gap-2"
             >
-              <GearIcon className="h-5 w-5 text-[#111111] shrink-0" />
+              <GearIcon className="h-5 w-5 text-black shrink-0" />
               <span className="truncate">Group Settings</span>
             </h2>
             <button
@@ -186,10 +186,10 @@ export function GroupSettingsModal({
                     isActive
                       ? isDanger
                         ? "border-[#E32929] text-[#E32929] font-black"
-                        : "border-[#111111] text-[#111111] font-black"
+                        : "border-black text-black font-black"
                       : isDanger
                         ? "border-transparent text-red-700/80 font-bold hover:text-[#E32929]"
-                        : "border-transparent text-neutral-500 font-bold hover:text-[#111111]"
+                        : "border-transparent text-neutral-500 font-bold hover:text-black"
                   }`}
                 >
                   {tab.label}

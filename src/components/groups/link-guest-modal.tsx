@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import {
   linkGuestPlayerAction,
   linkGuestToGuestAccountAction,
@@ -285,41 +286,19 @@ export function LinkGuestModal({
         </div>
 
         {/* Mode Tabs */}
-        <div role="tablist" aria-label="Link target type" className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "public"}
-            onClick={() => {
-              setActiveTab("public");
-              setPendingGuestMerge(null);
-              setError(null);
-            }}
-            className={`rounded-xl border-2 border-black px-3 py-2 text-xs font-black transition-colors cursor-pointer ${
-              activeTab === "public"
-                ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
-                : "bg-white text-neutral-700 hover:bg-neutral-50"
-            }`}
-          >
-            Public Account
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "guest"}
-            onClick={() => {
-              setActiveTab("guest");
-              setError(null);
-            }}
-            className={`rounded-xl border-2 border-black px-3 py-2 text-xs font-black transition-colors cursor-pointer ${
-              activeTab === "guest"
-                ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
-                : "bg-white text-neutral-700 hover:bg-neutral-50"
-            }`}
-          >
-            Guest Profile
-          </button>
-        </div>
+        <SegmentedTabs
+          ariaLabel="Link target type"
+          value={activeTab}
+          onChange={(nextTab) => {
+            setActiveTab(nextTab);
+            if (nextTab === "public") setPendingGuestMerge(null);
+            setError(null);
+          }}
+          items={[
+            { value: "public", label: "Public Account" },
+            { value: "guest", label: "Guest Profile" },
+          ]}
+        />
 
         {error && (
           <p role="alert" className="rounded-xl border-2 border-red-500 bg-red-50 p-2.5 text-xs font-bold text-red-600">

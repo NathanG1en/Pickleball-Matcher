@@ -174,7 +174,7 @@ export function NewSessionClient({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Card 1: Normal Session */}
           <div
-            className="bg-white border-2 border-[#111111] rounded-2xl p-5 sm:p-6 space-y-4 transition-[transform,background-color,box-shadow,border-color,color,opacity] flex flex-col justify-between"
+            className="bg-white border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4 transition-[transform,background-color,box-shadow,border-color,color,opacity] flex flex-col justify-between"
           >
             <div>
               <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
@@ -209,7 +209,7 @@ export function NewSessionClient({
 
           {/* Card 2: Open Play Session */}
           <div
-            className="bg-white border-2 border-[#111111] rounded-2xl p-5 sm:p-6 space-y-4 transition-[transform,background-color,box-shadow,border-color,color,opacity] flex flex-col justify-between"
+            className="bg-white border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4 transition-[transform,background-color,box-shadow,border-color,color,opacity] flex flex-col justify-between"
           >
             <div>
               <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
@@ -264,7 +264,7 @@ export function NewSessionClient({
             >
               ← Back to Players
             </button>
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-[#111111]">
+            <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-black">
               Step 3 of 3
             </span>
           </div>
@@ -295,7 +295,7 @@ export function NewSessionClient({
           </div>
 
           {/* Sticky Mobile Action Bar */}
-          <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] p-4 bg-white/95 backdrop-blur-md border-t-2 border-[#111111] z-40">
+          <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] p-4 bg-white/95 backdrop-blur-md border-t-2 border-black z-40">
             <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex items-center justify-between gap-4">
               <div className="text-left">
                 <p className="text-base font-bold text-black tracking-tight">

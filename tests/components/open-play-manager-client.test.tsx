@@ -690,7 +690,7 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain("bg-[#fde047]");
     expect(html).not.toContain("Select Winner");
     expect(html).not.toContain("Winner (11)");
-    expect(html).toContain("rounded-lg border-[1.5px] border-[#111111]");
+    expect(html).toContain("rounded-lg border-[1.5px] border-black");
     expect(html).toContain("whitespace-nowrap");
   });
 
