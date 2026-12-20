@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   addDrillToPersonalPlanAction,
   removeDrillFromPersonalPlanAction,
-  updatePersonalPlanItemBenchmarkAction,
 } from "@/app/actions/training";
 import type {
   PersonalTrainingPlanRecord,
@@ -14,7 +13,12 @@ import type {
   ChallengeTemplateRecord,
   TrainingResultRecord,
 } from "@/lib/domain/types";
-import { formatTargetDisplay, formatWeekOf, getWeekNumberFromDate, getSundayFromYearWeek } from "@/lib/domain/training-calculator";
+import {
+  formatTargetDisplay,
+  formatWeekOf,
+  getWeekNumberFromDate,
+  getSundayFromYearWeek,
+} from "@/lib/domain/training-calculator";
 import { drillSkillLevelSearchText } from "@/lib/domain/drill-skill-levels";
 import {
   TargetIcon,
@@ -22,14 +26,15 @@ import {
   ZapIcon,
   SearchIcon,
   XIcon,
-  CalendarIcon,
+  PlusIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "@/components/ui/icons";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { type RosterPlayerOption } from "@/components/training/inline-result-logger";
-import { DrillPreviewDrawer, type DrawerDrillEntry } from "@/components/training/drill-preview-drawer";
-import { PlanProgress, isGeneratedPlanTitle } from "@/components/training/plan-progress";
-import { PastPlansModal, type PastPlanSummary } from "@/components/training/past-plans-modal";
+import { DrillPreviewDrawer } from "@/components/training/drill-preview-drawer";
+import { isGeneratedPlanTitle } from "@/components/training/plan-progress";
+import { type PastPlanSummary } from "@/components/training/past-plans-modal";
 import type { LastResultSummary } from "@/lib/domain/training-history";
 
 export interface PersonalTrainingPlanCardProps {
@@ -51,7 +56,7 @@ export interface PersonalTrainingPlanCardProps {
   readonly personalBests?: Readonly<Record<string, number>>;
   /** Recent results per drill id, shown in the drill preview drawer. */
   readonly recentResultsByChallenge?: Readonly<Record<string, readonly TrainingResultRecord[]>>;
-  /** All personal plans for this account to browse past plans. */
+  /** All personal plans for this account. */
   readonly pastPlans?: readonly PastPlanSummary[];
   /** Whether the card is currently displaying a past plan (not current week). */
   readonly isViewingPastPlan?: boolean;
@@ -91,7 +96,6 @@ export function PersonalTrainingPlanCard({
   lastResults = {},
   personalBests = {},
   recentResultsByChallenge = {},
-  pastPlans = [],
   isViewingPastPlan = false,
 }: PersonalTrainingPlanCardProps) {
   const { year: fallbackYear, weekNumber: fallbackWeek } = getWeekNumberFromDate();
@@ -117,18 +121,13 @@ export function PersonalTrainingPlanCard({
     setPrevPlanItems(currentPlan?.items);
     setItems(currentPlan?.items ?? []);
   }
-  // Attempts saved in this view (per drill) that haven't been undone.
   const [sessionSaveCounts, setSessionSaveCounts] = useState<Record<string, number>>({});
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
-  const [isEditMode, setIsEditMode] = useState(false);
-  const [isPastPlansModalOpen, setIsPastPlansModalOpen] = useState(false);
+  const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
   const [pickerSearchQuery, setPickerSearchQuery] = useState("");
   const [pickerCategory, setPickerCategory] = useState("all");
   const [isAddingId, setIsAddingId] = useState<string | null>(null);
   const [isRemovingId, setIsRemovingId] = useState<string | null>(null);
-  const [editingBenchmarkItemId, setEditingBenchmarkItemId] = useState<string | null>(null);
-  const [benchmarkInputValue, setBenchmarkInputValue] = useState<string>("");
-  const [isSavingBenchmark, setIsSavingBenchmark] = useState<boolean>(false);
   const [pickerFeedback, setPickerFeedback] = useState<string | null>(null);
   const [isPending, startAddTransition] = useTransition();
 
@@ -136,18 +135,18 @@ export function PersonalTrainingPlanCard({
     return (
       <section
         data-testid="personal-training-plan-card"
-        className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5"
+        className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-md bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
-              <ZapIcon className="w-3.5 h-3.5 text-black" />
+          <div className="flex items-center gap-2.5">
+            <span className="w-7 h-7 rounded-lg bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
+              <ZapIcon className="w-4 h-4 text-black" />
             </span>
             <div>
               <span className="text-xs font-bold text-neutral-600 block">
                 Week of {weekDateStr}
               </span>
-              <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight">
+              <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight">
                 My Training Week
               </h2>
             </div>
@@ -161,7 +160,7 @@ export function PersonalTrainingPlanCard({
         <div>
           <Link
             href="/player-login?returnTo=/training"
-            className="inline-flex items-center justify-center text-center w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] touch-manipulation select-none"
+            className="inline-flex items-center justify-center text-center w-full min-h-11 py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow] touch-manipulation select-none"
           >
             Sign In to Track Week →
           </Link>
@@ -180,7 +179,10 @@ export function PersonalTrainingPlanCard({
       [challengeId]: Math.max(0, (prev[challengeId] ?? 0) + delta),
     }));
   };
+
   const completedCount = items.filter((i) => completedSet.has(i.challengeId)).length;
+  const progressPercent = items.length > 0 ? Math.round((completedCount / items.length) * 100) : 0;
+
   const planTitle = isViewingPastPlan
     ? currentPlan?.plan.title && !isGeneratedPlanTitle(currentPlan.plan.title)
       ? currentPlan.plan.title
@@ -235,9 +237,7 @@ export function PersonalTrainingPlanCard({
             challenge,
           },
         ]);
-        setPickerFeedback("Drill added! ✓");
         router.refresh();
-        setTimeout(() => setPickerFeedback(null), 3000);
       } else {
         setPickerFeedback(res.error);
         setTimeout(() => setPickerFeedback(null), 3500);
@@ -256,43 +256,7 @@ export function PersonalTrainingPlanCard({
 
       if (res.ok) {
         setItems((prev) => prev.filter((i) => i.challengeId !== challengeId));
-        setPickerFeedback("Drill removed ✕");
         router.refresh();
-        setTimeout(() => setPickerFeedback(null), 3000);
-      } else {
-        setPickerFeedback(res.error);
-        setTimeout(() => setPickerFeedback(null), 3500);
-      }
-    });
-  };
-
-  const handleSaveBenchmark = (challengeId: string, valueStr: string) => {
-    const trimmed = valueStr.trim();
-    const parsed = trimmed === "" ? null : Number(trimmed);
-    if (parsed !== null && (isNaN(parsed) || parsed < 0)) {
-      setPickerFeedback("Target benchmark must be a positive number.");
-      setTimeout(() => setPickerFeedback(null), 3500);
-      return;
-    }
-
-    startAddTransition(async () => {
-      setIsSavingBenchmark(true);
-      const res = await updatePersonalPlanItemBenchmarkAction({
-        challengeId,
-        targetBenchmark: parsed,
-        year: planYear,
-        weekNumber: planWeekNumber,
-      });
-      setIsSavingBenchmark(false);
-
-      if (res.ok) {
-        setItems((prev) =>
-          prev.map((i) => (i.challengeId === challengeId ? { ...i, targetBenchmark: parsed } : i)),
-        );
-        setEditingBenchmarkItemId(null);
-        setPickerFeedback("Target saved! ✓");
-        router.refresh();
-        setTimeout(() => setPickerFeedback(null), 3000);
       } else {
         setPickerFeedback(res.error);
         setTimeout(() => setPickerFeedback(null), 3500);
@@ -303,62 +267,38 @@ export function PersonalTrainingPlanCard({
   return (
     <section
       data-testid="personal-training-plan-card"
-      className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5"
+      className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 space-y-4"
     >
-      <div className="flex flex-col gap-2.5 mb-3.5">
-        {/* Main Title Row: Icon + Title on left, Past Plans button on right */}
-        <div className="flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-6 h-6 rounded-md bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
-              <TargetIcon className="w-3.5 h-3.5 text-black" />
-            </span>
-            <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight truncate">
-              {planTitle}
-            </h2>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              data-testid="past-plans-btn"
-              onClick={() => setIsPastPlansModalOpen(true)}
-              aria-label="Past Weeks"
-              className="inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-neutral-50 text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] select-none cursor-pointer"
-            >
-              <CalendarIcon className="w-3.5 h-3.5 text-black" />
-              <span>Past Weeks</span>
-              {pastPlans.length > 0 && (
-                <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#ccff00] border border-black text-[10px] font-black leading-none">
-                  {pastPlans.length}
-                </span>
-              )}
-            </button>
-          </div>
+      {/* Top Row: Icon + Title on left, Edit trigger on right */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
+            <TargetIcon className="w-4 h-4 text-black" />
+          </span>
+          <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-tight truncate">
+            {planTitle}
+          </h2>
         </div>
 
-        {/* Sub-row: Week Date & Week Stepper / Current Week */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-black/10">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-neutral-600 block">
-              Week of {weekDateStr}
-            </span>
-            <div className="flex items-center bg-white border-2 border-black rounded-xl overflow-hidden shadow-[2px_2px_0px_0px_#000]">
-              <Link
-                href={`/training?year=${prevYear}&week=${prevWeek}`}
-                aria-label="Previous training week"
-                className="min-h-9 w-9 hover:bg-neutral-100 text-black border-r-2 border-black flex items-center justify-center transition-colors"
-              >
-                <ChevronLeftIcon className="w-3.5 h-3.5" />
-              </Link>
-              <Link
-                href={`/training?year=${nextYear}&week=${nextWeek}`}
-                aria-label="Next training week"
-                className="min-h-9 w-9 hover:bg-neutral-100 text-black flex items-center justify-center transition-colors"
-              >
-                <ChevronRightIcon className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
+        {availableChallenges.length > 0 && (
+          <button
+            type="button"
+            data-testid="expand-plan-picker-btn"
+            aria-label="Edit week drills"
+            onClick={() => setIsEditSheetOpen(true)}
+            className="inline-flex min-h-10 items-center justify-center px-3.5 py-1.5 rounded-xl bg-white hover:bg-neutral-50 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer select-none shrink-0"
+          >
+            Edit
+          </button>
+        )}
+      </div>
+
+      {/* Sub-row: Week Date on left, < > steppers on right */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-bold text-black">
+            Week of {weekDateStr}
+          </span>
           {isViewingPastPlan && (
             <Link
               href="/training"
@@ -368,240 +308,184 @@ export function PersonalTrainingPlanCard({
             </Link>
           )}
         </div>
+
+        <div className="flex items-center gap-1.5">
+          <Link
+            href={`/training?year=${prevYear}&week=${prevWeek}`}
+            aria-label="Previous training week"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white border-2 border-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow]"
+          >
+            <ChevronLeftIcon className="w-4 h-4" />
+          </Link>
+          <Link
+            href={`/training?year=${nextYear}&week=${nextWeek}`}
+            aria-label="Next training week"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white border-2 border-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow]"
+          >
+            <ChevronRightIcon className="w-4 h-4" />
+          </Link>
+        </div>
       </div>
 
+      {/* Inline Progress Bar */}
+      {items.length > 0 && (
+        <div className="flex items-center gap-3">
+          <div
+            role="progressbar"
+            aria-valuenow={completedCount}
+            aria-valuemin={0}
+            aria-valuemax={items.length}
+            aria-label={`${completedCount} of ${items.length} drills practiced`}
+            className="h-2.5 flex-1 rounded-full bg-neutral-200 border border-black/20 overflow-hidden"
+          >
+            <div
+              className="h-full rounded-full bg-[#ccff00] transition-[width] duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+          <span className="text-xs sm:text-sm font-bold text-neutral-600 tabular-nums shrink-0">
+            {completedCount} / {items.length} practiced
+          </span>
+        </div>
+      )}
+
       {focusNotes && (
-        <p className="text-xs font-medium text-neutral-700 mb-3 bg-neutral-50 p-2.5 rounded-xl border border-black/10">
-          🎯 {focusNotes}
+        <p className="text-xs sm:text-sm font-medium text-neutral-800 bg-white p-3 rounded-xl border-2 border-black">
+          <span className="font-black text-black">Focus:</span> {focusNotes}
         </p>
       )}
 
-      {items.length > 0 ? (
-        <div className="mb-3.5">
-          <PlanProgress completed={completedCount} total={items.length} />
+      {/* Drill Rows */}
+      {items.length === 0 ? (
+        <div className="p-5 rounded-2xl bg-white border-2 border-dashed border-black/30 text-center space-y-2.5">
+          <p className="text-sm font-bold text-black">No drills in this week yet</p>
+          <p className="text-xs font-medium text-neutral-600 max-w-sm mx-auto">
+            Pick up to 6 focus drills to practice this week.
+          </p>
+          {availableChallenges.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setIsEditSheetOpen(true)}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer"
+            >
+              <PlusIcon className="w-4 h-4" />
+              <span>Pick Focus Drills</span>
+            </button>
+          )}
         </div>
       ) : (
-        <div className="p-4 rounded-xl bg-neutral-50/80 border border-dashed border-black/20 text-center space-y-1 mb-3.5">
-          <p className="text-sm font-bold text-neutral-800">No drills added</p>
-          <p className="text-xs font-medium text-neutral-500 max-w-sm mx-auto">
-            Add up to 6 drills to track for this week.
-          </p>
-        </div>
-      )}
-
-      {/* Challenge List Items: clean list separated by subtle dividers */}
-      {items.length > 0 && (
-        <div className="rounded-xl border-2 border-black bg-white divide-y divide-black/15 overflow-hidden mb-3.5">
-          {items.map((item) => {
-            const baseAttempts = weeklyAttemptCounts[item.challengeId] ?? (completedSet.has(item.challengeId) ? 1 : 0);
-            const attemptCount = Math.max(0, (weeklyAttemptCounts[item.challengeId] !== undefined ? baseAttempts + (sessionSaveCounts[item.challengeId] ?? 0) : completedSet.has(item.challengeId) ? Math.max(1, sessionSaveCounts[item.challengeId] ?? 0) : 0));
-            const isPracticed = attemptCount > 0;
-            const isEditingBenchmark = isEditMode && editingBenchmarkItemId === item.id;
-            const isRemovingThis = isRemovingId === item.challengeId;
-            const targetValue = item.targetBenchmark ?? item.challenge?.defaultTargetGoal ?? null;
+        <div className="space-y-2.5">
+          {items.map((item, idx) => {
+            const isCompleted = completedSet.has(item.challengeId);
+            const title = item.challenge?.title ?? "Drill";
             const targetText =
-              item.customGoalDescription ??
-              (targetValue != null && item.challenge
+              item.targetBenchmark != null && item.challenge
                 ? `Target: ${formatTargetDisplay({
                     trackingFormat: item.challenge.trackingFormat,
-                    target: targetValue,
+                    target: item.targetBenchmark,
                     scoreUnit: item.challenge.scoreUnit,
                   })}`
-                : item.challenge?.scoreUnit
-                ? `Target: ${item.challenge.scoreUnit}`
-                : "Set target");
-
-            const drawerDrills: DrawerDrillEntry[] = items
-              .filter((i): i is PersonalTrainingPlanItemRecord & { challenge: ChallengeTemplateRecord } => Boolean(i.challenge))
-              .map((i) => ({
-                challenge: i.challenge,
-                targetBenchmark: i.targetBenchmark ?? null,
-                customGoalDescription: i.customGoalDescription ?? null,
-              }));
-            const drawerIndex = drawerDrills.findIndex((d) => d.challenge.id === item.challengeId);
-
-            const renderBenchmarkDisplay = () => {
-              if (!isEditMode) {
-                return (
-                  <span className="text-xs font-medium text-neutral-500 truncate max-w-[180px] sm:max-w-[220px] inline-block">
-                    {targetText}
-                  </span>
-                );
-              }
-
-              if (isEditingBenchmark) {
-                return (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleSaveBenchmark(item.challengeId, benchmarkInputValue);
-                    }}
-                    className="inline-flex items-center gap-1 my-0.5"
-                  >
-                    <input
-                      type="number"
-                      inputMode={item.challenge?.trackingFormat === "timed" ? "decimal" : "numeric"}
-                      pattern={item.challenge?.trackingFormat === "timed" ? undefined : "[0-9]*"}
-                      min="0"
-                      step="any"
-                      autoFocus
-                      value={benchmarkInputValue}
-                      onChange={(e) => setBenchmarkInputValue(e.target.value)}
-                      placeholder={item.challenge?.trackingFormat === "accuracy" ? "%" : item.challenge?.scoreUnit ?? "Target"}
-                      aria-label={`Target benchmark for ${item.challenge?.title ?? "drill"}`}
-                      className="w-16 h-7 px-1.5 text-xs font-bold border-2 border-black rounded-lg bg-white focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={isSavingBenchmark}
-                      title="Save target"
-                      aria-label="Save target"
-                      className="relative w-8 h-8 flex items-center justify-center rounded-lg bg-[#ccff00] hover:bg-[#b8eb00] border border-black text-black text-xs font-bold cursor-pointer transition-colors before:absolute before:-inset-1.5 before:content-['']"
-                    >
-                      <CheckIcon className="w-3.5 h-3.5 stroke-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingBenchmarkItemId(null)}
-                      title="Cancel"
-                      aria-label="Cancel"
-                      className="relative w-8 h-8 flex items-center justify-center rounded-lg bg-white hover:bg-neutral-100 border border-black/30 text-neutral-600 hover:text-black text-xs font-bold cursor-pointer transition-colors before:absolute before:-inset-1.5 before:content-['']"
-                    >
-                      <XIcon className="w-3 h-3" />
-                    </button>
-                  </form>
-                );
-              }
-
-              return (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingBenchmarkItemId(item.id);
-                    setBenchmarkInputValue(
-                      item.targetBenchmark != null
-                        ? String(item.targetBenchmark)
-                        : item.challenge?.defaultTargetGoal != null
-                        ? String(item.challenge.defaultTargetGoal)
-                        : "",
-                    );
-                  }}
-                  title="Click to edit target benchmark"
-                  aria-label={`Edit target benchmark for ${item.challenge?.title ?? "drill"}`}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-dashed border-black/25 hover:border-black hover:bg-neutral-100 text-xs font-medium text-neutral-600 hover:text-black transition-colors cursor-pointer text-left"
-                >
-                  <span className="truncate max-w-[180px] sm:max-w-[220px]">{targetText}</span>
-                  <span className="text-[10px] text-neutral-400">✎</span>
-                </button>
-              );
-            };
-
-            const rowContent = (
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                  <span
-                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
-                      isPracticed
-                        ? "bg-[#ccff00] border-black/50 text-black"
-                        : "border-black/20 bg-neutral-100 text-transparent"
-                    }`}
-                    aria-label={isPracticed ? `${attemptCount} attempts this week` : "No attempts this week"}
-                  >
-                    {isPracticed && <CheckIcon className="w-3.5 h-3.5 stroke-3" />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold break-words leading-snug text-black">
-                        {item.challenge?.title ?? "Drill"}
-                      </span>
-                      {isPracticed && (
-                        <span className="text-[11px] font-bold text-neutral-600 bg-neutral-100 px-1.5 py-0.5 rounded border border-black/10">
-                          {attemptCount} {attemptCount === 1 ? "attempt" : "attempts"}
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-1 md:hidden">
-                      {renderBenchmarkDisplay()}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 mt-0.5">
-                  <div className="hidden md:inline-block">
-                    {renderBenchmarkDisplay()}
-                  </div>
-
-                  {isEditMode ? (
-                    <button
-                      type="button"
-                      disabled={isPending || isRemovingThis}
-                      onClick={() => handleRemoveDrill(item.challengeId)}
-                      aria-label={`Remove ${item.challenge?.title ?? "drill"} from plan`}
-                      title="Remove drill from weekly plan"
-                      className="w-8 h-8 rounded-xl border-2 border-black hover:bg-rose-50 text-neutral-600 hover:text-rose-700 flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-40"
-                    >
-                      <XIcon className="w-3.5 h-3.5" />
-                    </button>
-                  ) : item.challenge ? (
-                    <span
-                      aria-hidden="true"
-                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-neutral-400 flex items-center justify-center shrink-0"
-                    >
-                      <ChevronRightIcon className="w-4 h-4" />
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            );
-
-            if (!isEditMode && item.challenge) {
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setPreviewIndex(drawerIndex >= 0 ? drawerIndex : 0)}
-                  aria-label={`Open ${item.challenge.title}`}
-                  className="w-full text-left p-3 sm:p-3.5 transition-colors bg-white hover:bg-neutral-50 active:bg-neutral-100 cursor-pointer touch-manipulation block"
-                >
-                  {rowContent}
-                </button>
-              );
-            }
+                : item.customGoalDescription
+                ? `Goal: ${item.customGoalDescription}`
+                : item.challenge?.defaultTargetGoal
+                ? `Target: ${item.challenge.defaultTargetGoal}`
+                : null;
+            const attempts =
+              (weeklyAttemptCounts[item.challengeId] ?? 0) +
+              (sessionSaveCounts[item.challengeId] ?? 0);
 
             return (
-              <div
+              <button
                 key={item.id}
-                className="p-3 sm:p-3.5 transition-colors bg-white"
+                type="button"
+                onClick={() => setPreviewIndex(idx)}
+                aria-label={`Open ${title} to log an attempt`}
+                className="w-full text-left rounded-2xl border-2 border-black bg-white hover:bg-neutral-50 p-3.5 sm:p-4 flex items-center gap-3.5 shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation"
               >
-                {rowContent}
-              </div>
+                <span
+                  aria-hidden="true"
+                  className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 ${
+                    isCompleted
+                      ? "bg-[#ccff00] border-black text-black"
+                      : "bg-white border-neutral-400 text-transparent"
+                  }`}
+                >
+                  <CheckIcon className="w-3.5 h-3.5 stroke-[3]" />
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-sm sm:text-base text-black leading-snug">
+                      {title}
+                    </span>
+                    {attempts > 0 && (
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-neutral-100 text-neutral-700 border border-black/20 tabular-nums">
+                        {attempts}×
+                      </span>
+                    )}
+                  </div>
+                  {targetText && (
+                    <p className="text-xs sm:text-sm font-medium text-neutral-600 mt-0.5 truncate">
+                      {targetText}
+                    </p>
+                  )}
+                </div>
+
+                <ChevronRightIcon className="w-4 h-4 text-neutral-600 shrink-0" />
+              </button>
             );
           })}
         </div>
       )}
 
-      {/* Expandable Drill Picker right inside the card when Edit Plan is active */}
-      {isEditMode && availableChallenges.length > 0 && (
-        <div className="mb-4 p-3.5 sm:p-4 rounded-2xl bg-neutral-100 border-2 border-black space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-black">
-              Pick Focus Drills for This Week ({items.length}/6)
-            </span>
+      {/* Pick Focus Drills Sheet (Bottom Sheet on mobile, centered Modal on desktop) */}
+      <BottomSheet
+        isOpen={isEditSheetOpen}
+        onClose={() => setIsEditSheetOpen(false)}
+        desktopVariant="center"
+        ariaLabel="Pick Focus Drills"
+        dataTestId="pick-focus-drills-sheet"
+      >
+        <div className="space-y-4">
+          {/* Header Row */}
+          <div className="flex items-center justify-between gap-2 pr-12">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="font-display text-xl sm:text-2xl font-black text-black leading-tight truncate">
+                Pick Focus Drills
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full border-2 border-black bg-white text-xs font-black text-black tabular-nums shrink-0">
+                {items.length} / 6
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsEditSheetOpen(false)}
+              className="inline-flex min-h-10 items-center justify-center px-4 py-1.5 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black cursor-pointer shrink-0 transition-colors"
+            >
+              Done
+            </button>
           </div>
 
-          {/* Search Drills Input */}
+          {pickerFeedback && (
+            <p role="status" className="text-xs font-bold text-black bg-[#fde047] border-2 border-black rounded-xl px-3 py-2">
+              {pickerFeedback}
+            </p>
+          )}
+
+          {/* Search Input */}
           <div className="relative">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-600">
+            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-600">
               <SearchIcon className="w-4 h-4" />
             </span>
             <input
               type="text"
               value={pickerSearchQuery}
               onChange={(e) => setPickerSearchQuery(e.target.value)}
-              placeholder="Search drills by name or skill..."
+              placeholder="Search drills..."
               aria-label="Search drills"
               data-testid="picker-drill-search-input"
-              className="w-full pl-9 pr-8 py-2 bg-white border-2 border-black rounded-xl text-xs sm:text-sm font-bold text-black placeholder-neutral-400 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:shadow-[4px_4px_0px_0px_#000] transition-shadow"
+              className="w-full pl-10 pr-9 py-2.5 bg-white border-2 border-black rounded-xl text-sm font-bold text-black placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-black"
             />
             {pickerSearchQuery && (
               <button
@@ -615,8 +499,8 @@ export function PersonalTrainingPlanCard({
             )}
           </div>
 
-          {/* Category Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* Horizontal Category Filter Pills */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
             {categories.map((cat) => {
               const isActive = pickerCategory === cat.key;
               return (
@@ -624,10 +508,10 @@ export function PersonalTrainingPlanCard({
                   key={cat.key}
                   type="button"
                   onClick={() => setPickerCategory(cat.key)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] border-2 select-none active:translate-x-[1px] active:translate-y-[1px] cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border-2 border-black whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none ${
                     isActive
-                      ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
-                      : "bg-white hover:bg-neutral-50 text-neutral-800 border-black shadow-[1.5px_1.5px_0px_0px_#000]"
+                      ? "bg-black text-[#ccff00]"
+                      : "bg-white text-black hover:bg-neutral-100"
                   }`}
                 >
                   {cat.label}
@@ -636,10 +520,13 @@ export function PersonalTrainingPlanCard({
             })}
           </div>
 
+          {/* Drill List */}
           {visibleAvailableChallenges.length === 0 ? (
-            <div className="p-4 text-center rounded-xl bg-white border-2 border-black space-y-1.5">
-              <p className="text-xs font-bold text-black">No matching drills found</p>
-              <p className="text-xs font-medium text-neutral-600">Try adjusting your search terms or category filter.</p>
+            <div className="p-5 text-center rounded-2xl bg-white border-2 border-black space-y-2">
+              <p className="text-sm font-bold text-black">No matching drills found</p>
+              <p className="text-xs font-medium text-neutral-600">
+                Try adjusting your search or category filter.
+              </p>
               {(pickerSearchQuery || pickerCategory !== "all") && (
                 <button
                   type="button"
@@ -647,35 +534,38 @@ export function PersonalTrainingPlanCard({
                     setPickerSearchQuery("");
                     setPickerCategory("all");
                   }}
-                  className="mt-1 px-3 py-1 rounded-lg border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-xs font-bold shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer"
+                  className="inline-flex min-h-10 items-center px-3.5 py-1.5 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] cursor-pointer"
                 >
                   Clear Filters
                 </button>
               )}
             </div>
           ) : (
-            <div className="grid sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-[50vh] overflow-y-auto pr-0.5">
               {visibleAvailableChallenges.map((challenge) => {
                 const inPlan = items.some((i) => i.challengeId === challenge.id);
-                const isAddingThis = isAddingId === challenge.id;
+                const isBusy = isAddingId === challenge.id || isRemovingId === challenge.id;
+                const isLimitReached = items.length >= 6 && !inPlan;
 
                 return (
                   <div
                     key={challenge.id}
-                    className="bg-white p-2.5 rounded-xl border border-black flex items-center justify-between gap-2"
+                    className={`rounded-2xl border-2 border-black p-3.5 flex items-center justify-between gap-3 transition-colors ${
+                      inPlan ? "bg-[#ccff00]/25" : "bg-white"
+                    }`}
                   >
                     <div className="min-w-0 flex-1">
-                      <span className="text-xs font-bold text-neutral-600 block">
+                      <h3 className="font-bold text-sm sm:text-base text-black leading-snug">
+                        {challenge.title}
+                      </h3>
+                      <span className="text-xs font-semibold text-neutral-600 block mt-0.5">
                         {categoryLabels[challenge.skillCategory] ?? challenge.skillCategory}
                       </span>
-                      <h4 className="font-display text-xs font-black uppercase text-black break-words leading-tight">
-                        {challenge.title}
-                      </h4>
                     </div>
 
                     <button
                       type="button"
-                      disabled={isAddingThis || isRemovingId === challenge.id || isPending || (items.length >= 6 && !inPlan)}
+                      disabled={isBusy || isPending || isLimitReached}
                       onClick={() => {
                         if (inPlan) {
                           handleRemoveDrill(challenge.id);
@@ -683,26 +573,24 @@ export function PersonalTrainingPlanCard({
                           handleAddDrill(challenge);
                         }
                       }}
-                      className={`px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] transition-colors shrink-0 ${
+                      aria-label={
                         inPlan
-                          ? "bg-white hover:bg-neutral-100 text-black cursor-pointer active:translate-x-[1px] active:translate-y-[1px]"
-                          : items.length >= 6
-                          ? "bg-neutral-100 text-neutral-600 border-neutral-300 cursor-not-allowed shadow-none"
-                          : "bg-[#ccff00] text-black hover:bg-[#b8eb00] cursor-pointer active:translate-x-[1px] active:translate-y-[1px]"
-                      }`}
-                      title={
-                        inPlan
-                          ? "In training week — click to remove"
-                          : "Add this drill to your training week"
+                          ? `Remove ${challenge.title} from week`
+                          : `Add ${challenge.title} to week`
                       }
+                      className={`w-10 h-10 rounded-full border-2 border-black flex items-center justify-center shrink-0 transition-colors ${
+                        inPlan
+                          ? "bg-[#ccff00] hover:bg-[#b8eb00] text-black cursor-pointer"
+                          : isLimitReached
+                          ? "bg-neutral-100 text-neutral-400 border-neutral-300 cursor-not-allowed"
+                          : "bg-white hover:bg-[#ccff00] text-black cursor-pointer"
+                      }`}
                     >
-                      {inPlan
-                        ? isRemovingId === challenge.id
-                          ? "..."
-                          : "In Week ✓"
-                        : isAddingThis
-                        ? "..."
-                        : "+ Add"}
+                      {inPlan ? (
+                        <CheckIcon className="w-4 h-4 stroke-[3]" />
+                      ) : (
+                        <PlusIcon className="w-4 h-4 stroke-[2.5]" />
+                      )}
                     </button>
                   </div>
                 );
@@ -710,49 +598,16 @@ export function PersonalTrainingPlanCard({
             </div>
           )}
         </div>
-      )}
-
-      {/* Action buttons: Edit Week toggles drill picker, target editing, and drill removal */}
-      <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            data-testid="expand-plan-picker-btn"
-            aria-expanded={isEditMode}
-            onClick={() => {
-              setIsEditMode((prev) => {
-                if (prev) setEditingBenchmarkItemId(null);
-                return !prev;
-              });
-            }}
-            className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer select-none ${
-              items.length === 0 && !isEditMode
-                ? "bg-[#ccff00] hover:bg-[#b8eb00] text-black border border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5"
-                : "bg-white hover:bg-neutral-50 text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-            }`}
-          >
-            {isEditMode ? "Done Editing" : "Edit Week"}
-          </button>
-
-          {pickerFeedback && (
-            <span className="text-xs font-bold text-neutral-700 motion-safe:animate-pulse ml-1">
-              {pickerFeedback}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <PastPlansModal
-        isOpen={isPastPlansModalOpen}
-        onClose={() => setIsPastPlansModalOpen(false)}
-        pastPlans={pastPlans}
-      />
+      </BottomSheet>
 
       <DrillPreviewDrawer
         isOpen={previewIndex !== null}
         onClose={() => setPreviewIndex(null)}
         drills={items
-          .filter((i): i is PersonalTrainingPlanItemRecord & { challenge: ChallengeTemplateRecord } => Boolean(i.challenge))
+          .filter(
+            (i): i is PersonalTrainingPlanItemRecord & { challenge: ChallengeTemplateRecord } =>
+              Boolean(i.challenge),
+          )
           .map((i) => ({
             challenge: i.challenge,
             targetBenchmark: i.targetBenchmark ?? null,

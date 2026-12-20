@@ -47,23 +47,16 @@ Signed-in players have a Strava-inspired Training Activity Calendar directly on 
 ## My Training Week & Past Weeks — `/training`
 
 Signed-in players always have a default training week ready on `/training` for the current week, eliminating any requirement to "create plan" to get started:
-- **Header:** Responsive mobile-friendly header featuring the title (**My Training Week** or **Past Training Week**, or custom title) and **Past Weeks** modal button on the top row, with a dedicated sub-row for the week date ("Week of [Sunday Date]"), previous/next stepper buttons, and an inline **← Current Week** return link when viewing an archived week.
-- **Past Training Weeks Modal:**
-  - Accessible dialog displaying all historical weeks in reverse chronological order.
-  - Each card shows: "Week of [Date]", custom or default title, focus notes, and a progress bar ("X of Y drills practiced · Z% Completed").
-  - **View Plan Drills:** Expandable section detailing all drills configured in that week, showing category badges, target benchmarks, and practice status ("Practiced ✓" with green checkmark vs "Incomplete").
-  - **View on Training Page →:** Direct link to load that archived week into the main Training Week card on `/training`.
-- **Default Empty State:** When visiting `/training`, players see their active training week container immediately. If empty, it reads **No drills added** ("Add up to 6 drills to track for this week.") with a single prominent **Edit Week** primary button.
-- **Week Actions (`Edit Week` / `Done Editing`):** **Edit Week** toggles edit mode in place (the button reads **Done Editing** while open) for both the current week and any past week being viewed:
-  - Reveals the inline drill picker (with live drill search and category filter pills) to add up to 6 drills to the viewed week (including past weeks).
-  - Reveals the **✕** remove button on each drill row to unassign drills immediately.
-  - Makes each drill row's target benchmark editable inline (with save `✓` and cancel `✕` controls). Outside edit mode, targets are read-only and remove buttons are hidden so the week stays clean and uncluttered.
+- **Header & Week Navigation:** Top row shows the target icon badge, title (**My Training Week** or **Past Training Week**, or custom title), and an **Edit** button on the right. The sub-row shows "Week of [Sunday Date]" on the left (with an inline **← Current Week** return link when viewing a past week) and `<` / `>` week stepper buttons on the right. No "Past Weeks" footer is shown at the bottom of the card.
+- **Inline Progress Bar:** Directly below the week row, a horizontal progress bar fills in lime with `X / Y practiced` aligned to the right.
+- **Drill Cards:** Each drill renders as an individual white `rounded-2xl` card inside the cream container, showing a practice checkbox indicator, drill title, attempt count badge, target line, and right chevron (tapping opens the Drill Drawer).
+- **Default Empty State:** When empty, displays **No drills in this week yet** with a **+ Pick Focus Drills** primary button.
+- **Pick Focus Drills Sheet / Modal (`Edit`):** Tapping **Edit** (or **+ Pick Focus Drills**) opens a `BottomSheet` on mobile and a centered modal on desktop (`pick-focus-drills-sheet`):
+  - Header with **Pick Focus Drills**, live `{N} / 6` count badge, **Done** button (black with lime text), and close button.
+  - Search input (`Search drills...`) and horizontally scrollable category filter pills (active pill is black with lime text).
+  - Scrollable drill rows: drills already in the week highlight with a soft lime tint and a circular lime checkmark button (tap to remove); available drills show a white row with a circular `+` button (tap to add, up to 6 drills per week).
 - **Participant Format Restrictions:** Group drills (`participantFormat === "group"`) cannot be added to an individual training week. In the drill library, group drills display a dedicated **Group Drill** badge instead of "+ Add to Week", and are omitted from individual week selectors. Individual training weeks support individual and partner drills.
-- **Target Week Selector:** Formatted human-readably as "Week of [Sunday Date]" (e.g. "Week of Nov 22, 2026 (Current Week)") rather than raw week numbers.
-- **Drill Search & Category Filtering:** The inline picker includes a search input with clear button and category filter pills to quickly find drills by title, description, or skill category.
-- **Drill Selection:** Select 1 to 6 drills from the challenge library.
 - **Training Weeks:** A training week runs Sunday through Saturday. An attempt counts toward a training week when it is recorded between that Sunday at 00:00 and the next Sunday at 00:00 (server time).
-- **Weekly Progress Tracking:** Once the week has drills, a progress bar with the label "X of Y drills practiced" (a drill counts once any attempt is logged that week, whether or not its goal was met) and weekly attempt counts (`N attempt(s)`) update as attempts are recorded without crossing out drills as finished.
 - **Drill Drawer (Score Entry & History):** Tapping a drill in the personal training week or group weekly plan opens a bottom-sheet drawer with decisive left/right swipe switching and bottom pagination dots (to switch between drills without closing the drawer) and two tabs:
   - **Log Attempt (default tab):** Renders the score entry form with `Record <units>` (or `Points Won` / `Games Won`), 1-increment `+`/`-` steppers, **Practice Date** picker (allowing logging on today or any past date), partner linking for partner drills (`participantFormat === "partner"`) with a dedicated input for the partner's own score/points when a partner is selected (defaulting to `0`), and multi-attempt support within the same session (`Save Attempt` → `Save Another Attempt`).
   - **History tab:** Displays **Personal Best**, up to 5 **Recent Results** (with dates, linked partner names, notes, and inline **Edit** controls that support updating or deleting the attempt — and on partner-logged attempts, updating your own score without changing your partner's), and a **View Full History →** link.
