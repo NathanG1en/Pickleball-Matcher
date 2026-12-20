@@ -401,7 +401,7 @@ export function ResultsEntryView({
                   type="button"
                   aria-expanded={openDrawer === "stats"}
                   onClick={() => setOpenDrawer((prev) => (prev === "stats" ? null : "stats"))}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-[1.5px] border-black text-xs font-bold cursor-pointer transition-colors ${
+                  className={`relative inline-flex items-center gap-1 min-h-9 px-2.5 py-1 rounded-lg border-[1.5px] border-black text-xs font-bold cursor-pointer touch-manipulation transition-colors before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] ${
                     openDrawer === "stats" ? "bg-black text-[#ccff00]" : "bg-white text-black hover:bg-neutral-50"
                   }`}
                 >
@@ -414,7 +414,7 @@ export function ResultsEntryView({
                   type="button"
                   aria-expanded={openDrawer === "up_next"}
                   onClick={() => setOpenDrawer((prev) => (prev === "up_next" ? null : "up_next"))}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border-[1.5px] border-black text-xs font-bold cursor-pointer transition-colors ${
+                  className={`relative inline-flex items-center gap-1.5 min-h-9 px-2.5 py-1 rounded-lg border-[1.5px] border-black text-xs font-bold cursor-pointer touch-manipulation transition-colors before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] ${
                     openDrawer === "up_next" ? "bg-black text-[#ccff00]" : "bg-white text-black hover:bg-neutral-50"
                   }`}
                 >
@@ -467,7 +467,7 @@ export function ResultsEntryView({
                   <button
                     type="button"
                     onClick={onRerollUpcoming}
-                    className="text-xs font-black text-black underline hover:no-underline cursor-pointer"
+                    className="relative min-h-8 px-1.5 text-xs font-black text-black underline hover:no-underline cursor-pointer touch-manipulation before:absolute before:-inset-y-1.5 before:-inset-x-1 before:content-['']"
                   >
                     Reroll R{roundNumber + 1}
                   </button>
@@ -661,7 +661,7 @@ export function ResultsEntryView({
                       onClick={() => onCancelMatch(match.id)}
                       disabled={isMatchSaving}
                       aria-label="Cancel match"
-                      className="text-xs font-bold text-[#b91c1c] hover:underline cursor-pointer px-1.5 py-1 disabled:opacity-40"
+                      className="relative min-h-8 px-2 py-1 text-xs font-bold text-[#b91c1c] hover:underline cursor-pointer touch-manipulation disabled:opacity-40 before:absolute before:-inset-y-1.5 before:-inset-x-1 before:content-['']"
                     >
                       Cancel
                     </button>
@@ -756,7 +756,7 @@ export function ResultsEntryView({
                     ? `Save all scores and review Round ${roundNumber + 1} matchups`
                     : `Save all scores and start Round ${roundNumber + 1}`
                 }
-                className={`min-h-10 py-2 px-3.5 rounded-xl border-2 text-xs sm:text-sm font-black leading-tight text-center shrink-0 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
+                className={`min-h-11 py-2 px-3.5 rounded-xl border-2 text-xs sm:text-sm font-black leading-tight text-center shrink-0 touch-manipulation transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                   isSaveAndStartDisabled
                     ? "bg-neutral-200 text-neutral-500 border-neutral-400 cursor-not-allowed"
                     : "bg-[#ccff00] hover:bg-[#b8eb00] text-black border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"

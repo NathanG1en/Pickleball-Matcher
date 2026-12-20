@@ -2174,7 +2174,8 @@ export function OpenPlayManagerClient({
                             handleRemovePlayer(p.id);
                           }}
                           title="Remove from session"
-                          className="ml-1 text-neutral-600 hover:text-black font-black text-sm cursor-pointer"
+                          aria-label={`Remove ${p.name} from session`}
+                          className="relative ml-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-neutral-600 hover:bg-black/10 hover:text-black font-black text-sm cursor-pointer touch-manipulation before:absolute before:-inset-2.5 before:content-['']"
                         >
                           ×
                         </button>
@@ -2741,14 +2742,14 @@ export function OpenPlayManagerClient({
                           <span className="text-[11px] font-black text-neutral-600">In Play</span>
                         ) : null}
                         {canEditOrDelete && isCompleted && (
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-2">
                             <button
                               type="button"
                               onClick={() => handleStartEdit(m)}
                               data-testid={`edit-game-button-${m.id}`}
                               aria-label="Edit"
                               title="Edit"
-                              className="p-1 text-neutral-600 hover:text-black hover:bg-black/5 rounded-lg transition-colors cursor-pointer"
+                              className="relative inline-flex h-8 w-8 items-center justify-center text-neutral-600 hover:text-black hover:bg-black/5 rounded-lg transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-1.5 before:content-['']"
                             >
                               <PencilIcon className="h-3.5 w-3.5" />
                             </button>
@@ -2756,7 +2757,7 @@ export function OpenPlayManagerClient({
                               type="button"
                               onClick={() => handleDeleteMatch(m.id)}
                               data-testid={`delete-game-button-${m.id}`}
-                              className="px-1.5 py-0.5 text-[11px] font-bold text-red-700 hover:underline cursor-pointer"
+                              className="relative min-h-8 px-2 py-1 text-xs font-bold text-red-700 hover:underline cursor-pointer touch-manipulation before:absolute before:-inset-y-1.5 before:-inset-x-0.5 before:content-['']"
                             >
                               Delete
                             </button>
