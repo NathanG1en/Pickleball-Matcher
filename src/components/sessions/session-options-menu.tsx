@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
+import { useOptionsMenu } from "@/components/ui/use-options-menu";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
@@ -82,9 +83,8 @@ export function SessionOptionsMenu({
   initialMenuOpen = false,
 }: SessionOptionsMenuProps) {
   const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(initialMenuOpen);
+  const { menuOpen, setMenuOpen, openUpward, menuRef, toggleMenu: handleToggleMenu } = useOptionsMenu(220, initialMenuOpen);
   const [linkCopied, setLinkCopied] = useState(false);
-  const [openUpward, setOpenUpward] = useState(false);
   const [showRenameModal, setShowRenameModal] = useState(false);
   const [renameInput, setRenameInput] = useState(sessionName ?? "");
   const [renameError, setRenameError] = useState<string | null>(null);
@@ -105,45 +105,9 @@ export function SessionOptionsMenu({
     }
     setRawError(message);
   };
-  const menuRef = useRef<HTMLDivElement>(null);
-
   const effectiveSessionName =
     sessionName?.trim() ||
     (sessionDate ? formatSessionDate(sessionDate) : null);
-
-  const handleToggleMenu = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setMenuOpen((prev) => {
-      const next = !prev;
-      if (next && menuRef.current) {
-        const rect = menuRef.current.getBoundingClientRect();
-        const spaceBelow = window.innerHeight - rect.bottom;
-        const menuHeight = 220;
-        setOpenUpward(spaceBelow < menuHeight + 16 && rect.top > menuHeight);
-      }
-      return next;
-    });
-  };
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [menuOpen]);
 
   const handleOpenRename = () => {
     setMenuOpen(false);

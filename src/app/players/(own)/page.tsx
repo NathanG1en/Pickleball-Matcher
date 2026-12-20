@@ -6,10 +6,14 @@ import { RecoveryEmailBanner } from "@/components/players/recovery-email-banner"
 import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
 import { ScoreHistoryChart } from "@/components/players/score-history-chart";
 import { PlayerActivityView } from "@/components/players/player-activity-view";
-import { SynergyExplainerButton } from "@/components/players/synergy-explainer";
+import {
+  BestPartnerCard,
+  NoPartnerYetCard,
+  OverallStatsCard,
+  ProfileGroupsCard,
+} from "@/components/players/profile-sections";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
-import { formatSynergyPercent, toSynergyPercent } from "@/lib/synergy/display";
 
 export const dynamic = "force-dynamic";
 
@@ -54,45 +58,12 @@ export default async function PlayerProfilePage() {
       <RecoveryEmailBanner currentEmail={account.email} isVerified={account.emailVerified} />
 
       {/* Overall Stats Card (Above Partner Chemistry) */}
-      <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-surface overflow-hidden">
-        <div className="grid grid-cols-3 divide-x-2 divide-black/15 text-center">
-          <div className="min-w-0 py-4 px-1">
-            <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
-              {sessionCount}
-            </div>
-            <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
-              Sessions
-            </div>
-          </div>
-          <div className="min-w-0 py-4 px-1">
-            <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
-              {wins}
-            </div>
-            <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
-              Wins
-            </div>
-          </div>
-          <div className="min-w-0 py-4 px-1">
-            <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
-              {losses}
-            </div>
-            <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
-              Losses
-            </div>
-          </div>
-        </div>
-        <div className="border-t-2 border-black/15 px-4 py-2.5 flex items-center gap-3">
-          <span className="text-xs font-mono font-black uppercase text-black whitespace-nowrap">
-            {winRatePercent}% Win Rate
-          </span>
-          <div className="flex-1 h-2.5 rounded-full border-2 border-black bg-neutral-100 overflow-hidden">
-            <div
-              className="h-full bg-accent transition-[transform,background-color,box-shadow,border-color,color,opacity]"
-              style={{ width: `${Math.min(100, Math.max(0, winRatePercent))}%` }}
-            />
-          </div>
-        </div>
-      </section>
+      <OverallStatsCard
+        sessionCount={sessionCount}
+        wins={wins}
+        losses={losses}
+        winRatePercent={winRatePercent}
+      />
 
       {canViewRecap(account.username) && (
         <Link
@@ -107,51 +78,13 @@ export default async function PlayerProfilePage() {
       {/* Partner Chemistry Spotlight (Preserving existing gradient background) */}
       <div>
         {bestPartner ? (
-          <section className="rounded-2xl border-2 border-black bg-gradient-to-br from-accent to-warning p-5 flex flex-col justify-center">
-            <div>
-              <div className="flex items-center gap-1.5">
-                <p className="font-subtitle text-xs font-extrabold text-neutral-900">Chemistry Spotlight</p>
-                <SynergyExplainerButton />
-              </div>
-              <div className="mt-1.5 flex items-center justify-between gap-3">
-                <h2 className="font-display text-2xl sm:text-3xl font-black uppercase leading-none text-black">Best Partner</h2>
-                {(() => {
-                  const score = toSynergyPercent(bestPartner.synergyScore);
-                  const sign = formatSynergyPercent(score);
-                  return (
-                    <span className={`inline-block shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-sm sm:text-base font-extrabold uppercase ${
-                      score > 0
-                        ? "bg-emerald-100 text-emerald-950"
-                        : score < 0
-                        ? "bg-rose-100 text-rose-950"
-                        : "bg-white text-black"
-                    }`}>
-                      {sign} Synergy
-                    </span>
-                  );
-                })()}
-              </div>
-              <div className="mt-2 flex items-center justify-between gap-3">
-                <p className="font-mono text-sm font-bold text-neutral-900">@{bestPartner.username}</p>
-                <p className="text-xs font-bold text-neutral-800">
-                  {bestPartner.matchesPlayed} {bestPartner.matchesPlayed === 1 ? "match" : "matches"} together
-                </p>
-              </div>
-            </div>
-          </section>
+          <BestPartnerCard
+            username={bestPartner.username}
+            synergyScore={bestPartner.synergyScore}
+            matchesPlayed={bestPartner.matchesPlayed}
+          />
         ) : (
-          <section className="rounded-2xl border-2 border-black bg-surface p-5 flex flex-col justify-center">
-            <div>
-              <div className="flex items-center gap-1.5">
-                <p className="font-subtitle text-xs font-extrabold text-neutral-600">Chemistry Spotlight</p>
-                <SynergyExplainerButton />
-              </div>
-              <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">No Partner Yet</h2>
-              <p className="mt-1 text-xs font-bold text-neutral-600">
-                Chemistry tracks partners who have player accounts. Play doubles with them to see who you click with.
-              </p>
-            </div>
-          </section>
+          <NoPartnerYetCard message="Chemistry tracks partners who have player accounts. Play doubles with them to see who you click with." />
         )}
       </div>
 
@@ -159,39 +92,12 @@ export default async function PlayerProfilePage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* My Groups: 1st on mobile, right column (4-5 cols) on desktop */}
         <div className="space-y-5 lg:col-span-5 xl:col-span-4 order-1 lg:order-2">
-          <section className="rounded-2xl border-2 border-black bg-surface p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">My Groups</h2>
-              <div className="flex flex-wrap gap-2">
-                <Link href="/setup" className="inline-flex items-center justify-center text-center leading-tight rounded-xl border-2 border-black bg-accent px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity]">Create</Link>
-                <Link href="/players/groups" className="inline-flex items-center justify-center text-center leading-tight rounded-xl border-2 border-black bg-white px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity]">Find groups</Link>
-              </div>
-            </div>
-            {groups.length === 0 ? (
-              <p className="text-sm font-bold text-neutral-600">You haven&apos;t joined any groups yet.</p>
-            ) : (
-              <ul className="space-y-2.5">
-                {groups.map((group) => (
-                  <li key={group.id}>
-                    <Link
-                      href={`/g/${group.id}`}
-                      aria-label={`Go to ${group.name}`}
-                      title={`Go to ${group.name}`}
-                      className="group flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <span className="block truncate font-black text-black group-hover:underline">{group.name}</span>
-                        <span className="text-xs font-semibold text-neutral-600">{group.playerCount} {group.playerCount === 1 ? "player" : "players"}</span>
-                      </div>
-                      <div className="p-1 text-black group-hover:translate-x-0.5 transition-transform shrink-0">
-                        <ChevronRightIcon className="w-5 h-5 stroke-[2.5]" />
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <ProfileGroupsCard
+            title="My Groups"
+            groups={groups}
+            showOwnerActions={true}
+            emptyMessage="You haven't joined any groups yet."
+          />
 
           <PracticeProfileCard profile={practiceProfile} />
         </div>

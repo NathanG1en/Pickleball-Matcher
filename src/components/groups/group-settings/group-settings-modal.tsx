@@ -1,4 +1,5 @@
 "use client";
+import { SettingsModalShell } from "@/components/ui/settings-modal-shell";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
@@ -121,24 +122,12 @@ export function GroupSettingsModal({
   if (!isOpen) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          onClose();
-        }
-      }}
-    >
-      <div
-        ref={dialogRef}
-        tabIndex={-1}
-        className="relative flex flex-col w-full max-w-lg max-h-[88vh] rounded-2xl border-[3px] border-black bg-surface text-black overflow-hidden focus:outline-none"
-      >
-        {/* Fixed Header & Underline Tabs */}
-        <div className="pt-5 px-5 pb-0 shrink-0 bg-surface">
+    <SettingsModalShell
+      titleId={titleId}
+      dialogRef={dialogRef}
+      onClose={onClose}
+      header={
+        <>
           <div className="flex items-center justify-between gap-3 pb-3">
             <h2
               id={titleId}
@@ -193,7 +182,9 @@ export function GroupSettingsModal({
               );
             })}
           </div>
-        </div>
+        </>
+      }
+    >
 
         {/* Scrollable Content Area */}
         <div className="flex-1 overflow-y-auto p-6 sm:p-7">
@@ -269,7 +260,6 @@ export function GroupSettingsModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </SettingsModalShell>
   );
 }

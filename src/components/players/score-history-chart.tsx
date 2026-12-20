@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { resolveTouchDragMove } from "@/components/ui/touch-swipe";
 import type { PlayerSessionHistoryRecord } from "@/lib/domain/types";
 import {
   eloToDupr,
@@ -279,38 +280,28 @@ export function ScoreHistoryChart({
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (filtered.length === 0) return;
 
+    if (!resolveTouchDragMove(e.clientX, e.clientY, {
+      isTouchRef,
+      isScrollingRef,
+      touchPendingRef,
+      isDraggingRef,
+      hasDraggedRef,
+      startXRef,
+      startYRef,
+    })) {
+      return;
+    }
+
     if (isTouchRef.current) {
-      if (isScrollingRef.current) return;
-
-      if (touchPendingRef.current) {
-        const dx = Math.abs(e.clientX - startXRef.current);
-        const dy = Math.abs(e.clientY - startYRef.current);
-
-        // Vertical scroll detection: user intends to scroll page
-        if (dy > dx && dy > 4) {
-          isScrollingRef.current = true;
-          touchPendingRef.current = false;
-          return;
-        }
-
-        // Horizontal swipe gesture detection: user swiping timeline
-        if (dx > dy && dx > 6) {
-          touchPendingRef.current = false;
-          isDraggingRef.current = true;
-          hasDraggedRef.current = true;
-          try {
-            e.currentTarget.setPointerCapture(e.pointerId);
-          } catch {
-            // Ignore if pointer capture unsupported
-          }
-          const idx = getIndexFromClientX(e.clientX);
-          if (idx !== null) {
-            setSelectedIndex(idx);
-          }
-          return;
-        }
-      } else if (isDraggingRef.current) {
+      if (isDraggingRef.current) {
         hasDraggedRef.current = true;
+        try {
+          if (!e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }
+        } catch {
+          // Ignore if pointer capture unsupported
+        }
         const idx = getIndexFromClientX(e.clientX);
         if (idx !== null) {
           setSelectedIndex(idx);

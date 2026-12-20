@@ -12,10 +12,11 @@ import {
   type TournamentDivision,
 } from "@/lib/domain/types";
 import { createTournamentAction } from "@/app/actions/tournaments";
-import { createPlayerAction } from "@/app/actions/players";
+import { useTournamentGuestForm } from "@/components/tournaments/create-tournament-guest";
+import { SelectablePlayerCard } from "@/components/players/selectable-player-card";
 import { MIN_DIVISION_ENTRANTS, createParticipantsForDivision } from "@/lib/tournament/bracket";
 import { formatDupr } from "@/lib/domain/rating-display";
-import { createIdempotencyKey } from "@/lib/utils/idempotency";
+
 
 interface TournamentCreationFormProps {
   readonly groupId: string;
@@ -43,9 +44,7 @@ export function TournamentCreationForm({
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<Set<string>>(
     new Set(initialPlayers.map((p) => p.id)),
   );
-  const [guestName, setGuestName] = useState<string>("");
-  const [guestGender, setGuestGender] = useState<"male" | "female">("male");
-  const [guestRating, setGuestRating] = useState<number>(3.5);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -90,38 +89,20 @@ export function TournamentCreationForm({
     setSelectedPlayerIds(new Set());
   };
 
-  const handleAddGuest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!guestName.trim()) return;
-    const ratingToAdd = guestRating;
-    const genderToAdd = guestGender;
-
-    try {
-      const res = await createPlayerAction({
-        groupId,
-        name: guestName.trim(),
-        gender: genderToAdd,
-        initialRating: ratingToAdd,
-        idempotencyKey: createIdempotencyKey("guest"),
-      });
-
-      if (res.ok) {
-        const newPlayer: PlayerRecord = {
-          ...res.data,
-          gender: genderToAdd,
-        };
-        setPlayers((prev) => [...prev, newPlayer]);
-        setSelectedPlayerIds((prev) => new Set([...prev, newPlayer.id]));
-        setGuestName("");
-        setGuestGender("male");
-        setGuestRating(3.5);
-      } else {
-        setError(res.error);
-      }
-    } catch {
-      setError("Failed to add player.");
-    }
-  };
+  const {
+    guestName,
+    setGuestName,
+    guestGender,
+    setGuestGender,
+    guestRating,
+    setGuestRating,
+    handleAddGuest,
+  } = useTournamentGuestForm({
+    groupId,
+    setPlayers,
+    setSelectedPlayerIds,
+    setError,
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -333,22 +314,13 @@ export function TournamentCreationForm({
                   ? "Female"
                   : "No Gender";
             return (
-              <label
+              <SelectablePlayerCard
                 key={player.id}
                 htmlFor={`player-check-${player.id}`}
-                className={`flex items-center gap-3 p-3.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer select-none ${
-                  isSelected
-                    ? "bg-accent border-black text-black shadow-[3px_3px_0px_0px_#000]"
-                    : "bg-surface border-neutral-300 text-neutral-700 hover:border-black"
-                }`}
+                checked={isSelected}
+                onToggle={() => togglePlayer(player.id)}
+                activeClassName="bg-accent border-black text-black shadow-[3px_3px_0px_0px_#000]"
               >
-                <input
-                  id={`player-check-${player.id}`}
-                  type="checkbox"
-                  checked={isSelected}
-                  onChange={() => togglePlayer(player.id)}
-                  className="w-5 h-5 rounded border-2 border-black accent-black cursor-pointer shrink-0"
-                />
                 <span className="font-black text-base flex-1 min-w-0 truncate text-inherit">
                   {player.name}
                 </span>
@@ -364,7 +336,7 @@ export function TournamentCreationForm({
                     {formatDupr(player.rating)}
                   </span>
                 </div>
-              </label>
+              </SelectablePlayerCard>
             );
           })}
         </div>

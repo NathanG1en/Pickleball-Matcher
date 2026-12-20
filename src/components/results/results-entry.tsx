@@ -11,18 +11,10 @@ import type { PlayCountRow } from "@/lib/sessions/play-count";
 import { getFirstServingTeam } from "@/lib/rounds/first-serve";
 
 import type { RoundProposal } from "@/lib/domain/types";
+import type { BaseMatchSummary } from "@/components/sessions/match-types";
 
-export interface MatchScoreEntry {
-  readonly id: string;
-  readonly courtNumber: number;
-  readonly team1Names: readonly string[];
-  readonly team2Names: readonly string[];
+export interface MatchScoreEntry extends BaseMatchSummary {
   /** Player ids in the same order as team1Names / team2Names, used to find the viewer. */
-  readonly team1PlayerIds?: readonly string[];
-  readonly team2PlayerIds?: readonly string[];
-  readonly team1Score: number | null;
-  readonly team2Score: number | null;
-  readonly status: "pending" | "completed" | "cancelled";
   readonly version: number;
   readonly startedAt?: Date | string | null;
   readonly completedAt?: Date | string | null;

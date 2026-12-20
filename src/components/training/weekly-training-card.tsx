@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { usePlanCompletion } from "./use-plan-completion";
 import Link from "next/link";
 import type { GroupTrainingPlanRecord, GroupTrainingPlanItemRecord } from "@/lib/domain/types";
 import { formatTargetDisplay, formatWeekOf } from "@/lib/domain/training-calculator";
@@ -27,20 +28,8 @@ export function WeeklyTrainingCard({
   completedChallengeIds = [],
   lastResults = {},
 }: WeeklyTrainingCardProps) {
-  // Attempts saved in this view (per drill) that haven't been undone.
-  const [sessionSaveCounts, setSessionSaveCounts] = useState<Record<string, number>>({});
+  const { completedSet, adjustSessionSaves } = usePlanCompletion(completedChallengeIds);
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
-
-  const completedSet = new Set([
-    ...completedChallengeIds,
-    ...Object.keys(sessionSaveCounts).filter((id) => (sessionSaveCounts[id] ?? 0) > 0),
-  ]);
-  const adjustSessionSaves = (challengeId: string, delta: number) => {
-    setSessionSaveCounts((prev) => ({
-      ...prev,
-      [challengeId]: Math.max(0, (prev[challengeId] ?? 0) + delta),
-    }));
-  };
 
   if (!currentPlan) {
     return (

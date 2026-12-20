@@ -1,4 +1,5 @@
 "use client";
+import { UnsavedChangesBanner } from "./unsaved-changes-banner";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -187,18 +188,10 @@ export function OrganizersTab({
       <div className="space-y-5">
         {/* Unsaved changes notice */}
         {hasChanges && (
-          <div
-            role="status"
-            className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50 border-2 border-black text-amber-900 text-xs font-bold"
-          >
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-amber-500 motion-safe:animate-pulse" />
-              <span>
-                Pending changes: {stagedAddAccountIds.size > 0 && `+${stagedAddAccountIds.size} to add `}
-                {stagedRemoveAccountIds.size > 0 && `-${stagedRemoveAccountIds.size} to remove`}
-              </span>
-            </span>
-          </div>
+          <UnsavedChangesBanner>
+            Pending changes: {stagedAddAccountIds.size > 0 && `+${stagedAddAccountIds.size} to add `}
+            {stagedRemoveAccountIds.size > 0 && `-${stagedRemoveAccountIds.size} to remove`}
+          </UnsavedChangesBanner>
         )}
 
         {/* Status message */}

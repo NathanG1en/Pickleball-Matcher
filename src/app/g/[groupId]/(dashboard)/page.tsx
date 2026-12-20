@@ -351,23 +351,13 @@ export default async function GroupDashboardPage({
                     {activeSession.name || "Open Play"}
                   </h2>
                 </div>
-                <div className="relative z-20 flex items-center gap-2 shrink-0">
-                  {isOrganizer && (
-                    <EndSessionNowButton
-                      groupId={groupId}
-                      sessionId={activeSession.id}
-                      sessionType={activeSession.type}
-                      sessionVersion={activeSession.version}
-                      compact
-                    />
-                  )}
-                  <Link
-                    href={`/g/${groupId}/sessions/${activeSession.id}`}
-                    className="inline-flex items-center justify-center shrink-0 h-9 px-3.5 rounded-xl bg-black hover:bg-neutral-900 text-white text-sm font-bold active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] whitespace-nowrap"
-                  >
-                    View →
-                  </Link>
-                </div>
+                <ActiveSessionActions
+                  groupId={groupId}
+                  sessionId={activeSession.id}
+                  sessionType={activeSession.type}
+                  sessionVersion={activeSession.version}
+                  isOrganizer={Boolean(isOrganizer)}
+                />
               </div>
               {latestGame && (
                 <div
@@ -414,24 +404,14 @@ export default async function GroupDashboardPage({
                 </span>
               )}
             </div>
-            <div className="relative z-20 flex items-center gap-2 shrink-0">
-              {isOrganizer && (
-                <EndSessionNowButton
-                  groupId={groupId}
-                  sessionId={activeSession.id}
-                  sessionType={activeSession.type}
-                  sessionVersion={activeSession.version}
-                  gamesInProgress={currentRoundMatches.filter((m) => m.status === "pending").length}
-                  compact
-                />
-              )}
-              <Link
-                href={`/g/${groupId}/sessions/${activeSession.id}`}
-                className="inline-flex items-center justify-center shrink-0 h-9 px-3.5 rounded-xl bg-black hover:bg-neutral-900 text-white text-sm font-bold active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] whitespace-nowrap"
-              >
-                View →
-              </Link>
-            </div>
+            <ActiveSessionActions
+              groupId={groupId}
+              sessionId={activeSession.id}
+              sessionType={activeSession.type}
+              sessionVersion={activeSession.version}
+              isOrganizer={Boolean(isOrganizer)}
+              gamesInProgress={currentRoundMatches.filter((m) => m.status === "pending").length}
+            />
           </div>
 
           {currentRoundMatches.length > 0 && (
@@ -640,5 +620,42 @@ export default async function GroupDashboardPage({
         </div>
       </div>
     </main>
+  );
+}
+
+function ActiveSessionActions({
+  groupId,
+  sessionId,
+  sessionType,
+  sessionVersion,
+  isOrganizer,
+  gamesInProgress,
+}: {
+  groupId: string;
+  sessionId: string;
+  sessionType?: "regular" | "open_play" | "standard" | "draft";
+  sessionVersion: number;
+  isOrganizer: boolean;
+  gamesInProgress?: number;
+}) {
+  return (
+    <div className="relative z-20 flex items-center gap-2 shrink-0">
+      {isOrganizer && (
+        <EndSessionNowButton
+          groupId={groupId}
+          sessionId={sessionId}
+          sessionType={sessionType}
+          sessionVersion={sessionVersion}
+          gamesInProgress={gamesInProgress}
+          compact
+        />
+      )}
+      <Link
+        href={`/g/${groupId}/sessions/${sessionId}`}
+        className="inline-flex items-center justify-center shrink-0 h-9 px-3.5 rounded-xl bg-black hover:bg-neutral-900 text-white text-sm font-bold active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] whitespace-nowrap"
+      >
+        View →
+      </Link>
+    </div>
   );
 }

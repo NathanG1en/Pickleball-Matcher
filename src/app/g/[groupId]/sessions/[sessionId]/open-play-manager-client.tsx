@@ -16,13 +16,17 @@ import { FilterablePlayerSelect } from "@/components/groups/filterable-player-se
 import { ImportPlayersPanel } from "@/components/groups/import-players-panel";
 import {
   computeViewerRatingChange,
-  eloToDupr,
   formatDupr,
-  formatSessionDuprDelta,
 } from "@/lib/domain/rating-display";
 import { toTitleCase } from "@/lib/utils/format-name";
 import { SessionHighlights } from "@/components/sessions/session-highlights";
-import { MatchTeamNames } from "@/components/sessions/match-team-names";
+import {
+  CompletedMatchTeamRow,
+  PersonalSessionSummaryCard,
+  SessionGroupBadge,
+  SessionStandingsCard,
+  SessionTimeRange,
+} from "@/components/sessions/session-summary-parts";
 import {
   sortPlayersWithPinned,
   usePinnedPlayerIds,
@@ -1219,6 +1223,19 @@ export function OpenPlayManagerClient({
     setT1Score("");
     setT2Score("");
     setIsSubmittingGame(true);
+    const rollbackOptimisticGame = (message: string) => {
+      setLocalStartedRounds((prev) =>
+        prev.map((sr) => ({
+          ...sr,
+          matches: sr.matches.filter((m) => m.id !== optimisticMatchId),
+          matchPlayers: sr.matchPlayers.filter((mp) => mp.matchId !== optimisticMatchId),
+        }))
+      );
+      setPickledGameId(null);
+      setT1Score(String(s1));
+      setT2Score(String(s2));
+      setError(message);
+    };
     try {
       const res = await submitOpenPlayGameAction({
         groupId,
@@ -1256,30 +1273,10 @@ export function OpenPlayManagerClient({
         }
       } else {
         // Rollback optimistic update
-        setLocalStartedRounds((prev) =>
-          prev.map((sr) => ({
-            ...sr,
-            matches: sr.matches.filter((m) => m.id !== optimisticMatchId),
-            matchPlayers: sr.matchPlayers.filter((mp) => mp.matchId !== optimisticMatchId),
-          }))
-        );
-        setPickledGameId(null);
-        setT1Score(String(s1));
-        setT2Score(String(s2));
-        setError(res.error ?? "Failed to submit game.");
+        rollbackOptimisticGame(res.error ?? "Failed to submit game.");
       }
     } catch {
-      setLocalStartedRounds((prev) =>
-        prev.map((sr) => ({
-          ...sr,
-          matches: sr.matches.filter((m) => m.id !== optimisticMatchId),
-          matchPlayers: sr.matchPlayers.filter((mp) => mp.matchId !== optimisticMatchId),
-        }))
-      );
-      setPickledGameId(null);
-      setT1Score(String(s1));
-      setT2Score(String(s2));
-      setError("An unexpected error occurred while submitting game.");
+      rollbackOptimisticGame("An unexpected error occurred while submitting game.");
     } finally {
       setIsSubmittingGame(false);
     }
@@ -1611,17 +1608,7 @@ export function OpenPlayManagerClient({
       {!isSessionActive ? (
         <div className="space-y-6" data-testid="completed-session-full-view">
           <header className="min-w-0 space-y-1.5">
-            {groupName && (
-              <div className="flex items-center gap-2">
-                <span
-                  className="inline-block w-2.5 h-2.5 rounded-full bg-accent border border-black shrink-0"
-                  aria-hidden="true"
-                />
-                <span className="text-xs font-black text-black/80 tracking-wide">
-                  {groupName}
-                </span>
-              </div>
-            )}
+            {groupName && <SessionGroupBadge groupName={groupName} />}
             <SessionNameEditor
               groupId={groupId}
               sessionId={session.id}
@@ -1644,21 +1631,11 @@ export function OpenPlayManagerClient({
                 />
               </p>
             )}
-            <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-neutral-700">
-              <ClientTime date={currentSession.startedAt} />
-              {currentSession.endedAt && (
-                <>
-                  <span aria-hidden="true">–</span>
-                  <ClientTime date={currentSession.endedAt} />
-                </>
-              )}
-              {durationFormatted && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{durationFormatted}</span>
-                </>
-              )}
-            </div>
+            <SessionTimeRange
+              startedAt={currentSession.startedAt}
+              endedAt={currentSession.endedAt}
+              durationFormatted={durationFormatted}
+            />
           </header>
 
           {/* Quick Stats Grid */}
@@ -1696,72 +1673,11 @@ export function OpenPlayManagerClient({
 
           {/* Personal Session View (when a player is signed in) */}
           {viewerSessionStats && (
-            <div
-              data-testid="personal-session-summary"
-              className="p-4 rounded-2xl border-2 border-black bg-accent/25 space-y-3"
-            >
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-xs font-black uppercase tracking-wider text-neutral-800">
-                  Your Session
-                </span>
-                <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-neutral-700">
-                  <span><strong className="font-black text-black">{viewerSessionStats.wins}</strong> {viewerSessionStats.wins === 1 ? "win" : "wins"}</span>
-                  <span aria-hidden="true" className="text-neutral-600">·</span>
-                  <span><strong className="font-black text-black">{viewerSessionStats.losses}</strong> {viewerSessionStats.losses === 1 ? "loss" : "losses"}</span>
-                  <span aria-hidden="true" className="text-neutral-600">·</span>
-                  <span><strong className="font-black text-black">{viewerSessionStats.gamesPlayed}</strong> {viewerSessionStats.gamesPlayed === 1 ? "game" : "games"}</span>
-                </div>
-              </div>
-              {viewerTimeRange && (
-                <div
-                  data-testid="personal-session-duration"
-                  className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-bold text-neutral-700"
-                >
-                  <span>
-                    You were there{" "}
-                    <strong className="font-black text-black">{viewerTimeRange.durationFormatted}</strong>
-                  </span>
-                  <span aria-hidden="true" className="text-neutral-600">·</span>
-                  <span>
-                    <ClientTime date={viewerTimeRange.start} />
-                    {" – "}
-                    <ClientTime date={viewerTimeRange.end} />
-                  </span>
-                </div>
-              )}
-              {viewerRatingChange ? (() => {
-                const { formatted: deltaFormatted, isPositive, isNegative } = formatSessionDuprDelta(
-                  viewerRatingChange.after - viewerRatingChange.before,
-                );
-                return (
-                  <div data-testid="personal-rating-change" className="flex items-baseline gap-2 flex-wrap pt-1 border-t border-black/10">
-                    <span className="text-xs font-black uppercase tracking-wider text-neutral-600">
-                      Rating
-                    </span>
-                    <span className="font-display text-2xl sm:text-3xl font-black text-black">
-                      {eloToDupr(viewerRatingChange.before).toFixed(3)}
-                      <span className="text-neutral-600 mx-1.5 font-normal">→</span>
-                      {eloToDupr(viewerRatingChange.after).toFixed(3)}
-                    </span>
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black border ${
-                        isPositive
-                          ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-                          : isNegative
-                          ? "bg-red-100 text-red-700 border-red-300"
-                          : "bg-neutral-100 text-neutral-700 border-neutral-300"
-                      }`}
-                    >
-                      {deltaFormatted}
-                    </span>
-                  </div>
-                );
-              })() : (
-                <p data-testid="personal-rating-change" className="text-xs sm:text-sm font-bold text-neutral-600 pt-1 border-t border-black/10">
-                  No rated doubles games this session, so your rating didn&apos;t change.
-                </p>
-              )}
-            </div>
+            <PersonalSessionSummaryCard
+              stats={viewerSessionStats}
+              ratingChange={viewerRatingChange}
+              timeRange={viewerTimeRange}
+            />
           )}
 
           {error && (
@@ -1808,40 +1724,8 @@ export function OpenPlayManagerClient({
         <SessionHighlights rounds={localStartedRounds} players={players} excludedMatchIds={deletedMatchIds} />
       )}
 
-      {session.status === "completed" && openPlayPlayerStats.length > 0 && (
-        <section className="bg-white border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="inline-block w-1.5 h-6 rounded-full bg-accent border border-black shrink-0"
-                aria-hidden="true"
-              />
-              <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
-                Standings
-              </h2>
-            </div>
-            <p className="text-xs font-bold text-neutral-700 pl-4">
-              {openPlayPlayerStats.length} player{openPlayPlayerStats.length === 1 ? "" : "s"} · Ranked by wins
-            </p>
-          </div>
-          <div className="divide-y-2 divide-neutral-100">
-            {openPlayPlayerStats.map((stat) => (
-              <div key={stat.id} className="py-2.5 flex items-center justify-between gap-2">
-                <span className="font-bold text-black text-sm truncate">
-                  {toTitleCase(stat.name)}
-                </span>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-mono text-xs font-black px-2 py-0.5 rounded-lg border-2 border-black bg-neutral-50">
-                    {stat.wins}W – {stat.losses}L
-                  </span>
-                  <span className="text-xs font-bold text-neutral-600 tabular-nums w-9 text-right">
-                    {stat.gamesPlayed > 0 ? `${stat.winRate}%` : "—"}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+      {session.status === "completed" && (
+        <SessionStandingsCard stats={openPlayPlayerStats} />
       )}
 
       {/* Prominent Join Open Play Banner for group members not checked in */}
@@ -2685,38 +2569,20 @@ export function OpenPlayManagerClient({
                     </div>
 
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className={t1Won ? "font-black text-black" : "font-medium text-neutral-700"}>
-                          <MatchTeamNames
-                            players={t1Players}
-                            viewerPlayerId={currentViewerPlayerId}
-                            fallbackLabel="Team 1"
-                          />
-                        </span>
-                        <span
-                          className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black tabular-nums ${
-                            t1Won ? "bg-accent text-black" : "bg-neutral-100 text-neutral-800"
-                          }`}
-                        >
-                          {m.team1Score ?? 0}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className={isT2Winner ? "font-black text-black" : "font-medium text-neutral-700"}>
-                          <MatchTeamNames
-                            players={t2Players}
-                            viewerPlayerId={currentViewerPlayerId}
-                            fallbackLabel="Team 2"
-                          />
-                        </span>
-                        <span
-                          className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black tabular-nums ${
-                            isT2Winner ? "bg-accent text-black" : "bg-neutral-100 text-neutral-800"
-                          }`}
-                        >
-                          {m.team2Score ?? 0}
-                        </span>
-                      </div>
+                      <CompletedMatchTeamRow
+                        players={t1Players}
+                        viewerPlayerId={currentViewerPlayerId}
+                        fallbackLabel="Team 1"
+                        score={m.team1Score ?? 0}
+                        isWinner={t1Won}
+                      />
+                      <CompletedMatchTeamRow
+                        players={t2Players}
+                        viewerPlayerId={currentViewerPlayerId}
+                        fallbackLabel="Team 2"
+                        score={m.team2Score ?? 0}
+                        isWinner={isT2Winner}
+                      />
                     </div>
               </article>
             );

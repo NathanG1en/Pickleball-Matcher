@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
+import { useOptionsMenu } from "@/components/ui/use-options-menu";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { deleteTournamentAction, updateTournamentStatusAction } from "@/app/actions/tournaments";
@@ -31,46 +32,11 @@ export function TournamentOptionsMenu({
   initialMenuOpen = false,
 }: TournamentOptionsMenuProps) {
   const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(initialMenuOpen);
-  const [openUpward, setOpenUpward] = useState(false);
+  const { menuOpen, setMenuOpen, openUpward, menuRef, toggleMenu: handleToggleMenu } = useOptionsMenu(140, initialMenuOpen);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
 
-  const handleToggleMenu = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setMenuOpen((prev) => {
-      const next = !prev;
-      if (next && menuRef.current) {
-        const rect = menuRef.current.getBoundingClientRect();
-        const spaceBelow = window.innerHeight - rect.bottom;
-        const menuHeight = 140;
-        setOpenUpward(spaceBelow < menuHeight + 16 && rect.top > menuHeight);
-      }
-      return next;
-    });
-  };
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [menuOpen]);
 
   const handleOpenDelete = () => {
     setMenuOpen(false);

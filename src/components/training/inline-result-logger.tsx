@@ -278,76 +278,56 @@ export function InlineResultLogger({
                 </div>
               </div>
             </div>
-          ) : challenge.trackingFormat === "timed" ? (
-            <div>
-              <label htmlFor={`seconds-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
-                Duration (Seconds)
-              </label>
-              <div className="flex items-center">
-                <button
-                  type="button"
-                  onClick={() => setScorePrimary((p) => Math.max(1, p - 1))}
-                  className="w-12 sm:w-14 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
-                >
-                  -
-                </button>
-                <input
-                  id={`seconds-${challenge.id}`}
-                  type="number"
-                  inputMode="decimal"
-                  min={0.1}
-                  step={0.1}
-                  value={scorePrimary}
-                  onChange={(e) => setScorePrimary(Number(e.target.value))}
-                  className="w-full h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
-                />
-                <button
-                  type="button"
-                  onClick={() => setScorePrimary((p) => p + 1)}
-                  className="w-12 sm:w-14 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
-                >
-                  +
-                </button>
-              </div>
-            </div>
           ) : (
-            <div>
-              <label htmlFor={`primary-score-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
-                {challenge.trackingFormat === "wins"
-                  ? challenge.scoreUnit === "points"
-                    ? "Points Won"
-                    : challenge.scoreUnit === "games"
-                    ? "Games Won"
-                    : "Wins"
-                  : `Record ${challenge.scoreUnit}`}
-              </label>
-              <div className="flex items-center">
-                <button
-                  type="button"
-                  onClick={() => setScorePrimary((p) => Math.max(0, p - 1))}
-                  className="w-12 sm:w-14 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
-                >
-                  -
-                </button>
-                <input
-                  id={`primary-score-${challenge.id}`}
-                  type="number"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  min={0}
-                  value={scorePrimary}
-                  onChange={(e) => setScorePrimary(Number(e.target.value))}
-                  className="w-full h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
-                />
-                <button
-                  type="button"
-                  onClick={() => setScorePrimary((p) => p + 1)}
-                  className="w-12 sm:w-14 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
-                >
-                  +
-                </button>
-              </div>
-            </div>
+            (() => {
+              const isTimed = challenge.trackingFormat === "timed";
+              const inputId = isTimed
+                ? `seconds-${challenge.id}`
+                : `primary-score-${challenge.id}`;
+              const label = isTimed
+                ? "Duration (Seconds)"
+                : challenge.trackingFormat === "wins"
+                ? challenge.scoreUnit === "points"
+                  ? "Points Won"
+                  : challenge.scoreUnit === "games"
+                  ? "Games Won"
+                  : "Wins"
+                : `Record ${challenge.scoreUnit}`;
+              return (
+                <div>
+                  <label htmlFor={inputId} className="block text-xs font-bold text-neutral-600 mb-1">
+                    {label}
+                  </label>
+                  <div className="flex items-center">
+                    <button
+                      type="button"
+                      onClick={() => setScorePrimary((p) => Math.max(isTimed ? 1 : 0, p - 1))}
+                      className="w-12 sm:w-14 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                    >
+                      -
+                    </button>
+                    <input
+                      id={inputId}
+                      type="number"
+                      inputMode={isTimed ? "decimal" : "numeric"}
+                      pattern={isTimed ? undefined : "[0-9]*"}
+                      min={isTimed ? 0.1 : 0}
+                      step={isTimed ? 0.1 : undefined}
+                      value={scorePrimary}
+                      onChange={(e) => setScorePrimary(Number(e.target.value))}
+                      className="w-full h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setScorePrimary((p) => p + 1)}
+                      className="w-12 sm:w-14 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              );
+            })()
           )}
 
           {/* Accuracy Live Preview */}

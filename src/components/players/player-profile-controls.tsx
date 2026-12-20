@@ -16,7 +16,9 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Toast } from "@/components/ui/toast";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
-import { LockIcon, GlobeIcon, InfoIcon, UsersIcon, PencilIcon } from "@/components/ui/icons";
+import { InfoTooltipTrigger } from "@/components/ui/info-tooltip-trigger";
+import { ProfileVisibilityPill } from "@/components/players/profile-sections";
+import { LockIcon, GlobeIcon, InfoIcon, PencilIcon } from "@/components/ui/icons";
 import { useTooltipPosition } from "@/components/ui/use-tooltip-position";
 import { AccountOptionsMenu } from "@/components/players/account-options-menu";
 import { AvatarContent } from "@/components/players/avatar-content";
@@ -465,32 +467,7 @@ export function PlayerProfileHeader({
                 </>
               )}
               <div className="inline-flex items-center gap-1.5 shrink-0">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border-2 border-black ${
-                    visibilitySettings.profile === "everyone"
-                      ? "bg-white"
-                      : visibilitySettings.profile === "group_members"
-                      ? "bg-indigo-100"
-                      : "bg-neutral-200"
-                  } px-2.5 py-0.5 text-xs font-bold text-black`}
-                >
-                  {visibilitySettings.profile === "everyone" ? (
-                    <>
-                      <GlobeIcon className="h-3 w-3 shrink-0" />
-                      <span>Everyone</span>
-                    </>
-                  ) : visibilitySettings.profile === "group_members" ? (
-                    <>
-                      <UsersIcon className="h-3 w-3 shrink-0" />
-                      <span>Group Members Only</span>
-                    </>
-                  ) : (
-                    <>
-                      <LockIcon className="h-3 w-3 shrink-0" />
-                      <span>Only You</span>
-                    </>
-                  )}
-                </span>
+                <ProfileVisibilityPill visibility={visibilitySettings.profile} />
 
                 <div
                   className="relative inline-flex items-center"
@@ -706,23 +683,12 @@ export function PlayerVisibilityControl({
           )}
         </button>
 
-        <div
-          className="relative inline-flex items-center"
-          onMouseEnter={() => setShowTooltip(true)}
-          onMouseLeave={() => setShowTooltip(false)}
+        <InfoTooltipTrigger
+          triggerRef={triggerRef}
+          setShowTooltip={setShowTooltip}
+          ariaLabel="Account visibility details"
+          icon={<InfoIcon className="h-2.5 w-2.5" />}
         >
-          <button
-            ref={triggerRef}
-            type="button"
-            onClick={() => setShowTooltip((prev) => !prev)}
-            onFocus={() => setShowTooltip(true)}
-            onBlur={() => setShowTooltip(false)}
-            aria-label="Account visibility details"
-            title="Account visibility details"
-            className="relative inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/40 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 hover:text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer before:absolute before:-inset-3.5 before:content-['']"
-          >
-            <InfoIcon className="h-2.5 w-2.5" />
-          </button>
 
           {showTooltip && (
             <>
@@ -754,7 +720,7 @@ export function PlayerVisibilityControl({
               </div>
             </>
           )}
-        </div>
+        </InfoTooltipTrigger>
       </div>
 
       {toast && (

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { usePlanCompletion } from "./use-plan-completion";
 import Link from "next/link";
 import type { GroupTrainingPlanRecord, GroupTrainingPlanItemRecord, GroupRecord, TrainingResultRecord, ChallengeTemplateRecord } from "@/lib/domain/types";
 import { TargetIcon, CheckIcon, ChevronRightIcon } from "@/components/ui/icons";
@@ -40,20 +41,8 @@ export function GroupWeeklyPlanCard({
   personalBests = {},
   recentResultsByChallenge = {},
 }: GroupWeeklyPlanCardProps) {
-  // Attempts saved in this view (per drill) that haven't been undone.
-  const [sessionSaveCounts, setSessionSaveCounts] = useState<Record<string, number>>({});
+  const { sessionSaveCounts, completedSet, adjustSessionSaves } = usePlanCompletion(completedChallengeIds);
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
-
-  const completedSet = new Set([
-    ...completedChallengeIds,
-    ...Object.keys(sessionSaveCounts).filter((id) => (sessionSaveCounts[id] ?? 0) > 0),
-  ]);
-  const adjustSessionSaves = (challengeId: string, delta: number) => {
-    setSessionSaveCounts((prev) => ({
-      ...prev,
-      [challengeId]: Math.max(0, (prev[challengeId] ?? 0) + delta),
-    }));
-  };
   const completedCount = items.filter((i) => completedSet.has(i.challengeId)).length;
 
   return (

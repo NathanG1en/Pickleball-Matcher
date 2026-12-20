@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { resolveTouchDragMove } from "@/components/ui/touch-swipe";
 import { getSkillTier } from "@/lib/domain/rating-display";
 
 export interface RatingTick {
@@ -119,40 +120,30 @@ export function RatingSlider({
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (disabled) return;
 
+    if (!resolveTouchDragMove(e.clientX, e.clientY, {
+      isTouchRef,
+      isScrollingRef,
+      touchPendingRef,
+      isDraggingRef,
+      hasDraggedRef,
+      startXRef,
+      startYRef,
+    })) {
+      return;
+    }
+
     if (isTouchRef.current) {
-      if (isScrollingRef.current) return;
-
-      if (touchPendingRef.current) {
-        const dx = Math.abs(e.clientX - startXRef.current);
-        const dy = Math.abs(e.clientY - startYRef.current);
-
-        // Vertical movement detected -> User is scrolling the page, leave rating untouched
-        if (dy > dx && dy > 4) {
-          isScrollingRef.current = true;
-          touchPendingRef.current = false;
-          return;
-        }
-
-        // Horizontal movement detected -> User intentionally sliding the rating
-        if (dx > dy && dx > 6) {
-          touchPendingRef.current = false;
-          isDraggingRef.current = true;
-          hasDraggedRef.current = true;
-          setIsDragging(true);
-          try {
-            (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-          } catch {
-            // Ignore if pointer capture fails
-          }
-          inputRef.current?.focus();
-          const newVal = calculateValueFromPointer(e.clientX);
-          if (newVal !== undefined && newVal !== value) {
-            onChange(newVal);
-          }
-          return;
-        }
-      } else if (isDraggingRef.current) {
+      if (isDraggingRef.current) {
         hasDraggedRef.current = true;
+        setIsDragging(true);
+        try {
+          if (!(e.currentTarget as HTMLElement).hasPointerCapture?.(e.pointerId)) {
+            (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          }
+        } catch {
+          // Ignore if pointer capture fails
+        }
+        inputRef.current?.focus();
         const newVal = calculateValueFromPointer(e.clientX);
         if (newVal !== undefined && newVal !== value) {
           onChange(newVal);

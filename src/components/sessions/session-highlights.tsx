@@ -376,52 +376,54 @@ export function SessionHighlights({
       )}
 
       {expandedDetail === "most_wins" && highlights.mostWins && mostWinsExtraCount > 0 && (
-        <div
-          data-testid="highlight-extra-drawer"
-          className="rounded-2xl border-2 border-black bg-white p-4 space-y-2"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-black uppercase tracking-wider text-black">
-              All Most Wins ({highlights.mostWins.count} win{highlights.mostWins.count === 1 ? "" : "s"} each)
-            </h3>
-            <button
-              type="button"
-              onClick={() => setExpandedDetail(null)}
-              aria-label="Close extra players"
-              className="text-xs font-bold text-neutral-600 hover:text-black underline cursor-pointer"
-            >
-              Close
-            </button>
-          </div>
-          <p className="text-xs font-bold text-neutral-800 break-words">
-            {mostWinsNames.join(" · ")}
-          </p>
-        </div>
+        <HighlightExtraDrawer
+          title={`All Most Wins (${highlights.mostWins.count} win${highlights.mostWins.count === 1 ? "" : "s"} each)`}
+          names={mostWinsNames}
+          onClose={() => setExpandedDetail(null)}
+        />
       )}
 
       {expandedDetail === "most_partners" && highlights.mostPartners && mostPartnersExtraCount > 0 && (
-        <div
-          data-testid="highlight-extra-drawer"
-          className="rounded-2xl border-2 border-black bg-white p-4 space-y-2"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-black uppercase tracking-wider text-black">
-              All Most Partners ({highlights.mostPartners.count} partner{highlights.mostPartners.count === 1 ? "" : "s"} each)
-            </h3>
-            <button
-              type="button"
-              onClick={() => setExpandedDetail(null)}
-              aria-label="Close extra players"
-              className="text-xs font-bold text-neutral-600 hover:text-black underline cursor-pointer"
-            >
-              Close
-            </button>
-          </div>
-          <p className="text-xs font-bold text-neutral-800 break-words">
-            {mostPartnersNames.join(" · ")}
-          </p>
-        </div>
+        <HighlightExtraDrawer
+          title={`All Most Partners (${highlights.mostPartners.count} partner${highlights.mostPartners.count === 1 ? "" : "s"} each)`}
+          names={mostPartnersNames}
+          onClose={() => setExpandedDetail(null)}
+        />
       )}
     </section>
+  );
+}
+
+function HighlightExtraDrawer({
+  title,
+  names,
+  onClose,
+}: {
+  title: string;
+  names: string[];
+  onClose: () => void;
+}) {
+  return (
+    <div
+      data-testid="highlight-extra-drawer"
+      className="rounded-2xl border-2 border-black bg-white p-4 space-y-2"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-black uppercase tracking-wider text-black">
+          {title}
+        </h3>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close extra players"
+          className="text-xs font-bold text-neutral-600 hover:text-black underline cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+      <p className="text-xs font-bold text-neutral-800 break-words">
+        {names.join(" · ")}
+      </p>
+    </div>
   );
 }

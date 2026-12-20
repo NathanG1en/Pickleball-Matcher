@@ -1,4 +1,5 @@
 "use client";
+import { addRoundPlayersToSet } from "./past-session-utils";
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
@@ -52,17 +53,9 @@ export function SessionSummarySheet({
     const scoredMatches: { id: string; label: string; score: string; diff: number }[] = [];
 
     for (const round of session.rounds) {
-      for (const idOrName of round.sittingPlayerIds ?? round.sittingNames) {
-        uniquePlayers.add(idOrName);
-      }
+      addRoundPlayersToSet(round, uniquePlayers);
 
       for (const m of round.matches) {
-        for (const idOrName of m.team1PlayerIds ?? m.team1Names) {
-          uniquePlayers.add(idOrName);
-        }
-        for (const idOrName of m.team2PlayerIds ?? m.team2Names) {
-          uniquePlayers.add(idOrName);
-        }
 
         if (m.status === "completed" && m.team1Score !== null && m.team2Score !== null) {
           const diff = Math.abs(m.team1Score - m.team2Score);

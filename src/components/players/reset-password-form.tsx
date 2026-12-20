@@ -71,6 +71,25 @@ export function ResetPasswordForm({ token, email }: { token?: string; email?: st
     );
   }
 
+  const newPasswordInput = (id: string) => (
+    <div className="relative">
+      <Input
+        id={id}
+        required
+        type={passwordVisible ? "text" : "password"}
+        autoComplete="new-password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        className="pr-14"
+      />
+      <VisibilityToggle
+        visible={passwordVisible}
+        onToggle={() => setPasswordVisible((v) => !v)}
+        label="new password"
+      />
+    </div>
+  );
+
   if (!token) {
     return (
       <div className="space-y-4 text-left">
@@ -109,22 +128,7 @@ export function ResetPasswordForm({ token, email }: { token?: string; email?: st
             </FormField>
           )}
           <FormField id="reset-new-password-otp" label="New Password" hint="At least 10 characters.">
-            <div className="relative">
-              <Input
-                id="reset-new-password-otp"
-                required
-                type={passwordVisible ? "text" : "password"}
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="pr-14"
-              />
-              <VisibilityToggle
-                visible={passwordVisible}
-                onToggle={() => setPasswordVisible((v) => !v)}
-                label="new password"
-              />
-            </div>
+            {newPasswordInput("reset-new-password-otp")}
           </FormField>
           <FormField id="reset-confirm-password-otp" label="Confirm New Password">
             <Input
@@ -168,22 +172,7 @@ export function ResetPasswordForm({ token, email }: { token?: string; email?: st
       )}
 
       <FormField id="reset-password-input" label="New Password" hint="At least 10 characters.">
-        <div className="relative">
-          <Input
-            id="reset-password-input"
-            required
-            type={passwordVisible ? "text" : "password"}
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="pr-14"
-          />
-          <VisibilityToggle
-            visible={passwordVisible}
-            onToggle={() => setPasswordVisible((v) => !v)}
-            label="new password"
-          />
-        </div>
+        {newPasswordInput("reset-password-input")}
       </FormField>
 
       <FormField id="reset-password-confirm" label="Confirm New Password">

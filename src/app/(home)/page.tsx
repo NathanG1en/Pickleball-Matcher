@@ -168,6 +168,34 @@ export default async function HomePage({
   }
 
   // When not signed in: show ONLY the welcome hero and sign in / create account options
+  const heroHeader = (
+    <>
+      {/* Distinctive Barlow Condensed Display Heading */}
+      <div className="space-y-1.5 sm:space-y-2">
+        <h1
+          id="home-title"
+          className="font-display text-[2.5rem] sm:text-5xl lg:text-6xl font-black text-black tracking-tight leading-[0.92] uppercase max-w-2xl mx-auto"
+        >
+          FAIR ROUNDS.
+          <br />
+          <span className="inline-block mt-1.5 sm:mt-2 bg-accent text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black rounded-xl -rotate-1">
+            FRESH PARTNERS.
+          </span>
+        </h1>
+        <p className="text-base sm:text-base text-neutral-800 font-medium leading-relaxed max-w-sm mx-auto pt-1">
+          Fair sit-outs, varied partners, balanced games.
+        </p>
+      </div>
+
+      {/* Interactive Pickleball Divider */}
+      <div className="flex items-center justify-center gap-3 py-1 w-full max-w-xs sm:max-w-lg lg:max-w-xl mx-auto">
+        <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
+        <HomePickleball />
+        <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
+      </div>
+    </>
+  );
+
   if (!playerAccount) {
     return (
       <main className="min-h-full px-4 py-6 sm:py-12 max-w-2xl mx-auto">
@@ -176,29 +204,7 @@ export default async function HomePage({
           className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-surface p-5 sm:p-8"
           aria-labelledby="home-title"
         >
-          {/* Distinctive Barlow Condensed Display Heading */}
-          <div className="space-y-1.5 sm:space-y-2">
-            <h1
-              id="home-title"
-              className="font-display text-[2.5rem] sm:text-5xl lg:text-6xl font-black text-black tracking-tight leading-[0.92] uppercase max-w-2xl mx-auto"
-            >
-              FAIR ROUNDS.
-              <br />
-              <span className="inline-block mt-1.5 sm:mt-2 bg-accent text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black rounded-xl -rotate-1">
-                FRESH PARTNERS.
-              </span>
-            </h1>
-            <p className="text-base sm:text-base text-neutral-800 font-medium leading-relaxed max-w-sm mx-auto pt-1">
-              Fair sit-outs, varied partners, balanced games.
-            </p>
-          </div>
-
-          {/* Interactive Pickleball Divider */}
-          <div className="flex items-center justify-center gap-3 py-1 w-full max-w-xs sm:max-w-lg lg:max-w-xl mx-auto">
-            <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
-            <HomePickleball />
-            <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
-          </div>
+          {heroHeader}
 
           {/* Combined Sign In & Create Account Actions */}
           <div className="pt-2 max-w-md mx-auto space-y-3">
@@ -290,29 +296,7 @@ export default async function HomePage({
         className="text-center space-y-4 sm:space-y-5 rounded-3xl border-2 border-black bg-surface p-5 sm:p-7"
         aria-labelledby="home-title"
       >
-        {/* Distinctive Barlow Condensed Display Heading */}
-        <div className="space-y-1.5 sm:space-y-2">
-          <h1
-            id="home-title"
-            className="font-display text-[2.5rem] sm:text-5xl lg:text-6xl font-black text-black tracking-tight leading-[0.92] uppercase max-w-2xl mx-auto"
-          >
-            FAIR ROUNDS.
-            <br />
-            <span className="inline-block mt-1.5 sm:mt-2 bg-accent text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black rounded-xl -rotate-1">
-              FRESH PARTNERS.
-            </span>
-          </h1>
-          <p className="text-base sm:text-base text-neutral-800 font-medium leading-relaxed max-w-sm mx-auto pt-1">
-            Fair sit-outs, varied partners, balanced games.
-          </p>
-        </div>
-
-        {/* Interactive Pickleball Divider */}
-        <div className="flex items-center justify-center gap-3 py-1 w-full max-w-xs sm:max-w-lg lg:max-w-xl mx-auto">
-          <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
-          <HomePickleball />
-          <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
-        </div>
+        {heroHeader}
 
         {/* Subtle, horizontally aligned profile footer row */}
         <div

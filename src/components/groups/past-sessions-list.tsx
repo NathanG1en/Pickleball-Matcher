@@ -7,17 +7,10 @@ import { formatSessionDate } from "@/lib/utils/date";
 import { useHydrated } from "@/lib/utils/hydration";
 import type { PlayerRecord } from "@/lib/domain/types";
 import { SessionSummarySheet } from "./session-summary-sheet";
+import { addRoundPlayersToSet } from "./past-session-utils";
+import type { BaseMatchSummary } from "@/components/sessions/match-types";
 
-export interface PastSessionMatchData {
-  readonly id: string;
-  readonly courtNumber: number;
-  readonly team1Names: readonly string[];
-  readonly team2Names: readonly string[];
-  readonly team1PlayerIds?: readonly string[];
-  readonly team2PlayerIds?: readonly string[];
-  readonly team1Score: number | null;
-  readonly team2Score: number | null;
-  readonly status: "pending" | "completed" | "cancelled";
+export interface PastSessionMatchData extends BaseMatchSummary {
   readonly completedAt?: string | null;
 }
 
@@ -58,17 +51,7 @@ export interface PastSessionsListProps {
 function getSessionPlayerCount(session: PastSessionData): number {
   const uniquePlayers = new Set<string>();
   for (const round of session.rounds) {
-    for (const idOrName of round.sittingPlayerIds ?? round.sittingNames) {
-      uniquePlayers.add(idOrName);
-    }
-    for (const m of round.matches) {
-      for (const idOrName of m.team1PlayerIds ?? m.team1Names) {
-        uniquePlayers.add(idOrName);
-      }
-      for (const idOrName of m.team2PlayerIds ?? m.team2Names) {
-        uniquePlayers.add(idOrName);
-      }
-    }
+    addRoundPlayersToSet(round, uniquePlayers);
   }
   return uniquePlayers.size;
 }

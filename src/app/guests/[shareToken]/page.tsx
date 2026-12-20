@@ -10,6 +10,7 @@ import {
   GuestClaimCard,
   GuestShareButton,
 } from "@/components/players/guest-profile-actions";
+import { OverallStatsCard } from "@/components/players/profile-sections";
 import { BackButton } from "@/components/ui/back-button";
 import { ChevronRightIcon, LockIcon } from "@/components/ui/icons";
 import { eloToDupr, formatDupr, getSkillTier } from "@/lib/domain/rating-display";
@@ -165,45 +166,13 @@ export default async function GuestProfilePage({
         </header>
 
         {/* Overall Stats Card (mirrors normal player profile in muted gray) */}
-        <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-zinc-100 overflow-hidden">
-          <div className="grid grid-cols-3 divide-x-2 divide-black/15 text-center">
-            <div className="min-w-0 py-4 px-1">
-              <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
-                {stats.sessions}
-              </div>
-              <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
-                Sessions
-              </div>
-            </div>
-            <div className="min-w-0 py-4 px-1">
-              <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
-                {stats.wins}
-              </div>
-              <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
-                Wins
-              </div>
-            </div>
-            <div className="min-w-0 py-4 px-1">
-              <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
-                {stats.losses}
-              </div>
-              <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
-                Losses
-              </div>
-            </div>
-          </div>
-          <div className="border-t-2 border-black/15 px-4 py-2.5 flex items-center gap-3">
-            <span className="text-xs font-mono font-black uppercase text-black whitespace-nowrap">
-              {winRatePercent}% Win Rate
-            </span>
-            <div className="flex-1 h-2.5 rounded-full border-2 border-black bg-neutral-200 overflow-hidden">
-              <div
-                className="h-full bg-neutral-700 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
-                style={{ width: `${Math.min(100, Math.max(0, winRatePercent))}%` }}
-              />
-            </div>
-          </div>
-        </section>
+        <OverallStatsCard
+          sessionCount={stats.sessions}
+          wins={stats.wins}
+          losses={stats.losses}
+          winRatePercent={winRatePercent}
+          tone="neutral"
+        />
 
         {/* Partner Chemistry Spotlight (blurred placeholder) */}
         <section

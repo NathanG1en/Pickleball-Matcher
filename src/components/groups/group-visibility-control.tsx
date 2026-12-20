@@ -1,4 +1,5 @@
 "use client";
+import { InfoTooltipTrigger } from "@/components/ui/info-tooltip-trigger";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -65,24 +66,13 @@ export function GroupVisibilityControl({ groupId, initialIsPublic }: { groupId: 
           </button>
         </div>
 
-        <div
-          className="relative inline-flex items-center"
-          onMouseEnter={() => setShowTooltip(true)}
-          onMouseLeave={() => setShowTooltip(false)}
+        <InfoTooltipTrigger
+          triggerRef={triggerRef}
+          setShowTooltip={setShowTooltip}
+          ariaLabel="Group visibility details"
+          dataTestId="group-visibility-info-button"
+          icon={<InfoIcon className="h-2.5 w-2.5" />}
         >
-          <button
-            ref={triggerRef}
-            type="button"
-            onClick={() => setShowTooltip((prev) => !prev)}
-            onFocus={() => setShowTooltip(true)}
-            onBlur={() => setShowTooltip(false)}
-            aria-label="Group visibility details"
-            title="Group visibility details"
-            data-testid="group-visibility-info-button"
-            className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/40 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 hover:text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
-          >
-            <InfoIcon className="h-2.5 w-2.5" />
-          </button>
 
           {showTooltip && (
             <>
@@ -112,7 +102,7 @@ export function GroupVisibilityControl({ groupId, initialIsPublic }: { groupId: 
               </div>
             </>
           )}
-        </div>
+        </InfoTooltipTrigger>
       </div>
       {error && <p role="alert" className="mt-2 text-xs font-black text-red-700">{error}</p>}
     </div>

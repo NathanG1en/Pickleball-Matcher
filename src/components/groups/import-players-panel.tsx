@@ -316,36 +316,25 @@ export function ImportPlayersPanel({
             }
 
             const inGroup = resolved.alreadyInGroup || existingAccountIds.has(resolved.accountId);
+            const buildExistingAccountRow = (statusMessage: string) => ({
+              id: row.id,
+              kind: "account" as const,
+              accountId: resolved.accountId,
+              username: resolved.username,
+              name: resolved.name || `@${resolved.username}`,
+              rating: resolved.rating !== undefined ? eloToDupr(resolved.rating) : fallbackRating,
+              gender: resolved.gender ?? null,
+              isRestricted: resolved.isRestricted,
+              status: "already_in_roster" as const,
+              statusMessage,
+              selected: false,
+            });
             if (isSessionImport) {
               if (sessionAccountIds.has(resolved.accountId)) {
-                return {
-                  id: row.id,
-                  kind: "account",
-                  accountId: resolved.accountId,
-                  username: resolved.username,
-                  name: resolved.name || `@${resolved.username}`,
-                  rating: resolved.rating !== undefined ? eloToDupr(resolved.rating) : fallbackRating,
-                  gender: resolved.gender ?? null,
-                  isRestricted: resolved.isRestricted,
-                  status: "already_in_roster",
-                  statusMessage: "Already in session",
-                  selected: false,
-                };
+                return buildExistingAccountRow("Already in session");
               }
             } else if (inGroup) {
-              return {
-                id: row.id,
-                kind: "account",
-                accountId: resolved.accountId,
-                username: resolved.username,
-                name: resolved.name || `@${resolved.username}`,
-                rating: resolved.rating !== undefined ? eloToDupr(resolved.rating) : fallbackRating,
-                gender: resolved.gender ?? null,
-                isRestricted: resolved.isRestricted,
-                status: "already_in_roster",
-                statusMessage: "Already on roster",
-                selected: false,
-              };
+              return buildExistingAccountRow("Already on roster");
             }
 
             if (seenAccountIds.has(resolved.accountId)) {
@@ -553,18 +542,7 @@ export function ImportPlayersPanel({
       });
       if (res.ok) {
         const { addedPlayers, addedCount, skippedCount } = res.data;
-        const msg =
-          addedCount === 0
-            ? isSessionImport
-              ? "All selected players are already in this session."
-              : "All selected players are already on the roster."
-            : skippedCount > 0
-              ? isSessionImport
-                ? `Added ${addedCount} ${addedCount === 1 ? "player" : "players"} to session (${skippedCount} skipped).`
-                : `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"} (${skippedCount} skipped).`
-              : isSessionImport
-                ? `Added ${addedCount} ${addedCount === 1 ? "player" : "players"} to session.`
-                : `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"}.`;
+        const msg = formatImportResultMessage(addedCount, skippedCount);
         setPasteText("");
         setPreviewRows(null);
         setCsvFileName(null);
@@ -577,6 +555,23 @@ export function ImportPlayersPanel({
     } finally {
       setIsImporting(false);
     }
+  };
+
+  const formatImportResultMessage = (addedCount: number, skippedCount: number) => {
+    if (addedCount === 0) {
+      return isSessionImport
+        ? "All selected players are already in this session."
+        : "All selected players are already on the roster.";
+    }
+    const label = addedCount === 1 ? "player" : "players";
+    if (skippedCount > 0) {
+      return isSessionImport
+        ? `Added ${addedCount} ${label} to session (${skippedCount} skipped).`
+        : `Imported ${addedCount} ${label} (${skippedCount} skipped).`;
+    }
+    return isSessionImport
+      ? `Added ${addedCount} ${label} to session.`
+      : `Imported ${addedCount} ${label}.`;
   };
 
   const handleConfirmGroupImport = async () => {
@@ -608,18 +603,7 @@ export function ImportPlayersPanel({
       });
       if (res.ok) {
         const { addedPlayers, addedCount, skippedCount } = res.data;
-        const msg =
-          addedCount === 0
-            ? isSessionImport
-              ? "All selected players are already in this session."
-              : "All selected players are already on the roster."
-            : skippedCount > 0
-              ? isSessionImport
-                ? `Added ${addedCount} ${addedCount === 1 ? "player" : "players"} to session (${skippedCount} skipped).`
-                : `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"} (${skippedCount} skipped).`
-              : isSessionImport
-                ? `Added ${addedCount} ${addedCount === 1 ? "player" : "players"} to session.`
-                : `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"}.`;
+        const msg = formatImportResultMessage(addedCount, skippedCount);
         setSelectedSourceGroupId("");
         setSourceGroupPlayers([]);
         setSelectedSourcePlayerIds(new Set());

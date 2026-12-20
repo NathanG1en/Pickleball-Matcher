@@ -100,6 +100,19 @@ export function ChallengeCard({
 
   const visibleRecent = recentResults.slice(0, 2);
 
+  const renderEditableBenchmark = () => (
+    <EditableTargetBenchmark
+      challengeId={challenge.id}
+      challengeTitle={challenge.title}
+      trackingFormat={challenge.trackingFormat}
+      scoreUnit={challenge.scoreUnit}
+      targetBenchmark={targetBenchmark}
+      defaultTargetGoal={challenge.defaultTargetGoal}
+      canEdit={true}
+      onUpdated={() => setInPersonalPlan(true)}
+    />
+  );
+
   return (
     <div
       data-testid={`challenge-card-${challenge.id}`}
@@ -253,16 +266,7 @@ export function ChallengeCard({
               {targetBenchmark != null ? "Target" : "Goal"}
             </span>
             {currentUserId && !groupId && challenge.participantFormat !== "group" && !customGoalDescription ? (
-              <EditableTargetBenchmark
-                challengeId={challenge.id}
-                challengeTitle={challenge.title}
-                trackingFormat={challenge.trackingFormat}
-                scoreUnit={challenge.scoreUnit}
-                targetBenchmark={targetBenchmark}
-                defaultTargetGoal={challenge.defaultTargetGoal}
-                canEdit={true}
-                onUpdated={() => setInPersonalPlan(true)}
-              />
+              renderEditableBenchmark()
             ) : (
               <span className="truncate">
                 {targetBenchmark != null && customGoalDescription
@@ -395,16 +399,7 @@ export function ChallengeCard({
                 <div>
                   <span className="font-bold text-xs text-neutral-600 block mb-1">Target Benchmark</span>
                   {currentUserId && !groupId && challenge.participantFormat !== "group" ? (
-                    <EditableTargetBenchmark
-                      challengeId={challenge.id}
-                      challengeTitle={challenge.title}
-                      trackingFormat={challenge.trackingFormat}
-                      scoreUnit={challenge.scoreUnit}
-                      targetBenchmark={targetBenchmark}
-                      defaultTargetGoal={challenge.defaultTargetGoal}
-                      canEdit={true}
-                      onUpdated={() => setInPersonalPlan(true)}
-                    />
+                    renderEditableBenchmark()
                   ) : (
                     <p className="font-bold text-black">
                       {formatTargetDisplay({

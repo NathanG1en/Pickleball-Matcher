@@ -141,6 +141,93 @@ function CurrentRoundEditor({
     );
   };
 
+  const renderDraggablePlayerChip = (
+    pId: string,
+    variant: "team" | "sitting",
+  ) => {
+    const isSelected = selectedPlayerId === pId;
+    const isTeam = variant === "team";
+    const chipClass = isTeam
+      ? `flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-black font-bold text-sm text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
+          isSelected
+            ? "bg-accent ring-2 ring-black scale-105"
+            : isUnlocked
+            ? "bg-white hover:bg-neutral-50 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
+            : "bg-white"
+        }`
+      : `inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-black text-black text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
+          isSelected
+            ? "bg-accent ring-2 ring-black scale-105"
+            : isUnlocked
+            ? "bg-team-2 hover:bg-yellow-200 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
+            : "bg-team-2"
+        }`;
+    const Tag = isTeam ? "div" : "span";
+    return (
+      <Tag
+        key={pId}
+        draggable={isUnlocked}
+        onDragStart={(e) => {
+          if (!isUnlocked) return;
+          e.dataTransfer.setData("text/plain", pId);
+          setDraggedPlayerId(pId);
+        }}
+        onDragEnd={() => setDraggedPlayerId(null)}
+        onDragOver={(e) => {
+          if (!isUnlocked) return;
+          e.preventDefault();
+        }}
+        onDrop={(e) => {
+          if (!isUnlocked) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const draggedId = e.dataTransfer.getData("text/plain") || draggedPlayerId;
+          if (draggedId) swapPlayers(draggedId, pId);
+          setDraggedPlayerId(null);
+        }}
+        onClick={() => handlePlayerClick(pId)}
+        className={chipClass}
+      >
+        {isUnlocked && <span className="text-neutral-600 select-none text-xs">⋮⋮</span>}
+        {isTeam ? <span>{nameFor(pId)}</span> : nameFor(pId)}
+        {isTeam && isUnlocked && (
+          <button
+            type="button"
+            title="Bench to sitting pool"
+            aria-label="Bench to sitting pool"
+            onClick={(e) => {
+              e.stopPropagation();
+              moveToSitting(pId);
+              if (selectedPlayerId === pId) setSelectedPlayerId(null);
+            }}
+            className="ml-1 p-0.5 text-neutral-600 hover:text-black rounded hover:bg-neutral-200"
+          >
+            <XIcon className="h-3 w-3" />
+          </button>
+        )}
+      </Tag>
+    );
+  };
+
+  const renderAddPartnerSlot = (courtNumber: number, team: 1 | 2) => (
+    <button
+      type="button"
+      onClick={() => {
+        if (selectedPlayerId) {
+          moveToTeam(selectedPlayerId, courtNumber, team);
+          setSelectedPlayerId(null);
+        }
+      }}
+      className={`min-h-11 px-3 py-1.5 rounded-lg border-2 border-dashed border-black/60 text-sm font-bold text-neutral-700 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
+        selectedPlayerId
+          ? "bg-accent/60 hover:bg-accent border-black text-black motion-safe:animate-pulse cursor-pointer"
+          : "hover:border-black hover:text-black"
+      }`}
+    >
+      Add Partner
+    </button>
+  );
+
   // Friction and interaction state
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [showUnlockModal, setShowUnlockModal] = useState(false);
@@ -674,79 +761,10 @@ function CurrentRoundEditor({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {court.team1.map((pId) => {
-                      const isSelected = selectedPlayerId === pId;
-                      return (
-                        <div
-                          key={pId}
-                          draggable={isUnlocked}
-                          onDragStart={(e) => {
-                            if (!isUnlocked) return;
-                            e.dataTransfer.setData("text/plain", pId);
-                            setDraggedPlayerId(pId);
-                          }}
-                          onDragEnd={() => setDraggedPlayerId(null)}
-                          onDragOver={(e) => {
-                            if (!isUnlocked) return;
-                            e.preventDefault();
-                          }}
-                          onDrop={(e) => {
-                            if (!isUnlocked) return;
-                            e.preventDefault();
-                            e.stopPropagation();
-                            const draggedId = e.dataTransfer.getData("text/plain") || draggedPlayerId;
-                            if (draggedId) swapPlayers(draggedId, pId);
-                            setDraggedPlayerId(null);
-                          }}
-                          onClick={() => handlePlayerClick(pId)}
-                          className={`flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-black font-bold text-sm text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
-                            isSelected
-                              ? "bg-accent ring-2 ring-black scale-105"
-                              : isUnlocked
-                              ? "bg-white hover:bg-neutral-50 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
-                              : "bg-white"
-                          }`}
-                        >
-                          {isUnlocked && <span className="text-neutral-600 select-none text-xs">⋮⋮</span>}
-                          <span>{nameFor(pId)}</span>
-                          {isUnlocked && (
-                            <button
-                              type="button"
-                              title="Bench to sitting pool"
-                              aria-label="Bench to sitting pool"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                moveToSitting(pId);
-                                if (selectedPlayerId === pId) setSelectedPlayerId(null);
-                              }}
-                              className="ml-1 p-0.5 text-neutral-600 hover:text-black rounded hover:bg-neutral-200"
-                            >
-                              <XIcon className="h-3 w-3" />
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
+                    {court.team1.map((pId) => renderDraggablePlayerChip(pId, "team"))}
 
                     {/* Open partner slot if team has only 1 player */}
-                    {isUnlocked && court.team1.length < 2 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (selectedPlayerId) {
-                            moveToTeam(selectedPlayerId, court.courtNumber, 1);
-                            setSelectedPlayerId(null);
-                          }
-                        }}
-                        className={`min-h-11 px-3 py-1.5 rounded-lg border-2 border-dashed border-black/60 text-sm font-bold text-neutral-700 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
-                          selectedPlayerId
-                            ? "bg-accent/60 hover:bg-accent border-black text-black motion-safe:animate-pulse cursor-pointer"
-                            : "hover:border-black hover:text-black"
-                        }`}
-                      >
-                        Add Partner
-                      </button>
-                    )}
+                    {isUnlocked && court.team1.length < 2 && renderAddPartnerSlot(court.courtNumber, 1)}
 
                     {court.team1.length === 0 && (
                       <span className="text-xs font-bold text-neutral-600 italic py-1">
@@ -824,79 +842,10 @@ function CurrentRoundEditor({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {court.team2.map((pId) => {
-                      const isSelected = selectedPlayerId === pId;
-                      return (
-                        <div
-                          key={pId}
-                          draggable={isUnlocked}
-                          onDragStart={(e) => {
-                            if (!isUnlocked) return;
-                            e.dataTransfer.setData("text/plain", pId);
-                            setDraggedPlayerId(pId);
-                          }}
-                          onDragEnd={() => setDraggedPlayerId(null)}
-                          onDragOver={(e) => {
-                            if (!isUnlocked) return;
-                            e.preventDefault();
-                          }}
-                          onDrop={(e) => {
-                            if (!isUnlocked) return;
-                            e.preventDefault();
-                            e.stopPropagation();
-                            const draggedId = e.dataTransfer.getData("text/plain") || draggedPlayerId;
-                            if (draggedId) swapPlayers(draggedId, pId);
-                            setDraggedPlayerId(null);
-                          }}
-                          onClick={() => handlePlayerClick(pId)}
-                          className={`flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-black font-bold text-sm text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
-                            isSelected
-                              ? "bg-accent ring-2 ring-black scale-105"
-                              : isUnlocked
-                              ? "bg-white hover:bg-neutral-50 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
-                              : "bg-white"
-                          }`}
-                        >
-                          {isUnlocked && <span className="text-neutral-600 select-none text-xs">⋮⋮</span>}
-                          <span>{nameFor(pId)}</span>
-                          {isUnlocked && (
-                            <button
-                              type="button"
-                              title="Bench to sitting pool"
-                              aria-label="Bench to sitting pool"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                moveToSitting(pId);
-                                if (selectedPlayerId === pId) setSelectedPlayerId(null);
-                              }}
-                              className="ml-1 p-0.5 text-neutral-600 hover:text-black rounded hover:bg-neutral-200"
-                            >
-                              <XIcon className="h-3 w-3" />
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
+                    {court.team2.map((pId) => renderDraggablePlayerChip(pId, "team"))}
 
                     {/* Open partner slot if team has only 1 player */}
-                    {isUnlocked && court.team2.length < 2 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (selectedPlayerId) {
-                            moveToTeam(selectedPlayerId, court.courtNumber, 2);
-                            setSelectedPlayerId(null);
-                          }
-                        }}
-                        className={`min-h-11 px-3 py-1.5 rounded-lg border-2 border-dashed border-black/60 text-sm font-bold text-neutral-700 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
-                          selectedPlayerId
-                            ? "bg-accent/60 hover:bg-accent border-black text-black motion-safe:animate-pulse cursor-pointer"
-                            : "hover:border-black hover:text-black"
-                        }`}
-                      >
-                        Add Partner
-                      </button>
-                    )}
+                    {isUnlocked && court.team2.length < 2 && renderAddPartnerSlot(court.courtNumber, 2)}
 
                     {court.team2.length === 0 && (
                       <span className="text-xs font-bold text-neutral-600 italic py-1">
@@ -976,44 +925,7 @@ function CurrentRoundEditor({
         )}
 
         <div className="flex flex-wrap gap-2">
-          {localSitting.map((id) => {
-            const isSelected = selectedPlayerId === id;
-            return (
-              <span
-                key={id}
-                draggable={isUnlocked}
-                onDragStart={(e) => {
-                  if (!isUnlocked) return;
-                  e.dataTransfer.setData("text/plain", id);
-                  setDraggedPlayerId(id);
-                }}
-                onDragEnd={() => setDraggedPlayerId(null)}
-                onDragOver={(e) => {
-                  if (!isUnlocked) return;
-                  e.preventDefault();
-                }}
-                onDrop={(e) => {
-                  if (!isUnlocked) return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  const draggedId = e.dataTransfer.getData("text/plain") || draggedPlayerId;
-                  if (draggedId) swapPlayers(draggedId, id);
-                  setDraggedPlayerId(null);
-                }}
-                onClick={() => handlePlayerClick(id)}
-                className={`inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-black text-black text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
-                  isSelected
-                    ? "bg-accent ring-2 ring-black scale-105"
-                    : isUnlocked
-                    ? "bg-team-2 hover:bg-yellow-200 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
-                    : "bg-team-2"
-                }`}
-              >
-                {isUnlocked && <span className="text-neutral-600 select-none text-xs">⋮⋮</span>}
-                {nameFor(id)}
-              </span>
-            );
-          })}
+          {localSitting.map((id) => renderDraggablePlayerChip(id, "sitting"))}
           {localSitting.length === 0 && (
             <span className="text-xs font-bold text-neutral-600 italic py-1">
               No players sitting this round.

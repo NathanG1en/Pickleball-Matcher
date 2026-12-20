@@ -6,10 +6,10 @@ import { AddGuestForm } from "@/components/players/add-guest-form";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import type { PlayerRecord } from "@/lib/domain/types";
 import { createTeamTournamentAction } from "@/app/actions/tournaments";
-import { createPlayerAction } from "@/app/actions/players";
+import { useTournamentGuestForm } from "@/components/tournaments/create-tournament-guest";
 import { autoBalanceTeams } from "@/lib/tournament/team-tournament";
 import { formatDupr } from "@/lib/domain/rating-display";
-import { createIdempotencyKey } from "@/lib/utils/idempotency";
+
 
 interface TeamTournamentCreationFormProps {
   readonly groupId: string;
@@ -50,9 +50,7 @@ export function TeamTournamentCreationForm({
   ]);
 
   // Guest creation
-  const [guestName, setGuestName] = useState<string>("");
-  const [guestGender, setGuestGender] = useState<"male" | "female">("male");
-  const [guestRating, setGuestRating] = useState<number>(3.5);
+
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,38 +122,20 @@ export function TeamTournamentCreationForm({
     );
   };
 
-  const handleAddGuest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!guestName.trim()) return;
-    const ratingToAdd = guestRating;
-    const genderToAdd = guestGender;
-
-    try {
-      const res = await createPlayerAction({
-        groupId,
-        name: guestName.trim(),
-        gender: genderToAdd,
-        initialRating: ratingToAdd,
-        idempotencyKey: createIdempotencyKey("guest"),
-      });
-
-      if (res.ok) {
-        const newPlayer: PlayerRecord = {
-          ...res.data,
-          gender: genderToAdd,
-        };
-        setPlayers((prev) => [...prev, newPlayer]);
-        setSelectedPlayerIds((prev) => new Set([...prev, newPlayer.id]));
-        setGuestName("");
-        setGuestGender("male");
-        setGuestRating(3.5);
-      } else {
-        setError(res.error);
-      }
-    } catch {
-      setError("Failed to add player.");
-    }
-  };
+  const {
+    guestName,
+    setGuestName,
+    guestGender,
+    setGuestGender,
+    guestRating,
+    setGuestRating,
+    handleAddGuest,
+  } = useTournamentGuestForm({
+    groupId,
+    setPlayers,
+    setSelectedPlayerIds,
+    setError,
+  });
 
   // Pair up two players
   const handleCreatePair = () => {

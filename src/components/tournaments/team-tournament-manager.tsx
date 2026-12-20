@@ -17,7 +17,7 @@ import {
   updateTournamentNameAction,
   updateTournamentStatusAction,
 } from "@/app/actions/tournaments";
-import { TournamentOptionsMenu } from "@/components/tournaments/tournament-options-menu";
+import { TournamentHeaderCard } from "@/components/tournaments/tournament-header-card";
 import { computeTeamScore } from "@/lib/tournament/team-tournament";
 
 interface TeamTournamentManagerProps {
@@ -197,89 +197,23 @@ export function TeamTournamentManager({
   return (
     <div className="space-y-6">
       {/* Header Card */}
-      <header className="bg-surface border-[3px] border-black rounded-3xl p-5 sm:p-6 space-y-3">
-        <div className="flex items-center justify-between">
-          <BackButton
-            href={`/g/${tournament.groupId}`}
-            label="Group"
-            ariaLabel="Back to group"
-          />
-          <div className="flex items-center gap-2">
-            <Badge variant={tournament.status === "completed" ? "success" : "default"}>
-              {tournament.status === "completed" ? "Completed" : "Active"}
-            </Badge>
-            {isOrganizer && (
-              <TournamentOptionsMenu
-                groupId={tournament.groupId}
-                tournamentId={tournament.id}
-                tournamentName={tournament.name}
-                status={tournament.status}
-                onToggleStatus={handleToggleStatus}
-              />
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
-          <div className="min-w-0 flex-1">
-            {editingName && isOrganizer ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleUpdateName();
-                }}
-                className="flex flex-wrap items-center gap-2"
-              >
-                <input
-                  type="text"
-                  aria-label="Tournament name"
-                  required
-                  value={tournamentName}
-                  onChange={(e) => setTournamentName(e.target.value)}
-                  className="min-w-0 max-w-xs font-display text-2xl font-black uppercase bg-white border-2 border-black rounded-xl px-3 py-1.5 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
-                  autoFocus
-                />
-                <Button
-                  size="sm"
-                  variant="primary"
-                  type="submit"
-                  disabled={isPending || !tournamentName.trim()}
-                  className="font-bold"
-                >
-                  Save
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setEditingName(false)}
-                  className="rounded-xl border-2 border-black bg-white px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100"
-                >
-                  Cancel
-                </button>
-              </form>
-            ) : (
-              <div className="flex items-center gap-2">
-                <h1 className="font-display text-2xl sm:text-3xl font-black uppercase text-black leading-tight">
-                  {tournament.name}
-                </h1>
-                {isOrganizer && (
-                  <button
-                    type="button"
-                    onClick={() => setEditingName(true)}
-                    aria-label="Edit tournament name"
-                    title="Edit tournament name"
-                    className="inline-flex shrink-0 items-center justify-center rounded-lg border-2 border-black bg-white p-1.5 text-black shadow-[2px_2px_0px_0px_#000] hover:bg-warning active:translate-x-0.5 active:translate-y-0.5"
-                  >
-                    <PencilIcon className="h-2 w-2" />
-                  </button>
-                )}
-              </div>
-            )}
-            <p className="text-xs font-bold text-neutral-600 mt-0.5">
-              Team Clash · {scoreSummary.completedLinesCount} of {scoreSummary.totalLinesCount} lines completed
-            </p>
-          </div>
-
-          {isOrganizer && tournament.status === "active" && (
+      <TournamentHeaderCard
+        groupId={tournament.groupId}
+        tournamentId={tournament.id}
+        tournamentName={tournament.name}
+        status={tournament.status}
+        isOrganizer={isOrganizer}
+        isPending={isPending}
+        editingName={editingName}
+        draftName={tournamentName}
+        onDraftNameChange={setTournamentName}
+        onStartEditName={() => setEditingName(true)}
+        onCancelEditName={() => setEditingName(false)}
+        onSaveName={handleUpdateName}
+        onToggleStatus={handleToggleStatus}
+        subtitle={`Team Clash · ${scoreSummary.completedLinesCount} of ${scoreSummary.totalLinesCount} lines completed`}
+        rightAction={
+          isOrganizer && tournament.status === "active" ? (
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -290,9 +224,9 @@ export function TeamTournamentManager({
                 Finish Tournament
               </button>
             </div>
-          )}
-        </div>
-      </header>
+          ) : undefined
+        }
+      />
 
       {error && (
         <div role="alert" className="p-4 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-sm font-bold">

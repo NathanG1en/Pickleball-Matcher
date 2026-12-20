@@ -4,13 +4,16 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import {
   CalendarIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
 } from "@/components/ui/icons";
 import { calculateWeeklyStreak, formatMetricDisplay, getWeekNumberFromDate } from "@/lib/domain/training-calculator";
 import { rankPersonalBests } from "@/lib/domain/training-history";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
 import {
+  CalendarDayNumber,
+  CalendarMonthStepper,
+  buildCalendarMonthCells,
+  chunkCalendarWeeks,
+  formatCalendarDateLabel,
   getActivityIntensity,
   getActivityIntensityBarClass,
 } from "@/components/ui/activity-calendar";
@@ -183,77 +186,16 @@ export function TrainingCalendar({
   };
 
   // Calendar dates matrix for the viewMonth
-  const calendarCells = useMemo(() => {
-    const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay(); // 0 is Sunday
-    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-    const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
+  const calendarCells = useMemo(
+    () =>
+      buildCalendarMonthCells(viewYear, viewMonth, todayStr).map((cell) => ({
+        ...cell,
+        activity: activityByDate.get(cell.dateStr),
+      })),
+    [viewYear, viewMonth, todayStr, activityByDate],
+  );
 
-    const cells: {
-      dateStr: string;
-      dayNumber: number;
-      isCurrentMonth: boolean;
-      isToday: boolean;
-      activity?: DayActivity;
-    }[] = [];
-
-    // Leading days from previous month
-    for (let i = firstDayOfMonth - 1; i >= 0; i--) {
-      const dayNum = daysInPrevMonth - i;
-      const prevDate = new Date(viewYear, viewMonth - 1, dayNum);
-      const y = prevDate.getFullYear();
-      const m = String(prevDate.getMonth() + 1).padStart(2, "0");
-      const d = String(dayNum).padStart(2, "0");
-      const dateStr = `${y}-${m}-${d}`;
-      cells.push({
-        dateStr,
-        dayNumber: dayNum,
-        isCurrentMonth: false,
-        isToday: dateStr === todayStr,
-        activity: activityByDate.get(dateStr),
-      });
-    }
-
-    // Days in current month
-    for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
-      const m = String(viewMonth + 1).padStart(2, "0");
-      const d = String(dayNum).padStart(2, "0");
-      const dateStr = `${viewYear}-${m}-${d}`;
-      cells.push({
-        dateStr,
-        dayNumber: dayNum,
-        isCurrentMonth: true,
-        isToday: dateStr === todayStr,
-        activity: activityByDate.get(dateStr),
-      });
-    }
-
-    // Trailing days to fill 35 or 42 grid cells
-    const remaining = (7 - (cells.length % 7)) % 7;
-    for (let dayNum = 1; dayNum <= remaining; dayNum++) {
-      const nextDate = new Date(viewYear, viewMonth + 1, dayNum);
-      const y = nextDate.getFullYear();
-      const m = String(nextDate.getMonth() + 1).padStart(2, "0");
-      const d = String(dayNum).padStart(2, "0");
-      const dateStr = `${y}-${m}-${d}`;
-      cells.push({
-        dateStr,
-        dayNumber: dayNum,
-        isCurrentMonth: false,
-        isToday: dateStr === todayStr,
-        activity: activityByDate.get(dateStr),
-      });
-    }
-
-    return cells;
-  }, [viewYear, viewMonth, todayStr, activityByDate]);
-
-  const calendarWeeks = useMemo(() => {
-    const weeks: (typeof calendarCells)[] = [];
-    for (let i = 0; i < calendarCells.length; i += 7) {
-      weeks.push(calendarCells.slice(i, i + 7));
-    }
-    return weeks;
-  }, [calendarCells]);
+  const calendarWeeks = useMemo(() => chunkCalendarWeeks(calendarCells), [calendarCells]);
 
   // Monthly stats (Strava-inspired)
   const monthStats = useMemo(() => {
@@ -278,19 +220,10 @@ export function TrainingCalendar({
 
   const selectedActivity = activityByDate.get(selectedDateStr);
 
-  const selectedDateLabel = useMemo(() => {
-    const parts = selectedDateStr.split("-").map(Number);
-    if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
-      const d = new Date(parts[0], parts[1] - 1, parts[2]);
-      return d.toLocaleDateString("en-US", {
-        weekday: "long",
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
-    }
-    return selectedDateStr;
-  }, [selectedDateStr]);
+  const selectedDateLabel = useMemo(
+    () => formatCalendarDateLabel(selectedDateStr),
+    [selectedDateStr],
+  );
 
   const selectedWeekPlan = useMemo(() => {
     const parts = selectedDateStr.split("-").map(Number);
@@ -355,36 +288,15 @@ export function TrainingCalendar({
         </div>
 
         {/* Compact Month Stepper Controls */}
-        <div className="flex items-center gap-1.5 self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={goToToday}
-            className="min-h-11 px-3 py-1 rounded-lg bg-white hover:bg-neutral-50 text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] touch-manipulation cursor-pointer"
-          >
-            Today
-          </button>
-          <div className="flex items-center bg-white border-2 border-black rounded-lg overflow-hidden">
-            <button
-              type="button"
-              onClick={prevMonth}
-              aria-label="Previous month"
-              className="min-h-11 w-11 flex items-center justify-center hover:bg-neutral-50 border-r border-black/15 text-black transition-colors cursor-pointer"
-            >
-              <ChevronLeftIcon className="w-3.5 h-3.5" />
-            </button>
-            <span className="px-2.5 text-xs font-bold text-black min-w-[100px] text-center select-none">
-              {monthName} {viewYear}
-            </span>
-            <button
-              type="button"
-              onClick={nextMonth}
-              aria-label="Next month"
-              className="min-h-11 w-11 flex items-center justify-center hover:bg-neutral-50 border-l border-black/15 text-black transition-colors cursor-pointer"
-            >
-              <ChevronRightIcon className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
+        <CalendarMonthStepper
+          monthName={monthName}
+          viewYear={viewYear}
+          onToday={goToToday}
+          onPrevMonth={prevMonth}
+          onNextMonth={nextMonth}
+          todayClassName="min-h-11 px-3 py-1"
+          wrapperClassName="flex items-center gap-1.5 self-start sm:self-auto"
+        />
       </div>
 
       {/* Compact 2x2 Stats Grid (4 cols on sm+) */}
@@ -462,19 +374,12 @@ export function TrainingCalendar({
                   >
                     {/* Date Number */}
                     <div className="flex items-center justify-center w-full relative">
-                      <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold leading-none sm:w-auto sm:h-auto sm:rounded-none sm:border-0 sm:bg-transparent sm:text-sm sm:leading-tight ${
-                          isSelected
-                            ? "bg-accent border-2 border-black text-black font-black"
-                            : cell.isToday
-                            ? "border-2 border-black text-black font-black"
-                            : cell.isCurrentMonth
-                            ? "text-black"
-                            : "text-neutral-500"
-                        }`}
-                      >
-                        {cell.dayNumber}
-                      </span>
+                      <CalendarDayNumber
+                        dayNumber={cell.dayNumber}
+                        isSelected={isSelected}
+                        isToday={cell.isToday}
+                        isCurrentMonth={cell.isCurrentMonth}
+                      />
 
                       {hasPb && (
                         <span

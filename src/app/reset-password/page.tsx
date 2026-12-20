@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { ResetPasswordForm } from "@/components/players/reset-password-form";
+import { PasswordPageShell } from "@/components/players/password-page-shell";
 
 export default async function ResetPasswordPage({
   searchParams,
@@ -11,21 +11,11 @@ export default async function ResetPasswordPage({
   const email = resolved?.email;
 
   return (
-    <main className="min-h-dvh p-4 sm:p-6 flex items-center justify-center">
-      <section className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-surface p-6 text-center sm:p-8">
-        <Link
-          href="/player-login"
-          aria-label="Return to sign in"
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black text-xl font-black hover:bg-warning"
-        >
-          ×
-        </Link>
-        <h1 className="mb-2 font-display text-3xl font-black uppercase">Set New Password</h1>
-        <p className="mb-6 text-sm font-bold text-neutral-700">
-          Choose a new password with at least 10 characters.
-        </p>
-        <ResetPasswordForm token={token} email={email} />
-      </section>
-    </main>
+    <PasswordPageShell
+      title="Set New Password"
+      description="Choose a new password with at least 10 characters."
+    >
+      <ResetPasswordForm token={token} email={email} />
+    </PasswordPageShell>
   );
 }

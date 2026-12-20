@@ -97,20 +97,27 @@ export function JoinGroupClient({
     setGuestJoining(false);
   };
 
+  const renderJoinCard = (badge: string, children: React.ReactNode) => (
+    <section className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-surface p-6 sm:p-8 text-center space-y-5">
+      <Link
+        href="/"
+        aria-label="Return home"
+        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black text-xl font-black hover:bg-warning cursor-pointer"
+      >
+        ×
+      </Link>
+      <div className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-accent border-2 border-black">
+        {badge}
+      </div>
+      {children}
+    </section>
+  );
+
   // Case 1: Already a member
   if (isAlreadyInGroup) {
-    return (
-      <section className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-surface p-6 sm:p-8 text-center space-y-5">
-        <Link
-          href="/"
-          aria-label="Return home"
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black text-xl font-black hover:bg-warning cursor-pointer"
-        >
-          ×
-        </Link>
-        <div className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-accent border-2 border-black">
-          {isOrganizer ? "Group Organizer" : "Already a Member"}
-        </div>
+    return renderJoinCard(
+      isOrganizer ? "Group Organizer" : "Already a Member",
+      <>
         <div>
           <h1 className="font-display text-3xl font-black tracking-tight text-black mb-2">
             {groupName}
@@ -138,26 +145,15 @@ export function JoinGroupClient({
             Back to Home
           </Link>
         </div>
-      </section>
+      </>
     );
   }
 
   // Case 2: Signed in with an account, but not a member yet
   if (account) {
-    return (
-      <section className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-surface p-6 sm:p-8 text-center space-y-5">
-        <Link
-          href="/"
-          aria-label="Return home"
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black text-xl font-black hover:bg-warning cursor-pointer"
-        >
-          ×
-        </Link>
-
-        <div className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-accent border-2 border-black">
-          Group Invitation
-        </div>
-
+    return renderJoinCard(
+      "Group Invitation",
+      <>
         <div>
           <h1 className="font-display text-3xl font-black tracking-tight text-black mb-1">
             Join {groupName}
@@ -204,25 +200,14 @@ export function JoinGroupClient({
             </Link>
           </div>
         </div>
-      </section>
+      </>
     );
   }
 
   // Case 3: Visitor is NOT signed in on this device
-  return (
-    <section className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-surface p-6 sm:p-8 text-center space-y-5">
-      <Link
-        href="/"
-        aria-label="Return home"
-        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black text-xl font-black hover:bg-warning cursor-pointer"
-      >
-        ×
-      </Link>
-
-      <div className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-accent border-2 border-black">
-        Group Invitation
-      </div>
-
+  return renderJoinCard(
+    "Group Invitation",
+    <>
       <div>
         <h1 className="font-display text-3xl font-black tracking-tight text-black mb-1">
           Join {groupName}
@@ -336,7 +321,7 @@ export function JoinGroupClient({
       <p className="text-xs font-semibold text-neutral-600">
         Player accounts keep track of ratings, matches, and synergies across all your devices.
       </p>
-    </section>
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
+import { useOptionsMenu } from "@/components/ui/use-options-menu";
 import { useRouter } from "next/navigation";
 import { BellIcon, BellOffIcon, ShareIcon, Trash2Icon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -36,8 +37,7 @@ export function PollHeaderCard({
 }) {
   const router = useRouter();
   const push = useDevicePush(initialPushEnabled);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const { menuOpen, setMenuOpen, menuRef } = useOptionsMenu(160);
   const [showManageNotificationsSheet, setShowManageNotificationsSheet] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -45,25 +45,7 @@ export function PollHeaderCard({
 
   const isOpenSignup = data.poll.pollType === "open_signup";
 
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [menuOpen]);
+
 
   async function handleShareLink() {
     setShareFeedback(null);
