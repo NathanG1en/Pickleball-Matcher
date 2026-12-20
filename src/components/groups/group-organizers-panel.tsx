@@ -1443,12 +1443,8 @@ export function GroupOrganizersPanel({
                                 role="menuitem"
                                 disabled={pendingPlayerId === player.id}
                                 onClick={() => {
-                                  if (!player.accountId) {
-                                    closeAllMenus();
-                                    setGuestToRemove(player);
-                                  } else {
-                                    void removePlayer(player.id);
-                                  }
+                                  closeAllMenus();
+                                  setGuestToRemove(player);
                                 }}
                                 className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-[#E32929] hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50"
                               >
@@ -1566,10 +1562,12 @@ export function GroupOrganizersPanel({
             await removePlayer(id);
           }
         }}
-        title="Remove Guest"
+        title={guestToRemove && guestToRemove.accountId ? "Remove Member" : "Remove Guest"}
         description={
           guestToRemove
-            ? getRemoveGuestConfirmationMessage(guestToRemove.name, guestToRemove.ratedGamesPlayed ?? 0)
+            ? guestToRemove.accountId
+              ? `Remove ${guestToRemove.name} from ${groupName}? They will lose access to this group until re-invited or re-joining. Past match history is preserved.`
+              : getRemoveGuestConfirmationMessage(guestToRemove.name, guestToRemove.ratedGamesPlayed ?? 0)
             : ""
         }
         confirmText="Remove"

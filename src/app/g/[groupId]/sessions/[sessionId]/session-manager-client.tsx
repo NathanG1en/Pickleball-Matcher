@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useTransition, useSyncExternalStore } from "react";
+import React, { useState, useEffect, useMemo, useRef, useTransition, useSyncExternalStore } from "react";
 import { PartnerRequests } from "@/components/sessions/partner-requests";
 import { MatchTeamNames } from "@/components/sessions/match-team-names";
 import { StayTogetherEditor } from "@/components/attendance/stay-together-editor";
@@ -43,6 +43,7 @@ import { CourtAdjustmentModal, CourtPresetCard } from "@/components/rounds/court
 import { ResultsEntryView, cancelMatchWarning, type MatchScoreEntry, type ScoreDrafts } from "@/components/results/results-entry";
 import { CloseButton } from "@/components/ui/close-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
 import { isStaleSessionError } from "@/lib/sessions/stale-session";
@@ -1787,6 +1788,25 @@ export function SessionManagerClient({
     }
   };
 
+  const sessionSettingsDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(sessionSettingsDialogRef, showSessionSettingsModal);
+
+  const hasDirtyCourtConfig = useMemo(() => {
+    if (!canManage) return false;
+    if (courtConfigCourts !== currentSession.courtCount) return true;
+    const savedSizes = Array.from(
+      { length: currentSession.courtCount },
+      (_, i) => currentSession.courtPlayerCounts?.[i] ?? 4,
+    );
+    return savedSizes.some((size, i) => (courtConfigPlayerCounts[i] ?? 4) !== size);
+  }, [
+    canManage,
+    courtConfigCourts,
+    courtConfigPlayerCounts,
+    currentSession.courtCount,
+    currentSession.courtPlayerCounts,
+  ]);
+
   const closeSessionSettingsModal = () => {
     setShowSessionSettingsModal(false);
     if (
@@ -3137,12 +3157,35 @@ export function SessionManagerClient({
 
       {/* Session Settings Modal */}
       {showSessionSettingsModal && (
-        <div className="fixed inset-0 bg-black/55 backdrop-blur-[2px] z-50 flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden text-black">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="session-settings-modal-title"
+          className="fixed inset-0 bg-black/55 backdrop-blur-[2px] z-50 flex items-center justify-center p-3 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isPending) {
+              closeSessionSettingsModal();
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && !isPending) {
+              e.stopPropagation();
+              closeSessionSettingsModal();
+            }
+          }}
+        >
+          <div
+            ref={sessionSettingsDialogRef}
+            tabIndex={-1}
+            className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden text-black focus:outline-none"
+          >
             {/* Modal Header & Tabs (Static to box) */}
             <div className="pt-5 px-5 pb-0 shrink-0 bg-[#FFFDF7]">
               <div className="flex items-center justify-between pb-3">
-                <h3 className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-black flex items-center gap-2">
+                <h3
+                  id="session-settings-modal-title"
+                  className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-black flex items-center gap-2"
+                >
                   <GearIcon className="h-5 w-5 text-black shrink-0" />
                   <span>Session Settings</span>
                 </h3>
@@ -3788,16 +3831,20 @@ export function SessionManagerClient({
               <button
                 type="button"
                 onClick={() => {
-                  if (modalTab === "court_config" && canManage) {
+                  if (canManage && (modalTab === "court_config" || hasDirtyCourtConfig)) {
                     void handleSaveCourtConfig();
                   } else {
                     closeSessionSettingsModal();
                   }
                 }}
-                disabled={modalTab === "court_config" && canManage && (isPending || isOverCapacity || courtConfigCourts < 1)}
+                disabled={
+                  canManage &&
+                  (modalTab === "court_config" || hasDirtyCourtConfig) &&
+                  (isPending || isOverCapacity || courtConfigCourts < 1)
+                }
                 className="px-5 py-2 rounded-xl border-2 border-black bg-[#C8F82B] hover:bg-[#b9ea1e] text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:shadow-none cursor-pointer transition-[transform,background-color,box-shadow,border-color,color,opacity]"
               >
-                {isPending && modalTab === "court_config" ? "Saving..." : "Done"}
+                {isPending && (modalTab === "court_config" || hasDirtyCourtConfig) ? "Saving..." : "Done"}
               </button>
             </div>
           </div>
