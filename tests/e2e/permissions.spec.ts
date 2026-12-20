@@ -588,13 +588,13 @@ test("home lists only groups the player has joined, not ones they only looked at
 
   const privateToggleBtn = modal.getByTestId("group-settings-privacy-private-button");
   const publicToggleBtn = modal.getByTestId("group-settings-privacy-public-button");
-  await expect(privateToggleBtn).toHaveAttribute("aria-pressed", "true");
-  await expect(publicToggleBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(privateToggleBtn).toHaveAttribute("aria-selected", "true");
+  await expect(publicToggleBtn).toHaveAttribute("aria-selected", "false");
 
   // Toggle to Public and save
   await publicToggleBtn.click();
-  await expect(publicToggleBtn).toHaveAttribute("aria-pressed", "true");
-  await expect(privateToggleBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(publicToggleBtn).toHaveAttribute("aria-selected", "true");
+  await expect(privateToggleBtn).toHaveAttribute("aria-selected", "false");
   await modal.getByTestId("save-general-settings-button").click();
   await modal.getByRole("button", { name: "Close settings dialog" }).click();
   await expect(page.getByTestId("group-privacy-badge")).toContainText("Public Group");
