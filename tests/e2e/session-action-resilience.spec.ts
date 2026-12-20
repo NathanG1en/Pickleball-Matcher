@@ -64,7 +64,10 @@ for (const action of actions) {
       const before = await scopedState(fixture);
       removeFailure = await installFailure(fixture, action);
       await button.click();
-      await expect(page.getByRole("alert").filter({ hasText: "Injected scoped session action failure" })).toBeVisible();
+      // Database errors never reach the browser (#221): the action's own fallback is shown instead.
+      const failureMessage = action === "start" ? "Failed to start round" : "Failed to advance to next round";
+      await expect(page.getByRole("alert").filter({ hasText: failureMessage })).toBeVisible();
+      await expect(page.getByText("Injected scoped session action failure")).toHaveCount(0);
       expect(await scopedState(fixture)).toEqual(before);
       if (action !== "start") for (let court = 1; court <= 3; court++) {
         await expect(page.getByRole("spinbutton", { name: `Court ${court} Team 1 score`, exact: true })).toHaveValue("11");
@@ -250,9 +253,11 @@ for (const action of actions) {
       {
         // startRound has an optimistic version check but no session lock. When
         // both transactions read the old version, the unique round key rejects
-        // the loser; a later reader instead gets the explicit stale-version error.
-        const conflict = action === "start" ? /session changed|duplicate key value violates unique constraint/ : action === "next" ? /session changed/ : /match changed/;
+        // the loser (shown as the action's fallback, never the raw database error,
+        // #221); a later reader instead gets the explicit stale-version error.
+        const conflict = action === "start" ? /session changed|Failed to start round/ : action === "next" ? /session changed/ : /match changed/;
         expect(bodies.filter(body => conflict.test(body))).toHaveLength(1);
+        expect(bodies.some(body => /duplicate key value|violates unique constraint/.test(body))).toBe(false);
       }
       await page.unrouteAll({ behavior: "wait" });
       await secondary.page.unrouteAll({ behavior: "wait" });
