@@ -237,27 +237,25 @@ export function PollNotificationPreferencesCard({
 
       {!canEditAlerts ? (
         <div data-testid="notifications-off-notice" className="space-y-2.5">
-          {push.showHomeScreenPill ? (
+          {!isScoped ? (
+            <p className="text-xs font-semibold text-neutral-600">
+              Turn on Push Notifications above to customize default alerts.
+            </p>
+          ) : push.showHomeScreenPill ? (
             <div className="space-y-2">
               <p className="text-xs font-semibold text-neutral-600">
                 Add this app to your Home Screen to enable push notifications on this device.
               </p>
               <HomeScreenInstallSteps
                 needsIOSInstall={push.needsIOSInstall}
-                dataTestId={
-                  isScoped
-                    ? push.needsIOSInstall
-                      ? "ios-install-push-guide"
-                      : "platform-push-guide"
-                    : undefined
-                }
+                dataTestId={push.needsIOSInstall ? "ios-install-push-guide" : "platform-push-guide"}
               />
             </div>
           ) : push.otherPlatformWarning ? (
             <p className="text-xs font-semibold text-neutral-600">{push.otherPlatformWarning}</p>
           ) : (
             <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-3.5 space-y-3">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-start gap-2.5">
                 <span
                   aria-hidden="true"
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-black bg-neutral-200 text-neutral-600"
@@ -265,14 +263,14 @@ export function PollNotificationPreferencesCard({
                   <BellOffIcon className="h-4 w-4 stroke-[2.25]" />
                 </span>
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 text-sm font-black text-black leading-tight">
+                  <p className="flex items-start gap-1.5 text-sm font-black text-black leading-tight">
                     <span
                       aria-hidden="true"
-                      className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#E32929]"
+                      className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full bg-[#E32929]"
                     />
                     <span>Notifications are off on this device</span>
                   </p>
-                  <p className="text-xs font-semibold text-neutral-600 leading-snug">
+                  <p className="mt-0.5 text-xs font-semibold text-neutral-600 leading-snug">
                     Turn them on to receive poll updates and confirmations.
                   </p>
                 </div>

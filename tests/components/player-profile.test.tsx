@@ -1022,8 +1022,15 @@ describe("PlayerProfilePage and Group Leaving", () => {
     expect(alertsHtml).toContain('data-push-enabled="false"');
     expect(alertsHtml).toContain("Push Notifications");
     expect(alertsHtml).toContain("Off on this device");
-    expect(alertsHtml).toContain("Notifications are off on this device");
+    expect(alertsHtml).toContain("Turn on Push Notifications above to customize default alerts.");
+    expect(alertsHtml).not.toContain('data-testid="enable-notifications-cta"');
     expect(alertsHtml).toContain("Default Alerts");
+
+    const scopedOffHtml = renderToStaticMarkup(
+      <PushAlertsControl variant="settings" initialEnabled={false} groupId="grp_123" scopeLabel="Sunset" />
+    );
+    expect(scopedOffHtml).toContain("Notifications are off on this device");
+    expect(scopedOffHtml).toContain('data-testid="enable-notifications-cta"');
 
     const enabledAlertsHtml = renderToStaticMarkup(
       <PushAlertsControl variant="settings" initialEnabled={true} />

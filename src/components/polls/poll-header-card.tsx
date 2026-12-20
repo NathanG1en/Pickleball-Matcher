@@ -145,7 +145,7 @@ export function PollHeaderCard({
                 <div
                   role="menu"
                   aria-label="Poll actions"
-                  className="absolute right-0 top-full mt-1.5 z-40 w-[230px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 space-y-0.5 dropdown-animate"
+                  className="absolute right-0 top-full mt-1.5 z-40 w-[260px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 space-y-0.5 dropdown-animate"
                 >
                   <button
                     type="button"
@@ -164,7 +164,7 @@ export function PollHeaderCard({
                       ) : (
                         <BellOffIcon className="w-[18px] h-[18px] shrink-0 text-neutral-500 stroke-2" />
                       )}
-                      <span>Poll Notifications</span>
+                      <span className="whitespace-nowrap">Poll Notifications</span>
                     </span>
                     <span
                       className={`inline-flex items-center gap-1.5 shrink-0 text-xs font-black ${
