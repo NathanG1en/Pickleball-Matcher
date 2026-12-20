@@ -26,7 +26,7 @@ import { MatchTeamNames } from "@/components/sessions/match-team-names";
 import {
   sortPlayersWithPinned,
   usePinnedPlayerIds,
-} from "@/lib/storage/pinned-players";
+} from "@/components/players/pinned-players";
 import {
   dismissDuplicateWarning,
   useDismissedDuplicates,

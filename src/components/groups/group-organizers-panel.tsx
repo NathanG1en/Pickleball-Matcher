@@ -65,7 +65,7 @@ import {
   usePinnedPlayerIds,
   togglePinnedPlayer,
   sortPlayersWithPinned,
-} from "@/lib/storage/pinned-players";
+} from "@/components/players/pinned-players";
 
 export function getRemoveGuestConfirmationMessage(name: string, gamesPlayed: number): string {
   return `Are you sure you want to remove "${name}"? They have played ${gamesPlayed} ${gamesPlayed === 1 ? "game" : "games"}.`;

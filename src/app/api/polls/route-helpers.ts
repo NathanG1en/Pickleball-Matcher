@@ -2,9 +2,9 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
-import { getPollRepository, getPushTransport } from "./context";
-import { PollError } from "./repository";
-import type { PollServiceDeps } from "./service";
+import { getPollRepository, getPushTransport } from "@/lib/polls/context";
+import { PollError } from "@/lib/polls/repository";
+import type { PollServiceDeps } from "@/lib/polls/service";
 
 export function getPollServiceDeps(): PollServiceDeps {
   return {

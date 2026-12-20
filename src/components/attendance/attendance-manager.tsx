@@ -14,7 +14,7 @@ import {
   sortPlayersWithPinned,
   togglePinnedPlayer,
   usePinnedPlayerIds,
-} from "@/lib/storage/pinned-players";
+} from "@/components/players/pinned-players";
 
 export interface AttendancePlayer {
   readonly id: string;

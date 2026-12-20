@@ -4,7 +4,7 @@ import {
   setPinnedPlayers,
   sortPlayersWithPinned,
   togglePinnedPlayer,
-} from "@/lib/storage/pinned-players";
+} from "@/components/players/pinned-players";
 
 const mockStorage: Record<string, string> = {};
 const storageMock: Storage = {
