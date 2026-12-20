@@ -3,7 +3,15 @@ import * as webpushNamespace from "web-push";
 import { describe, expect, it, vi } from "vitest";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { GroupRecord, PlayerAccountRecord, PlayerRecord } from "@/lib/domain/types";
-import { WebPushTransport, type PushPayload, type PushSendResult, type PushTransport } from "@/lib/polls/push";
+import {
+  buildPublishNotificationCopy,
+  formatRelativeNotificationDay,
+  PUBLISH_NOTIFICATION_TEMPLATES,
+  WebPushTransport,
+  type PushPayload,
+  type PushSendResult,
+  type PushTransport,
+} from "@/lib/polls/push";
 import {
   buildPollDetails,
   PollError,
@@ -1239,9 +1247,8 @@ describe("court polls and push alerts", () => {
     });
 
     expect(sentPayloads[0]?.title).toBe("Evening Rally");
-    expect(sentPayloads[0]?.body).toBe(
-      "Host Alex is proposing pickleball at 6:30 PM today. Vote now?",
-    );
+    expect(sentPayloads[0]?.body).toContain("6:30 PM");
+    expect(sentPayloads[0]?.body.toLowerCase()).toContain("today");
     expect(sentPayloads[0]?.body).not.toContain("UTC");
 
     await confirmCourtPoll(deps, "acc_host", created.details.poll.id, {
@@ -1265,9 +1272,8 @@ describe("court polls and push alerts", () => {
     });
     expect(tomorrowPoll.details.poll.title).toBeNull();
     expect(sentPayloads[2]?.title).toBe("Riverfront Crew");
-    expect(sentPayloads[2]?.body).toBe(
-      "Host Alex is proposing pickleball at 6:30 PM tomorrow. Vote now?",
-    );
+    expect(sentPayloads[2]?.body).toContain("6:30 PM");
+    expect(sentPayloads[2]?.body.toLowerCase()).toContain("tomorrow");
 
     await createCourtPoll(deps, "acc_host", {
       groupId: "grp_1",
@@ -1279,9 +1285,83 @@ describe("court polls and push alerts", () => {
       timeZone: "America/New_York",
     });
     expect(sentPayloads[3]?.title).toBe("Riverfront Crew");
-    expect(sentPayloads[3]?.body).toBe(
-      "Host Alex is proposing pickleball at 6:30 PM in 3 days. Vote now?",
+    expect(sentPayloads[3]?.body).toContain("6:30 PM");
+    expect(sentPayloads[3]?.body.toLowerCase()).toContain("in 3 days");
+  });
+
+  it("rotates publish notification copy across all templates and falls back to short dates for distant days", () => {
+    const now = new Date("2026-12-06T12:00:00Z");
+    const timeZone = "America/New_York";
+
+    expect(formatRelativeNotificationDay(new Date("2026-12-06T23:30:00Z"), now, timeZone)).toBe("today");
+    expect(formatRelativeNotificationDay(new Date("2026-12-07T23:30:00Z"), now, timeZone)).toBe("tomorrow");
+    expect(formatRelativeNotificationDay(new Date("2026-12-09T23:30:00Z"), now, timeZone)).toBe("in 3 days");
+    expect(formatRelativeNotificationDay(new Date("2026-12-13T23:30:00Z"), now, timeZone)).toBe("in 7 days");
+    expect(formatRelativeNotificationDay(new Date("2026-12-20T23:30:00Z"), now, timeZone)).toBe("on Dec 20");
+
+    const basePoll = {
+      id: "poll_rotation",
+      groupId: "grp_1",
+      pollType: "vote" as const,
+      title: "Evening Rally",
+      playAt: new Date("2026-12-07T23:30:00Z"),
+      votingDeadline: new Date("2026-12-07T17:00:00Z"),
+    };
+
+    const renderedTomorrow = PUBLISH_NOTIFICATION_TEMPLATES.map((_, variantIndex) =>
+      buildPublishNotificationCopy({
+        groupName: "Riverfront Crew",
+        senderName: "Alex",
+        poll: basePoll,
+        timeZone,
+        now,
+        variantIndex,
+      }).body,
     );
+
+    expect(renderedTomorrow).toEqual([
+      "Alex is proposing pickleball at 6:30 PM tomorrow. Vote now?",
+      "Alex's cooking up a game! Can you make tomorrow at 6:30 PM?",
+      "Dink appointment? Alex proposed tomorrow at 6:30 PM.",
+      "The court awaits! Are you in for tomorrow at 6:30 PM?",
+      "It's kind of a big dill. Pickleball tomorrow at 6:30 PM?",
+      "Your social calendar called. Pickleball tomorrow at 6:30 PM?",
+      "Paddles up! Alex wants to play tomorrow at 6:30 PM.",
+      "There's a court with your name on it. Tomorrow at 6:30 PM!",
+      "Let's relish the opportunity! Alex proposed tomorrow at 6:30 PM.",
+      "Don't leave Alex hanging! Can you make tomorrow at 6:30 PM?",
+      "The paddles are calling. Pickleball tomorrow at 6:30 PM?",
+      "Ready to get in a pickle? Alex proposed tomorrow at 6:30 PM.",
+      "So... pickleball tomorrow at 6:30 PM. You coming?",
+    ]);
+
+    const farOutPoll = {
+      ...basePoll,
+      playAt: new Date("2026-12-20T23:30:00Z"),
+      votingDeadline: new Date("2026-12-20T17:00:00Z"),
+    };
+
+    expect(
+      buildPublishNotificationCopy({
+        groupName: "Riverfront Crew",
+        senderName: "Alex",
+        poll: farOutPoll,
+        timeZone,
+        now,
+        variantIndex: 1,
+      }).body,
+    ).toBe("Alex's cooking up a game! Can you make Dec 20 at 6:30 PM?");
+
+    expect(
+      buildPublishNotificationCopy({
+        groupName: "Riverfront Crew",
+        senderName: "Alex",
+        poll: farOutPoll,
+        timeZone,
+        now,
+        variantIndex: 7,
+      }).body,
+    ).toBe("There's a court with your name on it. Dec 20 at 6:30 PM!");
   });
 
   it("delivers push notifications in bounded parallel batches with accurate mixed-outcome counts", async () => {
