@@ -17,12 +17,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("TemporaryGroupClient Component", () => {
-  it("renders header with back button and sign in button when logged out", () => {
+  it("renders header with back button and no sign in button when logged out", () => {
     const html = renderToStaticMarkup(<TemporaryGroupClient accountId={null} />);
     expect(html).toContain("Back");
     expect(html).toContain('aria-label="Go back"');
-    expect(html).toContain("Sign In");
-    expect(html).toContain('href="/player-login?next=%2Ftemporary%3Fsave%3D1"');
+    expect(html).not.toContain(">Sign In<");
     expect(html).not.toContain(">Home<");
     expect(html).not.toContain("Quick Session · Browser only");
   });

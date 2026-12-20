@@ -329,21 +329,12 @@ export function TemporaryGroupClient({
       <header className="rounded-3xl border-[3px] border-black bg-surface p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <BackButton onClick={handleBack} />
-          <div className="flex items-center gap-2">
-            {!accountId ? (
-              <Link
-                href={`/player-login?next=${temporaryReturn}`}
-                className="px-3.5 py-1.5 rounded-xl bg-accent hover:bg-accent-hover border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
-              >
-                Sign In
-              </Link>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-green-100 border-2 border-black font-bold text-xs text-black">
-                <span className="w-2 h-2 rounded-full bg-emerald-600 motion-safe:animate-pulse" />
-                Signed In
-              </span>
-            )}
-          </div>
+          {accountId && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-green-100 border-2 border-black font-bold text-xs text-black">
+              <span className="w-2 h-2 rounded-full bg-emerald-600 motion-safe:animate-pulse" />
+              Signed In
+            </span>
+          )}
         </div>
 
         <div>
