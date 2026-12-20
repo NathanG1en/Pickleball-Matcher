@@ -26,6 +26,7 @@ import type {
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import { normalizeInitialRating } from "@/lib/domain/rating-display";
 import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
+import { canViewGroupSession } from "@/app/actions/session-access";
 
 const BACKDATE_THRESHOLD_MS = 18 * 60 * 60 * 1000;
 
@@ -291,6 +292,12 @@ export async function addOpenPlayPlayerAction(
       return { ok: false, error: "Active open play session not found." };
     }
 
+    // Only people who can open this session may change its attendance (#226). The
+    // session page applies the same rule, so its controls never hit this.
+    if (session.status === "active" && !(await canViewGroupSession(parsed.data.groupId))) {
+      return { ok: false, error: "Open play session not found." };
+    }
+
     if (isCompleted) {
       const allowed = await canReviseCompletedOpenPlaySession(repository, parsed.data.groupId);
       if (!allowed) {
@@ -361,6 +368,12 @@ export async function addOpenPlayGuestAction(
       return { ok: false, error: "Active open play session not found." };
     }
 
+    // Only people who can open this session may change its attendance (#226). The
+    // session page applies the same rule, so its controls never hit this.
+    if (session.status === "active" && !(await canViewGroupSession(parsed.data.groupId))) {
+      return { ok: false, error: "Open play session not found." };
+    }
+
     if (isCompleted) {
       const allowed = await canReviseCompletedOpenPlaySession(repository, parsed.data.groupId);
       if (!allowed) {
@@ -422,6 +435,11 @@ export async function removeOpenPlayPlayerAction(
     const session = await repository.getSession(parsed.data.sessionId);
     if (!session || session.groupId !== parsed.data.groupId || session.status !== "active") {
       return { ok: false, error: "Active open play session not found." };
+    }
+    // Only people who can open this session may change its attendance (#226). The
+    // session page applies the same rule, so its controls never hit this.
+    if (!(await canViewGroupSession(parsed.data.groupId))) {
+      return { ok: false, error: "Open play session not found." };
     }
 
     const now = defaultDependencies.now();
