@@ -1,0 +1,11 @@
+{
+  "ui-audit": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ../scripts/ui-audit-hook.mjs",
+        "timeout": 15
+      }
+    ]
+  }
+}

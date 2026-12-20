@@ -81,7 +81,37 @@ Use `<SegmentedTabs>` for lime-accented 2-way / compact view switchers (Training
 - All modal, dialog, and bottom sheet close buttons use `<CloseButton>` (`src/components/ui/close-button.tsx`): `44×44px` (`h-11 w-11`) circular (`rounded-full`) white button with `border-2 border-black`, `shadow-[2px_2px_0px_0px_#000]`, and `<XIcon className="h-4 w-4" />`.
 - Dialog and sheet containers carry no outer dropshadow.
 
-## 6. Touch Targets & Motion
+## 6. Component Inventory (`src/components/ui/`)
+
+Before creating a new UI element, check this inventory and reuse the existing primitive instead of duplicating markup or styles. Most primitives are re-exported from `@/components/ui`.
+
+| Component / Hook | File | Use For |
+| :--- | :--- | :--- |
+| `Button`, `buttonVariants` | `src/components/ui/button.tsx` | All `<button>` actions and link-styled buttons (`primary`, `secondary`, `dark`, `danger`, `outline`, `ghost`, `icon`) |
+| `BackButton` | `src/components/ui/back-button.tsx` | Route-level back navigation pill (`ChevronLeftIcon` + short destination label) |
+| `CloseButton` | `src/components/ui/close-button.tsx` | `44×44px` circular close button for modals, dialogs, and bottom sheets |
+| `Modal`, `ModalHeader`, `ModalFooter` | `src/components/ui/modal.tsx` | Centered desktop/mobile dialogs with focus trap, `Escape` close, and focus restore |
+| `BottomSheet` | `src/components/ui/bottom-sheet.tsx` | Mobile-friendly draggable bottom sheet overlay with focus trap |
+| `ConfirmDialog` | `src/components/ui/confirm-dialog.tsx` | Confirmation prompts for destructive or important actions |
+| `SegmentedTabs` | `src/components/ui/segmented-tabs.tsx` | Lime-accented 2-way / compact view switchers (`md` and `sm` sizes) |
+| `CustomDropdown` | `src/components/ui/custom-dropdown.tsx` | Styled accessible select/dropdown menus |
+| `Alert` | `src/components/ui/alert.tsx` | Inline status, warning, and error banners |
+| `Badge` | `src/components/ui/badge.tsx` | Compact status or metadata pills (only when meaningfully informative) |
+| `Toast` | `src/components/ui/toast.tsx` | Transient feedback notifications |
+| `EmptyState` | `src/components/ui/empty-state.tsx` | Empty list / zero-state placeholders with optional CTA |
+| `FormField`, `Input`, `Label` | `src/components/ui/form-field.tsx`, `input.tsx`, `label.tsx` | Consistent form controls, labels, helper/error text (`>= 16px` font size) |
+| `OtpInput`, `isCompleteOtp` | `src/components/ui/otp-input.tsx` | 6-digit verification / code entry inputs |
+| `RatingSlider`, `RATING_TICKS` | `src/components/ui/rating-slider.tsx` | Skill rating selection slider |
+| `VisibilityToggle` | `src/components/ui/visibility-toggle.tsx` | Group/item visibility switcher |
+| `ActivityCalendar`, `ActivityViewTabs` | `src/components/ui/activity-calendar.tsx` | Activity heatmaps and calendar view switchers |
+| `Skeleton`, `SkeletonCard`, `SkeletonPage`, `ProfilePageSkeleton`, `FormPageSkeleton` | `src/components/ui/skeleton.tsx` | Loading placeholders |
+| `ClientDate`, `ClientTime` | `src/components/ui/client-date-time.tsx` | Hydration-safe localized date and time formatting |
+| `IntentPrefetchLink` | `src/components/ui/intent-prefetch-link.tsx` | Next.js `<Link>` with hover/touch intent prefetching |
+| Icons (`*Icon`) | `src/components/ui/icons.tsx` | Shared SVG icon library — add new icons here rather than inlining duplicate SVGs |
+| `useDialogFocusTrap` | `src/components/ui/use-dialog-focus-trap.ts` | Focus trapping and restoration for custom dialogs |
+| `useTooltipPosition`, `calculateTooltipPosition` | `src/components/ui/use-tooltip-position.ts` | Viewport-safe floating tooltip positioning |
+
+## 7. Touch Targets & Motion
 
 - **Touch targets:** Minimum `44×44px` (`min-h-11 min-w-11` or expanded `before:` hit area) for all interactive controls.
 - **Transitions:** Scope to specific properties (`transition-colors`, `transition-transform`, `transition-[transform,background-color,box-shadow]`). Avoid `transition-all`.

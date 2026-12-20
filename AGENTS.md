@@ -53,6 +53,7 @@ Key E2E specs for reference:
 - **Client Hydration**: Client components use `useSyncExternalStore` for SSR-safe hydration markers (`data-hydrated="true"`) to prevent premature browser form submissions before React attaches event listeners.
 - **Fast Quality Checks**: Ensure necessary tests are updated before running quality checks:
   - `npm run lint` (ESLint with Next.js & React 19 rules)
+  - `npm run audit:ui` (Diff-scoped UI audit for hardcoded hexes, contrast floor, static dropshadows, and duplicate JSX blocks)
   - `npm run typecheck` (TypeScript)
   - `npm test` (Fast Vitest unit and component tests)
   - `npm run test:simulation` (When rating or matchmaking algorithms are modified)
@@ -63,6 +64,7 @@ Key E2E specs for reference:
 - **Enforce Single Entry Points**: Each user action must have exactly one trigger per screen. Never duplicate actions across top bars, cards, and context menus.
 - **Limit Primary CTAs**: Use at most one primary action button per view. Demote secondary actions to a single overflow (...) menu.
 - **No Dropshadows on Non-Clickable Elements**: Maintain the neobrutalist aesthetic with crisp black borders, but do not apply dropshadows (such as offset box-shadows) to static containers, cards, sections, or badges if the element is not clickable. Reserve dropshadows exclusively for interactive/clickable elements (such as buttons, clickable cards, or active controls). Static boxes should rely on crisp black borders without dropshadows.
+- **Reuse Shared Primitives & Semantic Tokens**: Before creating new UI markup or styles, check the Component Inventory in `DESIGN.md` (`src/components/ui/`) and use semantic color tokens (`bg-canvas`, `bg-surface`, `bg-accent`, `text-ink`, `border-ink`, etc.) rather than hardcoded hex values. After editing files under `src/components/` or `src/app/`, run `npm run audit:ui` (also triggered automatically by `.agents/hooks.json` on turn stop) and use the `ui-audit` skill for a fresh-context semantic deduplication pass (escalating to `impeccable` for deeper visual/UX audits).
 
 ## 4. GitHub Issues, Branching & Git Commit Guidelines
 - **Create Issue for Major Requests**: Create a GitHub issue for each major user request before starting work. Keep track of the issue number for all subsequent work.
