@@ -5,6 +5,8 @@ import React from "react";
 export interface SegmentedTabItem<T extends string = string> {
   value: T;
   label: React.ReactNode;
+  id?: string;
+  ariaControls?: string;
   testId?: string;
   ariaLabel?: string;
 }
@@ -15,6 +17,7 @@ export interface SegmentedTabsProps<T extends string = string> {
   onChange: (value: T) => void;
   ariaLabel: string;
   dataTour?: string;
+  dataTestId?: string;
   fullWidth?: boolean;
   disabled?: boolean;
   size?: "md" | "sm";
@@ -33,6 +36,7 @@ export function SegmentedTabs<T extends string = string>({
   onChange,
   ariaLabel,
   dataTour,
+  dataTestId,
   fullWidth = true,
   disabled = false,
   size = "md",
@@ -57,6 +61,7 @@ export function SegmentedTabs<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       data-tour={dataTour}
+      data-testid={dataTestId}
       className={`${layoutClass} ${containerSizeClass} border-2 border-black bg-white${
         className ? ` ${className}` : ""
       }`}
@@ -68,7 +73,9 @@ export function SegmentedTabs<T extends string = string>({
             key={item.value}
             type="button"
             role="tab"
+            id={item.id}
             aria-selected={isActive}
+            aria-controls={item.ariaControls}
             aria-label={item.ariaLabel}
             data-testid={item.testId}
             disabled={disabled}

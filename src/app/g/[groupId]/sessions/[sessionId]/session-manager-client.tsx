@@ -3089,7 +3089,7 @@ export function SessionManagerClient({
           {!canManage && viewerAttendance && currentSession.status === "active" && (
             <section
               data-testid="my-attendance"
-              className="space-y-3 rounded-2xl border-2 border-black bg-white p-4 shadow-[2px_2px_0px_0px_#000]"
+              className="space-y-3 rounded-2xl border-2 border-black bg-white p-4"
             >
               <p className="text-sm font-bold text-black">
                 {viewerAttendance.leftRound === null

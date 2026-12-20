@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 
 const DAYS_OF_WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
@@ -26,41 +27,19 @@ export function ActivityViewTabs({
   ariaLabel = "Activity view",
 }: ActivityViewTabsProps) {
   return (
-    <div
-      role="tablist"
-      aria-label={ariaLabel}
-      data-testid="activity-view-tabs"
-      className="flex items-center gap-1 p-1 bg-neutral-100 rounded-xl border-2 border-black w-fit shrink-0"
-    >
-      <button
-        type="button"
-        role="tab"
-        aria-selected={viewMode === "list"}
-        data-testid="activity-view-tab-list"
-        onClick={() => onChange("list")}
-        className={`px-3 py-1 rounded-lg text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-          viewMode === "list"
-            ? "bg-black text-white shadow-[1px_1px_0px_0px_#000]"
-            : "text-neutral-700 hover:text-black hover:bg-neutral-200"
-        }`}
-      >
-        List
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={viewMode === "calendar"}
-        data-testid="activity-view-tab-calendar"
-        onClick={() => onChange("calendar")}
-        className={`px-3 py-1 rounded-lg text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-          viewMode === "calendar"
-            ? "bg-black text-white shadow-[1px_1px_0px_0px_#000]"
-            : "text-neutral-700 hover:text-black hover:bg-neutral-200"
-        }`}
-      >
-        Calendar
-      </button>
-    </div>
+    <SegmentedTabs
+      ariaLabel={ariaLabel}
+      dataTestId="activity-view-tabs"
+      size="sm"
+      fullWidth={false}
+      className="w-fit shrink-0"
+      value={viewMode}
+      onChange={(next) => onChange(next)}
+      items={[
+        { value: "list", label: "List", testId: "activity-view-tab-list" },
+        { value: "calendar", label: "Calendar", testId: "activity-view-tab-calendar" },
+      ]}
+    />
   );
 }
 

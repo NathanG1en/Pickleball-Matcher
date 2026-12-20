@@ -1944,47 +1944,41 @@ export function OpenPlayManagerClient({
               </h2>
             </div>
 
-            {/* Mode Switch Tabs (matching roster style) */}
-            <div
-              className="flex items-center gap-1.5 p-1 bg-[#FFFDF7] border border-neutral-200 rounded-xl w-fit shrink-0"
-              role="tablist"
-              aria-label="Add player mode"
-            >
-              <button
-                type="button"
-                role="tab"
-                id="tab-add-member"
-                aria-selected={addPlayerTab === "member"}
-                aria-controls="tabpanel-add-member"
-                data-testid="tab-add-member"
-                onClick={() => setAddPlayerTab("member")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold rounded-lg transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-                  addPlayerTab === "member"
-                    ? "bg-black text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]"
-                    : "text-neutral-800 hover:bg-black/10"
-                }`}
-              >
-                <UsersIcon className="h-3.5 w-3.5 shrink-0" />
-                <span>Existing Member</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id="tab-add-guest"
-                aria-selected={addPlayerTab === "guest"}
-                aria-controls="tabpanel-add-guest"
-                data-testid="tab-add-guest"
-                onClick={() => setAddPlayerTab("guest")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold rounded-lg transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-                  addPlayerTab === "guest"
-                    ? "bg-black text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]"
-                    : "text-neutral-800 hover:bg-black/10"
-                }`}
-              >
-                <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
-                <span>Add Guest</span>
-              </button>
-            </div>
+            {/* Mode Switch Tabs */}
+            <SegmentedTabs
+              ariaLabel="Add player mode"
+              size="sm"
+              fullWidth={false}
+              className="w-fit shrink-0"
+              value={addPlayerTab}
+              onChange={(next) => setAddPlayerTab(next)}
+              items={[
+                {
+                  value: "member",
+                  id: "tab-add-member",
+                  ariaControls: "tabpanel-add-member",
+                  testId: "tab-add-member",
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <UsersIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span>Existing Member</span>
+                    </span>
+                  ),
+                },
+                {
+                  value: "guest",
+                  id: "tab-add-guest",
+                  ariaControls: "tabpanel-add-guest",
+                  testId: "tab-add-guest",
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span>Add Guest</span>
+                    </span>
+                  ),
+                },
+              ]}
+            />
           </div>
 
           {/* Tab Panel: Add from Roster */}
@@ -2419,7 +2413,7 @@ export function OpenPlayManagerClient({
                 type="submit"
                 disabled={isSubmittingGame}
                 data-testid="submit-game-button"
-                className="w-full py-3.5 px-6 rounded-xl bg-black hover:bg-neutral-900 text-white text-base font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer transition-[transform,background-color,box-shadow,border-color,color,opacity]"
+                className="w-full min-h-12 py-3.5 px-6 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:opacity-60 cursor-pointer touch-manipulation transition-[transform,background-color,box-shadow,border-color,color,opacity]"
               >
                 {isSubmittingGame ? "Recording Game..." : isSessionActive ? "Record Game Result" : "Add Game Result"}
               </button>

@@ -143,7 +143,7 @@ function ViewerRoundCard({
       <section
         data-testid="viewer-round-card"
         aria-live="polite"
-        className="rounded-2xl border-[3px] border-black bg-white p-4 shadow-[4px_4px_0px_0px_#000]"
+        className="rounded-2xl border-[3px] border-black bg-white p-4"
       >
         <h2 className="font-display text-3xl font-black uppercase leading-none text-black">You&apos;re sitting out</h2>
         <p className="mt-2 text-sm font-bold text-neutral-800">
@@ -164,7 +164,7 @@ function ViewerRoundCard({
     <section
       data-testid="viewer-round-card"
       aria-live="polite"
-      className="rounded-2xl border-[3px] border-black bg-[#ccff00] p-4 shadow-[4px_4px_0px_0px_#000]"
+      className="rounded-2xl border-[3px] border-black bg-[#ccff00] p-4"
     >
       <h2 className="font-display text-3xl font-black uppercase leading-none text-black">
         You&apos;re on Court {match.courtNumber}
@@ -386,7 +386,7 @@ export function ResultsEntryView({
       {hasUtilityStrip && (
         <div
           data-testid="sitting-out-panel"
-          className="bg-[#FFFDF7] border-2 border-black rounded-xl overflow-hidden shadow-[2px_2px_0px_0px_#000]"
+          className="bg-[#FFFDF7] border-2 border-black rounded-xl overflow-hidden"
         >
           <div className="px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-1.5 min-w-0 text-xs">
@@ -633,7 +633,7 @@ export function ResultsEntryView({
             <div
               key={match.id}
               data-testid={`court-match-${match.courtNumber}`}
-              className={`border-2 rounded-2xl p-4 shadow-[3px_3px_0px_0px_#000] space-y-2.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
+              className={`border-2 rounded-2xl p-4 space-y-2.5 transition-[background-color,border-color,opacity] ${
                 isCancelled
                   ? "bg-neutral-100 opacity-60 border-neutral-400"
                   : hasRecordedResult
@@ -723,7 +723,7 @@ export function ResultsEntryView({
 
       {/* Single-Row Sticky Round Progress Footer */}
       {canManage && (
-        <div className="mobile-action-bar session-fixed-action-bar px-3 py-2.5 sm:px-4 sm:py-3 bg-[#FAF9F6]/95 backdrop-blur-md border-t-2 border-black shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
+        <div className="mobile-action-bar session-fixed-action-bar px-3 py-2.5 sm:px-4 sm:py-3 bg-[#FFFDF7] border-t-2 border-black">
           <div className="w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
