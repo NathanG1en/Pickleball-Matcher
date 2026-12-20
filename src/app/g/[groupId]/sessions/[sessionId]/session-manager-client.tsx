@@ -41,6 +41,7 @@ import { RoundGenerationIndicator } from "@/components/rounds/round-generation-i
 import { CurrentRoundView } from "@/components/rounds/current-round";
 import { CourtAdjustmentModal, CourtPresetCard } from "@/components/rounds/court-adjustment-modal";
 import { ResultsEntryView, cancelMatchWarning, type MatchScoreEntry, type ScoreDrafts } from "@/components/results/results-entry";
+import { CloseButton } from "@/components/ui/close-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
@@ -56,7 +57,7 @@ import {
 } from "@/lib/domain/rating-display";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
-import { GearIcon, PencilIcon, PinIcon, SearchIcon, XIcon } from "@/components/ui/icons";
+import { GearIcon, PencilIcon, PinIcon, SearchIcon } from "@/components/ui/icons";
 import {
   sortPlayersWithPinned,
   togglePinnedPlayer,
@@ -3145,14 +3146,10 @@ export function SessionManagerClient({
                   <GearIcon className="h-5 w-5 text-black shrink-0" />
                   <span>Session Settings</span>
                 </h3>
-                <button
-                  type="button"
+                <CloseButton
                   onClick={closeSessionSettingsModal}
-                  className="inline-flex items-center gap-1 text-neutral-600 hover:text-black hover:bg-neutral-100 active:bg-neutral-200 font-bold text-sm px-2.5 py-1 -mr-1.5 rounded-xl transition-colors cursor-pointer"
-                >
-                  <XIcon className="h-4 w-4" />
-                  <span>Close</span>
-                </button>
+                  ariaLabel="Close"
+                />
               </div>
 
               {/* 4-Tab Full-Width Underline Navigation */}

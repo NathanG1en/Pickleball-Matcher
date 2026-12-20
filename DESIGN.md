@@ -75,9 +75,10 @@ Use `<SegmentedTabs>` for lime-accented 2-way / compact view switchers (Training
 - Active tab: `bg-[#ccff00] text-black border-2 border-black rounded-xl min-h-11 font-black`.
 - Inactive tab: `bg-transparent text-neutral-600 hover:text-black border-2 border-transparent`.
 
-### Overlays (`Modal` & `BottomSheet`)
+### Overlays (`Modal`, `BottomSheet`, & `CloseButton`)
 - Both trap keyboard focus while open, close on `Escape`, and restore focus to the trigger element on close.
-- Both use a consistent `44×44px` close button (`XIcon`) and no outer dropshadow on the dialog container.
+- All modal, dialog, and bottom sheet close buttons use `<CloseButton>` (`src/components/ui/close-button.tsx`): `44×44px` (`h-11 w-11`) white `rounded-xl` button with `border-2 border-black`, `shadow-[2px_2px_0px_0px_#000]`, and `<XIcon className="h-4 w-4" />`.
+- Dialog and sheet containers carry no outer dropshadow.
 
 ## 6. Touch Targets & Motion
 

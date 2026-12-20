@@ -2,7 +2,7 @@
 
 import React, { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { XIcon } from "@/components/ui/icons";
+import { CloseButton } from "@/components/ui/close-button";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 
 const emptySubscribe = () => () => {};
@@ -83,14 +83,11 @@ export function Modal({
         className={`relative w-full ${sizeClasses[size]} rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto focus:outline-none ${className}`}
       >
         {showCloseButton && (
-          <button
-            type="button"
+          <CloseButton
             onClick={onClose}
-            aria-label="Close dialog"
-            className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-xl border-2 border-black bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] cursor-pointer transition-[transform,background-color,box-shadow] touch-manipulation"
-          >
-            <XIcon className="w-4 h-4" />
-          </button>
+            ariaLabel="Close dialog"
+            className="absolute top-4 right-4"
+          />
         )}
 
         {(title || description) && (

@@ -3,6 +3,7 @@
 import { useEffect, useState, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { AvatarContent } from "@/components/players/avatar-content";
+import { CloseButton } from "@/components/ui/close-button";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { getWrapSummaryRows, type RecapPageData } from "@/lib/recap/recap-engine";
 import {
@@ -872,14 +873,10 @@ function WrapPage({
             >
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-display text-2xl font-black uppercase leading-none text-black">Share Recap</h3>
-                <button
-                  type="button"
+                <CloseButton
                   onClick={() => setPreview(null)}
-                  aria-label="Close share dialog"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white text-base font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer"
-                >
-                  ×
-                </button>
+                  ariaLabel="Close share dialog"
+                />
               </div>
               {preview.dataUrl && (
                 /* eslint-disable-next-line @next/next/no-img-element */

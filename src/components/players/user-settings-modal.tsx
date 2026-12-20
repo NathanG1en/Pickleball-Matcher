@@ -10,13 +10,13 @@ import {
 } from "@/app/actions/player-account";
 import { OtpInput, isCompleteOtp } from "@/components/ui/otp-input";
 import { updatePlayerPrivacyAction } from "@/app/actions/players";
+import { CloseButton } from "@/components/ui/close-button";
 import { Toast } from "@/components/ui/toast";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { PushAlertsControl } from "@/components/polls/push-alerts-control";
 import {
   AlertCircleSolidIcon,
   CheckIcon,
-  XIcon,
   ChevronDownIcon,
   EyeIcon,
   EyeOffIcon,
@@ -464,16 +464,11 @@ export function UserSettingsModal({
               <span>Settings</span>
             </h2>
             {/* shrink-0 so nothing in the header can push the close button out of the dialog */}
-            <button
-              type="button"
+            <CloseButton
               onClick={onClose}
-              aria-label="Close settings"
+              ariaLabel="Close settings"
               data-testid="settings-close-button"
-              className="inline-flex shrink-0 items-center gap-1 text-neutral-600 hover:text-black hover:bg-neutral-100 active:bg-neutral-200 font-bold text-sm px-2.5 py-1 -mr-1.5 rounded-xl transition-colors cursor-pointer"
-            >
-              <XIcon className="h-4 w-4" />
-              <span>Close</span>
-            </button>
+            />
           </div>
 
           <div

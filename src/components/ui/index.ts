@@ -2,6 +2,7 @@ export * from "./alert";
 export * from "./back-button";
 export * from "./badge";
 export * from "./button";
+export * from "./close-button";
 export * from "./confirm-dialog";
 export * from "./empty-state";
 export * from "./form-field";

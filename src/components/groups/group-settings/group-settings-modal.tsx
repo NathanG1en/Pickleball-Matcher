@@ -8,7 +8,8 @@ import type {
   PlayerRecord,
 } from "@/lib/domain/types";
 import { evaluateGroupPermissions } from "@/lib/auth/group-permissions";
-import { GearIcon, XIcon } from "@/components/ui/icons";
+import { CloseButton } from "@/components/ui/close-button";
+import { GearIcon } from "@/components/ui/icons";
 import { GeneralTab } from "./general-tab";
 import { OrganizersTab } from "./organizers-tab";
 import { PermissionsTab } from "./permissions-tab";
@@ -146,15 +147,10 @@ export function GroupSettingsModal({
               <GearIcon className="h-5 w-5 text-black shrink-0" />
               <span className="truncate">Group Settings</span>
             </h2>
-            <button
-              type="button"
+            <CloseButton
               onClick={onClose}
-              aria-label="Close settings dialog"
-              className="inline-flex shrink-0 items-center gap-1 text-neutral-600 hover:text-black hover:bg-neutral-100 active:bg-neutral-200 font-bold text-sm px-2.5 py-1 -mr-1.5 rounded-xl transition-colors cursor-pointer"
-            >
-              <XIcon className="h-4 w-4" />
-              <span>Close</span>
-            </button>
+              ariaLabel="Close settings dialog"
+            />
           </div>
 
           <div

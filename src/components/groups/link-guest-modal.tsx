@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
+import { CloseButton } from "@/components/ui/close-button";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import {
   linkGuestPlayerAction,
@@ -264,14 +265,11 @@ export function LinkGuestModal({
         tabIndex={-1}
         className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto focus:outline-none"
       >
-        <button
-          type="button"
+        <CloseButton
           onClick={onClose}
-          aria-label="Close dialog"
-          className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-xl border-2 border-black bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer"
-        >
-          <XIcon className="h-4 w-4" />
-        </button>
+          ariaLabel="Close dialog"
+          className="absolute top-4 right-4"
+        />
 
         <div className="space-y-1 pr-6 text-left">
           <h2

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CloseButton } from "@/components/ui/close-button";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import type { CourtChoice } from "@/lib/matchmaking/court-rebalance";
 
@@ -226,15 +227,11 @@ export function CourtAdjustmentModal({
               {view === "presets" ? "Choose a format" : "Set spots per court"}
             </p>
           </div>
-          <button
-            type="button"
+          <CloseButton
             onClick={onClose}
-            aria-label="Close"
+            ariaLabel="Close"
             data-testid="court-adjustment-close-button"
-            className="shrink-0 w-11 h-11 rounded-xl bg-white border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] flex items-center justify-center text-sm font-black text-black cursor-pointer transition-[transform,background-color,box-shadow]"
-          >
-            ✕
-          </button>
+          />
         </div>
 
         {view === "presets" ? (

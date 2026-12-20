@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import type { RoundCourtData } from "@/components/rounds/current-round";
+import { CloseButton } from "@/components/ui/close-button";
 import { ZapIcon, AlertTriangleIcon, InfoIcon, XIcon } from "@/components/ui/icons";
 
 import type { CourtSynergiesMap, TeamSynergyInfo } from "@/lib/synergy/lineup";
@@ -277,14 +278,7 @@ export function SynergyRevealModal({
             </h2>
             <p className="text-xs font-bold text-neutral-600">Historical doubles chemistry across active courts</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="rounded-xl border-2 border-black bg-neutral-100 p-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-200 active:translate-x-[1px] active:translate-y-[1px]"
-          >
-            <XIcon className="h-4 w-4" />
-          </button>
+          <CloseButton onClick={onClose} ariaLabel="Close" />
         </div>
 
         <SynergyPanel

@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
-import { XIcon, CheckIcon, CalendarIcon, ChevronDownIcon } from "@/components/ui/icons";
+import { CloseButton } from "@/components/ui/close-button";
+import { CheckIcon, CalendarIcon, ChevronDownIcon } from "@/components/ui/icons";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { formatWeekOf } from "@/lib/domain/training-calculator";
 import { isGeneratedPlanTitle } from "@/components/training/plan-progress";
@@ -81,14 +82,10 @@ export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalPro
               </span>
             </div>
           </div>
-          <button
-            type="button"
+          <CloseButton
             onClick={onClose}
-            aria-label="Close past weeks dialog"
-            className="w-10 h-10 rounded-xl bg-white hover:bg-neutral-100 border-2 border-black flex items-center justify-center text-black font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-transform"
-          >
-            <XIcon className="w-5 h-5" />
-          </button>
+            ariaLabel="Close past weeks dialog"
+          />
         </div>
 
         {/* Modal Body / Plan List */}

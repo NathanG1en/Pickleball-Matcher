@@ -6,6 +6,7 @@ import {
   BackButton,
   Button,
   buttonVariants,
+  CloseButton,
   ConfirmDialog,
   EmptyState,
   FormField,
@@ -371,6 +372,28 @@ describe("Reusable UI Components", () => {
       expect(html).toContain("gap-1.5");
       expect(html).toContain("shadow-[1px_1px_0px_0px_#000]");
       expect(html).toContain("Female");
+    });
+  });
+
+  describe("CloseButton", () => {
+    it("renders canonical 44x44 bordered white close button with XIcon", () => {
+      const html = renderToStaticMarkup(
+        <CloseButton
+          onClick={() => {}}
+          ariaLabel="Close test dialog"
+          data-testid="test-close-btn"
+          className="absolute top-4 right-4"
+        />
+      );
+
+      expect(html).toContain('aria-label="Close test dialog"');
+      expect(html).toContain('data-testid="test-close-btn"');
+      expect(html).toContain("h-11 w-11");
+      expect(html).toContain("rounded-xl");
+      expect(html).toContain("border-2 border-black bg-white");
+      expect(html).toContain("shadow-[2px_2px_0px_0px_#000]");
+      expect(html).toContain("absolute top-4 right-4");
+      expect(html).toContain("<svg");
     });
   });
 });

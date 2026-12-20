@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeDisplay } from "@/components/groups/qr-code";
-import { CheckIcon, CopyIcon, XIcon } from "@/components/ui/icons";
+import { CheckIcon, CopyIcon } from "@/components/ui/icons";
+import { CloseButton } from "@/components/ui/close-button";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 
 async function copyTextReliably(text: string, fallbackInputId?: string): Promise<boolean> {
@@ -113,14 +114,11 @@ export function ShareGuestModal({
         tabIndex={-1}
         className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-[#F4F4F5] p-6 text-center text-black sm:p-7 space-y-4 focus:outline-none"
       >
-        <button
-          type="button"
+        <CloseButton
           onClick={onClose}
-          aria-label="Close share dialog"
-          className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-xl border-2 border-black bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-200 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer"
-        >
-          <XIcon className="h-4 w-4" />
-        </button>
+          ariaLabel="Close share dialog"
+          className="absolute top-4 right-4"
+        />
 
         <div className="space-y-1 pr-6 text-left">
           <h2 id="share-guest-title" className="font-display text-2xl sm:text-3xl font-black tracking-tight text-black">

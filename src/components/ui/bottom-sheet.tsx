@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Sheet } from "react-modal-sheet";
-import { XIcon } from "@/components/ui/icons";
+import { CloseButton } from "@/components/ui/close-button";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 
 const DESKTOP_MEDIA_QUERY = "(min-width: 768px)";
@@ -127,16 +127,13 @@ export function BottomSheet({
           className="relative z-10 shrink-0 flex items-center justify-center min-h-[56px] md:min-h-[60px] px-5 pt-3.5 pb-2 md:px-6 md:pt-5 md:pb-3 bg-[#FFFDF7] select-none cursor-grab active:cursor-grabbing md:cursor-default"
         >
           <div aria-hidden="true" className="w-12 h-1.5 rounded-full bg-neutral-300 md:hidden" />
-          <button
-            type="button"
+          <CloseButton
             onClick={onClose}
             onPointerDown={(e) => e.stopPropagation()}
-            aria-label={closeButtonAriaLabel}
+            ariaLabel={closeButtonAriaLabel}
             data-testid={closeButtonTestId}
-            className="absolute right-4 top-2 md:right-5 md:top-3 flex h-11 w-11 items-center justify-center rounded-xl border-2 border-black bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation"
-          >
-            <XIcon className="w-4 h-4" />
-          </button>
+            className="absolute right-4 top-2 md:right-5 md:top-3"
+          />
         </Sheet.Header>
 
         <Sheet.Content unstyled>
