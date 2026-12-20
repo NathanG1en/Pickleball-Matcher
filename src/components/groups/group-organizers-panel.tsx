@@ -656,7 +656,7 @@ export function GroupOrganizersPanel({
           closeButtonAriaLabel="Close add player dialog"
           dataTestId="add-player-sheet"
         >
-            <div>
+            <div className="pr-14">
               <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
                 Add Player or Guest
               </h2>
@@ -966,7 +966,7 @@ export function GroupOrganizersPanel({
           closeButtonAriaLabel="Close import players dialog"
           dataTestId="import-players-sheet"
         >
-          <div>
+          <div className="pr-14">
             <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
               Import Players
             </h2>

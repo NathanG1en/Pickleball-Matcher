@@ -75,7 +75,7 @@ export function AvatarPickerSheet({
     >
       <div className="space-y-5">
         <div className="flex flex-col items-center gap-2 pt-1">
-          <h2 className="font-display text-xl font-black uppercase text-black">
+          <h2 className="px-14 text-center font-display text-xl font-black uppercase text-black">
             Customize Avatar
           </h2>
           <div

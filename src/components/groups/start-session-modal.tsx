@@ -76,7 +76,7 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
         ariaLabel="Start New Session"
         dataTestId="start-session-sheet"
       >
-        <div>
+        <div className="pr-14">
           <h2
             id="start-session-title"
             className="font-display text-xl sm:text-2xl font-black uppercase text-black"

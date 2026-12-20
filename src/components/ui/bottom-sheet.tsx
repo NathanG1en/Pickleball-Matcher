@@ -124,7 +124,7 @@ export function BottomSheet({
       >
         <Sheet.Header
           unstyled
-          className="relative z-10 shrink-0 flex items-center justify-center min-h-[64px] md:min-h-[68px] px-5 pt-4 pb-2 md:px-6 md:pt-5 md:pb-3 bg-[#FFFDF7] select-none cursor-grab active:cursor-grabbing md:cursor-default"
+          className="relative z-20 shrink-0 flex items-center justify-center min-h-[28px] pt-3 pb-1 md:min-h-0 md:h-0 md:p-0 bg-[#FFFDF7] select-none cursor-grab active:cursor-grabbing md:cursor-default"
         >
           <div aria-hidden="true" className="w-12 h-1.5 rounded-full bg-neutral-300 md:hidden" />
           <CloseButton
@@ -137,7 +137,7 @@ export function BottomSheet({
         </Sheet.Header>
 
         <Sheet.Content unstyled>
-          <div className="px-5 pt-2 pb-[calc(2rem+env(safe-area-inset-bottom))] md:px-6 md:pb-6 space-y-4">
+          <div className="px-5 pt-1 md:pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] md:px-6 md:pb-6 space-y-4">
             {children}
           </div>
         </Sheet.Content>

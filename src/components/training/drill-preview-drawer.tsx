@@ -224,7 +224,7 @@ export function DrillPreviewDrawer({
                 className="w-full shrink-0 snap-start snap-always space-y-4"
               >
                 {/* Header */}
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 pr-14">
                   <h2 className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-black leading-tight">
                     {challenge.title}
                   </h2>

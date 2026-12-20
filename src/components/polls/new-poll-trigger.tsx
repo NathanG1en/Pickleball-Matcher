@@ -53,7 +53,7 @@ export function NewPollTrigger({
         dataTestId="new-poll-type-sheet"
       >
         <div className="space-y-4">
-          <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
+          <h2 className="pr-14 font-display text-xl sm:text-2xl font-black uppercase text-black">
             New Poll
           </h2>
 

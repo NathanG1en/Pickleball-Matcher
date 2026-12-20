@@ -121,7 +121,7 @@ export function PlayerPreviewSheet({
     >
       <div className="space-y-5">
         {/* Identity Header */}
-        <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex items-center gap-3.5 min-w-0 pr-14">
           <div className={`w-14 h-14 rounded-full border-2 border-black ${getAvatarBgClass(activePlayer.name, activePlayer.avatarColor)} flex items-center justify-center font-black text-lg text-black shrink-0 select-none`}>
             <AvatarContent
               name={activePlayer.name}

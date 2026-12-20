@@ -126,7 +126,7 @@ function ReviseSessionContainer({
     >
       <div className="space-y-4">
         <div className="space-y-3">
-          <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
+          <h2 className="pr-14 font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
             Revise Session
           </h2>
           <div
@@ -2870,7 +2870,7 @@ export function OpenPlayManagerClient({
           closeButtonAriaLabel="Close import players dialog"
           dataTestId="session-import-players-sheet"
         >
-          <div>
+          <div className="pr-14">
             <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
               Import Players
             </h2>
