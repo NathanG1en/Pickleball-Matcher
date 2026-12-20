@@ -286,30 +286,30 @@ export function PersonalTrainingPlanCard({
             data-testid="expand-plan-picker-btn"
             aria-label="Edit week drills"
             onClick={() => setIsEditSheetOpen(true)}
-            className="relative inline-flex items-center justify-center px-2 py-1 rounded-lg text-sm font-semibold text-neutral-600 hover:text-black hover:bg-black/5 transition-colors cursor-pointer select-none shrink-0 before:absolute before:-inset-y-2 before:-inset-x-1.5 before:content-['']"
+            className="relative inline-flex h-8 items-center justify-center px-3 rounded-lg bg-white hover:bg-neutral-100 text-black border-[1.5px] border-black text-xs font-bold shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] cursor-pointer select-none shrink-0 before:absolute before:-inset-1.5 before:content-['']"
           >
             Edit
           </button>
         )}
       </div>
 
-      {/* Sub-row: Week Date on left, < > steppers on right */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-bold text-black">
+      {/* Sub-row: Week Date on left, < > steppers pinned on right */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <span className="text-sm font-bold text-black block leading-tight">
             Week of {weekDateStr}
           </span>
           {isViewingPastPlan && (
             <Link
               href="/training"
-              className="inline-flex min-h-9 items-center px-3 py-1 rounded-xl bg-white hover:bg-neutral-100 text-black text-xs font-bold border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow]"
+              className="inline-block mt-0.5 text-xs font-semibold text-neutral-600 hover:text-black underline underline-offset-2 transition-colors"
             >
               ← Current Week
             </Link>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <Link
             href={`/training?year=${prevYear}&week=${prevWeek}`}
             aria-label="Previous training week"
