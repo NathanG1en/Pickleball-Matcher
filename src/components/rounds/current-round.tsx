@@ -481,7 +481,7 @@ function CurrentRoundEditor({
                 type="button"
                 disabled={isPending || isGeneratingRound}
                 onClick={() => onChangeMatchmakingVariety?.(opt.value)}
-                className={`min-h-8 sm:min-h-9 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold leading-tight transition-colors cursor-pointer ${
+                className={`relative min-h-9 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold leading-tight transition-colors cursor-pointer before:absolute before:-inset-y-1 before:-inset-x-0.5 before:content-[''] ${
                   (matchmakingVariety ?? 0) === opt.value
                     ? "bg-black text-[#C8F82B]"
                     : "text-neutral-700 hover:text-black"

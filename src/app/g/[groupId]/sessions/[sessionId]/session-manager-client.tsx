@@ -3277,7 +3277,7 @@ export function SessionManagerClient({
                             aria-label={isPinned ? `Unpin ${p.name}` : `Pin ${p.name} to top`}
                             title={isPinned ? "Unpin player" : "Pin player to top"}
                             data-testid={`pin-player-${p.name}`}
-                            className={`relative w-8 h-8 rounded-full border-2 border-black ${avatarBgClass} flex items-center justify-center text-xs font-black text-black shrink-0 cursor-pointer transition-transform active:scale-95 select-none`}
+                            className={`relative w-8 h-8 rounded-full border-2 border-black ${avatarBgClass} flex items-center justify-center text-xs font-black text-black shrink-0 cursor-pointer transition-transform active:scale-95 select-none before:absolute before:-inset-1.5 before:content-['']`}
                           >
                             <AvatarContent
                               name={p.name}

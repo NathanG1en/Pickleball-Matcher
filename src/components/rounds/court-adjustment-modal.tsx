@@ -231,7 +231,7 @@ export function CourtAdjustmentModal({
             onClick={onClose}
             aria-label="Close"
             data-testid="court-adjustment-close-button"
-            className="shrink-0 w-8 h-8 rounded-lg bg-[#FFFFFF] border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 flex items-center justify-center text-xs font-black text-black cursor-pointer"
+            className="shrink-0 w-11 h-11 rounded-xl bg-white border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] flex items-center justify-center text-sm font-black text-black cursor-pointer transition-[transform,background-color,box-shadow]"
           >
             ✕
           </button>
@@ -286,7 +286,7 @@ export function CourtAdjustmentModal({
                   aria-label="Decrease courts"
                   disabled={customCourtCount <= 1 || isPending}
                   onClick={handleDecreaseCourts}
-                  className="w-8 h-8 rounded-lg bg-[#FFFFFF] border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed font-black text-base text-black cursor-pointer"
+                  className="relative w-10 h-10 rounded-xl bg-white border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed font-black text-base text-black cursor-pointer before:absolute before:-inset-1 before:content-['']"
                 >
                   -
                 </button>
@@ -301,7 +301,7 @@ export function CourtAdjustmentModal({
                   aria-label="Increase courts"
                   disabled={customCourtCount >= maxCourts || isPending}
                   onClick={handleIncreaseCourts}
-                  className="w-8 h-8 rounded-lg bg-[#FFFFFF] border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed font-black text-base text-black cursor-pointer"
+                  className="relative w-10 h-10 rounded-xl bg-white border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed font-black text-base text-black cursor-pointer before:absolute before:-inset-1 before:content-['']"
                 >
                   +
                 </button>

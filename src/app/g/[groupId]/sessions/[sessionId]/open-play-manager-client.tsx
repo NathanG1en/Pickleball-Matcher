@@ -2322,7 +2322,7 @@ export function OpenPlayManagerClient({
                       aria-pressed={isT1Winner}
                       data-testid="team-1-winner-button"
                       aria-label={matchType === "singles" ? "Select Player 1 as Winner" : "Select Team 1 as Winner"}
-                      className={`inline-flex min-h-8 py-1 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-black text-xs font-bold leading-tight transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`relative inline-flex min-h-8 py-1 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-black text-xs font-bold leading-tight transition-colors cursor-pointer whitespace-nowrap shrink-0 before:absolute before:-inset-y-1.5 before:-inset-x-1 before:content-[''] ${
                         isT1Winner
                           ? "bg-black text-[#ccff00]"
                           : "bg-[#fde047] hover:bg-[#facc15] text-black"
@@ -2385,7 +2385,7 @@ export function OpenPlayManagerClient({
                       aria-pressed={isT2Winner}
                       data-testid="team-2-winner-button"
                       aria-label={matchType === "singles" ? "Select Player 2 as Winner" : "Select Team 2 as Winner"}
-                      className={`inline-flex min-h-8 py-1 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-black text-xs font-bold leading-tight transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`relative inline-flex min-h-8 py-1 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-black text-xs font-bold leading-tight transition-colors cursor-pointer whitespace-nowrap shrink-0 before:absolute before:-inset-y-1.5 before:-inset-x-1 before:content-[''] ${
                         isT2Winner
                           ? "bg-black text-[#ccff00]"
                           : "bg-[#fde047] hover:bg-[#facc15] text-black"
