@@ -130,14 +130,12 @@ export function GroupOrganizersPanel({
   const [transferError, setTransferError] = useState<string | null>(null);
 
   type RosterSortOption = "name_asc" | "name_desc" | "rating_desc" | "rating_asc" | "games_desc" | "games_asc";
-  type RosterFilterType = "all" | "pinned" | "organizers" | "members" | "guests";
-  type RosterFilterGender = "all" | "male" | "female";
+  type RosterFilterType = "all" | "pinned" | "organizers" | "members" | "guests" | "male" | "female";
 
   const pinnedPlayerIds = usePinnedPlayerIds(groupId, players);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOption, setSortOption] = useState<RosterSortOption>("name_asc");
   const [filterType, setFilterType] = useState<RosterFilterType>("all");
-  const [filterGender, setFilterGender] = useState<RosterFilterGender>("all");
 
   const pinnedCount = useMemo(
     () => players.filter((p) => pinnedPlayerIds.has(p.id)).length,
@@ -172,10 +170,15 @@ export function GroupOrganizersPanel({
     return true;
   }, [currentAccountId, isGroupMember]);
 
-  const hasGenderData = useMemo(
-    () => players.some((p) => canViewPlayerDetails(p) && Boolean(p.gender)),
+  const maleCount = useMemo(
+    () => players.filter((p) => canViewPlayerDetails(p) && p.gender === "male").length,
     [players, canViewPlayerDetails],
   );
+  const femaleCount = useMemo(
+    () => players.filter((p) => canViewPlayerDetails(p) && p.gender === "female").length,
+    [players, canViewPlayerDetails],
+  );
+  const hasGenderData = maleCount > 0 || femaleCount > 0;
 
   const filteredAndSortedPlayers = useMemo(() => {
     const seen = new Set<string>();
@@ -206,10 +209,8 @@ export function GroupOrganizersPanel({
       result = result.filter((p) => Boolean(p.accountId));
     } else if (filterType === "guests") {
       result = result.filter((p) => !p.accountId);
-    }
-
-    if (filterGender !== "all") {
-      result = result.filter((p) => canViewPlayerDetails(p) && p.gender === filterGender);
+    } else if (filterType === "male" || filterType === "female") {
+      result = result.filter((p) => canViewPlayerDetails(p) && p.gender === filterType);
     }
 
     const compareFn = (a: PlayerRecord, b: PlayerRecord) => {
@@ -256,7 +257,7 @@ export function GroupOrganizersPanel({
     };
 
     return sortPlayersWithPinned(result, pinnedPlayerIds, undefined, compareFn);
-  }, [players, organizers, pinnedPlayerIds, searchQuery, filterType, filterGender, sortOption, canViewPlayerDetails]);
+  }, [players, organizers, pinnedPlayerIds, searchQuery, filterType, sortOption, canViewPlayerDetails]);
 
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
 
@@ -365,9 +366,12 @@ export function GroupOrganizersPanel({
       setAddError(null);
       if (toastTimeoutRef.current !== null) {
         clearTimeout(toastTimeoutRef.current);
-        toastTimeoutRef.current = null;
       }
-      setToast(null);
+      setToast(msg);
+      toastTimeoutRef.current = setTimeout(() => {
+        setToast(null);
+        toastTimeoutRef.current = null;
+      }, 3000);
     }
   };
 
@@ -1068,31 +1072,16 @@ export function GroupOrganizersPanel({
                   { value: "organizers", label: `Organizers (${organizerCount})` },
                   { value: "members", label: `Members (${memberCount})` },
                   { value: "guests", label: `Guests (${guestCount})` },
+                  ...(hasGenderData
+                    ? [
+                        { value: "male", label: `Male (${maleCount})` },
+                        { value: "female", label: `Female (${femaleCount})` },
+                      ]
+                    : []),
                 ]}
                 sizeVariant="xs"
               />
             </div>
-
-            {hasGenderData && (
-              <div className="flex items-center gap-1.5">
-                <label htmlFor="roster-gender-filter" className="sr-only sm:not-sr-only text-xs font-bold text-neutral-800 shrink-0">
-                  Gender:
-                </label>
-                <CustomDropdown
-                  id="roster-gender-filter"
-                  ariaLabel="Filter by gender"
-                  dataTestId="roster-gender-filter-select"
-                  value={filterGender}
-                  onChange={(val) => setFilterGender(val as RosterFilterGender)}
-                  options={[
-                    { value: "all", label: "All Genders" },
-                    { value: "male", label: "Male" },
-                    { value: "female", label: "Female" },
-                  ]}
-                  sizeVariant="xs"
-                />
-              </div>
-            )}
 
             <div className="flex items-center gap-1.5">
               <label htmlFor="roster-sort" className="sr-only sm:not-sr-only text-xs font-bold text-neutral-800 shrink-0">
@@ -1119,7 +1108,7 @@ export function GroupOrganizersPanel({
           </div>
           </div>
 
-          {(searchQuery || filterType !== "all" || filterGender !== "all") && (
+          {(searchQuery || filterType !== "all") && (
             <div className="flex items-center justify-between text-xs font-bold text-neutral-700 px-1 pt-0.5">
               <span>
                 Showing {filteredAndSortedPlayers.length} of {players.length} players
@@ -1129,7 +1118,6 @@ export function GroupOrganizersPanel({
                 onClick={() => {
                   setSearchQuery("");
                   setFilterType("all");
-                  setFilterGender("all");
                 }}
                 className="font-bold text-neutral-900 underline hover:text-black cursor-pointer"
               >
@@ -1152,7 +1140,6 @@ export function GroupOrganizersPanel({
             onClick={() => {
               setSearchQuery("");
               setFilterType("all");
-              setFilterGender("all");
             }}
             className="text-sm font-bold underline hover:text-black cursor-pointer"
           >
@@ -1185,7 +1172,7 @@ export function GroupOrganizersPanel({
           </span>
         </div>
         <ul className="divide-y-2 divide-neutral-200 rounded-xl bg-[#FFFDF7]" data-testid="roster-players-list" aria-label="Roster players">
-          {(isRosterExpanded || searchQuery || filterType !== "all" || filterGender !== "all"
+          {(isRosterExpanded || searchQuery || filterType !== "all"
             ? filteredAndSortedPlayers
             : filteredAndSortedPlayers.slice(0, 5)
           ).map((player) => {
@@ -1204,7 +1191,15 @@ export function GroupOrganizersPanel({
             return (
               <li
                 key={player.id}
+                role={playerPreview ? "button" : undefined}
+                tabIndex={playerPreview ? 0 : undefined}
                 onClick={() => playerPreview?.openPlayerPreview(player)}
+                onKeyDown={(e) => {
+                  if (playerPreview && e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault();
+                    playerPreview.openPlayerPreview(player);
+                  }
+                }}
                 data-role={organizer ? (organizer.isHost ? "host" : "organizer") : undefined}
                 className={`flex items-center justify-between gap-3 px-3.5 py-3 first:rounded-t-xl last:rounded-b-xl cursor-pointer touch-manipulation transition-colors ${rowBgClass}`}
                 data-testid={`roster-player-row-${player.name}`}
@@ -1293,7 +1288,7 @@ export function GroupOrganizersPanel({
                       >
                         <summary
                           aria-label={`Options for ${player.name}`}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg border-2 border-black bg-[#FFFDF7] text-black text-sm font-black leading-none shadow-[1.5px_1.5px_0px_0px_#171717] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer list-none select-none shrink-0"
+                          className="w-11 h-11 flex items-center justify-center rounded-xl border-2 border-black bg-white text-black text-base font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer list-none select-none shrink-0 touch-manipulation"
                         >
                           ···
                         </summary>
@@ -1475,7 +1470,7 @@ export function GroupOrganizersPanel({
             );
           })}
         </ul>
-        {!searchQuery && filterType === "all" && filterGender === "all" && filteredAndSortedPlayers.length > 5 && (
+        {!searchQuery && filterType === "all" && filteredAndSortedPlayers.length > 5 && (
           <button
             type="button"
             onClick={() => setIsRosterExpanded((prev) => !prev)}
