@@ -782,7 +782,7 @@ export function ImportPlayersPanel({
                               : null,
                           );
                         }}
-                        className="rounded-lg border border-black bg-white px-2 py-1 text-xs font-bold text-black focus:outline-none"
+                        className="rounded-lg border border-black bg-white px-2 py-1 text-xs font-bold text-black focus:outline-none focus:ring-3 focus:ring-[#ccff00]"
                       >
                         {!RATING_OPTIONS.some((opt) => Number(opt.value) === row.rating) && (
                           <option value={String(row.rating)}>{formatDuprValue(row.rating)}</option>
@@ -808,7 +808,7 @@ export function ImportPlayersPanel({
                               : null,
                           );
                         }}
-                        className="rounded-lg border border-black bg-white px-2 py-1 text-xs font-bold text-black focus:outline-none"
+                        className="rounded-lg border border-black bg-white px-2 py-1 text-xs font-bold text-black focus:outline-none focus:ring-3 focus:ring-[#ccff00]"
                       >
                         <option value="">Gender: —</option>
                         <option value="male">Male</option>
@@ -1014,7 +1014,7 @@ export function ImportPlayersPanel({
                           onChange={(e) => setGroupPlayerSearch(e.target.value)}
                           placeholder="Filter players…"
                           aria-label="Filter players from selected group"
-                          className="flex-1 min-w-0 rounded-lg border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black placeholder:text-neutral-500 focus:outline-none"
+                          className="flex-1 min-w-0 rounded-lg border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black placeholder:text-neutral-500 focus:outline-none focus:ring-3 focus:ring-[#ccff00]"
                         />
                         {selectableSourcePlayers.length > 0 && (
                           <button

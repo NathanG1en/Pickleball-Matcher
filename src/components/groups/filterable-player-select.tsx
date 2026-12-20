@@ -141,7 +141,7 @@ export function FilterablePlayerSelect({
             });
           }
         }}
-        className={`w-full flex items-center justify-between text-left rounded-xl border-2 border-black bg-white font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] shadow-[2px_2px_0px_0px_#000] focus:outline-none ${
+        className={`w-full flex items-center justify-between text-left rounded-xl border-2 border-black bg-white font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-3 focus:ring-[#ccff00] ${
           sizeVariant === "sm" ? "px-3 py-1.5 text-sm" : "px-3.5 py-2 text-sm"
         } ${
           disabled
@@ -205,7 +205,7 @@ export function FilterablePlayerSelect({
               }}
               aria-label={`Filter ${ariaLabel} options`}
               data-testid="filterable-select-search"
-              className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-black text-base font-semibold focus:outline-none bg-neutral-50"
+              className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-black text-base font-semibold focus:outline-none focus:ring-3 focus:ring-[#ccff00] bg-neutral-50"
             />
             {searchQuery && (
               <button

@@ -303,7 +303,7 @@ export function RatingSlider({
                 }}
                 aria-label={`Set rating to ${tick.value}`}
                 data-testid={`rating-tick-${tick.value}`}
-                className="absolute -translate-x-1/2 -translate-y-1/2 top-3 flex flex-col items-center cursor-pointer pointer-events-auto touch-pan-y group focus:outline-none z-20 disabled:cursor-not-allowed w-6 h-8 justify-center"
+                className="absolute -translate-x-1/2 -translate-y-1/2 top-3 flex flex-col items-center cursor-pointer pointer-events-auto touch-pan-y group focus:outline-none focus:ring-3 focus:ring-[#ccff00] z-20 disabled:cursor-not-allowed w-6 h-8 justify-center"
                 style={{ left: `calc(8px + (100% - 16px) * ${tick.percent / 100})` }}
               >
                 {/* Tick mark passing directly through the number line */}

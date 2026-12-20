@@ -3464,7 +3464,7 @@ export function SessionManagerClient({
                         placeholder="Guest player name"
                         value={guestName}
                         onChange={(e) => setGuestName(e.target.value)}
-                        className="flex-1 min-w-0 bg-white border-[1.5px] border-black rounded-xl px-3 py-2 text-black font-bold placeholder-neutral-500 text-sm focus:outline-none"
+                        className="flex-1 min-w-0 bg-white border-[1.5px] border-black rounded-xl px-3 py-2 text-black font-bold placeholder-neutral-500 text-sm focus:outline-none focus:ring-3 focus:ring-[#ccff00]"
                       />
                       <div className="flex items-center gap-2 shrink-0">
                         <CustomDropdown
@@ -3735,7 +3735,7 @@ export function SessionManagerClient({
                       data-testid="confirm-matchups-toggle-pref"
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
+                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-[#ccff00] rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
                   </label>
                 </div>
                 <div className="py-3.5 flex items-start justify-between gap-4">
@@ -3759,7 +3759,7 @@ export function SessionManagerClient({
                       data-testid="show-first-server-toggle"
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
+                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-[#ccff00] rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
                   </label>
                 </div>
                 <div className="py-3.5 flex items-start justify-between gap-4">
@@ -3783,7 +3783,7 @@ export function SessionManagerClient({
                       data-testid="manual-edit-prompts-toggle"
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
+                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-[#ccff00] rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
                   </label>
                 </div>
               </div>

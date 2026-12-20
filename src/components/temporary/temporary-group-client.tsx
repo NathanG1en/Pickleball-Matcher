@@ -666,7 +666,7 @@ export function TemporaryGroupClient({
                             value={court.team1Score ?? ""}
                             onChange={(event) => setScore(index, 1, event.target.value)}
                             placeholder="0"
-                            className="w-16 h-10 rounded-lg border-2 border-black bg-white font-display text-xl font-black text-center shadow-[2px_2px_0px_0px_#000] focus:outline-none"
+                            className="w-16 h-10 rounded-lg border-2 border-black bg-white font-display text-xl font-black text-center shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-3 focus:ring-[#ccff00]"
                           />
                         </div>
 
@@ -686,7 +686,7 @@ export function TemporaryGroupClient({
                             value={court.team2Score ?? ""}
                             onChange={(event) => setScore(index, 2, event.target.value)}
                             placeholder="0"
-                            className="w-16 h-10 rounded-lg border-2 border-black bg-white font-display text-xl font-black text-center shadow-[2px_2px_0px_0px_#000] focus:outline-none"
+                            className="w-16 h-10 rounded-lg border-2 border-black bg-white font-display text-xl font-black text-center shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-3 focus:ring-[#ccff00]"
                           />
                         </div>
                       </div>

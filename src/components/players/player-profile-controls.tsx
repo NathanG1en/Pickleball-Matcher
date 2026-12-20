@@ -395,7 +395,7 @@ export function PlayerProfileHeader({
                     setUsernameInput(val);
                   }}
                   aria-invalid={isUsernameTaken}
-                  className={`w-full rounded-xl pl-7 pr-3 py-2 text-base font-bold focus:outline-none ${
+                  className={`w-full rounded-xl pl-7 pr-3 py-2 text-base font-bold focus:outline-none focus:ring-3 focus:ring-[#ccff00] ${
                     isUsernameTaken
                       ? "border-2 border-red-600 bg-red-50 text-red-900"
                       : "border-2 border-black bg-white text-black focus:ring-2 focus:ring-black"

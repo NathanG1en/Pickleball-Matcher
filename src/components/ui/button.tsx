@@ -18,23 +18,23 @@ export interface ButtonStyleOptions {
 }
 
 const baseClasses =
-  "inline-flex items-center justify-center text-center leading-tight font-black rounded-xl border-2 border-black transition-[transform,background-color,box-shadow,border-color,color] select-none cursor-pointer focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[#ccff00] focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200";
+  "inline-flex items-center justify-center text-center leading-tight font-black rounded-xl border-2 border-black transition-[transform,background-color,box-shadow,border-color,color] select-none cursor-pointer focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200";
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#ccff00] text-black shadow-[4px_4px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
+    "bg-[#ccff00] text-black shadow-[4px_4px_0px_0px_#000] hover:bg-[#b8eb00] focus-visible:ring-black active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
   secondary:
-    "bg-white text-black shadow-[4px_4px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
+    "bg-white text-black shadow-[4px_4px_0px_0px_#000] hover:bg-neutral-100 focus-visible:ring-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
   dark:
-    "bg-black text-white shadow-[4px_4px_0px_0px_#000] hover:bg-neutral-800 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
+    "bg-black text-white shadow-[4px_4px_0px_0px_#000] hover:bg-neutral-800 focus-visible:ring-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
   danger:
-    "bg-[#ff6b6b] text-black shadow-[4px_4px_0px_0px_#000] hover:bg-[#ff5252] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
+    "bg-[#ff6b6b] text-black shadow-[4px_4px_0px_0px_#000] hover:bg-[#ff5252] focus-visible:ring-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
   outline:
-    "bg-transparent text-black shadow-[4px_4px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
+    "bg-transparent text-black shadow-[4px_4px_0px_0px_#000] hover:bg-neutral-100 focus-visible:ring-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
   ghost:
-    "bg-transparent text-black border-transparent shadow-none hover:bg-black/5 hover:border-black hover:shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5",
+    "bg-transparent text-black border-transparent shadow-none hover:bg-black/5 hover:border-black hover:shadow-[2px_2px_0px_0px_#000] focus-visible:ring-[#ccff00] active:translate-x-0.5 active:translate-y-0.5",
   icon:
-    "bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
+    "bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 focus-visible:ring-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

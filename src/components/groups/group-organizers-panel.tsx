@@ -724,7 +724,7 @@ export function GroupOrganizersPanel({
                       placeholder="Find player by username"
                       autoComplete="off"
                       disabled={lookupPending}
-                      className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none placeholder:text-neutral-500"
+                      className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-3 focus:ring-[#ccff00] placeholder:text-neutral-500"
                     />
                     {isSearching && (
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-600 motion-safe:animate-pulse">
@@ -1037,7 +1037,7 @@ export function GroupOrganizersPanel({
               placeholder="Search name or @username"
               aria-label="Search roster"
               data-testid="roster-search-input"
-              className="w-full rounded-lg border-2 border-black bg-white px-3 py-1.5 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none placeholder:text-neutral-500"
+              className="w-full rounded-lg border-2 border-black bg-white px-3 py-1.5 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-3 focus:ring-[#ccff00] placeholder:text-neutral-500"
             />
             {searchQuery && (
               <button
@@ -1188,15 +1188,7 @@ export function GroupOrganizersPanel({
             return (
               <li
                 key={player.id}
-                role={playerPreview ? "button" : undefined}
-                tabIndex={playerPreview ? 0 : undefined}
                 onClick={() => playerPreview?.openPlayerPreview(player)}
-                onKeyDown={(e) => {
-                  if (playerPreview && e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-                    e.preventDefault();
-                    playerPreview.openPlayerPreview(player);
-                  }
-                }}
                 data-role={organizer ? (organizer.isHost ? "host" : "organizer") : undefined}
                 className={`flex items-center justify-between gap-3 px-3.5 py-3 first:rounded-t-xl last:rounded-b-xl cursor-pointer touch-manipulation transition-colors ${rowBgClass}`}
                 data-testid={`roster-player-row-${player.name}`}
@@ -1241,7 +1233,20 @@ export function GroupOrganizersPanel({
                     {/* Line 1: Primary Name (or @username in bold if no display name) */}
                     <div className="truncate text-base font-black text-black">
                       {hasDisplayName ? (
-                        displayName
+                        playerPreview ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              playerPreview.openPlayerPreview(player);
+                            }}
+                            className="truncate max-w-full text-left font-black text-black hover:underline cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
+                          >
+                            {displayName}
+                          </button>
+                        ) : (
+                          displayName
+                        )
                       ) : playerUsername ? (
                         <Link
                           href={`/players/${encodeURIComponent(playerUsername)}`}

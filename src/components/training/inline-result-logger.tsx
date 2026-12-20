@@ -299,7 +299,7 @@ export function InlineResultLogger({
                   step={0.1}
                   value={scorePrimary}
                   onChange={(e) => setScorePrimary(Number(e.target.value))}
-                  className="w-full h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none"
+                  className="w-full h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:ring-3 focus:ring-[#ccff00]"
                 />
                 <button
                   type="button"
@@ -337,7 +337,7 @@ export function InlineResultLogger({
                   min={0}
                   value={scorePrimary}
                   onChange={(e) => setScorePrimary(Number(e.target.value))}
-                  className="w-full h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none"
+                  className="w-full h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:ring-3 focus:ring-[#ccff00]"
                 />
                 <button
                   type="button"
@@ -374,7 +374,7 @@ export function InlineResultLogger({
                       setPartnerAttemptsInput("");
                     }
                   }}
-                  className="w-full h-11 px-3 text-base sm:text-xs font-bold rounded-xl border-2 border-black bg-white focus:outline-none"
+                  className="w-full h-11 px-3 text-base sm:text-xs font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:ring-3 focus:ring-[#ccff00]"
                 >
                   <option value="">Solo or Partner not on roster</option>
                   {rosterPlayers.map((player) => (
@@ -408,7 +408,7 @@ export function InlineResultLogger({
                       placeholder="0"
                       value={partnerScoreInput}
                       onChange={(e) => setPartnerScoreInput(e.target.value)}
-                      className="w-full h-10 px-3 text-sm font-bold rounded-xl border-2 border-black bg-white focus:outline-none"
+                      className="w-full h-10 px-3 text-sm font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:ring-3 focus:ring-[#ccff00]"
                     />
                     {challenge.trackingFormat === "accuracy" && (
                       <input
@@ -421,7 +421,7 @@ export function InlineResultLogger({
                         placeholder={`Attempts (${scoreSecondary})`}
                         value={partnerAttemptsInput}
                         onChange={(e) => setPartnerAttemptsInput(e.target.value)}
-                        className="w-full h-10 px-3 text-sm font-bold rounded-xl border-2 border-black bg-white focus:outline-none"
+                        className="w-full h-10 px-3 text-sm font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:ring-3 focus:ring-[#ccff00]"
                       />
                     )}
                   </div>
