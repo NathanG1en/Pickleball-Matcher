@@ -673,3 +673,9 @@ export interface TrainingProgressSummary {
   readonly totalDaysPracticed: number;
 }
 
+
+/** The slice of a started round that the live-session fingerprint reads (#234). */
+export interface LiveStampRound {
+  readonly round: Pick<RoundRecord, "id" | "status">;
+  readonly matches: readonly Pick<MatchRecord, "id" | "courtNumber" | "status" | "team1Score" | "team2Score">[];
+}

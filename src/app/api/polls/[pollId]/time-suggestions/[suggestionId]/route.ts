@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { serializePollDetails } from "@/lib/polls/repository";
-import { withPollAuth } from "@/lib/polls/route-helpers";
+import { withPollAuth } from "@/app/api/polls/route-helpers";
 import { deleteCourtPollTimeSuggestion } from "@/lib/polls/service";
 
 export async function DELETE(

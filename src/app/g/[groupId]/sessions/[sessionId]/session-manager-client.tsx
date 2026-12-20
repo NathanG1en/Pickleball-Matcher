@@ -71,7 +71,7 @@ import {
   sortPlayersWithPinned,
   togglePinnedPlayer,
   usePinnedPlayerIds,
-} from "@/lib/storage/pinned-players";
+} from "@/components/players/pinned-players";
 import type {
   AttendanceRecord,
   MatchPlayerRecord,

@@ -26,6 +26,7 @@ import type {
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import { normalizeInitialRating } from "@/lib/domain/rating-display";
 import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
+import { canViewGroupSession } from "@/app/actions/session-access";
 
 const BACKDATE_THRESHOLD_MS = 18 * 60 * 60 * 1000;
 
@@ -115,78 +116,88 @@ export async function startOpenPlaySessionAction(
       sessionStartedAt = parsedDate;
     }
 
-    const existingSessions = await repository.listSessions(parsed.data.groupId);
-    const activeSession = existingSessions.find((s) => s.status === "active");
-    if (activeSession) {
-      if (activeSession.type === "open_play") {
-        const autoCloseResult = await autoCloseOpenPlaySessionIfInactive(
-          repository,
-          activeSession,
-          now,
-        );
-        if (!autoCloseResult.closed) {
-          return { ok: false, error: "An active session is already in progress for this group." };
+    // Check, auto-close and both inserts run in one transaction behind a per-group
+    // lock (#225), so a failure can't leave a session without its round and two
+    // concurrent starts can't both pass the active-session check.
+    const session = await repository.transaction(async (transaction) => {
+      await transaction.lockGroupSessionStart(parsed.data.groupId);
+      const existingSessions = await transaction.listSessions(parsed.data.groupId);
+      const activeSession = existingSessions.find((s) => s.status === "active");
+      if (activeSession) {
+        if (activeSession.type === "open_play") {
+          const autoCloseResult = await autoCloseOpenPlaySessionIfInactive(
+            transaction,
+            activeSession,
+            now,
+          );
+          if (!autoCloseResult.closed) {
+            return null;
+          }
+        } else {
+          return null;
         }
-      } else {
-        return { ok: false, error: "An active session is already in progress for this group." };
       }
-    }
 
-    const callerAccountId = await getActivePlayerAccountId();
-    const groupPlayers = await repository.listPlayers(parsed.data.groupId, { includeInactive: false });
-    const callerPlayer = callerAccountId
-      ? groupPlayers.find((p) => p.accountId === callerAccountId)
-      : null;
+      const callerAccountId = await getActivePlayerAccountId();
+      const groupPlayers = await transaction.listPlayers(parsed.data.groupId, { includeInactive: false });
+      const callerPlayer = callerAccountId
+        ? groupPlayers.find((p) => p.accountId === callerAccountId)
+        : null;
 
-    const sessionId = defaultDependencies.nextId("session");
+      const sessionId = defaultDependencies.nextId("session");
 
-    const session: SessionRecord = {
-      id: sessionId,
-      groupId: parsed.data.groupId,
-      name: parsed.data.name?.trim() ? parsed.data.name.trim() : null,
-      courtCount: 1,
-      courtPlayerCounts: [4],
-      status: "active",
-      currentRoundNumber: 1,
-      startedAt: sessionStartedAt,
-      endedAt: null,
-      version: 1,
-      type: "open_play",
-    };
-
-    const attendance: AttendanceRecord[] = callerPlayer
-      ? [{ sessionId, playerId: callerPlayer.id, joinedRound: 1, leftRound: null, joinedAt: sessionStartedAt, leftAt: null }]
-      : [];
-
-    await repository.insertSession(session, attendance);
-
-    const roundId = defaultDependencies.nextId("round");
-    const roundRecord: StartedRoundRecord = {
-      round: {
-        id: roundId,
-        sessionId,
-        roundNumber: 1,
-        status: "started",
-        seed: defaultDependencies.nextSeed(),
-        scoreBreakdown: {
-          playingTime: 0,
-          consecutiveSit: 0,
-          partnerRepeat: 0,
-          skillBalance: 0,
-          opponentRepeat: 0,
-          tieBreak: 0,
-          total: 0,
-        },
-        createdAt: now,
+      const session: SessionRecord = {
+        id: sessionId,
+        groupId: parsed.data.groupId,
+        name: parsed.data.name?.trim() ? parsed.data.name.trim() : null,
+        courtCount: 1,
+        courtPlayerCounts: [4],
+        status: "active",
+        currentRoundNumber: 1,
         startedAt: sessionStartedAt,
-        completedAt: null,
+        endedAt: null,
         version: 1,
-      },
-      matches: [],
-      matchPlayers: [],
-      sits: [],
-    };
-    await repository.insertStartedRound(roundRecord);
+        type: "open_play",
+      };
+
+      const attendance: AttendanceRecord[] = callerPlayer
+        ? [{ sessionId, playerId: callerPlayer.id, joinedRound: 1, leftRound: null, joinedAt: sessionStartedAt, leftAt: null }]
+        : [];
+
+      await transaction.insertSession(session, attendance);
+
+      const roundId = defaultDependencies.nextId("round");
+      const roundRecord: StartedRoundRecord = {
+        round: {
+          id: roundId,
+          sessionId,
+          roundNumber: 1,
+          status: "started",
+          seed: defaultDependencies.nextSeed(),
+          scoreBreakdown: {
+            playingTime: 0,
+            consecutiveSit: 0,
+            partnerRepeat: 0,
+            skillBalance: 0,
+            opponentRepeat: 0,
+            tieBreak: 0,
+            total: 0,
+          },
+          createdAt: now,
+          startedAt: sessionStartedAt,
+          completedAt: null,
+          version: 1,
+        },
+        matches: [],
+        matchPlayers: [],
+        sits: [],
+      };
+      await transaction.insertStartedRound(roundRecord);
+      return session;
+    });
+    if (!session) {
+      return { ok: false, error: "An active session is already in progress for this group." };
+    }
 
     revalidatePath(`/g/${parsed.data.groupId}`);
     return { ok: true, data: session };
@@ -281,6 +292,12 @@ export async function addOpenPlayPlayerAction(
       return { ok: false, error: "Active open play session not found." };
     }
 
+    // Only people who can open this session may change its attendance (#226). The
+    // session page applies the same rule, so its controls never hit this.
+    if (session.status === "active" && !(await canViewGroupSession(parsed.data.groupId))) {
+      return { ok: false, error: "Open play session not found." };
+    }
+
     if (isCompleted) {
       const allowed = await canReviseCompletedOpenPlaySession(repository, parsed.data.groupId);
       if (!allowed) {
@@ -351,6 +368,12 @@ export async function addOpenPlayGuestAction(
       return { ok: false, error: "Active open play session not found." };
     }
 
+    // Only people who can open this session may change its attendance (#226). The
+    // session page applies the same rule, so its controls never hit this.
+    if (session.status === "active" && !(await canViewGroupSession(parsed.data.groupId))) {
+      return { ok: false, error: "Open play session not found." };
+    }
+
     if (isCompleted) {
       const allowed = await canReviseCompletedOpenPlaySession(repository, parsed.data.groupId);
       if (!allowed) {
@@ -412,6 +435,11 @@ export async function removeOpenPlayPlayerAction(
     const session = await repository.getSession(parsed.data.sessionId);
     if (!session || session.groupId !== parsed.data.groupId || session.status !== "active") {
       return { ok: false, error: "Active open play session not found." };
+    }
+    // Only people who can open this session may change its attendance (#226). The
+    // session page applies the same rule, so its controls never hit this.
+    if (!(await canViewGroupSession(parsed.data.groupId))) {
+      return { ok: false, error: "Open play session not found." };
     }
 
     const now = defaultDependencies.now();

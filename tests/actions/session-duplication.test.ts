@@ -24,6 +24,10 @@ vi.mock("@/app/actions/action-context", async (importOriginal) => {
   };
 });
 
+// Changing open play attendance requires session access (#226). That rule is tested in
+// tests/actions/open-play.test.ts; this file is about duplication, so allow it here.
+vi.mock("@/app/actions/session-access", () => ({ canViewGroupSession: vi.fn(async () => true) }));
+
 describe("duplicateSessionAction", () => {
   let repository: InMemoryRepositories;
 

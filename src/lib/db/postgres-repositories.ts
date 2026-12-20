@@ -18,6 +18,7 @@ import {
   type SharedGroupGuestSummary,
   DEFAULT_GROUP_ORGANIZER_PERMISSIONS,
   MatchPlayerRecord,
+  LiveStampRound,
   MatchRecord,
   MatchResultContext,
   OAuthAccountRecord,
@@ -673,13 +674,26 @@ export class PostgresRepositories implements DomainRepository {
 
   constructor(
     private readonly database: postgres.Sql,
-    transaction?: postgres.TransactionSql,
+    private readonly activeTransaction?: postgres.TransactionSql,
   ) {
-    this.query = (transaction ?? database) as unknown as postgres.Sql;
-    this.inTransaction = Boolean(transaction);
+    this.query = (activeTransaction ?? database) as unknown as postgres.Sql;
+    this.inTransaction = Boolean(activeTransaction);
   }
 
+  /**
+   * Run `operation` atomically. Called on a repository that is already inside a
+   * transaction, it opens a savepoint on the same connection (#228): the inner
+   * work sees the outer transaction's uncommitted writes and keeps its locks,
+   * and a failure rolls back only the inner work. Opening a second connection
+   * here instead would hide those writes and could deadlock on a lock the outer
+   * transaction already holds.
+   */
   async transaction<T>(operation: (repository: DomainRepository) => Promise<T>): Promise<T> {
+    if (this.activeTransaction) {
+      return (await this.activeTransaction.savepoint((savepoint) =>
+        operation(new PostgresRepositories(this.database, savepoint)),
+      )) as unknown as T;
+    }
     return (await this.database.begin((transaction) =>
       operation(new PostgresRepositories(this.database, transaction)),
     )) as unknown as T;
@@ -1051,6 +1065,11 @@ export class PostgresRepositories implements DomainRepository {
     };
   }
 
+  async lockGroupSessionStart(groupId: string): Promise<void> {
+    if (!this.inTransaction) throw new Error("Starting a session requires a transaction.");
+    await this.query`select pg_advisory_xact_lock(hashtextextended('pickleball:session-start:' || ${groupId}, 0))`;
+  }
+
   async lockSynergyState(): Promise<void> {
     if (!this.inTransaction) throw new Error("Chemistry replay requires a transaction.");
     await this.query`select pg_advisory_xact_lock(hashtextextended('pickleball:synergy-state', 0))`;
@@ -1058,19 +1077,50 @@ export class PostgresRepositories implements DomainRepository {
 
   async replaceSynergyState(records: readonly PlayerSynergyRecord[]): Promise<void> {
     if (!this.inTransaction) throw new Error("Chemistry replacement requires a transaction.");
-    // Consume the DELETE output before inserting replacement rows. Empty input
-    // still clears the table; the caller keeps the same lock and transaction.
+    // The upsert below would quietly accept a pair listed twice with the same
+    // values, so reject duplicates up front, before anything is written.
+    const pairKeys = new Set(records.map(r => `${r.accountId1}\u0000${r.accountId2}`));
+    if (pairKeys.size !== records.length) {
+      throw new Error("Chemistry replacement lists the same pair more than once.");
+    }
+    // Leave the table equal to `records`, but write only what differs (#223): a
+    // score save usually changes a few pairs, so deleting and re-inserting every
+    // row rewrote the whole table each time. Pairs missing from `records` are
+    // deleted, new pairs inserted, and existing pairs updated only when a value
+    // changed. The delete and the upsert touch disjoint keys, so one statement is
+    // safe. Empty input still clears the table; the caller holds the lock.
     await this.query`
-      with cleared as (delete from player_synergy returning 1)
+      with incoming as (
+        select * from unnest(
+          ${records.map(r => r.accountId1)}::text[], ${records.map(r => r.accountId2)}::text[],
+          ${records.map(r => r.matchesPlayed)}::int[], ${records.map(r => r.wins)}::int[],
+          ${records.map(r => r.synergyScore)}::float8[], ${records.map(r => r.weightSum ?? 0)}::float8[],
+          ${records.map(r => r.contributionSum ?? 0)}::float8[], ${records.map(r => r.weightSqSum ?? 0)}::float8[],
+          ${records.map(r => r.updatedAt.toISOString())}::timestamptz[])
+        as t(account_id_1, account_id_2, matches_played, wins, synergy_score,
+          weight_sum, contribution_sum, weight_sq_sum, updated_at)
+      ),
+      removed as (
+        delete from player_synergy s
+        where not exists (
+          select 1 from incoming i where i.account_id_1 = s.account_id_1 and i.account_id_2 = s.account_id_2
+        )
+        returning 1
+      )
       insert into player_synergy (account_id_1, account_id_2, matches_played, wins, synergy_score,
         weight_sum, contribution_sum, weight_sq_sum, updated_at)
-      select * from unnest(
-        ${records.map(r => r.accountId1)}::text[], ${records.map(r => r.accountId2)}::text[],
-        ${records.map(r => r.matchesPlayed)}::int[], ${records.map(r => r.wins)}::int[],
-        ${records.map(r => r.synergyScore)}::float8[], ${records.map(r => r.weightSum ?? 0)}::float8[],
-        ${records.map(r => r.contributionSum ?? 0)}::float8[], ${records.map(r => r.weightSqSum ?? 0)}::float8[],
-        ${records.map(r => r.updatedAt.toISOString())}::timestamptz[])
-      where (select count(*) from cleared) >= 0
+      select * from incoming
+      where (select count(*) from removed) >= 0
+      on conflict (account_id_1, account_id_2) do update set
+        matches_played = excluded.matches_played, wins = excluded.wins,
+        synergy_score = excluded.synergy_score, weight_sum = excluded.weight_sum,
+        contribution_sum = excluded.contribution_sum, weight_sq_sum = excluded.weight_sq_sum,
+        updated_at = excluded.updated_at
+      where (player_synergy.matches_played, player_synergy.wins, player_synergy.synergy_score,
+          player_synergy.weight_sum, player_synergy.contribution_sum, player_synergy.weight_sq_sum,
+          player_synergy.updated_at)
+        is distinct from (excluded.matches_played, excluded.wins, excluded.synergy_score,
+          excluded.weight_sum, excluded.contribution_sum, excluded.weight_sq_sum, excluded.updated_at)
     `;
   }
 
@@ -2857,6 +2907,34 @@ export class PostgresRepositories implements DomainRepository {
       from session_attendance where session_id = ${sessionId} order by player_id
     `;
     return rows.map(mapAttendance);
+  }
+
+  async listLiveStampRounds(sessionId: string): Promise<readonly LiveStampRound[]> {
+    type StampRow = { round_id: string; round_status: RoundRecord["status"]; match_id: string | null;
+      court_number: number | null; match_status: MatchRecord["status"] | null;
+      team1_score: number | null; team2_score: number | null };
+    // One flat join over only the columns the fingerprint reads (#234); the poll
+    // runs every few seconds per viewer, so skip match players, sits and JSON.
+    const rows = await this.query<StampRow[]>`
+      select r.id as round_id, r.status as round_status, m.id as match_id, m.court_number,
+             m.status as match_status, m.team1_score, m.team2_score
+      from rounds r left join matches m on m.round_id = r.id
+      where r.session_id = ${sessionId}
+      order by r.round_number, m.court_number, m.id
+    `;
+    const rounds: { round: LiveStampRound["round"]; matches: LiveStampRound["matches"][number][] }[] = [];
+    for (const row of rows) {
+      let current = rounds.at(-1);
+      if (current?.round.id !== row.round_id) {
+        current = { round: { id: row.round_id, status: row.round_status }, matches: [] };
+        rounds.push(current);
+      }
+      if (row.match_id !== null) {
+        current.matches.push({ id: row.match_id, courtNumber: row.court_number!, status: row.match_status!,
+          team1Score: row.team1_score, team2Score: row.team2_score });
+      }
+    }
+    return rounds;
   }
 
   async listStartedRounds(sessionId: string): Promise<readonly StartedRoundRecord[]> {

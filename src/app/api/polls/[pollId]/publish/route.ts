@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { serializePollDetails } from "@/lib/polls/repository";
-import { withPollAuth } from "@/lib/polls/route-helpers";
+import { withPollAuth } from "@/app/api/polls/route-helpers";
 import { publishCourtPoll } from "@/lib/polls/service";
 import { optionalTimeZoneSchema } from "@/lib/polls/validation";
 
