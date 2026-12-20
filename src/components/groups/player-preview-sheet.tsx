@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import type { GroupOrganizerRecord, PlayerRecord } from "@/lib/domain/types";
 import { formatDupr } from "@/lib/domain/rating-display";
-import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
+import { canViewGroupPlayerDetails } from "@/lib/players/roster-helpers";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
@@ -16,26 +16,7 @@ import {
   Trash2Icon,
 } from "@/components/ui/icons";
 
-export function canViewGroupPlayerDetails(
-  player: PlayerRecord,
-  currentAccountId?: string | null,
-  isGroupMember = true,
-): boolean {
-  if (!player.accountId) {
-    return true;
-  }
-  if (currentAccountId && currentAccountId === player.accountId) {
-    return true;
-  }
-  const visibility = parseProfileVisibilitySettings(player.visibilitySettings, player.isPublic ?? true);
-  if (player.isPublic === false || visibility.profile === "only_you" || visibility.ratingStats === "only_you") {
-    return false;
-  }
-  if ((visibility.profile === "group_members" || visibility.ratingStats === "group_members") && !isGroupMember) {
-    return false;
-  }
-  return true;
-}
+export { canViewGroupPlayerDetails };
 
 export interface PlayerPreviewSheetProps {
   isOpen: boolean;
@@ -137,7 +118,7 @@ export function PlayerPreviewSheet({
               {organizer && (
                 <span
                   className={`rounded-md border-2 border-black px-2 py-0.5 text-xs font-bold whitespace-nowrap shrink-0 ${
-                    organizer.isHost ? "bg-[#fde047]" : "bg-[#bae6fd]"
+                    organizer.isHost ? "bg-warning" : "bg-organizer-row-hover"
                   }`}
                 >
                   {organizer.isHost ? "Host" : "Organizer"}
@@ -193,7 +174,7 @@ export function PlayerPreviewSheet({
               href={`/players/${encodeURIComponent(playerUsername)}`}
               onClick={onClose}
               data-testid="player-preview-full-profile-link"
-              className="flex items-center justify-center w-full min-h-[48px] px-4 py-3 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black font-black text-sm sm:text-base shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
+              className="flex items-center justify-center w-full min-h-[48px] px-4 py-3 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-black font-black text-sm sm:text-base shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
             >
               View Full Profile →
             </Link>
@@ -204,7 +185,7 @@ export function PlayerPreviewSheet({
               href={`/guests/${encodeURIComponent(activePlayer.guestShareToken)}?fromGroup=${encodeURIComponent(activePlayer.groupId)}`}
               onClick={onClose}
               data-testid="player-preview-guest-profile-link"
-              className="flex items-center justify-center w-full min-h-[48px] px-4 py-3 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black font-black text-sm sm:text-base shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
+              className="flex items-center justify-center w-full min-h-[48px] px-4 py-3 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-black font-black text-sm sm:text-base shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
             >
               View Guest Profile →
             </Link>
@@ -275,7 +256,7 @@ export function PlayerPreviewSheet({
                     onRemovePlayer(activePlayer);
                   }}
                   data-testid="player-preview-remove-button"
-                  className="flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-red-50 text-[#E32929] font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-red-50 text-danger-text font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Trash2Icon className="w-4 h-4 shrink-0" />
                   <span className="whitespace-nowrap">{isPending ? "Removing…" : "Remove"}</span>

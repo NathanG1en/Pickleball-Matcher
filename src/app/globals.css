@@ -16,6 +16,15 @@
   --color-danger-hover: #ff5252;
   --color-emerald: #10b981;
   --color-sky: #7dd3fc;
+  --color-menu-hover: #f0eee7;
+  --color-menu-active: #eae5d9;
+  --color-danger-text: #e32929;
+  --color-roster-card: #fef08a;
+  --color-host-badge: #facc15;
+  --color-host-row: #fef9c3;
+  --color-organizer-badge: #3b82f6;
+  --color-organizer-row: #e0f2fe;
+  --color-organizer-row-hover: #bae6fd;
 
   --shadow-btn-sm: 2px 2px 0px 0px #000000;
   --shadow-btn-md: 4px 4px 0px 0px #000000;

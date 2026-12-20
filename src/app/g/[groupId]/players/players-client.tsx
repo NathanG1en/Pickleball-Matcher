@@ -3,11 +3,10 @@
 import React, { useState } from "react";
 
 import { createPlayerAction, deletePlayerAction } from "@/app/actions/players";
-import { ImportPlayersPanel } from "@/components/groups/import-players-panel";
+import { ImportPlayersSheet } from "@/components/groups/import-players-sheet";
 import { PlayerSearchDrawer } from "@/components/groups/player-search-drawer";
 import { PlayerRoster } from "@/components/players/player-roster";
 import { Toast } from "@/components/ui";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ImportIcon } from "@/components/ui/icons";
 import type { PlayerRecord } from "@/lib/domain/types";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
@@ -117,35 +116,21 @@ export function PlayersClient({
               });
             }}
           />
-          <BottomSheet
+          <ImportPlayersSheet
             isOpen={isImportOpen}
             onClose={() => setIsImportOpen(false)}
-            ariaLabel="Import players"
-            closeButtonAriaLabel="Close import players dialog"
-            dataTestId="import-players-sheet"
-          >
-            <div className="pr-14">
-              <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
-                Import Players
-              </h2>
-              <p className="text-xs font-bold text-neutral-600 mt-1">
-                Paste a list, copy from another group, or upload a CSV.
-              </p>
-            </div>
-            <ImportPlayersPanel
-              groupId={groupId}
-              existingPlayers={players}
-              onImported={(added, summaryMessage) => {
-                setPlayers((prev) => {
-                  const existingIds = new Set(prev.map((p) => p.id));
-                  const next = added.filter((p) => !existingIds.has(p.id));
-                  return [...prev, ...next];
-                });
-                setIsImportOpen(false);
-                setImportToast(summaryMessage);
-              }}
-            />
-          </BottomSheet>
+            groupId={groupId}
+            existingPlayers={players}
+            onImported={(added, summaryMessage) => {
+              setPlayers((prev) => {
+                const existingIds = new Set(prev.map((p) => p.id));
+                const next = added.filter((p) => !existingIds.has(p.id));
+                return [...prev, ...next];
+              });
+              setIsImportOpen(false);
+              setImportToast(summaryMessage);
+            }}
+          />
         </div>
       )}
 
