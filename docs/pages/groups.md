@@ -83,10 +83,7 @@ This is the page the share/invite link opens.
 - **Signed in:** **Join Group Now** shows which account will join and its starting rating.
 - **Continuing to a shared link:** when the page is opened with `?next=` pointing inside this group (a shared session link, for example), joining continues there. The sign-in and sign-up links carry it along. Members see **Continue →** instead of **Go to Group Dashboard →**. Links outside the group are ignored.
 - **Signed out:**
-  - **Join as Guest:** enter a name and skill level. The page explains: "Already on the roster? Use the name your organizer added and you'll take that spot."
-    - If an active guest with the same name is already on the roster, the device takes over that guest's spot. The name match ignores case and extra spaces. No duplicate is created, so the player keeps their history.
-    - An account player with the same name is never taken over; a new guest is created instead.
-  - **Sign in / Create account:** after signing in, the player comes back to this page.
+  - **Sign in / Create account:** after signing in or creating an account, the player comes back to this page to join the group.
 - Unexpected failures show a general "try again" message; the technical details go to the server logs.
 
 ## Group Roster — `/g/[groupId]/players`

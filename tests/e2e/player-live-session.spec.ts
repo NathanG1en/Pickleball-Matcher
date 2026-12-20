@@ -17,16 +17,15 @@ test("players follow a live session without reloading and always see where they 
   await player.getByRole("button", { name: "Join Group Now" }).click();
   await expect(player).toHaveURL(new RegExp(`/g/${groupId}$`));
 
-  // The real Alice opens the share link signed out and joins under her roster name.
-  const guestContext = await browser.newContext();
-  const guest = await guestContext.newPage();
-  await guest.goto(`/g/${groupId}/join`);
-  await expect(guest.getByText("Already on the roster? Use the name your organizer added")).toBeVisible();
-  await guest.fill("#guest-join-name", "alice ace");
-  await guest.getByRole("button", { name: "Join as Guest" }).click();
-  await expect(guest).toHaveURL(new RegExp(`/g/${groupId}$`));
+  // A signed-out visitor opening the invite link sees Sign in and Create account only (no guest join).
+  const visitorContext = await browser.newContext();
+  const visitor = await visitorContext.newPage();
+  await visitor.goto(`/g/${groupId}/join`);
+  await expect(visitor.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(visitor.getByRole("link", { name: "Create account" })).toBeVisible();
+  await expect(visitor.getByText("Quick Guest Join")).toHaveCount(0);
 
-  // She took her existing spot: still one Alice and 8 players (host + 6 guests + player).
+  // Roster has 8 players (host + 6 guests + player).
   await page.reload();
   await expect(page.getByRole("heading", { name: /Roster \(/ })).toContainText("Roster (8)");
   await expect(page.getByRole("list", { name: "Roster players" }).getByText("Alice Ace", { exact: true })).toHaveCount(1);
@@ -69,14 +68,14 @@ test("players follow a live session without reloading and always see where they 
   const liveLink = player.getByTestId("home-live-session");
   await expect(liveLink).toContainText(groupName);
   await expect(liveLink).toHaveAttribute("href", sessionPath);
-  await guest.goto("/");
-  await expect(guest.getByRole("link", { name: "Sign In to Play →", exact: true })).toBeVisible();
-  await expect(guest.getByRole("heading", { name: "Your groups" })).toHaveCount(0);
-  await guest.goto(`/g/${groupId}`);
-  await expect(guest.getByTestId("active-session-card")).toContainText("Live Session");
+  await visitor.goto("/");
+  await expect(visitor.getByRole("link", { name: "Sign In to Play →", exact: true })).toBeVisible();
+  await expect(visitor.getByRole("heading", { name: "Your groups" })).toHaveCount(0);
+  await visitor.goto(`/g/${groupId}`);
+  await expect(visitor).toHaveURL(new RegExp(`/g/${groupId}(/join)?$`));
 
   await playerContext.close();
-  await guestContext.close();
+  await visitorContext.close();
 });
 
 test("a player can head home early, is warned before leaving the group mid-game, and shared links keep their group", async ({ page, browser }) => {
