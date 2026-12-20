@@ -1,7 +1,11 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { TemporaryGroupClient, ExitWarning } from "@/components/temporary/temporary-group-client";
+import {
+  TemporaryGroupClient,
+  ExitWarning,
+  addPlayerToTemporaryState,
+} from "@/components/temporary/temporary-group-client";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -166,5 +170,61 @@ describe("TemporaryGroupClient Component", () => {
     expect(html).toContain("Reshuffle");
     expect(html).toContain('data-testid="reshuffle-round-button"');
     expect(html).toContain('aria-label="Reshuffle matchups"');
+    expect(html).toContain('aria-label="Add player name"');
+    expect(html).toContain("Add Player");
+  });
+
+  it("adds a player to sitting when a round is already active", () => {
+    const activeState = {
+      name: "Pickup Session",
+      isPublic: false,
+      courtPlayerCounts: [4 as const],
+      players: [
+        { id: "p1", name: "Alice", rating: 1000 },
+        { id: "p2", name: "Bob", rating: 1000 },
+        { id: "p3", name: "Charlie", rating: 1000 },
+        { id: "p4", name: "Dave", rating: 1000 },
+      ],
+      rounds: [],
+      currentRound: {
+        roundNumber: 1,
+        seed: 42,
+        courts: [
+          {
+            courtNumber: 1,
+            team1: ["p1", "p2"],
+            team2: ["p3", "p4"],
+            team1Score: null,
+            team2Score: null,
+          },
+        ],
+        sitting: [],
+      },
+    };
+
+    const result = addPlayerToTemporaryState(activeState, "  Eve  ", "p5");
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.state.players).toHaveLength(5);
+      expect(result.state.players[4]).toEqual({ id: "p5", name: "Eve", rating: 1000 });
+      expect(result.state.currentRound?.sitting).toEqual(["p5"]);
+    }
+  });
+
+  it("rejects empty names when adding a player to a temporary session", () => {
+    const state = {
+      name: "Pickup Session",
+      isPublic: false,
+      courtPlayerCounts: [4 as const],
+      players: [
+        { id: "p1", name: "Alice", rating: 1000 },
+        { id: "p2", name: "Bob", rating: 1000 },
+      ],
+      rounds: [],
+      currentRound: null,
+    };
+
+    const result = addPlayerToTemporaryState(state, "   ", "p3");
+    expect(result).toEqual({ ok: false, error: "Enter a player name." });
   });
 });

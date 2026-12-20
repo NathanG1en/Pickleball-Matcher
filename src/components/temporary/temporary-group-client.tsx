@@ -81,6 +81,8 @@ export function TemporaryGroupClient({
   const [showExitWarning, setShowExitWarning] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [newPlayerName, setNewPlayerName] = useState("");
+  const [addPlayerError, setAddPlayerError] = useState<string | null>(null);
 
 
   const [saveDestination, setSaveDestination] = useState<"new" | "existing">(
@@ -271,6 +273,19 @@ export function TemporaryGroupClient({
       [team === 1 ? "team1Score" : "team2Score"]: Number.isSafeInteger(score) && score! >= 0 ? score : null,
     });
     setAndPersist({ ...state, currentRound: { ...state.currentRound, courts } });
+  };
+
+  const handleAddPlayer = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!state) return;
+    const result = addPlayerToTemporaryState(state, newPlayerName);
+    if (!result.ok) {
+      setAddPlayerError(result.error);
+      return;
+    }
+    setAndPersist(result.state);
+    setNewPlayerName("");
+    setAddPlayerError(null);
   };
 
   const commitRound = () => {
@@ -559,6 +574,33 @@ export function TemporaryGroupClient({
                 </li>
               ))}
             </ul>
+            <form onSubmit={handleAddPlayer} className="flex items-center gap-2 pt-1">
+              <input
+                type="text"
+                value={newPlayerName}
+                onChange={(event) => {
+                  setNewPlayerName(event.target.value);
+                  if (addPlayerError) setAddPlayerError(null);
+                }}
+                placeholder="Add a player…"
+                aria-label="Add player name"
+                maxLength={60}
+                disabled={state.players.length >= 128}
+                className="min-w-0 flex-1 rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black placeholder:font-normal placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 disabled:bg-neutral-100 disabled:text-neutral-500"
+              />
+              <button
+                type="submit"
+                disabled={!newPlayerName.trim() || state.players.length >= 128}
+                className="shrink-0 min-h-10 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 px-3.5 py-2 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+              >
+                Add Player
+              </button>
+            </form>
+            {addPlayerError && (
+              <p role="alert" className="text-xs font-bold text-red-700">
+                {addPlayerError}
+              </p>
+            )}
             <p className="text-xs font-bold text-neutral-600 pt-1 border-t border-dashed border-neutral-300">
               {state.courtPlayerCounts.length} court{state.courtPlayerCounts.length === 1 ? "" : "s"} · {playingCapacity} playing · {state.players.length - playingCapacity} sitting out
             </p>
@@ -799,6 +841,35 @@ export function TemporaryGroupClient({
       )}
     </main>
   );
+}
+
+export function addPlayerToTemporaryState(
+  state: TemporaryGroupState,
+  rawName: string,
+  id: string = crypto.randomUUID(),
+): { ok: true; state: TemporaryGroupState } | { ok: false; error: string } {
+  const name = rawName.trim();
+  if (!name) {
+    return { ok: false, error: "Enter a player name." };
+  }
+  if (state.players.length >= 128) {
+    return { ok: false, error: "Maximum of 128 players reached." };
+  }
+  const nextPlayers = [...state.players, { id, name, rating: 1_000 }];
+  const nextCurrentRound = state.currentRound
+    ? {
+        ...state.currentRound,
+        sitting: [...state.currentRound.sitting, id],
+      }
+    : null;
+  return {
+    ok: true,
+    state: {
+      ...state,
+      players: nextPlayers,
+      currentRound: nextCurrentRound,
+    },
+  };
 }
 
 function fromProposal(proposal: GeneratedRound, roundNumber: number): TemporaryRound {
