@@ -20,7 +20,7 @@ describe("TemporaryGroupClient Component", () => {
     expect(html).toContain("Sign In");
     expect(html).toContain('href="/player-login?next=%2Ftemporary%3Fsave%3D1"');
     expect(html).not.toContain(">Home<");
-    expect(html).toContain("Quick Session · Browser only");
+    expect(html).not.toContain("Quick Session · Browser only");
   });
 
   it("renders signed in badge when accountId is provided", () => {
@@ -30,12 +30,13 @@ describe("TemporaryGroupClient Component", () => {
     expect(html).not.toContain(">Home<");
   });
 
-  it("renders cohesive setup draft form without notification box and with info button", () => {
+  it("renders cohesive setup draft form without browser-only label, tooltip, or save session pill", () => {
     const html = renderToStaticMarkup(<TemporaryGroupClient accountId={null} />);
-    expect(html).toContain("Quick Session · Browser only");
+    expect(html).not.toContain("Quick Session · Browser only");
     expect(html).not.toContain("Browser Storage");
-    expect(html).toContain('data-testid="browser-storage-info-button"');
-    expect(html).toContain('aria-label="Browser storage details"');
+    expect(html).not.toContain('data-testid="browser-storage-info-button"');
+    expect(html).not.toContain('aria-label="Browser storage details"');
+    expect(html).not.toContain("Save Session");
     expect(html).not.toContain("Group name");
     expect(html).not.toContain("Make public");
     expect(html).toContain("Player names · one per line");

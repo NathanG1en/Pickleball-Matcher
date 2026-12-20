@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { BackButton } from "@/components/ui/back-button";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
-import { InfoIcon, ShuffleIcon } from "@/components/ui/icons";
-import { CustomDropdown, useTooltipPosition } from "@/components/ui";
+import { ShuffleIcon } from "@/components/ui/icons";
+import { CustomDropdown } from "@/components/ui";
 import { saveTemporaryGroupAction } from "@/app/actions/temporary";
 import { candidateKey, generateRound } from "@/lib/matchmaking/generate-round";
 import type { GeneratedRound } from "@/lib/matchmaking/types";
@@ -81,12 +81,7 @@ export function TemporaryGroupClient({
   const [showExitWarning, setShowExitWarning] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [showStorageTooltip, setShowStorageTooltip] = useState(false);
-  const {
-    triggerRef: storageTriggerRef,
-    tooltipRef: storageTooltipRef,
-    style: storageTooltipStyle,
-  } = useTooltipPosition(showStorageTooltip, () => setShowStorageTooltip(false));
+
 
   const [saveDestination, setSaveDestination] = useState<"new" | "existing">(
     userGroups.length > 0 ? "existing" : "new",
@@ -337,54 +332,7 @@ export function TemporaryGroupClient({
         </div>
 
         <div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-warning px-2.5 py-1 text-xs font-bold text-black">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-600 motion-safe:animate-pulse" />
-              Quick Session · Browser only
-            </span>
-            <div
-              className="relative inline-flex items-center"
-              onMouseEnter={() => setShowStorageTooltip(true)}
-              onMouseLeave={() => setShowStorageTooltip(false)}
-            >
-              <button
-                ref={storageTriggerRef}
-                type="button"
-                onClick={() => setShowStorageTooltip((prev) => !prev)}
-                onFocus={() => setShowStorageTooltip(true)}
-                onBlur={() => setShowStorageTooltip(false)}
-                aria-label="Browser storage details"
-                title="Browser storage details"
-                data-testid="browser-storage-info-button"
-                className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/40 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 hover:text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
-              >
-                <InfoIcon className="h-2.5 w-2.5" />
-              </button>
-
-              {showStorageTooltip && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40 sm:hidden"
-                    onClick={() => setShowStorageTooltip(false)}
-                    aria-hidden="true"
-                  />
-                  {/* ui-audit-ignore-next-line: floating tooltip popover */}
-                  <div
-                    ref={storageTooltipRef}
-                    role="tooltip"
-                    data-testid="browser-storage-tooltip"
-                    style={storageTooltipStyle}
-                    className="absolute left-0 sm:left-6 top-6 sm:top-1/2 sm:-translate-y-1/2 z-50 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border-2 border-black bg-white p-3 text-left shadow-[4px_4px_0px_0px_#000] text-black tooltip-animate"
-                  >
-                    <p className="text-xs font-bold leading-relaxed text-neutral-800">
-                      Quick sessions stay in this browser. You can {accountId ? "" : "sign in anytime to "}save your session into a new or existing group anytime.
-                    </p>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-          <h1 className="mt-2 font-display text-3xl sm:text-4xl font-black tracking-tight text-black">
+          <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-black">
             {state?.name || "Quick Session"}
           </h1>
           <p className="mt-1 text-xs font-bold text-neutral-600">
@@ -399,10 +347,7 @@ export function TemporaryGroupClient({
         <>
           <section className="rounded-3xl border-[3px] border-black bg-roster-card p-5 sm:p-6 space-y-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border border-black">
-                Save Session
-              </span>
-              <h2 className="mt-2 font-display text-2xl font-black uppercase text-black">
+              <h2 className="font-display text-2xl font-black uppercase text-black">
                 {accountId ? "Save Your Session" : "Keep Your History"}
               </h2>
               <p className="mt-1 text-xs font-bold text-neutral-800 leading-relaxed">
