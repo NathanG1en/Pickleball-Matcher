@@ -1,5 +1,6 @@
 "use server";
 
+import { publicErrorMessage } from "@/lib/errors/public-error";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { compare, hash } from "bcryptjs";
 import { cookies, headers } from "next/headers";
@@ -186,7 +187,7 @@ export async function playerSignupAction(input: unknown): Promise<PlayerActionRe
     if (error && typeof error === "object" && "code" in error && (error.code === "23505" || error.code === "SQLITE_CONSTRAINT_UNIQUE")) {
       return { ok: false, error: "That username or email is already taken.", fieldErrors: { username: ["That username is already taken."] } };
     }
-    return { ok: false, error: error instanceof Error ? error.message : "Unable to create player account." };
+    return { ok: false, error: publicErrorMessage(error, "Unable to create player account.") };
   }
 }
 
@@ -404,7 +405,7 @@ export async function updatePlayerUsernameAction(input: unknown): Promise<Player
     ) {
       return { ok: false, error: "That username is already taken." };
     }
-    return { ok: false, error: error instanceof Error ? error.message : "Unable to update username." };
+    return { ok: false, error: publicErrorMessage(error, "Unable to update username.") };
   }
 }
 
@@ -560,7 +561,7 @@ export async function requestPasswordResetAction(
       if (isNeonAuthConfigured()) {
         const otpRes = await neonSendPasswordResetOtp(account.email).catch((err) => ({
           success: false,
-          error: err instanceof Error ? err.message : "Network error",
+          error: publicErrorMessage(err, "Network error"),
         }));
         if (!otpRes.success) {
           console.error("[Neon Auth] Password reset OTP failed:", otpRes.error);
@@ -765,7 +766,7 @@ export async function updatePlayerEmailAction(
         fieldErrors: { email: ["That email is already registered to another account."] },
       };
     }
-    return { ok: false, error: error instanceof Error ? error.message : "Unable to update email." };
+    return { ok: false, error: publicErrorMessage(error, "Unable to update email.") };
   }
 }
 
@@ -816,7 +817,7 @@ export async function resendVerificationEmailAction(): Promise<
       },
     };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Unable to resend verification email." };
+    return { ok: false, error: publicErrorMessage(error, "Unable to resend verification email.") };
   }
 }
 
@@ -939,7 +940,7 @@ export async function updatePlayerPasswordAction(
     await reissueSessionCookie(repository, accountId);
     return { ok: true, data: undefined };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Unable to update password." };
+    return { ok: false, error: publicErrorMessage(error, "Unable to update password.") };
   }
 }
 
@@ -973,7 +974,7 @@ export async function updateUiPreferencesAction(
   } catch (error) {
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "Unable to update preferences.",
+      error: publicErrorMessage(error, "Unable to update preferences."),
     };
   }
 }

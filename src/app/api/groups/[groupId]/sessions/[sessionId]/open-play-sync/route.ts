@@ -1,3 +1,4 @@
+import { publicErrorMessage } from "@/lib/errors/public-error";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { defaultDependencies, getActionRepository } from "@/app/actions/action-context";
@@ -86,7 +87,7 @@ export async function GET(
     return NextResponse.json(
       {
         ok: false,
-        error: err instanceof Error ? err.message : "Failed to sync open play session",
+        error: publicErrorMessage(err, "Failed to sync open play session"),
       },
       { status: 500, headers: NO_STORE_HEADERS },
     );

@@ -1,5 +1,6 @@
 "use server";
 
+import { publicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -192,7 +193,7 @@ export async function startOpenPlaySessionAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to start open play session",
+      error: publicErrorMessage(err, "Failed to start open play session"),
     };
   }
 }
@@ -250,7 +251,7 @@ export async function joinOpenPlaySessionAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to join open play session",
+      error: publicErrorMessage(err, "Failed to join open play session"),
     };
   }
 }
@@ -311,7 +312,7 @@ export async function addOpenPlayPlayerAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to add player to session",
+      error: publicErrorMessage(err, "Failed to add player to session"),
     };
   }
 }
@@ -387,7 +388,7 @@ export async function addOpenPlayGuestAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to add guest to session",
+      error: publicErrorMessage(err, "Failed to add guest to session"),
     };
   }
 }
@@ -431,7 +432,7 @@ export async function removeOpenPlayPlayerAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to remove player from session",
+      error: publicErrorMessage(err, "Failed to remove player from session"),
     };
   }
 }
@@ -603,7 +604,7 @@ export async function submitOpenPlayGameAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to submit game score",
+      error: publicErrorMessage(err, "Failed to submit game score"),
     };
   }
 }
@@ -747,7 +748,7 @@ export async function updateOpenPlayGameAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to update game",
+      error: publicErrorMessage(err, "Failed to update game"),
     };
   }
 }
@@ -828,7 +829,7 @@ export async function endOpenPlaySessionAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to end open play session",
+      error: publicErrorMessage(err, "Failed to end open play session"),
     };
   }
 }
@@ -932,7 +933,7 @@ export async function getPlayerLastOpenPlayGameAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to find player's last game",
+      error: publicErrorMessage(err, "Failed to find player's last game"),
     };
   }
 }
@@ -995,7 +996,7 @@ export async function deleteOpenPlayGameAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to delete game",
+      error: publicErrorMessage(err, "Failed to delete game"),
     };
   }
 }
@@ -1053,7 +1054,7 @@ export async function syncOpenPlaySessionAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to sync open play session",
+      error: publicErrorMessage(err, "Failed to sync open play session"),
     };
   }
 }
@@ -1141,7 +1142,7 @@ export async function updateOpenPlaySessionDateAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to update session date",
+      error: publicErrorMessage(err, "Failed to update session date"),
     };
   }
 }
