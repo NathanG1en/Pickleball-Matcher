@@ -1,11 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { QRCodeDisplay } from "./qr-code";
-import { CheckIcon, CopyIcon, ShareIcon } from "@/components/ui/icons";
-import { CloseButton } from "@/components/ui/close-button";
-import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
+import { useState } from "react";
+import { ShareIcon } from "@/components/ui/icons";
+import { ShareQrModal } from "@/components/ui/share-qr-modal";
 
 export function ShareGroupModal({
   isOpen,
@@ -18,162 +15,26 @@ export function ShareGroupModal({
   groupId: string;
   groupName: string;
 }) {
-  const [copied, setCopied] = useState(false);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useDialogFocusTrap(dialogRef, isOpen);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const shareUrl = origin ? `${origin}/g/${groupId}/join` : `/g/${groupId}/join`;
-  const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
-  const handleCopy = async () => {
-    let ok = false;
-    if (navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        ok = true;
-      } catch {
-        // Fall through to execCommand fallback
-      }
-    }
-    if (!ok) {
-      try {
-        const input = document.getElementById("share-group-url-input") as HTMLInputElement | null;
-        if (input) {
-          input.focus();
-          input.select();
-          input.setSelectionRange(0, shareUrl.length);
-          ok = document.execCommand("copy");
-        }
-      } catch {
-        ok = false;
-      }
-    }
-    if (ok) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
-  const handleNativeShare = async () => {
-    if (!navigator.share) {
-      await handleCopy();
-      return;
-    }
-    try {
-      await navigator.share({
-        title: `Join ${groupName}`,
-        text: `Join our pickleball group "${groupName}" on Pickleball Matcher!`,
-        url: shareUrl,
-      });
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") {
-        return;
-      }
-      await handleCopy();
-    }
-  };
-
-  const modalContent = (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="share-group-title"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        ref={dialogRef}
-        tabIndex={-1}
-        className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-surface p-6 text-center text-black sm:p-7 space-y-4 focus:outline-none"
-      >
-        <CloseButton
-          onClick={onClose}
-          ariaLabel="Close share dialog"
-          className="absolute top-4 right-4"
-        />
-
-        <div className="space-y-1 pr-6 text-left">
-          <span className="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-accent border-2 border-black">
-            Share Group
-          </span>
-          <h2 id="share-group-title" className="font-display text-2xl sm:text-3xl font-black tracking-tight text-black">
-            {groupName}
-          </h2>
-          <p className="text-xs font-bold text-neutral-600">
-            Invite players to join. Anyone with the link or QR code can join even if the group is private.
-          </p>
-        </div>
-
-        {/* QR Code Container */}
-        <div className="flex flex-col items-center justify-center py-2 space-y-2">
-          <QRCodeDisplay url={shareUrl} size={190} />
-          <p className="text-xs font-bold text-neutral-700">
-            Scan with phone camera to join
-          </p>
-        </div>
-
-        {/* Copy Link Input & Button */}
-        <div className="space-y-2">
-          <div className="flex items-stretch gap-2">
-            <input
-              id="share-group-url-input"
-              type="text"
-              readOnly
-              value={shareUrl}
-              aria-label="Share group link"
-              className="flex-1 min-w-0 px-3 py-2 text-base font-bold border-2 border-black rounded-xl bg-neutral-50 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 select-all text-neutral-800"
-            />
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 shrink-0 px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
-            >
-              {copied ? (
-                <>
-                  <CheckIcon className="h-3.5 w-3.5 shrink-0" />
-                  <span>Copied!</span>
-                </>
-              ) : (
-                <>
-                  <CopyIcon className="h-3.5 w-3.5 shrink-0" />
-                  <span>Copy Link</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          {canNativeShare && (
-            <button
-              type="button"
-              onClick={handleNativeShare}
-              className="w-full py-2 px-3 rounded-xl bg-white hover:bg-neutral-50 text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
-            >
-              Share via Apps…
-            </button>
-          )}
-        </div>
-
-        <p className="text-xs font-semibold text-neutral-600 leading-tight">
-          New players can sign in, create an account, or join as a guest right away.
-        </p>
-      </div>
-    </div>
+  return (
+    <ShareQrModal
+      isOpen={isOpen}
+      onClose={onClose}
+      titleId="share-group-title"
+      title={groupName}
+      badgeLabel="Share Group"
+      description="Invite players to join. Anyone with the link or QR code can join even if the group is private."
+      shareUrl={shareUrl}
+      shareTitle={`Join ${groupName}`}
+      shareText={`Join our pickleball group "${groupName}" on Pickleball Matcher!`}
+      qrCaption="Scan with phone camera to join"
+      inputId="share-group-url-input"
+      inputAriaLabel="Share group link"
+      footerNote="New players can sign in, create an account, or join as a guest right away."
+    />
   );
-
-  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : modalContent;
 }
 
 export function ShareGroupButton({
