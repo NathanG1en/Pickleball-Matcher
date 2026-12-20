@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDownIcon, LockIcon } from "@/components/ui/icons";
+import { BellIcon, BellOffIcon, ChevronDownIcon, LockIcon } from "@/components/ui/icons";
 import type { DevicePushState } from "./use-device-push";
 
 export function HomeScreenInstallSteps({
@@ -40,21 +40,50 @@ export function DevicePushCard({ push }: { push: DevicePushState }) {
     ? "On for this device"
     : push.otherDeviceCount > 0
       ? push.otherDeviceCount === 1
-        ? "On for 1 other device"
-        : `On for ${push.otherDeviceCount} other devices`
+        ? "Off on this device · On for 1 other"
+        : `Off on this device · On for ${push.otherDeviceCount} others`
       : "Off on this device";
 
   return (
     <section
       data-testid="push-alerts-control"
-      className="rounded-2xl border-2 border-black bg-white p-4 space-y-3"
+      data-push-enabled={push.enabled ? "true" : "false"}
+      className={`rounded-2xl border-2 border-black p-4 space-y-3 transition-colors ${
+        push.enabled ? "bg-[#F4FCE3]" : "bg-[#FAFAFA]"
+      }`}
     >
       <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="font-display text-lg font-black uppercase text-black leading-tight">
-            Push Notifications
-          </h3>
-          <p className="mt-0.5 text-xs font-semibold text-neutral-600">{subtitle}</p>
+        <div className="flex items-center gap-3 min-w-0">
+          <span
+            aria-hidden="true"
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-black ${
+              push.enabled ? "bg-[#ccff00] text-black" : "bg-neutral-200 text-neutral-600"
+            }`}
+          >
+            {push.enabled ? (
+              <BellIcon className="h-5 w-5 stroke-[2.25]" />
+            ) : (
+              <BellOffIcon className="h-5 w-5 stroke-[2.25]" />
+            )}
+          </span>
+          <div className="min-w-0">
+            <h3 className="font-display text-lg font-black uppercase text-black leading-tight">
+              Push Notifications
+            </h3>
+            <p
+              className={`mt-0.5 flex items-center gap-1.5 text-xs font-bold ${
+                push.enabled ? "text-[#3f6212]" : "text-neutral-600"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`inline-block h-2 w-2 shrink-0 rounded-full ${
+                  push.enabled ? "bg-[#65a30d]" : "bg-[#E32929]"
+                }`}
+              />
+              <span>{subtitle}</span>
+            </p>
+          </div>
         </div>
 
         <button

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { LockIcon } from "@/components/ui/icons";
+import { BellOffIcon, LockIcon } from "@/components/ui/icons";
 import { HomeScreenInstallSteps } from "@/components/notifications/device-push-card";
 import type { DevicePushState } from "@/components/notifications/use-device-push";
 import {
@@ -206,8 +206,20 @@ export function PollNotificationPreferencesCard({
           <h3 className="font-display text-lg font-black uppercase text-black leading-tight">
             {scopeHeading}
           </h3>
-          {scopeSubtitle && canEditAlerts && (
-            <p className="mt-0.5 text-xs font-semibold text-neutral-600">{scopeSubtitle}</p>
+          {canEditAlerts && (isScoped || scopeSubtitle) && (
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold text-neutral-600">
+              {isScoped && (
+                <span className="inline-flex items-center gap-1.5 font-bold text-[#3f6212]">
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#65a30d]"
+                  />
+                  <span>On for this device</span>
+                </span>
+              )}
+              {isScoped && scopeSubtitle && <span aria-hidden="true">·</span>}
+              {scopeSubtitle && <span>{scopeSubtitle}</span>}
+            </p>
           )}
         </div>
         {isScoped && hasOverride && canEditAlerts && (
@@ -244,10 +256,27 @@ export function PollNotificationPreferencesCard({
           ) : push.otherPlatformWarning ? (
             <p className="text-xs font-semibold text-neutral-600">{push.otherPlatformWarning}</p>
           ) : (
-            <>
-              <p className="text-sm font-bold text-neutral-700">
-                Notifications are not turned on.
-              </p>
+            <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-3.5 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-black bg-neutral-200 text-neutral-600"
+                >
+                  <BellOffIcon className="h-4 w-4 stroke-[2.25]" />
+                </span>
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-sm font-black text-black leading-tight">
+                    <span
+                      aria-hidden="true"
+                      className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#E32929]"
+                    />
+                    <span>Notifications are off on this device</span>
+                  </p>
+                  <p className="text-xs font-semibold text-neutral-600 leading-snug">
+                    Turn them on to receive poll updates and confirmations.
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
                 disabled={push.busy}
@@ -257,7 +286,7 @@ export function PollNotificationPreferencesCard({
               >
                 {push.busy ? "Enabling..." : "Enable notifications"}
               </button>
-            </>
+            </div>
           )}
           {displayedError && (
             <p role="alert" className="text-xs font-bold text-red-700">

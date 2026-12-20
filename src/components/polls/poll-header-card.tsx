@@ -2,13 +2,14 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BellIcon, ShareIcon, Trash2Icon } from "@/components/ui/icons";
+import { BellIcon, BellOffIcon, ShareIcon, Trash2Icon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useDevicePush } from "@/components/notifications/use-device-push";
 import type { SerializedCourtPollDetails } from "@/lib/polls/types";
 import { AlternateTimesSection } from "./alternate-times-section";
+import { PollNotificationPreferencesCard } from "./poll-notification-preferences-card";
 import { PollTimeDate } from "./poll-time-date";
-import { PushAlertsControl } from "./push-alerts-control";
 
 export function PollHeaderCard({
   data,
@@ -34,6 +35,7 @@ export function PollHeaderCard({
   onClearFeedback: () => void;
 }) {
   const router = useRouter();
+  const push = useDevicePush(initialPushEnabled);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const [showManageNotificationsSheet, setShowManageNotificationsSheet] = useState(false);
@@ -153,10 +155,30 @@ export function PollHeaderCard({
                       setShowManageNotificationsSheet(true);
                     }}
                     data-testid="manage-notifications-menu-button"
-                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+                    data-push-enabled={push.enabled ? "true" : "false"}
+                    className="flex w-full min-h-[48px] items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
                   >
-                    <BellIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                    <span>Poll Notifications</span>
+                    <span className="flex items-center gap-3 min-w-0">
+                      {push.enabled ? (
+                        <BellIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+                      ) : (
+                        <BellOffIcon className="w-[18px] h-[18px] shrink-0 text-neutral-500 stroke-2" />
+                      )}
+                      <span>Poll Notifications</span>
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 shrink-0 text-xs font-black ${
+                        push.enabled ? "text-[#3f6212]" : "text-neutral-500"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`inline-block h-2 w-2 rounded-full ${
+                          push.enabled ? "bg-[#65a30d]" : "bg-[#E32929]"
+                        }`}
+                      />
+                      <span>{push.enabled ? "On" : "Off"}</span>
+                    </span>
                   </button>
                   {canDelete && (
                     <button
@@ -243,9 +265,8 @@ export function PollHeaderCard({
         dataTestId="manage-notifications-sheet"
       >
         <div className="space-y-3">
-          <PushAlertsControl
-            variant="settings"
-            initialEnabled={initialPushEnabled}
+          <PollNotificationPreferencesCard
+            push={push}
             groupId={data.poll.groupId}
             pollId={data.poll.id}
             scopeLabel={groupName}

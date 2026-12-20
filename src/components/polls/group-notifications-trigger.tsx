@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { BellIcon } from "@/components/ui/icons";
+import { BellIcon, BellOffIcon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { PushAlertsControl } from "./push-alerts-control";
+import { useDevicePush } from "@/components/notifications/use-device-push";
+import { PollNotificationPreferencesCard } from "./poll-notification-preferences-card";
 
 export function GroupNotificationsTrigger({
   groupId,
@@ -13,18 +14,34 @@ export function GroupNotificationsTrigger({
   groupName?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const push = useDevicePush(false);
+  const showOffState = push.synced && !push.enabled;
+  const statusLabel = push.synced
+    ? push.enabled
+      ? "Notifications on for this device"
+      : "Notifications off on this device"
+    : "Group notification settings";
 
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Group notification settings"
-        title="Group notification settings"
+        aria-label={statusLabel}
+        title={statusLabel}
         data-testid="group-manage-notifications-button"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white hover:bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+        data-push-enabled={push.enabled ? "true" : "false"}
+        className={`relative inline-flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer ${
+          push.enabled
+            ? "bg-[#ccff00] hover:bg-[#b8eb00] text-black"
+            : "bg-white hover:bg-neutral-100 text-neutral-500"
+        }`}
       >
-        <BellIcon className="h-4 w-4 stroke-[2.25]" />
+        {showOffState ? (
+          <BellOffIcon className="h-4 w-4 stroke-[2.25]" />
+        ) : (
+          <BellIcon className="h-4 w-4 stroke-[2.25]" />
+        )}
       </button>
 
       <BottomSheet
@@ -34,7 +51,11 @@ export function GroupNotificationsTrigger({
         dataTestId="group-manage-notifications-sheet"
       >
         <div className="space-y-3">
-          <PushAlertsControl variant="settings" groupId={groupId} scopeLabel={groupName} />
+          <PollNotificationPreferencesCard
+            push={push}
+            groupId={groupId}
+            scopeLabel={groupName}
+          />
         </div>
       </BottomSheet>
     </>
