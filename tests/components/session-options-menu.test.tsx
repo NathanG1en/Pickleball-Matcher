@@ -185,7 +185,7 @@ describe("SessionOptionsMenu Component", () => {
     expect(html).toContain('role="separator"');
     expect(html).toContain("rounded-[20px]");
     expect(html).toContain("border-[2.5px]");
-    expect(html).toContain("bg-[#FFFDF6]");
+    expect(html).toContain("bg-[#FFFDF7]");
     expect(html).not.toContain('data-testid="change-session-date-menu-item"');
   });
 

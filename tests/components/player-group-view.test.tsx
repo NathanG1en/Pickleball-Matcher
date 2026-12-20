@@ -700,7 +700,7 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).not.toContain('data-testid="completed-session-badge"');
 
       // Back button returning to group
-      expect(html).toContain("← Back to Group");
+      expect(html).toContain('title="Back to Group"');
       expect(html).toContain('aria-label="Go back"');
 
       // Overview stats

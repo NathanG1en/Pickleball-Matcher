@@ -2496,14 +2496,10 @@ export function SessionManagerClient({
       {/* Top Header Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <BackButton
+          variant="icon"
           href={isFromProfile ? "/players" : `/g/${groupId}`}
-          label={
-            <>
-              <span className="sm:hidden">← Back</span>
-              <span className="hidden sm:inline">{isFromProfile ? "← Back to Profile" : "← Back to Group"}</span>
-            </>
-          }
           ariaLabel={isFromProfile ? "Go back to profile" : "Go back"}
+          title={isFromProfile ? "Back to Profile" : "Back to Group"}
         />
         {isCompletedSession ? (
           canManage ? (
@@ -2524,7 +2520,7 @@ export function SessionManagerClient({
               type="button"
               onClick={() => openSessionSettingsModal("attendance")}
               aria-label="Session Settings"
-              className="inline-flex items-center gap-1.5 min-h-11 py-2 px-3 rounded-xl bg-white border-2 border-[#111111] font-bold text-sm leading-tight text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-11 py-2 px-3 rounded-xl bg-white border-2 border-black font-black text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer"
             >
               <GearIcon className="h-4 w-4 shrink-0" />
               <span>
@@ -2546,7 +2542,6 @@ export function SessionManagerClient({
                 onShareSession={handleShareSession}
                 onExportResults={handleExportResults}
                 latestRoundNumber={latestStarted?.round.roundNumber}
-                buttonClassName="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-[#111111] bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#111111] hover:bg-[#C8F82B] active:translate-x-0.5 active:translate-y-0.5 select-none transition-colors"
               />
             )}
           </div>

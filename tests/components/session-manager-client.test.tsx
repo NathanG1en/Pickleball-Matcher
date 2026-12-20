@@ -156,7 +156,8 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain("Charlie &amp; Dave");
     expect(html).toContain("11");
     expect(html).toContain("7");
-    expect(html).toContain("← Back to Group");
+    expect(html).toContain('aria-label="Go back"');
+    expect(html).toContain('title="Back to Group"');
     expect(html).not.toContain('0<section data-testid="partner-requests"');
     expect(html).not.toContain('data-viewer-highlight="true"');
   });
@@ -286,7 +287,8 @@ describe("SessionManagerClient Component", () => {
       />
     );
 
-    expect(html).toContain("← Back to Profile");
+    expect(html).toContain('aria-label="Go back to profile"');
+    expect(html).toContain('title="Back to Profile"');
     expect(html).toContain('href="/players"');
   });
 

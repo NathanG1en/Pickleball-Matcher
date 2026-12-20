@@ -60,7 +60,7 @@ if (window.history.length > 1 && !hasExternalReferrer) {
 
 | Route | Button Label | Navigation Strategy | Target |
 | :--- | :--- | :--- | :--- |
-| `/g/[id]/sessions/[sessionId]` | `← Back to Group` | Deterministic `href` | `/g/[groupId]` |
+| `/g/[id]/sessions/[sessionId]` | Icon (`ChevronLeftIcon`, `variant="icon"`) | Deterministic `href` | `/g/[groupId]` (or `/players` when `?from=profile`) |
 | `/g/[id]/tournaments/[tournId]` | `← Back to Group` | Deterministic `<Link>` | `/g/[groupId]` |
 | `/g/[id]/sessions/new` | `← Back to Group` | Deterministic `<Link>` | `/g/[groupId]` |
 | `/g/[id]/tournaments/new` | `← Back to Group` | Deterministic `<Link>` | `/g/[groupId]` |
