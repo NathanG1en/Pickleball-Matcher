@@ -17,6 +17,7 @@ export interface SegmentedTabsProps<T extends string = string> {
   dataTour?: string;
   fullWidth?: boolean;
   disabled?: boolean;
+  size?: "md" | "sm";
   className?: string;
 }
 
@@ -24,7 +25,7 @@ export interface SegmentedTabsProps<T extends string = string> {
  * Lime-accented segmented tab bar (white bordered container with crisp 2px border
  * and a lime bordered active tab). Used for primary 2-way / compact view switchers
  * such as Training Hub, Create Poll Invite mode, Drill Attempt drawer, Link Guest,
- * and Group Privacy settings.
+ * Open Play format switcher, and Group Privacy settings.
  */
 export function SegmentedTabs<T extends string = string>({
   items,
@@ -34,18 +35,29 @@ export function SegmentedTabs<T extends string = string>({
   dataTour,
   fullWidth = true,
   disabled = false,
+  size = "md",
   className = "",
 }: SegmentedTabsProps<T>) {
   const layoutClass = fullWidth
     ? "grid grid-flow-col auto-cols-fr w-full"
     : "inline-flex w-full sm:w-auto";
 
+  const containerSizeClass =
+    size === "sm"
+      ? "gap-1 rounded-xl p-1"
+      : "gap-1 rounded-2xl p-1.5";
+
+  const buttonSizeClass =
+    size === "sm"
+      ? "min-h-8 rounded-lg py-1 px-3 text-xs"
+      : "min-h-11 rounded-xl py-2 px-4 text-sm";
+
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
       data-tour={dataTour}
-      className={`${layoutClass} gap-1 rounded-2xl border-2 border-black bg-white p-1.5${
+      className={`${layoutClass} ${containerSizeClass} border-2 border-black bg-white${
         className ? ` ${className}` : ""
       }`}
     >
@@ -63,7 +75,7 @@ export function SegmentedTabs<T extends string = string>({
             onClick={() => onChange(item.value)}
             className={`${
               fullWidth ? "" : "flex-1 sm:flex-initial "
-            }min-h-11 rounded-xl py-2 px-4 text-sm font-black transition-[background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 select-none touch-manipulation ${
+            }${buttonSizeClass} font-black transition-[background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 select-none touch-manipulation ${
               isActive
                 ? "bg-[#ccff00] text-black border-2 border-black"
                 : "bg-transparent text-neutral-600 hover:text-black border-2 border-transparent"

@@ -255,6 +255,23 @@ describe("Reusable UI Components", () => {
       expect(html).toContain('aria-selected="false"');
       expect(html).toContain("bg-[#ccff00] text-black border-2 border-black");
     });
+
+    it("renders compact sm size variant", () => {
+      const html = renderToStaticMarkup(
+        <SegmentedTabs
+          ariaLabel="Match format"
+          size="sm"
+          value="doubles"
+          onChange={() => {}}
+          items={[
+            { value: "doubles", label: "2v2" },
+            { value: "singles", label: "1v1" },
+          ]}
+        />
+      );
+      expect(html).toContain("rounded-xl p-1");
+      expect(html).toContain("min-h-8 rounded-lg py-1 px-3 text-xs");
+    });
   });
 
   describe("RatingSlider", () => {

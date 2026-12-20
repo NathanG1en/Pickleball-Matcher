@@ -286,6 +286,7 @@ export function LinkGuestModal({
         {/* Mode Tabs */}
         <SegmentedTabs
           ariaLabel="Link target type"
+          size="sm"
           value={activeTab}
           onChange={(nextTab) => {
             setActiveTab(nextTab);
