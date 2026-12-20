@@ -308,6 +308,8 @@ test("shared accounts scoring in two groups retain account, alias, snapshot and 
     await prepareAction(page, "save");
     await page.getByTestId("save-and-start-next-round-button").click();
     await waitForAction(page, "next");
+    // The next round is shown a moment before its transaction commits (#213).
+    await expect.poll(async () => (await scopedState(fixture)).rounds.length, { timeout: 15_000 }).toBe(4);
     const after = await scopedState(fixture);
     expect(after.sessions).toHaveLength(2);
     expect(after.rounds).toHaveLength(4);
