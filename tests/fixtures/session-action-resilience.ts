@@ -187,8 +187,13 @@ export async function scopedState(fixture: ResilienceFixture) {
 }
 
 export async function assertCommitted(fixture: ResilienceFixture, action: SessionAction, before: Awaited<ReturnType<typeof scopedState>>) {
-  const after = await scopedState(fixture);
   const completed = action === "next";
+  // The session page shows the next round optimistically, a moment before the
+  // server's transaction is visible (#213), so wait for the commit to land before
+  // checking it. Every assertion below is unchanged.
+  await expect.poll(async () => (await scopedState(fixture)).rounds.length, { timeout: 15_000 })
+    .toBe(completed ? 2 : 1);
+  const after = await scopedState(fixture);
   expect(after.rounds).toHaveLength(completed ? 2 : 1);
   expect(after.matches).toHaveLength(completed ? 6 : 3);
   expect(after.snapshots).toHaveLength(completed ? 24 : 12);
