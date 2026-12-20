@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { joinAsGuestAction, joinGroupViaInviteAction } from "@/app/actions/player-account";
+import { clearGuestSessionAction, joinAsGuestAction, joinGroupViaInviteAction } from "@/app/actions/player-account";
 import { formatDupr } from "@/lib/domain/rating-display";
 import { saveRecentGroup } from "@/lib/storage/recent-groups";
 import { ZapIcon } from "@/components/ui/icons";
@@ -56,6 +56,19 @@ export function JoinGroupClient({
   const [guestSkill, setGuestSkill] = useState<"beginner" | "intermediate" | "advanced">("intermediate");
   const [guestJoining, setGuestJoining] = useState(false);
   const [guestError, setGuestError] = useState<string | null>(null);
+  const [switchingGuest, setSwitchingGuest] = useState(false);
+
+  const handleSwitchGuest = async () => {
+    setSwitchingGuest(true);
+    setGuestError(null);
+    const result = await clearGuestSessionAction({ groupId });
+    if (result.ok) {
+      router.refresh();
+      return;
+    }
+    setGuestError(result.error);
+    setSwitchingGuest(false);
+  };
 
   const isAlreadyInGroup = isOrganizer || isAccountMember || Boolean(guestPlayer);
 
@@ -131,6 +144,12 @@ export function JoinGroupClient({
           </p>
         </div>
 
+        {guestPlayer && guestError && (
+          <div role="alert" className="rounded-xl border-2 border-black bg-danger p-2.5 text-xs font-black text-black">
+            {guestError}
+          </div>
+        )}
+
         <div className="pt-2 space-y-3">
           <Link
             href={destination}
@@ -138,6 +157,25 @@ export function JoinGroupClient({
           >
             {continueTo ? "Continue →" : "Go to Group Dashboard →"}
           </Link>
+          {guestPlayer && (
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm font-bold">
+              <button
+                type="button"
+                onClick={handleSwitchGuest}
+                disabled={switchingGuest}
+                data-testid="switch-guest-button"
+                className="text-black underline hover:text-neutral-700 disabled:opacity-50 cursor-pointer"
+              >
+                {switchingGuest ? "Switching…" : "Not you? Switch guest"}
+              </button>
+              <Link
+                href={`/player-login?next=${encodeURIComponent(joinPath)}`}
+                className="text-neutral-700 underline hover:text-black"
+              >
+                Sign in
+              </Link>
+            </div>
+          )}
           <Link
             href="/"
             className="block text-center text-sm font-bold text-neutral-600 underline hover:text-black"

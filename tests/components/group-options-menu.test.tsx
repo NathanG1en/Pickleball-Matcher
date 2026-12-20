@@ -189,6 +189,23 @@ describe("Group Navigation and Options Menu", () => {
       expect(html).toContain("rounded-[20px]");
       expect(html).toContain("bg-white");
     });
+
+    it("renders Switch guest and Sign in options for guest viewers when open", () => {
+      const html = renderToStaticMarkup(
+        <GroupOptionsMenu
+          groupId="g1"
+          groupName="Friday Night Picklers"
+          isOrganizer={false}
+          isGuest={true}
+          initialMenuOpen={true}
+        />
+      );
+
+      expect(html).toContain('data-testid="switch-guest-menu-item"');
+      expect(html).toContain("Switch guest");
+      expect(html).toContain("Sign in");
+      expect(html).not.toContain('data-testid="leave-group-menu-item"');
+    });
   });
 
   describe("deleteGroupAction", () => {

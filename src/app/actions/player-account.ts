@@ -9,7 +9,7 @@ import { getActionRepository, getActivePlayerAccountId, getLoginThrottle, requir
 import { clientAddressFrom, lockedOutMessage, loginSubjectHash } from "@/lib/auth/login-throttle";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import { createPlayerSession, PLAYER_SESSION_COOKIE, playerSessionCookieOptions } from "@/lib/auth/player-session";
-import { recordGuestPlayer } from "@/lib/auth/guest-session";
+import { clearGuestPlayer, recordGuestPlayer } from "@/lib/auth/guest-session";
 import { clearPendingGoogleSignup, readPendingGoogleSignup } from "@/lib/auth/pending-google-signup";
 import { isValidAvatarColor, isValidAvatarIcon } from "@/lib/domain/avatar";
 import {
@@ -538,6 +538,19 @@ export async function joinAsGuestAction(
     console.error("joinAsGuestAction failed", error);
     return { ok: false, error: "We couldn't add you to this group right now. Please try again in a moment." };
   }
+}
+
+export async function clearGuestSessionAction(
+  input: unknown,
+): Promise<PlayerActionResult<{ groupId: string }>> {
+  const parsed = joinPublicGroupSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Choose a valid group." };
+  }
+  await clearGuestPlayer(parsed.data.groupId);
+  revalidatePath(`/g/${parsed.data.groupId}`);
+  revalidatePath(`/g/${parsed.data.groupId}/join`);
+  return { ok: true, data: { groupId: parsed.data.groupId } };
 }
 
 export async function requestPasswordResetAction(

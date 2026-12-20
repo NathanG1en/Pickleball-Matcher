@@ -264,12 +264,13 @@ export default async function GroupDashboardPage({
         />
         <div className="flex items-center gap-2">
           <ShareGroupButton groupId={groupId} groupName={group.name} />
-          {isOrganizer || (isMember && accountId && !isHost) ? (
+          {isOrganizer || (isMember && accountId && !isHost) || (isGuestMember && !accountId && !isOrganizer) ? (
             <GroupOptionsMenu
               groupId={groupId}
               groupName={group.name}
               isPublic={group.isPublic === true}
               isHost={isHost}
+              isGuest={isGuestMember && !accountId && !isOrganizer}
               isAccountOrganizer={isAccountOrganizer}
               isOrganizer={isOrganizer}
               organizerPermissions={group.organizerPermissions}

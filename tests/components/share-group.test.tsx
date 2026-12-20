@@ -408,6 +408,9 @@ describe("Share Group and Join Feature", () => {
       expect(html).toContain("Already a Member");
       expect(html).toContain('joined to this group on this device as guest &quot;Guest Player 1&quot;');
       expect(html).toContain("Go to Group Dashboard →");
+      expect(html).toContain('data-testid="switch-guest-button"');
+      expect(html).toContain("Not you? Switch guest");
+      expect(html).toContain("Sign in");
     });
   });
 });

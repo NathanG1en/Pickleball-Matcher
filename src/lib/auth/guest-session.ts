@@ -8,7 +8,7 @@ import { getPlayerSessionSigningKey } from "@/lib/auth/session-secret";
 export const GUEST_SESSION_COOKIE = "guest_session";
 const SESSION_ISSUER = "pickleball-matchmaker";
 const SESSION_AUDIENCE = "pickleball-guest";
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
+const SESSION_TTL_SECONDS = 60 * 60 * 24; // 24 hours
 
 function getSecret(): Uint8Array {
   return getPlayerSessionSigningKey();
@@ -62,6 +62,27 @@ export async function recordGuestPlayer(groupId: string, playerId: string): Prom
     const existingToken = cookieStore.get(GUEST_SESSION_COOKIE)?.value;
     const existingData = await readGuestSession(existingToken);
     const guests = { ...(existingData?.guests ?? {}), [groupId]: playerId };
+    const token = await createGuestSessionToken({ guests });
+    cookieStore.set(GUEST_SESSION_COOKIE, token, guestSessionCookieOptions);
+  } catch {
+    // Non-request test contexts
+  }
+}
+
+export async function clearGuestPlayer(groupId: string): Promise<void> {
+  try {
+    const cookieStore = await cookies();
+    const existingToken = cookieStore.get(GUEST_SESSION_COOKIE)?.value;
+    const existingData = await readGuestSession(existingToken);
+    if (!existingData || !(groupId in existingData.guests)) {
+      return;
+    }
+    const guests = { ...existingData.guests };
+    delete guests[groupId];
+    if (Object.keys(guests).length === 0) {
+      cookieStore.delete(GUEST_SESSION_COOKIE);
+      return;
+    }
     const token = await createGuestSessionToken({ guests });
     cookieStore.set(GUEST_SESSION_COOKIE, token, guestSessionCookieOptions);
   } catch {
