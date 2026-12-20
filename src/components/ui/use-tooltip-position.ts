@@ -77,7 +77,7 @@ export function calculateTooltipPosition(
     top: `${Math.round(clampedTop)}px`,
     transform: "none",
     maxWidth: `calc(100vw - ${margin * 2}px)`,
-    maxHeight: `calc(100vh - ${margin * 2}px)`,
+    maxHeight: `calc(100dvh - ${margin * 2}px)`,
     zIndex: 9999,
   };
 }

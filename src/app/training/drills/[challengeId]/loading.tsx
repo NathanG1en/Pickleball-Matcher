@@ -4,7 +4,7 @@ export default function DrillDetailLoading() {
   return (
     <SkeletonPage
       label="Loading drill details"
-      className="min-h-screen p-4 sm:p-6 w-full max-w-2xl mx-auto space-y-6 pb-28 sm:pb-24 md:pb-12"
+      className="min-h-dvh p-4 sm:p-6 w-full max-w-2xl mx-auto space-y-6 pb-28 sm:pb-24 md:pb-12"
     >
       <Skeleton className="h-8 w-28 rounded-xl" />
 

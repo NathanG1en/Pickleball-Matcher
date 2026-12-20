@@ -596,10 +596,10 @@ export function ResultsEntryView({
                       onChange={(e) => handleTeamScoreChange(team === 1 ? "team1" : "team2", e.target.value)}
                       onBlur={() => trySubmitScores(match, matchScores)}
                       placeholder="–"
-                      className="min-w-12 w-12 min-h-9 py-1 bg-white border-[1.5px] border-black text-black rounded-lg text-base font-display font-black text-center focus:outline-none focus:ring-2 focus:ring-black disabled:opacity-40"
+                      className="min-w-12 w-12 min-h-11 py-1 bg-white border-[1.5px] border-black text-black rounded-lg text-base font-display font-black text-center focus:outline-none focus:ring-2 focus:ring-black disabled:opacity-40"
                     />
                   ) : scoreVal !== "" ? (
-                    <span className="min-w-12 px-2 min-h-9 py-1 bg-white border-[1.5px] border-black text-black rounded-lg text-base font-display font-black inline-flex items-center justify-center">
+                    <span className="min-w-12 px-2 min-h-11 py-1 bg-white border-[1.5px] border-black text-black rounded-lg text-base font-display font-black inline-flex items-center justify-center">
                       {scoreVal}
                     </span>
                   ) : (
@@ -614,7 +614,7 @@ export function ResultsEntryView({
                       disabled={isMatchSaving}
                       data-testid={`court-${match.courtNumber}-team-${team}-winner-button`}
                       aria-label={`Select Court ${match.courtNumber} Team ${team} as Winner`}
-                      className={`inline-flex min-h-9 py-1.5 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-black text-xs font-bold leading-tight transition-colors cursor-pointer shrink-0 disabled:opacity-40 ${
+                      className={`inline-flex min-h-11 py-1.5 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-black text-xs font-bold leading-tight transition-colors cursor-pointer touch-manipulation shrink-0 disabled:opacity-40 ${
                         isWinner
                           ? "bg-black text-[#ccff00]"
                           : "bg-[#fde047] hover:bg-[#facc15] text-black"

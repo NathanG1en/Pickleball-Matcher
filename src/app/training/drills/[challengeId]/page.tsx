@@ -76,7 +76,7 @@ export default async function DrillHistoryPage({
 
   if (!accountId && !guestPlayerId) {
     return (
-      <main className="min-h-screen p-4 sm:p-6 w-full max-w-2xl mx-auto space-y-6 text-black pb-28 sm:pb-24 md:pb-12">
+      <main className="min-h-dvh p-4 sm:p-6 w-full max-w-2xl mx-auto space-y-6 text-black pb-28 sm:pb-24 md:pb-12">
         {header}
         <section className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 space-y-3">
           <p className="text-sm font-medium text-neutral-700">Sign in to see your results for this drill.</p>
@@ -148,7 +148,7 @@ export default async function DrillHistoryPage({
     );
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 w-full max-w-2xl mx-auto space-y-6 text-black pb-28 sm:pb-24 md:pb-12">
+    <main className="min-h-dvh p-4 sm:p-6 w-full max-w-2xl mx-auto space-y-6 text-black pb-28 sm:pb-24 md:pb-12">
       {header}
 
       {/* Headline metric */}

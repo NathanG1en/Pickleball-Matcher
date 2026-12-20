@@ -84,7 +84,7 @@ export default async function PlayerPublicProfilePage({
   if (!canViewProfile) {
     const isRestrictedByGroup = visibilitySettings.profile === "group_members" && targetAccount.isPublic !== false;
     return (
-      <main className="min-h-screen p-4 sm:p-6 lg:p-8">
+      <main className="min-h-dvh p-4 sm:p-6 lg:p-8">
         <section className="mx-auto max-w-xl md:max-w-2xl space-y-5">
           <header className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 lg:p-6">
             <div className="space-y-1">
@@ -157,7 +157,7 @@ export default async function PlayerPublicProfilePage({
   const currentRating = targetAccount.rating ?? targetAccount.initialRating;
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 lg:p-8 pb-24">
+    <main className="min-h-dvh p-4 sm:p-6 lg:p-8 pb-24">
       <div className="mx-auto max-w-2xl lg:max-w-6xl xl:max-w-7xl space-y-5">
         <header className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 lg:p-7">
           {isOwner ? (

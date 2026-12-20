@@ -31,7 +31,7 @@ export default async function PlayerProfilePage() {
   const totalGames = wins + losses;
   const winRatePercent = totalGames > 0 ? Number(((wins / totalGames) * 100).toFixed(1)) : 0;
 
-  return <main className="min-h-screen p-4 sm:p-6 lg:p-8 pb-24">
+  return <main className="min-h-dvh p-4 sm:p-6 lg:p-8 pb-24">
     <section className="mx-auto max-w-2xl lg:max-w-6xl xl:max-w-7xl space-y-5">
       <header className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 lg:p-7">
         <PlayerProfileHeader

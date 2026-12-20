@@ -149,7 +149,7 @@ export default function NeonAuthTestPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#FDFBF7] p-4 sm:p-8 flex flex-col items-center">
+    <main className="min-h-dvh bg-[#FDFBF7] p-4 sm:p-8 flex flex-col items-center">
       <div className="w-full max-w-2xl space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between border-b-2 border-black pb-4">

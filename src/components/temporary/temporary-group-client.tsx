@@ -315,7 +315,7 @@ export function TemporaryGroupClient({
   };
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 max-w-xl mx-auto space-y-6 pb-24 text-black">
+    <main className="min-h-dvh p-4 sm:p-6 max-w-xl mx-auto space-y-6 pb-24 text-black">
       <header className="rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <BackButton onClick={handleBack} />

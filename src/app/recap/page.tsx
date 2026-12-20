@@ -29,7 +29,7 @@ export default async function RecapPage({
   const alreadySeen = hasSeenRecapYear(account.uiPreferences, recap.year);
 
   return (
-    <main className="min-h-screen overflow-x-hidden p-4 pb-24 sm:p-6">
+    <main className="min-h-dvh overflow-x-hidden p-4 pb-24 sm:p-6">
       <RecapSeenMarker year={recap.year} alreadySeen={alreadySeen} />
       {!fromHome && (
         <div className="recap-reader-width mx-auto">

@@ -4,7 +4,7 @@ export default function TrainingLoading() {
   return (
     <SkeletonPage
       label="Loading training hub"
-      className="min-h-screen p-4 sm:p-6 w-full max-w-4xl mx-auto space-y-4 sm:space-y-5 pb-28 sm:pb-24 md:pb-12"
+      className="min-h-dvh p-4 sm:p-6 w-full max-w-4xl mx-auto space-y-4 sm:space-y-5 pb-28 sm:pb-24 md:pb-12"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="space-y-2">

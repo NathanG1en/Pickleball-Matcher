@@ -251,7 +251,7 @@ export default async function GroupDashboardPage({
   );
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-2xl lg:max-w-[1200px] mx-auto space-y-4 sm:space-y-6 pb-24 text-black min-w-0 w-full">
+    <main className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-2xl lg:max-w-[1200px] mx-auto space-y-4 sm:space-y-6 pb-24 text-black min-w-0 w-full">
       <RecentGroupTracker groupId={groupId} groupName={group.name} isPartOfGroup={isPartOfGroup} />
 
       {/* Top App Bar */}

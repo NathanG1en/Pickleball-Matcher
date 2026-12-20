@@ -46,7 +46,7 @@ export default async function JoinGroupPage({
   const guestPlayer = guestPlayerId ? players.find((p) => p.id === guestPlayerId && p.active) : null;
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 flex items-center justify-center text-black">
+    <main className="min-h-dvh p-4 sm:p-6 flex items-center justify-center text-black">
       <JoinGroupClient
         groupId={groupId}
         groupName={group.name}
