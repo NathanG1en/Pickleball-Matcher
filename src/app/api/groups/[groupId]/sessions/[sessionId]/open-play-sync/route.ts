@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { defaultDependencies, getActionRepository } from "@/app/actions/action-context";
+import { canViewGroupSession } from "@/app/actions/session-access";
 import { buildOpenPlaySyncStamp } from "@/lib/sessions/live-stamp";
 import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
 
@@ -37,7 +38,10 @@ export async function GET(
       repository.listStartedRounds(sessionId),
     ]);
 
-    if (!session || session.groupId !== groupId) {
+    // Visitors who may not open the session page get the same answer as a missing session,
+    // and nothing is changed (no auto-close) on their behalf. The active roster is enough:
+    // membership requires an active player.
+    if (!session || session.groupId !== groupId || !(await canViewGroupSession(groupId, players))) {
       return NextResponse.json(
         { ok: false, error: "Open play session not found." },
         { status: 404, headers: NO_STORE_HEADERS },

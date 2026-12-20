@@ -12,6 +12,7 @@ import {
   requireOrganizer,
 } from "@/app/actions/action-context";
 import type { ActionResult } from "@/app/actions/auth";
+import { canViewGroupSession } from "@/app/actions/session-access";
 import type {
   AttendanceRecord,
   MatchPlayerRecord,
@@ -908,11 +909,12 @@ export async function getSessionLiveStampAction(input: unknown): Promise<ActionR
   if (!parsed.success) return { ok: false, error: "Invalid parameters" };
   try {
     const repository = getActionRepository();
-    const [session, startedRounds] = await Promise.all([
+    const [session, startedRounds, canView] = await Promise.all([
       repository.getSession(parsed.data.sessionId),
       repository.listStartedRounds(parsed.data.sessionId),
+      canViewGroupSession(parsed.data.groupId),
     ]);
-    if (!session || session.groupId !== parsed.data.groupId) {
+    if (!session || session.groupId !== parsed.data.groupId || !canView) {
       return { ok: false, error: "Session not found." };
     }
     return { ok: true, data: { stamp: buildSessionLiveStamp(session, startedRounds) } };
