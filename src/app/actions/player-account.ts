@@ -1,5 +1,7 @@
 "use server";
 
+import { runAction } from "@/app/actions/action-result";
+import type { ActionResult } from "@/app/actions/action-result";
 import { isUniqueViolation } from "@/lib/errors/unique-violation";
 import { publicErrorMessage } from "@/lib/errors/public-error";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -47,9 +49,7 @@ function getAppBaseUrl(): string {
   return "http://localhost:3000";
 }
 
-export type PlayerActionResult<T = void> =
-  | { ok: true; data: T }
-  | { ok: false; error: string; fieldErrors?: Record<string, string[]> };
+export type PlayerActionResult<T = void> = ActionResult<T>;
 
 /** A session cookie for an existing account, issued at its current session version (#220). */
 async function sessionTokenForAccount(repository: DomainRepository, accountId: string): Promise<string> {
@@ -254,13 +254,16 @@ export async function completeGoogleSignupAction(input: unknown): Promise<Player
 }
 
 export async function playerLoginAction(input: unknown): Promise<PlayerActionResult<{ accountId: string }>> {
-  const parsed = playerLoginSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Enter a valid username or email and password." };
-  try {
+  return runAction(input, {
+    schema: playerLoginSchema,
+    invalid: "Enter a valid username or email and password.",
+    fallback: "Unable to sign in. Check your username or email and password.",
+    hideErrorDetails: true,
+  }, async (values) => {
     const rawIdentifier = (
-      parsed.data.identifier ??
-      parsed.data.email ??
-      parsed.data.username ??
+      values.identifier ??
+      values.email ??
+      values.username ??
       ""
     ).trim().toLowerCase();
     const repository = getActionRepository();
@@ -283,7 +286,7 @@ export async function playerLoginAction(input: unknown): Promise<PlayerActionRes
     if (!account) {
       account = await repository.getPlayerAccountByEmail(rawIdentifier);
     }
-    const validPassword = await compare(parsed.data.password, account?.passwordHash ?? DUMMY_PASSWORD_HASH);
+    const validPassword = await compare(values.password, account?.passwordHash ?? DUMMY_PASSWORD_HASH);
     if (!account || !validPassword) {
       const after = await throttleRecord("failure");
       if (!after.allowed) return { ok: false, error: lockedOutMessage(after.retryAfterSeconds) };
@@ -297,9 +300,7 @@ export async function playerLoginAction(input: unknown): Promise<PlayerActionRes
       // Non-request test contexts.
     }
     return { ok: true, data: { accountId: account.id } };
-  } catch {
-    return { ok: false, error: "Unable to sign in. Check your username or email and password." };
-  }
+  });
 }
 
 export async function playerLogoutAction(): Promise<PlayerActionResult> {
@@ -312,39 +313,41 @@ export async function playerLogoutAction(): Promise<PlayerActionResult> {
 }
 
 export async function updatePlayerProfileAction(input: unknown): Promise<PlayerActionResult> {
-  const parsed = updatePlayerProfileSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Enter a display name." };
-  try {
+  return runAction(input, {
+    schema: updatePlayerProfileSchema,
+    invalid: "Enter a display name.",
+    fallback: "Unable to update your profile.",
+    hideErrorDetails: true,
+  }, async (values) => {
     const accountId = await requirePlayer();
     const repository = getActionRepository();
     const existing = await repository.getPlayerAccount(accountId);
-    if (parsed.data.name !== undefined && (!existing || existing.name !== parsed.data.name)) {
-      await repository.updatePlayerAccountName(accountId, parsed.data.name);
+    if (values.name !== undefined && (!existing || existing.name !== values.name)) {
+      await repository.updatePlayerAccountName(accountId, values.name);
     }
-    if (parsed.data.gender !== undefined && (!existing || existing.gender !== parsed.data.gender)) {
-      await repository.updatePlayerAccountGender(accountId, parsed.data.gender);
+    if (values.gender !== undefined && (!existing || existing.gender !== values.gender)) {
+      await repository.updatePlayerAccountGender(accountId, values.gender);
     }
     return { ok: true, data: undefined };
-  } catch {
-    return { ok: false, error: "Unable to update your profile." };
-  }
+  });
 }
 
 export async function updatePlayerGenderAction(input: unknown): Promise<PlayerActionResult<{ gender: "male" | "female" }>> {
-  const parsed = updatePlayerGenderSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Select a valid gender." };
-  try {
+  return runAction(input, {
+    schema: updatePlayerGenderSchema,
+    invalid: "Select a valid gender.",
+    fallback: "Unable to update your gender.",
+    hideErrorDetails: true,
+  }, async (values) => {
     const accountId = await requirePlayer();
     const repository = getActionRepository();
     const existing = await repository.getPlayerAccount(accountId);
-    if (existing && existing.gender === parsed.data.gender) {
-      return { ok: true, data: { gender: parsed.data.gender } };
+    if (existing && existing.gender === values.gender) {
+      return { ok: true, data: { gender: values.gender } };
     }
-    await repository.updatePlayerAccountGender(accountId, parsed.data.gender);
-    return { ok: true, data: { gender: parsed.data.gender } };
-  } catch {
-    return { ok: false, error: "Unable to update your gender." };
-  }
+    await repository.updatePlayerAccountGender(accountId, values.gender);
+    return { ok: true, data: { gender: values.gender } };
+  });
 }
 
 export async function updatePlayerAvatarAction(input: unknown): Promise<
@@ -429,55 +432,58 @@ export async function checkUsernameAvailabilityAction(input: unknown): Promise<{
 }
 
 export async function joinPublicGroupAction(input: unknown): Promise<PlayerActionResult<{ groupId: string }>> {
-  const parsed = joinPublicGroupSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Choose a valid group." };
-  try {
+  return runAction(input, {
+    schema: joinPublicGroupSchema,
+    invalid: "Choose a valid group.",
+    fallback: "Unable to join this group. Please sign in and try again.",
+    hideErrorDetails: true,
+  }, async (values) => {
     const accountId = await requirePlayer();
-    const player = await getActionRepository().joinPublicGroup(accountId, parsed.data.groupId);
+    const player = await getActionRepository().joinPublicGroup(accountId, values.groupId);
     if (!player) return { ok: false, error: "This group is private or no longer available." };
-    return { ok: true, data: { groupId: parsed.data.groupId } };
-  } catch {
-    return { ok: false, error: "Unable to join this group. Please sign in and try again." };
-  }
+    return { ok: true, data: { groupId: values.groupId } };
+  });
 }
 
 export async function leavePublicGroupAction(input: unknown): Promise<PlayerActionResult<{ groupId: string }>> {
-  const parsed = joinPublicGroupSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Choose a valid group." };
-  try {
+  return runAction(input, {
+    schema: joinPublicGroupSchema,
+    invalid: "Choose a valid group.",
+    fallback: "Unable to leave this group. Please sign in and try again.",
+    hideErrorDetails: true,
+  }, async (values) => {
     const accountId = await requirePlayer();
     const repository = getActionRepository();
-    const group = await repository.getGroup(parsed.data.groupId);
+    const group = await repository.getGroup(values.groupId);
     if (group?.ownerAccountId === accountId) {
       return { ok: false, error: "Hosts cannot leave their own group." };
     }
-    const left = await repository.leavePublicGroup(accountId, parsed.data.groupId);
+    const left = await repository.leavePublicGroup(accountId, values.groupId);
     if (!left) return { ok: false, error: "You are no longer a member of this group." };
-    return { ok: true, data: { groupId: parsed.data.groupId } };
-  } catch {
-    return { ok: false, error: "Unable to leave this group. Please sign in and try again." };
-  }
+    return { ok: true, data: { groupId: values.groupId } };
+  });
 }
 
 export async function joinGroupViaInviteAction(input: unknown): Promise<PlayerActionResult<{ groupId: string }>> {
-  const parsed = joinGroupInviteSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Choose a valid group." };
-  try {
+  return runAction(input, {
+    schema: joinGroupInviteSchema,
+    invalid: "Choose a valid group.",
+    fallback: "Unable to join this group. Please sign in and try again.",
+    hideErrorDetails: true,
+  }, async (values) => {
     const accountId = await requirePlayer();
     const repository = getActionRepository();
-    const group = await repository.getGroup(parsed.data.groupId);
+    const group = await repository.getGroup(values.groupId);
     if (!group) return { ok: false, error: "This group does not exist." };
-    const player = await repository.addPlayerToGroup(accountId, parsed.data.groupId);
+    const player = await repository.addPlayerToGroup(accountId, values.groupId);
     if (!player) return { ok: false, error: "Unable to join this group." };
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/join`);
-    revalidatePath(`/g/${parsed.data.groupId}/players`);
+    revalidatePath(`/g/${values.groupId}`);
+    revalidatePath(`/g/${values.groupId}/join`);
+    revalidatePath(`/g/${values.groupId}/players`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
-    return { ok: true, data: { groupId: parsed.data.groupId } };
-  } catch {
-    return { ok: false, error: "Unable to join this group. Please sign in and try again." };
-  }
+    return { ok: true, data: { groupId: values.groupId } };
+  });
 }
 
 export async function clearGuestSessionAction(

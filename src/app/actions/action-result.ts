@@ -29,23 +29,43 @@ export function invalidInputResult(error: z.ZodError, invalid: InvalidInput): Ac
 }
 
 /**
+ * How an action turns a thrown error into its answer.
+ * - `fallback`: the message for database and system errors (always hidden from the browser).
+ * - `unauthorized`: the message when an AuthorizationError is thrown, instead of "Not authorized".
+ * - `hideErrorDetails: true`: answer `fallback` for every other error too, application errors
+ *   included. Some actions were written this way before #227; this keeps their messages.
+ */
+export type ActionErrorOptions = {
+  readonly fallback: string;
+  readonly unauthorized?: string;
+  readonly hideErrorDetails?: true;
+};
+
+export function actionErrorResult(error: unknown, options: ActionErrorOptions): ActionFailure {
+  if (options.unauthorized !== undefined && error instanceof Error && error.name === "AuthorizationError") {
+    return { ok: false, error: options.unauthorized };
+  }
+  const message = publicErrorMessage(error, options.fallback);
+  return { ok: false, error: options.hideErrorDetails ? options.fallback : message };
+}
+
+/**
  * The one boundary for server actions (#227): parse the input, run the handler, and turn
- * anything it throws into a message that is safe for the browser. Application errors keep
- * their message; database and system errors become `fallback` (see publicErrorMessage).
- * The handler returns its own ActionResult, so its early "ok: false" answers are unchanged.
+ * anything it throws into a message that is safe for the browser (see ActionErrorOptions).
+ * The handler returns its own result, so its early "ok: false" answers are unchanged.
  *
  * Actions stay `export async function` in their "use server" files and call this inside.
  */
-export async function runAction<Schema extends z.ZodType, T>(
+export async function runAction<Schema extends z.ZodType, Result extends { ok: boolean }>(
   input: unknown,
-  options: { readonly schema: Schema; readonly invalid: InvalidInput; readonly fallback: string },
-  handler: (data: z.infer<Schema>) => Promise<ActionResult<T>>,
-): Promise<ActionResult<T>> {
+  options: { readonly schema: Schema; readonly invalid: InvalidInput } & ActionErrorOptions,
+  handler: (data: z.infer<Schema>) => Promise<Result>,
+): Promise<Result | ActionFailure> {
   const parsed = options.schema.safeParse(input);
   if (!parsed.success) return invalidInputResult(parsed.error, options.invalid);
   try {
     return await handler(parsed.data);
   } catch (error) {
-    return { ok: false, error: publicErrorMessage(error, options.fallback) };
+    return actionErrorResult(error, options);
   }
 }

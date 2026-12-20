@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { invalidInputResult, runAction } from "@/app/actions/action-result";
+import { actionErrorResult, invalidInputResult, runAction } from "@/app/actions/action-result";
 import { AuthorizationError } from "@/lib/auth/authorize";
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
 import { DomainError } from "@/lib/domain/errors";
@@ -98,5 +98,39 @@ describe("one application error model (#227)", () => {
     expect(isUniqueViolation({ code: "23503" })).toBe(false);
     expect(isUniqueViolation(new Error("23505"))).toBe(false);
     expect(isUniqueViolation(null)).toBe(false);
+  });
+});
+
+describe("actionErrorResult modes (#227) match the catch blocks they replace", () => {
+  const dbError = Object.assign(new Error("connection refused"), { code: "ECONNREFUSED" });
+  const thrown = [new AuthorizationError(), new DomainError("INVALID_STATE", "Round already started."), new Error("Plain."), dbError, "not an error"];
+
+  // Old: `catch { return { ok: false, error: "Unable to add this player." }; }`
+  it("hideErrorDetails answers the fallback for everything", () => {
+    for (const error of thrown) {
+      expect(actionErrorResult(error, { fallback: "Unable to add this player.", hideErrorDetails: true }))
+        .toEqual({ ok: false, error: "Unable to add this player." });
+    }
+  });
+
+  // Old: `if (error instanceof Error && error.name === "AuthorizationError") return U; return F;`
+  it("unauthorized plus hideErrorDetails answers U for authorization errors and F otherwise", () => {
+    const old = (error: unknown) => error instanceof Error && error.name === "AuthorizationError"
+      ? { ok: false, error: "Only the host can add organizers." }
+      : { ok: false, error: "Unable to add this organizer." };
+    for (const error of thrown) {
+      expect(actionErrorResult(error, {
+        fallback: "Unable to add this organizer.", unauthorized: "Only the host can add organizers.", hideErrorDetails: true,
+      })).toEqual(old(error));
+    }
+  });
+
+  it("without hideErrorDetails, application messages show and database errors are hidden", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(actionErrorResult(new DomainError("INVALID_STATE", "Round already started."), { fallback: "F" }).error).toBe("Round already started.");
+    expect(actionErrorResult(dbError, { fallback: "F" }).error).toBe("F");
+    expect(actionErrorResult(new AuthorizationError(), { fallback: "F" }).error).toBe("Not authorized");
+    expect(actionErrorResult(new AuthorizationError(), { fallback: "F", unauthorized: "U" }).error).toBe("U");
+    vi.restoreAllMocks();
   });
 });

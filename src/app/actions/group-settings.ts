@@ -1,5 +1,6 @@
 "use server";
 
+import { runAction } from "@/app/actions/action-result";
 import { revalidatePath } from "next/cache";
 import {
   getActionRepository,
@@ -18,31 +19,32 @@ import {
 } from "@/lib/validation/group";
 
 export async function updateGroupVisibilityAction(input: unknown): Promise<{ ok: boolean; error?: string }> {
-  const parsed = updateGroupVisibilitySchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Choose a valid group visibility setting." };
-  try {
-    await requireGroupPermission(parsed.data.groupId, "edit_group_privacy");
-    await getActionRepository().updateGroupVisibility(parsed.data.groupId, parsed.data.isPublic);
-    revalidatePath(`/g/${parsed.data.groupId}`);
+  return runAction(input, {
+    schema: updateGroupVisibilitySchema,
+    invalid: "Choose a valid group visibility setting.",
+    fallback: "Unable to update group visibility.",
+    unauthorized: "You do not have permission to edit group privacy.",
+    hideErrorDetails: true,
+  }, async (data) => {
+    await requireGroupPermission(data.groupId, "edit_group_privacy");
+    await getActionRepository().updateGroupVisibility(data.groupId, data.isPublic);
+    revalidatePath(`/g/${data.groupId}`);
     revalidatePath("/players/groups");
     return { ok: true };
-  } catch (error: unknown) {
-    if (error instanceof Error && error.name === "AuthorizationError") {
-      return { ok: false, error: "You do not have permission to edit group privacy." };
-    }
-    return { ok: false, error: "Unable to update group visibility." };
-  }
+  });
 }
 
 export async function updateGroupNameAction(input: unknown): Promise<{ ok: boolean; error?: string }> {
-  const parsed = updateGroupNameSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Enter a valid group name." };
-  }
-  try {
-    const { group } = await requireGroupPermission(parsed.data.groupId, "edit_group_name");
+  return runAction(input, {
+    schema: updateGroupNameSchema,
+    invalid: { firstIssue: "Enter a valid group name." },
+    fallback: "Unable to update group name.",
+    unauthorized: "You do not have permission to edit the group name.",
+    hideErrorDetails: true,
+  }, async (data) => {
+    const { group } = await requireGroupPermission(data.groupId, "edit_group_name");
     const repository = getActionRepository();
-    const trimmed = parsed.data.name.trim();
+    const trimmed = data.name.trim();
     if (trimmed === group.name.trim()) return { ok: true };
 
     const existing = await repository.getGroupsByName(trimmed);
@@ -55,23 +57,20 @@ export async function updateGroupNameAction(input: unknown): Promise<{ ok: boole
     revalidatePath("/players");
     revalidatePath("/players/groups");
     return { ok: true };
-  } catch (error: unknown) {
-    if (error instanceof Error && error.name === "AuthorizationError") {
-      return { ok: false, error: "You do not have permission to edit the group name." };
-    }
-    return { ok: false, error: "Unable to update group name." };
-  }
+  });
 }
 
 export async function updateGroupPermissionsAction(input: unknown): Promise<{ ok: boolean; error?: string }> {
-  const parsed = updateGroupPermissionsSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Invalid permissions data." };
-  }
-  try {
+  return runAction(input, {
+    schema: updateGroupPermissionsSchema,
+    invalid: "Invalid permissions data.",
+    fallback: "Unable to update organizer permissions.",
+    unauthorized: "Only the host can configure organizer permissions.",
+    hideErrorDetails: true,
+  }, async (data) => {
     let isHost = false;
     try {
-      await requireGroupHost(parsed.data.groupId);
+      await requireGroupHost(data.groupId);
       isHost = true;
     } catch (hostError: unknown) {
       if (!(hostError instanceof Error) || hostError.name !== "AuthorizationError") {
@@ -81,46 +80,43 @@ export async function updateGroupPermissionsAction(input: unknown): Promise<{ ok
 
     if (isHost) {
       await getActionRepository().updateGroupOrganizerPermissions(
-        parsed.data.groupId,
-        parsed.data.permissions,
+        data.groupId,
+        data.permissions,
       );
-      revalidatePath(`/g/${parsed.data.groupId}`);
+      revalidatePath(`/g/${data.groupId}`);
       return { ok: true };
     }
 
-    const { group } = await requireGroupPermission(parsed.data.groupId, "manage_member_permissions");
+    const { group } = await requireGroupPermission(data.groupId, "manage_member_permissions");
     const currentPerms = parseGroupOrganizerPermissions(group.organizerPermissions);
     const organizerKeyChanged = GROUP_ORGANIZER_PERMISSION_DEFINITIONS.some(
-      (def) => parsed.data.permissions[def.key] !== currentPerms[def.key],
+      (def) => data.permissions[def.key] !== currentPerms[def.key],
     );
     if (organizerKeyChanged) {
       return { ok: false, error: "Only the host can configure organizer permissions." };
     }
 
-    await getActionRepository().updateGroupOrganizerPermissions(parsed.data.groupId, {
+    await getActionRepository().updateGroupOrganizerPermissions(data.groupId, {
       ...currentPerms,
-      members_revise_session: parsed.data.permissions.members_revise_session,
-      members_start_open_play: parsed.data.permissions.members_start_open_play,
+      members_revise_session: data.permissions.members_revise_session,
+      members_start_open_play: data.permissions.members_start_open_play,
     });
-    revalidatePath(`/g/${parsed.data.groupId}`);
+    revalidatePath(`/g/${data.groupId}`);
     return { ok: true };
-  } catch (error: unknown) {
-    if (error instanceof Error && error.name === "AuthorizationError") {
-      return { ok: false, error: "Only the host can configure organizer permissions." };
-    }
-    return { ok: false, error: "Unable to update organizer permissions." };
-  }
+  });
 }
 
 export async function deleteGroupAction(input: unknown): Promise<{ ok: boolean; error?: string }> {
-  const parsed = deleteGroupSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Enter the group name to confirm." };
-  }
-  try {
-    const { group } = await requireGroupPermission(parsed.data.groupId, "delete_group");
+  return runAction(input, {
+    schema: deleteGroupSchema,
+    invalid: { firstIssue: "Enter the group name to confirm." },
+    fallback: "Unable to delete group.",
+    unauthorized: "You do not have permission to delete this group.",
+    hideErrorDetails: true,
+  }, async (data) => {
+    const { group } = await requireGroupPermission(data.groupId, "delete_group");
     const repository = getActionRepository();
-    if (group.name.trim() !== parsed.data.confirmationName.trim()) {
+    if (group.name.trim() !== data.confirmationName.trim()) {
       return { ok: false, error: "Group name does not match." };
     }
 
@@ -129,10 +125,5 @@ export async function deleteGroupAction(input: unknown): Promise<{ ok: boolean; 
     revalidatePath("/players/groups");
     revalidatePath("/");
     return { ok: true };
-  } catch (error: unknown) {
-    if (error instanceof Error && error.name === "AuthorizationError") {
-      return { ok: false, error: "You do not have permission to delete this group." };
-    }
-    return { ok: false, error: "Unable to delete group." };
-  }
+  });
 }
