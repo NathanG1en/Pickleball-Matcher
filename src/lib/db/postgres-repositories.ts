@@ -1077,19 +1077,50 @@ export class PostgresRepositories implements DomainRepository {
 
   async replaceSynergyState(records: readonly PlayerSynergyRecord[]): Promise<void> {
     if (!this.inTransaction) throw new Error("Chemistry replacement requires a transaction.");
-    // Consume the DELETE output before inserting replacement rows. Empty input
-    // still clears the table; the caller keeps the same lock and transaction.
+    // The upsert below would quietly accept a pair listed twice with the same
+    // values, so reject duplicates up front, before anything is written.
+    const pairKeys = new Set(records.map(r => `${r.accountId1}\u0000${r.accountId2}`));
+    if (pairKeys.size !== records.length) {
+      throw new Error("Chemistry replacement lists the same pair more than once.");
+    }
+    // Leave the table equal to `records`, but write only what differs (#223): a
+    // score save usually changes a few pairs, so deleting and re-inserting every
+    // row rewrote the whole table each time. Pairs missing from `records` are
+    // deleted, new pairs inserted, and existing pairs updated only when a value
+    // changed. The delete and the upsert touch disjoint keys, so one statement is
+    // safe. Empty input still clears the table; the caller holds the lock.
     await this.query`
-      with cleared as (delete from player_synergy returning 1)
+      with incoming as (
+        select * from unnest(
+          ${records.map(r => r.accountId1)}::text[], ${records.map(r => r.accountId2)}::text[],
+          ${records.map(r => r.matchesPlayed)}::int[], ${records.map(r => r.wins)}::int[],
+          ${records.map(r => r.synergyScore)}::float8[], ${records.map(r => r.weightSum ?? 0)}::float8[],
+          ${records.map(r => r.contributionSum ?? 0)}::float8[], ${records.map(r => r.weightSqSum ?? 0)}::float8[],
+          ${records.map(r => r.updatedAt.toISOString())}::timestamptz[])
+        as t(account_id_1, account_id_2, matches_played, wins, synergy_score,
+          weight_sum, contribution_sum, weight_sq_sum, updated_at)
+      ),
+      removed as (
+        delete from player_synergy s
+        where not exists (
+          select 1 from incoming i where i.account_id_1 = s.account_id_1 and i.account_id_2 = s.account_id_2
+        )
+        returning 1
+      )
       insert into player_synergy (account_id_1, account_id_2, matches_played, wins, synergy_score,
         weight_sum, contribution_sum, weight_sq_sum, updated_at)
-      select * from unnest(
-        ${records.map(r => r.accountId1)}::text[], ${records.map(r => r.accountId2)}::text[],
-        ${records.map(r => r.matchesPlayed)}::int[], ${records.map(r => r.wins)}::int[],
-        ${records.map(r => r.synergyScore)}::float8[], ${records.map(r => r.weightSum ?? 0)}::float8[],
-        ${records.map(r => r.contributionSum ?? 0)}::float8[], ${records.map(r => r.weightSqSum ?? 0)}::float8[],
-        ${records.map(r => r.updatedAt.toISOString())}::timestamptz[])
-      where (select count(*) from cleared) >= 0
+      select * from incoming
+      where (select count(*) from removed) >= 0
+      on conflict (account_id_1, account_id_2) do update set
+        matches_played = excluded.matches_played, wins = excluded.wins,
+        synergy_score = excluded.synergy_score, weight_sum = excluded.weight_sum,
+        contribution_sum = excluded.contribution_sum, weight_sq_sum = excluded.weight_sq_sum,
+        updated_at = excluded.updated_at
+      where (player_synergy.matches_played, player_synergy.wins, player_synergy.synergy_score,
+          player_synergy.weight_sum, player_synergy.contribution_sum, player_synergy.weight_sq_sum,
+          player_synergy.updated_at)
+        is distinct from (excluded.matches_played, excluded.wins, excluded.synergy_score,
+          excluded.weight_sum, excluded.contribution_sum, excluded.weight_sq_sum, excluded.updated_at)
     `;
   }
 
