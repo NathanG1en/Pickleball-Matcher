@@ -30,7 +30,9 @@ export interface InitialPollFormDefaults {
 const MAX_CARRYOVER_LEAD_MS = 7 * 24 * 60 * 60 * 1000;
 const FALLBACK_LEAD_MS = 2 * 60 * 60 * 1000;
 
-export function toLocalDateTimeInput(date: Date): string {
+export function toLocalDateTimeInput(input: Date | string): string {
+  const date = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(date.getTime())) return "";
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

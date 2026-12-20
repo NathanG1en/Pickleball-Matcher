@@ -12,8 +12,9 @@ import {
   CourtLocationAutocomplete,
   type CourtLocationValue,
 } from "./court-location-autocomplete";
+import { buildWeatherQueryItems, getBrowserTimeZone } from "./poll-client-utils";
 import { useViewerLocation } from "./use-viewer-location";
-import { usePollWeather, type WeatherQueryItem } from "./use-poll-weather";
+import { usePollWeather } from "./use-poll-weather";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 
 interface AudienceOption {
@@ -63,22 +64,18 @@ export function CreatePollForm({
   const minOptions = isOpenSignup ? 1 : 2;
   const canAddMoreOptions = options.length < 12;
 
-  const weatherQueries = useMemo<WeatherQueryItem[]>(() => {
-    const items: WeatherQueryItem[] = [];
-    options.forEach((opt, index) => {
-      if (opt.latitude === null || opt.longitude === null) return;
-      const rawTime = showPerOptionTime ? opt.playAt || playAt : playAt;
-      const parsed = rawTime ? new Date(rawTime) : null;
-      if (!parsed || Number.isNaN(parsed.getTime())) return;
-      items.push({
-        key: String(index),
-        latitude: opt.latitude,
-        longitude: opt.longitude,
-        playAt: parsed.toISOString(),
-      });
-    });
-    return items;
-  }, [options, playAt, showPerOptionTime]);
+  const weatherQueries = useMemo(
+    () =>
+      buildWeatherQueryItems(
+        options.map((opt, index) => ({
+          key: String(index),
+          latitude: opt.latitude,
+          longitude: opt.longitude,
+          playAt: showPerOptionTime ? opt.playAt || playAt : playAt,
+        })),
+      ),
+    [options, playAt, showPerOptionTime],
+  );
 
   const weatherForecasts = usePollWeather(weatherQueries);
 
@@ -157,7 +154,7 @@ export function CreatePollForm({
         : Array.from(new Set([...selectedAudience, hostAccountId]));
 
     let requestBody: Record<string, unknown>;
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+    const timeZone = getBrowserTimeZone();
 
     if (isOpenSignup) {
       const slotOptions = [];
