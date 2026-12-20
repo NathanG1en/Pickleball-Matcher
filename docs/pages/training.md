@@ -47,12 +47,12 @@ Signed-in players have a Strava-inspired Training Activity Calendar directly on 
 ## My Training Week & Past Weeks — `/training`
 
 Signed-in players always have a default training week ready on `/training` for the current week, eliminating any requirement to "create plan" to get started:
-- **Header & Week Navigation:** Top row shows the target icon badge, title (**My Training Week** or **Past Training Week**, or custom title), and an **Edit** button on the right. The sub-row shows "Week of [Sunday Date]" on the left (with an inline **← Current Week** return link when viewing a past week) and `<` / `>` week stepper buttons on the right. No "Past Weeks" footer is shown at the bottom of the card.
+- **Header & Week Navigation:** Top row shows the target icon badge, title (**My Training Week** or **Past Training Week**, or custom title), and an **Edit** button on the right. The sub-row shows "Week of [Sunday Date]" on the left (with an inline **Current Week →** return link directly beneath it when viewing a past week) and compact `<` / `>` week stepper buttons pinned on the right. No "Past Weeks" footer is shown at the bottom of the card.
 - **Inline Progress Bar:** Directly below the week row, a horizontal progress bar fills in lime with `X / Y practiced` aligned to the right.
 - **Drill Cards:** Each drill renders as an individual white `rounded-2xl` card inside the cream container, showing a practice checkbox indicator, drill title, attempt count badge, target line, and right chevron (tapping opens the Drill Drawer).
 - **Default Empty State:** When empty, displays **No drills in this week yet** with a **+ Pick Focus Drills** primary button.
 - **Pick Focus Drills Sheet / Modal (`Edit`):** Tapping **Edit** (or **+ Pick Focus Drills**) opens a `BottomSheet` on mobile and a centered modal on desktop (`pick-focus-drills-sheet`):
-  - Header with **Pick Focus Drills**, live `{N} / 6` count badge, and the sheet close button.
+  - Header with **Pick Focus Drills**, live `{N} / 6` count badge, the target week ("Week of [Sunday Date]"), and the sheet close button.
   - Search input (`Search drills...`) and horizontally scrollable category filter pills (active pill is black with lime text).
   - Scrollable drill rows: drills already in the week highlight with a soft lime tint and a circular lime checkmark button (tap to remove); available drills show a white row with a circular `+` button (tap to add, up to 6 drills per week).
 - **Participant Format Restrictions:** Group drills (`participantFormat === "group"`) cannot be added to an individual training week. In the drill library, group drills display a dedicated **Group Drill** badge instead of "+ Add to Week", and are omitted from individual week selectors. Individual training weeks support individual and partner drills.

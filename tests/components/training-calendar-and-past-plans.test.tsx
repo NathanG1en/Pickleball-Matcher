@@ -287,7 +287,7 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
 
     expect(html).not.toContain('data-testid="viewing-past-plan-banner"');
     expect(html).not.toContain("Viewing Past Plan: Week of");
-    expect(html).toContain("← Current Week");
+    expect(html).toContain("Current Week →");
     expect(html).toContain("Third Shot Mastery");
   });
 });

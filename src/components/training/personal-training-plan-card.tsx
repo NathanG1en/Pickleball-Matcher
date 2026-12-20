@@ -304,7 +304,7 @@ export function PersonalTrainingPlanCard({
               href="/training"
               className="inline-block mt-0.5 text-xs font-semibold text-neutral-600 hover:text-black underline underline-offset-2 transition-colors"
             >
-              ← Current Week
+              Current Week →
             </Link>
           )}
         </div>
@@ -448,13 +448,18 @@ export function PersonalTrainingPlanCard({
       >
         <div className="space-y-4">
           {/* Header Row */}
-          <div className="flex items-center gap-2 pr-12 min-w-0">
-            <h2 className="font-display text-xl sm:text-2xl font-black text-black leading-tight truncate">
-              Pick Focus Drills
-            </h2>
-            <span className="px-2.5 py-0.5 rounded-full border-2 border-black bg-white text-xs font-black text-black tabular-nums shrink-0">
-              {items.length} / 6
-            </span>
+          <div className="pr-12 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="font-display text-xl sm:text-2xl font-black text-black leading-tight truncate">
+                Pick Focus Drills
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full border-2 border-black bg-white text-xs font-black text-black tabular-nums shrink-0">
+                {items.length} / 6
+              </span>
+            </div>
+            <p className="text-xs font-bold text-neutral-600 mt-0.5">
+              Week of {weekDateStr}
+            </p>
           </div>
 
           {pickerFeedback && (
