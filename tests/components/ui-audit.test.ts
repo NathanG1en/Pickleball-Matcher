@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error -- plain ESM audit script without .d.ts
-import { auditSourceContent } from "../../scripts/ui-audit.mjs";
+import { auditSourceContent, parseCliArgs } from "../../scripts/ui-audit.mjs";
 
 interface AuditFinding {
   rule: string;
@@ -98,5 +98,25 @@ describe("ui-audit rules", () => {
       source
     );
     expect(findings).toHaveLength(0);
+  });
+
+  it("parses --all, --json, --out <path>, --out=<path>, and explicit files", () => {
+    expect(parseCliArgs(["--all", "--out", "reports/ui-audit.json"])).toEqual({
+      asJson: false,
+      all: true,
+      outPath: "reports/ui-audit.json",
+      explicitFiles: [],
+    });
+
+    expect(
+      parseCliArgs(["--out=ui-audit-report.json", "--json", "src/components/a.tsx"])
+    ).toEqual({
+      asJson: true,
+      all: false,
+      outPath: "ui-audit-report.json",
+      explicitFiles: ["src/components/a.tsx"],
+    });
+
+    expect(() => parseCliArgs(["--out"])).toThrow(/Missing value for --out/);
   });
 });

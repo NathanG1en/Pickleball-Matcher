@@ -9,10 +9,11 @@
  *  4. duplicate-block: Copy-pasted 10+ line blocks matching another location in src/components/ or src/app/
  *
  * Usage:
- *   node scripts/ui-audit.mjs                 # Audit git-changed UI files (staged, unstaged, untracked)
- *   node scripts/ui-audit.mjs --all           # Audit all UI files under src/components/ and src/app/
- *   node scripts/ui-audit.mjs --json          # Output structured JSON
- *   node scripts/ui-audit.mjs <file1> <file2> # Audit specific files
+ *   node scripts/ui-audit.mjs                      # Audit git-changed UI files (staged, unstaged, untracked)
+ *   node scripts/ui-audit.mjs --all                # Audit all UI files under src/components/ and src/app/
+ *   node scripts/ui-audit.mjs --json               # Output structured JSON to stdout
+ *   node scripts/ui-audit.mjs --out <path>         # Write structured JSON report to <path> (supports --out=<path>)
+ *   node scripts/ui-audit.mjs <file1> <file2>      # Audit specific files
  */
 
 import { execFileSync } from "node:child_process";
@@ -383,16 +384,66 @@ export function runUiAudit({ files = null, all = false } = {}) {
   return { checkedFiles: targetFiles, findings };
 }
 
+export function parseCliArgs(args) {
+  let asJson = false;
+  let all = false;
+  let outPath = null;
+  const explicitFiles = [];
+
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === "--json") {
+      asJson = true;
+    } else if (arg === "--all") {
+      all = true;
+    } else if (arg === "--out") {
+      const next = args[i + 1];
+      if (!next || next.startsWith("--")) {
+        throw new Error("Missing value for --out <path>");
+      }
+      outPath = next;
+      i += 1;
+    } else if (arg.startsWith("--out=")) {
+      const value = arg.slice("--out=".length);
+      if (!value) {
+        throw new Error("Missing value for --out=<path>");
+      }
+      outPath = value;
+    } else if (!arg.startsWith("--")) {
+      explicitFiles.push(arg);
+    }
+  }
+
+  return { asJson, all, outPath, explicitFiles };
+}
+
 function main() {
-  const args = process.argv.slice(2);
-  const asJson = args.includes("--json");
-  const all = args.includes("--all");
-  const explicitFiles = args.filter((a) => !a.startsWith("--"));
+  let parsed;
+  try {
+    parsed = parseCliArgs(process.argv.slice(2));
+  } catch (error) {
+    console.error(`UI audit error: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 2;
+    return;
+  }
+
+  const { asJson, all, outPath, explicitFiles } = parsed;
 
   const result = runUiAudit({
     files: explicitFiles.length > 0 ? explicitFiles : null,
     all,
   });
+
+  if (outPath) {
+    const resolvedOut = path.resolve(ROOT, outPath);
+    fs.mkdirSync(path.dirname(resolvedOut), { recursive: true });
+    fs.writeFileSync(resolvedOut, `${JSON.stringify(result, null, 2)}\n`, "utf8");
+    console.log(
+      `UI audit report written to ${outPath} (${result.findings.length} issue${result.findings.length === 1 ? "" : "s"} across ${result.checkedFiles.length} file${result.checkedFiles.length === 1 ? "" : "s"}).`
+    );
+    process.exitCode = result.findings.length > 0 ? 1 : 0;
+    return;
+  }
 
   if (asJson) {
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
