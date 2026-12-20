@@ -910,7 +910,7 @@ export function GroupOrganizersPanel({
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
                     placeholder="e.g., Sam (Wed night)"
-                    className="w-full bg-white border-2 border-black rounded-xl px-3.5 py-2.5 text-black font-bold placeholder-neutral-400 text-base focus:outline-none focus:ring-2 focus:ring-black"
+                    className="w-full bg-white border-2 border-black rounded-xl px-3.5 py-2.5 text-black font-bold placeholder-neutral-500 text-base focus:outline-none focus:ring-2 focus:ring-black"
                   />
                 </div>
 
@@ -1217,7 +1217,7 @@ export function GroupOrganizersPanel({
                         title="Pinned"
                         aria-label="Pinned"
                         data-testid={`pinned-badge-${player.name}`}
-                        className="absolute -top-[3px] -right-[3px] w-[15px] h-[15px] rounded-full border-[1.5px] border-black bg-[#C6F600] flex items-center justify-center"
+                        className="absolute -top-[3px] -right-[3px] w-[15px] h-[15px] rounded-full border-[1.5px] border-black bg-[#ccff00] flex items-center justify-center"
                       >
                         <PinIcon className="w-2.5 h-2.5 text-black" filled />
                       </span>

@@ -2333,7 +2333,7 @@ export function SessionManagerClient({
             </span>
             <span
               className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black tabular-nums ${
-                isT1Winner ? "bg-[#C6F832] text-black" : "bg-neutral-100 text-neutral-800"
+                isT1Winner ? "bg-[#ccff00] text-black" : "bg-neutral-100 text-neutral-800"
               }`}
             >
               {m.team1Score ?? 0}
@@ -2349,7 +2349,7 @@ export function SessionManagerClient({
             </span>
             <span
               className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black tabular-nums ${
-                isT2Winner ? "bg-[#C6F832] text-black" : "bg-neutral-100 text-neutral-800"
+                isT2Winner ? "bg-[#ccff00] text-black" : "bg-neutral-100 text-neutral-800"
               }`}
             >
               {m.team2Score ?? 0}
@@ -2575,7 +2575,7 @@ export function SessionManagerClient({
           {groupName && (
             <div className="flex items-center gap-2">
               <span
-                className="inline-block w-2.5 h-2.5 rounded-full bg-[#C8F82B] border border-black shrink-0"
+                className="inline-block w-2.5 h-2.5 rounded-full bg-[#ccff00] border border-black shrink-0"
                 aria-hidden="true"
               />
               <span className="text-xs font-black text-black/80 tracking-wide">
@@ -2641,7 +2641,7 @@ export function SessionManagerClient({
                     type="button"
                     onClick={() => setDismissedOverCapacityKey(null)}
                     data-testid="reopen-court-adjustment-button"
-                    className="shrink-0 whitespace-nowrap rounded-lg bg-[#B8F226] border-2 border-black shadow-[2px_2px_0px_0px_#000] px-3 py-1.5 text-xs font-black text-black cursor-pointer"
+                    className="shrink-0 whitespace-nowrap rounded-lg bg-[#b8eb00] border-2 border-black shadow-[2px_2px_0px_0px_#000] px-3 py-1.5 text-xs font-black text-black cursor-pointer"
                   >
                     Adjust Courts
                   </button>
@@ -2666,7 +2666,7 @@ export function SessionManagerClient({
             {groupName && (
               <div className="flex items-center gap-2">
                 <span
-                  className="inline-block w-2.5 h-2.5 rounded-full bg-[#C6F832] border border-black shrink-0"
+                  className="inline-block w-2.5 h-2.5 rounded-full bg-[#ccff00] border border-black shrink-0"
                   aria-hidden="true"
                 />
                 <span className="text-xs font-black text-black/80 tracking-wide">
@@ -2758,7 +2758,7 @@ export function SessionManagerClient({
           {viewerSessionStats && (
             <div
               data-testid="personal-session-summary"
-              className="p-4 rounded-2xl border-2 border-black bg-[#C6F832]/25 space-y-3"
+              className="p-4 rounded-2xl border-2 border-black bg-[#ccff00]/25 space-y-3"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-black uppercase tracking-wider text-neutral-800">
@@ -2818,7 +2818,7 @@ export function SessionManagerClient({
                   <div className="space-y-1">
                     <div className="flex items-center gap-2.5">
                       <span
-                        className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-black shrink-0"
+                        className="inline-block w-1.5 h-6 rounded-full bg-[#ccff00] border border-black shrink-0"
                         aria-hidden="true"
                       />
                       <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
@@ -2880,7 +2880,7 @@ export function SessionManagerClient({
                       <div className="space-y-1">
                         <div className="flex items-center gap-2.5">
                           <span
-                            className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-black shrink-0"
+                            className="inline-block w-1.5 h-6 rounded-full bg-[#ccff00] border border-black shrink-0"
                             aria-hidden="true"
                           />
                           <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
@@ -3120,7 +3120,7 @@ export function SessionManagerClient({
             <section aria-label="Past Rounds" className="space-y-4">
               <div className="flex items-center gap-2.5">
                 <span
-                  className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-black shrink-0"
+                  className="inline-block w-1.5 h-6 rounded-full bg-[#ccff00] border border-black shrink-0"
                   aria-hidden="true"
                 />
                 <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
@@ -3275,7 +3275,7 @@ export function SessionManagerClient({
                 className={`px-5 py-2.5 text-xs font-bold border-b shrink-0 flex items-center gap-1.5 ${
                   isOverCapacity
                     ? "bg-rose-50 border-rose-200 text-rose-900"
-                    : "bg-[#C8F82B]/25 border-[#E5E5E0] text-black"
+                    : "bg-[#ccff00]/25 border-[#E5E5E0] text-black"
                 }`}
               >
                 {isOverCapacity ? (
@@ -3325,7 +3325,7 @@ export function SessionManagerClient({
                               iconClassName="w-4 h-4 text-black"
                             />
                             {isPinned && (
-                              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-black text-[#C8F82B] flex items-center justify-center border border-white">
+                              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-black text-[#ccff00] flex items-center justify-center border border-white">
                                 <PinIcon className="w-2 h-2" filled={true} />
                               </span>
                             )}
@@ -3367,7 +3367,7 @@ export function SessionManagerClient({
                               data-testid={`attendance-present-${p.name}`}
                               className={`relative rounded-md min-h-8 px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] ${
                                 isPresent
-                                  ? "bg-[#C8F82B] text-black border border-black"
+                                  ? "bg-[#ccff00] text-black border border-black"
                                   : "border border-transparent text-neutral-600 hover:text-black"
                               } disabled:opacity-50 disabled:cursor-not-allowed`}
                             >
@@ -3421,7 +3421,7 @@ export function SessionManagerClient({
                       placeholder="Search attendance by name..."
                       aria-label="Search attendance"
                       data-testid="session-attendance-search"
-                      className="w-full min-h-10 py-2 pl-9 pr-8 bg-white border-[1.5px] border-black rounded-xl text-sm font-bold text-black placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-black/20"
+                      className="w-full min-h-10 py-2 pl-9 pr-8 bg-white border-[1.5px] border-black rounded-xl text-sm font-bold text-black placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-black/20"
                     />
                     {attendanceSearchQuery && (
                       <button
@@ -3442,7 +3442,7 @@ export function SessionManagerClient({
                       aria-controls="session-add-guest-form"
                       data-testid="toggle-session-add-guest"
                       className={`min-h-10 py-2 px-3 rounded-xl border-[1.5px] border-black text-xs font-bold leading-tight shrink-0 cursor-pointer transition-colors ${
-                        isAddGuestOpen ? "bg-[#C8F82B] text-black" : "bg-white text-black hover:bg-neutral-50"
+                        isAddGuestOpen ? "bg-[#ccff00] text-black" : "bg-white text-black hover:bg-neutral-50"
                       }`}
                     >
                       + Guest
@@ -3464,7 +3464,7 @@ export function SessionManagerClient({
                         placeholder="Guest player name"
                         value={guestName}
                         onChange={(e) => setGuestName(e.target.value)}
-                        className="flex-1 min-w-0 bg-white border-[1.5px] border-black rounded-xl px-3 py-2 text-black font-bold placeholder-neutral-400 text-sm focus:outline-none"
+                        className="flex-1 min-w-0 bg-white border-[1.5px] border-black rounded-xl px-3 py-2 text-black font-bold placeholder-neutral-500 text-sm focus:outline-none"
                       />
                       <div className="flex items-center gap-2 shrink-0">
                         <CustomDropdown
@@ -3482,7 +3482,7 @@ export function SessionManagerClient({
                         <button
                           type="submit"
                           disabled={!guestName.trim() || isAddingGuest}
-                          className="px-4 py-2 rounded-xl border-[1.5px] border-black bg-[#C8F82B] text-black hover:bg-[#b9ea1e] text-xs font-black disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 cursor-pointer shrink-0 transition-colors"
+                          className="px-4 py-2 rounded-xl border-[1.5px] border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-xs font-black disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 cursor-pointer shrink-0 transition-colors"
                         >
                           {isAddingGuest ? "Adding..." : "Add"}
                         </button>
@@ -3842,7 +3842,7 @@ export function SessionManagerClient({
                   (modalTab === "court_config" || hasDirtyCourtConfig) &&
                   (isPending || isOverCapacity || courtConfigCourts < 1)
                 }
-                className="px-5 py-2 rounded-xl border-2 border-black bg-[#C8F82B] hover:bg-[#b9ea1e] text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:shadow-none cursor-pointer transition-[transform,background-color,box-shadow,border-color,color,opacity]"
+                className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:shadow-none cursor-pointer transition-[transform,background-color,box-shadow,border-color,color,opacity]"
               >
                 {isPending && (modalTab === "court_config" || hasDirtyCourtConfig) ? "Saving..." : "Done"}
               </button>

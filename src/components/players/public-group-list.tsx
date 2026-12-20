@@ -104,7 +104,7 @@ export function PublicGroupList({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by group name"
             aria-label="Search public groups"
-            className="w-full pl-10 pr-9 py-2.5 bg-white border-2 border-black rounded-xl text-sm font-bold text-black placeholder-neutral-400 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:shadow-[3px_3px_0px_0px_#000] transition-shadow"
+            className="w-full pl-10 pr-9 py-2.5 bg-white border-2 border-black rounded-xl text-sm font-bold text-black placeholder-neutral-500 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:shadow-[3px_3px_0px_0px_#000] transition-shadow"
           />
           {searchQuery && (
             <button

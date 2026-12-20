@@ -290,7 +290,7 @@ export function PersonalPlanForm({
             placeholder="Search drills by name or skill..."
             aria-label="Search drills"
             data-testid="search-drills-input"
-            className="w-full pl-9 pr-8 py-2 bg-neutral-50 border-2 border-black rounded-xl text-base sm:text-sm font-bold text-black placeholder-neutral-400 shadow-[2px_2px_0px_0px_#000] focus:bg-white focus:outline-none focus:shadow-[4px_4px_0px_0px_#000] transition-shadow"
+            className="w-full pl-9 pr-8 py-2 bg-neutral-50 border-2 border-black rounded-xl text-base sm:text-sm font-bold text-black placeholder-neutral-500 shadow-[2px_2px_0px_0px_#000] focus:bg-white focus:outline-none focus:shadow-[4px_4px_0px_0px_#000] transition-shadow"
           />
           {searchQuery && (
             <button

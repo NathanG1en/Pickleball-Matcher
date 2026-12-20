@@ -623,7 +623,7 @@ describe("GroupOrganizersPanel and Actions", () => {
 
       // Pinned badge appears on avatar of pinned player only
       expect(html).toContain('data-testid="pinned-badge-Guest Player"');
-      expect(html).toContain("bg-[#C6F600]");
+      expect(html).toContain("bg-[#ccff00]");
       expect(html).not.toContain('data-testid="pinned-badge-Host Player"');
 
       // Host and Organizer corner role badges appear on their avatars, not on regular members/guests

@@ -423,7 +423,7 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={() => setIsUnlocked(false)}
-                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#C8F82B] border-2 border-black font-bold text-xs sm:text-sm leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#b9ea1e] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#ccff00] border-2 border-black font-bold text-xs sm:text-sm leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation select-none"
                   >
                     <LockIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>Lock</span>
@@ -465,7 +465,7 @@ function CurrentRoundEditor({
               onClick={() => setShowVarietyInfo(true)}
               aria-label="What is Matchmaking Variety?"
               title="What is Matchmaking Variety?"
-              className="relative inline-flex items-center justify-center w-4 h-4 rounded-full border border-black bg-white text-[10px] font-black text-black hover:bg-[#C8F82B] cursor-pointer before:absolute before:-inset-3 before:content-['']"
+              className="relative inline-flex items-center justify-center w-4 h-4 rounded-full border border-black bg-white text-[10px] font-black text-black hover:bg-[#ccff00] cursor-pointer before:absolute before:-inset-3 before:content-['']"
             >
               i
             </button>
@@ -483,7 +483,7 @@ function CurrentRoundEditor({
                 onClick={() => onChangeMatchmakingVariety?.(opt.value)}
                 className={`relative min-h-9 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold leading-tight transition-colors cursor-pointer before:absolute before:-inset-y-1 before:-inset-x-0.5 before:content-[''] ${
                   (matchmakingVariety ?? 0) === opt.value
-                    ? "bg-black text-[#C8F82B]"
+                    ? "bg-black text-[#ccff00]"
                     : "text-neutral-700 hover:text-black"
                 }`}
               >
@@ -701,7 +701,7 @@ function CurrentRoundEditor({
                           onClick={() => handlePlayerClick(pId)}
                           className={`flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-black font-bold text-sm text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                             isSelected
-                              ? "bg-[#C8F82B] ring-2 ring-black scale-105"
+                              ? "bg-[#ccff00] ring-2 ring-black scale-105"
                               : isUnlocked
                               ? "bg-white hover:bg-neutral-50 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
                               : "bg-white"
@@ -851,7 +851,7 @@ function CurrentRoundEditor({
                           onClick={() => handlePlayerClick(pId)}
                           className={`flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-black font-bold text-sm text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                             isSelected
-                              ? "bg-[#C8F82B] ring-2 ring-black scale-105"
+                              ? "bg-[#ccff00] ring-2 ring-black scale-105"
                               : isUnlocked
                               ? "bg-white hover:bg-neutral-50 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
                               : "bg-white"
@@ -1003,7 +1003,7 @@ function CurrentRoundEditor({
                 onClick={() => handlePlayerClick(id)}
                 className={`inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-black text-black text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                   isSelected
-                    ? "bg-[#C8F82B] ring-2 ring-black scale-105"
+                    ? "bg-[#ccff00] ring-2 ring-black scale-105"
                     : isUnlocked
                     ? "bg-[#FEF7C3] hover:bg-yellow-200 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
                     : "bg-[#FEF7C3]"
@@ -1073,7 +1073,7 @@ function CurrentRoundEditor({
                 setShowUnlockModal(false);
                 setIsUnlocked(true);
               }}
-              className="text-sm bg-[#C8F82B] text-black hover:bg-[#b9ea1e]"
+              className="text-sm bg-[#ccff00] text-black hover:bg-[#b8eb00]"
             >
               Unlock
             </Button>
@@ -1189,7 +1189,7 @@ function CurrentRoundEditor({
                   }
                 }}
                 disabled={isPending || isGeneratingRound || !isValidLineup}
-                className="flex-1 min-h-12 py-2 px-3 bg-[#C8F82B] hover:bg-[#b9ea1e] text-black border-2 border-black rounded-xl text-sm sm:text-base font-black"
+                className="flex-1 min-h-12 py-2 px-3 bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black rounded-xl text-sm sm:text-base font-black"
               >
                 Start Round
               </Button>
@@ -1202,7 +1202,7 @@ function CurrentRoundEditor({
                 size="lg"
                 onClick={onEnterResults}
                 disabled={isPending}
-                className="flex-1 min-h-12 py-2 px-3 bg-[#C8F82B] hover:bg-[#b9ea1e] text-black border-2 border-black rounded-xl text-sm sm:text-base font-black"
+                className="flex-1 min-h-12 py-2 px-3 bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black rounded-xl text-sm sm:text-base font-black"
               >
                 Enter Scores
               </Button>

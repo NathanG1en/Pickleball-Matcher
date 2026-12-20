@@ -17,7 +17,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
     const stateClasses = hasError
       ? "border-red-600 bg-red-50 text-black placeholder-red-400 focus:border-red-600"
-      : "border-black bg-white placeholder-neutral-400";
+      : "border-black bg-white placeholder-neutral-500";
 
     return (
       <input

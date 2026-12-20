@@ -1661,7 +1661,7 @@ export function OpenPlayManagerClient({
             {groupName && (
               <div className="flex items-center gap-2">
                 <span
-                  className="inline-block w-2.5 h-2.5 rounded-full bg-[#C6F832] border border-black shrink-0"
+                  className="inline-block w-2.5 h-2.5 rounded-full bg-[#ccff00] border border-black shrink-0"
                   aria-hidden="true"
                 />
                 <span className="text-xs font-black text-black/80 tracking-wide">
@@ -1745,7 +1745,7 @@ export function OpenPlayManagerClient({
           {viewerSessionStats && (
             <div
               data-testid="personal-session-summary"
-              className="p-4 rounded-2xl border-2 border-black bg-[#C6F832]/25 space-y-3"
+              className="p-4 rounded-2xl border-2 border-black bg-[#ccff00]/25 space-y-3"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-black uppercase tracking-wider text-neutral-800">
@@ -1860,7 +1860,7 @@ export function OpenPlayManagerClient({
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
               <span
-                className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-black shrink-0"
+                className="inline-block w-1.5 h-6 rounded-full bg-[#ccff00] border border-black shrink-0"
                 aria-hidden="true"
               />
               <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
@@ -2081,7 +2081,7 @@ export function OpenPlayManagerClient({
                   placeholder="Guest player name"
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
-                  className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-400 text-sm focus:ring-2 focus:ring-black focus:outline-none transition-shadow"
+                  className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-500 text-sm focus:ring-2 focus:ring-black focus:outline-none transition-shadow"
                 />
                 <div className="flex items-center gap-2 shrink-0">
                   <CustomDropdown
@@ -2466,7 +2466,7 @@ export function OpenPlayManagerClient({
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
               <span
-                className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-black shrink-0"
+                className="inline-block w-1.5 h-6 rounded-full bg-[#ccff00] border border-black shrink-0"
                 aria-hidden="true"
               />
               <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
@@ -2800,7 +2800,7 @@ export function OpenPlayManagerClient({
                         </span>
                         <span
                           className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black tabular-nums ${
-                            t1Won ? "bg-[#C6F832] text-black" : "bg-neutral-100 text-neutral-800"
+                            t1Won ? "bg-[#ccff00] text-black" : "bg-neutral-100 text-neutral-800"
                           }`}
                         >
                           {m.team1Score ?? 0}
@@ -2816,7 +2816,7 @@ export function OpenPlayManagerClient({
                         </span>
                         <span
                           className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black tabular-nums ${
-                            isT2Winner ? "bg-[#C6F832] text-black" : "bg-neutral-100 text-neutral-800"
+                            isT2Winner ? "bg-[#ccff00] text-black" : "bg-neutral-100 text-neutral-800"
                           }`}
                         >
                           {m.team2Score ?? 0}

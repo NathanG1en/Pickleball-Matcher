@@ -381,7 +381,7 @@ export function TournamentCreationForm({
               placeholder="Guest player name"
               value={guestName}
               onChange={(e) => setGuestName(e.target.value)}
-              className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-400 text-sm shadow-[2px_2px_0px_0px_#000] focus:shadow-[4px_4px_0px_0px_#000] focus:outline-none transition-shadow"
+              className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-500 text-sm shadow-[2px_2px_0px_0px_#000] focus:shadow-[4px_4px_0px_0px_#000] focus:outline-none transition-shadow"
             />
             <div className="flex items-center gap-2 shrink-0">
               <CustomDropdown

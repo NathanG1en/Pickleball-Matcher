@@ -178,7 +178,7 @@ export function SessionHighlights({
       <div className="space-y-1">
         <div className="flex items-center gap-2.5">
           <span
-            className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-black shrink-0"
+            className="inline-block w-1.5 h-6 rounded-full bg-[#ccff00] border border-black shrink-0"
             aria-hidden="true"
           />
           <h2
