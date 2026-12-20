@@ -1,5 +1,6 @@
 "use server";
 
+import { publicErrorMessage } from "@/lib/errors/public-error";
 import { revalidatePath } from "next/cache";
 import {
   getActionRepository,
@@ -49,7 +50,7 @@ export async function recordResultAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to record match result",
+      error: publicErrorMessage(err, "Failed to record match result"),
     };
   }
 }
@@ -81,7 +82,7 @@ export async function cancelMatchAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to cancel match",
+      error: publicErrorMessage(err, "Failed to cancel match"),
     };
   }
 }
@@ -119,7 +120,7 @@ export async function recordMultipleResultsAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to record match results",
+      error: publicErrorMessage(err, "Failed to record match results"),
     };
   }
 }

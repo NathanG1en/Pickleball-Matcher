@@ -3,6 +3,7 @@ import "server-only";
 import { SignJWT, jwtVerify } from "jose";
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
+import { getPlayerSessionSigningKey } from "@/lib/auth/session-secret";
 
 export const GUEST_SESSION_COOKIE = "guest_session";
 const SESSION_ISSUER = "pickleball-matchmaker";
@@ -10,15 +11,7 @@ const SESSION_AUDIENCE = "pickleball-guest";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
 function getSecret(): Uint8Array {
-  const secret =
-    process.env.PLAYER_SESSION_SECRET ??
-    process.env.ORGANIZER_SESSION_SECRET ??
-    process.env.SESSION_SECRET ??
-    (process.env.NODE_ENV === "production" ? undefined : "fallback-development-session-secret-32-chars!!");
-  if (!secret || new TextEncoder().encode(secret).byteLength < 32) {
-    throw new Error("PLAYER_SESSION_SECRET must contain at least 32 bytes");
-  }
-  return new TextEncoder().encode(secret);
+  return getPlayerSessionSigningKey();
 }
 
 export interface GuestSessionData {

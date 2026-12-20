@@ -862,9 +862,16 @@ export class PostgresRepositories implements DomainRepository {
   async updatePlayerAccountPassword(accountId: string, passwordHash: string): Promise<void> {
     await this.query`
       update player_accounts
-      set password_hash = ${passwordHash}
+      set password_hash = ${passwordHash}, session_version = session_version + 1
       where id = ${accountId}
     `;
+  }
+
+  async getPlayerSessionVersion(accountId: string): Promise<number | null> {
+    const rows = await this.query<{ session_version: number }[]>`
+      select session_version from player_accounts where id = ${accountId}
+    `;
+    return rows[0] ? Number(rows[0].session_version) : null;
   }
 
   async createPasswordResetToken(token: PasswordResetTokenRecord): Promise<void> {
@@ -1132,7 +1139,8 @@ export class PostgresRepositories implements DomainRepository {
     if (!trimmed) return [];
     const searchTerm = `%${trimmed}%`;
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
+      -- Lists and searches feed pages and other players' views: never the password hash or email.
+      select id, username, name, gender, is_public, visibility_settings, null::text as password_hash, skill_level, initial_rating, rating, rated_games_played, null::text as email, false as email_verified, avatar_color, avatar_icon, ui_preferences, created_at
       from player_accounts
       where (username ilike ${searchTerm} or name ilike ${searchTerm})
       order by (username = ${trimmed}) desc, username asc
@@ -1145,7 +1153,8 @@ export class PostgresRepositories implements DomainRepository {
     const trimmed = search.trim().toLowerCase().replace(/^@/, "");
     const searchTerm = `%${trimmed}%`;
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
+      -- Lists and searches feed pages and other players' views: never the password hash or email.
+      select id, username, name, gender, is_public, visibility_settings, null::text as password_hash, skill_level, initial_rating, rating, rated_games_played, null::text as email, false as email_verified, avatar_color, avatar_icon, ui_preferences, created_at
       from player_accounts
       where (${trimmed} = '' or username ilike ${searchTerm} or name ilike ${searchTerm})
       order by (${trimmed} != '' and username = ${trimmed}) desc, name asc, username asc

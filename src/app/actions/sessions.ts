@@ -1,5 +1,6 @@
 "use server";
 
+import { publicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import {
@@ -12,6 +13,7 @@ import {
   requireOrganizer,
 } from "@/app/actions/action-context";
 import type { ActionResult } from "@/app/actions/auth";
+import { canViewGroupSession } from "@/app/actions/session-access";
 import type {
   AttendanceRecord,
   MatchPlayerRecord,
@@ -98,7 +100,7 @@ export async function startSessionAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to start session",
+      error: publicErrorMessage(err, "Failed to start session"),
     };
   }
 }
@@ -117,7 +119,7 @@ export async function updateStayTogetherPairsAction(input: unknown): Promise<Act
     revalidatePath(`/g/${session.groupId}/sessions/${session.id}`);
     return { ok: true, data: updated };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Unable to save Stay Together pairs." };
+    return { ok: false, error: publicErrorMessage(error, "Unable to save Stay Together pairs.") };
   }
 }
 
@@ -144,7 +146,7 @@ export async function changeAttendanceAction(input: unknown): Promise<ActionResu
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to change attendance",
+      error: publicErrorMessage(err, "Failed to change attendance"),
     };
   }
 }
@@ -195,7 +197,7 @@ export async function addSessionGuestAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to add guest to session",
+      error: publicErrorMessage(err, "Failed to add guest to session"),
     };
   }
 }
@@ -225,7 +227,7 @@ export async function updateCourtConfigAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to update court configuration",
+      error: publicErrorMessage(err, "Failed to update court configuration"),
     };
   }
 }
@@ -254,7 +256,7 @@ export async function proposeRoundAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to generate round proposal",
+      error: publicErrorMessage(err, "Failed to generate round proposal"),
     };
   }
 }
@@ -309,7 +311,7 @@ export async function startRoundAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to start round",
+      error: publicErrorMessage(err, "Failed to start round"),
     };
   }
 }
@@ -335,7 +337,7 @@ export async function completeRoundAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to complete round",
+      error: publicErrorMessage(err, "Failed to complete round"),
     };
   }
 }
@@ -397,7 +399,7 @@ export async function saveAndStartNextRoundAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to advance to next round",
+      error: publicErrorMessage(err, "Failed to advance to next round"),
     };
   }
 }
@@ -423,7 +425,7 @@ export async function undoLatestRoundAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to undo round",
+      error: publicErrorMessage(err, "Failed to undo round"),
     };
   }
 }
@@ -453,7 +455,7 @@ export async function reshuffleRoundAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to reshuffle matchups",
+      error: publicErrorMessage(err, "Failed to reshuffle matchups"),
     };
   }
 }
@@ -482,7 +484,7 @@ export async function endSessionAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to end session",
+      error: publicErrorMessage(err, "Failed to end session"),
     };
   }
 }
@@ -502,7 +504,7 @@ export async function recalculateGroupSynergiesAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to recalculate chemistry",
+      error: publicErrorMessage(err, "Failed to recalculate chemistry"),
     };
   }
 }
@@ -540,7 +542,7 @@ export async function updateSessionNameAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Unable to update session name.",
+      error: publicErrorMessage(err, "Unable to update session name."),
     };
   }
 }
@@ -579,7 +581,7 @@ export async function deleteSessionAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to delete session",
+      error: publicErrorMessage(err, "Failed to delete session"),
     };
   }
 }
@@ -743,7 +745,7 @@ export async function duplicateSessionAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to duplicate session",
+      error: publicErrorMessage(err, "Failed to duplicate session"),
     };
   }
 }
@@ -893,7 +895,7 @@ export async function submitSessionPickupGameAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to record pickup game.",
+      error: publicErrorMessage(err, "Failed to record pickup game."),
     };
   }
 }
@@ -908,11 +910,12 @@ export async function getSessionLiveStampAction(input: unknown): Promise<ActionR
   if (!parsed.success) return { ok: false, error: "Invalid parameters" };
   try {
     const repository = getActionRepository();
-    const [session, startedRounds] = await Promise.all([
+    const [session, startedRounds, canView] = await Promise.all([
       repository.getSession(parsed.data.sessionId),
       repository.listStartedRounds(parsed.data.sessionId),
+      canViewGroupSession(parsed.data.groupId),
     ]);
-    if (!session || session.groupId !== parsed.data.groupId) {
+    if (!session || session.groupId !== parsed.data.groupId || !canView) {
       return { ok: false, error: "Session not found." };
     }
     return { ok: true, data: { stamp: buildSessionLiveStamp(session, startedRounds) } };

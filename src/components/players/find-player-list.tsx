@@ -2,14 +2,13 @@
 
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import type { PlayerAccountRecord } from "@/lib/domain/types";
-import { formatDupr, eloToDupr } from "@/lib/domain/rating-display";
+import { formatDupr } from "@/lib/domain/rating-display";
 import { EmptyState } from "@/components/ui";
-import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
+import { FIND_PLAYER_RATING_THRESHOLDS, type FindPlayerSummary } from "@/lib/players/find-player-summary";
 import { SearchIcon, XIcon, FilterIcon, ChevronRightIcon } from "@/components/ui/icons";
 
 interface FindPlayerListProps {
-  readonly players: readonly PlayerAccountRecord[];
+  readonly players: readonly FindPlayerSummary[];
   readonly currentAccountId?: string | null;
   readonly initialQuery?: string;
 }
@@ -53,15 +52,13 @@ export function FindPlayerList({
         if (!nameMatch && !usernameMatch) return false;
       }
 
-      if (genderFilter !== "all" && player.gender !== genderFilter) {
+      if (genderFilter !== "all" && player.filterGender !== genderFilter) {
         return false;
       }
 
       if (minRatingFilter !== "all") {
         const min = Number(minRatingFilter);
-        const currentRating = player.rating ?? player.initialRating;
-        const dupr = eloToDupr(currentRating);
-        if (dupr < min) return false;
+        if (player.ratingBand < min) return false;
       }
 
       return true;
@@ -176,10 +173,10 @@ export function FindPlayerList({
             <div className="flex flex-wrap items-center gap-1.5">
               {[
                 { key: "all", label: "All" },
-                { key: "3.0", label: "3.0+" },
-                { key: "3.5", label: "3.5+" },
-                { key: "4.0", label: "4.0+" },
-                { key: "4.5", label: "4.5+" },
+                ...FIND_PLAYER_RATING_THRESHOLDS.map((threshold) => ({
+                  key: threshold.toFixed(1),
+                  label: `${threshold.toFixed(1)}+`,
+                })),
               ].map((r) => (
                 <button
                   key={r.key}
@@ -225,10 +222,7 @@ export function FindPlayerList({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-3.5">
           {filteredPlayers.map((player) => {
             const isSelf = Boolean(currentAccountId && currentAccountId === player.id);
-            const visibility = parseProfileVisibilitySettings(player.visibilitySettings, player.isPublic ?? true);
-            const profileLevel = visibility.profile;
-            const currentRating = player.rating ?? player.initialRating;
-            const formattedRating = formatDupr(currentRating);
+            const formattedRating = player.rating === null ? null : formatDupr(player.rating);
             const genderLabel = player.gender === "male" ? "Male" : player.gender === "female" ? "Female" : null;
 
             return (
@@ -253,7 +247,7 @@ export function FindPlayerList({
                   <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap text-xs font-bold text-neutral-600">
                     <span className="text-black font-extrabold break-all">@{player.username}</span>
                     {/* For private players, hide gender and rating from other viewers */}
-                    {(isSelf || profileLevel !== "only_you") && (
+                    {player.showDetails && (
                       <>
                         {genderLabel && (
                           <>

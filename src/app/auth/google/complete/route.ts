@@ -48,10 +48,13 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const existing = await getActionRepository().getPlayerAccountByEmail(user.email.trim().toLowerCase());
+    const repository = getActionRepository();
+    const existing = await repository.getPlayerAccountByEmail(user.email.trim().toLowerCase());
     if (existing) {
       const response = NextResponse.redirect(new URL(next, request.nextUrl.origin));
-      response.cookies.set(PLAYER_SESSION_COOKIE, await createPlayerSession(existing.id), playerSessionCookieOptions);
+      // Issued at the account's current session version (#220).
+      const sessionVersion = (await repository.getPlayerSessionVersion(existing.id)) ?? 0;
+      response.cookies.set(PLAYER_SESSION_COOKIE, await createPlayerSession(existing.id, sessionVersion), playerSessionCookieOptions);
       response.cookies.delete(PENDING_GOOGLE_SIGNUP_COOKIE);
       return response;
     }

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { isCurrentPlayerSession } from "@/app/actions/action-context";
 import { PLAYER_SESSION_COOKIE, readPlayerSession } from "@/lib/auth/player-session";
 import {
   getOrganizerSessionSecret,
@@ -13,7 +14,16 @@ export async function GET(request: NextRequest) {
   const playerToken = request.cookies.get(PLAYER_SESSION_COOKIE)?.value;
   const organizerToken = request.cookies.get(ORGANIZER_SESSION_COOKIE)?.value;
 
-  const playerSession = playerToken ? await readPlayerSession(playerToken) : null;
+  const signedPlayerSession = playerToken ? await readPlayerSession(playerToken) : null;
+  // A cookie from before the account's last password change no longer counts (#220).
+  let playerSession = signedPlayerSession;
+  if (signedPlayerSession) {
+    try {
+      if (!(await isCurrentPlayerSession(signedPlayerSession))) playerSession = null;
+    } catch {
+      // If the version can't be checked, keep the previous behaviour rather than signing out.
+    }
+  }
 
   let organizerSession = null;
   if (organizerToken) {

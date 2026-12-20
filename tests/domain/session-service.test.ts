@@ -33,6 +33,21 @@ describe("SessionService", () => {
     service = serviceFor(repository);
   });
 
+  it("refuses to start a session with a player from another group (#218)", async () => {
+    repository = new InMemoryRepositories({
+      players: [...players, { ...players[0], id: "outsider", groupId: "group-2", name: "Outsider" }],
+    });
+    service = serviceFor(repository);
+    const attempt = service.startSession({
+      groupId: "group-1",
+      courtCount: 1,
+      playerIds: [...players.slice(0, 3).map((player) => player.id), "outsider"],
+    });
+    await expect(attempt).rejects.toThrow(DomainError);
+    await expect(attempt).rejects.toThrow("Every selected player must belong to this group.");
+    expect(repository.state.sessions).toHaveLength(0);
+  });
+
   it("keeps proposals and regeneration out of repository history", async () => {
     const session = await service.startSession({
       groupId: "group-1",

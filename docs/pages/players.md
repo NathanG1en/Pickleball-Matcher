@@ -34,5 +34,5 @@ The Find Players directory allows registered players to discover other members a
 - **Affordance**: A subtle right chevron (`>`) is aligned to the right side of each card.
 - **Text-Focused**: Cards intentionally omit user avatars to maintain a clean, uncluttered, text-focused aesthetic.
 - **Full Handles**: Usernames (`@username`) are displayed in full using `break-all` without truncation.
-- **Privacy Protections**: Private players (`profile: "only_you"`) have their rating and gender hidden from other viewers.
+- **Privacy Protections**: Private players (`profile: "only_you"`) have their rating and gender hidden from other viewers. The server builds each card's data (`src/lib/players/find-player-summary.ts`): a private player's exact rating never reaches the browser, and the page never sends password hashes, emails or preferences. The rating filter matches on the highest threshold a player meets, so results are the same as filtering on the exact rating.
 
