@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
 import { FindPlayerList } from "@/components/players/find-player-list";
+import { toFindPlayerSummaries } from "@/lib/players/find-player-summary";
 
 export const metadata = {
   title: "Find Players | Pickleball Matcher",
@@ -16,7 +17,8 @@ export default async function FindPlayersPage({
     redirect("/player-login?next=%2Fplayers%2Ffind");
   }
   const { q = "" } = await searchParams;
-  const players = await getActionRepository().listPlayerAccounts(q, 150);
+  // Send only what the cards render: never whole account records (credentials, email, preferences).
+  const players = toFindPlayerSummaries(await getActionRepository().listPlayerAccounts(q, 150), accountId);
 
   return (
     <main className="min-h-screen p-4 sm:p-6 lg:p-8">
