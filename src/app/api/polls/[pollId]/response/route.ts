@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { serializePollDetails } from "@/lib/polls/repository";
-import { withPollJsonBody } from "@/lib/polls/route-helpers";
+import { withPollJsonBody } from "@/app/api/polls/route-helpers";
 import { submitCourtPollResponse } from "@/lib/polls/service";
 
 export async function PUT(

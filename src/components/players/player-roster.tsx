@@ -16,7 +16,7 @@ import {
   usePinnedPlayerIds,
   togglePinnedPlayer,
   sortPlayersWithPinned,
-} from "@/lib/storage/pinned-players";
+} from "@/components/players/pinned-players";
 
 export interface PlayerRosterProps {
   readonly groupId: string;

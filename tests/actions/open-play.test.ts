@@ -91,6 +91,39 @@ describe("Open Play Server Actions", () => {
     expect(rounds[0].round.status).toBe("started");
   });
 
+  it("leaves no half-started session when inserting round 1 fails (#225)", async () => {
+    vi.spyOn(repository, "insertStartedRound").mockRejectedValueOnce(new Error("round insert failed"));
+    const res = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(res).toEqual({ ok: false, error: "round insert failed" });
+    expect(await repository.listSessions("g1")).toEqual([]);
+
+    // The group isn't left blocked by an orphaned active session.
+    const retry = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(retry.ok).toBe(true);
+  });
+
+  it("refuses attendance changes on an active session from someone who can't open it (#226)", async () => {
+    const started = await startOpenPlaySessionAction({ groupId: "g1" });
+    if (!started.ok) throw new Error(started.error);
+    const sessionId = started.data.id;
+    const playersBefore = await repository.listPlayers("g1", { includeInactive: true });
+    const attendanceBefore = await repository.listAttendance(sessionId);
+
+    mockActiveAccountId = "acc-outsider";
+    const refused = { ok: false, error: "Open play session not found." };
+    expect(await addOpenPlayPlayerAction({ groupId: "g1", sessionId, playerId: "p-user2" })).toEqual(refused);
+    expect(await addOpenPlayGuestAction({ groupId: "g1", sessionId, guestName: "Intruder" })).toEqual(refused);
+    expect(await removeOpenPlayPlayerAction({ groupId: "g1", sessionId, playerId: "p-host" })).toEqual(refused);
+    expect(await repository.listPlayers("g1", { includeInactive: true })).toEqual(playersBefore);
+    expect(await repository.listAttendance(sessionId)).toEqual(attendanceBefore);
+
+    // A regular member of the group keeps the access the session page gives them.
+    mockActiveAccountId = "acc-user2";
+    expect((await addOpenPlayPlayerAction({ groupId: "g1", sessionId, playerId: "p-user3" })).ok).toBe(true);
+    expect((await addOpenPlayGuestAction({ groupId: "g1", sessionId, guestName: "Friend" })).ok).toBe(true);
+    expect((await removeOpenPlayPlayerAction({ groupId: "g1", sessionId, playerId: "p-user3" })).ok).toBe(true);
+  });
+
   it("prevents starting open play if an active session already exists", async () => {
     await startOpenPlaySessionAction({ groupId: "g1" });
     const res = await startOpenPlaySessionAction({ groupId: "g1" });

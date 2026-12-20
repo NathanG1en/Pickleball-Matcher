@@ -20,6 +20,7 @@ import type {
   PlayerSynergyRecord,
   PairMatchSynergyResult,
   MatchPlayerRecord,
+  LiveStampRound,
   MatchRecord,
   MatchResultContext,
   OAuthAccountRecord,
@@ -1454,6 +1455,7 @@ export class InMemoryRepositories implements DomainRepository {
 
 
   async lockPartnerRequests(sessionId: string): Promise<void> { void sessionId; /* Database serialization is covered in Postgres. */ }
+  async lockGroupSessionStart(groupId: string): Promise<void> { void groupId; /* Database serialization is covered in Postgres. */ }
   async listPartnerRequests(sessionId: string): Promise<readonly PartnerRequestRecord[]> {
     return this.state.partnerRequests.filter(request => request.sessionId === sessionId)
       .toSorted((a, b) => Number(b.status === "pending") - Number(a.status === "pending") || b.createdAt.getTime() - a.createdAt.getTime());
@@ -1514,6 +1516,10 @@ export class InMemoryRepositories implements DomainRepository {
 
   async listAttendance(sessionId: string) {
     return this.state.attendance.filter((item) => item.sessionId === sessionId);
+  }
+
+  async listLiveStampRounds(sessionId: string): Promise<readonly LiveStampRound[]> {
+    return (await this.listStartedRounds(sessionId)).map(({ round, matches }) => ({ round, matches }));
   }
 
   async listStartedRounds(sessionId: string): Promise<readonly StartedRoundRecord[]> {

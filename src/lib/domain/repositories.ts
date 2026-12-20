@@ -38,9 +38,15 @@ import type {
   TrainingResultParticipantRecord,
   PartnerTrainingRequest,
   TrainingProgressSummary,
+  LiveStampRound,
 } from "@/lib/domain/types";
 
 export interface DomainRepository {
+  /**
+   * Run `operation` atomically. Nested calls act as savepoints: the inner work
+   * sees the outer transaction's writes, and an inner failure rolls back only
+   * the inner work (#228).
+   */
   transaction<T>(operation: (repository: DomainRepository) => Promise<T>): Promise<T>;
   getGroup(groupId: string): Promise<GroupRecord | null>;
   getGroupsByName(name: string): Promise<readonly GroupRecord[]>;
@@ -126,6 +132,8 @@ export interface DomainRepository {
   listGroupRecapMatches(groupId: string, year: number): Promise<readonly GroupRecapMatch[]>;
   insertGroup(group: GroupRecord): Promise<void>;
   lockPartnerRequests(sessionId: string): Promise<void>;
+  /** Serialize session starts for one group inside a transaction (#225). */
+  lockGroupSessionStart(groupId: string): Promise<void>;
   listPartnerRequests(sessionId: string): Promise<readonly PartnerRequestRecord[]>;
   getPartnerRequest(requestId: string): Promise<PartnerRequestRecord | null>;
   insertPartnerRequest(request: PartnerRequestRecord): Promise<void>;
@@ -147,6 +155,11 @@ export interface DomainRepository {
   ): Promise<PlayerRecord>;
   listAttendance(sessionId: string): Promise<readonly AttendanceRecord[]>;
   listStartedRounds(sessionId: string): Promise<readonly StartedRoundRecord[]>;
+  /**
+   * Just the round and match fields the live-session fingerprint reads, in round
+   * order (#234). Cheap enough to poll; use listStartedRounds for anything else.
+   */
+  listLiveStampRounds(sessionId: string): Promise<readonly LiveStampRound[]>;
   getRound(roundId: string): Promise<RoundRecord | null>;
   getRoundCompletionContext(roundId: string): Promise<RoundCompletionContext | null>;
   getMatch(matchId: string): Promise<MatchRecord | null>;

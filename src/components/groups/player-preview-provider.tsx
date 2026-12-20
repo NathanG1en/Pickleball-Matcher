@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { GroupOrganizerRecord, PlayerRecord } from "@/lib/domain/types";
 import { getGroupLeaderboardRankMap } from "@/lib/domain/leaderboard";
 import { removeGroupPlayerAction } from "@/app/actions/group-organizers";
-import { usePinnedPlayerIds, togglePinnedPlayer } from "@/lib/storage/pinned-players";
+import { usePinnedPlayerIds, togglePinnedPlayer } from "@/components/players/pinned-players";
 import { ConfirmDialog, Toast } from "@/components/ui";
 import { LinkGuestModal } from "./link-guest-modal";
 import { EditGuestModal } from "./edit-guest-modal";
