@@ -927,7 +927,7 @@ export function UserSettingsModal({
                 <div
                   key={portion.key}
                   data-testid={`portion-visibility-${portion.key}`}
-                  className="rounded-2xl border-2 border-black bg-white overflow-hidden transition-[transform,background-color,box-shadow,border-color,color,opacity] shadow-[2px_2px_0px_0px_#000]"
+                  className="rounded-2xl border-2 border-black bg-white overflow-hidden transition-[transform,background-color,box-shadow,border-color,color,opacity]"
                 >
                   {/* Drawer Toggle Header */}
                   <button
@@ -1056,7 +1056,7 @@ export function UserSettingsModal({
                               <div
                                 className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                                   isSelected
-                                    ? "border-black bg-[#ccff00] shadow-[1px_1px_0px_0px_#000]"
+                                    ? "border-black bg-[#ccff00]"
                                     : "border-neutral-400 bg-white"
                                 }`}
                                 aria-hidden="true"

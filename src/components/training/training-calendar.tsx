@@ -457,7 +457,7 @@ export function TrainingCalendar({
                         ? "sm:bg-white sm:text-black sm:border-2 sm:border-black sm:hover:bg-neutral-50"
                         : cell.isCurrentMonth
                         ? "sm:border sm:border-black/15 sm:bg-white sm:hover:bg-neutral-50 sm:text-black"
-                        : "sm:border sm:border-transparent sm:bg-transparent sm:text-neutral-300"
+                        : "sm:border sm:border-transparent sm:bg-transparent sm:text-neutral-500"
                     }`}
                   >
                     {/* Date Number */}
@@ -470,7 +470,7 @@ export function TrainingCalendar({
                             ? "border-2 border-black text-black font-black"
                             : cell.isCurrentMonth
                             ? "text-black"
-                            : "text-neutral-300"
+                            : "text-neutral-500"
                         }`}
                       >
                         {cell.dayNumber}

@@ -28,6 +28,7 @@ export function Toast({
     : "relative w-fit max-w-full";
 
   return (
+    // ui-audit-ignore-next-line: floating toast overlay
     <div
       data-testid={testId}
       className={`${positionClass} overflow-hidden flex items-center justify-between gap-3 bg-[#ccff00] border-2 border-black rounded-xl p-2.5 sm:p-3 pb-3 sm:pb-3.5 font-black text-black shadow-[3px_3px_0px_0px_#000] text-sm ${className}`}

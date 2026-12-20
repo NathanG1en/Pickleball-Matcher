@@ -368,6 +368,7 @@ export function TemporaryGroupClient({
                     onClick={() => setShowStorageTooltip(false)}
                     aria-hidden="true"
                   />
+                  {/* ui-audit-ignore-next-line: floating tooltip popover */}
                   <div
                     ref={storageTooltipRef}
                     role="tooltip"
@@ -465,7 +466,7 @@ export function TemporaryGroupClient({
                   <div
                     role="alert"
                     data-testid="unincorporated-name-matches-notice"
-                    className="rounded-2xl border-2 border-black bg-[#fee2e2] p-4 text-xs font-bold text-red-950 shadow-[3px_3px_0px_0px_#000] space-y-2.5"
+                    className="rounded-2xl border-2 border-black bg-[#fee2e2] p-4 text-xs font-bold text-red-950 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-red-900 flex items-center gap-1.5">
@@ -511,7 +512,7 @@ export function TemporaryGroupClient({
                     {state.players.map((player) => (
                       <div
                         key={player.id}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl border-2 border-black bg-[#FFFDF7] shadow-[2px_2px_0px_0px_#000]"
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl border-2 border-black bg-[#FFFDF7]"
                       >
                         <span className="text-xs font-bold text-black truncate max-w-[140px]">
                           {player.name}
@@ -890,7 +891,7 @@ function defaultCourtSizes(playerCount: number, courtCount: number): (2 | 3 | 4)
 
 function RoundSummary({ round, players }: { round: TemporaryRound; players: TemporaryGroupState["players"] }) {
   return (
-    <article className="rounded-2xl border-2 border-black bg-neutral-50 p-4 shadow-[3px_3px_0px_0px_#000] space-y-3">
+    <article className="rounded-2xl border-2 border-black bg-neutral-50 p-4 space-y-3">
       <div className="flex items-center justify-between border-b-2 border-neutral-200 pb-2">
         <h3 className="font-display text-lg font-black uppercase">Round {round.roundNumber}</h3>
         <span className="text-xs font-bold px-2 py-0.5 rounded-md border border-black bg-[#dcfce7]">

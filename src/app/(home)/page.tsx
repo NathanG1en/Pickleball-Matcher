@@ -256,7 +256,7 @@ export default async function HomePage({
       {activeGroup && (
         <section
           aria-label="Active organizer session"
-          className="p-4 sm:p-5 rounded-2xl bg-[#dcfce7] border-2 border-black shadow-[3px_3px_0px_0px_#000] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className="p-4 sm:p-5 rounded-2xl bg-[#dcfce7] border-2 border-black flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
           <div className="space-y-1">
             <div className="flex items-center gap-2">

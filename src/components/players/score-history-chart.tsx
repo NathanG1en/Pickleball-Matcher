@@ -657,6 +657,7 @@ export function ScoreHistoryChart({
 
             {/* Floating tooltip positioned higher above the dot */}
             {activeRecord && activePoint && (
+              // ui-audit-ignore-next-line: floating chart hover tooltip
               <div
                 role="tooltip"
                 data-testid="rating-tooltip"

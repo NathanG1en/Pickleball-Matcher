@@ -2441,6 +2441,7 @@ export function OpenPlayManagerClient({
                           </span>
                         )}
                       </div>
+                      {/* ui-audit-ignore-next-line: interactive match-type toggle group */}
                       <div className="flex border-2 border-black rounded-xl overflow-hidden shadow-[1px_1px_0px_0px_#000] shrink-0">
                         <button
                           type="button"

@@ -368,7 +368,7 @@ export function PersonalPlanForm({
                   key={challenge.id}
                   className={`p-3 sm:p-3.5 rounded-2xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                     isSelected
-                      ? "bg-[#ccff00]/15 border-black shadow-[2px_2px_0px_0px_#000]"
+                      ? "bg-[#ccff00]/15 border-black"
                       : "bg-white border-black/30 hover:border-black"
                   }`}
                 >

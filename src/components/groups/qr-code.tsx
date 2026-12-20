@@ -69,7 +69,7 @@ export function QRCodeDisplay({
   return (
     <div
       style={{ width: size, height: size }}
-      className={`relative p-2 bg-white rounded-2xl border-[3px] border-black shadow-[4px_4px_0px_0px_#000] flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:rounded-lg ${className}`}
+      className={`relative p-2 bg-white rounded-2xl border-[3px] border-black flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:rounded-lg ${className}`}
       dangerouslySetInnerHTML={{ __html: svg }}
       role="img"
       aria-label="QR Code link to join group"

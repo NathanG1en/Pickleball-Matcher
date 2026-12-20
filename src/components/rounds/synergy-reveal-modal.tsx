@@ -157,7 +157,7 @@ export function SynergyPanel({
       {hasUncalculated && !isDismissedForSession && (
         <div
           data-testid="synergy-ineligibility-notice"
-          className="relative rounded-2xl border-2 border-black bg-amber-50 p-4 shadow-[3px_3px_0px_0px_#000] text-black"
+          className="relative rounded-2xl border-2 border-black bg-amber-50 p-4 text-black"
         >
           <div className="flex items-start gap-2.5 pr-8">
             <AlertTriangleIcon className="h-5 w-5 text-amber-900 shrink-0 select-none mt-0.5" />
@@ -198,7 +198,7 @@ export function SynergyPanel({
           return (
             <div
               key={court.courtNumber}
-              className="rounded-2xl border-2 border-black bg-neutral-50 p-4 shadow-[3px_3px_0px_0px_#000]"
+              className="rounded-2xl border-2 border-black bg-neutral-50 p-4"
             >
               <h4 className="mb-2 font-display text-base font-black uppercase text-black">
                 Court {court.courtNumber}

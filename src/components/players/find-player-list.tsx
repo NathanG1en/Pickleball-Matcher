@@ -129,7 +129,7 @@ export function FindPlayerList({
       {isFilterOpen && (
         <section
           data-testid="find-players-filter-panel"
-          className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-3.5 sm:p-4 shadow-[3px_3px_0px_0px_#000] space-y-3"
+          className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-3.5 sm:p-4 space-y-3"
         >
           <div className="flex items-center justify-between gap-2 border-b border-black/10 pb-2">
             <span className="text-xs font-black uppercase tracking-wider text-black">

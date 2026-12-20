@@ -577,7 +577,7 @@ export function PersonalTrainingPlanCard({
                         inPlan
                           ? "bg-[#ccff00] hover:bg-[#b8eb00] text-black cursor-pointer"
                           : isLimitReached
-                          ? "bg-neutral-100 text-neutral-400 border-neutral-300 cursor-not-allowed"
+                          ? "bg-neutral-100 text-neutral-500 border-neutral-300 cursor-not-allowed"
                           : "bg-white hover:bg-[#ccff00] text-black cursor-pointer"
                       }`}
                     >

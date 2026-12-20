@@ -352,7 +352,7 @@ export function RatingSlider({
             <span className="font-black text-black tabular-nums">
               {value.toFixed(2)} · {tier.name}
             </span>
-            <span className="mx-1 text-neutral-400">—</span>
+            <span className="mx-1 text-neutral-500">—</span>
             <span className="font-semibold text-neutral-600">{tier.shortDescription}</span>
           </p>
         )}
@@ -486,7 +486,7 @@ export function RatingSlider({
       {showDescription && (
         <div
           data-testid="rating-level-info"
-          className="rounded-xl border-2 border-black bg-[#FFFDF7] p-2.5 text-xs shadow-[2px_2px_0px_0px_#000] space-y-1"
+          className="rounded-xl border-2 border-black bg-[#FFFDF7] p-2.5 text-xs space-y-1"
         >
           <div className="flex items-center gap-2">
             <span className="font-mono font-black text-xs bg-[#ccff00] text-black border border-black px-1.5 py-0.5 rounded shadow-[1px_1px_0px_0px_#000]">

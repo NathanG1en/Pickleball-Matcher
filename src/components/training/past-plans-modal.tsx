@@ -116,7 +116,7 @@ export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalPro
                 <div
                   key={plan.id}
                   data-testid={`past-plan-card-${plan.year}-W${plan.weekNumber}`}
-                  className="bg-white border-2 border-black rounded-2xl shadow-[3px_3px_0px_0px_#000] overflow-hidden transition-[transform,background-color,box-shadow,border-color,color,opacity]"
+                  className="bg-white border-2 border-black rounded-2xl overflow-hidden transition-[transform,background-color,box-shadow,border-color,color,opacity]"
                 >
                   <div className="p-4 sm:p-5 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">

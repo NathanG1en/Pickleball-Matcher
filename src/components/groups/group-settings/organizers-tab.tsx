@@ -189,7 +189,7 @@ export function OrganizersTab({
         {hasChanges && (
           <div
             role="status"
-            className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50 border-2 border-black text-amber-900 text-xs font-bold shadow-[2px_2px_0px_0px_#000]"
+            className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50 border-2 border-black text-amber-900 text-xs font-bold"
           >
             <span className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-amber-500 motion-safe:animate-pulse" />
@@ -205,7 +205,7 @@ export function OrganizersTab({
         {statusMessage && (
           <div
             role="alert"
-            className={`p-3 rounded-xl border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] ${
+            className={`p-3 rounded-xl border-2 border-black text-xs font-bold ${
               statusMessage.type === "success"
                 ? "bg-[#ccff00] text-black"
                 : "bg-red-100 text-red-900"

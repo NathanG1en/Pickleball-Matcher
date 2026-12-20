@@ -91,6 +91,7 @@ export function GroupVisibilityControl({ groupId, initialIsPublic }: { groupId: 
                 onClick={() => setShowTooltip(false)}
                 aria-hidden="true"
               />
+              {/* ui-audit-ignore-next-line: floating tooltip popover */}
               <div
                 ref={tooltipRef}
                 role="tooltip"

@@ -466,7 +466,7 @@ export function TeamTournamentCreationForm({
               return (
                 <div
                   key={`pair-${p1Id}-${p2Id}`}
-                  className="flex items-center justify-between p-3 bg-neutral-50 border-2 border-black rounded-xl text-xs font-bold shadow-[2px_2px_0px_0px_#000]"
+                  className="flex items-center justify-between p-3 bg-neutral-50 border-2 border-black rounded-xl text-xs font-bold"
                 >
                   <div className="flex items-center gap-2">
                     <span className="px-2 py-0.5 rounded-md bg-[#ccff00] text-black font-bold text-xs border border-black">
@@ -601,7 +601,7 @@ export function TeamTournamentCreationForm({
             return (
               <div
                 key={`team-${teamIdx}`}
-                className="p-4 bg-neutral-50 border-2 border-black rounded-2xl space-y-3 shadow-[3px_3px_0px_0px_#000]"
+                className="p-4 bg-neutral-50 border-2 border-black rounded-2xl space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <input

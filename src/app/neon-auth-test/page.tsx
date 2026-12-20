@@ -173,7 +173,7 @@ export default function NeonAuthTestPage() {
         </div>
 
         {/* Configuration Overview Card */}
-        <div className="rounded-2xl border-[3px] border-black bg-white p-4 shadow-[4px_4px_0px_0px_#000] text-xs space-y-1.5">
+        <div className="rounded-2xl border-[3px] border-black bg-white p-4 text-xs space-y-1.5">
           <div className="font-bold text-black text-sm flex items-center justify-between">
             <span>Neon Branch & Auth Settings</span>
             <span className="rounded bg-black text-[#00E599] px-2 py-0.5 text-xs font-black">
@@ -192,7 +192,7 @@ export default function NeonAuthTestPage() {
         </div>
 
         {/* Live Session State Card */}
-        <div className="rounded-2xl border-[3px] border-black bg-[#CCFF00] p-4 shadow-[4px_4px_0px_0px_#000]">
+        <div className="rounded-2xl border-[3px] border-black bg-[#CCFF00] p-4">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-sm font-black uppercase text-black">
               Active Neon Auth Session
@@ -235,7 +235,7 @@ export default function NeonAuthTestPage() {
         </div>
 
         {/* Interactive Tabs */}
-        <div className="rounded-3xl border-[3px] border-black bg-white p-6 shadow-[6px_6px_0px_0px_#000]">
+        <div className="rounded-3xl border-[3px] border-black bg-white p-6">
           <div className="flex border-b-2 border-black pb-3 mb-6 gap-2">
             <button
               type="button"
@@ -448,7 +448,7 @@ export default function NeonAuthTestPage() {
         </div>
 
         {/* Server-Side Session Verification Card */}
-        <div className="rounded-2xl border-[3px] border-black bg-white p-4 shadow-[4px_4px_0px_0px_#000] space-y-3">
+        <div className="rounded-2xl border-[3px] border-black bg-white p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="font-display text-xs font-black uppercase text-black">
               Server-Side Session Test (Next.js Server Action)

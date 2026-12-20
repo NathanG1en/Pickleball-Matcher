@@ -109,7 +109,7 @@ export function GroupPollsCard({
                     {item.poll.title ? (
                       <>
                         <span>{item.poll.title}</span>
-                        <span className="mx-1.5 text-neutral-400">·</span>
+                        <span className="mx-1.5 text-neutral-500">·</span>
                       </>
                     ) : null}
                     <PollTimeDate

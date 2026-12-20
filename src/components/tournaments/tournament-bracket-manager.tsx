@@ -561,7 +561,7 @@ export function TournamentBracketManager({
                   return (
                     <div
                       key={m.id}
-                      className={`bracket-match-card rounded-2xl border-[3px] border-black p-4 shadow-[4px_4px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] bg-[#FFFDF7] relative ${
+                      className={`bracket-match-card rounded-2xl border-[3px] border-black p-4 transition-[transform,background-color,box-shadow,border-color,color,opacity] bg-[#FFFDF7] relative ${
                         isFinals ? "border-black ring-2 ring-black/20" : ""
                       }`}
                     >
@@ -607,7 +607,7 @@ export function TournamentBracketManager({
                         <div
                           className={`flex items-center justify-between p-2.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                             m.winnerId === m.participant1Id && m.winnerId !== null
-                              ? "bg-[#ccff00] border-black font-black text-black shadow-[2px_2px_0px_0px_#000]"
+                              ? "bg-[#ccff00] border-black font-black text-black"
                               : "bg-white border-neutral-300 text-neutral-800"
                           }`}
                         >
@@ -655,7 +655,7 @@ export function TournamentBracketManager({
                         <div
                           className={`flex items-center justify-between p-2.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                             m.winnerId === m.participant2Id && m.winnerId !== null
-                              ? "bg-[#ccff00] border-black font-black text-black shadow-[2px_2px_0px_0px_#000]"
+                              ? "bg-[#ccff00] border-black font-black text-black"
                               : "bg-white border-neutral-300 text-neutral-800"
                           }`}
                         >

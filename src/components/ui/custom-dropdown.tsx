@@ -129,6 +129,7 @@ export function CustomDropdown({
 
       {/* Dropdown Menu Popover */}
       {isOpen && (
+        // ui-audit-ignore-next-line: floating dropdown listbox popover
         <div
           id={listboxId}
           role="listbox"

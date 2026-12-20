@@ -588,7 +588,7 @@ function CurrentRoundEditor({
           return (
             <div
               key={court.courtNumber}
-              className={`court-card bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[3px_3px_0px_0px_#000] text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
+              className={`court-card bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5 text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                 isUnbalanced ? "ring-4 ring-[#ff6b6b]" : ""
               }`}
             >
@@ -913,7 +913,7 @@ function CurrentRoundEditor({
 
       {/* Sitting Players Section */}
       <section
-        className={`bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[3px_3px_0px_0px_#000] transition-colors ${
+        className={`bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5 transition-colors ${
           activeDropZone === "sitting-pool" ? "bg-amber-50 ring-2 ring-black" : ""
         }`}
         onDragOver={(e) => {
