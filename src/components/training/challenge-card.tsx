@@ -206,7 +206,11 @@ export function ChallengeCard({
               type="button"
               onClick={() => onCategorySelect(challenge.skillCategory)}
               aria-pressed={activeCategory === challenge.skillCategory}
-              className="px-3 py-1 rounded-full text-xs font-bold transition-colors border-2 border-black select-none cursor-pointer inline-block bg-black text-[#ccff00] hover:bg-neutral-800"
+              className={`px-3 py-1 rounded-full text-xs font-bold transition-colors border-2 border-black select-none cursor-pointer inline-block ${
+                activeCategory === challenge.skillCategory
+                  ? "bg-black text-[#ccff00] hover:bg-neutral-800"
+                  : "bg-white text-black hover:bg-neutral-100"
+              }`}
               title={badgeTitle}
             >
               {categoryLabel}
@@ -214,7 +218,11 @@ export function ChallengeCard({
           ) : (
             <Link
               href={filterHref}
-              className="px-3 py-1 rounded-full text-xs font-bold transition-colors border-2 border-black select-none cursor-pointer inline-block bg-black text-[#ccff00] hover:bg-neutral-800"
+              className={`px-3 py-1 rounded-full text-xs font-bold transition-colors border-2 border-black select-none cursor-pointer inline-block ${
+                activeCategory === challenge.skillCategory
+                  ? "bg-black text-[#ccff00] hover:bg-neutral-800"
+                  : "bg-white text-black hover:bg-neutral-100"
+              }`}
               title={badgeTitle}
             >
               {categoryLabel}
