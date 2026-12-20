@@ -306,10 +306,10 @@ export function TrainingCalendar({
     return (
       <section
         data-testid="training-calendar-card"
-        className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4"
+        className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4"
       >
         <div className="flex items-center gap-2.5 mb-3">
-          <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
+          <span className="w-8 h-8 rounded-xl bg-accent border-2 border-black flex items-center justify-center shrink-0">
             <CalendarIcon className="w-4 h-4 text-black" />
           </span>
           <div>
@@ -329,7 +329,7 @@ export function TrainingCalendar({
         <div>
           <Link
             href="/player-login?returnTo=/training"
-            className="inline-flex items-center justify-center w-full min-h-[44px] py-3 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] touch-manipulation select-none"
+            className="inline-flex items-center justify-center w-full min-h-[44px] py-3 px-4 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] touch-manipulation select-none"
           >
             Sign In to View Training Calendar →
           </Link>
@@ -341,12 +341,12 @@ export function TrainingCalendar({
   return (
     <section
       data-testid="training-calendar-card"
-      className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5 space-y-4"
+      className="bg-surface border-2 border-black rounded-2xl p-4 sm:p-5 space-y-4"
     >
       {/* Section Header + Month Stepper */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-md bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
+          <span className="w-6 h-6 rounded-md bg-accent border-2 border-black flex items-center justify-center shrink-0">
             <CalendarIcon className="w-3.5 h-3.5 text-black" />
           </span>
           <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight">
@@ -452,7 +452,7 @@ export function TrainingCalendar({
                     aria-pressed={isSelected}
                     className={`relative min-h-[48px] py-1.5 px-0.5 flex flex-col items-center justify-center gap-1 rounded-none bg-transparent border-0 active:bg-black/5 sm:active:bg-transparent sm:min-h-[54px] sm:p-1.5 sm:rounded-xl sm:justify-between sm:gap-0 transition-colors touch-manipulation cursor-pointer ${
                       isSelected
-                        ? "sm:bg-[#ccff00] sm:text-black sm:font-black sm:border-2 sm:border-black sm:shadow-[2px_2px_0px_0px_#000]"
+                        ? "sm:bg-accent sm:text-black sm:font-black sm:border-2 sm:border-black sm:shadow-[2px_2px_0px_0px_#000]"
                         : cell.isToday
                         ? "sm:bg-white sm:text-black sm:border-2 sm:border-black sm:hover:bg-neutral-50"
                         : cell.isCurrentMonth
@@ -465,7 +465,7 @@ export function TrainingCalendar({
                       <span
                         className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold leading-none sm:w-auto sm:h-auto sm:rounded-none sm:border-0 sm:bg-transparent sm:text-sm sm:leading-tight ${
                           isSelected
-                            ? "bg-[#ccff00] border-2 border-black text-black font-black"
+                            ? "bg-accent border-2 border-black text-black font-black"
                             : cell.isToday
                             ? "border-2 border-black text-black font-black"
                             : cell.isCurrentMonth
@@ -534,7 +534,7 @@ export function TrainingCalendar({
                   }
                   setIsLoggingForDate((prev) => !prev);
                 }}
-                className="shrink-0 min-h-[36px] px-4 py-1.5 rounded-full bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
+                className="shrink-0 min-h-[36px] px-4 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
               >
                 {isLoggingForDate ? "Close Logger" : "+ Log Drill"}
               </button>
@@ -557,7 +557,7 @@ export function TrainingCalendar({
         </div>
 
         {isLoggingForDate && selectedDateStr <= todayStr && challenges.length > 0 && (
-          <div className="p-3 rounded-xl bg-[#FFFDF7] border-2 border-black space-y-2.5">
+          <div className="p-3 rounded-xl bg-surface border-2 border-black space-y-2.5">
             <div>
               <label htmlFor="calendar-log-drill-select" className="block text-xs font-bold text-neutral-600 mb-1">
                 Select Drill for {selectedDateLabel}

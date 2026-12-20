@@ -383,7 +383,7 @@ export function DrillPreviewDrawer({
                     <Link
                       href={historyHref}
                       onClick={onClose}
-                      className="inline-flex items-center justify-center w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors touch-manipulation select-none"
+                      className="inline-flex items-center justify-center w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors touch-manipulation select-none"
                     >
                       View Full History →
                     </Link>
@@ -412,7 +412,7 @@ export function DrillPreviewDrawer({
                   aria-current={isActive ? "true" : undefined}
                   className={`h-2.5 rounded-full border border-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation ${
                     isActive
-                      ? "w-6 bg-[#ccff00]"
+                      ? "w-6 bg-accent"
                       : "w-2.5 bg-neutral-200 hover:bg-neutral-300"
                   }`}
                 />

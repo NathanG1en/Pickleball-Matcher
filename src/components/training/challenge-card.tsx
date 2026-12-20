@@ -104,7 +104,7 @@ export function ChallengeCard({
     <div
       data-testid={`challenge-card-${challenge.id}`}
       onClick={handleCardClick}
-      className={`bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5 flex flex-col justify-between overflow-hidden max-w-full ${
+      className={`bg-surface border-2 border-black rounded-2xl p-4 sm:p-5 flex flex-col justify-between overflow-hidden max-w-full ${
         onOpenPopout ? "cursor-pointer hover:bg-white transition-colors" : ""
       }`}
     >
@@ -171,7 +171,7 @@ export function ChallengeCard({
                 className={`px-3.5 py-1.5 rounded-full border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] select-none touch-manipulation transition-colors cursor-pointer whitespace-nowrap active:translate-x-[1px] active:translate-y-[1px] ${
                   inPersonalPlan
                     ? "bg-white hover:bg-neutral-100 text-black"
-                    : "bg-[#ccff00] hover:bg-[#b8eb00] text-black"
+                    : "bg-accent hover:bg-accent-hover text-black"
                 }`}
                 title={
                   inPersonalPlan
@@ -208,7 +208,7 @@ export function ChallengeCard({
               aria-pressed={activeCategory === challenge.skillCategory}
               className={`px-3 py-1 rounded-full text-xs font-bold transition-colors border-2 border-black select-none cursor-pointer inline-block ${
                 activeCategory === challenge.skillCategory
-                  ? "bg-black text-[#ccff00] hover:bg-neutral-800"
+                  ? "bg-black text-accent hover:bg-neutral-800"
                   : "bg-white text-black hover:bg-neutral-100"
               }`}
               title={badgeTitle}
@@ -220,7 +220,7 @@ export function ChallengeCard({
               href={filterHref}
               className={`px-3 py-1 rounded-full text-xs font-bold transition-colors border-2 border-black select-none cursor-pointer inline-block ${
                 activeCategory === challenge.skillCategory
-                  ? "bg-black text-[#ccff00] hover:bg-neutral-800"
+                  ? "bg-black text-accent hover:bg-neutral-800"
                   : "bg-white text-black hover:bg-neutral-100"
               }`}
               title={badgeTitle}
@@ -237,7 +237,7 @@ export function ChallengeCard({
           </span>
 
           {completed && (
-            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#ccff00] text-black border-2 border-black">
+            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-accent text-black border-2 border-black">
               Practiced ✓
             </span>
           )}

@@ -132,7 +132,7 @@ export function AddGuestForm({
               : undefined
           }
           disabled={isDisabled}
-          className="w-full min-h-12 py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-base font-black shadow-[0_3px_0_0_#000] active:translate-y-0.5 active:shadow-[0_1px_0_0_#000] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer touch-manipulation transition-[transform,background-color,box-shadow]"
+          className="w-full min-h-12 py-3 px-4 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-black text-base font-black shadow-[0_3px_0_0_#000] active:translate-y-0.5 active:shadow-[0_1px_0_0_#000] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer touch-manipulation transition-[transform,background-color,box-shadow]"
         >
           {isSubmitting ? "Adding..." : submitLabel}
         </button>

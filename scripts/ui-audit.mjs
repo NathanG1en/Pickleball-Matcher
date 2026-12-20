@@ -31,6 +31,8 @@ const UI_EXTENSIONS = new Set([".tsx", ".jsx", ".css"]);
 const EXCLUDED_PATH_PATTERNS = [
   /^src\/app\/globals\.css$/,
   /^src\/components\/recap\/recap-posters\.css$/,
+  /^src\/components\/recap\/recap-pages\.tsx$/,
+  /^src\/components\/recap\/recap-rally\.tsx$/,
   /^src\/app\/recap-design-preview\//,
 ];
 

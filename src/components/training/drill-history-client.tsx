@@ -257,7 +257,7 @@ export function EditableAttemptRow({
               <button
                 type="submit"
                 disabled={isPending}
-                className="min-h-[34px] px-3 rounded-lg bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] cursor-pointer touch-manipulation select-none disabled:opacity-50"
+                className="min-h-[34px] px-3 rounded-lg bg-accent hover:bg-accent-hover text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] cursor-pointer touch-manipulation select-none disabled:opacity-50"
               >
                 {isPending ? "Saving..." : "Save Changes"}
               </button>
@@ -437,7 +437,7 @@ export function EditAttemptButton({
         <button
           type="submit"
           disabled={isPending}
-          className="min-h-[34px] px-3 rounded-lg bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] cursor-pointer touch-manipulation select-none disabled:opacity-50"
+          className="min-h-[34px] px-3 rounded-lg bg-accent hover:bg-accent-hover text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] cursor-pointer touch-manipulation select-none disabled:opacity-50"
         >
           {isPending ? "Saving..." : "Save Changes"}
         </button>

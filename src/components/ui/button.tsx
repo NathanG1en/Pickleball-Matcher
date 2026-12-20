@@ -22,19 +22,19 @@ const baseClasses =
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#ccff00] text-black shadow-[4px_4px_0px_0px_#000] hover:bg-[#b8eb00] focus-visible:ring-black active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
+    "bg-accent text-black shadow-[4px_4px_0px_0px_#000] hover:bg-accent-hover focus-visible:ring-black active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
   secondary:
-    "bg-white text-black shadow-[4px_4px_0px_0px_#000] hover:bg-neutral-100 focus-visible:ring-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
+    "bg-white text-black shadow-[4px_4px_0px_0px_#000] hover:bg-neutral-100 focus-visible:ring-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
   dark:
-    "bg-black text-white shadow-[4px_4px_0px_0px_#000] hover:bg-neutral-800 focus-visible:ring-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
+    "bg-black text-white shadow-[4px_4px_0px_0px_#000] hover:bg-neutral-800 focus-visible:ring-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
   danger:
-    "bg-[#ff6b6b] text-black shadow-[4px_4px_0px_0px_#000] hover:bg-[#ff5252] focus-visible:ring-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
+    "bg-danger text-black shadow-[4px_4px_0px_0px_#000] hover:bg-danger-hover focus-visible:ring-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
   outline:
-    "bg-transparent text-black shadow-[4px_4px_0px_0px_#000] hover:bg-neutral-100 focus-visible:ring-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
+    "bg-transparent text-black shadow-[4px_4px_0px_0px_#000] hover:bg-neutral-100 focus-visible:ring-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
   ghost:
-    "bg-transparent text-black border-transparent shadow-none hover:bg-black/5 hover:border-black hover:shadow-[2px_2px_0px_0px_#000] focus-visible:ring-[#ccff00] active:translate-x-0.5 active:translate-y-0.5",
+    "bg-transparent text-black border-transparent shadow-none hover:bg-black/5 hover:border-black hover:shadow-[2px_2px_0px_0px_#000] focus-visible:ring-accent active:translate-x-0.5 active:translate-y-0.5",
   icon:
-    "bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 focus-visible:ring-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
+    "bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 focus-visible:ring-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

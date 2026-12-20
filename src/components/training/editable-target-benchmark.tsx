@@ -112,7 +112,7 @@ export function EditableTargetBenchmark({
             disabled={isPending}
             title="Save target"
             aria-label="Save target"
-            className="relative w-8 h-8 flex items-center justify-center rounded-lg bg-[#ccff00] hover:bg-[#b8eb00] border-2 border-black text-black text-xs font-bold cursor-pointer transition-colors disabled:opacity-50 before:absolute before:-inset-1.5 before:content-['']"
+            className="relative w-8 h-8 flex items-center justify-center rounded-lg bg-accent hover:bg-accent-hover border-2 border-black text-black text-xs font-bold cursor-pointer transition-colors disabled:opacity-50 before:absolute before:-inset-1.5 before:content-['']"
           >
             <CheckIcon className="w-3.5 h-3.5 stroke-3" />
           </button>

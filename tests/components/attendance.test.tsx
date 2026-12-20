@@ -149,7 +149,7 @@ describe("AttendanceManager Component", () => {
     expect(html).toContain("3.50");
     expect(html).toContain("Advanced Intermediate");
     expect(html).toContain('data-testid="rating-tick-2"');
-    expect(html).toContain('bg-[#ccff00]');
+    expect(html).toContain('bg-accent');
   });
 
   it("renders player search filter and pin buttons for each player", () => {

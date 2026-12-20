@@ -250,7 +250,7 @@ function MergeGuestModalContent({
               data-testid="merge-confirm-yes"
               disabled={isSaving}
               onClick={handleExecuteMerge}
-              className="text-sm bg-[#ccff00] hover:bg-[#b8eb00] text-black"
+              className="text-sm bg-accent hover:bg-accent-hover text-black"
             >
               {isSaving ? "Merging…" : "Yes"}
             </Button>
@@ -321,7 +321,7 @@ function MergeGuestModalContent({
                       onClick={() => togglePlayer(player.id)}
                       className={`flex items-center justify-between p-2 rounded-lg border cursor-pointer transition-colors ${
                         isChecked
-                          ? "border-black bg-[#fef08a]"
+                          ? "border-black bg-roster-card"
                           : "border-neutral-200 hover:bg-neutral-50"
                       }`}
                     >
@@ -378,7 +378,7 @@ function MergeGuestModalContent({
               variant="primary"
               data-testid="merge-guest-submit-button"
               disabled={isSaving || selectedIds.size < 2 || !mergedName.trim()}
-              className="text-sm bg-[#ccff00] hover:bg-[#b8eb00] text-black"
+              className="text-sm bg-accent hover:bg-accent-hover text-black"
             >
               {isSaving ? "Merging…" : "Merge Players"}
             </Button>

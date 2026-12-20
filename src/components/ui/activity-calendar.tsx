@@ -59,9 +59,9 @@ export function getActivityIntensity(
 export function getActivityIntensityBarClass(intensity: ActivityIntensity): string {
   switch (intensity) {
     case "low":
-      return "bg-[#ccff00] border border-black/75";
+      return "bg-accent border border-black/75";
     case "medium":
-      return "bg-[#65a30d]";
+      return "bg-lime-600";
     case "high":
       return "bg-black";
     default:
@@ -284,7 +284,7 @@ export function ActivityCalendar<T>({
                     aria-pressed={isSelected}
                     className={`relative min-h-[48px] py-1.5 px-0.5 flex flex-col items-center justify-center gap-1 rounded-none bg-transparent border-0 active:bg-black/5 sm:active:bg-transparent sm:min-h-[52px] sm:p-1.5 sm:rounded-xl sm:justify-between sm:gap-0 transition-colors touch-manipulation cursor-pointer ${
                       isSelected
-                        ? "sm:bg-[#ccff00] sm:text-black sm:font-black sm:border-2 sm:border-black sm:shadow-[2px_2px_0px_0px_#000]"
+                        ? "sm:bg-accent sm:text-black sm:font-black sm:border-2 sm:border-black sm:shadow-[2px_2px_0px_0px_#000]"
                         : cell.isToday
                           ? "sm:bg-white sm:text-black sm:border-2 sm:border-black sm:hover:bg-neutral-50"
                           : cell.isCurrentMonth
@@ -295,7 +295,7 @@ export function ActivityCalendar<T>({
                     <span
                       className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold leading-none sm:w-auto sm:h-auto sm:rounded-none sm:border-0 sm:bg-transparent sm:text-sm sm:leading-tight ${
                         isSelected
-                          ? "bg-[#ccff00] border-2 border-black text-black font-black"
+                          ? "bg-accent border-2 border-black text-black font-black"
                           : cell.isToday
                             ? "border-2 border-black text-black font-black"
                             : cell.isCurrentMonth

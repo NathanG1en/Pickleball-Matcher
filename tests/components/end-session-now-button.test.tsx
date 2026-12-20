@@ -42,7 +42,7 @@ describe("EndSessionNowButton Component", () => {
     expect(html).toContain("End</span>");
     expect(html).toContain("End Session</span>");
     expect(html).not.toContain("End Session Now");
-    expect(html).toContain("bg-[#ff6b6b]");
+    expect(html).toContain("bg-danger");
     expect(html).toContain("text-black");
     expect(html).toContain("border-2 border-black");
     expect(html).toContain("shadow-[2px_2px_0px_0px_#000]");
@@ -64,7 +64,7 @@ describe("EndSessionNowButton Component", () => {
 
     expect(html).toContain('data-testid="end-session-now-button"');
     expect(html).toContain("End Session");
-    expect(html).toContain("bg-[#ff6b6b]");
+    expect(html).toContain("bg-danger");
   });
 
   it("does not end anything on render; the confirmation names what will be lost", () => {

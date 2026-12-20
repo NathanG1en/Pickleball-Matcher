@@ -263,7 +263,7 @@ export function RatingSlider({
 
           <div
             data-testid="guest-rating-value"
-            className="absolute top-0 right-0 pointer-events-none z-20 font-mono font-black text-xs text-black bg-[#ccff00] border-2 border-black px-2.5 py-0.5 rounded-full whitespace-nowrap tabular-nums"
+            className="absolute top-0 right-0 pointer-events-none z-20 font-mono font-black text-xs text-black bg-accent border-2 border-black px-2.5 py-0.5 rounded-full whitespace-nowrap tabular-nums"
           >
             {value.toFixed(2)}
           </div>
@@ -277,7 +277,7 @@ export function RatingSlider({
           {/* Lime circular thumb with crisp black border */}
           <div
             aria-hidden="true"
-            className={`absolute -translate-x-1/2 -translate-y-1/2 top-[44px] w-6 h-6 rounded-full bg-[#ccff00] border-[2.5px] border-black z-25 pointer-events-none transition-transform ${
+            className={`absolute -translate-x-1/2 -translate-y-1/2 top-[44px] w-6 h-6 rounded-full bg-accent border-[2.5px] border-black z-25 pointer-events-none transition-transform ${
               isDragging ? "scale-115" : ""
             }`}
             style={{ left: `calc(10px + (100% - 20px) * ${percent / 100})` }}
@@ -389,10 +389,10 @@ export function RatingSlider({
           }`}
           style={{ left: `calc(8px + (100% - 16px) * ${percent / 100})` }}
         >
-          <div className="font-mono font-black text-xs text-black bg-[#ccff00] border-2 border-black px-2 py-0.5 rounded-lg shadow-[1.5px_1.5px_0px_0px_#000] whitespace-nowrap">
+          <div className="font-mono font-black text-xs text-black bg-accent border-2 border-black px-2 py-0.5 rounded-lg shadow-[1.5px_1.5px_0px_0px_#000] whitespace-nowrap">
             {value.toFixed(2)}
           </div>
-          <div className="w-1.5 h-1.5 bg-[#ccff00] border-r-2 border-b-2 border-black rotate-45 -mt-1" />
+          <div className="w-1.5 h-1.5 bg-accent border-r-2 border-b-2 border-black rotate-45 -mt-1" />
         </div>
 
         {/* The horizontal number line */}
@@ -486,10 +486,10 @@ export function RatingSlider({
       {showDescription && (
         <div
           data-testid="rating-level-info"
-          className="rounded-xl border-2 border-black bg-[#FFFDF7] p-2.5 text-xs space-y-1"
+          className="rounded-xl border-2 border-black bg-surface p-2.5 text-xs space-y-1"
         >
           <div className="flex items-center gap-2">
-            <span className="font-mono font-black text-xs bg-[#ccff00] text-black border border-black px-1.5 py-0.5 rounded shadow-[1px_1px_0px_0px_#000]">
+            <span className="font-mono font-black text-xs bg-accent text-black border border-black px-1.5 py-0.5 rounded shadow-[1px_1px_0px_0px_#000]">
               {value.toFixed(2)}
             </span>
             <span className="font-bold text-black">

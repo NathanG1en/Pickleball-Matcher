@@ -101,7 +101,7 @@ export default async function GuestProfilePage({
           </div>
         )}
         {/* Profile Header (mirrors normal player profile in muted gray) */}
-        <header className="rounded-2xl border-2 border-black bg-[#F4F4F5] p-5 lg:p-7">
+        <header className="rounded-2xl border-2 border-black bg-zinc-100 p-5 lg:p-7">
           <div className="min-w-0 flex-1 space-y-3">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div
@@ -165,7 +165,7 @@ export default async function GuestProfilePage({
         </header>
 
         {/* Overall Stats Card (mirrors normal player profile in muted gray) */}
-        <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-[#F4F4F5] overflow-hidden">
+        <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-zinc-100 overflow-hidden">
           <div className="grid grid-cols-3 divide-x-2 divide-black/15 text-center">
             <div className="min-w-0 py-4 px-1">
               <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
@@ -225,7 +225,7 @@ export default async function GuestProfilePage({
               <p className="text-xs font-bold text-neutral-700">8 matches together</p>
             </div>
           </div>
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#F4F4F5]/65 p-4 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-100/65 p-4 text-center">
             <div className="inline-flex items-center gap-1.5 text-sm font-black text-black">
               <LockIcon className="h-4 w-4 shrink-0" />
               <span>Partner Chemistry</span>
@@ -240,7 +240,7 @@ export default async function GuestProfilePage({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Right column: Groups & Actions */}
           <div className="space-y-5 lg:col-span-5 xl:col-span-4 order-1 lg:order-2">
-            <section className="rounded-2xl border-2 border-black bg-[#F4F4F5] p-5">
+            <section className="rounded-2xl border-2 border-black bg-zinc-100 p-5">
               <h2 className="mb-3 font-subtitle text-sm sm:text-base font-extrabold text-black">
                 Shared Groups
               </h2>
@@ -288,26 +288,26 @@ export default async function GuestProfilePage({
             {/* Rating Trend (blurred) */}
             <section
               aria-label="Rating history unavailable for guests"
-              className="relative rounded-2xl border-2 border-black bg-[#F4F4F5] p-5 overflow-hidden"
+              className="relative rounded-2xl border-2 border-black bg-zinc-100 p-5 overflow-hidden"
             >
               <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-neutral-700 mb-3">
                 Rating Trend
               </h2>
               <div aria-hidden="true" className="blur-[6px] select-none pointer-events-none opacity-65">
                 <svg viewBox="0 0 360 110" className="w-full h-28" fill="none">
-                  <line x1="0" y1="25" x2="360" y2="25" stroke="#d4d4d8" strokeWidth="1" />
-                  <line x1="0" y1="60" x2="360" y2="60" stroke="#d4d4d8" strokeWidth="1" />
-                  <line x1="0" y1="95" x2="360" y2="95" stroke="#d4d4d8" strokeWidth="1" />
+                  <line x1="0" y1="25" x2="360" y2="25" stroke="var(--color-divider)" strokeWidth="1" />
+                  <line x1="0" y1="60" x2="360" y2="60" stroke="var(--color-divider)" strokeWidth="1" />
+                  <line x1="0" y1="95" x2="360" y2="95" stroke="var(--color-divider)" strokeWidth="1" />
                   <polyline
                     points="10,85 75,72 140,76 205,54 270,42 345,28"
-                    stroke="#52525b"
+                    stroke="var(--color-ink)"
                     strokeWidth="3"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                 </svg>
               </div>
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#F4F4F5]/65 p-4 text-center">
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-100/65 p-4 text-center">
                 <div className="inline-flex items-center gap-1.5 text-sm font-black text-black">
                   <LockIcon className="h-4 w-4 shrink-0" />
                   <span>Rating History</span>
@@ -321,7 +321,7 @@ export default async function GuestProfilePage({
             {/* Recent Activity (blurred) */}
             <section
               aria-label="Recent activity unavailable for guests"
-              className="relative rounded-2xl border-2 border-black bg-[#F4F4F5] p-5 overflow-hidden"
+              className="relative rounded-2xl border-2 border-black bg-zinc-100 p-5 overflow-hidden"
             >
               <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-neutral-700 mb-3">
                 Recent Activity
@@ -340,7 +340,7 @@ export default async function GuestProfilePage({
                   </div>
                 ))}
               </div>
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#F4F4F5]/65 p-4 text-center">
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-100/65 p-4 text-center">
                 <div className="inline-flex items-center gap-1.5 text-sm font-black text-black">
                   <LockIcon className="h-4 w-4 shrink-0" />
                   <span>Past Sessions</span>

@@ -30,7 +30,7 @@ export function PlayCountPanel({
             <tr
               key={row.playerId}
               data-viewer-row={row.playerId === viewerPlayerId ? "true" : undefined}
-              className={`border-t border-neutral-200 ${row.playerId === viewerPlayerId ? "bg-[#ccff00]" : ""}`}
+              className={`border-t border-neutral-200 ${row.playerId === viewerPlayerId ? "bg-accent" : ""}`}
             >
               <th scope="row" className="px-4 py-2 text-left font-bold text-black">
                 {playerNames[row.playerId] ?? "Player"}

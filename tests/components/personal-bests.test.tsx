@@ -60,7 +60,7 @@ describe("PersonalBests", () => {
     expect(html).toMatch(/<details open="" class="group\/pb" data-testid="personal-best-1"/);
     expect(html).toMatch(/<details class="group\/pb" data-testid="personal-best-2"/);
     expect(html).toMatch(/<details class="group\/pb" data-testid="personal-best-3"/);
-    expect(html).toContain("#facc15"); // rays around the top medal
+    expect(html).toContain("var(--color-host-badge)"); // rays around the top medal
     expect(html).toContain(">42</span>");
     expect(html).toContain("Wind from the left");
     // Delete only on results the viewer logged

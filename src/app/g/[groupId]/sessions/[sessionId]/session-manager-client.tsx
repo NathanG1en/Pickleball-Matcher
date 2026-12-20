@@ -2334,7 +2334,7 @@ export function SessionManagerClient({
             </span>
             <span
               className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black tabular-nums ${
-                isT1Winner ? "bg-[#ccff00] text-black" : "bg-neutral-100 text-neutral-800"
+                isT1Winner ? "bg-accent text-black" : "bg-neutral-100 text-neutral-800"
               }`}
             >
               {m.team1Score ?? 0}
@@ -2350,7 +2350,7 @@ export function SessionManagerClient({
             </span>
             <span
               className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black tabular-nums ${
-                isT2Winner ? "bg-[#ccff00] text-black" : "bg-neutral-100 text-neutral-800"
+                isT2Winner ? "bg-accent text-black" : "bg-neutral-100 text-neutral-800"
               }`}
             >
               {m.team2Score ?? 0}
@@ -2542,7 +2542,7 @@ export function SessionManagerClient({
               type="button"
               onClick={() => openSessionSettingsModal("attendance")}
               aria-label="Session Settings"
-              className="inline-flex items-center gap-1.5 min-h-11 py-2 px-3 rounded-xl bg-white border-2 border-black font-black text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-11 py-2 px-3 rounded-xl bg-white border-2 border-black font-black text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer"
             >
               <GearIcon className="h-4 w-4 shrink-0" />
               <span>
@@ -2576,7 +2576,7 @@ export function SessionManagerClient({
           {groupName && (
             <div className="flex items-center gap-2">
               <span
-                className="inline-block w-2.5 h-2.5 rounded-full bg-[#ccff00] border border-black shrink-0"
+                className="inline-block w-2.5 h-2.5 rounded-full bg-accent border border-black shrink-0"
                 aria-hidden="true"
               />
               <span className="text-xs font-black text-black/80 tracking-wide">
@@ -2642,7 +2642,7 @@ export function SessionManagerClient({
                     type="button"
                     onClick={() => setDismissedOverCapacityKey(null)}
                     data-testid="reopen-court-adjustment-button"
-                    className="shrink-0 whitespace-nowrap rounded-lg bg-[#b8eb00] border-2 border-black shadow-[2px_2px_0px_0px_#000] px-3 py-1.5 text-xs font-black text-black cursor-pointer"
+                    className="shrink-0 whitespace-nowrap rounded-lg bg-accent-hover border-2 border-black shadow-[2px_2px_0px_0px_#000] px-3 py-1.5 text-xs font-black text-black cursor-pointer"
                   >
                     Adjust Courts
                   </button>
@@ -2654,7 +2654,7 @@ export function SessionManagerClient({
       )}
       {activeProposal?.sitting.length === 1 && (currentSession.stayTogetherPairs ?? []).some(pair => pair.includes(activeProposal.sitting[0]) && pair.every(id => currentAttendance.some(a => a.playerId === id && a.leftRound === null))) && <p role="status" className="rounded-xl border-2 border-black bg-amber-50 p-3 text-sm font-bold">{playerNames[activeProposal.sitting[0]]} is sitting this round to rotate playing time. Their Stay Together pairing is saved for later rounds.</p>}
       {error && (
-        <div role="alert" className="p-4 rounded-xl bg-[#ff6b6b] border-2 border-black text-black font-black text-sm">
+        <div role="alert" className="p-4 rounded-xl bg-danger border-2 border-black text-black font-black text-sm">
           {error}
         </div>
       )}
@@ -2667,7 +2667,7 @@ export function SessionManagerClient({
             {groupName && (
               <div className="flex items-center gap-2">
                 <span
-                  className="inline-block w-2.5 h-2.5 rounded-full bg-[#ccff00] border border-black shrink-0"
+                  className="inline-block w-2.5 h-2.5 rounded-full bg-accent border border-black shrink-0"
                   aria-hidden="true"
                 />
                 <span className="text-xs font-black text-black/80 tracking-wide">
@@ -2759,7 +2759,7 @@ export function SessionManagerClient({
           {viewerSessionStats && (
             <div
               data-testid="personal-session-summary"
-              className="p-4 rounded-2xl border-2 border-black bg-[#ccff00]/25 space-y-3"
+              className="p-4 rounded-2xl border-2 border-black bg-accent/25 space-y-3"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-black uppercase tracking-wider text-neutral-800">
@@ -2819,7 +2819,7 @@ export function SessionManagerClient({
                   <div className="space-y-1">
                     <div className="flex items-center gap-2.5">
                       <span
-                        className="inline-block w-1.5 h-6 rounded-full bg-[#ccff00] border border-black shrink-0"
+                        className="inline-block w-1.5 h-6 rounded-full bg-accent border border-black shrink-0"
                         aria-hidden="true"
                       />
                       <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
@@ -2881,7 +2881,7 @@ export function SessionManagerClient({
                       <div className="space-y-1">
                         <div className="flex items-center gap-2.5">
                           <span
-                            className="inline-block w-1.5 h-6 rounded-full bg-[#ccff00] border border-black shrink-0"
+                            className="inline-block w-1.5 h-6 rounded-full bg-accent border border-black shrink-0"
                             aria-hidden="true"
                           />
                           <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
@@ -3102,7 +3102,7 @@ export function SessionManagerClient({
                 onClick={() => void handleSetMyAttendance(viewerAttendance.leftRound !== null)}
                 disabled={isMyAttendancePending}
                 data-testid={viewerAttendance.leftRound === null ? "leave-after-game-button" : "stay-in-session-button"}
-                className="inline-flex min-h-11 shrink-0 items-center rounded-xl border-2 border-black bg-[#FFFDF7] px-3 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
+                className="inline-flex min-h-11 shrink-0 items-center rounded-xl border-2 border-black bg-surface px-3 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] hover:bg-accent active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
               >
                 {isMyAttendancePending
                   ? "Saving…"
@@ -3121,7 +3121,7 @@ export function SessionManagerClient({
             <section aria-label="Past Rounds" className="space-y-4">
               <div className="flex items-center gap-2.5">
                 <span
-                  className="inline-block w-1.5 h-6 rounded-full bg-[#ccff00] border border-black shrink-0"
+                  className="inline-block w-1.5 h-6 rounded-full bg-accent border border-black shrink-0"
                   aria-hidden="true"
                 />
                 <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
@@ -3178,10 +3178,10 @@ export function SessionManagerClient({
           <div
             ref={sessionSettingsDialogRef}
             tabIndex={-1}
-            className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden text-black focus:outline-none"
+            className="bg-surface border-[3px] border-black rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden text-black focus:outline-none"
           >
             {/* Modal Header & Tabs (Static to box) */}
-            <div className="pt-5 px-5 pb-0 shrink-0 bg-[#FFFDF7]">
+            <div className="pt-5 px-5 pb-0 shrink-0 bg-surface">
               <div className="flex items-center justify-between pb-3">
                 <h3
                   id="session-settings-modal-title"
@@ -3198,7 +3198,7 @@ export function SessionManagerClient({
 
               {/* 4-Tab Full-Width Underline Navigation */}
               <div
-                className={`grid ${canManage ? "grid-cols-4" : "grid-cols-2"} border-b border-[#E5E5E0] -mx-5 px-2`}
+                className={`grid ${canManage ? "grid-cols-4" : "grid-cols-2"} border-b border-divider -mx-5 px-2`}
                 role="tablist"
                 aria-label="Session settings modal tabs"
               >
@@ -3276,7 +3276,7 @@ export function SessionManagerClient({
                 className={`px-5 py-2.5 text-xs font-bold border-b shrink-0 flex items-center gap-1.5 ${
                   isOverCapacity
                     ? "bg-rose-50 border-rose-200 text-rose-900"
-                    : "bg-[#ccff00]/25 border-[#E5E5E0] text-black"
+                    : "bg-accent/25 border-divider text-black"
                 }`}
               >
                 {isOverCapacity ? (
@@ -3326,7 +3326,7 @@ export function SessionManagerClient({
                               iconClassName="w-4 h-4 text-black"
                             />
                             {isPinned && (
-                              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-black text-[#ccff00] flex items-center justify-center border border-white">
+                              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-black text-accent flex items-center justify-center border border-white">
                                 <PinIcon className="w-2 h-2" filled={true} />
                               </span>
                             )}
@@ -3368,7 +3368,7 @@ export function SessionManagerClient({
                               data-testid={`attendance-present-${p.name}`}
                               className={`relative rounded-md px-2 py-0.5 text-xs font-bold transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${
                                 isPresent
-                                  ? "bg-[#ccff00] text-black border border-black"
+                                  ? "bg-accent text-black border border-black"
                                   : "border border-transparent text-neutral-600 hover:text-black"
                               } disabled:opacity-50 disabled:cursor-not-allowed`}
                             >
@@ -3443,7 +3443,7 @@ export function SessionManagerClient({
                       aria-controls="session-add-guest-form"
                       data-testid="toggle-session-add-guest"
                       className={`min-h-10 py-2 px-3 rounded-xl border-[1.5px] border-black text-xs font-bold leading-tight shrink-0 cursor-pointer transition-colors ${
-                        isAddGuestOpen ? "bg-[#ccff00] text-black" : "bg-white text-black hover:bg-neutral-50"
+                        isAddGuestOpen ? "bg-accent text-black" : "bg-white text-black hover:bg-neutral-50"
                       }`}
                     >
                       + Guest
@@ -3466,7 +3466,7 @@ export function SessionManagerClient({
                     nameInputId="session-guest-name"
                     ratingId="session-guest-rating"
                     ratingTestId="session-guest-rating"
-                    className="pb-4 border-b border-[#E5E5E0]"
+                    className="pb-4 border-b border-divider"
                   />
                 )}
 
@@ -3488,7 +3488,7 @@ export function SessionManagerClient({
                     {shouldShowRebalancePrompt && canManage && (
                       <div
                         data-testid="guided-court-choice-card"
-                        className="pb-4 border-b border-[#E5E5E0] space-y-2"
+                        className="pb-4 border-b border-divider space-y-2"
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-neutral-800 block">
@@ -3527,7 +3527,7 @@ export function SessionManagerClient({
 
                     {/* Present Section */}
                     <div>
-                      <div className="flex items-center justify-between pb-2 border-b border-[#E5E5E0]">
+                      <div className="flex items-center justify-between pb-2 border-b border-divider">
                         <h4 className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-black">
                           Present ({displayedAttendancePlayers.filter((p) => isPresentNow(p.id)).length})
                         </h4>
@@ -3541,15 +3541,15 @@ export function SessionManagerClient({
                           No players currently marked present.
                         </p>
                       ) : (
-                        <div className="divide-y divide-[#E5E5E0]" data-testid="attendance-present-list">
+                        <div className="divide-y divide-divider" data-testid="attendance-present-list">
                           {presentAttendancePlayers.map((p) => renderAttendanceRow(p, false))}
                         </div>
                       )}
                     </div>
 
                     {/* Not Present / Left Section */}
-                    <div className="pt-2 border-t border-[#E5E5E0]">
-                      <div className="flex items-center justify-between pb-2 border-b border-[#E5E5E0]">
+                    <div className="pt-2 border-t border-divider">
+                      <div className="flex items-center justify-between pb-2 border-b border-divider">
                         <h4 className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-neutral-700">
                           Not here / Left ({displayedAttendancePlayers.filter((p) => !isPresentNow(p.id)).length})
                         </h4>
@@ -3563,7 +3563,7 @@ export function SessionManagerClient({
                           All players are currently present.
                         </p>
                       ) : (
-                        <div className="divide-y divide-[#E5E5E0]" data-testid="attendance-not-present-list">
+                        <div className="divide-y divide-divider" data-testid="attendance-not-present-list">
                           {notPresentAttendancePlayers.map((p) => renderAttendanceRow(p, true))}
                         </div>
                       )}
@@ -3608,7 +3608,7 @@ export function SessionManagerClient({
                 )}
 
                 {/* Active Courts Counter */}
-                <div className="flex items-center justify-between gap-3 pt-4 border-t border-[#E5E5E0]">
+                <div className="flex items-center justify-between gap-3 pt-4 border-t border-divider">
                   <div className="min-w-0">
                     <span className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-black block">
                       Active Courts
@@ -3651,7 +3651,7 @@ export function SessionManagerClient({
                 </div>
 
                 {/* Individual Court Rows */}
-                <div className="divide-y divide-[#E5E5E0] border-t border-[#E5E5E0]">
+                <div className="divide-y divide-divider border-t border-divider">
                   {courtConfigPlayerCounts.slice(0, courtConfigCourts).map((size, index) => (
                     <div key={index} className="flex items-center justify-between gap-2 py-2.5 font-bold">
                       <span className="text-sm font-bold text-black shrink-0">Court {index + 1}</span>
@@ -3683,7 +3683,7 @@ export function SessionManagerClient({
                 role="tabpanel"
                 id="tabpanel-preferences"
                 aria-labelledby="tab-preferences"
-                className="divide-y divide-[#E5E5E0]"
+                className="divide-y divide-divider"
               >
                 <div className="py-3.5 first:pt-0 flex items-start justify-between gap-4">
                   <div className="space-y-1">
@@ -3706,7 +3706,7 @@ export function SessionManagerClient({
                       data-testid="confirm-matchups-toggle-pref"
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-[#ccff00] rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
+                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-accent rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
                   </label>
                 </div>
                 <div className="py-3.5 flex items-start justify-between gap-4">
@@ -3730,7 +3730,7 @@ export function SessionManagerClient({
                       data-testid="show-first-server-toggle"
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-[#ccff00] rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
+                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-accent rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
                   </label>
                 </div>
                 <div className="py-3.5 flex items-start justify-between gap-4">
@@ -3754,7 +3754,7 @@ export function SessionManagerClient({
                       data-testid="manual-edit-prompts-toggle"
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-[#ccff00] rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
+                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-accent rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
                   </label>
                 </div>
               </div>
@@ -3795,7 +3795,7 @@ export function SessionManagerClient({
             </div>
 
             {/* Sticky Modal Footer */}
-            <div className="px-5 py-3 border-t border-[#E5E5E0] bg-[#FFFDF7] shrink-0 flex items-center justify-between gap-3">
+            <div className="px-5 py-3 border-t border-divider bg-surface shrink-0 flex items-center justify-between gap-3">
               <span className="text-xs font-bold text-neutral-600">
                 {presentCount} present · {courtConfigCourts} {courtConfigCourts === 1 ? "court" : "courts"}
               </span>
@@ -3813,7 +3813,7 @@ export function SessionManagerClient({
                   (modalTab === "court_config" || hasDirtyCourtConfig) &&
                   (isPending || isOverCapacity || courtConfigCourts < 1)
                 }
-                className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:shadow-none cursor-pointer transition-[transform,background-color,box-shadow,border-color,color,opacity]"
+                className="px-5 py-2 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:shadow-none cursor-pointer transition-[transform,background-color,box-shadow,border-color,color,opacity]"
               >
                 {isPending && (modalTab === "court_config" || hasDirtyCourtConfig) ? "Saving..." : "Done"}
               </button>

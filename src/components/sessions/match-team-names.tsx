@@ -31,7 +31,7 @@ export function MatchTeamNames({
             {isViewer ? (
               <span
                 data-viewer-highlight="true"
-                className="bg-[#ccff00] text-black font-black px-1.5 py-0.5 rounded-md"
+                className="bg-accent text-black font-black px-1.5 py-0.5 rounded-md"
               >
                 {player.name}
               </span>

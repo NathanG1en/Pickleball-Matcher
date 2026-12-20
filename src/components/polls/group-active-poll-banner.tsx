@@ -27,10 +27,10 @@ export function GroupActivePollBanner({
         const viewerVoted = hasAccountVotedInPoll(item, viewerAccountId);
         const ctaLabel = isOpen && !viewerVoted ? (isOpenSignup ? "Join →" : "Vote →") : "View →";
         const bgClass = isConfirmed
-          ? "bg-[#DCFCE7]"
+          ? "bg-green-100"
           : isOpen
-            ? "bg-[#FEF9C3]"
-            : "bg-[#FFFDF7]";
+            ? "bg-yellow-100"
+            : "bg-surface";
 
         const subtitleParts: string[] = [];
         if (isOpenSignup) {

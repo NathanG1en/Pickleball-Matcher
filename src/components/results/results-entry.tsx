@@ -164,7 +164,7 @@ function ViewerRoundCard({
     <section
       data-testid="viewer-round-card"
       aria-live="polite"
-      className="rounded-2xl border-[3px] border-black bg-[#ccff00] p-4"
+      className="rounded-2xl border-[3px] border-black bg-accent p-4"
     >
       <h2 className="font-display text-3xl font-black uppercase leading-none text-black">
         You&apos;re on Court {match.courtNumber}
@@ -340,7 +340,7 @@ export function ResultsEntryView({
             Round {roundNumber}
           </h1>
           {!canManage && (
-            <span className="inline-block px-2 py-0.5 rounded-lg text-xs font-bold text-black bg-[#ccff00] border border-black shrink-0">
+            <span className="inline-block px-2 py-0.5 rounded-lg text-xs font-bold text-black bg-accent border border-black shrink-0">
               Live Games
             </span>
           )}
@@ -386,7 +386,7 @@ export function ResultsEntryView({
       {hasUtilityStrip && (
         <div
           data-testid="sitting-out-panel"
-          className="bg-[#FFFDF7] border-2 border-black rounded-xl overflow-hidden"
+          className="bg-surface border-2 border-black rounded-xl overflow-hidden"
         >
           <div className="px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-1.5 min-w-0 text-xs">
@@ -402,7 +402,7 @@ export function ResultsEntryView({
                   aria-expanded={openDrawer === "stats"}
                   onClick={() => setOpenDrawer((prev) => (prev === "stats" ? null : "stats"))}
                   className={`relative inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-[1.5px] border-black text-xs font-bold cursor-pointer touch-manipulation transition-colors before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${
-                    openDrawer === "stats" ? "bg-black text-[#ccff00]" : "bg-white text-black hover:bg-neutral-50"
+                    openDrawer === "stats" ? "bg-black text-accent" : "bg-white text-black hover:bg-neutral-50"
                   }`}
                 >
                   <span>Stats</span>
@@ -415,10 +415,10 @@ export function ResultsEntryView({
                   aria-expanded={openDrawer === "up_next"}
                   onClick={() => setOpenDrawer((prev) => (prev === "up_next" ? null : "up_next"))}
                   className={`relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border-[1.5px] border-black text-xs font-bold cursor-pointer touch-manipulation transition-colors before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${
-                    openDrawer === "up_next" ? "bg-black text-[#ccff00]" : "bg-white text-black hover:bg-neutral-50"
+                    openDrawer === "up_next" ? "bg-black text-accent" : "bg-white text-black hover:bg-neutral-50"
                   }`}
                 >
-                  <span className="w-2 h-2 rounded-full bg-[#ccff00] border border-black shrink-0" />
+                  <span className="w-2 h-2 rounded-full bg-accent border border-black shrink-0" />
                   <span>Up Next (R{roundNumber + 1})</span>
                   <ChevronDownIcon className={`h-3 w-3 transition-transform ${openDrawer === "up_next" ? "rotate-180" : ""}`} />
                 </button>
@@ -428,20 +428,20 @@ export function ResultsEntryView({
 
           {/* Inline Collapsible Stats Drawer */}
           {openDrawer === "stats" && playCountRows && playCountRows.length > 0 && (
-            <div className="border-t border-[#E5E5E0] px-3 py-2.5 bg-white">
+            <div className="border-t border-divider px-3 py-2.5 bg-white">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-[#E5E5E0] text-left text-[11px] font-black uppercase tracking-wider text-neutral-500">
+                  <tr className="border-b border-divider text-left text-[11px] font-black uppercase tracking-wider text-neutral-500">
                     <th className="py-1 pr-2">Player</th>
                     <th className="py-1 px-2 text-right">Played</th>
                     <th className="py-1 pl-2 text-right">Sat</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E5E0]">
+                <tbody className="divide-y divide-divider">
                   {playCountRows.map((row) => {
                     const isViewer = Boolean(viewerPlayerId && row.playerId === viewerPlayerId);
                     return (
-                      <tr key={row.playerId} className={isViewer ? "bg-[#ccff00]/20 font-black" : ""}>
+                      <tr key={row.playerId} className={isViewer ? "bg-accent/20 font-black" : ""}>
                         <td className="py-1.5 pr-2 font-bold text-black">
                           {playerNames[row.playerId] ?? row.playerId}
                           {isViewer && <span className="ml-1.5 text-[10px] font-black uppercase text-neutral-600">(You)</span>}
@@ -458,7 +458,7 @@ export function ResultsEntryView({
 
           {/* Inline Collapsible Up Next Drawer */}
           {openDrawer === "up_next" && upcomingProposal && (
-            <div data-testid="upcoming-lineup-preview" className="border-t border-[#E5E5E0] px-3 py-2.5 bg-white space-y-2">
+            <div data-testid="upcoming-lineup-preview" className="border-t border-divider px-3 py-2.5 bg-white space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-black uppercase tracking-wider text-neutral-500">
                   Round {roundNumber + 1} Lineup Preview
@@ -473,7 +473,7 @@ export function ResultsEntryView({
                   </button>
                 )}
               </div>
-              <div className="divide-y divide-[#E5E5E0]">
+              <div className="divide-y divide-divider">
                 {upcomingProposal.courts.map((c) => (
                   <div key={c.courtNumber} className="py-1.5 text-xs">
                     <span className="font-black text-black">Court {c.courtNumber}: </span>
@@ -485,7 +485,7 @@ export function ResultsEntryView({
                 ))}
               </div>
               {upcomingProposal.sitting.length > 0 && (
-                <p className="text-xs font-semibold text-neutral-600 pt-1 border-t border-[#E5E5E0]">
+                <p className="text-xs font-semibold text-neutral-600 pt-1 border-t border-divider">
                   <span className="font-bold">Sitting Next: </span>
                   {upcomingProposal.sitting.map((id) => playerNames[id] ?? id).join(", ")}
                 </p>
@@ -550,7 +550,7 @@ export function ResultsEntryView({
             const isServing = firstServingTeam === team;
             const scoreVal = team === 1 ? matchScores.team1 : matchScores.team2;
             const isWinner = (team === 1 ? isT1Winner : isT2Winner) && !isCancelled && !isTie;
-            const bgClass = team === 1 ? "bg-[#E8F4FD]" : "bg-[#FEF7C3]";
+            const bgClass = team === 1 ? "bg-team-1" : "bg-team-2";
 
             return (
               <div
@@ -569,7 +569,7 @@ export function ResultsEntryView({
                     ))}
                   </span>
                   {isViewer && (
-                    <span className="rounded bg-black px-1.5 py-0.5 text-[10px] font-black uppercase text-[#ccff00] shrink-0">
+                    <span className="rounded bg-black px-1.5 py-0.5 text-[10px] font-black uppercase text-accent shrink-0">
                       YOU
                     </span>
                   )}
@@ -616,8 +616,8 @@ export function ResultsEntryView({
                       aria-label={`Select Court ${match.courtNumber} Team ${team} as Winner`}
                       className={`relative inline-flex min-h-9 py-1.5 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-black text-xs font-bold leading-tight transition-colors cursor-pointer touch-manipulation shrink-0 disabled:opacity-40 before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] ${
                         isWinner
-                          ? "bg-black text-[#ccff00]"
-                          : "bg-[#fde047] hover:bg-[#facc15] text-black"
+                          ? "bg-black text-accent"
+                          : "bg-warning hover:bg-yellow-400 text-black"
                       }`}
                     >
                       <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isWinner ? "fill-current" : ""}`} />
@@ -637,12 +637,12 @@ export function ResultsEntryView({
                 isCancelled
                   ? "bg-neutral-100 opacity-60 border-neutral-400"
                   : hasRecordedResult
-                  ? "bg-[#ecfdf5] border-emerald-600"
-                  : "bg-[#FFFDF7] border-black"
+                  ? "bg-emerald-50 border-emerald-600"
+                  : "bg-surface border-black"
               }`}
             >
               {/* Card Header */}
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E5E5E0]">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-divider">
                 <div className="flex items-center gap-2 min-w-0 flex-wrap">
                   <span className="font-display text-xl sm:text-2xl font-black uppercase text-black">
                     Court {match.courtNumber}
@@ -654,7 +654,7 @@ export function ResultsEntryView({
                     <span
                       role="status"
                       aria-live="polite"
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#fde047] border border-black px-2 py-0.5 text-xs font-bold text-black"
+                      className="inline-flex items-center gap-1 rounded-lg bg-warning border border-black px-2 py-0.5 text-xs font-bold text-black"
                     >
                       Saving…
                     </span>
@@ -669,7 +669,7 @@ export function ResultsEntryView({
                       onClick={() => onCancelMatch(match.id)}
                       disabled={isMatchSaving}
                       aria-label="Cancel match"
-                      className="relative min-h-8 px-2 py-1 text-xs font-bold text-[#b91c1c] hover:underline cursor-pointer touch-manipulation disabled:opacity-40 before:absolute before:-inset-y-1.5 before:-inset-x-1 before:content-['']"
+                      className="relative min-h-8 px-2 py-1 text-xs font-bold text-red-700 hover:underline cursor-pointer touch-manipulation disabled:opacity-40 before:absolute before:-inset-y-1.5 before:-inset-x-1 before:content-['']"
                     >
                       Cancel
                     </button>
@@ -685,19 +685,19 @@ export function ResultsEntryView({
 
               {/* Error message */}
               {isTie && !isCancelled && canManage && !err && (
-                <div role="alert" data-testid={`tie-warning-${match.courtNumber}`} className="p-2 rounded-lg bg-[#fde047] border-[1.5px] border-black text-black font-bold text-xs">
+                <div role="alert" data-testid={`tie-warning-${match.courtNumber}`} className="p-2 rounded-lg bg-warning border-[1.5px] border-black text-black font-bold text-xs">
                   Pickleball matches cannot end in a tie. Change one of the scores.
                 </div>
               )}
               {err && (
-                <div role="alert" className="p-2 rounded-lg bg-[#ff6b6b] border-[1.5px] border-black text-black font-bold text-xs">
+                <div role="alert" className="p-2 rounded-lg bg-danger border-[1.5px] border-black text-black font-bold text-xs">
                   {err}
                 </div>
               )}
 
               {/* Match Timestamps */}
               {isCompleted && (match.startedAt || match.completedAt) && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-neutral-600 pt-1 border-t border-[#E5E5E0]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-neutral-600 pt-1 border-t border-divider">
                   {match.startedAt && (
                     <ClientTime
                       date={match.startedAt}
@@ -723,7 +723,7 @@ export function ResultsEntryView({
 
       {/* Single-Row Sticky Round Progress Footer */}
       {canManage && (
-        <div className="mobile-action-bar session-fixed-action-bar px-3 py-2.5 sm:px-4 sm:py-3 bg-[#FFFDF7] border-t-2 border-black">
+        <div className="mobile-action-bar session-fixed-action-bar px-3 py-2.5 sm:px-4 sm:py-3 bg-surface border-t-2 border-black">
           <div className="w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -767,7 +767,7 @@ export function ResultsEntryView({
                 className={`min-h-11 py-2 px-3.5 rounded-xl border-2 text-xs sm:text-sm font-black leading-tight text-center shrink-0 touch-manipulation transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                   isSaveAndStartDisabled
                     ? "bg-neutral-200 text-neutral-500 border-neutral-400 cursor-not-allowed"
-                    : "bg-[#ccff00] hover:bg-[#b8eb00] text-black border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                    : "bg-accent hover:bg-accent-hover text-black border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
                 }`}
               >
                 <span className="sr-only">Next Round</span>

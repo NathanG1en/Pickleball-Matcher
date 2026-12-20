@@ -107,7 +107,7 @@ describe("FilterablePlayerSelect component", () => {
       />
     );
     expect(selectedHtml).toContain('data-testid="black-pin-icon"');
-    expect(selectedHtml).toContain("bg-black text-[#ccff00]");
+    expect(selectedHtml).toContain("bg-black text-accent");
 
     // Dropdown list when open
     const openHtml = renderToStaticMarkup(
@@ -121,7 +121,7 @@ describe("FilterablePlayerSelect component", () => {
       />
     );
     expect(openHtml).toContain('data-testid="black-pin-icon"');
-    expect(openHtml).toContain("bg-black text-[#ccff00]");
+    expect(openHtml).toContain("bg-black text-accent");
   });
 });
 

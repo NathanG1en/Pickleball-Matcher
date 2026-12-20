@@ -286,7 +286,7 @@ export default async function GroupDashboardPage({
         {/* Left Sticky Column on Desktop */}
         <div className="space-y-4 lg:sticky lg:top-6 min-w-0">
           {/* Group Header */}
-          <header className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6 min-w-0 max-w-full overflow-hidden space-y-4">
+          <header className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6 min-w-0 max-w-full overflow-hidden space-y-4">
         <GroupHeaderTitle
           groupId={groupId}
           latestCompletedSessionId={!activeSession && isOrganizer && latestCompletedSession ? latestCompletedSession.id : null}
@@ -333,7 +333,7 @@ export default async function GroupDashboardPage({
           return (
             <section
               data-testid="active-session-card"
-              className="relative bg-[#ECFF96] border-2 border-black rounded-2xl px-4 py-3.5 text-black shadow-[3px_3px_0px_0px_#000] cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
+              className="relative bg-accent-soft border-2 border-black rounded-2xl px-4 py-3.5 text-black shadow-[3px_3px_0px_0px_#000] cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
             >
               <Link
                 href={`/g/${groupId}/sessions/${activeSession.id}`}
@@ -344,7 +344,7 @@ export default async function GroupDashboardPage({
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
-                    className="inline-block h-3 w-3 rounded-full bg-[#16A34A] border-[1.5px] border-black ring-2 ring-[#16A34A]/30 motion-safe:animate-pulse shrink-0"
+                    className="inline-block h-3 w-3 rounded-full bg-green-600 border-[1.5px] border-black ring-2 ring-green-600/30 motion-safe:animate-pulse shrink-0"
                     aria-hidden="true"
                   />
                   <h2 className="font-display text-lg sm:text-xl font-black uppercase tracking-tight text-black leading-none truncate">
@@ -391,7 +391,7 @@ export default async function GroupDashboardPage({
       ) : activeSession ? (
         <section
           data-testid="active-session-card"
-          className="relative bg-[#ECFF96] border-2 border-black rounded-2xl px-4 py-3.5 text-black shadow-[3px_3px_0px_0px_#000] cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
+          className="relative bg-accent-soft border-2 border-black rounded-2xl px-4 py-3.5 text-black shadow-[3px_3px_0px_0px_#000] cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
         >
           <Link
             href={`/g/${groupId}/sessions/${activeSession.id}`}
@@ -402,7 +402,7 @@ export default async function GroupDashboardPage({
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <span
-                className="inline-block h-3 w-3 rounded-full bg-[#16A34A] border-[1.5px] border-black ring-2 ring-[#16A34A]/30 motion-safe:animate-pulse shrink-0"
+                className="inline-block h-3 w-3 rounded-full bg-green-600 border-[1.5px] border-black ring-2 ring-green-600/30 motion-safe:animate-pulse shrink-0"
                 aria-hidden="true"
               />
               <h2 className="font-display text-lg sm:text-xl font-black uppercase tracking-tight text-black leading-none truncate">
@@ -468,7 +468,7 @@ export default async function GroupDashboardPage({
                       <p className="min-w-0 flex-1 text-black leading-snug break-words">
                         <span className="font-semibold text-black/60 mr-1.5">Court {m.courtNumber}:</span>
                         {isViewerMatch && (
-                          <span className="inline-block rounded bg-black px-1 py-0 text-[11px] font-bold text-[#ECFF96] mr-1.5 align-baseline">
+                          <span className="inline-block rounded bg-black px-1 py-0 text-[11px] font-bold text-accent-soft mr-1.5 align-baseline">
                             You&apos;re here
                           </span>
                         )}
@@ -526,7 +526,7 @@ export default async function GroupDashboardPage({
       ) : canStartOpenPlay ? (
         <StartOpenPlayButton groupId={groupId} />
       ) : (
-        <section className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6">
+        <section className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6">
           <h2 className="font-display text-xl font-black uppercase text-black mb-1">No Active Session</h2>
           <p className="text-sm font-bold text-neutral-700">
             There are no games in progress right now. Live matchups will appear here when an organizer starts a session.
@@ -603,13 +603,13 @@ export default async function GroupDashboardPage({
                   completedChallengeIds={completedChallengeIds}
                   lastResults={trainingLastResults}
                 />
-                <section className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6">
+                <section className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <h2 className="font-display text-xl font-black uppercase text-black">Tournaments</h2>
                     {isOrganizer && (
                       <Link
                         href={`/g/${groupId}/tournaments/new`}
-                        className="inline-flex items-center justify-center text-center leading-tight px-3 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
+                        className="inline-flex items-center justify-center text-center leading-tight px-3 py-1.5 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
                       >
                         + Create Tournament
                       </Link>
@@ -621,7 +621,7 @@ export default async function GroupDashboardPage({
                     isOrganizer={isOrganizer}
                   />
                 </section>
-                <section className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5">
+                <section className="bg-surface border-2 border-black rounded-2xl p-4 sm:p-5">
                   <PastSessionsList
                     groupId={groupId}
                     title="Past Sessions"

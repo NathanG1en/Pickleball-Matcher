@@ -71,7 +71,7 @@ describe("ScoreHistoryChart", () => {
       expect(html).toContain(`data-testid="rating-range-${range.id}"`);
     }
     // "All time" is active by default
-    expect(html).toContain('data-testid="rating-range-all" class="rounded-lg px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer bg-[#ccff00]');
+    expect(html).toContain('data-testid="rating-range-all" class="rounded-lg px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer bg-accent');
     expect(html).toContain('top-12 sm:top-0');
 
     // Clearer line, dots, and larger chart dimensions

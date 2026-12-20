@@ -135,11 +135,11 @@ export function PersonalTrainingPlanCard({
     return (
       <section
         data-testid="personal-training-plan-card"
-        className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5"
+        className="bg-surface border-2 border-black rounded-2xl p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2.5">
-            <span className="w-7 h-7 rounded-lg bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-accent border-2 border-black flex items-center justify-center shrink-0">
               <ZapIcon className="w-4 h-4 text-black" />
             </span>
             <div>
@@ -160,7 +160,7 @@ export function PersonalTrainingPlanCard({
         <div>
           <Link
             href="/player-login?returnTo=/training"
-            className="inline-flex items-center justify-center text-center w-full min-h-11 py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow] touch-manipulation select-none"
+            className="inline-flex items-center justify-center text-center w-full min-h-11 py-2.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow] touch-manipulation select-none"
           >
             Sign In to Track Week →
           </Link>
@@ -267,12 +267,12 @@ export function PersonalTrainingPlanCard({
   return (
     <section
       data-testid="personal-training-plan-card"
-      className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 space-y-4"
+      className="bg-surface border-2 border-black rounded-2xl p-5 space-y-4"
     >
       {/* Top Row: Icon + Title on left, Edit trigger on right */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
+          <span className="w-8 h-8 rounded-xl bg-accent border-2 border-black flex items-center justify-center shrink-0">
             <TargetIcon className="w-4 h-4 text-black" />
           </span>
           <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-tight truncate">
@@ -339,7 +339,7 @@ export function PersonalTrainingPlanCard({
             className="h-2.5 flex-1 rounded-full bg-neutral-200 border border-black/20 overflow-hidden"
           >
             <div
-              className="h-full rounded-full bg-[#ccff00] transition-[width] duration-300"
+              className="h-full rounded-full bg-accent transition-[width] duration-300"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -366,7 +366,7 @@ export function PersonalTrainingPlanCard({
             <button
               type="button"
               onClick={() => setIsEditSheetOpen(true)}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer"
             >
               <PlusIcon className="w-4 h-4" />
               <span>Pick Focus Drills</span>
@@ -406,7 +406,7 @@ export function PersonalTrainingPlanCard({
                   aria-hidden="true"
                   className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 ${
                     isCompleted
-                      ? "bg-[#ccff00] border-black text-black"
+                      ? "bg-accent border-black text-black"
                       : "bg-white border-neutral-400 text-transparent"
                   }`}
                 >
@@ -463,7 +463,7 @@ export function PersonalTrainingPlanCard({
           </div>
 
           {pickerFeedback && (
-            <p role="status" className="text-xs font-bold text-black bg-[#fde047] border-2 border-black rounded-xl px-3 py-2">
+            <p role="status" className="text-xs font-bold text-black bg-warning border-2 border-black rounded-xl px-3 py-2">
               {pickerFeedback}
             </p>
           )}
@@ -505,7 +505,7 @@ export function PersonalTrainingPlanCard({
                   onClick={() => setPickerCategory(cat.key)}
                   className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border-2 border-black whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none ${
                     isActive
-                      ? "bg-black text-[#ccff00]"
+                      ? "bg-black text-accent"
                       : "bg-white text-black hover:bg-neutral-100"
                   }`}
                 >
@@ -529,7 +529,7 @@ export function PersonalTrainingPlanCard({
                     setPickerSearchQuery("");
                     setPickerCategory("all");
                   }}
-                  className="inline-flex min-h-10 items-center px-3.5 py-1.5 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] cursor-pointer"
+                  className="inline-flex min-h-10 items-center px-3.5 py-1.5 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] cursor-pointer"
                 >
                   Clear Filters
                 </button>
@@ -546,7 +546,7 @@ export function PersonalTrainingPlanCard({
                   <div
                     key={challenge.id}
                     className={`rounded-2xl border-2 border-black p-3.5 flex items-center justify-between gap-3 transition-colors ${
-                      inPlan ? "bg-[#ccff00]/25" : "bg-white"
+                      inPlan ? "bg-accent/25" : "bg-white"
                     }`}
                   >
                     <div className="min-w-0 flex-1">
@@ -575,10 +575,10 @@ export function PersonalTrainingPlanCard({
                       }
                       className={`w-10 h-10 rounded-full border-2 border-black flex items-center justify-center shrink-0 transition-colors ${
                         inPlan
-                          ? "bg-[#ccff00] hover:bg-[#b8eb00] text-black cursor-pointer"
+                          ? "bg-accent hover:bg-accent-hover text-black cursor-pointer"
                           : isLimitReached
                           ? "bg-neutral-100 text-neutral-500 border-neutral-300 cursor-not-allowed"
-                          : "bg-white hover:bg-[#ccff00] text-black cursor-pointer"
+                          : "bg-white hover:bg-accent text-black cursor-pointer"
                       }`}
                     >
                       {inPlan ? (

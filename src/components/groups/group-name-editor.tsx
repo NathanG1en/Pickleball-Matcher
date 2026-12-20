@@ -111,7 +111,7 @@ export function GroupNameEditor({
           onClick={handleStartEditName}
           aria-label="Edit group name"
           title="Edit group name"
-          className="inline-flex shrink-0 items-center justify-center rounded-lg border-2 border-black bg-white p-1.5 text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#fde047] active:translate-x-0.5 active:translate-y-0.5"
+          className="inline-flex shrink-0 items-center justify-center rounded-lg border-2 border-black bg-white p-1.5 text-black shadow-[2px_2px_0px_0px_#000] hover:bg-warning active:translate-x-0.5 active:translate-y-0.5"
         >
           <PencilIcon className="h-2 w-2" />
         </button>

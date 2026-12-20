@@ -112,7 +112,7 @@ export function ShareGuestModal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-[#F4F4F5] p-6 text-center text-black sm:p-7 space-y-4 focus:outline-none"
+        className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-zinc-100 p-6 text-center text-black sm:p-7 space-y-4 focus:outline-none"
       >
         <CloseButton
           onClick={onClose}

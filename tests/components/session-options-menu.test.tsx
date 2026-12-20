@@ -181,7 +181,7 @@ describe("SessionOptionsMenu Component", () => {
     expect(html).toContain("Duplicate Session");
     expect(html).toContain('data-testid="delete-session-menu-item"');
     expect(html).toContain("Delete Session");
-    expect(html).toContain("text-[#E32929]");
+    expect(html).toContain("text-danger-text");
     expect(html).toContain('role="separator"');
     expect(html).toContain("rounded-[20px]");
     expect(html).toContain("border-[2.5px]");

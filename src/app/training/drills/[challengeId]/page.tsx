@@ -78,11 +78,11 @@ export default async function DrillHistoryPage({
     return (
       <main className="min-h-dvh p-4 sm:p-6 w-full max-w-2xl mx-auto space-y-6 text-black pb-28 sm:pb-24 md:pb-12">
         {header}
-        <section className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 space-y-3">
+        <section className="bg-surface border-2 border-black rounded-2xl p-5 space-y-3">
           <p className="text-sm font-medium text-neutral-700">Sign in to see your results for this drill.</p>
           <Link
             href={`/player-login?returnTo=${encodeURIComponent(rangeHref(showAllTime))}`}
-            className="inline-flex items-center justify-center w-full min-h-[44px] px-4 rounded-xl bg-[#ccff00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000]"
+            className="inline-flex items-center justify-center w-full min-h-[44px] px-4 rounded-xl bg-accent text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000]"
           >
             Sign In →
           </Link>
@@ -154,7 +154,7 @@ export default async function DrillHistoryPage({
       {/* Headline metric */}
       <section
         data-testid="drill-history-summary"
-        className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4"
+        className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4"
       >
         {latestOverall ? (
           <>
@@ -200,7 +200,7 @@ export default async function DrillHistoryPage({
                     href={rangeHref(all)}
                     aria-current={active ? "page" : undefined}
                     className={`min-h-[36px] px-3 inline-flex items-center rounded-xl border-2 border-black text-xs font-bold ${
-                      active ? "bg-black text-[#ccff00]" : "bg-white text-black hover:bg-neutral-100"
+                      active ? "bg-black text-accent" : "bg-white text-black hover:bg-neutral-100"
                     }`}
                   >
                     {all ? "All time" : `Last ${RANGE_DAYS} days`}
@@ -245,7 +245,7 @@ export default async function DrillHistoryPage({
           <h2 id="attempts-heading" className="font-display text-lg font-black uppercase text-black">
             Attempts
           </h2>
-          <ul className="bg-[#FFFDF7] border-2 border-black rounded-2xl divide-y divide-black/10 overflow-hidden">
+          <ul className="bg-surface border-2 border-black rounded-2xl divide-y divide-black/10 overflow-hidden">
             {results.map((r) => {
               const value = formatLastResultValue(challenge, {
                 scorePrimary: r.scorePrimary,

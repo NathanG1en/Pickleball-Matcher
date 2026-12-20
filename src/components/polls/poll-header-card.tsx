@@ -113,7 +113,7 @@ export function PollHeaderCard({
 
   return (
     <>
-      <header className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-3">
+      <header className="rounded-2xl border-2 border-black bg-surface p-5 space-y-3">
         <div className="flex items-start justify-between gap-2.5">
           <h1 className="min-w-0 flex-1 font-display text-2xl sm:text-3xl font-black uppercase text-black leading-tight">
             {data.poll.title || groupName}
@@ -137,7 +137,7 @@ export function PollHeaderCard({
                 aria-label="Poll options"
                 aria-expanded={menuOpen}
                 data-testid="poll-options-menu-button"
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 select-none transition-colors"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-accent active:translate-x-0.5 active:translate-y-0.5 select-none transition-colors"
               >
                 ···
               </button>
@@ -156,7 +156,7 @@ export function PollHeaderCard({
                     }}
                     data-testid="manage-notifications-menu-button"
                     data-push-enabled={push.enabled ? "true" : "false"}
-                    className="flex w-full min-h-[48px] items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+                    className="flex w-full min-h-[48px] items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
                   >
                     <span className="flex items-center gap-3 min-w-0">
                       {push.enabled ? (
@@ -168,13 +168,13 @@ export function PollHeaderCard({
                     </span>
                     <span
                       className={`inline-flex items-center gap-1.5 shrink-0 text-xs font-black ${
-                        push.enabled ? "text-[#3f6212]" : "text-neutral-500"
+                        push.enabled ? "text-lime-800" : "text-neutral-500"
                       }`}
                     >
                       <span
                         aria-hidden="true"
                         className={`inline-block h-2 w-2 rounded-full ${
-                          push.enabled ? "bg-[#65a30d]" : "bg-[#E32929]"
+                          push.enabled ? "bg-lime-600" : "bg-danger-text"
                         }`}
                       />
                       <span>{push.enabled ? "On" : "Off"}</span>
@@ -190,9 +190,9 @@ export function PollHeaderCard({
                         setConfirmingDelete(true);
                       }}
                       data-testid="delete-poll-button"
-                      className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-[#E32929] hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none disabled:opacity-50"
+                      className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-danger-text hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none disabled:opacity-50"
                     >
-                      <Trash2Icon className="w-[18px] h-[18px] shrink-0 text-[#E32929] stroke-2" />
+                      <Trash2Icon className="w-[18px] h-[18px] shrink-0 text-danger-text stroke-2" />
                       <span>Delete Poll</span>
                     </button>
                   )}
@@ -252,7 +252,7 @@ export function PollHeaderCard({
         />
 
         {shareFeedback && (
-          <p role="status" className="text-xs font-bold text-[#3f6212]">
+          <p role="status" className="text-xs font-bold text-lime-800">
             {shareFeedback}
           </p>
         )}

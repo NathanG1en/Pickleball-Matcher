@@ -75,7 +75,7 @@ export default async function CourtPollPage({
         <h1 className="font-display text-2xl font-black uppercase text-black">{group.name}</h1>
         <section
           data-testid="poll-access-denied"
-          className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-6 space-y-2"
+          className="rounded-2xl border-[3px] border-black bg-surface p-6 space-y-2"
         >
           <h2 className="font-display text-xl font-black uppercase text-black">Poll unavailable</h2>
           <p className="text-sm font-bold text-neutral-700">

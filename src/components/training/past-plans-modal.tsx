@@ -64,13 +64,13 @@ export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalPro
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-2xl max-h-[90vh] flex flex-col bg-[#FFFDF7] border-[3px] border-black rounded-3xl overflow-hidden focus:outline-none"
+        className="w-full max-w-2xl max-h-[90vh] flex flex-col bg-surface border-[3px] border-black rounded-3xl overflow-hidden focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between p-4 sm:p-5 border-b-2 border-black bg-white shrink-0">
           <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-accent border-2 border-black flex items-center justify-center shrink-0">
               <CalendarIcon className="w-4 h-4 text-black" />
             </span>
             <div>
@@ -133,7 +133,7 @@ export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalPro
                         <span
                           className={`text-xs font-black uppercase px-2.5 py-1 rounded-full border-2 ${
                             isFullyDone
-                              ? "bg-[#ccff00] border-black text-black"
+                              ? "bg-accent border-black text-black"
                               : completedCount > 0
                               ? "bg-neutral-100 border-black text-black"
                               : "bg-neutral-100 border-neutral-300 text-neutral-600"
@@ -154,7 +154,7 @@ export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalPro
                     <div className="space-y-1">
                       <div className="w-full bg-neutral-200 h-2.5 rounded-full border border-black overflow-hidden">
                         <div
-                          className="bg-[#ccff00] h-full transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-300"
+                          className="bg-accent h-full transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-300"
                           style={{ width: `${percent}%` }}
                         />
                       </div>
@@ -216,7 +216,7 @@ export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalPro
                               <span
                                 className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
                                   isDone
-                                    ? "bg-[#ccff00] border-black text-black"
+                                    ? "bg-accent border-black text-black"
                                     : "border-neutral-400 bg-neutral-100"
                                 }`}
                               >

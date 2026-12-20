@@ -210,7 +210,7 @@ export function PersonalPlanForm({
       )}
 
       {/* Plan Details Card */}
-      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-4 sm:p-5 space-y-4">
+      <section className="bg-surface border-[3px] border-black rounded-3xl p-4 sm:p-5 space-y-4">
         <h2 className="font-display text-base sm:text-lg font-black uppercase text-black">
           Plan Details
         </h2>
@@ -226,7 +226,7 @@ export function PersonalPlanForm({
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full h-11 sm:h-12 px-3 text-base font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:bg-[#FFFDF7]"
+              className="w-full h-11 sm:h-12 px-3 text-base font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:bg-surface"
             />
           </div>
 
@@ -243,7 +243,7 @@ export function PersonalPlanForm({
                 setWeekNumber(w);
                 setTitle(`Week of ${formatWeekOf(y, w)} Training Week`);
               }}
-              className="w-full h-11 sm:h-12 px-3 text-base font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:bg-[#FFFDF7]"
+              className="w-full h-11 sm:h-12 px-3 text-base font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:bg-surface"
             >
               {weekOptions.map((opt) => (
                 <option key={`${opt.year}-${opt.weekNumber}`} value={`${opt.year}-${opt.weekNumber}`}>
@@ -264,13 +264,13 @@ export function PersonalPlanForm({
             value={focusNotes}
             onChange={(e) => setFocusNotes(e.target.value)}
             placeholder="e.g. Focus on soft hands, kitchen patience, and 3rd shot drop depth."
-            className="w-full p-3 text-base font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:bg-[#FFFDF7]"
+            className="w-full p-3 text-base font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:bg-surface"
           />
         </div>
       </section>
 
       {/* Challenge Picker Card */}
-      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-4 sm:p-5 space-y-3 sm:space-y-4">
+      <section className="bg-surface border-[3px] border-black rounded-3xl p-4 sm:p-5 space-y-3 sm:space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-1">
           <h2 className="font-display text-base sm:text-lg font-black uppercase text-black">
             Select Focus Drills ({selectedIds.length} Selected)
@@ -323,7 +323,7 @@ export function PersonalPlanForm({
                 onClick={() => setSelectedCategory(cat.key)}
                 className={`px-3 py-1.5 rounded-xl min-h-[38px] flex items-center justify-center text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] border-2 select-none active:translate-x-[1px] active:translate-y-[1px] cursor-pointer ${
                   isActive
-                    ? "bg-black text-[#ccff00] border-black shadow-[2px_2px_0px_0px_#000]"
+                    ? "bg-black text-accent border-black shadow-[2px_2px_0px_0px_#000]"
                     : "bg-white hover:bg-neutral-100 text-neutral-800 border-black shadow-[2px_2px_0px_0px_#000]"
                 }`}
               >
@@ -331,7 +331,7 @@ export function PersonalPlanForm({
                 {count > 0 && (
                   <span
                     className={`ml-1.5 px-1.5 py-0.5 rounded-md text-xs font-black leading-none ${
-                      isActive ? "bg-[#ccff00] text-black" : "bg-black text-[#ccff00]"
+                      isActive ? "bg-accent text-black" : "bg-black text-accent"
                     }`}
                   >
                     {count}
@@ -353,7 +353,7 @@ export function PersonalPlanForm({
                   setSearchQuery("");
                   setSelectedCategory("all");
                 }}
-                className="mt-1 px-3.5 py-1.5 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer"
+                className="mt-1 px-3.5 py-1.5 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer"
               >
                 Clear Filters
               </button>
@@ -368,7 +368,7 @@ export function PersonalPlanForm({
                   key={challenge.id}
                   className={`p-3 sm:p-3.5 rounded-2xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                     isSelected
-                      ? "bg-[#ccff00]/15 border-black"
+                      ? "bg-accent/15 border-black"
                       : "bg-white border-black/30 hover:border-black"
                   }`}
                 >
@@ -388,7 +388,7 @@ export function PersonalPlanForm({
                     <span
                       className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 mt-0.5 ${
                         isSelected
-                          ? "bg-[#ccff00] border-black text-black"
+                          ? "bg-accent border-black text-black"
                           : "border-black/30 bg-white"
                       }`}
                     >
@@ -410,8 +410,8 @@ export function PersonalPlanForm({
                           }}
                           className={`px-2 py-0.5 rounded-lg text-xs sm:text-xs font-bold transition-colors border select-none cursor-pointer ${
                             selectedCategory === challenge.skillCategory
-                              ? "bg-black text-[#ccff00] border-black shadow-[1px_1px_0px_0px_#000]"
-                              : "bg-black hover:bg-neutral-800 text-[#ccff00] border-black"
+                              ? "bg-black text-accent border-black shadow-[1px_1px_0px_0px_#000]"
+                              : "bg-black hover:bg-neutral-800 text-accent border-black"
                           }`}
                           title={
                             selectedCategory === challenge.skillCategory
@@ -482,7 +482,7 @@ export function PersonalPlanForm({
         <button
           type="submit"
           disabled={isPending || selectedIds.length === 0}
-          className="w-full min-h-[48px] py-3.5 px-6 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm sm:text-base font-bold shadow-[4px_4px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 touch-manipulation select-none"
+          className="w-full min-h-[48px] py-3.5 px-6 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm sm:text-base font-bold shadow-[4px_4px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 touch-manipulation select-none"
         >
           {isPending ? "Saving..." : "Save Training Week →"}
         </button>

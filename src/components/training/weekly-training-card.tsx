@@ -46,11 +46,11 @@ export function WeeklyTrainingCard({
     return (
       <section
         data-testid="weekly-training-card"
-        className="bg-[#FFFDF7] border-2 border-black rounded-3xl p-5 sm:p-6 lg:p-7"
+        className="bg-surface border-2 border-black rounded-3xl p-5 sm:p-6 lg:p-7"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-accent border-2 border-black flex items-center justify-center shrink-0">
               <TargetIcon className="w-4 h-4 text-black" />
             </span>
             <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black">
@@ -84,11 +84,11 @@ export function WeeklyTrainingCard({
   return (
     <section
       data-testid="weekly-training-card"
-      className="bg-[#FFFDF7] border-2 border-black rounded-3xl p-5 sm:p-6 lg:p-7"
+      className="bg-surface border-2 border-black rounded-3xl p-5 sm:p-6 lg:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2">
-          <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
+          <span className="w-8 h-8 rounded-xl bg-accent border-2 border-black flex items-center justify-center shrink-0">
             <TargetIcon className="w-4 h-4 text-black" />
           </span>
           <div>
@@ -114,7 +114,7 @@ export function WeeklyTrainingCard({
       {/* Progress Bar */}
       <div className="w-full bg-neutral-200 h-2.5 rounded-full border border-black overflow-hidden mb-4">
         <div
-          className="bg-[#ccff00] h-full transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-300"
+          className="bg-accent h-full transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-300"
           style={{ width: `${progressPercent}%` }}
         />
       </div>
@@ -139,7 +139,7 @@ export function WeeklyTrainingCard({
                   <span
                     className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
                       isDone
-                        ? "bg-[#ccff00] border-black text-black"
+                        ? "bg-accent border-black text-black"
                         : "border-neutral-400 bg-neutral-50"
                     }`}
                   >
@@ -182,8 +182,8 @@ export function WeeklyTrainingCard({
                       onClick={() => setExpandedItemId(isExpanded ? null : item.id)}
                       className={`px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none transition-colors ${
                         isExpanded
-                          ? "bg-black text-[#ccff00]"
-                          : "bg-[#ccff00] text-black hover:bg-[#b8eb00]"
+                          ? "bg-black text-accent"
+                          : "bg-accent text-black hover:bg-accent-hover"
                       }`}
                     >
                       {isExpanded ? "Close" : "+ Log Attempt"}
@@ -222,7 +222,7 @@ export function WeeklyTrainingCard({
       <div className="flex flex-col sm:flex-row gap-2">
         <Link
           href={`/training?group=${groupId}`}
-          className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-center text-sm sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors flex items-center justify-center select-none"
+          className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-center text-sm sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors flex items-center justify-center select-none"
         >
           Practice Weekly Drills →
         </Link>

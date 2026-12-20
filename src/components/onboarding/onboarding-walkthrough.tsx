@@ -329,7 +329,7 @@ export function OnboardingWalkthrough({
         aria-labelledby="onboarding-tour-title"
         data-testid="onboarding-tooltip"
         data-step-id={currentStep.id}
-        className="fixed z-30 rounded-xl border-2 border-black bg-[#FFFDF7] text-black overflow-visible transition-[left,top] duration-200 ease-out"
+        className="fixed z-30 rounded-xl border-2 border-black bg-surface text-black overflow-visible transition-[left,top] duration-200 ease-out"
         style={{
           left: `${popoverLayout.left}px`,
           top: `${popoverLayout.top}px`,
@@ -341,28 +341,28 @@ export function OnboardingWalkthrough({
         {popoverLayout.placement === "bottom" && (
           <div
             aria-hidden="true"
-            className="absolute -top-[7px] h-3 w-3 rotate-45 border-l-2 border-t-2 border-black bg-[#ccff00]"
+            className="absolute -top-[7px] h-3 w-3 rotate-45 border-l-2 border-t-2 border-black bg-accent"
             style={{ left: `${popoverLayout.arrowOffset - 6}px` }}
           />
         )}
         {popoverLayout.placement === "top" && (
           <div
             aria-hidden="true"
-            className="absolute -bottom-[7px] h-3 w-3 rotate-45 border-r-2 border-b-2 border-black bg-[#f7f4ee]"
+            className="absolute -bottom-[7px] h-3 w-3 rotate-45 border-r-2 border-b-2 border-black bg-canvas"
             style={{ left: `${popoverLayout.arrowOffset - 6}px` }}
           />
         )}
         {popoverLayout.placement === "right" && (
           <div
             aria-hidden="true"
-            className="absolute -left-[7px] h-3 w-3 rotate-45 border-l-2 border-b-2 border-black bg-[#FFFDF7]"
+            className="absolute -left-[7px] h-3 w-3 rotate-45 border-l-2 border-b-2 border-black bg-surface"
             style={{ top: `${popoverLayout.arrowOffset - 6}px` }}
           />
         )}
         {popoverLayout.placement === "left" && (
           <div
             aria-hidden="true"
-            className="absolute -right-[7px] h-3 w-3 rotate-45 border-r-2 border-t-2 border-black bg-[#FFFDF7]"
+            className="absolute -right-[7px] h-3 w-3 rotate-45 border-r-2 border-t-2 border-black bg-surface"
             style={{ top: `${popoverLayout.arrowOffset - 6}px` }}
           />
         )}
@@ -370,7 +370,7 @@ export function OnboardingWalkthrough({
         {/* Inner wrapper keeps rounded clipping clean while arrow stays visible */}
         <div className="rounded-[10px] overflow-hidden">
           {/* Compact lime green + black header bar (unnumbered) */}
-          <div className="bg-[#ccff00] border-b-2 border-black px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+          <div className="bg-accent border-b-2 border-black px-2.5 py-1.5 flex items-center justify-between gap-1.5">
             <h2
               id="onboarding-tour-title"
               className="font-display text-sm font-black uppercase tracking-tight leading-none text-black truncate"
@@ -382,21 +382,21 @@ export function OnboardingWalkthrough({
               onClick={skipAllTips}
               aria-label="Skip tutorial"
               data-testid="onboarding-close-button"
-              className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-black bg-[#FFFDF7] text-black hover:bg-black hover:text-[#ccff00] transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-2.5 before:content-['']"
+              className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-black bg-surface text-black hover:bg-black hover:text-accent transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-2.5 before:content-['']"
             >
               <XIcon className="h-3 w-3 stroke-[2.5]" />
             </button>
           </div>
 
           {/* Compact cream body */}
-          <div className="bg-[#FFFDF7] px-3 py-2.5">
+          <div className="bg-surface px-3 py-2.5">
             <p className="text-xs font-semibold text-neutral-900 leading-snug">
               {currentStep.description}
             </p>
           </div>
 
           {/* Compact cream footer with Skip, Back, and Next / Got it */}
-          <div className="bg-[#f7f4ee] border-t border-black/15 px-3 py-1.5 flex items-center justify-between gap-2">
+          <div className="bg-canvas border-t border-black/15 px-3 py-1.5 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={skipAllTips}
@@ -413,7 +413,7 @@ export function OnboardingWalkthrough({
                   onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
                   aria-label="Previous tip"
                   data-testid="onboarding-back-button"
-                  className="relative rounded-md border-[1.5px] border-black bg-[#FFFDF7] hover:bg-white px-2 py-0.5 text-xs font-bold text-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:-inset-x-1 before:content-['']"
+                  className="relative rounded-md border-[1.5px] border-black bg-surface hover:bg-white px-2 py-0.5 text-xs font-bold text-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:-inset-x-1 before:content-['']"
                 >
                   ←
                 </button>
@@ -422,7 +422,7 @@ export function OnboardingWalkthrough({
                 type="button"
                 onClick={handleNext}
                 data-testid="onboarding-next-button"
-                className="relative rounded-md border-[1.5px] border-black bg-black hover:bg-neutral-900 px-2.5 py-0.5 text-xs font-bold text-[#ccff00] shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:-inset-x-1 before:content-['']"
+                className="relative rounded-md border-[1.5px] border-black bg-black hover:bg-neutral-900 px-2.5 py-0.5 text-xs font-bold text-accent shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:-inset-x-1 before:content-['']"
               >
                 {isLastStep ? "Got it" : "Next →"}
               </button>

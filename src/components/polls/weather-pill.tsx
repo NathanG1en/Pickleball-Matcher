@@ -46,7 +46,7 @@ export function WeatherPill({
   return (
     <span
       data-testid="court-weather-pill"
-      className={`inline-flex flex-wrap items-center gap-x-2.5 gap-y-0.5 rounded-lg border-2 border-black bg-[#fde047] px-2 py-1 text-xs leading-none text-black tabular-nums ${className}`}
+      className={`inline-flex flex-wrap items-center gap-x-2.5 gap-y-0.5 rounded-lg border-2 border-black bg-warning px-2 py-1 text-xs leading-none text-black tabular-nums ${className}`}
     >
       <span className="inline-flex items-center gap-1 font-mono font-black text-black">
         <WeatherIcon condition={forecast.condition} className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />

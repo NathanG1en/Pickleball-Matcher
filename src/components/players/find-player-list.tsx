@@ -85,7 +85,7 @@ export function FindPlayerList({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by name or @username"
             aria-label="Search players by name or @username"
-            className="w-full rounded-xl border-2 border-black bg-white pl-10 pr-9 py-2.5 sm:py-3 text-sm sm:text-base font-bold text-black placeholder:text-neutral-500 placeholder:font-medium shadow-[3px_3px_0px_0px_#000] focus:outline-none focus:bg-[#FFFDF7] transition-colors"
+            className="w-full rounded-xl border-2 border-black bg-white pl-10 pr-9 py-2.5 sm:py-3 text-sm sm:text-base font-bold text-black placeholder:text-neutral-500 placeholder:font-medium shadow-[3px_3px_0px_0px_#000] focus:outline-none focus:bg-surface transition-colors"
           />
           {searchQuery && (
             <button
@@ -109,7 +109,7 @@ export function FindPlayerList({
           title="Filter players by rating and gender"
           className={`relative flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl border-2 border-black shadow-[3px_3px_0px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ${
             hasActiveFilters || isFilterOpen
-              ? "bg-[#ccff00] text-black"
+              ? "bg-accent text-black"
               : "bg-white text-black hover:bg-neutral-50"
           }`}
         >
@@ -117,7 +117,7 @@ export function FindPlayerList({
           {hasActiveFilters && (
             <span
               data-testid="active-filter-indicator"
-              className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border border-black bg-black text-[10px] font-black text-[#ccff00]"
+              className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border border-black bg-black text-[10px] font-black text-accent"
             >
               {activeFilterCount}
             </span>
@@ -129,7 +129,7 @@ export function FindPlayerList({
       {isFilterOpen && (
         <section
           data-testid="find-players-filter-panel"
-          className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-3.5 sm:p-4 space-y-3"
+          className="rounded-2xl border-2 border-black bg-surface p-3.5 sm:p-4 space-y-3"
         >
           <div className="flex items-center justify-between gap-2 border-b border-black/10 pb-2">
             <span className="text-xs font-black uppercase tracking-wider text-black">
@@ -157,7 +157,7 @@ export function FindPlayerList({
                   onClick={() => setGenderFilter(g)}
                   className={`px-3 py-1 rounded-lg text-xs font-bold border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                     genderFilter === g
-                      ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
+                      ? "bg-black text-accent border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                       : "bg-white text-black border-black/30 hover:border-black"
                   }`}
                 >
@@ -184,7 +184,7 @@ export function FindPlayerList({
                   onClick={() => setMinRatingFilter(r.key)}
                   className={`px-3 py-1 rounded-lg text-xs font-bold border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                     minRatingFilter === r.key
-                      ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
+                      ? "bg-black text-accent border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                       : "bg-white text-black border-black/30 hover:border-black"
                   }`}
                 >
@@ -198,7 +198,7 @@ export function FindPlayerList({
 
       {/* Players List or Empty State */}
       {filteredPlayers.length === 0 ? (
-        <div className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-8 text-center space-y-3">
+        <div className="rounded-2xl border-2 border-black bg-surface p-8 text-center space-y-3">
           <p className="font-display text-base sm:text-lg font-black uppercase text-black">
             No players match that search
           </p>
@@ -212,7 +212,7 @@ export function FindPlayerList({
                 setSearchQuery("");
                 resetFilters();
               }}
-              className="mt-2 inline-flex items-center rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2 text-xs sm:text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+              className="mt-2 inline-flex items-center rounded-xl border-2 border-black bg-accent px-4 py-2 text-xs sm:text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] hover:bg-accent-hover active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
             >
               Clear Search & Filters
             </button>
@@ -230,7 +230,7 @@ export function FindPlayerList({
                 key={player.id}
                 href={`/players/${encodeURIComponent(player.username)}`}
                 data-testid={`player-card-${player.username}`}
-                className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 sm:p-5 shadow-[3px_3px_0px_0px_#000] hover:bg-[#fff9e6] hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
+                className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-surface p-4 sm:p-5 shadow-[3px_3px_0px_0px_#000] hover:bg-amber-100 hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -238,7 +238,7 @@ export function FindPlayerList({
                       {player.name}
                     </h2>
                     {isSelf && (
-                      <span className="rounded-md border-2 border-black bg-[#fde047] px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
+                      <span className="rounded-md border-2 border-black bg-warning px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
                         You
                       </span>
                     )}

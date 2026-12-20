@@ -120,11 +120,11 @@ export function BottomSheet({
         aria-label={ariaLabel}
         data-testid={dataTestId}
         style={desktopContainerStyle}
-        className={`w-full bg-[#FFFDF7] border-t-[3px] border-x-[3px] border-b-0 border-black rounded-t-[24px] max-h-[85dvh] flex flex-col overflow-hidden focus:outline-none ${desktopClasses} ${className}`}
+        className={`w-full bg-surface border-t-[3px] border-x-[3px] border-b-0 border-black rounded-t-[24px] max-h-[85dvh] flex flex-col overflow-hidden focus:outline-none ${desktopClasses} ${className}`}
       >
         <Sheet.Header
           unstyled
-          className="relative z-20 shrink-0 flex items-center justify-center min-h-[28px] pt-3 pb-1 md:min-h-0 md:h-0 md:p-0 bg-[#FFFDF7] select-none cursor-grab active:cursor-grabbing md:cursor-default"
+          className="relative z-20 shrink-0 flex items-center justify-center min-h-[28px] pt-3 pb-1 md:min-h-0 md:h-0 md:p-0 bg-surface select-none cursor-grab active:cursor-grabbing md:cursor-default"
         >
           <div aria-hidden="true" className="w-12 h-1.5 rounded-full bg-neutral-300 md:hidden" />
           <CloseButton

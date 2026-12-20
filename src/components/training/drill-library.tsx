@@ -223,7 +223,7 @@ export function DrillLibrary({
               title="Filter drills by category, skill level, and format"
               className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-black shadow-[2px_2px_0px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ${
                 activeFilterCount > 0 || isFilterOpen
-                  ? "bg-[#ccff00] text-black"
+                  ? "bg-accent text-black"
                   : "bg-white text-black hover:bg-neutral-50"
               }`}
             >
@@ -231,7 +231,7 @@ export function DrillLibrary({
               {activeFilterCount > 0 && (
                 <span
                   data-testid="active-filter-indicator"
-                  className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border border-black bg-black text-[10px] font-black text-[#ccff00]"
+                  className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border border-black bg-black text-[10px] font-black text-accent"
                 >
                   {activeFilterCount}
                 </span>
@@ -243,7 +243,7 @@ export function DrillLibrary({
           {isFilterOpen && (
             <section
               data-testid="drill-filter-panel"
-              className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-3.5 sm:p-4 space-y-3.5"
+              className="rounded-2xl border-2 border-black bg-surface p-3.5 sm:p-4 space-y-3.5"
             >
               <div className="flex items-center justify-between gap-2 border-b border-black/10 pb-2">
                 <span className="text-xs font-black uppercase tracking-wider text-black">
@@ -282,7 +282,7 @@ export function DrillLibrary({
                           onClick={() => selectCategory(cat.key)}
                           className={`px-3 py-1.5 rounded-xl min-h-[36px] flex items-center justify-center text-xs sm:text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
                             isActive
-                              ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
+                              ? "bg-black text-accent border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                               : "bg-white hover:bg-neutral-100 text-neutral-800 border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                           }`}
                         >
@@ -314,7 +314,7 @@ export function DrillLibrary({
                         onClick={() => selectLevel(lvl.key)}
                         className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
                           isActive
-                            ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
+                            ? "bg-black text-accent border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                             : "bg-white hover:bg-neutral-100 text-neutral-800 border-black"
                         }`}
                       >
@@ -345,7 +345,7 @@ export function DrillLibrary({
                         onClick={() => selectFormat(fmt.key)}
                         className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
                           isActive
-                            ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
+                            ? "bg-black text-accent border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                             : "bg-white hover:bg-neutral-100 text-neutral-800 border-black"
                         }`}
                       >
@@ -400,7 +400,7 @@ export function DrillLibrary({
 
       {/* Empty State */}
       {items.length > 0 && visibleCount === 0 && (
-        <div className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-6 text-center text-sm font-bold text-neutral-600">
+        <div className="bg-surface border-2 border-black rounded-2xl p-6 text-center text-sm font-bold text-neutral-600">
           {searchQuery.trim() ? (
             <p>No drills matching &ldquo;{searchQuery}&rdquo; in {scopeLabel}.</p>
           ) : activeCategory !== "all" ? (
@@ -414,7 +414,7 @@ export function DrillLibrary({
             <button
               type="button"
               onClick={clearAllFilters}
-              className="inline-block px-3.5 py-1.5 rounded-xl bg-black text-[#ccff00] text-sm font-bold cursor-pointer"
+              className="inline-block px-3.5 py-1.5 rounded-xl bg-black text-accent text-sm font-bold cursor-pointer"
             >
               {categories[0]?.label ?? "Show all"}
             </button>

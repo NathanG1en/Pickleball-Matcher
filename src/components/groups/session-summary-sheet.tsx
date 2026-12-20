@@ -159,7 +159,7 @@ export function SessionSummarySheet({
             Games
           </div>
         </div>
-        <div className="rounded-2xl border-2 border-black bg-[#ccff00] p-3 text-center">
+        <div className="rounded-2xl border-2 border-black bg-accent p-3 text-center">
           <div className="font-display text-2xl font-black text-black leading-tight">
             {courtTime}
           </div>
@@ -180,7 +180,7 @@ export function SessionSummarySheet({
               {stats.topDuo.label}
             </div>
           </div>
-          <span className="shrink-0 rounded-full border-2 border-black bg-[#ccff00] px-2.5 py-1 font-mono text-xs font-black text-black">
+          <span className="shrink-0 rounded-full border-2 border-black bg-accent px-2.5 py-1 font-mono text-xs font-black text-black">
             {stats.topDuo.wins}W – {stats.topDuo.losses}L
           </span>
         </div>
@@ -216,7 +216,7 @@ export function SessionSummarySheet({
         <button
           type="button"
           onClick={onClose}
-          className="w-full py-3 px-4 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-neutral-100 text-black font-black text-sm cursor-pointer transition-colors"
+          className="w-full py-3 px-4 rounded-2xl border-2 border-black bg-surface hover:bg-neutral-100 text-black font-black text-sm cursor-pointer transition-colors"
         >
           Done
         </button>

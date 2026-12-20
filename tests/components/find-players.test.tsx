@@ -145,7 +145,7 @@ describe("Find Players", () => {
     expect(htmlAll).toContain("Find Players");
     expect(htmlAll).not.toContain("Pickleball Community");
     // Verify unboxed header (no card box around header)
-    expect(htmlAll).not.toContain("rounded-3xl border-2 border-black bg-[#FFFDF7] p-5");
+    expect(htmlAll).not.toContain("rounded-3xl border-2 border-black bg-surface p-5");
     expect(htmlAll).toContain("Alex Champion");
     expect(htmlAll).toContain("Sam Secret");
     // Props handed to the client component carry no credentials, and no hidden rating (#216, #217)

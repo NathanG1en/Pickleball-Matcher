@@ -158,7 +158,7 @@ export function FilterablePlayerSelect({
           {selectedOption?.isPinned && (
             <span
               data-testid="black-pin-icon"
-              className="inline-flex items-center justify-center p-0.5 rounded bg-black text-[#ccff00] shrink-0"
+              className="inline-flex items-center justify-center p-0.5 rounded bg-black text-accent shrink-0"
               title="Pinned player"
               aria-label="Pinned"
             >
@@ -179,7 +179,7 @@ export function FilterablePlayerSelect({
           id={listboxId}
           role="listbox"
           aria-label={`${ariaLabel} options`}
-          className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 space-y-2 dropdown-animate"
+          className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-[20px] border-[2.5px] border-black bg-surface p-2 space-y-2 dropdown-animate"
         >
           {/* Search Filter Input inside Dropdown */}
           <div className="relative">
@@ -225,7 +225,7 @@ export function FilterablePlayerSelect({
               <button
                 type="button"
                 onClick={() => handleSelectOption("")}
-                className="w-full text-left px-2 py-1 text-xs font-semibold text-neutral-600 hover:bg-[#F0EEE7] rounded-lg cursor-pointer transition-colors"
+                className="w-full text-left px-2 py-1 text-xs font-semibold text-neutral-600 hover:bg-menu-hover rounded-lg cursor-pointer transition-colors"
               >
                 Clear selection
               </button>
@@ -255,8 +255,8 @@ export function FilterablePlayerSelect({
                       opt.disabled
                         ? "opacity-40 cursor-not-allowed bg-neutral-50 text-neutral-600"
                         : isSelected
-                        ? "bg-[#ccff00] text-black border border-black cursor-pointer font-black"
-                        : "hover:bg-[#F0EEE7] active:bg-[#EAE5D9] cursor-pointer text-black"
+                        ? "bg-accent text-black border border-black cursor-pointer font-black"
+                        : "hover:bg-menu-hover active:bg-menu-active cursor-pointer text-black"
                     }`}
                   >
                     <span className="truncate flex items-center gap-1.5">
@@ -264,7 +264,7 @@ export function FilterablePlayerSelect({
                       {opt.isPinned && (
                         <span
                           data-testid="black-pin-icon"
-                          className="inline-flex items-center justify-center p-0.5 rounded bg-black text-[#ccff00] shrink-0"
+                          className="inline-flex items-center justify-center p-0.5 rounded bg-black text-accent shrink-0"
                           title="Pinned player"
                           aria-label="Pinned"
                         >

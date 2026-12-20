@@ -178,7 +178,7 @@ export function SessionHighlights({
       <div className="space-y-1">
         <div className="flex items-center gap-2.5">
           <span
-            className="inline-block w-1.5 h-6 rounded-full bg-[#ccff00] border border-black shrink-0"
+            className="inline-block w-1.5 h-6 rounded-full bg-accent border border-black shrink-0"
             aria-hidden="true"
           />
           <h2
@@ -202,7 +202,7 @@ export function SessionHighlights({
         {/* Card 1: NAIL-BITER */}
         <article
           data-testid="highlight-closest-game"
-          className="w-[84%] shrink-0 snap-start rounded-[18px] border-2 border-black shadow-[4px_4px_0_#000] bg-gradient-to-br from-[#bae6fd] to-[#c7d2fe] p-4 flex flex-col justify-between min-h-[128px] text-black"
+          className="w-[84%] shrink-0 snap-start rounded-[18px] border-2 border-black shadow-[4px_4px_0_#000] bg-gradient-to-br from-sky-200 to-indigo-200 p-4 flex flex-col justify-between min-h-[128px] text-black"
         >
           <div className="space-y-1.5">
             <h3 className="text-[11px] font-black uppercase tracking-widest text-black/70">
@@ -238,7 +238,7 @@ export function SessionHighlights({
         {highlights.mostWins && (
           <article
             data-testid="highlight-most-wins"
-            className="w-[84%] shrink-0 snap-start rounded-[18px] border-2 border-black shadow-[4px_4px_0_#000] bg-gradient-to-br from-[#fef08a] to-[#fed7aa] p-4 flex flex-col justify-between min-h-[128px] text-black"
+            className="w-[84%] shrink-0 snap-start rounded-[18px] border-2 border-black shadow-[4px_4px_0_#000] bg-gradient-to-br from-roster-card to-orange-200 p-4 flex flex-col justify-between min-h-[128px] text-black"
           >
             <div className="space-y-1.5">
               <h3 className="text-[11px] font-black uppercase tracking-widest text-black/70">
@@ -273,7 +273,7 @@ export function SessionHighlights({
         {highlights.mostPartners && (
           <article
             data-testid="highlight-most-partners"
-            className="w-[84%] shrink-0 snap-start rounded-[18px] border-2 border-black shadow-[4px_4px_0_#000] bg-gradient-to-br from-[#d9f99d] to-[#a7f3d0] p-4 flex flex-col justify-between min-h-[128px] text-black"
+            className="w-[84%] shrink-0 snap-start rounded-[18px] border-2 border-black shadow-[4px_4px_0_#000] bg-gradient-to-br from-lime-200 to-emerald-200 p-4 flex flex-col justify-between min-h-[128px] text-black"
           >
             <div className="space-y-1.5">
               <h3 className="text-[11px] font-black uppercase tracking-widest text-black/70">

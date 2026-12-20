@@ -296,7 +296,7 @@ export function PlayerProfileHeader({
                 onClick={() => setIsAvatarPickerOpen(true)}
                 aria-label="Customize avatar"
                 data-testid="edit-avatar-button"
-                className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full border-2 border-black bg-white text-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer before:absolute before:-inset-2.5 before:content-['']"
+                className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full border-2 border-black bg-white text-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] hover:bg-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer before:absolute before:-inset-2.5 before:content-['']"
               >
                 <PencilIcon className="w-3 h-3 text-black" />
               </button>
@@ -320,7 +320,7 @@ export function PlayerProfileHeader({
                 onClick={handleSave}
                 disabled={saving || !isFormValid || !hasProfileChanges}
                 data-testid="save-profile-button"
-                className="rounded-xl border-2 border-black bg-[#ccff00] px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:bg-neutral-200 disabled:text-neutral-500 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-neutral-200 disabled:hover:text-neutral-500 disabled:active:translate-x-0 disabled:active:translate-y-0"
+                className="rounded-xl border-2 border-black bg-accent px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-accent-hover active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:bg-neutral-200 disabled:text-neutral-500 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-neutral-200 disabled:hover:text-neutral-500 disabled:active:translate-x-0 disabled:active:translate-y-0"
               >
                 {saving ? "Saving…" : "Save Changes"}
               </button>
@@ -331,7 +331,7 @@ export function PlayerProfileHeader({
                 type="button"
                 onClick={handleEnterEditMode}
                 data-testid="edit-profile-button"
-                className="rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#fde047] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                className="rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-warning active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
               >
                 Edit Profile
               </button>
@@ -470,7 +470,7 @@ export function PlayerProfileHeader({
                     visibilitySettings.profile === "everyone"
                       ? "bg-white"
                       : visibilitySettings.profile === "group_members"
-                      ? "bg-[#e0e7ff]"
+                      ? "bg-indigo-100"
                       : "bg-neutral-200"
                   } px-2.5 py-0.5 text-xs font-bold text-black`}
                 >
@@ -564,7 +564,7 @@ export function PlayerProfileHeader({
               <span className="text-[11px] font-bold uppercase tracking-wide text-neutral-600">
                 Rating
               </span>
-              <span className="rounded-full border-2 border-black bg-[#ccff00] px-3 py-0.5 font-mono text-sm sm:text-base font-black text-black">
+              <span className="rounded-full border-2 border-black bg-accent px-3 py-0.5 font-mono text-sm sm:text-base font-black text-black">
                 {formatDupr(displayRating)}
               </span>
             </div>
@@ -689,7 +689,7 @@ export function PlayerVisibilityControl({
           disabled={pending}
           aria-label={`Account visibility: currently ${isPublic ? "Everyone" : "Only You"}. Click to switch.`}
           title={isPublic ? "Click to switch to Only You" : "Click to switch to Everyone"}
-          className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-[#ccff00] px-2.5 py-0.5 text-xs font-bold text-black shadow-[1.5px_1.5px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer hover:bg-[#bbf000] active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200"
+          className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-accent px-2.5 py-0.5 text-xs font-bold text-black shadow-[1.5px_1.5px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer hover:bg-accent-hover active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200"
         >
           {pending ? (
             <span>Saving…</span>
@@ -837,7 +837,7 @@ export function PlayerLogoutButton({ className }: { className?: string } = {}) {
       disabled={pending}
       className={
         className ??
-        "rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#fde047] disabled:opacity-60 cursor-pointer"
+        "rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-warning disabled:opacity-60 cursor-pointer"
       }
     >
       {pending ? "Signing out…" : "Log Out"}
@@ -882,7 +882,7 @@ export function LeaveGroupButton({
           setShowModal(true);
         }}
         disabled={pending}
-        className="rounded-xl border-2 border-black bg-white px-2.5 py-1 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#ff6b6b] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer"
+        className="rounded-xl border-2 border-black bg-white px-2.5 py-1 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-danger active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer"
       >
         Leave
       </button>

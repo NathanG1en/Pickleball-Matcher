@@ -271,7 +271,7 @@ function EditGuestModalContent({
           {ratingAlreadyEdited ? (
             <div
               data-testid="starting-rating-locked"
-              className="rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 flex items-center justify-between gap-2"
+              className="rounded-xl border-2 border-black bg-surface px-3.5 py-2.5 flex items-center justify-between gap-2"
             >
               <span className="text-base font-black text-black">
                 {currentStartingRatingLabel}
@@ -283,13 +283,13 @@ function EditGuestModalContent({
           ) : ratingStep === "idle" ? (
             <div
               data-testid="starting-rating-idle"
-              className="rounded-xl border-2 border-black bg-[#FFFDF7] p-3 flex items-center justify-between gap-3"
+              className="rounded-xl border-2 border-black bg-surface p-3 flex items-center justify-between gap-3"
             >
               <div className="min-w-0 flex flex-wrap items-center gap-2">
                 <span className="text-base font-black text-black leading-none">
                   {currentStartingRatingLabel}
                 </span>
-                <span className="inline-flex items-center rounded-md border border-black bg-[#ccff00] px-1.5 py-0.5 text-[11px] font-black text-black leading-none">
+                <span className="inline-flex items-center rounded-md border border-black bg-accent px-1.5 py-0.5 text-[11px] font-black text-black leading-none">
                   1 edit available
                 </span>
               </div>
@@ -310,7 +310,7 @@ function EditGuestModalContent({
           ) : ratingStep === "editing" ? (
             <div
               data-testid="edit-guest-rating-panel"
-              className="rounded-xl border-2 border-black bg-[#FFFDF7] p-3.5 space-y-3"
+              className="rounded-xl border-2 border-black bg-surface p-3.5 space-y-3"
             >
               <div className="space-y-2.5">
                 <div className="space-y-1">
@@ -394,7 +394,7 @@ function EditGuestModalContent({
                   data-testid="save-guest-rating-button"
                   disabled={!isRatingConfirmed}
                   onClick={handleRequestRatingConfirmation}
-                  className="rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-3 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-500 disabled:border-neutral-400 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
+                  className="rounded-xl border-2 border-black bg-accent hover:bg-accent-hover px-3 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-500 disabled:border-neutral-400 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                 >
                   Save Rating
                 </button>
@@ -403,7 +403,7 @@ function EditGuestModalContent({
           ) : (
             <div
               data-testid="confirm-guest-rating-panel"
-              className="rounded-xl border-2 border-black bg-[#FFFDF7] p-3.5 space-y-3"
+              className="rounded-xl border-2 border-black bg-surface p-3.5 space-y-3"
             >
               <div className="space-y-1">
                 <p className="text-sm font-black text-black">
@@ -442,7 +442,7 @@ function EditGuestModalContent({
                   data-testid="confirm-guest-rating-change-button"
                   disabled={isSavingRating}
                   onClick={handleConfirmRatingChange}
-                  className="sm:flex-1 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-3 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-50 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
+                  className="sm:flex-1 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover px-3 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-50 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                 >
                   {isSavingRating ? "Saving…" : "Confirm rating change"}
                 </button>

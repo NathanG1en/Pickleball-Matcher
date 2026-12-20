@@ -828,7 +828,7 @@ describe("Pickleball Recap", () => {
     expect(firstLaunchHtml).toContain('data-portal-overlay="waiting"');
     expect(firstLaunchHtml).not.toContain("home-recap-portal-shockwave");
     //Unseen: lime portal card with black CTA button and bouncing pickleball court frame
-    expect(firstLaunchHtml).toContain("bg-[#ccff00]");
+    expect(firstLaunchHtml).toContain("bg-accent");
     expect(firstLaunchHtml).toContain("Open Your 2026 Recap");
     expect(firstLaunchHtml).toContain("Go to Home");
     expect(firstLaunchHtml).toContain("Robin&#x27;s season is ready.");

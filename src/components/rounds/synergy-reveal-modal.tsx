@@ -65,7 +65,7 @@ function resolveTeamSynergy(
     const formatted = synInfo.score > 0 ? `+${synInfo.score}%` : `${synInfo.score}%`;
     const badgeStyle =
       synInfo.score > 0
-        ? "border-black bg-[#ccff00] text-black"
+        ? "border-black bg-accent text-black"
         : synInfo.score < 0
         ? "border-amber-400 bg-amber-100 text-amber-900"
         : "border-neutral-300 bg-neutral-100 text-neutral-800";
@@ -206,7 +206,7 @@ export function SynergyPanel({
 
               <div className="space-y-2 text-xs font-bold">
                 {/* Team 1 */}
-                <div className="rounded-xl border border-black/20 bg-[#e0f2fe] p-2.5 space-y-1">
+                <div className="rounded-xl border border-black/20 bg-sky-100 p-2.5 space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-black text-sky-950 truncate">{t1Names}</span>
                     <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold inline-flex items-center gap-1 ${t1Res.badgeStyle}`}>
@@ -228,7 +228,7 @@ export function SynergyPanel({
                 </div>
 
                 {/* Team 2 */}
-                <div className="rounded-xl border border-black/20 bg-[#ffedd5] p-2.5 space-y-1">
+                <div className="rounded-xl border border-black/20 bg-orange-100 p-2.5 space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-black text-amber-950 truncate">{t2Names}</span>
                     <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold inline-flex items-center gap-1 ${t2Res.badgeStyle}`}>
@@ -295,7 +295,7 @@ export function SynergyRevealModal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black focus:outline-none"
+        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border-[3px] border-black bg-surface p-6 text-black focus:outline-none"
       >
         <div className="mb-4 flex items-center justify-between border-b-2 border-neutral-100 pb-3">
           <div>

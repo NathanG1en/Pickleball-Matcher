@@ -473,7 +473,7 @@ export function ScoreHistoryChart({
                 data-testid={`rating-range-${item.id}`}
                 className={`rounded-lg px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                   isActive
-                    ? "bg-[#ccff00] text-black border-2 border-black shadow-[1.5px_1.5px_0px_0px_#000]"
+                    ? "bg-accent text-black border-2 border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                     : "border-2 border-transparent text-neutral-600 hover:text-black hover:bg-black/5"
                 }`}
               >
@@ -532,7 +532,7 @@ export function ScoreHistoryChart({
                     y1={tick.y}
                     x2="382"
                     y2={tick.y}
-                    stroke="#e5e5e5"
+                    stroke="var(--color-divider)"
                     strokeDasharray="3 3"
                     strokeWidth="1"
                   />
@@ -550,7 +550,7 @@ export function ScoreHistoryChart({
                     textAnchor="end"
                     fontSize="9"
                     fontWeight="700"
-                    fill="#525252"
+                    fill="currentColor"
                   >
                     {tick.label}
                   </text>
@@ -562,7 +562,7 @@ export function ScoreHistoryChart({
               <polyline
                 points={points.map((point) => `${point.x},${point.y}`).join(" ")}
                 fill="none"
-                stroke="#000"
+                stroke="var(--color-ink)"
                 strokeWidth="2.25"
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -637,7 +637,7 @@ export function ScoreHistoryChart({
                       cx={point.x}
                       cy={point.y}
                       r={isActive ? "4.5" : "3.5"}
-                      fill={isActive ? "#fde047" : "#ccff00"}
+                      fill={isActive ? "var(--color-warning)" : "var(--color-accent)"}
                       stroke="black"
                       strokeWidth="1.5"
                     />

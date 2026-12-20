@@ -45,7 +45,7 @@ export function NewTournamentClient({
             label="Group"
             ariaLabel="Back to group"
           />
-          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-[#ccff00] border-2 border-black">
+          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-accent border-2 border-black">
             Step 1 of 2
           </span>
         </div>
@@ -82,13 +82,13 @@ export function NewTournamentClient({
 
             <ul className="text-xs font-bold text-neutral-800 space-y-1.5 bg-neutral-50 p-3.5 rounded-2xl border-2 border-black/10">
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Men&apos;s &amp; Women&apos;s Singles and Doubles
+                <span className="text-lime-600 font-black">✓</span> Men&apos;s &amp; Women&apos;s Singles and Doubles
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Mixed Doubles bracket pairings
+                <span className="text-lime-600 font-black">✓</span> Mixed Doubles bracket pairings
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Interactive bracket tree with visual progressions
+                <span className="text-lime-600 font-black">✓</span> Interactive bracket tree with visual progressions
               </li>
             </ul>
 
@@ -105,7 +105,7 @@ export function NewTournamentClient({
           {/* Card 2: Team Tournament */}
           <div className="bg-white border-[3px] border-black rounded-3xl p-6 space-y-4 transition-[transform,background-color,box-shadow,border-color,color,opacity]">
             <div className="flex items-center justify-between">
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold text-black bg-[#ccff00] border-2 border-black">
+              <span className="px-2.5 py-1 rounded-full text-xs font-bold text-black bg-accent border-2 border-black">
                 Team Clash &amp; MLP
               </span>
               <span className="text-xs font-bold text-neutral-600">
@@ -124,13 +124,13 @@ export function NewTournamentClient({
 
             <ul className="text-xs font-bold text-neutral-800 space-y-1.5 bg-neutral-50 p-3.5 rounded-2xl border-2 border-black/10">
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Pre-formed doubles pairs stay locked on the same team
+                <span className="text-lime-600 font-black">✓</span> Pre-formed doubles pairs stay locked on the same team
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Auto-balanced team rosters equalized by player rating
+                <span className="text-lime-600 font-black">✓</span> Auto-balanced team rosters equalized by player rating
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Live team scoreboard with tiebreaker / Dreambreaker support
+                <span className="text-lime-600 font-black">✓</span> Live team scoreboard with tiebreaker / Dreambreaker support
               </li>
             </ul>
 
@@ -138,7 +138,7 @@ export function NewTournamentClient({
               type="button"
               data-testid="select-team-tournament-button"
               onClick={() => handleSelectFormat("team_dual")}
-              className="w-full py-3.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-bold shadow-[4px_4px_0px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+              className="w-full py-3.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-base font-bold shadow-[4px_4px_0px_0px_#000] transition-transform active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
             >
               Select Team Tournament →
             </button>
@@ -158,7 +158,7 @@ export function NewTournamentClient({
         >
           ← Change Format
         </button>
-        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-[#ccff00] border-2 border-black">
+        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-accent border-2 border-black">
           Step 2 of 2
         </span>
       </div>

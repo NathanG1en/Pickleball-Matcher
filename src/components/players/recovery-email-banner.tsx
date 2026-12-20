@@ -16,10 +16,10 @@ export interface RecoveryEmailBannerProps {
 }
 
 const linkButtonClass =
-  "inline-flex min-h-11 items-center font-black text-black underline decoration-2 underline-offset-4 hover:decoration-[#ccff00] disabled:opacity-60";
+  "inline-flex min-h-11 items-center font-black text-black underline decoration-2 underline-offset-4 hover:decoration-accent disabled:opacity-60";
 
 const actionButtonClass =
-  "inline-flex min-h-11 shrink-0 items-center rounded-xl border-2 border-black bg-[#ccff00] px-4 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] transition-transform hover:-translate-y-0.5 active:translate-y-0.5";
+  "inline-flex min-h-11 shrink-0 items-center rounded-xl border-2 border-black bg-accent px-4 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] transition-transform hover:-translate-y-0.5 active:translate-y-0.5";
 
 /**
  * One compact strip. Desktop: icon, title and detail, small links under them, the action on the
@@ -50,14 +50,14 @@ function Strip({
       aria-labelledby="recovery-email-heading"
       data-testid="recovery-email-banner"
       className={`rounded-2xl border-2 border-black p-3 text-left sm:p-4 ${
-        tone === "attention" ? "bg-[#FFF9E6]" : "bg-[#FFFDF7]"
+        tone === "attention" ? "bg-amber-100" : "bg-surface"
       } ${className}`}
     >
       <div className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[2.75rem_minmax(0,1fr)_auto] sm:gap-x-4">
         <span
           aria-hidden="true"
           className={`flex h-11 w-11 items-center justify-center rounded-xl border-2 border-black text-black sm:row-span-2 ${
-            tone === "attention" ? "bg-[#fde047]" : "bg-[#ccff00]"
+            tone === "attention" ? "bg-warning" : "bg-accent"
           }`}
         >
           {icon}
@@ -152,7 +152,7 @@ export function RecoveryEmailBanner({
   );
 
   const errorLine = error && (
-    <p role="alert" className="mt-2 text-sm font-bold text-[#b91c1c]">
+    <p role="alert" className="mt-2 text-sm font-bold text-red-700">
       {error}
     </p>
   );

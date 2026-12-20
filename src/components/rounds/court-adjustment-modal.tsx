@@ -67,8 +67,8 @@ export function CourtPresetCard({
       data-testid={testId}
       className={`w-full text-left border-2 border-black rounded-xl p-3.5 shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed space-y-2.5 ${
         isSelected
-          ? "bg-[#b8eb00]/20 text-black"
-          : "bg-[#FFFFFF] text-black hover:bg-[#b8eb00]/10"
+          ? "bg-accent-hover/20 text-black"
+          : "bg-white text-black hover:bg-accent-hover/10"
       }`}
     >
       {/* Card Top Row: Bigger Format Title + Right-Aligned Resting Status */}
@@ -79,8 +79,8 @@ export function CourtPresetCard({
         <span
           className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-black border-[1.5px] border-black ${
             isZeroSitting
-              ? "bg-[#b8eb00] text-black"
-              : "bg-[#FAF8F3] text-[#92400E]"
+              ? "bg-accent-hover text-black"
+              : "bg-surface-subtle text-amber-800"
           }`}
         >
           {isZeroSitting ? "0 resting" : `${choice.sitting} resting`}
@@ -211,7 +211,7 @@ export function CourtAdjustmentModal({
         aria-labelledby="court-adjustment-modal-title"
         data-testid="court-adjustment-modal"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md bg-[#FFFDF7] border-t-2 border-x-2 sm:border-[3px] border-black rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 space-y-3 max-h-[90dvh] overflow-y-auto focus:outline-none"
+        className="w-full sm:max-w-md bg-surface border-t-2 border-x-2 sm:border-[3px] border-black rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 space-y-3 max-h-[90dvh] overflow-y-auto focus:outline-none"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
@@ -266,7 +266,7 @@ export function CourtAdjustmentModal({
         ) : (
           <div className="space-y-3" data-testid="custom-court-setup-view">
             {/* Court Count Stepper */}
-            <div className="bg-[#FFFFFF] border-2 border-black rounded-xl p-3 flex items-center justify-between gap-3">
+            <div className="bg-white border-2 border-black rounded-xl p-3 flex items-center justify-between gap-3">
               <div>
                 <span className="font-display text-sm font-black uppercase tracking-tight text-black block">
                   Courts
@@ -306,7 +306,7 @@ export function CourtAdjustmentModal({
             </div>
 
             {/* Per-Court Size Selectors */}
-            <div className="bg-[#FFFFFF] border-2 border-black rounded-xl divide-y divide-neutral-200">
+            <div className="bg-white border-2 border-black rounded-xl divide-y divide-neutral-200">
               {activeCustomSizes.map((size, index) => (
                 <div
                   key={index}
@@ -331,8 +331,8 @@ export function CourtAdjustmentModal({
                           aria-pressed={active}
                           className={`px-2 py-1 rounded-lg text-xs font-black border-[1.5px] cursor-pointer transition-colors ${
                             active
-                              ? "bg-[#b8eb00] border-black text-black"
-                              : "bg-[#FAF8F3] border-neutral-300 text-neutral-700 hover:border-black"
+                              ? "bg-accent-hover border-black text-black"
+                              : "bg-surface-subtle border-neutral-300 text-neutral-700 hover:border-black"
                           }`}
                         >
                           {option.label} ({option.value})
@@ -359,7 +359,7 @@ export function CourtAdjustmentModal({
                 disabled={isPending || isCustomOverCapacity}
                 onClick={() => onApplyCustom(customCourtCount, activeCustomSizes)}
                 data-testid="apply-custom-courts-button"
-                className="whitespace-nowrap px-4 py-2 rounded-xl bg-[#b8eb00] border-2 border-black shadow-[3px_3px_0px_0px_#000] hover:brightness-95 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed text-xs sm:text-sm font-black text-black cursor-pointer"
+                className="whitespace-nowrap px-4 py-2 rounded-xl bg-accent-hover border-2 border-black shadow-[3px_3px_0px_0px_#000] hover:brightness-95 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed text-xs sm:text-sm font-black text-black cursor-pointer"
               >
                 Apply &amp; Regenerate
               </button>

@@ -97,7 +97,7 @@ export function ShareGroupModal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-center text-black sm:p-7 space-y-4 focus:outline-none"
+        className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-surface p-6 text-center text-black sm:p-7 space-y-4 focus:outline-none"
       >
         <CloseButton
           onClick={onClose}
@@ -106,7 +106,7 @@ export function ShareGroupModal({
         />
 
         <div className="space-y-1 pr-6 text-left">
-          <span className="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-[#ccff00] border-2 border-black">
+          <span className="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-accent border-2 border-black">
             Share Group
           </span>
           <h2 id="share-group-title" className="font-display text-2xl sm:text-3xl font-black tracking-tight text-black">
@@ -139,7 +139,7 @@ export function ShareGroupModal({
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 shrink-0 px-3.5 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
+              className="inline-flex items-center gap-1.5 shrink-0 px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
             >
               {copied ? (
                 <>

@@ -111,7 +111,7 @@ export function GroupOptionsMenu({
           aria-label="Group settings"
           data-testid="group-settings-button"
           data-tour="group-options-btn"
-          className="inline-flex h-11 w-11 sm:w-auto sm:px-3.5 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-black bg-white text-sm font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow]"
+          className="inline-flex h-11 w-11 sm:w-auto sm:px-3.5 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-black bg-white text-sm font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow]"
         >
           <GearIcon className="h-4 w-4 shrink-0" />
           <span className="hidden sm:inline">Settings</span>
@@ -124,7 +124,7 @@ export function GroupOptionsMenu({
             aria-label="Group options"
             aria-expanded={menuOpen}
             data-tour="group-options-btn"
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] select-none transition-[transform,background-color,box-shadow]"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] select-none transition-[transform,background-color,box-shadow]"
           >
             ···
           </button>
@@ -147,9 +147,9 @@ export function GroupOptionsMenu({
                   setLeaveError(null);
                   setShowLeaveModal(true);
                 }}
-                className="flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-[#E32929] hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+                className="flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-danger-text hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
               >
-                <LogOutIcon className="w-[18px] h-[18px] shrink-0 text-[#E32929] stroke-2" />
+                <LogOutIcon className="w-[18px] h-[18px] shrink-0 text-danger-text stroke-2" />
                 <span>Leave</span>
               </button>
             </div>
@@ -200,7 +200,7 @@ export function GroupOptionsMenu({
               Are you sure you want to leave {groupName ? `"${groupName}"` : "this group"}?
             </p>
             {liveSessionWarning && (
-              <p data-testid="leave-group-live-warning" className="rounded-lg border-2 border-black bg-[#fde047] p-2.5 text-xs font-bold text-black">
+              <p data-testid="leave-group-live-warning" className="rounded-lg border-2 border-black bg-warning p-2.5 text-xs font-bold text-black">
                 {liveSessionWarning} Heading home for the night? Use &ldquo;I&apos;m leaving after this round&rdquo; on the session page instead. Leaving the group takes you off its roster.
               </p>
             )}

@@ -222,7 +222,7 @@ export function AlternateTimesSection({
                     <div
                       key={suggestion.id}
                       data-testid={`time-suggestion-${suggestion.id}`}
-                      className="flex items-center justify-between gap-3 rounded-2xl bg-[#F6F5EE] px-4 py-3"
+                      className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3"
                     >
                       <div className="min-w-0">
                         <p className="leading-snug">
@@ -247,7 +247,7 @@ export function AlternateTimesSection({
                             data-testid={`vote-time-suggestion-${suggestion.id}`}
                             className={`shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-xs font-black uppercase tabular-nums shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,color] cursor-pointer disabled:opacity-50 ${
                               suggestion.votedByMe
-                                ? "bg-[#ccff00] text-black"
+                                ? "bg-accent text-black"
                                 : "bg-white text-black hover:bg-neutral-100"
                             }`}
                           >
@@ -285,7 +285,7 @@ export function AlternateTimesSection({
             <form
               onSubmit={handleSuggestTime}
               data-testid="suggest-time-inline-form"
-              className="rounded-2xl bg-[#F6F5EE] p-3.5 space-y-3"
+              className="rounded-2xl bg-surface p-3.5 space-y-3"
             >
               <div className="grid grid-cols-2 gap-2.5">
                 <input
@@ -325,7 +325,7 @@ export function AlternateTimesSection({
                   type="submit"
                   disabled={isBusy}
                   data-testid="submit-suggest-time-button"
-                  className="rounded-xl bg-black hover:bg-neutral-800 px-4 py-2 text-sm font-black text-[#ccff00] transition-colors cursor-pointer disabled:opacity-50"
+                  className="rounded-xl bg-black hover:bg-neutral-800 px-4 py-2 text-sm font-black text-accent transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {busyAction === "suggestTime" ? "Adding..." : "Add time"}
                 </button>

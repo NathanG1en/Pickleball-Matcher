@@ -209,10 +209,10 @@ export function PollNotificationPreferencesCard({
           {canEditAlerts && (isScoped || scopeSubtitle) && (
             <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold text-neutral-600">
               {isScoped && (
-                <span className="inline-flex items-center gap-1.5 font-bold text-[#3f6212]">
+                <span className="inline-flex items-center gap-1.5 font-bold text-lime-800">
                   <span
                     aria-hidden="true"
-                    className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#65a30d]"
+                    className="inline-block h-2 w-2 shrink-0 rounded-full bg-lime-600"
                   />
                   <span>On for this device</span>
                 </span>
@@ -254,7 +254,7 @@ export function PollNotificationPreferencesCard({
           ) : push.otherPlatformWarning ? (
             <p className="text-xs font-semibold text-neutral-600">{push.otherPlatformWarning}</p>
           ) : (
-            <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-3.5 space-y-3">
+            <div className="rounded-xl border-2 border-black bg-surface p-3.5 space-y-3">
               <div className="flex items-start gap-2.5">
                 <span
                   aria-hidden="true"
@@ -266,7 +266,7 @@ export function PollNotificationPreferencesCard({
                   <p className="flex items-start gap-1.5 text-sm font-black text-black leading-tight">
                     <span
                       aria-hidden="true"
-                      className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full bg-[#E32929]"
+                      className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full bg-danger-text"
                     />
                     <span>Notifications are off on this device</span>
                   </p>
@@ -280,7 +280,7 @@ export function PollNotificationPreferencesCard({
                 disabled={push.busy}
                 onClick={() => void push.handleEnable()}
                 data-testid="enable-notifications-cta"
-                className="w-full py-2.5 px-4 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow] cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 px-4 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow] cursor-pointer disabled:opacity-50"
               >
                 {push.busy ? "Enabling..." : "Enable notifications"}
               </button>
@@ -317,7 +317,7 @@ export function PollNotificationPreferencesCard({
                     onClick={() => void handleTogglePreference(item.key)}
                     data-testid={item.testId}
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer disabled:opacity-50 ${
-                      checked ? "bg-[#ccff00]" : "bg-neutral-200 hover:bg-neutral-300"
+                      checked ? "bg-accent" : "bg-neutral-200 hover:bg-neutral-300"
                     }`}
                   >
                     <span

@@ -109,7 +109,7 @@ export function AvatarPickerSheet({
                   data-testid={`avatar-icon-option-${iconOption.id}`}
                   className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2.5 text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                     isSelected
-                      ? "border-black bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
+                      ? "border-black bg-accent text-black shadow-[2px_2px_0px_0px_#000]"
                       : "border-black/25 bg-white text-black hover:border-black"
                   }`}
                 >
@@ -181,7 +181,7 @@ export function AvatarPickerSheet({
             onClick={handleSave}
             disabled={saving || !hasChanges}
             data-testid="save-avatar-button"
-            className="rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:bg-neutral-200 disabled:text-neutral-500 disabled:cursor-not-allowed disabled:shadow-none"
+            className="rounded-xl border-2 border-black bg-accent px-4 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-accent-hover active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:bg-neutral-200 disabled:text-neutral-500 disabled:cursor-not-allowed disabled:shadow-none"
           >
             {saving ? "Saving…" : "Save"}
           </button>

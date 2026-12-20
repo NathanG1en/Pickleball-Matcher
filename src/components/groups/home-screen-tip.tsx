@@ -101,7 +101,7 @@ export function HomeScreenTip() {
   return (
     <aside
       aria-label="Add to home screen tip"
-      className="p-4 rounded-2xl bg-[#fef08a] border-[3px] border-black text-black space-y-2.5 relative min-w-0 overflow-hidden"
+      className="p-4 rounded-2xl bg-roster-card border-[3px] border-black text-black space-y-2.5 relative min-w-0 overflow-hidden"
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="flex items-center gap-2 font-display text-lg font-black uppercase text-black leading-tight">
@@ -128,7 +128,7 @@ export function HomeScreenTip() {
         <button
           type="button"
           onClick={handleInstallClick}
-          className="w-full py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-900 text-[#ccff00] font-bold text-sm border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
+          className="w-full py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-900 text-accent font-bold text-sm border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
         >
           Install App to Home Screen →
         </button>

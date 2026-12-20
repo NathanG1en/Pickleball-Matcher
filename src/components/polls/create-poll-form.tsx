@@ -261,7 +261,7 @@ export function CreatePollForm({
       className="space-y-6"
     >
       {/* Details Card */}
-      <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-4">
+      <section className="rounded-2xl border-2 border-black bg-surface p-5 space-y-4">
         <div>
           <label htmlFor="poll-title" className="block text-xs font-black uppercase tracking-wide text-neutral-800 mb-1.5">
             Session label (optional)
@@ -310,7 +310,7 @@ export function CreatePollForm({
       </section>
 
       {/* Court Options Card */}
-      <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-4">
+      <section className="rounded-2xl border-2 border-black bg-surface p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-black uppercase text-black">
             {isOpenSignup ? "Court & time slots" : "Court options"}
@@ -327,7 +327,7 @@ export function CreatePollForm({
                 data-testid="different-time-per-court-toggle"
                 onClick={() => setDifferentTimePerCourt((prev) => !prev)}
                 className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer before:absolute before:-inset-y-2.5 before:-inset-x-1 before:content-[''] ${
-                  differentTimePerCourt ? "bg-[#ccff00]" : "bg-neutral-200"
+                  differentTimePerCourt ? "bg-accent" : "bg-neutral-200"
                 }`}
               >
                 <span
@@ -430,7 +430,7 @@ export function CreatePollForm({
           ).length;
 
           return (
-            <div className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 sm:p-5 space-y-3">
+            <div className="rounded-2xl border-2 border-black bg-surface p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-black uppercase tracking-wide text-neutral-700">
                   Select players ({selectedCount}/{members.length})
@@ -460,8 +460,8 @@ export function CreatePollForm({
                       key={member.accountId}
                       className={`flex items-center gap-3 rounded-xl border-2 px-3.5 py-2.5 text-sm font-bold transition-colors ${
                         checked
-                          ? "border-black bg-[#ECFCCB]"
-                          : "border-neutral-200 bg-[#FAFAF8] hover:border-neutral-400"
+                          ? "border-black bg-lime-100"
+                          : "border-neutral-200 bg-surface hover:border-neutral-400"
                       } ${isHostRow ? "opacity-80" : "cursor-pointer"}`}
                     >
                       <input
@@ -495,7 +495,7 @@ export function CreatePollForm({
           type="submit"
           disabled={submittingMode !== null}
           data-testid="publish-and-notify-button"
-          className="flex-1 py-3.5 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50"
+          className="flex-1 py-3.5 px-5 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50"
         >
           {submittingMode === "publish" ? "Publishing..." : "Publish & notify"}
         </button>

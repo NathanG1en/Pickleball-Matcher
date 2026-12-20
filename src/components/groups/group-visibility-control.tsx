@@ -43,7 +43,7 @@ export function GroupVisibilityControl({ groupId, initialIsPublic }: { groupId: 
             data-testid="group-visibility-public-button"
             className={`rounded px-2 py-0.5 text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
               isPublic
-                ? "bg-[#ccff00] text-black border border-black shadow-[0.5px_0.5px_0px_0px_#000]"
+                ? "bg-accent text-black border border-black shadow-[0.5px_0.5px_0px_0px_#000]"
                 : "border border-transparent text-neutral-600 hover:text-black hover:bg-black/5"
             } disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200`}
           >
@@ -57,7 +57,7 @@ export function GroupVisibilityControl({ groupId, initialIsPublic }: { groupId: 
             data-testid="group-visibility-private-button"
             className={`rounded px-2 py-0.5 text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
               !isPublic
-                ? "bg-[#ccff00] text-black border border-black shadow-[0.5px_0.5px_0px_0px_#000]"
+                ? "bg-accent text-black border border-black shadow-[0.5px_0.5px_0px_0px_#000]"
                 : "border border-transparent text-neutral-600 hover:text-black hover:bg-black/5"
             } disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200`}
           >

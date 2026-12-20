@@ -67,7 +67,7 @@ export function PlayerSearchDrawer({ groupId, onPlayerAdded }: PlayerSearchDrawe
   };
 
   return (
-    <section className="rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5">
+    <section className="rounded-3xl border-[3px] border-black bg-surface p-5">
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h2 className="font-display text-xl font-black uppercase">Find & Add Players</h2>
@@ -124,7 +124,7 @@ export function PlayerSearchDrawer({ groupId, onPlayerAdded }: PlayerSearchDrawe
                       (@{player.username})
                     </span>
                     {player.visibilitySettings?.profile === "group_members" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-black/30 bg-[#e0e7ff] px-2 py-0.5 text-xs font-bold text-neutral-700">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-black/30 bg-indigo-100 px-2 py-0.5 text-xs font-bold text-neutral-700">
                         <UsersIcon className="h-3 w-3 shrink-0" />
                         <span>Group Members Only</span>
                       </span>
@@ -175,7 +175,7 @@ export function PlayerSearchDrawer({ groupId, onPlayerAdded }: PlayerSearchDrawe
                   className={`whitespace-nowrap rounded-xl border-2 border-black px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:shadow-none ${
                     player.alreadyInGroup
                       ? "bg-neutral-200 text-neutral-600"
-                      : "bg-[#ccff00] hover:bg-[#b8eb00]"
+                      : "bg-accent hover:bg-accent-hover"
                   }`}
                 >
                   {player.alreadyInGroup ? (

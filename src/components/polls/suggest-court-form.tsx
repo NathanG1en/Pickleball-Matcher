@@ -189,7 +189,7 @@ export function SuggestCourtForm({
                         longitude: court.longitude,
                       });
                     }}
-                    className="px-2.5 py-1 rounded-lg border-2 border-black bg-white hover:bg-[#fef08a] text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg border-2 border-black bg-white hover:bg-roster-card text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
                   >
                     + {court.courtName}
                   </button>
@@ -217,7 +217,7 @@ export function SuggestCourtForm({
               value={suggestPlayAt}
               onChange={(e) => setSuggestPlayAt(e.target.value)}
               data-testid="suggest-court-time-input"
-              className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-[#ccff00]"
+              className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-accent"
             />
           )}
           <div className="flex items-center justify-end gap-3 pt-1">
@@ -232,7 +232,7 @@ export function SuggestCourtForm({
               type="submit"
               disabled={disabled || submitting}
               data-testid="submit-suggest-court-button"
-              className="px-4 py-2.5 rounded-xl border-2 border-black bg-black hover:bg-neutral-800 text-[#ccff00] text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
+              className="px-4 py-2.5 rounded-xl border-2 border-black bg-black hover:bg-neutral-800 text-accent text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
             >
               {submitting ? "Adding..." : isOpenSignup ? "Add slot" : "Add court"}
             </button>

@@ -42,6 +42,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   colorScheme: "light",
+  // ui-audit-ignore-next-line: HTML meta theme-color requires literal hex
   themeColor: "#FFFDF7",
 };
 

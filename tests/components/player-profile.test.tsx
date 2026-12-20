@@ -1037,7 +1037,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
     );
     expect(enabledAlertsHtml).toContain('data-push-enabled="true"');
     expect(enabledAlertsHtml).toContain("On for this device");
-    expect(enabledAlertsHtml).toContain("bg-[#F4FCE3]");
+    expect(enabledAlertsHtml).toContain("bg-lime-50");
   });
 
   it("UserSettingsModal Account tab renders email update section with verification status and password update with current, new, and confirm inputs", () => {
@@ -1191,7 +1191,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
     expect(htmlOpen).toContain('data-testid="profile-visibility-group_members"');
     expect(htmlOpen).toContain('data-testid="profile-visibility-only_you"');
     expect(htmlOpen).toContain("Anyone can search for your profile and view your profile page.");
-    expect(htmlOpen).toContain("bg-[#ccff00]");
+    expect(htmlOpen).toContain("bg-accent");
   });
 
   it("PlayerProfileHeader renders Group Members badge when profile page visibility is group_members", () => {

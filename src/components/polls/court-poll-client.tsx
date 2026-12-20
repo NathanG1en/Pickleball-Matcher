@@ -267,7 +267,7 @@ export function CourtPollClient({
           return (
             <section
               data-testid="confirmed-court-banner"
-              className="rounded-2xl border-[3px] border-black bg-[#ccff00] p-5 space-y-2.5"
+              className="rounded-2xl border-[3px] border-black bg-accent p-5 space-y-2.5"
             >
               <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
                 Confirmed Court: {confirmedOption.courtName}
@@ -307,7 +307,7 @@ export function CourtPollClient({
         })()}
 
       {data.poll.status === "draft" && canPublishDraft && (
-        <section className="rounded-2xl border-[3px] border-black bg-[#fef08a] p-5 space-y-3">
+        <section className="rounded-2xl border-[3px] border-black bg-roster-card p-5 space-y-3">
           <h2 className="font-display text-xl font-black uppercase text-black">Draft Poll</h2>
           <p className="text-sm font-bold text-neutral-900">
             Players cannot see or vote on this poll until you publish it.
@@ -317,7 +317,7 @@ export function CourtPollClient({
             disabled={busyAction !== null}
             onClick={handlePublishAndNotify}
             data-testid="publish-and-notify-button"
-            className="w-full sm:w-auto py-3 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto py-3 px-5 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50"
           >
             {busyAction === "publish" ? "Publishing..." : "Publish & notify"}
           </button>
@@ -325,7 +325,7 @@ export function CourtPollClient({
       )}
 
       {data.poll.status !== "draft" && (inAudience || (data.isVotingOpen && isHost)) && (
-        <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-4">
+        <section className="rounded-2xl border-2 border-black bg-surface p-5 space-y-4">
           {inAudience && (
             <div className="space-y-4">
               <div className="space-y-1">
@@ -394,7 +394,7 @@ export function CourtPollClient({
                     <div
                       key={option.id}
                       className={`relative overflow-hidden rounded-2xl border-2 border-black p-3.5 sm:p-4 pb-4 sm:pb-4.5 transition-colors ${
-                        isConfirmed || checked ? "bg-[#ecfccb]" : "bg-white"
+                        isConfirmed || checked ? "bg-lime-100" : "bg-white"
                       }`}
                     >
                       {/* Row 1: Checkbox + full-width court name & address + compact vote count */}
@@ -416,7 +416,7 @@ export function CourtPollClient({
                             <span
                               aria-hidden="true"
                               className={`pointer-events-none inline-flex h-5 w-5 items-center justify-center rounded-md border-2 border-black transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-black peer-focus-visible:ring-offset-1 ${
-                                checked ? "bg-black text-[#ccff00]" : "bg-white text-transparent"
+                                checked ? "bg-black text-accent" : "bg-white text-transparent"
                               }`}
                             >
                               <CheckIcon className="h-3.5 w-3.5 stroke-[3]" />
@@ -524,7 +524,7 @@ export function CourtPollClient({
                         <span
                           aria-hidden="true"
                           className={`pointer-events-none inline-flex h-5 w-5 items-center justify-center rounded-md border-2 border-black transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-black peer-focus-visible:ring-offset-1 ${
-                            cantMakeIt ? "bg-black text-[#ccff00]" : "bg-white text-transparent"
+                            cantMakeIt ? "bg-black text-accent" : "bg-white text-transparent"
                           }`}
                         >
                           <CheckIcon className="h-3.5 w-3.5 stroke-[3]" />
@@ -579,8 +579,8 @@ export function CourtPollClient({
                       data-testid="save-poll-response-button"
                       className={`w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl border-2 text-base font-black transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                         isSavedUpToDate
-                          ? "bg-[#F6F5EE] text-neutral-600 border-neutral-300 cursor-default"
-                          : "bg-[#ccff00] hover:bg-[#b8eb00] text-black border-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
+                          ? "bg-surface text-neutral-600 border-neutral-300 cursor-default"
+                          : "bg-accent hover:bg-accent-hover text-black border-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
                       }`}
                     >
                       {busyAction === "vote" ? (
@@ -622,7 +622,7 @@ export function CourtPollClient({
       {feedback && (
         <p
           role="status"
-          className="rounded-xl border-2 border-black bg-[#ecfccb] px-4 py-3 text-sm font-bold text-black"
+          className="rounded-xl border-2 border-black bg-lime-100 px-4 py-3 text-sm font-bold text-black"
         >
           {feedback}
         </p>

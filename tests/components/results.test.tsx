@@ -66,8 +66,8 @@ describe("ResultsEntryView Component", () => {
 
     const cancelButton = html.match(/<button[^>]*aria-label="Cancel match"[^>]*>Cancel<\/button>/)?.[0] ?? "";
     expect(cancelButton).not.toBe("");
-    expect(cancelButton).toContain("text-[#b91c1c]");
-    expect(cancelButton).not.toContain("text-[#ff6b6b]");
+    expect(cancelButton).toContain("text-red-700");
+    expect(cancelButton).not.toContain("text-danger");
   });
 
   it("renders cancelled match state clearly", () => {
@@ -742,7 +742,7 @@ describe("ResultsEntryView Component", () => {
       expect(html).toContain('aria-label="Select Court 1 Team 1 as Winner"');
       expect(html).toContain('aria-label="Select Court 1 Team 2 as Winner"');
       expect(html).toContain(">Win<");
-      expect(html).toContain("bg-[#fde047]");
+      expect(html).toContain("bg-warning");
     });
 
     it("renders Won button active for winning team and Win for trailing team", () => {
@@ -759,7 +759,7 @@ describe("ResultsEntryView Component", () => {
       // Court 1 has m1 with scores 11-9 (Team 1 won)
       expect(html).toContain('data-testid="court-1-team-1-winner-button"');
       expect(html).toContain('data-testid="court-1-team-2-winner-button"');
-      expect(html).toContain("bg-black text-[#ccff00]");
+      expect(html).toContain("bg-black text-accent");
       expect(html).toContain(">Won<");
 
       // Court 2 has m2 which is cancelled, so it does not render winner buttons

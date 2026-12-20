@@ -43,7 +43,9 @@ export function TeamTournamentCreationForm({
 
   // Team configurations
   const [teams, setTeams] = useState<FormTeamState[]>([
+    // ui-audit-ignore-next-line: persisted team color value
     { name: "Team Fire 🔥", color: "#ef4444", pairIndices: [], soloPlayerIds: [] },
+    // ui-audit-ignore-next-line: persisted team color value
     { name: "Team Ice ❄️", color: "#3b82f6", pairIndices: [], soloPlayerIds: [] },
   ]);
 
@@ -358,7 +360,7 @@ export function TeamTournamentCreationForm({
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full px-3 py-2 bg-neutral-50 border-2 border-black rounded-xl font-bold text-sm text-black focus:outline-none focus:ring-2 focus:ring-[#ccff00]"
+            className="w-full px-3 py-2 bg-neutral-50 border-2 border-black rounded-xl font-bold text-sm text-black focus:outline-none focus:ring-2 focus:ring-accent"
             placeholder="e.g. Saturday Team Showdown"
           />
         </div>
@@ -379,7 +381,7 @@ export function TeamTournamentCreationForm({
             <button
               type="button"
               onClick={selectAllPlayers}
-              className="text-sm font-bold text-[#65a30d] hover:underline"
+              className="text-sm font-bold text-lime-600 hover:underline"
             >
               Select All
             </button>
@@ -405,7 +407,7 @@ export function TeamTournamentCreationForm({
                 aria-label={isSelected ? `Remove ${player.name} from selection` : `Select ${player.name}`}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black text-xs font-black tracking-wide transition-transform cursor-pointer ${
                   isSelected
-                    ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
+                    ? "bg-accent text-black shadow-[2px_2px_0px_0px_#000]"
                     : "bg-neutral-100 text-neutral-600 opacity-60 hover:opacity-90"
                 }`}
               >
@@ -469,7 +471,7 @@ export function TeamTournamentCreationForm({
                   className="flex items-center justify-between p-3 bg-neutral-50 border-2 border-black rounded-xl text-xs font-bold"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-[#ccff00] text-black font-bold text-xs border border-black">
+                    <span className="px-2 py-0.5 rounded-md bg-accent text-black font-bold text-xs border border-black">
                       Pair #{idx + 1}
                     </span>
                     <span className="font-black text-black">
@@ -572,7 +574,7 @@ export function TeamTournamentCreationForm({
             type="button"
             data-testid="auto-balance-teams-button"
             onClick={handleAutoBalance}
-            className="px-3.5 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] cursor-pointer"
           >
             ⚡ Auto-Balance Teams
           </button>

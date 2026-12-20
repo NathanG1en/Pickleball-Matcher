@@ -33,7 +33,7 @@ export function GroupNotificationsTrigger({
         data-push-enabled={push.enabled ? "true" : "false"}
         className={`relative inline-flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
           push.enabled
-            ? "bg-[#ccff00] hover:bg-[#b8eb00] text-black"
+            ? "bg-accent hover:bg-accent-hover text-black"
             : "bg-white hover:bg-neutral-100 text-neutral-500"
         }`}
       >

@@ -178,7 +178,7 @@ export function DuplicateWarningModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="duplicate-game-title"
-        className="w-full max-w-md space-y-4 rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-6 sm:p-7 focus:outline-none"
+        className="w-full max-w-md space-y-4 rounded-2xl border-[3px] border-black bg-surface p-6 sm:p-7 focus:outline-none"
       >
         <h2 id="duplicate-game-title" className="font-display text-2xl font-black uppercase tracking-tight">
           Same game?
@@ -199,7 +199,7 @@ export function DuplicateWarningModal({
             type="button"
             onClick={onConfirm}
             data-testid="duplicate-modal-confirm-button"
-            className="rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
+            className="rounded-2xl border-2 border-black bg-accent hover:bg-accent-hover px-4 py-3 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
           >
             It&apos;s a New Game
           </button>
@@ -1584,7 +1584,7 @@ export function OpenPlayManagerClient({
                 type="button"
                 onClick={() => handleRemovePlayer(currentViewerPlayerId)}
                 data-testid="leave-open-play-button"
-                className="inline-flex min-h-11 py-2 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#fde047] hover:bg-[#facc15] px-3.5 text-sm font-bold leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
+                className="inline-flex min-h-11 py-2 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-warning hover:bg-yellow-400 px-3.5 text-sm font-bold leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 Leave Session
               </button>
@@ -1614,7 +1614,7 @@ export function OpenPlayManagerClient({
             {groupName && (
               <div className="flex items-center gap-2">
                 <span
-                  className="inline-block w-2.5 h-2.5 rounded-full bg-[#ccff00] border border-black shrink-0"
+                  className="inline-block w-2.5 h-2.5 rounded-full bg-accent border border-black shrink-0"
                   aria-hidden="true"
                 />
                 <span className="text-xs font-black text-black/80 tracking-wide">
@@ -1698,7 +1698,7 @@ export function OpenPlayManagerClient({
           {viewerSessionStats && (
             <div
               data-testid="personal-session-summary"
-              className="p-4 rounded-2xl border-2 border-black bg-[#ccff00]/25 space-y-3"
+              className="p-4 rounded-2xl border-2 border-black bg-accent/25 space-y-3"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-black uppercase tracking-wider text-neutral-800">
@@ -1771,7 +1771,7 @@ export function OpenPlayManagerClient({
           )}
         </div>
       ) : (
-        <header className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4">
+        <header className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-1">
               <SessionNameEditor
@@ -1813,7 +1813,7 @@ export function OpenPlayManagerClient({
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
               <span
-                className="inline-block w-1.5 h-6 rounded-full bg-[#ccff00] border border-black shrink-0"
+                className="inline-block w-1.5 h-6 rounded-full bg-accent border border-black shrink-0"
                 aria-hidden="true"
               />
               <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
@@ -1846,7 +1846,7 @@ export function OpenPlayManagerClient({
 
       {/* Prominent Join Open Play Banner for group members not checked in */}
       {isSessionActive && isMember && !isViewerCheckedIn && (
-        <section className="bg-[#ccff00] border-2 border-black rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <section className="bg-accent border-2 border-black rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-1">
             <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black tracking-tight">
               Join Open Play
@@ -1878,7 +1878,7 @@ export function OpenPlayManagerClient({
             }}
             aria-expanded={showReviseSession}
             data-testid="toggle-revise-session"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-5 py-3.5 text-base font-black text-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl border-2 border-black bg-accent hover:bg-accent-hover px-5 py-3.5 text-base font-black text-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
           >
             <PencilIcon className="h-4 w-4 shrink-0 stroke-[2.5]" />
             <span>Revise Session</span>
@@ -1907,13 +1907,13 @@ export function OpenPlayManagerClient({
               data-testid="add-players-box"
               className={
                 isSessionActive
-                  ? "bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4"
+                  ? "bg-surface border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4"
                   : "space-y-4"
               }
             >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] shrink-0">
+              <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-accent shrink-0">
                 <UserPlusIcon className="h-4 w-4 text-black" />
               </div>
               <h2 className="font-display text-xl font-black uppercase text-black">
@@ -2020,7 +2020,7 @@ export function OpenPlayManagerClient({
         data-testid="checked-in-players-box"
         className={
           isSessionActive
-            ? `bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4 ${
+            ? `bg-surface border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4 ${
                 !(isSessionActive || canRevise) ? "lg:col-span-2" : ""
               }`
             : "space-y-3 pt-4 border-t-2 border-black/10"
@@ -2037,7 +2037,7 @@ export function OpenPlayManagerClient({
           className="w-full flex items-center justify-between gap-2 text-left cursor-pointer select-none"
         >
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-[#ccff00] shrink-0">
+            <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-accent shrink-0">
               <UsersIcon className="h-4 w-4 text-black" />
             </div>
             <h2 className="font-display text-xl font-black uppercase text-black">
@@ -2071,7 +2071,7 @@ export function OpenPlayManagerClient({
                     <div
                       key={p.id}
                       className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-black text-xs font-bold ${
-                        isViewer ? "bg-[#ccff00]" : "bg-[#FFFDF7]"
+                        isViewer ? "bg-accent" : "bg-surface"
                       }`}
                     >
                       <span className="font-black text-black">{p.name}</span>
@@ -2116,7 +2116,7 @@ export function OpenPlayManagerClient({
             <section
               className={
                 isSessionActive
-                  ? "bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5 space-y-3"
+                  ? "bg-surface border-2 border-black rounded-2xl p-4 sm:p-5 space-y-3"
                   : "space-y-3"
               }
               data-testid="submit-game-card"
@@ -2192,7 +2192,7 @@ export function OpenPlayManagerClient({
                   onClick={handleJoin}
                   disabled={isJoining}
                   data-testid="join-open-play-submit-button"
-                  className="py-2.5 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black text-sm font-bold border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
+                  className="py-2.5 px-5 rounded-xl bg-accent hover:bg-accent-hover text-black text-sm font-bold border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
                 >
                   {isJoining ? "Joining..." : "Join Open Play to Record Games"}
                 </button>
@@ -2206,7 +2206,7 @@ export function OpenPlayManagerClient({
             <form onSubmit={handleSubmitGame} className="space-y-3">
               <div className="space-y-2.5">
                 {/* Team 1 / Player 1 Block */}
-                <div className="p-3 sm:p-3.5 bg-[#ccff00]/15 border-2 border-black rounded-2xl space-y-2.5">
+                <div className="p-3 sm:p-3.5 bg-accent/15 border-2 border-black rounded-2xl space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-display text-xs sm:text-sm font-black uppercase tracking-wide text-black">
                       {matchType === "singles" ? "Player 1" : "Team 1"}
@@ -2219,8 +2219,8 @@ export function OpenPlayManagerClient({
                       aria-label={matchType === "singles" ? "Select Player 1 as Winner" : "Select Team 1 as Winner"}
                       className={`relative inline-flex min-h-8 py-1 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-black text-xs font-bold leading-tight transition-colors cursor-pointer whitespace-nowrap shrink-0 before:absolute before:-inset-y-1.5 before:-inset-x-1 before:content-[''] ${
                         isT1Winner
-                          ? "bg-black text-[#ccff00]"
-                          : "bg-[#fde047] hover:bg-[#facc15] text-black"
+                          ? "bg-black text-accent"
+                          : "bg-warning hover:bg-yellow-400 text-black"
                       }`}
                     >
                       <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isT1Winner ? "fill-current" : ""}`} />
@@ -2269,7 +2269,7 @@ export function OpenPlayManagerClient({
                 </div>
 
                 {/* Team 2 / Player 2 Block */}
-                <div className="p-3 sm:p-3.5 bg-[#fef3c7]/60 border-2 border-black rounded-2xl space-y-2.5">
+                <div className="p-3 sm:p-3.5 bg-amber-100/60 border-2 border-black rounded-2xl space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-display text-xs sm:text-sm font-black uppercase tracking-wide text-black">
                       {matchType === "singles" ? "Player 2" : "Team 2"}
@@ -2282,8 +2282,8 @@ export function OpenPlayManagerClient({
                       aria-label={matchType === "singles" ? "Select Player 2 as Winner" : "Select Team 2 as Winner"}
                       className={`relative inline-flex min-h-8 py-1 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-black text-xs font-bold leading-tight transition-colors cursor-pointer whitespace-nowrap shrink-0 before:absolute before:-inset-y-1.5 before:-inset-x-1 before:content-[''] ${
                         isT2Winner
-                          ? "bg-black text-[#ccff00]"
-                          : "bg-[#fde047] hover:bg-[#facc15] text-black"
+                          ? "bg-black text-accent"
+                          : "bg-warning hover:bg-yellow-400 text-black"
                       }`}
                     >
                       <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isT2Winner ? "fill-current" : ""}`} />
@@ -2336,7 +2336,7 @@ export function OpenPlayManagerClient({
                 type="submit"
                 disabled={isSubmittingGame}
                 data-testid="submit-game-button"
-                className="w-full min-h-12 py-3.5 px-6 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:opacity-60 cursor-pointer touch-manipulation transition-[transform,background-color,box-shadow,border-color,color,opacity]"
+                className="w-full min-h-12 py-3.5 px-6 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-black text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:opacity-60 cursor-pointer touch-manipulation transition-[transform,background-color,box-shadow,border-color,color,opacity]"
               >
                 {isSubmittingGame ? "Recording Game..." : isSessionActive ? "Record Game Result" : "Add Game Result"}
               </button>
@@ -2360,7 +2360,7 @@ export function OpenPlayManagerClient({
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
               <span
-                className="inline-block w-1.5 h-6 rounded-full bg-[#ccff00] border border-black shrink-0"
+                className="inline-block w-1.5 h-6 rounded-full bg-accent border border-black shrink-0"
                 aria-hidden="true"
               />
               <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
@@ -2427,7 +2427,7 @@ export function OpenPlayManagerClient({
                     key={m.id}
                     onSubmit={handleSaveEdit}
                     data-testid={`edit-game-form-${m.id}`}
-                    className="p-4 bg-[#FFFDF7] border-2 border-black rounded-2xl space-y-4"
+                    className="p-4 bg-surface border-2 border-black rounded-2xl space-y-4"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -2447,7 +2447,7 @@ export function OpenPlayManagerClient({
                           type="button"
                           onClick={() => setEditMatchType("doubles")}
                           className={`py-0.5 px-2 text-xs sm:text-xs font-bold whitespace-nowrap cursor-pointer ${
-                            editMatchType === "doubles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
+                            editMatchType === "doubles" ? "bg-accent text-black" : "bg-white text-neutral-600"
                           }`}
                         >
                           Doubles
@@ -2460,7 +2460,7 @@ export function OpenPlayManagerClient({
                             setEditT2p2("");
                           }}
                           className={`py-0.5 px-2 text-xs sm:text-xs font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
-                            editMatchType === "singles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
+                            editMatchType === "singles" ? "bg-accent text-black" : "bg-white text-neutral-600"
                           }`}
                         >
                           Singles
@@ -2475,7 +2475,7 @@ export function OpenPlayManagerClient({
                             }
                           }}
                           className={`py-0.5 px-2 text-xs sm:text-xs font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
-                            editMatchType === "2v1" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600"
+                            editMatchType === "2v1" ? "bg-accent text-black" : "bg-white text-neutral-600"
                           }`}
                         >
                           2v1
@@ -2485,7 +2485,7 @@ export function OpenPlayManagerClient({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {/* Team 1 / Player 1 */}
-                      <div className="p-3 bg-[#ccff00]/20 border-2 border-black rounded-xl space-y-2">
+                      <div className="p-3 bg-accent/20 border-2 border-black rounded-xl space-y-2">
                         <span className="text-xs font-bold text-black block">
                           {editMatchType === "singles" ? "Player 1" : "Team 1"}
                         </span>
@@ -2525,7 +2525,7 @@ export function OpenPlayManagerClient({
                       </div>
 
                       {/* Team 2 / Player 2 */}
-                      <div className="p-3 bg-[#fde047]/20 border-2 border-black rounded-xl space-y-2">
+                      <div className="p-3 bg-warning/20 border-2 border-black rounded-xl space-y-2">
                         <span className="text-xs font-bold text-black block">
                           {editMatchType === "singles" ? "Player 2" : "Team 2"}
                         </span>
@@ -2695,7 +2695,7 @@ export function OpenPlayManagerClient({
                         </span>
                         <span
                           className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black tabular-nums ${
-                            t1Won ? "bg-[#ccff00] text-black" : "bg-neutral-100 text-neutral-800"
+                            t1Won ? "bg-accent text-black" : "bg-neutral-100 text-neutral-800"
                           }`}
                         >
                           {m.team1Score ?? 0}
@@ -2711,7 +2711,7 @@ export function OpenPlayManagerClient({
                         </span>
                         <span
                           className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black tabular-nums ${
-                            isT2Winner ? "bg-[#ccff00] text-black" : "bg-neutral-100 text-neutral-800"
+                            isT2Winner ? "bg-accent text-black" : "bg-neutral-100 text-neutral-800"
                           }`}
                         >
                           {m.team2Score ?? 0}

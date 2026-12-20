@@ -27,12 +27,12 @@ export function HomeCourtPolls({ polls }: { polls: readonly HomeCourtPollSummary
     <section
       aria-label={`Court polls (${polls.length})`}
       data-testid="home-court-polls"
-      className="rounded-2xl border-2 border-black bg-[#FFFDF7] overflow-hidden text-left"
+      className="rounded-2xl border-2 border-black bg-surface overflow-hidden text-left"
     >
-      <div className="flex items-center gap-2 px-3.5 py-2 border-b border-neutral-200 bg-[#FFFDF7]">
+      <div className="flex items-center gap-2 px-3.5 py-2 border-b border-neutral-200 bg-surface">
         <span
           aria-hidden="true"
-          className="inline-flex h-2.5 w-2.5 shrink-0 rounded-full bg-[#fde047] border border-black"
+          className="inline-flex h-2.5 w-2.5 shrink-0 rounded-full bg-warning border border-black"
         />
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600">
           COURT POLLS ({polls.length})
@@ -94,7 +94,7 @@ export function HomeCourtPolls({ polls }: { polls: readonly HomeCourtPollSummary
                     )}
                   </div>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-black px-2.5 py-1.5 text-xs font-bold text-[#ccff00] group-hover:bg-neutral-800 transition-colors">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-black px-2.5 py-1.5 text-xs font-bold text-accent group-hover:bg-neutral-800 transition-colors">
                   <span>{ctaLabel}</span>
                   <ArrowRightIcon className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
                 </span>

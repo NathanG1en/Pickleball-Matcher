@@ -162,7 +162,7 @@ export function PublicGroupList({
                 {!isSignedIn && (
                   <Link
                     href={`/player-signup?next=${encodeURIComponent("/setup")}`}
-                    className={`${emptyActionClass} bg-[#ccff00] hover:bg-[#b8eb00]`}
+                    className={`${emptyActionClass} bg-accent hover:bg-accent-hover`}
                   >
                     Create an account
                   </Link>
@@ -194,7 +194,7 @@ export function PublicGroupList({
               isSignedIn ? undefined : (
                 <Link
                   href={`/player-signup?next=${encodeURIComponent("/setup")}`}
-                  className={`${emptyActionClass} bg-[#ccff00] hover:bg-[#b8eb00]`}
+                  className={`${emptyActionClass} bg-accent hover:bg-accent-hover`}
                 >
                   Create an account
                 </Link>
@@ -212,7 +212,7 @@ export function PublicGroupList({
                 key={group.id}
                 data-testid={`group-card-${group.id}`}
                 data-tour="group-card"
-                className="group relative flex items-center justify-between gap-3.5 rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 sm:p-5 shadow-[3px_3px_0px_0px_#000] hover:bg-[#fff9e6] hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
+                className="group relative flex items-center justify-between gap-3.5 rounded-2xl border-2 border-black bg-surface p-4 sm:p-5 shadow-[3px_3px_0px_0px_#000] hover:bg-amber-100 hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 <Link
                   href={`/g/${group.id}`}
@@ -226,15 +226,15 @@ export function PublicGroupList({
                       {group.name}
                     </h2>
                     {group.isHost ? (
-                      <span className="rounded-md border-2 border-black bg-[#fde047] px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
+                      <span className="rounded-md border-2 border-black bg-warning px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
                         Host
                       </span>
                     ) : group.isOrganizer ? (
-                      <span className="rounded-md border-2 border-black bg-[#bae6fd] px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
+                      <span className="rounded-md border-2 border-black bg-sky-200 px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
                         Organizer
                       </span>
                     ) : group.isMember ? (
-                      <span className="rounded-md border-2 border-black bg-[#ccff00] px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
+                      <span className="rounded-md border-2 border-black bg-accent px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
                         Member
                       </span>
                     ) : null}

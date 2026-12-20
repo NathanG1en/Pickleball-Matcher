@@ -320,7 +320,7 @@ export function SessionOptionsMenu({
             ? buttonClassName
             : variant === "compact"
             ? "flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-black text-base font-black leading-none select-none transition-colors"
-            : "flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] select-none transition-[transform,background-color,box-shadow]"
+            : "flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] select-none transition-[transform,background-color,box-shadow]"
         }
       >
         ···
@@ -347,7 +347,7 @@ export function SessionOptionsMenu({
                   setMenuOpen(false);
                 }, 900);
               }}
-              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
             >
               {linkCopied ? (
                 <CheckIcon className="w-[18px] h-[18px] shrink-0 text-emerald-700 stroke-2" />
@@ -366,7 +366,7 @@ export function SessionOptionsMenu({
                 setMenuOpen(false);
                 onImportPlayers();
               }}
-              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
             >
               <ImportIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
               <span>Import Players</span>
@@ -381,7 +381,7 @@ export function SessionOptionsMenu({
                 setMenuOpen(false);
                 onExportResults();
               }}
-              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
             >
               <ArrowDownToLineIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
               <span>Export Results</span>
@@ -392,7 +392,7 @@ export function SessionOptionsMenu({
             role="menuitem"
             data-testid="rename-session-menu-item"
             onClick={handleOpenRename}
-            className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+            className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
           >
             <PencilIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
             <span>Rename Session</span>
@@ -403,7 +403,7 @@ export function SessionOptionsMenu({
               role="menuitem"
               data-testid="change-session-date-menu-item"
               onClick={handleOpenDateModal}
-              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
             >
               <CalendarIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
               <span>Change Date</span>
@@ -414,7 +414,7 @@ export function SessionOptionsMenu({
             role="menuitem"
             data-testid="duplicate-session-menu-item"
             onClick={handleOpenDuplicate}
-            className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+            className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
           >
             <CopyIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
             <span>Duplicate Session</span>
@@ -428,7 +428,7 @@ export function SessionOptionsMenu({
                 setMenuOpen(false);
                 onEditLineup();
               }}
-              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
             >
               <ArrowLeftRightIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
               <span>Edit Round {latestRoundNumber} Lineup</span>
@@ -443,7 +443,7 @@ export function SessionOptionsMenu({
                 setMenuOpen(false);
                 onUndoLatestRound();
               }}
-              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
             >
               <RotateCcwIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
               <span>Undo Round {latestRoundNumber}</span>
@@ -459,9 +459,9 @@ export function SessionOptionsMenu({
                 setMenuOpen(false);
                 onEndSession();
               }}
-              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-[#E32929] hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-danger-text hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
             >
-              <LogOutIcon className="w-[18px] h-[18px] shrink-0 text-[#E32929] stroke-2" />
+              <LogOutIcon className="w-[18px] h-[18px] shrink-0 text-danger-text stroke-2" />
               <span>End Session</span>
             </button>
           )}
@@ -470,9 +470,9 @@ export function SessionOptionsMenu({
             role="menuitem"
             data-testid="delete-session-menu-item"
             onClick={handleOpenDelete}
-            className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-[#E32929] hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+            className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-danger-text hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
           >
-            <Trash2Icon className="w-[18px] h-[18px] shrink-0 text-[#E32929] stroke-2" />
+            <Trash2Icon className="w-[18px] h-[18px] shrink-0 text-danger-text stroke-2" />
             <span>Delete Session</span>
           </button>
         </div>
@@ -527,7 +527,7 @@ export function SessionOptionsMenu({
               type="submit"
               disabled={isPending || !renameInput.trim()}
               data-testid="confirm-rename-session-button"
-              className="px-4 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
+              className="px-4 py-2 rounded-xl border-2 border-black bg-accent text-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-accent-hover active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
             >
               {isPending ? "Saving..." : "Save"}
             </button>
@@ -583,7 +583,7 @@ export function SessionOptionsMenu({
               type="submit"
               disabled={isPending || !dateInput}
               data-testid="confirm-change-session-date-button"
-              className="px-4 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
+              className="px-4 py-2 rounded-xl border-2 border-black bg-accent text-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-accent-hover active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
             >
               {isPending ? "Saving..." : "Save"}
             </button>

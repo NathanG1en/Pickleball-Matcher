@@ -197,7 +197,7 @@ export function TeamTournamentManager({
   return (
     <div className="space-y-6">
       {/* Header Card */}
-      <header className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 space-y-3">
+      <header className="bg-surface border-[3px] border-black rounded-3xl p-5 sm:p-6 space-y-3">
         <div className="flex items-center justify-between">
           <BackButton
             href={`/g/${tournament.groupId}`}
@@ -267,7 +267,7 @@ export function TeamTournamentManager({
                     onClick={() => setEditingName(true)}
                     aria-label="Edit tournament name"
                     title="Edit tournament name"
-                    className="inline-flex shrink-0 items-center justify-center rounded-lg border-2 border-black bg-white p-1.5 text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#fde047] active:translate-x-0.5 active:translate-y-0.5"
+                    className="inline-flex shrink-0 items-center justify-center rounded-lg border-2 border-black bg-white p-1.5 text-black shadow-[2px_2px_0px_0px_#000] hover:bg-warning active:translate-x-0.5 active:translate-y-0.5"
                   >
                     <PencilIcon className="h-2 w-2" />
                   </button>
@@ -285,7 +285,7 @@ export function TeamTournamentManager({
                 type="button"
                 onClick={handleToggleStatus}
                 disabled={isPending}
-                className="px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] cursor-pointer bg-[#ccff00] hover:bg-[#b8eb00] text-black"
+                className="px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] cursor-pointer bg-accent hover:bg-accent-hover text-black"
               >
                 Finish Tournament
               </button>
@@ -304,7 +304,7 @@ export function TeamTournamentManager({
       {team1 && team2 && (
         <div
           data-testid="team-scoreboard"
-          className="bg-[#FFFDF7] border-4 border-black rounded-3xl p-5 sm:p-6 space-y-4"
+          className="bg-surface border-4 border-black rounded-3xl p-5 sm:p-6 space-y-4"
         >
           <div className="flex items-center justify-between text-center gap-4">
             {/* Team 1 Banner */}
@@ -347,7 +347,7 @@ export function TeamTournamentManager({
 
           {scoreSummary.leaderTeamId && tournament.status === "completed" && (
             <div className="pt-2 border-t-2 border-neutral-100 text-center">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ccff00] text-black font-bold text-xs border border-black">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent text-black font-bold text-xs border border-black">
                 <TrophyIcon className="h-4 w-4" /> Winner:{" "}
                 {scoreSummary.leaderTeamId === team1.id ? team1.name : team2.name}
               </span>
@@ -383,7 +383,7 @@ export function TeamTournamentManager({
             return (
               <div
                 key={line.id}
-                className="p-4 bg-[#FFFDF7] border-2 border-black rounded-2xl space-y-3"
+                className="p-4 bg-surface border-2 border-black rounded-2xl space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -397,7 +397,7 @@ export function TeamTournamentManager({
                   <span
                     className={`text-xs font-bold px-2 py-0.5 rounded-md border border-black ${
                       isCompleted
-                        ? "bg-[#ccff00] text-black shadow-[1px_1px_0px_0px_#000]"
+                        ? "bg-accent text-black shadow-[1px_1px_0px_0px_#000]"
                         : line.status === "in_progress"
                         ? "bg-amber-100 text-amber-900"
                         : "bg-neutral-100 text-neutral-600"

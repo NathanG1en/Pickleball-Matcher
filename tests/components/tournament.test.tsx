@@ -201,7 +201,7 @@ describe("Tournament UI Components", () => {
       );
 
       // Winner Bob is highlighted in green
-      expect(html).toContain("bg-[#ccff00]");
+      expect(html).toContain("bg-accent");
       expect(html).toContain("Men&#x27;s Singles Champion");
       expect(html).toContain("Bob");
       expect(html).toContain("Reset Winner");

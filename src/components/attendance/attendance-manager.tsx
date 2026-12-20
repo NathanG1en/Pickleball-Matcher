@@ -260,7 +260,7 @@ export function AttendanceManager({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         {/* Court Count Card (Left column on desktop) */}
         <div className="lg:col-span-5 xl:col-span-5 space-y-6">
-          <section className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4">
+          <section className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-display text-2xl sm:text-3xl font-black uppercase text-black">
                 Courts
@@ -294,7 +294,7 @@ export function AttendanceManager({
             )}
 
             {/* Active Courts Counter */}
-            <div className="flex items-center justify-between gap-3 pt-4 border-t border-[#E5E5E0]">
+            <div className="flex items-center justify-between gap-3 pt-4 border-t border-divider">
               <div className="min-w-0">
                 <span className="font-display text-lg sm:text-xl font-black uppercase tracking-wider text-black block">
                   Active Courts
@@ -337,7 +337,7 @@ export function AttendanceManager({
               </div>
 
               {/* Individual Court Rows */}
-              <div className="divide-y divide-[#E5E5E0] border-t border-[#E5E5E0]">
+              <div className="divide-y divide-divider border-t border-divider">
                 {courtPlayerCounts.slice(0, courts).map((size, index) => (
                   <div key={index} className="flex items-center justify-between gap-2 py-2.5 font-bold">
                     <span className="text-sm font-bold text-black shrink-0">Court {index + 1}</span>
@@ -367,7 +367,7 @@ export function AttendanceManager({
 
         {/* Players Section (Right column on desktop) */}
         <div className="lg:col-span-7 xl:col-span-7 space-y-6">
-          <section className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6">
+          <section className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display text-2xl sm:text-3xl font-black uppercase text-black">
                 Attendance
@@ -446,7 +446,7 @@ export function AttendanceManager({
                   className={`flex items-center gap-3 p-3.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer select-none ${
                     isSelected
                       ? "bg-white border-black text-black shadow-[2px_2px_0px_0px_#000]"
-                      : "bg-[#FFFDF7] border-neutral-300 text-neutral-700 hover:border-black"
+                      : "bg-surface border-neutral-300 text-neutral-700 hover:border-black"
                   }`}
                 >
                   <input
@@ -476,7 +476,7 @@ export function AttendanceManager({
                     data-testid={`pin-player-${player.name}`}
                     className={`p-1.5 rounded-lg border-2 border-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 shrink-0 ${
                       isPinned
-                        ? "bg-black text-[#ccff00] hover:bg-neutral-800"
+                        ? "bg-black text-accent hover:bg-neutral-800"
                         : "bg-white text-neutral-600 hover:text-black hover:bg-neutral-100"
                     }`}
                   >
@@ -532,7 +532,7 @@ export function AttendanceManager({
       </div>
 
       {/* Sticky Mobile Action Bar */}
-      <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] bg-[#FFFDF7]/95 backdrop-blur-md border-t-2 border-black z-40">
+      <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] bg-surface/95 backdrop-blur-md border-t-2 border-black z-40">
         {(capacity > count || count < 2) && (
           <div
             role="alert"

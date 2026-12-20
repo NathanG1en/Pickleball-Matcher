@@ -84,7 +84,7 @@ export function Modal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className={`relative w-full ${sizeClasses[size]} rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto focus:outline-none ${className}`}
+        className={`relative w-full ${sizeClasses[size]} rounded-3xl border-[3px] border-black bg-surface p-6 text-black sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto focus:outline-none ${className}`}
       >
         {showCloseButton && (
           <CloseButton

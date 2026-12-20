@@ -135,10 +135,10 @@ export function GroupSettingsModal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="relative flex flex-col w-full max-w-lg max-h-[88vh] rounded-2xl border-[3px] border-black bg-[#FFFDF7] text-black overflow-hidden focus:outline-none"
+        className="relative flex flex-col w-full max-w-lg max-h-[88vh] rounded-2xl border-[3px] border-black bg-surface text-black overflow-hidden focus:outline-none"
       >
         {/* Fixed Header & Underline Tabs */}
-        <div className="pt-5 px-5 pb-0 shrink-0 bg-[#FFFDF7]">
+        <div className="pt-5 px-5 pb-0 shrink-0 bg-surface">
           <div className="flex items-center justify-between gap-3 pb-3">
             <h2
               id={titleId}
@@ -162,7 +162,7 @@ export function GroupSettingsModal({
                 : availableTabs.length === 3
                   ? "grid-cols-3"
                   : "grid-cols-2"
-            } border-b border-[#E5E5E0] -mx-5 px-2`}
+            } border-b border-divider -mx-5 px-2`}
           >
             {availableTabs.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -181,10 +181,10 @@ export function GroupSettingsModal({
                   className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
                     isActive
                       ? isDanger
-                        ? "border-[#E32929] text-[#E32929] font-black"
+                        ? "border-danger-text text-danger-text font-black"
                         : "border-black text-black font-black"
                       : isDanger
-                        ? "border-transparent text-red-700/80 font-bold hover:text-[#E32929]"
+                        ? "border-transparent text-red-700/80 font-bold hover:text-danger-text"
                         : "border-transparent text-neutral-500 font-bold hover:text-black"
                   }`}
                 >

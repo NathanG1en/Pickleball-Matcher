@@ -318,7 +318,7 @@ export function AddPickupGameModal({
               setError(null);
             }}
             className={`py-1.5 px-4 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
-              matchType === "doubles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600 hover:bg-neutral-50"
+              matchType === "doubles" ? "bg-accent text-black" : "bg-white text-neutral-600 hover:bg-neutral-50"
             }`}
           >
             Doubles (2v2)
@@ -332,7 +332,7 @@ export function AddPickupGameModal({
               setError(null);
             }}
             className={`py-1.5 px-4 text-sm font-bold border-l-2 border-black whitespace-nowrap cursor-pointer transition-colors ${
-              matchType === "singles" ? "bg-[#ccff00] text-black" : "bg-white text-neutral-600 hover:bg-neutral-50"
+              matchType === "singles" ? "bg-accent text-black" : "bg-white text-neutral-600 hover:bg-neutral-50"
             }`}
           >
             Singles (1v1)
@@ -340,7 +340,7 @@ export function AddPickupGameModal({
         </div>
 
         {error && (
-          <div role="alert" className="p-3 rounded-xl bg-[#ff6b6b] border-2 border-black text-black font-black text-xs">
+          <div role="alert" className="p-3 rounded-xl bg-danger border-2 border-black text-black font-black text-xs">
             {error}
           </div>
         )}
@@ -348,7 +348,7 @@ export function AddPickupGameModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {/* Team 1 Card */}
-            <div className="p-3.5 bg-[#ccff00]/20 border-2 border-black rounded-2xl space-y-2.5">
+            <div className="p-3.5 bg-accent/20 border-2 border-black rounded-2xl space-y-2.5">
               <h3 className="font-display text-sm font-black uppercase text-black">Team 1</h3>
               <div className="space-y-2">
                 <FilterablePlayerSelect
@@ -396,7 +396,7 @@ export function AddPickupGameModal({
             </div>
 
             {/* Team 2 Card */}
-            <div className="p-3.5 bg-[#fde047]/20 border-2 border-black rounded-2xl space-y-2.5">
+            <div className="p-3.5 bg-warning/20 border-2 border-black rounded-2xl space-y-2.5">
               <h3 className="font-display text-sm font-black uppercase text-black">Team 2</h3>
               <div className="space-y-2">
                 <FilterablePlayerSelect

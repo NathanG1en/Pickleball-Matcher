@@ -88,7 +88,7 @@ export function VoterAvatarStack({
           <span
             data-testid={testId ? `${testId}-remainder` : undefined}
             style={{ zIndex: visibleVoters.length + 1 }}
-            className="relative -ml-[6px] inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full border-2 border-black bg-black px-1 font-mono text-[10px] font-black leading-none text-[#ccff00] shrink-0 select-none"
+            className="relative -ml-[6px] inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full border-2 border-black bg-black px-1 font-mono text-[10px] font-black leading-none text-accent shrink-0 select-none"
           >
             +{remainderCount}
           </span>
@@ -152,7 +152,7 @@ export function VoterListSheet({
               return (
                 <li
                   key={`${voter.accountId}-${index}`}
-                  className="flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-[#FFFDF7] px-3.5 py-3"
+                  className="flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-surface px-3.5 py-3"
                 >
                   <span className="flex items-center gap-3 min-w-0">
                     <span
@@ -170,7 +170,7 @@ export function VoterListSheet({
                     </span>
                   </span>
                   {isMe ? (
-                    <span className="shrink-0 rounded-full border-2 border-black bg-[#ccff00] px-2.5 py-0.5 text-[11px] font-black uppercase text-black">
+                    <span className="shrink-0 rounded-full border-2 border-black bg-accent px-2.5 py-0.5 text-[11px] font-black uppercase text-black">
                       YOU
                     </span>
                   ) : (

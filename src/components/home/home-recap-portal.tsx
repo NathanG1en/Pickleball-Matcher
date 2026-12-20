@@ -238,7 +238,7 @@ export function HomeRecapPortal({
               aria-modal="true"
               aria-labelledby="home-recap-portal-title"
               data-testid="home-recap-portal"
-              className="relative w-full rounded-3xl border-[3px] border-black bg-[#ccff00] p-6 sm:p-8 text-center focus:outline-none"
+              className="relative w-full rounded-3xl border-[3px] border-black bg-accent p-6 sm:p-8 text-center focus:outline-none"
             >
               <h2
                 id="home-recap-portal-title"
@@ -249,7 +249,7 @@ export function HomeRecapPortal({
                 Recap <span className="sr-only">{year}</span>
               </h2>
 
-              <div className="my-5 sm:my-6 rounded-2xl border-[2.5px] border-black bg-[#FFFDF7] px-5 py-6 relative overflow-hidden">
+              <div className="my-5 sm:my-6 rounded-2xl border-[2.5px] border-black bg-surface px-5 py-6 relative overflow-hidden">
                 <div
                   className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-black/20"
                   aria-hidden="true"
@@ -276,7 +276,7 @@ export function HomeRecapPortal({
                 type="button"
                 onClick={handleOpenRecap}
                 disabled={!isInteractive}
-                className="w-full py-4 px-6 rounded-2xl bg-black hover:bg-neutral-900 text-[#ccff00] font-display text-xl sm:text-2xl font-black uppercase tracking-wide border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,0.3)] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-80"
+                className="w-full py-4 px-6 rounded-2xl bg-black hover:bg-neutral-900 text-accent font-display text-xl sm:text-2xl font-black uppercase tracking-wide border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,0.3)] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-80"
               >
                 Open Your {year} Recap →
               </button>
@@ -306,7 +306,7 @@ export function HomeRecapCard({ year }: { readonly year: number }) {
     <Link
       href="/recap?from=home"
       data-testid="home-recap-card"
-      className="group flex items-center justify-between gap-4 rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-5 py-4 shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
+      className="group flex items-center justify-between gap-4 rounded-2xl border-2 border-black bg-accent hover:bg-accent-hover px-5 py-4 shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
     >
       <div className="min-w-0">
         <span className="block font-display text-2xl font-black uppercase leading-none text-black">

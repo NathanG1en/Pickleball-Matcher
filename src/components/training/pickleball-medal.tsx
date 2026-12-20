@@ -3,7 +3,9 @@ import React from "react";
 /** Podium colours: lime is the app's "gold", then silver and bronze. */
 const RANK_FILL: Record<1 | 2 | 3, string> = {
   1: "var(--neo-lime)",
+  // ui-audit-ignore-next-line: metallic silver medal fill
   2: "#cfd4d8",
+  // ui-audit-ignore-next-line: metallic bronze medal fill
   3: "#d08a4e",
 };
 
@@ -39,8 +41,8 @@ export function PickleballMedal({ rank, size = 48, className, decorative = false
         ? { "aria-hidden": true, focusable: "false" as const }
         : { role: "img", "aria-label": rank === 1 ? "Personal best" : `${rank === 2 ? "2nd" : "3rd"} best` })}
     >
-      <circle cx="12" cy="12" r="10.5" fill={RANK_FILL[rank]} stroke="#000" strokeWidth="1.6" />
-      <g fill="#000">
+      <circle cx="12" cy="12" r="10.5" fill={RANK_FILL[rank]} stroke="var(--color-ink)" strokeWidth="1.6" />
+      <g fill="var(--color-ink)">
         {HOLES.map(([cx, cy]) => (
           <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.15" />
         ))}
@@ -53,7 +55,7 @@ export function PickleballMedal({ rank, size = 48, className, decorative = false
         fontSize={rank === 1 ? 7.4 : 8.6}
         fontWeight="900"
         className="font-display"
-        fill="#000"
+        fill="var(--color-ink)"
       >
         {label}
       </text>
@@ -78,7 +80,7 @@ export function MedalRays({ className }: { readonly className?: string }) {
     });
   return (
     <svg viewBox="0 0 240 120" className={className} aria-hidden="true">
-      <g stroke="#facc15" strokeWidth="5" strokeLinecap="round">
+      <g stroke="var(--color-host-badge)" strokeWidth="5" strokeLinecap="round">
         {side(1)}
         {side(-1)}
       </g>

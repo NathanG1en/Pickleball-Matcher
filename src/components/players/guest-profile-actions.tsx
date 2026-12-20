@@ -81,7 +81,7 @@ export function GuestAddToGroupCard({
   };
 
   return (
-    <section className="rounded-2xl border-2 border-black bg-[#F4F4F5] p-5 space-y-3">
+    <section className="rounded-2xl border-2 border-black bg-zinc-100 p-5 space-y-3">
       <div className="space-y-1">
         <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
           Add to your group
@@ -171,7 +171,7 @@ export function GuestClaimCard({
 
   if (!viewerUsername) {
     return (
-      <section className="rounded-2xl border-2 border-black bg-[#F4F4F5] p-5 space-y-3">
+      <section className="rounded-2xl border-2 border-black bg-zinc-100 p-5 space-y-3">
         <div className="space-y-1">
           <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
             Claim this profile
@@ -199,7 +199,7 @@ export function GuestClaimCard({
   }
 
   return (
-    <section className="rounded-2xl border-2 border-black bg-[#F4F4F5] p-5 space-y-3">
+    <section className="rounded-2xl border-2 border-black bg-zinc-100 p-5 space-y-3">
       <div className="space-y-1">
         <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
           Claim this profile

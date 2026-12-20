@@ -141,7 +141,7 @@ export function TournamentOptionsMenu({
         aria-label="Tournament options"
         aria-expanded={menuOpen}
         data-testid={dataTestId}
-        className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] select-none transition-[transform,background-color,box-shadow]"
+        className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] select-none transition-[transform,background-color,box-shadow]"
       >
         ···
       </button>
@@ -161,7 +161,7 @@ export function TournamentOptionsMenu({
               data-testid={status === "completed" ? "reopen-tournament-menu-item" : "finish-tournament-menu-item"}
               onClick={handleToggleStatus}
               disabled={isPending}
-              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none disabled:opacity-50"
+              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none disabled:opacity-50"
             >
               {status === "completed" ? (
                 <>
@@ -182,9 +182,9 @@ export function TournamentOptionsMenu({
             role="menuitem"
             data-testid="delete-tournament-menu-item"
             onClick={handleOpenDelete}
-            className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-[#E32929] hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+            className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-danger-text hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
           >
-            <Trash2Icon className="w-[18px] h-[18px] shrink-0 text-[#E32929] stroke-2" />
+            <Trash2Icon className="w-[18px] h-[18px] shrink-0 text-danger-text stroke-2" />
             <span>Delete Tournament</span>
           </button>
         </div>

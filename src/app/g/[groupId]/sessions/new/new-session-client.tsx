@@ -187,13 +187,13 @@ export function NewSessionClient({
 
             <ul className="text-xs font-bold text-neutral-800 space-y-1.5 bg-neutral-50 p-3.5 rounded-2xl border-2 border-black/10">
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Algorithmic partner &amp; opponent pairings
+                <span className="text-lime-600 font-black">✓</span> Algorithmic partner &amp; opponent pairings
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Balanced court assignments &amp; sit-out rotation
+                <span className="text-lime-600 font-black">✓</span> Balanced court assignments &amp; sit-out rotation
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Synchronized rounds with official score submission
+                <span className="text-lime-600 font-black">✓</span> Synchronized rounds with official score submission
               </li>
             </ul>
 
@@ -222,13 +222,13 @@ export function NewSessionClient({
 
             <ul className="text-xs font-bold text-neutral-800 space-y-1.5 bg-neutral-50 p-3.5 rounded-2xl border-2 border-black/10">
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Players can join, leave, or re-enter anytime
+                <span className="text-lime-600 font-black">✓</span> Players can join, leave, or re-enter anytime
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Self-service match submission for 1v1 singles or 2v2 doubles
+                <span className="text-lime-600 font-black">✓</span> Self-service match submission for 1v1 singles or 2v2 doubles
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Continuous open play with real-time rating updates
+                <span className="text-lime-600 font-black">✓</span> Continuous open play with real-time rating updates
               </li>
             </ul>
 

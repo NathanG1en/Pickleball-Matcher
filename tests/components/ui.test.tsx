@@ -93,19 +93,19 @@ describe("Reusable UI Components", () => {
       expect(html).toContain('role="alert"');
       expect(html).toContain("Error Occurred");
       expect(html).toContain("Something went wrong.");
-      expect(html).toContain("bg-[#ff6b6b]");
+      expect(html).toContain("bg-danger");
     });
 
     it("renders success and warning variants", () => {
       const successHtml = renderToStaticMarkup(
         <Alert variant="success">Saved successfully!</Alert>
       );
-      expect(successHtml).toContain("bg-[#ccff00]");
+      expect(successHtml).toContain("bg-accent");
 
       const warningHtml = renderToStaticMarkup(
         <Alert variant="warning">Session is finishing soon.</Alert>
       );
-      expect(warningHtml).toContain("bg-[#fde047]");
+      expect(warningHtml).toContain("bg-warning");
     });
   });
 
@@ -223,8 +223,8 @@ describe("Reusable UI Components", () => {
   describe("Button & buttonVariants", () => {
     it("renders canonical primary, dark, danger, and icon button styles without transition-all", () => {
       const primaryHtml = renderToStaticMarkup(<Button>Save</Button>);
-      expect(primaryHtml).toContain("bg-[#ccff00]");
-      expect(primaryHtml).toContain("hover:bg-[#b8eb00]");
+      expect(primaryHtml).toContain("bg-accent");
+      expect(primaryHtml).toContain("hover:bg-accent-hover");
       expect(primaryHtml).not.toContain("transition-all");
 
       const darkClass = buttonVariants({ variant: "dark", size: "lg" });
@@ -253,7 +253,7 @@ describe("Reusable UI Components", () => {
       expect(html).not.toContain("shadow-[3px_3px_0px_0px_#000]");
       expect(html).toContain('aria-selected="true"');
       expect(html).toContain('aria-selected="false"');
-      expect(html).toContain("bg-[#ccff00] text-black border-2 border-black");
+      expect(html).toContain("bg-accent text-black border-2 border-black");
     });
 
     it("renders compact sm size variant", () => {
@@ -300,7 +300,7 @@ describe("Reusable UI Components", () => {
       const html = renderToStaticMarkup(
         <Toast>Saved successfully!</Toast>
       );
-      expect(html).toContain("bg-[#ccff00]");
+      expect(html).toContain("bg-accent");
       expect(html).toContain("border-2 border-black");
       expect(html).toContain("rounded-xl");
       expect(html).toContain("shadow-[3px_3px_0px_0px_#000]");

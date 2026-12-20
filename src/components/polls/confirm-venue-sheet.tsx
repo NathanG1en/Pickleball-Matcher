@@ -106,7 +106,7 @@ export function ConfirmVenueSheet({
     <>
       <section
         data-testid="host-confirm-trigger-card"
-        className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
+        className="rounded-2xl border-[3px] border-black bg-surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
       >
         <div className="min-w-0 space-y-0.5">
           <h2 className="font-display text-lg font-black uppercase text-black">
@@ -123,7 +123,7 @@ export function ConfirmVenueSheet({
           disabled={disabled || confirming}
           onClick={handleOpenConfirmSheet}
           data-testid="open-confirm-venue-button"
-          className="w-full sm:w-auto py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow] cursor-pointer disabled:opacity-50"
+          className="w-full sm:w-auto py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-accent border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow] cursor-pointer disabled:opacity-50"
         >
           Pick Final Court →
         </button>
@@ -149,7 +149,7 @@ export function ConfirmVenueSheet({
                 <label
                   key={option.id}
                   className={`flex items-center justify-between gap-3 rounded-xl border-2 border-black px-3.5 py-2.5 cursor-pointer ${
-                    confirmOptionId === option.id ? "bg-[#fef08a]" : "bg-white"
+                    confirmOptionId === option.id ? "bg-roster-card" : "bg-white"
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
@@ -165,7 +165,7 @@ export function ConfirmVenueSheet({
                       {option.courtName}
                     </span>
                     {isLeader && (
-                      <span className="shrink-0 rounded-md border border-black bg-[#ccff00] px-1.5 py-0.5 text-[10px] font-black uppercase leading-none text-black">
+                      <span className="shrink-0 rounded-md border border-black bg-accent px-1.5 py-0.5 text-[10px] font-black uppercase leading-none text-black">
                         Most votes
                       </span>
                     )}
@@ -178,7 +178,7 @@ export function ConfirmVenueSheet({
             })}
           </div>
 
-          <div className="rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 space-y-2">
+          <div className="rounded-xl border-2 border-black bg-surface px-3.5 py-2.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-bold text-neutral-700">
                 <span className="uppercase tracking-wide text-[10px] font-black text-neutral-500 mr-1.5">
@@ -221,7 +221,7 @@ export function ConfirmVenueSheet({
                         setConfirmPlayAt(toLocalDateTimeInput(ts.proposedPlayAt));
                         setEditingConfirmTime(true);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-white hover:bg-[#fef08a] px-2.5 py-1 text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border-2 border-black bg-white hover:bg-roster-card px-2.5 py-1 text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
                     >
                       <PollTimeDate
                         date={ts.proposedPlayAt}
@@ -262,7 +262,7 @@ export function ConfirmVenueSheet({
               disabled={disabled || confirming || !confirmOptionId}
               onClick={handleConfirmAndNotify}
               data-testid="confirm-and-notify-button"
-              className="w-full py-3 px-5 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow] cursor-pointer disabled:opacity-50"
+              className="w-full py-3 px-5 rounded-xl bg-black hover:bg-neutral-800 text-accent border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow] cursor-pointer disabled:opacity-50"
             >
               {confirming
                 ? "Confirming..."

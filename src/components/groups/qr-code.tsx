@@ -22,7 +22,9 @@ export function QRCodeDisplay({
       margin: 1,
       errorCorrectionLevel: "M",
       color: {
+        // ui-audit-ignore-next-line: QR encoder requires literal hex
         dark: "#000000",
+        // ui-audit-ignore-next-line: QR encoder requires literal hex
         light: "#ffffff",
       },
     })

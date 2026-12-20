@@ -58,8 +58,8 @@ export function SegmentedTabs<T extends string = string>({
 
   const activeTabClass =
     size === "sm"
-      ? "bg-[#ccff00] text-black border border-black"
-      : "bg-[#ccff00] text-black border-2 border-black";
+      ? "bg-accent text-black border border-black"
+      : "bg-accent text-black border-2 border-black";
 
   const inactiveTabClass =
     size === "sm"

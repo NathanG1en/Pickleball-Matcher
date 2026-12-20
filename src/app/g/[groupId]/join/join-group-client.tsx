@@ -100,15 +100,15 @@ export function JoinGroupClient({
   // Case 1: Already a member
   if (isAlreadyInGroup) {
     return (
-      <section className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 sm:p-8 text-center space-y-5">
+      <section className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-surface p-6 sm:p-8 text-center space-y-5">
         <Link
           href="/"
           aria-label="Return home"
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black text-xl font-black hover:bg-[#fde047] cursor-pointer"
+          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black text-xl font-black hover:bg-warning cursor-pointer"
         >
           ×
         </Link>
-        <div className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[#ccff00] border-2 border-black">
+        <div className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-accent border-2 border-black">
           {isOrganizer ? "Group Organizer" : "Already a Member"}
         </div>
         <div>
@@ -127,7 +127,7 @@ export function JoinGroupClient({
         <div className="pt-2 space-y-3">
           <Link
             href={destination}
-            className="block text-center w-full py-3.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-lg font-bold shadow-[4px_4px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]"
+            className="block text-center w-full py-3.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-lg font-bold shadow-[4px_4px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]"
           >
             {continueTo ? "Continue →" : "Go to Group Dashboard →"}
           </Link>
@@ -145,16 +145,16 @@ export function JoinGroupClient({
   // Case 2: Signed in with an account, but not a member yet
   if (account) {
     return (
-      <section className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 sm:p-8 text-center space-y-5">
+      <section className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-surface p-6 sm:p-8 text-center space-y-5">
         <Link
           href="/"
           aria-label="Return home"
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black text-xl font-black hover:bg-[#fde047] cursor-pointer"
+          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black text-xl font-black hover:bg-warning cursor-pointer"
         >
           ×
         </Link>
 
-        <div className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[#ccff00] border-2 border-black">
+        <div className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-accent border-2 border-black">
           Group Invitation
         </div>
 
@@ -180,7 +180,7 @@ export function JoinGroupClient({
         </div>
 
         {accountError && (
-          <div role="alert" className="rounded-xl border-2 border-black bg-[#ff6b6b] p-3 text-sm font-black text-black">
+          <div role="alert" className="rounded-xl border-2 border-black bg-danger p-3 text-sm font-black text-black">
             {accountError}
           </div>
         )}
@@ -190,7 +190,7 @@ export function JoinGroupClient({
             type="button"
             onClick={handleAccountJoin}
             disabled={accountJoining}
-            className="block text-center w-full py-3.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-lg font-bold shadow-[4px_4px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
+            className="block text-center w-full py-3.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-lg font-bold shadow-[4px_4px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
           >
             {accountJoining ? "Joining Group…" : "Join Group Now"}
           </button>
@@ -210,16 +210,16 @@ export function JoinGroupClient({
 
   // Case 3: Visitor is NOT signed in on this device
   return (
-    <section className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 sm:p-8 text-center space-y-5">
+    <section className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-surface p-6 sm:p-8 text-center space-y-5">
       <Link
         href="/"
         aria-label="Return home"
-        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black text-xl font-black hover:bg-[#fde047] cursor-pointer"
+        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black text-xl font-black hover:bg-warning cursor-pointer"
       >
         ×
       </Link>
 
-      <div className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[#ccff00] border-2 border-black">
+      <div className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-accent border-2 border-black">
         Group Invitation
       </div>
 
@@ -237,13 +237,13 @@ export function JoinGroupClient({
       </p>
 
       {/* Option 1: Guest Join Form */}
-      <div className="rounded-2xl border-2 border-black bg-[#fefce8] p-4 text-left space-y-3">
+      <div className="rounded-2xl border-2 border-black bg-yellow-50 p-4 text-left space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-black flex items-center gap-1.5">
             <ZapIcon className="h-3.5 w-3.5 shrink-0" />
             <span>Quick Guest Join</span>
           </span>
-          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-black text-[#ccff00]">
+          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-black text-accent">
             No Password
           </span>
         </div>
@@ -252,7 +252,7 @@ export function JoinGroupClient({
         </p>
 
         {guestError && (
-          <div role="alert" className="rounded-xl border-2 border-black bg-[#ff6b6b] p-2.5 text-xs font-black text-black">
+          <div role="alert" className="rounded-xl border-2 border-black bg-danger p-2.5 text-xs font-black text-black">
             {guestError}
           </div>
         )}
@@ -301,7 +301,7 @@ export function JoinGroupClient({
           <button
             type="submit"
             disabled={guestJoining || !guestName.trim()}
-            className="w-full py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-900 text-[#ccff00] text-base font-bold shadow-[3px_3px_0px_0px_rgba(0,0,0,0.3)] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-900 text-accent text-base font-bold shadow-[3px_3px_0px_0px_rgba(0,0,0,0.3)] transition-transform active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 cursor-pointer"
           >
             {guestJoining ? "Joining as Guest…" : "Join as Guest"}
           </button>
@@ -321,7 +321,7 @@ export function JoinGroupClient({
       <div className="space-y-2">
         <Link
           href={`/player-login?next=${encodeURIComponent(joinPath)}`}
-          className="block text-center w-full py-3 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-bold shadow-[3px_3px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5"
+          className="block text-center w-full py-3 px-4 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-base font-bold shadow-[3px_3px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5"
         >
           Sign In to Existing Account
         </Link>

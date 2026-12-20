@@ -14,7 +14,7 @@ export function HomeScreenInstallSteps({
   return (
     <ol
       data-testid={dataTestId}
-      className="rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-2.5 text-xs font-semibold text-neutral-800 space-y-1 list-decimal list-inside"
+      className="rounded-xl border-2 border-black bg-surface px-3.5 py-2.5 text-xs font-semibold text-neutral-800 space-y-1 list-decimal list-inside"
     >
       {needsIOSInstall ? (
         <>
@@ -49,7 +49,7 @@ export function DevicePushCard({ push }: { push: DevicePushState }) {
       data-testid="push-alerts-control"
       data-push-enabled={push.enabled ? "true" : "false"}
       className={`rounded-2xl border-2 border-black p-4 space-y-3 transition-colors ${
-        push.enabled ? "bg-[#F4FCE3]" : "bg-[#FAFAFA]"
+        push.enabled ? "bg-lime-50" : "bg-neutral-50"
       }`}
     >
       <div className="flex items-center justify-between gap-3">
@@ -57,7 +57,7 @@ export function DevicePushCard({ push }: { push: DevicePushState }) {
           <span
             aria-hidden="true"
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-black ${
-              push.enabled ? "bg-[#ccff00] text-black" : "bg-neutral-200 text-neutral-600"
+              push.enabled ? "bg-accent text-black" : "bg-neutral-200 text-neutral-600"
             }`}
           >
             {push.enabled ? (
@@ -72,13 +72,13 @@ export function DevicePushCard({ push }: { push: DevicePushState }) {
             </h3>
             <p
               className={`mt-0.5 flex items-center gap-1.5 text-xs font-bold ${
-                push.enabled ? "text-[#3f6212]" : "text-neutral-600"
+                push.enabled ? "text-lime-800" : "text-neutral-600"
               }`}
             >
               <span
                 aria-hidden="true"
                 className={`inline-block h-2 w-2 shrink-0 rounded-full ${
-                  push.enabled ? "bg-[#65a30d]" : "bg-[#E32929]"
+                  push.enabled ? "bg-lime-600" : "bg-danger-text"
                 }`}
               />
               <span>{subtitle}</span>
@@ -95,7 +95,7 @@ export function DevicePushCard({ push }: { push: DevicePushState }) {
           onClick={push.handleToggle}
           data-testid={push.enabled ? "disable-court-alerts-button" : "enable-court-alerts-button"}
           className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-            push.enabled ? "bg-[#ccff00]" : "bg-neutral-200 hover:bg-neutral-300"
+            push.enabled ? "bg-accent" : "bg-neutral-200 hover:bg-neutral-300"
           }`}
         >
           <span
@@ -114,7 +114,7 @@ export function DevicePushCard({ push }: { push: DevicePushState }) {
             onClick={() => setShowInstallGuide((prev) => !prev)}
             aria-expanded={showInstallGuide}
             data-testid={push.needsIOSInstall ? "ios-install-push-guide" : "platform-push-guide"}
-            className="inline-flex items-center gap-2 rounded-full border-2 border-black bg-[#fef9c3] hover:bg-[#fef08a] px-3.5 py-1.5 text-xs font-black text-black transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-full border-2 border-black bg-yellow-100 hover:bg-roster-card px-3.5 py-1.5 text-xs font-black text-black transition-colors cursor-pointer"
           >
             <LockIcon className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
             <span>Requires home screen app</span>
@@ -132,14 +132,14 @@ export function DevicePushCard({ push }: { push: DevicePushState }) {
       {push.otherPlatformWarning && (
         <p
           data-testid="platform-push-guide"
-          className="rounded-xl border-2 border-black bg-[#fef9c3] px-3 py-2 text-xs font-bold text-black"
+          className="rounded-xl border-2 border-black bg-yellow-100 px-3 py-2 text-xs font-bold text-black"
         >
           {push.otherPlatformWarning}
         </p>
       )}
 
       {push.statusMessage && (
-        <p role="status" className="text-xs font-bold text-[#3f6212]">
+        <p role="status" className="text-xs font-bold text-lime-800">
           {push.statusMessage}
         </p>
       )}

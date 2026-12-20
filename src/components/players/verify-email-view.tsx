@@ -76,7 +76,7 @@ export function VerifyEmailView({
       <div className="space-y-4">
         <div
           aria-hidden="true"
-          className="verify-success-badge mx-auto flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-black bg-[#ccff00] text-3xl font-black text-black"
+          className="verify-success-badge mx-auto flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-black bg-accent text-3xl font-black text-black"
         >
           ✓
         </div>
@@ -88,7 +88,7 @@ export function VerifyEmailView({
         </div>
         <Link
           href="/players"
-          className="inline-flex min-h-11 items-center rounded-xl border-2 border-black bg-[#ccff00] px-5 text-sm font-bold text-black shadow-[3px_3px_0px_0px_#000] transition-transform hover:-translate-y-0.5 active:translate-y-0.5"
+          className="inline-flex min-h-11 items-center rounded-xl border-2 border-black bg-accent px-5 text-sm font-bold text-black shadow-[3px_3px_0px_0px_#000] transition-transform hover:-translate-y-0.5 active:translate-y-0.5"
         >
           Go to Profile →
         </Link>
@@ -177,7 +177,7 @@ export function VerifyEmailView({
                 onClick={handleResend}
                 disabled={resendState === "sending"}
                 data-testid="verify-email-resend"
-                className="inline-flex min-h-11 items-center font-black text-black underline decoration-2 underline-offset-4 hover:decoration-[#ccff00] disabled:opacity-60"
+                className="inline-flex min-h-11 items-center font-black text-black underline decoration-2 underline-offset-4 hover:decoration-accent disabled:opacity-60"
               >
                 {resendState === "sending" ? "Sending…" : "Send a new code"}
               </button>

@@ -333,7 +333,7 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
           type="button"
           onClick={goNext}
           disabled={current === lastIndex}
-          className="rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] disabled:opacity-40 disabled:shadow-none disabled:pointer-events-none"
+          className="rounded-xl border-2 border-black bg-accent px-4 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] disabled:opacity-40 disabled:shadow-none disabled:pointer-events-none"
         >
           {current === 0 ? "Open" : "Next"}
         </button>

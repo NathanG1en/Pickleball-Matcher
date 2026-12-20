@@ -14,7 +14,7 @@ export function SkeletonCard({
   return (
     <div
       aria-hidden="true"
-      className={`bg-[#FFFDF7] border-[3px] border-black rounded-2xl ${className}`}
+      className={`bg-surface border-[3px] border-black rounded-2xl ${className}`}
     >
       {children}
     </div>

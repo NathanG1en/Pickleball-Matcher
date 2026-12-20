@@ -263,7 +263,7 @@ export function LinkGuestModal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto focus:outline-none"
+        className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-surface p-6 text-black sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto focus:outline-none"
       >
         <CloseButton
           onClick={onClose}
@@ -387,7 +387,7 @@ export function LinkGuestModal({
                           data-testid={`link-target-${player.username}`}
                           disabled={isLinking}
                           onClick={() => handleLinkPublicAccount(player)}
-                          className="shrink-0 inline-flex items-center gap-1 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
+                          className="shrink-0 inline-flex items-center gap-1 rounded-xl border-2 border-black bg-accent px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
                         >
                           {isLinkingThis ? (
                             "Linking…"
@@ -424,7 +424,7 @@ export function LinkGuestModal({
             <div className="space-y-2" role="radiogroup" aria-label="Starting rating to keep">
               <label
                 className={`flex items-center gap-3 rounded-xl border-2 border-black p-3 cursor-pointer ${
-                  startingRatingSource === "source" ? "bg-[#ccff00]" : "bg-[#FFFDF7] hover:bg-neutral-50"
+                  startingRatingSource === "source" ? "bg-accent" : "bg-surface hover:bg-neutral-50"
                 }`}
               >
                 <input
@@ -446,7 +446,7 @@ export function LinkGuestModal({
               </label>
               <label
                 className={`flex items-center gap-3 rounded-xl border-2 border-black p-3 cursor-pointer ${
-                  startingRatingSource === "target" ? "bg-[#ccff00]" : "bg-[#FFFDF7] hover:bg-neutral-50"
+                  startingRatingSource === "target" ? "bg-accent" : "bg-surface hover:bg-neutral-50"
                 }`}
               >
                 <input
@@ -478,7 +478,7 @@ export function LinkGuestModal({
                     startingRatingSource,
                   )
                 }
-                className="flex-1 rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
+                className="flex-1 rounded-xl border-2 border-black bg-accent px-4 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
               >
                 {isLinking ? "Merging…" : "Confirm Merge"}
               </button>
@@ -554,7 +554,7 @@ export function LinkGuestModal({
                           onClick={() =>
                             handleLinkGuestAccount(targetId, other.name, other.initialRating)
                           }
-                          className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
+                          className="shrink-0 rounded-xl border-2 border-black bg-accent px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
                         >
                           {isLinkingThis ? "Merging…" : "Merge"}
                         </button>
@@ -595,7 +595,7 @@ export function LinkGuestModal({
                               guest.initialRating,
                             )
                           }
-                          className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
+                          className="shrink-0 rounded-xl border-2 border-black bg-accent px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
                         >
                           {isLinkingThis ? "Linking…" : "Link"}
                         </button>

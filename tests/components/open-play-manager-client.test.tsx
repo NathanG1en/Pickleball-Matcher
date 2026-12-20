@@ -160,7 +160,7 @@ describe("OpenPlayManagerClient Component", () => {
     );
 
     // Verify Open Play badge is not rendered
-    expect(html).not.toContain("bg-black text-[#ccff00]");
+    expect(html).not.toContain("bg-black text-accent");
 
     // Verify Session Options Menu button (containing End Session), Leave Session button, and title positions
     const optionsIndex = html.indexOf('data-testid="session-options-menu-button"');
@@ -441,7 +441,7 @@ describe("OpenPlayManagerClient Component", () => {
 
     // Revise Session is collapsed by default for completed sessions
     expect(completedHtml).toContain('data-testid="toggle-revise-session"');
-    expect(completedHtml).toContain("bg-[#ccff00]");
+    expect(completedHtml).toContain("bg-accent");
     expect(completedHtml).not.toContain('data-testid="submit-game-card"');
 
     // Regular member sees Revise Session button only when canReviseCompletedSession is enabled
@@ -645,7 +645,7 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain('data-testid="team-1-winner-button"');
     expect(html).toContain('data-testid="team-2-winner-button"');
     expect(html).toContain(">Win<");
-    expect(html).toContain("bg-[#fde047]");
+    expect(html).toContain("bg-warning");
     expect(html).not.toContain("Select Winner");
     expect(html).not.toContain("Winner (11)");
     expect(html).toContain("rounded-lg border-[1.5px] border-black");

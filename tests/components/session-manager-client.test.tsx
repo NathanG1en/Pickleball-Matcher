@@ -897,7 +897,7 @@ describe("SessionManagerClient Component", () => {
     expect(managerHtml).not.toContain('id="tab-synergies"');
 
     // Verify modal header & tabs container is static (shrink-0) and tab content container is scrollable (overflow-y-auto flex-1)
-    expect(managerHtml).toContain("shrink-0 bg-[#FFFDF7]");
+    expect(managerHtml).toContain("shrink-0 bg-surface");
     expect(managerHtml).toContain("flex-1 overflow-y-auto space-y-4");
 
     // Verify exact ordering in HTML: attendance -> court_config -> partners -> preferences

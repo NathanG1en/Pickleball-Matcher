@@ -186,8 +186,8 @@ export function InlineResultLogger({
           onClick={() => setIsOpen(true)}
           className={`w-full min-h-[44px] py-2.5 px-4 rounded-2xl text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer flex items-center justify-center gap-2 touch-manipulation select-none ${
             triggerVariant === "volt"
-              ? "bg-[#ccff00] hover:bg-[#b8eb00]"
-              : "bg-white hover:bg-[#ccff00] active:bg-[#ccff00]"
+              ? "bg-accent hover:bg-accent-hover"
+              : "bg-white hover:bg-accent active:bg-accent"
           }`}
         >
           <span>{triggerLabel}</span>
@@ -234,7 +234,7 @@ export function InlineResultLogger({
                     max={scoreSecondary}
                     value={scorePrimary}
                     onChange={(e) => setScorePrimary(Number(e.target.value))}
-                    className="w-full min-w-0 h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:bg-[#FFFDF7]"
+                    className="w-full min-w-0 h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:bg-surface"
                   />
                   <button
                     type="button"
@@ -266,7 +266,7 @@ export function InlineResultLogger({
                     min={1}
                     value={scoreSecondary}
                     onChange={(e) => setScoreSecondary(Number(e.target.value))}
-                    className="w-full min-w-0 h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:bg-[#FFFDF7]"
+                    className="w-full min-w-0 h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:bg-surface"
                   />
                   <button
                     type="button"
@@ -470,7 +470,7 @@ export function InlineResultLogger({
               {feedback.success && <CheckIcon className="w-3.5 h-3.5 text-lime-700 stroke-2 shrink-0" />}
               <span className="leading-tight">{feedback.message}</span>
               {feedback.isPersonalBest && lastSavedResultId && (
-                <span className="ml-auto px-1.5 py-0.5 rounded bg-[#ccff00] text-black text-xs font-bold border border-black shrink-0">
+                <span className="ml-auto px-1.5 py-0.5 rounded bg-accent text-black text-xs font-bold border border-black shrink-0">
                   New PB!
                 </span>
               )}
@@ -491,7 +491,7 @@ export function InlineResultLogger({
           <button
             type="submit"
             disabled={isPending || isUndoing}
-            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 touch-manipulation select-none"
+            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 touch-manipulation select-none"
           >
             {isPending ? "Saving..." : lastSavedResultId ? "Save Another Attempt" : "Save Attempt"}
           </button>

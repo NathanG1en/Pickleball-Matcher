@@ -21,7 +21,7 @@ export function NewPollTrigger({
   const testId = isFull ? "overview-create-poll-button" : "create-court-poll-link";
   const buttonClasses = isFull
     ? "w-full min-h-[48px] py-3 px-5 rounded-2xl bg-white hover:bg-neutral-50 text-black border-2 border-black text-sm sm:text-base font-black tracking-tight shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] flex items-center justify-center gap-2 cursor-pointer"
-    : "inline-flex items-center justify-center px-3.5 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer whitespace-nowrap";
+    : "inline-flex items-center justify-center px-3.5 py-1.5 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer whitespace-nowrap";
 
   if (!isOrganizer) {
     return (
@@ -60,7 +60,7 @@ export function NewPollTrigger({
           <div className="space-y-3">
             <div className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg border-2 border-black bg-[#ccff00] flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-lg border-2 border-black bg-accent flex items-center justify-center shrink-0">
                   <CheckIcon className="w-4 h-4 text-black" />
                 </div>
                 <h3 className="font-display text-base sm:text-lg font-black uppercase text-black">
@@ -82,7 +82,7 @@ export function NewPollTrigger({
 
             <div className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg border-2 border-black bg-[#bae6fd] flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-lg border-2 border-black bg-sky-200 flex items-center justify-center shrink-0">
                   <UsersIcon className="w-4 h-4 text-black" />
                 </div>
                 <h3 className="font-display text-base sm:text-lg font-black uppercase text-black">

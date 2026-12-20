@@ -238,7 +238,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain(
         'class="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"'
       );
-      expect(html).not.toContain("text-xs font-black uppercase hover:bg-[#ccff00]");
+      expect(html).not.toContain("text-xs font-black uppercase hover:bg-accent");
 
       // Verify active/inactive text was removed
       expect(html).not.toContain("· Active");
@@ -459,7 +459,7 @@ describe("GroupOrganizersPanel and Actions", () => {
         />
       );
 
-      expect(html).not.toContain("bg-[#ccff00]/40");
+      expect(html).not.toContain("bg-accent/40");
       expect(html).not.toContain("p-2 rounded-lg border border-black/40");
     });
 

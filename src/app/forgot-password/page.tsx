@@ -4,11 +4,11 @@ import { ForgotPasswordForm } from "@/components/players/forgot-password-form";
 export default function ForgotPasswordPage() {
   return (
     <main className="min-h-dvh p-4 sm:p-6 flex items-center justify-center">
-      <section className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-center sm:p-8">
+      <section className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-surface p-6 text-center sm:p-8">
         <Link
           href="/player-login"
           aria-label="Return to sign in"
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black text-xl font-black hover:bg-[#fde047]"
+          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black text-xl font-black hover:bg-warning"
         >
           ×
         </Link>

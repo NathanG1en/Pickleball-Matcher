@@ -451,10 +451,10 @@ export function UserSettingsModal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="relative flex flex-col w-full max-w-lg max-h-[88vh] rounded-2xl border-[3px] border-black bg-[#FFFDF7] text-black overflow-hidden focus:outline-none"
+        className="relative flex flex-col w-full max-w-lg max-h-[88vh] rounded-2xl border-[3px] border-black bg-surface text-black overflow-hidden focus:outline-none"
       >
         {/* Fixed Header & Underline Tabs */}
-        <div className="pt-5 px-5 pb-0 shrink-0 bg-[#FFFDF7]">
+        <div className="pt-5 px-5 pb-0 shrink-0 bg-surface">
           <div className="flex items-center justify-between gap-3 pb-3">
             <h2
               id={titleId}
@@ -474,7 +474,7 @@ export function UserSettingsModal({
           <div
             role="tablist"
             aria-label="Settings categories"
-            className="grid grid-cols-3 border-b border-[#E5E5E0] -mx-5 px-2"
+            className="grid grid-cols-3 border-b border-divider -mx-5 px-2"
           >
             <button
               type="button"
@@ -548,7 +548,7 @@ export function UserSettingsModal({
                     type="button"
                     onClick={() => setIsEditingEmail(true)}
                     data-testid="settings-change-email-button"
-                    className="-my-2 inline-flex min-h-11 items-center text-sm font-black text-black underline decoration-2 underline-offset-4 hover:decoration-[#ccff00]"
+                    className="-my-2 inline-flex min-h-11 items-center text-sm font-black text-black underline decoration-2 underline-offset-4 hover:decoration-accent"
                   >
                     {currentEmail ? "Change" : "Add"}
                   </button>
@@ -562,7 +562,7 @@ export function UserSettingsModal({
                   (isEmailVerified ? (
                     <span
                       data-testid="email-verified-badge"
-                      className="inline-flex items-center gap-1 rounded-md border-2 border-black bg-[#ccff00] px-1.5 py-0.5 text-xs font-bold leading-none text-black"
+                      className="inline-flex items-center gap-1 rounded-md border-2 border-black bg-accent px-1.5 py-0.5 text-xs font-bold leading-none text-black"
                     >
                       <CheckIcon className="h-3 w-3" aria-hidden="true" />
                       Verified
@@ -570,7 +570,7 @@ export function UserSettingsModal({
                   ) : (
                     <span
                       data-testid="email-unverified-badge"
-                      className="inline-flex items-center rounded-md border-2 border-black bg-[#fde047] px-1.5 py-0.5 text-xs font-bold leading-none text-black"
+                      className="inline-flex items-center rounded-md border-2 border-black bg-warning px-1.5 py-0.5 text-xs font-bold leading-none text-black"
                     >
                       Not verified
                     </span>
@@ -617,7 +617,7 @@ export function UserSettingsModal({
                         disabled={resendState === "sending"}
                         onClick={handleResendVerification}
                         data-testid="settings-resend-verification-button"
-                        className="inline-flex min-h-11 items-center font-black text-black underline decoration-2 underline-offset-4 hover:decoration-[#ccff00] disabled:opacity-60"
+                        className="inline-flex min-h-11 items-center font-black text-black underline decoration-2 underline-offset-4 hover:decoration-accent disabled:opacity-60"
                       >
                         {resendState === "sending" ? "Sending…" : "Resend code"}
                       </button>
@@ -694,7 +694,7 @@ export function UserSettingsModal({
                   type="submit"
                   disabled={emailSaving || !hasEmailChanges}
                   data-testid="save-email-button"
-                  className="rounded-xl border-2 border-black bg-[#ccff00] px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:bg-neutral-200 disabled:text-neutral-500 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-neutral-200 disabled:hover:text-neutral-500 disabled:active:translate-x-0 disabled:active:translate-y-0"
+                  className="rounded-xl border-2 border-black bg-accent px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-accent-hover active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:bg-neutral-200 disabled:text-neutral-500 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-neutral-200 disabled:hover:text-neutral-500 disabled:active:translate-x-0 disabled:active:translate-y-0"
                 >
                   {emailSaving ? "Sending…" : "Send code"}
                 </button>
@@ -887,7 +887,7 @@ export function UserSettingsModal({
                   type="submit"
                   disabled={passwordSaving || !hasPasswordChanges}
                   data-testid="save-password-button"
-                  className="rounded-xl border-2 border-black bg-[#ccff00] px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:bg-neutral-200 disabled:text-neutral-500 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-neutral-200 disabled:hover:text-neutral-500 disabled:active:translate-x-0 disabled:active:translate-y-0"
+                  className="rounded-xl border-2 border-black bg-accent px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-accent-hover active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:bg-neutral-200 disabled:text-neutral-500 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-neutral-200 disabled:hover:text-neutral-500 disabled:active:translate-x-0 disabled:active:translate-y-0"
                 >
                   {passwordSaving ? "Saving…" : accountHasPassword ? "Update Password" : "Set Password"}
                 </button>
@@ -1056,7 +1056,7 @@ export function UserSettingsModal({
                               <div
                                 className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                                   isSelected
-                                    ? "border-black bg-[#ccff00]"
+                                    ? "border-black bg-accent"
                                     : "border-neutral-400 bg-white"
                                 }`}
                                 aria-hidden="true"
@@ -1091,7 +1091,7 @@ export function UserSettingsModal({
               onClick={handleSavePrivacy}
               disabled={privacySaving || !hasPrivacyChanges}
               data-testid="save-privacy-settings-button"
-              className="rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:bg-neutral-200 disabled:text-neutral-500 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-neutral-200 disabled:hover:text-neutral-500 disabled:active:translate-x-0 disabled:active:translate-y-0"
+              className="rounded-xl border-2 border-black bg-accent px-4 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-accent-hover active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:bg-neutral-200 disabled:text-neutral-500 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-neutral-200 disabled:hover:text-neutral-500 disabled:active:translate-x-0 disabled:active:translate-y-0"
             >
               {privacySaving ? "Saving…" : "Save Privacy Settings"}
             </button>
