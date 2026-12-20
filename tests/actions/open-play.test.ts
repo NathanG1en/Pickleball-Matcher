@@ -91,6 +91,17 @@ describe("Open Play Server Actions", () => {
     expect(rounds[0].round.status).toBe("started");
   });
 
+  it("leaves no half-started session when inserting round 1 fails (#225)", async () => {
+    vi.spyOn(repository, "insertStartedRound").mockRejectedValueOnce(new Error("round insert failed"));
+    const res = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(res).toEqual({ ok: false, error: "round insert failed" });
+    expect(await repository.listSessions("g1")).toEqual([]);
+
+    // The group isn't left blocked by an orphaned active session.
+    const retry = await startOpenPlaySessionAction({ groupId: "g1" });
+    expect(retry.ok).toBe(true);
+  });
+
   it("prevents starting open play if an active session already exists", async () => {
     await startOpenPlaySessionAction({ groupId: "g1" });
     const res = await startOpenPlaySessionAction({ groupId: "g1" });

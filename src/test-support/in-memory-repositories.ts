@@ -1454,6 +1454,7 @@ export class InMemoryRepositories implements DomainRepository {
 
 
   async lockPartnerRequests(sessionId: string): Promise<void> { void sessionId; /* Database serialization is covered in Postgres. */ }
+  async lockGroupSessionStart(groupId: string): Promise<void> { void groupId; /* Database serialization is covered in Postgres. */ }
   async listPartnerRequests(sessionId: string): Promise<readonly PartnerRequestRecord[]> {
     return this.state.partnerRequests.filter(request => request.sessionId === sessionId)
       .toSorted((a, b) => Number(b.status === "pending") - Number(a.status === "pending") || b.createdAt.getTime() - a.createdAt.getTime());

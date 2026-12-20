@@ -1003,6 +1003,7 @@ export class SqliteDomainRepository implements DomainRepository {
   }
 
   async lockPartnerRequests(sessionId: string): Promise<void> { void sessionId; }
+  async lockGroupSessionStart(groupId: string): Promise<void> { void groupId; }
   private mapPartnerRequest(row: Record<string, unknown>): PartnerRequestRecord {
     return { id: String(row.id), sessionId: String(row.session_id), requesterPlayerId: String(row.requester_player_id), partnerPlayerId: String(row.partner_player_id),
       status: row.status as PartnerRequestRecord["status"], createdAt: new Date(String(row.created_at)), resolvedAt: row.resolved_at ? new Date(String(row.resolved_at)) : null, version: Number(row.version) };

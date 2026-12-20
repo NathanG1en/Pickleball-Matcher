@@ -131,6 +131,8 @@ export interface DomainRepository {
   listGroupRecapMatches(groupId: string, year: number): Promise<readonly GroupRecapMatch[]>;
   insertGroup(group: GroupRecord): Promise<void>;
   lockPartnerRequests(sessionId: string): Promise<void>;
+  /** Serialize session starts for one group inside a transaction (#225). */
+  lockGroupSessionStart(groupId: string): Promise<void>;
   listPartnerRequests(sessionId: string): Promise<readonly PartnerRequestRecord[]>;
   getPartnerRequest(requestId: string): Promise<PartnerRequestRecord | null>;
   insertPartnerRequest(request: PartnerRequestRecord): Promise<void>;

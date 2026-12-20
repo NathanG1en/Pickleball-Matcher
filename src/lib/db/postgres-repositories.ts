@@ -1064,6 +1064,11 @@ export class PostgresRepositories implements DomainRepository {
     };
   }
 
+  async lockGroupSessionStart(groupId: string): Promise<void> {
+    if (!this.inTransaction) throw new Error("Starting a session requires a transaction.");
+    await this.query`select pg_advisory_xact_lock(hashtextextended('pickleball:session-start:' || ${groupId}, 0))`;
+  }
+
   async lockSynergyState(): Promise<void> {
     if (!this.inTransaction) throw new Error("Chemistry replay requires a transaction.");
     await this.query`select pg_advisory_xact_lock(hashtextextended('pickleball:synergy-state', 0))`;
