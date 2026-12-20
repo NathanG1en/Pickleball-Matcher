@@ -18,11 +18,14 @@ Reference: [`src/components/ui/back-button.tsx`](../src/components/ui/back-butto
 
 ```typescript
 export interface BackButtonProps {
-  href?: string;         // Deterministic navigation target (renders Next.js <Link>)
-  fallbackHref?: string; // Fallback when href is omitted & history is empty/external
-  label?: ReactNode;     // Visible label (defaults to "← Back")
-  ariaLabel?: string;    // Accessible screen reader label (defaults to "Go back")
-  className?: string;    // Custom styles
+  href?: string;               // Deterministic navigation target (renders Next.js <Link> or <IntentPrefetchLink>)
+  fallbackHref?: string;       // Fallback when href is omitted & history is empty/external
+  label?: ReactNode;           // Concise destination label rendered beside ChevronLeftIcon (defaults to "Back")
+  ariaLabel?: string;          // Accessible screen reader label (defaults to "Go back")
+  title?: string;              // Optional tooltip title
+  prefetchIntent?: boolean;    // Use IntentPrefetchLink when href is provided
+  className?: string;          // Additional styles appended to the base classes
+  onClick?: (event: MouseEvent<HTMLButtonElement | HTMLAnchorElement>) => void;
 }
 ```
 
@@ -56,13 +59,18 @@ if (window.history.length > 1 && !hasExternalReferrer) {
 
 | Route | Button Label | Navigation Strategy | Target |
 | :--- | :--- | :--- | :--- |
-| `/g/[id]/sessions/[sessionId]` | `← Back to Group` | Deterministic `href` | `/g/[groupId]` |
-| `/g/[id]/tournaments/[tournId]` | `← Back to Group` | Deterministic `<Link>` | `/g/[groupId]` |
-| `/g/[id]/sessions/new` | `← Back to Group` | Deterministic `<Link>` | `/g/[groupId]` |
-| `/g/[id]/tournaments/new` | `← Back to Group` | Deterministic `<Link>` | `/g/[groupId]` |
-| `/g/[id]/players` | `← Group Dashboard` | Deterministic `<Link>` | `/g/[groupId]` |
-| `/g/[id]` (Group Dashboard) | `← Back` | Conditional `href` | `/players` (if member) or `/` |
-| `/players` (Profile) | `← Back` | Deterministic `href` | `/` |
+| `/g/[id]/sessions/[sessionId]` | `< Group` (or `< Profile`) | Deterministic `href` | `/g/[groupId]` (or `/players` when `?from=profile`) |
+| `/g/[id]/tournaments/[tournId]` | `< Group` | Deterministic `href` | `/g/[groupId]` |
+| `/g/[id]/sessions/new` | `< Group` | Deterministic `href` | `/g/[groupId]` |
+| `/g/[id]/tournaments/new` | `< Group` | Deterministic `href` | `/g/[groupId]` |
+| `/g/[id]/players` | `< Group` | Deterministic `href` (`prefetchIntent`) | `/g/[groupId]` |
+| `/g/[id]/polls/[pollId]` & `/new` | `< Group` | Deterministic `href` | `/g/[groupId]?tab=polls` |
+| `/g/[id]` (Group Dashboard) | `< Groups` | Deterministic `href` | `/players/groups` |
+| `/guests/[shareToken]` | `< Group` (or `< Back`) | Deterministic `href` / `fallbackHref` | `/g/[groupId]` or `/players/find` |
+| `/training?group=...` | `< Group` | Deterministic `href` | `/g/[groupId]` |
+| `/training/drills/[challengeId]` | `< Training` | Deterministic `href` | `/training` |
+| `/recap` | `< Profile` | Deterministic `href` | `/players` |
+| `/temporary` | `< Back` | Custom `onClick` exit guard | `/` |
 
 ---
 

@@ -190,7 +190,7 @@ export function CourtLocationAutocomplete({
 
     return (
       <div className="space-y-2" data-testid="selected-court-location">
-        <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-[#FFFDF7] px-3.5 py-3">
+        <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-surface px-3.5 py-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <MapPinIcon className="h-4 w-4 shrink-0 text-black stroke-[2.25]" />
             <div className="min-w-0">
@@ -218,7 +218,7 @@ export function CourtLocationAutocomplete({
               type="button"
               onClick={clearSelectedLocation}
               aria-label={`Clear ${value.courtName}`}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-200 hover:text-black transition-colors cursor-pointer"
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-200 hover:text-black transition-colors cursor-pointer before:absolute before:-inset-1.5 before:content-['']"
             >
               <XIcon className="h-4 w-4 stroke-[2.5]" />
             </button>
@@ -285,7 +285,7 @@ export function CourtLocationAutocomplete({
           placeholder={placeholder}
           maxLength={120}
           autoComplete="off"
-          className="w-full rounded-xl border-2 border-black bg-white pl-10 pr-4 py-3 text-sm font-bold text-black placeholder:font-semibold placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black"
+          className="w-full rounded-xl border-2 border-black bg-white pl-10 pr-4 py-3 text-sm font-bold text-black placeholder:font-semibold placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-black"
         />
       </div>
 
@@ -294,7 +294,7 @@ export function CourtLocationAutocomplete({
           id={listboxId}
           role="listbox"
           aria-label="Location suggestions"
-          className="absolute left-0 right-0 top-full z-40 mt-1.5 max-h-64 overflow-y-auto rounded-xl border-2 border-black bg-[#FFFDF7] p-1.5 space-y-0.5"
+          className="absolute left-0 right-0 top-full z-40 mt-1.5 max-h-64 overflow-y-auto rounded-xl border-2 border-black bg-surface p-1.5 space-y-0.5"
         >
           {combinedSuggestions.map((suggestion, idx) => {
             const hasCoords =
@@ -324,7 +324,7 @@ export function CourtLocationAutocomplete({
                     selectSuggestion(suggestion);
                   }}
                   className={`flex w-full items-center justify-between gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors cursor-pointer ${
-                    isActive ? "bg-[#ecfccb]" : "hover:bg-[#F0EEE7]"
+                    isActive ? "bg-lime-100" : "hover:bg-menu-hover"
                   }`}
                 >
                   <div className="flex items-start gap-2.5 min-w-0">

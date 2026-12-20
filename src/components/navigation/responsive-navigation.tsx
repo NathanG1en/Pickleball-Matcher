@@ -189,7 +189,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
          ========================================================================= */}
       <nav
         aria-label="Site navigation"
-        className="sticky top-0 left-0 right-0 z-40 bg-[#FFFDF7]/95 backdrop-blur-md border-b-2 border-black standalone:pt-[env(safe-area-inset-top,0px)] md:standalone:pt-0"
+        className="sticky top-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-b-2 border-black standalone:pt-[env(safe-area-inset-top,0px)] md:standalone:pt-0"
       >
         <div className="max-w-6xl mx-auto px-4 md:px-6 h-13 standalone:h-11 md:h-16 md:standalone:h-16 flex items-center justify-between gap-4">
           {/* Left: Branding */}
@@ -198,7 +198,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
             className="flex items-center gap-2 md:gap-2.5 group transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-lg select-none [-webkit-touch-callout:none] touch-manipulation"
             aria-label="Pickleball Matchmaker Home"
           >
-            <span className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] md:shadow-[2px_2px_0px_0px_#000] group-hover:rotate-6 transition-transform">
+            <span className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-accent border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] md:shadow-[2px_2px_0px_0px_#000] group-hover:rotate-6 transition-transform">
               <PickleballIcon className="w-4 h-4 md:w-5 md:h-5 text-black" />
             </span>
             <span className="font-display text-lg md:text-xl font-black uppercase tracking-tight text-black group-hover:text-neutral-800">
@@ -220,9 +220,9 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   data-tour={`nav-${item.id}`}
                   aria-current={item.active ? "page" : undefined}
                   onClick={() => handleTabClick(item.id)}
-                  className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                  className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                     item.active
-                      ? "bg-black text-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]"
+                      ? "bg-black text-accent border-2 border-black shadow-[2px_2px_0px_0px_#000]"
                       : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
                   }`}
                 >
@@ -242,9 +242,9 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   aria-current={isProfileActive ? "page" : undefined}
                   aria-label={`Profile for @${playerAccount.username}`}
                   onClick={() => handleTabClick("profile")}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 transition-all cursor-pointer ${
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                     isProfileActive
-                      ? "bg-black text-[#ccff00] border-black shadow-[2px_2px_0px_0px_#000]"
+                      ? "bg-black text-accent border-black shadow-[2px_2px_0px_0px_#000]"
                       : "bg-white hover:bg-neutral-50 text-black border-black shadow-[2px_2px_0px_0px_#000]"
                   }`}
                 >
@@ -276,7 +276,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                     onClick={() => setAccountMenuOpen((prev) => !prev)}
                     aria-label="Account options menu"
                     aria-expanded={accountMenuOpen}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white hover:bg-[#ccff00] shadow-[2px_2px_0px_0px_#000] text-base font-black active:translate-x-0.5 active:translate-y-0.5 transition-colors cursor-pointer"
+                    className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white hover:bg-accent shadow-[2px_2px_0px_0px_#000] text-base font-black active:translate-x-0.5 active:translate-y-0.5 transition-colors cursor-pointer"
                   >
                     ···
                   </button>
@@ -285,7 +285,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                     <div
                       role="menu"
                       aria-label="Account actions"
-                      className="absolute right-0 top-full mt-2 w-48 rounded-2xl border-2 border-black bg-[#FFFDF7] p-2 space-y-1 shadow-[4px_4px_0px_0px_#000] z-50 dropdown-animate"
+                      className="absolute right-0 top-full mt-2 w-48 rounded-2xl border-2 border-black bg-white p-2 space-y-1 z-50 dropdown-animate"
                     >
                       <IntentPrefetchLink
                         href="/players"
@@ -336,7 +336,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
             ) : (
               <IntentPrefetchLink
                 href="/player-login"
-                className="inline-flex items-center justify-center px-4 py-1.5 rounded-xl text-sm font-bold bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                className="inline-flex items-center justify-center px-4 py-1.5 rounded-xl text-sm font-bold bg-accent hover:bg-accent-hover text-black border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 Sign In
               </IntentPrefetchLink>
@@ -354,7 +354,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
       {Boolean(playerAccount) && (
         <nav
           aria-label="Mobile bottom navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#FFFDF7]/95 backdrop-blur-md border-t border-black/15 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur-md border-t border-black/15 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]"
           style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom, 0px))" }}
         >
           <div className="grid grid-cols-5 items-center px-1.5 pt-1 standalone:pt-1.5 max-w-md mx-auto">
@@ -375,9 +375,9 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   }`}
                 >
                   <span
-                    className={`w-9 h-7 standalone:w-11 standalone:h-8 rounded-lg flex items-center justify-center transition-all ${
+                    className={`w-9 h-7 standalone:w-11 standalone:h-8 rounded-lg flex items-center justify-center transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                       item.active
-                        ? "bg-[#ccff00] text-black border border-black shadow-[1px_1px_0px_0px_#000]"
+                        ? "bg-accent text-black border border-black shadow-[1px_1px_0px_0px_#000]"
                         : "text-neutral-500"
                     }`}
                   >

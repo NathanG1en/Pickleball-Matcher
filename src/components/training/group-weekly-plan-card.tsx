@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { usePlanCompletion } from "./use-plan-completion";
 import Link from "next/link";
 import type { GroupTrainingPlanRecord, GroupTrainingPlanItemRecord, GroupRecord, TrainingResultRecord, ChallengeTemplateRecord } from "@/lib/domain/types";
 import { TargetIcon, CheckIcon, ChevronRightIcon } from "@/components/ui/icons";
@@ -40,30 +41,18 @@ export function GroupWeeklyPlanCard({
   personalBests = {},
   recentResultsByChallenge = {},
 }: GroupWeeklyPlanCardProps) {
-  // Attempts saved in this view (per drill) that haven't been undone.
-  const [sessionSaveCounts, setSessionSaveCounts] = useState<Record<string, number>>({});
+  const { sessionSaveCounts, completedSet, adjustSessionSaves } = usePlanCompletion(completedChallengeIds);
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
-
-  const completedSet = new Set([
-    ...completedChallengeIds,
-    ...Object.keys(sessionSaveCounts).filter((id) => (sessionSaveCounts[id] ?? 0) > 0),
-  ]);
-  const adjustSessionSaves = (challengeId: string, delta: number) => {
-    setSessionSaveCounts((prev) => ({
-      ...prev,
-      [challengeId]: Math.max(0, (prev[challengeId] ?? 0) + delta),
-    }));
-  };
   const completedCount = items.filter((i) => completedSet.has(i.challengeId)).length;
 
   return (
     <section
       data-testid={`group-training-plan-${group.id}`}
-      className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5 space-y-3.5 sm:space-y-4"
+      className="bg-surface border-2 border-black rounded-2xl p-4 sm:p-5 space-y-3.5 sm:space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-md bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
+          <span className="w-6 h-6 rounded-md bg-accent border-2 border-black flex items-center justify-center shrink-0">
             <TargetIcon className="w-3.5 h-3.5 text-black" />
           </span>
           <div>
@@ -123,7 +112,7 @@ export function GroupWeeklyPlanCard({
                 <span
                   className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
                     isPracticed
-                      ? "bg-[#ccff00] border-black/50 text-black"
+                      ? "bg-accent border-black/50 text-black"
                       : "border-black/20 bg-neutral-100 text-transparent"
                   }`}
                   aria-label={isPracticed ? `${attemptCount} attempts this week` : "No attempts this week"}
@@ -159,7 +148,7 @@ export function GroupWeeklyPlanCard({
                 {item.challenge && (
                   <span
                     aria-hidden="true"
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-neutral-400 flex items-center justify-center shrink-0"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-neutral-600 flex items-center justify-center shrink-0"
                   >
                     <ChevronRightIcon className="w-4 h-4" />
                   </span>

@@ -18,6 +18,7 @@ import {
 import { AccountOptionsMenu, LeaveGroupButton, PlayerProfileHeader, UserSettingsModal } from "@/components/players/player-profile-controls";
 import { AvatarPickerSheet } from "@/components/players/avatar-picker-sheet";
 import { validateEmailFormat } from "@/components/players/user-settings-modal";
+import { PushAlertsControl } from "@/components/polls/push-alerts-control";
 import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import * as actionContext from "@/app/actions/action-context";
@@ -1018,8 +1019,25 @@ describe("PlayerProfilePage and Group Leaving", () => {
       />
     );
     expect(alertsHtml).toContain('data-testid="push-alerts-control"');
+    expect(alertsHtml).toContain('data-push-enabled="false"');
     expect(alertsHtml).toContain("Push Notifications");
+    expect(alertsHtml).toContain("Off on this device");
+    expect(alertsHtml).toContain("Turn on Push Notifications above to customize default alerts.");
+    expect(alertsHtml).not.toContain('data-testid="enable-notifications-cta"');
     expect(alertsHtml).toContain("Default Alerts");
+
+    const scopedOffHtml = renderToStaticMarkup(
+      <PushAlertsControl variant="settings" initialEnabled={false} groupId="grp_123" scopeLabel="Sunset" />
+    );
+    expect(scopedOffHtml).toContain("Notifications are off on this device");
+    expect(scopedOffHtml).toContain('data-testid="enable-notifications-cta"');
+
+    const enabledAlertsHtml = renderToStaticMarkup(
+      <PushAlertsControl variant="settings" initialEnabled={true} />
+    );
+    expect(enabledAlertsHtml).toContain('data-push-enabled="true"');
+    expect(enabledAlertsHtml).toContain("On for this device");
+    expect(enabledAlertsHtml).toContain("bg-lime-50");
   });
 
   it("UserSettingsModal Account tab renders email update section with verification status and password update with current, new, and confirm inputs", () => {
@@ -1173,7 +1191,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
     expect(htmlOpen).toContain('data-testid="profile-visibility-group_members"');
     expect(htmlOpen).toContain('data-testid="profile-visibility-only_you"');
     expect(htmlOpen).toContain("Anyone can search for your profile and view your profile page.");
-    expect(htmlOpen).toContain("bg-[#ccff00]");
+    expect(htmlOpen).toContain("bg-accent");
   });
 
   it("PlayerProfileHeader renders Group Members badge when profile page visibility is group_members", () => {

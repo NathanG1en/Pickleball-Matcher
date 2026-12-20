@@ -1,4 +1,5 @@
 "use client";
+import { UnsavedChangesBanner } from "./unsaved-changes-banner";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -123,7 +124,7 @@ export function PermissionsTab({
               onClick={() => handleToggle(def.key, def.scope)}
               disabled={saving}
               className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-black transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-1 ${
-                isEnabled ? "bg-[#ccff00]" : "bg-neutral-200"
+                isEnabled ? "bg-accent" : "bg-neutral-200"
               }`}
             >
               <span
@@ -137,7 +138,7 @@ export function PermissionsTab({
               data-testid={`permission-status-${def.key}`}
               className={`inline-flex items-center px-2 py-0.5 rounded-md border-2 border-black text-xs font-bold ${
                 isEnabled
-                  ? "bg-[#ccff00] text-black"
+                  ? "bg-accent text-black"
                   : "bg-neutral-200 text-neutral-600"
               }`}
             >
@@ -154,15 +155,9 @@ export function PermissionsTab({
       <div className="space-y-5">
         {/* Unsaved changes notice */}
         {hasChanges && (
-          <div
-            role="status"
-            className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50 border-2 border-black text-amber-900 text-xs font-bold"
-          >
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-amber-500 motion-safe:animate-pulse" />
-              <span>You have unsaved changes in Permissions.</span>
-            </span>
-          </div>
+          <UnsavedChangesBanner>
+            You have unsaved changes in Permissions.
+          </UnsavedChangesBanner>
         )}
 
         {/* Status message */}
@@ -171,7 +166,7 @@ export function PermissionsTab({
             role="alert"
             className={`p-3 rounded-xl border-2 border-black text-xs font-bold ${
               statusMessage.type === "success"
-                ? "bg-[#ccff00] text-black"
+                ? "bg-accent text-black"
                 : "bg-red-100 text-red-900"
             }`}
           >
@@ -240,7 +235,7 @@ export function PermissionsTab({
             type="submit"
             disabled={!hasChanges || saving}
             data-testid="save-permissions-button"
-            className="w-full sm:w-auto px-6 py-2.5 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:cursor-not-allowed transition-all cursor-pointer"
+            className="w-full sm:w-auto px-6 py-2.5 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-black text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:cursor-not-allowed transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
           >
             {saving ? "Saving Permissions…" : "Save Permissions"}
           </button>

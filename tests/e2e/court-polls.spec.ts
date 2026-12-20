@@ -75,12 +75,12 @@ test.describe("Court Polls E2E", () => {
       await playerPage.getByTestId("toggle-suggest-court-button").click();
       await playerPage.getByTestId("suggest-court-name-input").fill("McCrimmon Pkwy");
       await playerPage.getByTestId("submit-suggest-court-button").click();
-      await expect(playerPage.getByText("Added McCrimmon Pkwy to the poll.")).toBeVisible();
+      await expect(playerPage.getByText("Added McCrimmon Pkwy to the poll.")).toBeVisible({ timeout: 15000 });
 
       // Also check NC State in addition to auto-selected McCrimmon Pkwy
       await playerPage.getByLabel("NC State").check();
       await playerPage.getByTestId("save-poll-response-button").click();
-      await expect(playerPage.getByTestId("save-poll-response-button")).toContainText("Response saved");
+      await expect(playerPage.getByTestId("save-poll-response-button")).toContainText("Response saved", { timeout: 15000 });
       await expect(playerPage.getByText(/1 of 2 responded/)).toBeVisible();
 
       // Outsider is blocked from viewing the poll

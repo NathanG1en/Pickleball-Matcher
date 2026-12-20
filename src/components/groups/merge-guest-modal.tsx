@@ -200,7 +200,7 @@ function MergeGuestModalContent({
     >
       {isConfirming ? (
         <div data-testid="merge-confirm-dialog" className="space-y-4 pt-1">
-          <div className="rounded-xl border-2 border-black bg-amber-50 p-3 shadow-[2px_2px_0px_0px_#000]">
+          <div className="rounded-xl border-2 border-black bg-amber-50 p-3">
             <p
               data-testid="merge-confirm-message"
               className="text-sm font-black text-neutral-900"
@@ -250,7 +250,7 @@ function MergeGuestModalContent({
               data-testid="merge-confirm-yes"
               disabled={isSaving}
               onClick={handleExecuteMerge}
-              className="text-sm bg-[#ccff00] hover:bg-[#b8e600] text-black"
+              className="text-sm bg-accent hover:bg-accent-hover text-black"
             >
               {isSaving ? "Merging…" : "Yes"}
             </Button>
@@ -307,7 +307,7 @@ function MergeGuestModalContent({
               />
             )}
 
-            <div className="max-h-52 overflow-y-auto rounded-xl border-2 border-black bg-white p-1.5 shadow-[2px_2px_0px_0px_#000] space-y-1">
+            <div className="max-h-52 overflow-y-auto rounded-xl border-2 border-black bg-white p-1.5 space-y-1">
               {filteredCandidates.length === 0 ? (
                 <p className="p-3 text-center text-xs font-semibold text-neutral-600">
                   No guest players found.
@@ -321,7 +321,7 @@ function MergeGuestModalContent({
                       onClick={() => togglePlayer(player.id)}
                       className={`flex items-center justify-between p-2 rounded-lg border cursor-pointer transition-colors ${
                         isChecked
-                          ? "border-black bg-[#fef08a]"
+                          ? "border-black bg-roster-card"
                           : "border-neutral-200 hover:bg-neutral-50"
                       }`}
                     >
@@ -378,7 +378,7 @@ function MergeGuestModalContent({
               variant="primary"
               data-testid="merge-guest-submit-button"
               disabled={isSaving || selectedIds.size < 2 || !mergedName.trim()}
-              className="text-sm bg-[#ccff00] hover:bg-[#b8e600] text-black"
+              className="text-sm bg-accent hover:bg-accent-hover text-black"
             >
               {isSaving ? "Merging…" : "Merge Players"}
             </Button>

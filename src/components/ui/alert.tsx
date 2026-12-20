@@ -18,11 +18,11 @@ export function Alert({
   ...props
 }: AlertProps) {
   const variants = {
-    danger: "bg-[#ff6b6b] text-black border-2 border-black shadow-[3px_3px_0px_0px_#000]",
+    danger: "bg-danger text-black border-2 border-black shadow-[3px_3px_0px_0px_#000]",
     "danger-soft": "bg-red-50 text-red-700 border-2 border-red-600",
-    warning: "bg-[#fde047] text-black border-2 border-black shadow-[3px_3px_0px_0px_#000]",
-    success: "bg-[#ccff00] text-black border-2 border-black shadow-[3px_3px_0px_0px_#000]",
-    info: "bg-[#e0f2fe] text-black border-2 border-black shadow-[3px_3px_0px_0px_#000]",
+    warning: "bg-warning text-black border-2 border-black shadow-[3px_3px_0px_0px_#000]",
+    success: "bg-accent text-black border-2 border-black shadow-[3px_3px_0px_0px_#000]",
+    info: "bg-sky-100 text-black border-2 border-black shadow-[3px_3px_0px_0px_#000]",
     muted: "bg-neutral-100 text-neutral-900 border-2 border-black shadow-[2px_2px_0px_0px_#000]",
   };
 

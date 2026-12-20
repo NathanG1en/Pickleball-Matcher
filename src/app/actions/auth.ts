@@ -1,5 +1,6 @@
 "use server";
 
+import { publicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 
@@ -107,7 +108,7 @@ export async function createGroupAction(input: unknown): Promise<ActionResult<{ 
     }
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "Failed to create group",
+      error: publicErrorMessage(error, "Failed to create group"),
     };
   }
 }

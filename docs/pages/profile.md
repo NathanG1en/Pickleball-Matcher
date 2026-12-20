@@ -137,6 +137,6 @@ Unclaimed guest players are backed by lightweight guest accounts so their rating
 - **Organizer Add to Group:** Organizers who belong to another group without this guest can add the guest directly from the right column so their rating stays synced across groups.
 
 ## Visual Styling & Design System
-- **Crisp Neo-brutalist Borders**: Page headers, stat boxes, recovery banners, and static containers utilize crisp solid 2px borders (`border-2 border-black`) without drop shadows.
+- **Cream Cards & White Controls**: Top-level cards (profile header, overall stats, synergy/chemistry, groups, rating history, recent activity, and practice profile) use warm cream (`#FFFDF7`), `rounded-2xl`, and crisp solid 2px borders (`border-2 border-black`) without drop shadows, while buttons, group rows, and nested boxes use pure white (`#FFFFFF`).
 - **Interactive Element Shadows**: Offset drop shadows (`shadow-[2px_2px_0px_0px_#000]` or `shadow-[3px_3px_0px_0px_#000]`) are reserved exclusively for interactive elements like action buttons, tappable cards, and active controls.
 

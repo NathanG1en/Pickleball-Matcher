@@ -6,12 +6,17 @@ import { Button, ConfirmDialog, Input, Label, CustomDropdown } from "@/component
 import { formatDupr, duprToElo } from "@/lib/domain/rating-display";
 import type { PlayerRecord } from "@/lib/domain/types";
 import { PinIcon, ChevronRightIcon } from "@/components/ui/icons";
-import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
+import {
+  canViewGroupPlayerDetails,
+  createRosterSortComparator,
+  ROSTER_SORT_OPTIONS,
+  type RosterSortOption,
+} from "@/lib/players/roster-helpers";
 import {
   usePinnedPlayerIds,
   togglePinnedPlayer,
   sortPlayersWithPinned,
-} from "@/lib/storage/pinned-players";
+} from "@/components/players/pinned-players";
 
 export interface PlayerRosterProps {
   readonly groupId: string;
@@ -56,22 +61,10 @@ export function PlayerRoster({
     () => players.filter((p) => !p.accountId).length,
     [players],
   );
-  const canViewPlayerDetails = useCallback((player: PlayerRecord) => {
-    if (!player.accountId) {
-      return true;
-    }
-    if (currentAccountId && currentAccountId === player.accountId) {
-      return true;
-    }
-    const visibility = parseProfileVisibilitySettings(player.visibilitySettings, player.isPublic ?? true);
-    if (player.isPublic === false || visibility.profile === "only_you" || visibility.ratingStats === "only_you") {
-      return false;
-    }
-    if ((visibility.profile === "group_members" || visibility.ratingStats === "group_members") && !isGroupMember) {
-      return false;
-    }
-    return true;
-  }, [currentAccountId, isGroupMember]);
+  const canViewPlayerDetails = useCallback(
+    (player: PlayerRecord) => canViewGroupPlayerDetails(player, currentAccountId, isGroupMember),
+    [currentAccountId, isGroupMember],
+  );
 
   const hasGenderData = useMemo(
     () => players.some((p) => canViewPlayerDetails(p) && Boolean(p.gender)),
@@ -101,48 +94,7 @@ export function PlayerRoster({
       result = result.filter((p) => canViewPlayerDetails(p) && p.gender === filterGender);
     }
 
-    const compareFn = (a: PlayerRecord, b: PlayerRecord) => {
-      switch (sortOption) {
-        case "name_asc":
-          return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-        case "name_desc":
-          return b.name.localeCompare(a.name, undefined, { sensitivity: "base" });
-        case "rating_desc": {
-          const aCan = canViewPlayerDetails(a);
-          const bCan = canViewPlayerDetails(b);
-          if (!aCan && !bCan) return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-          if (!aCan) return 1;
-          if (!bCan) return -1;
-          return b.rating - a.rating || a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-        }
-        case "rating_asc": {
-          const aCan = canViewPlayerDetails(a);
-          const bCan = canViewPlayerDetails(b);
-          if (!aCan && !bCan) return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-          if (!aCan) return 1;
-          if (!bCan) return -1;
-          return a.rating - b.rating || a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-        }
-        case "games_desc": {
-          const aCan = canViewPlayerDetails(a);
-          const bCan = canViewPlayerDetails(b);
-          if (!aCan && !bCan) return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-          if (!aCan) return 1;
-          if (!bCan) return -1;
-          return (b.ratedGamesPlayed ?? 0) - (a.ratedGamesPlayed ?? 0) || a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-        }
-        case "games_asc": {
-          const aCan = canViewPlayerDetails(a);
-          const bCan = canViewPlayerDetails(b);
-          if (!aCan && !bCan) return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-          if (!aCan) return 1;
-          if (!bCan) return -1;
-          return (a.ratedGamesPlayed ?? 0) - (b.ratedGamesPlayed ?? 0) || a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-        }
-        default:
-          return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-      }
-    };
+    const compareFn = createRosterSortComparator(sortOption as RosterSortOption, canViewPlayerDetails);
 
     return sortPlayersWithPinned(result, pinnedPlayerIds, undefined, compareFn);
   }, [players, pinnedPlayerIds, searchQuery, filterType, filterGender, sortOption, canViewPlayerDetails]);
@@ -174,7 +126,7 @@ export function PlayerRoster({
     <div className="player-roster space-y-6">
       {/* Add Player Form */}
       {showAddForm && (
-        <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 text-black">
+        <section className="bg-surface border-[3px] border-black rounded-2xl p-5 sm:p-6 text-black">
           <h2 className="font-display text-2xl font-black uppercase text-black mb-1">Add Player</h2>
           <p className="text-xs font-bold text-neutral-600 mb-4">
             Add a regular player to your group&apos;s roster.
@@ -277,7 +229,7 @@ export function PlayerRoster({
       )}
 
       {/* Roster List */}
-      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 text-black space-y-4">
+      <section className="bg-surface border-[3px] border-black rounded-2xl p-5 sm:p-6 text-black space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-2xl font-black uppercase text-black">Group Roster ({players.length})</h2>
         </div>
@@ -292,7 +244,7 @@ export function PlayerRoster({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search roster by name or @username..."
                 aria-label="Search roster"
-                className="w-full rounded-lg border-2 border-black bg-white px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none placeholder:text-neutral-500"
+                className="w-full rounded-lg border-2 border-black bg-white px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 placeholder:text-neutral-500"
               />
               {searchQuery && (
                 <button
@@ -355,14 +307,7 @@ export function PlayerRoster({
                   ariaLabel="Sort roster"
                   value={sortOption}
                   onChange={(val) => setSortOption(val as PlayerRosterSortOption)}
-                  options={[
-                    { value: "name_asc", label: "Name (A–Z)" },
-                    { value: "name_desc", label: "Name (Z–A)" },
-                    { value: "rating_desc", label: "Rating (High–Low)" },
-                    { value: "rating_asc", label: "Rating (Low–High)" },
-                    { value: "games_desc", label: "Most Games" },
-                    { value: "games_asc", label: "Least Games" },
-                  ]}
+                  options={ROSTER_SORT_OPTIONS}
                   sizeVariant="xs"
                   align="right"
                 />
@@ -408,7 +353,7 @@ export function PlayerRoster({
             </button>
           </div>
         ) : (
-          <div className="rounded-xl border-2 border-black bg-[#FFFDF7] divide-y-2 divide-neutral-200 px-3.5">
+          <div className="rounded-xl border-2 border-black bg-surface divide-y-2 divide-neutral-200 px-3.5">
             {filteredAndSortedPlayers.map((player) => {
               const isPinned = pinnedPlayerIds.has(player.id);
               return (
@@ -466,10 +411,10 @@ export function PlayerRoster({
                         aria-label={isPinned ? `Unpin ${player.name}` : `Pin ${player.name} to top`}
                         title={isPinned ? "Unpin player" : "Pin player to top"}
                         data-testid={`pin-player-${player.name}`}
-                        className={`w-8 h-8 rounded-lg border-2 border-black flex items-center justify-center transition-all cursor-pointer shadow-[1.5px_1.5px_0px_0px_#171717] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none shrink-0 ${
+                        className={`relative w-8 h-8 rounded-lg border-2 border-black flex items-center justify-center transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none shrink-0 before:absolute before:-inset-1.5 before:content-[''] ${
                           isPinned
-                            ? "bg-black text-[#ccff00] hover:bg-neutral-800"
-                            : "bg-[#FFFDF7] text-neutral-600 hover:text-black hover:bg-[#ccff00]"
+                            ? "bg-black text-accent hover:bg-neutral-800"
+                            : "bg-surface text-neutral-600 hover:text-black hover:bg-accent"
                         }`}
                       >
                         <PinIcon className="w-3.5 h-3.5" filled={isPinned} />

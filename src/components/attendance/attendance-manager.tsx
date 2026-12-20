@@ -1,20 +1,21 @@
 "use client";
+import { SelectablePlayerCard } from "@/components/players/selectable-player-card";
 
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getCourtRebalanceChoices, type CourtChoice } from "@/lib/matchmaking/court-rebalance";
 import { CourtPresetCard } from "@/components/rounds/court-adjustment-modal";
+import { CourtCountStepper, CourtSizeRows } from "@/components/sessions/session-summary-parts";
 import { SetupCourtIllustration } from "@/components/attendance/setup-court-illustration";
+import { AddGuestForm } from "@/components/players/add-guest-form";
 import { Button } from "@/components/ui/button";
-import { CustomDropdown } from "@/components/ui/custom-dropdown";
-import { RatingSlider } from "@/components/ui/rating-slider";
 import { ChevronDownIcon, PinIcon, SearchIcon } from "@/components/ui/icons";
 import { formatDupr } from "@/lib/domain/rating-display";
 import {
   sortPlayersWithPinned,
   togglePinnedPlayer,
   usePinnedPlayerIds,
-} from "@/lib/storage/pinned-players";
+} from "@/components/players/pinned-players";
 
 export interface AttendancePlayer {
   readonly id: string;
@@ -107,11 +108,7 @@ export function AttendanceManager({
 
   const [stayTogetherPairs, setStayTogetherPairs] = useState<readonly StayTogetherPair[]>([]);
 
-  const handlePlayerCountChange = (newSelectedIds: Set<string>) => {
-    const newCount = newSelectedIds.size;
-    setSelectedIds(newSelectedIds);
-
-    // Automatically add court if there are at least 2 more people than the current courts allow
+  const autoGrowCourtsForCount = (newCount: number) => {
     if (newCount >= courts * 4 + 2 && courts < Math.min(maxCourts, Math.floor(newCount / 2))) {
       const ideal = Math.floor(newCount / 4) + (newCount % 4 >= 2 ? 1 : 0);
       const targetCourts = Math.min(
@@ -132,7 +129,17 @@ export function AttendanceManager({
           return size;
         });
       });
-    } else if (courts > Math.max(1, Math.floor(newCount / 2))) {
+      return true;
+    }
+    return false;
+  };
+
+  const handlePlayerCountChange = (newSelectedIds: Set<string>) => {
+    const newCount = newSelectedIds.size;
+    setSelectedIds(newSelectedIds);
+
+    // Automatically add court if there are at least 2 more people than the current courts allow
+    if (!autoGrowCourtsForCount(newCount) && courts > Math.max(1, Math.floor(newCount / 2))) {
       const targetCourts = Math.max(1, Math.floor(newCount / 2));
       setCourts(targetCourts);
       setCourtPlayerCounts((prev) => prev.slice(0, targetCourts));
@@ -147,28 +154,7 @@ export function AttendanceManager({
       setSelectedIds((prev) => {
         const next = new Set(prev);
         for (const id of newPlayerIds) next.add(id);
-        const newCount = next.size;
-        if (newCount >= courts * 4 + 2 && courts < Math.min(maxCourts, Math.floor(newCount / 2))) {
-          const ideal = Math.floor(newCount / 4) + (newCount % 4 >= 2 ? 1 : 0);
-          const targetCourts = Math.min(
-            Math.min(maxCourts, Math.floor(newCount / 2)),
-            Math.max(courts + 1, ideal)
-          );
-          setCourts(targetCourts);
-          setCourtPlayerCounts(() => {
-            let remaining = newCount;
-            return Array.from({ length: targetCourts }, (_, idx) => {
-              const courtsLeft = targetCourts - idx - 1;
-              const minNeededLater = courtsLeft * 2;
-              const maxPossibleLater = courtsLeft * 4;
-              const minThis = Math.max(2, remaining - maxPossibleLater);
-              const maxThis = Math.min(4, remaining - minNeededLater);
-              const size = Math.min(4, Math.max(2, Math.max(minThis, Math.min(4, maxThis)))) as 2 | 3 | 4;
-              remaining -= size;
-              return size;
-            });
-          });
-        }
+        autoGrowCourtsForCount(next.size);
         return next;
       });
     }
@@ -260,9 +246,9 @@ export function AttendanceManager({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         {/* Court Count Card (Left column on desktop) */}
         <div className="lg:col-span-5 xl:col-span-5 space-y-6">
-          <section className="bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-5 sm:p-6 space-y-4">
+          <section className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="font-display text-2xl sm:text-3xl font-black uppercase text-[#111111]">
+              <h2 className="font-display text-2xl sm:text-3xl font-black uppercase text-black">
                 Courts
               </h2>
               {!isEditingSession && <SetupCourtIllustration />}
@@ -271,7 +257,7 @@ export function AttendanceManager({
             {/* Quick Presets */}
             {rebalanceChoices.length > 1 && (
               <div className="space-y-2.5">
-                <span className="font-display text-lg sm:text-xl font-black uppercase tracking-wider text-[#111111] block">
+                <span className="font-display text-lg sm:text-xl font-black uppercase tracking-wider text-black block">
                   Quick Presets ({count} Present)
                 </span>
                 <div className="flex flex-col gap-2.5">
@@ -294,82 +280,42 @@ export function AttendanceManager({
             )}
 
             {/* Active Courts Counter */}
-            <div className="flex items-center justify-between gap-3 pt-4 border-t border-[#E5E5E0]">
+            <div className="flex items-center justify-between gap-3 pt-4 border-t border-divider">
               <div className="min-w-0">
-                <span className="font-display text-lg sm:text-xl font-black uppercase tracking-wider text-[#111111] block">
+                <span className="font-display text-lg sm:text-xl font-black uppercase tracking-wider text-black block">
                   Active Courts
                 </span>
                   <span className="text-xs font-semibold text-neutral-500 block">
                     3p (2v1) &amp; 2p (1v1) are unrated
                   </span>
                 </div>
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <button
-                    type="button"
-                    aria-label="Decrease courts"
-                    disabled={courts <= 1}
-                    onClick={decreaseCourts}
-                    className="w-10 h-10 rounded-xl bg-white hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed text-lg font-black text-[#111111] flex items-center justify-center border-2 border-[#111111] shadow-[2px_2px_0px_0px_#111111] cursor-pointer"
-                  >
-                    -
-                  </button>
-                  <div className="text-center min-w-[44px]">
-                    <span
-                      aria-label="Court count"
-                      className="font-display text-xl font-black text-[#111111] leading-none block"
-                    >
-                      {courts}
-                    </span>
-                    <span className="block text-[11px] font-bold text-neutral-500 mt-0.5 leading-none">
-                      {courts === 1 ? "Court" : "Courts"}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="Increase courts"
-                    disabled={courts >= Math.min(maxCourts, Math.floor(count / 2))}
-                    onClick={increaseCourts}
-                    className="w-10 h-10 rounded-xl bg-white hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed text-lg font-black text-[#111111] flex items-center justify-center border-2 border-[#111111] shadow-[2px_2px_0px_0px_#111111] cursor-pointer"
-                  >
-                    +
-                  </button>
-                </div>
+                <CourtCountStepper
+                  courts={courts}
+                  canDecrease={courts > 1}
+                  canIncrease={courts < Math.min(maxCourts, Math.floor(count / 2))}
+                  onDecrease={decreaseCourts}
+                  onIncrease={increaseCourts}
+                />
               </div>
 
               {/* Individual Court Rows */}
-              <div className="divide-y divide-[#E5E5E0] border-t border-[#E5E5E0]">
-                {courtPlayerCounts.slice(0, courts).map((size, index) => (
-                  <div key={index} className="flex items-center justify-between gap-2 py-2.5 font-bold">
-                    <span className="text-sm font-bold text-[#111111] shrink-0">Court {index + 1}</span>
-                    <CustomDropdown
-                      ariaLabel={`Players on court ${index + 1}`}
-                      value={String(size)}
-                      onChange={(val) =>
-                        setCourtPlayerCounts((previous) =>
-                          previous.map((value, item) => (item === index ? (Number(val) as 2 | 3 | 4) : value))
-                        )
-                      }
-                      align="right"
-                      options={[
-                        { value: "4", label: "4 players · 2v2" },
-                        { value: "3", label: "3 players · 2v1" },
-                        { value: "2", label: "2 players · 1v1" },
-                      ]}
-                      sizeVariant="xs"
-                      className="min-w-0 flex-1 max-w-[175px]"
-                      buttonClassName="w-full justify-between rounded-xl py-2 px-3 text-xs"
-                    />
-                  </div>
-                ))}
-              </div>
+              <CourtSizeRows
+                courtPlayerCounts={courtPlayerCounts}
+                courts={courts}
+                onChange={(index, size) =>
+                  setCourtPlayerCounts((previous) =>
+                    previous.map((value, item) => (item === index ? size : value)),
+                  )
+                }
+              />
           </section>
         </div>
 
         {/* Players Section (Right column on desktop) */}
         <div className="lg:col-span-7 xl:col-span-7 space-y-6">
-          <section className="bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-5 sm:p-6">
+          <section className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-display text-2xl sm:text-3xl font-black uppercase text-[#111111]">
+              <h2 className="font-display text-2xl sm:text-3xl font-black uppercase text-black">
                 Attendance
               </h2>
           <div className="flex gap-2">
@@ -404,7 +350,7 @@ export function AttendanceManager({
               placeholder="Search players by name..."
               aria-label="Search players"
               data-testid="attendance-player-search"
-              className="w-full pl-9 pr-8 py-2 bg-neutral-50 border-2 border-[#111111] rounded-xl text-base font-bold text-black placeholder-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#111111] transition-shadow"
+              className="w-full pl-9 pr-8 py-2 bg-neutral-50 border-2 border-black rounded-xl text-base font-bold text-black placeholder-neutral-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-black transition-shadow"
             />
             {searchQuery && (
               <button
@@ -439,23 +385,14 @@ export function AttendanceManager({
               const isSelected = selectedIds.has(player.id);
               const isPinned = pinnedPlayerIds.has(player.id);
               return (
-                <label
+                <SelectablePlayerCard
                   key={player.id}
                   htmlFor={`player-check-${player.id}`}
-                  data-testid={`player-card-${player.name}`}
-                  className={`flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all cursor-pointer select-none ${
-                    isSelected
-                      ? "bg-white border-black text-black shadow-[2px_2px_0px_0px_#111111]"
-                      : "bg-[#FFFDF7] border-neutral-300 text-neutral-700 hover:border-black"
-                  }`}
+                  dataTestId={`player-card-${player.name}`}
+                  checked={isSelected}
+                  onToggle={() => togglePlayer(player.id)}
+                  activeClassName="bg-white border-black text-black shadow-[2px_2px_0px_0px_#000]"
                 >
-                  <input
-                    id={`player-check-${player.id}`}
-                    type="checkbox"
-                    checked={isSelected}
-                    onChange={() => togglePlayer(player.id)}
-                    className="w-5 h-5 rounded border-2 border-black accent-black cursor-pointer shrink-0"
-                  />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="font-black text-base truncate">{player.name}</span>
@@ -474,15 +411,15 @@ export function AttendanceManager({
                     aria-label={isPinned ? `Unpin ${player.name}` : `Pin ${player.name} to top`}
                     title={isPinned ? "Unpin player" : "Pin player to top"}
                     data-testid={`pin-player-${player.name}`}
-                    className={`p-1.5 rounded-lg border-2 border-black transition-all cursor-pointer shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 shrink-0 ${
+                    className={`p-1.5 rounded-lg border-2 border-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 shrink-0 ${
                       isPinned
-                        ? "bg-black text-[#ccff00] hover:bg-neutral-800"
+                        ? "bg-black text-accent hover:bg-neutral-800"
                         : "bg-white text-neutral-600 hover:text-black hover:bg-neutral-100"
                     }`}
                   >
                     <PinIcon className="w-3.5 h-3.5" filled={isPinned} />
                   </button>
-                </label>
+                </SelectablePlayerCard>
               );
             })}
           </div>
@@ -490,7 +427,7 @@ export function AttendanceManager({
 
         {/* Add Guest / Quick Player Form */}
         <div className="mt-4 pt-4 border-t-2 border-neutral-100">
-          <div className="bg-neutral-50 rounded-xl border-2 border-[#111111] overflow-hidden">
+          <div className="bg-neutral-50 rounded-xl border-2 border-black overflow-hidden">
             <button
               type="button"
               onClick={() => setIsAddGuestOpen((prev) => !prev)}
@@ -509,50 +446,22 @@ export function AttendanceManager({
               />
             </button>
             {isAddGuestOpen && (
-              <form id="normal-session-add-guest-form" onSubmit={handleAddGuest} className="p-3.5 pt-0 space-y-3">
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  aria-label="Guest player name"
-                  placeholder="Guest player name"
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-400 text-base shadow-[2px_2px_0px_0px_#000] focus:shadow-[4px_4px_0px_0px_#000] focus:outline-none transition-shadow"
-                />
-                <div className="flex items-center gap-2 shrink-0">
-                  <CustomDropdown
-                    id="normal-session-guest-gender"
-                    ariaLabel="Guest Gender"
-                    value={guestGender}
-                    onChange={(val) => setGuestGender(val as "male" | "female")}
-                    options={[
-                      { value: "male", label: "Male" },
-                      { value: "female", label: "Female" },
-                    ]}
-                    sizeVariant="sm"
-                    className="flex-1 sm:flex-initial shrink-0"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!guestName.trim()}
-                    className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
-                  >
-                    Add
-                  </button>
-                </div>
-              </div>
-              <div className="bg-white border-2 border-black rounded-xl p-3 shadow-[2px_2px_0px_0px_#000]">
-                <RatingSlider
-                  id="normal-session-guest-rating"
-                  dataTestId="normal-session-guest-rating"
-                  label="Guest Rating"
-                  value={guestRating}
-                  onChange={setGuestRating}
-                  showDescription={true}
-                />
-              </div>
-            </form>
-          )}
+              <AddGuestForm
+                id="normal-session-add-guest-form"
+                guestName={guestName}
+                onGuestNameChange={setGuestName}
+                guestGender={guestGender}
+                onGuestGenderChange={setGuestGender}
+                guestRating={guestRating}
+                onGuestRatingChange={setGuestRating}
+                onSubmit={handleAddGuest}
+                showRosterNote={true}
+                nameInputId="normal-session-guest-name"
+                ratingId="normal-session-guest-rating"
+                ratingTestId="normal-session-guest-rating"
+                className="p-3.5 pt-0"
+              />
+            )}
           </div>
         </div>
       </section>
@@ -560,7 +469,7 @@ export function AttendanceManager({
       </div>
 
       {/* Sticky Mobile Action Bar */}
-      <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] bg-[#FFFDF7]/95 backdrop-blur-md border-t-2 border-[#111111] z-40">
+      <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] bg-surface/95 backdrop-blur-md border-t-2 border-black z-40">
         {(capacity > count || count < 2) && (
           <div
             role="alert"

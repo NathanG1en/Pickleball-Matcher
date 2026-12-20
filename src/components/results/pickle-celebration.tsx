@@ -37,8 +37,8 @@ export function PickleCelebration() {
           <path d="m15 34-7-6m37 4 10-8" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
           <path d="M38 7C25 3 14 13 14 27c0 15 9 28 20 30 9 2 17-4 16-13-1-6-5-9-7-14-3-5-3-8-2-13 2-5 2-9-3-10Z"
             fill="var(--neo-lime)" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
-          <path d="M28 12c-5 2-8 6-9 11" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
-          <g fill="#4d7c0f">
+          <path d="M28 12c-5 2-8 6-9 11" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
+          <g fill="var(--color-emerald)">
             <circle cx="33" cy="16" r="1.8" /><circle cx="20" cy="35" r="1.8" />
             <circle cx="29" cy="44" r="2" /><circle cx="41" cy="46" r="1.8" />
           </g>

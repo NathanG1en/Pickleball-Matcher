@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { useOptionsMenu } from "@/components/ui/use-options-menu";
 import { useRouter } from "next/navigation";
-import { leavePublicGroupAction } from "@/app/actions/player-account";
+import Link from "next/link";
+import { clearGuestSessionAction, leavePublicGroupAction } from "@/app/actions/player-account";
 import { removeRecentGroup } from "@/lib/storage/recent-groups";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { GearIcon, LogOutIcon } from "@/components/ui/icons";
@@ -18,6 +20,7 @@ export interface GroupOptionsMenuProps {
   groupName: string;
   isPublic?: boolean;
   isHost?: boolean;
+  isGuest?: boolean;
   isAccountOrganizer?: boolean;
   isOrganizer?: boolean;
   organizerPermissions?: GroupOrganizerPermissions | null;
@@ -33,6 +36,7 @@ export function GroupOptionsMenu({
   groupName,
   isPublic = false,
   isHost = false,
+  isGuest = false,
   isAccountOrganizer = false,
   isOrganizer = true,
   organizerPermissions,
@@ -47,46 +51,25 @@ export function GroupOptionsMenu({
 
   const [showSettingsModal, setShowSettingsModal] = useState(false);
 
-  const [menuOpen, setMenuOpen] = useState(initialMenuOpen);
-  const [openUpward, setOpenUpward] = useState(false);
+  const { menuOpen, setMenuOpen, openUpward, menuRef, toggleMenu } = useOptionsMenu(120, initialMenuOpen);
 
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [leavePending, setLeavePending] = useState(false);
   const [leaveError, setLeaveError] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const [switchingGuest, setSwitchingGuest] = useState(false);
+  const handleClickMemberMenu = () => toggleMenu();
 
-  const handleClickMemberMenu = () => {
-    setMenuOpen((prev) => {
-      const next = !prev;
-      if (next && menuRef.current) {
-        const rect = menuRef.current.getBoundingClientRect();
-        const spaceBelow = window.innerHeight - rect.bottom;
-        const menuHeight = 120;
-        setOpenUpward(spaceBelow < menuHeight + 16 && rect.top > menuHeight);
-      }
-      return next;
-    });
+  const handleSwitchGuest = async () => {
+    setSwitchingGuest(true);
+    const result = await clearGuestSessionAction({ groupId });
+    if (result.ok) {
+      setMenuOpen(false);
+      router.replace(`/g/${groupId}/join`);
+      router.refresh();
+      return;
+    }
+    setSwitchingGuest(false);
   };
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [menuOpen]);
 
   const handleLeave = async () => {
     setLeavePending(true);
@@ -111,7 +94,7 @@ export function GroupOptionsMenu({
           aria-label="Group settings"
           data-testid="group-settings-button"
           data-tour="group-options-btn"
-          className="inline-flex h-10 w-10 sm:w-auto sm:px-3.5 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-black bg-white text-sm font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 transition-colors"
+          className="inline-flex h-11 w-11 sm:w-auto sm:px-3.5 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-black bg-white text-sm font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow]"
         >
           <GearIcon className="h-4 w-4 shrink-0" />
           <span className="hidden sm:inline">Settings</span>
@@ -124,34 +107,58 @@ export function GroupOptionsMenu({
             aria-label="Group options"
             aria-expanded={menuOpen}
             data-tour="group-options-btn"
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 transition-colors"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] select-none transition-[transform,background-color,box-shadow]"
           >
             ···
           </button>
 
-          {/* Member actions dropdown (Leave group) */}
+          {/* Member / Guest actions dropdown */}
           {menuOpen && !isHost && (
             <div
               role="menu"
               aria-label="Group actions"
               className={`absolute right-0 ${
                 openUpward ? "bottom-full mb-1.5 dropdown-animate-up" : "top-full mt-1.5 dropdown-animate"
-              } z-40 w-[220px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 space-y-0.5 shadow-[4px_4px_0px_0px_#000]`}
+              } z-40 w-[220px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-white p-2 space-y-0.5`}
             >
-              <button
-                type="button"
-                role="menuitem"
-                data-testid="leave-group-menu-item"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setLeaveError(null);
-                  setShowLeaveModal(true);
-                }}
-                className="flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-[#E32929] hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
-              >
-                <LogOutIcon className="w-[18px] h-[18px] shrink-0 text-[#E32929] stroke-2" />
-                <span>Leave</span>
-              </button>
+              {isGuest ? (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-testid="switch-guest-menu-item"
+                    disabled={switchingGuest}
+                    onClick={handleSwitchGuest}
+                    className="flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active disabled:opacity-50 transition-colors duration-150 cursor-pointer select-none"
+                  >
+                    <LogOutIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+                    <span>{switchingGuest ? "Switching…" : "Switch guest"}</span>
+                  </button>
+                  <Link
+                    role="menuitem"
+                    href={`/player-login?next=${encodeURIComponent(`/g/${groupId}`)}`}
+                    onClick={() => setMenuOpen(false)}
+                    className="flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
+                  >
+                    <span>Sign in</span>
+                  </Link>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="leave-group-menu-item"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setLeaveError(null);
+                    setShowLeaveModal(true);
+                  }}
+                  className="flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-danger-text hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
+                >
+                  <LogOutIcon className="w-[18px] h-[18px] shrink-0 text-danger-text stroke-2" />
+                  <span>Leave</span>
+                </button>
+              )}
             </div>
           )}
         </>
@@ -200,7 +207,7 @@ export function GroupOptionsMenu({
               Are you sure you want to leave {groupName ? `"${groupName}"` : "this group"}?
             </p>
             {liveSessionWarning && (
-              <p data-testid="leave-group-live-warning" className="rounded-lg border-2 border-black bg-[#fde047] p-2.5 text-xs font-bold text-black">
+              <p data-testid="leave-group-live-warning" className="rounded-lg border-2 border-black bg-warning p-2.5 text-xs font-bold text-black">
                 {liveSessionWarning} Heading home for the night? Use &ldquo;I&apos;m leaving after this round&rdquo; on the session page instead. Leaving the group takes you off its roster.
               </p>
             )}

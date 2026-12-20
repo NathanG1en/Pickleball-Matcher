@@ -1,8 +1,7 @@
 import React from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
-import { ChevronLeftIcon } from "@/components/ui/icons";
+import { BackButton } from "@/components/ui/back-button";
 import { CreatePollForm } from "@/components/polls/create-poll-form";
 import { getPollRepository } from "@/lib/polls/context";
 import { getEligibleGroupAccountIds, isGroupPollHost, isGroupPollMember } from "@/lib/polls/service";
@@ -63,22 +62,20 @@ export default async function NewCourtPollPage({
     !canHost || resolvedSearchParams.type === "open_signup" ? "open_signup" : "vote";
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
-      <div className="flex items-center gap-3">
-        <Link
+    <main className="min-h-dvh p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
+      <div className="flex items-center justify-between">
+        <BackButton
           href={`/g/${groupId}?tab=polls`}
-          aria-label="Back to group"
-          className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white border-2 border-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50"
-        >
-          <ChevronLeftIcon className="w-5 h-5" />
-        </Link>
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-black uppercase text-black leading-none">
-            {pollType === "open_signup" ? "New Open Signup" : "New Court Poll"}
-          </h1>
-          <p className="text-xs font-bold text-neutral-600 mt-1">{group.name}</p>
-        </div>
+          label="Group"
+          ariaLabel="Back to group"
+        />
       </div>
+      <header>
+        <h1 className="font-display text-2xl sm:text-3xl font-black uppercase text-black leading-none">
+          {pollType === "open_signup" ? "New Open Signup" : "New Court Poll"}
+        </h1>
+        <p className="text-xs font-bold text-neutral-600 mt-1">{group.name}</p>
+      </header>
 
       <CreatePollForm
         groupId={groupId}

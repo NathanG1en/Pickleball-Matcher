@@ -27,10 +27,10 @@ export function GroupActivePollBanner({
         const viewerVoted = hasAccountVotedInPoll(item, viewerAccountId);
         const ctaLabel = isOpen && !viewerVoted ? (isOpenSignup ? "Join →" : "Vote →") : "View →";
         const bgClass = isConfirmed
-          ? "bg-[#DCFCE7]"
+          ? "bg-green-100"
           : isOpen
-            ? "bg-[#FEF9C3]"
-            : "bg-[#FFFDF7]";
+            ? "bg-yellow-100"
+            : "bg-surface";
 
         const subtitleParts: string[] = [];
         if (isOpenSignup) {
@@ -55,7 +55,7 @@ export function GroupActivePollBanner({
             key={item.poll.id}
             href={`/g/${groupId}/polls/${item.poll.id}`}
             data-testid={`active-poll-card-${item.poll.id}`}
-            className={`block ${bgClass} border-2 border-black rounded-2xl px-4 py-3.5 text-black shadow-[3px_3px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all`}
+            className={`block ${bgClass} border-2 border-black rounded-2xl px-4 py-3.5 text-black shadow-[3px_3px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]`}
           >
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">

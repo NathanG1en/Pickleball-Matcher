@@ -182,8 +182,8 @@ describe("HomePage authentication states", () => {
     expect(mainActionsHtml).not.toContain("Browse groups");
     expect(mainActionsHtml).not.toContain("Search roster");
     expect(mainActionsHtml).not.toContain("Start group setup");
-    expect(mainActionsHtml).not.toContain("bg-[#e0f2fe]");
-    expect(mainActionsHtml).toContain("bg-[#7dd3fc]");
+    expect(mainActionsHtml).not.toContain("bg-sky-100");
+    expect(mainActionsHtml).toContain("bg-sky");
     expect(mainActionsHtml).toContain("registered players");
     expect((mainActionsHtml.match(/d="m9 18 6-6-6-6"/g) ?? []).length).toBe(3);
 

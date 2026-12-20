@@ -156,7 +156,8 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain("Charlie &amp; Dave");
     expect(html).toContain("11");
     expect(html).toContain("7");
-    expect(html).toContain("← Back to Group");
+    expect(html).toContain('aria-label="Go back"');
+    expect(html).toContain('title="Back to Group"');
     expect(html).not.toContain('0<section data-testid="partner-requests"');
     expect(html).not.toContain('data-viewer-highlight="true"');
   });
@@ -286,7 +287,8 @@ describe("SessionManagerClient Component", () => {
       />
     );
 
-    expect(html).toContain("← Back to Profile");
+    expect(html).toContain('aria-label="Go back to profile"');
+    expect(html).toContain('title="Back to Profile"');
     expect(html).toContain('href="/players"');
   });
 
@@ -895,7 +897,7 @@ describe("SessionManagerClient Component", () => {
     expect(managerHtml).not.toContain('id="tab-synergies"');
 
     // Verify modal header & tabs container is static (shrink-0) and tab content container is scrollable (overflow-y-auto flex-1)
-    expect(managerHtml).toContain("shrink-0 bg-[#FFFDF7]");
+    expect(managerHtml).toContain("shrink-0 bg-surface");
     expect(managerHtml).toContain("flex-1 overflow-y-auto space-y-4");
 
     // Verify exact ordering in HTML: attendance -> court_config -> partners -> preferences

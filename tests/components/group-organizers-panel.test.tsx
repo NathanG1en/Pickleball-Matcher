@@ -236,9 +236,9 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).not.toContain("Guest Player (@");
       expect(html).toContain("View profile");
       expect(html).toContain(
-        'class="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"'
+        'class="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"'
       );
-      expect(html).not.toContain("text-xs font-black uppercase hover:bg-[#ccff00]");
+      expect(html).not.toContain("text-xs font-black uppercase hover:bg-accent");
 
       // Verify active/inactive text was removed
       expect(html).not.toContain("· Active");
@@ -246,9 +246,9 @@ describe("GroupOrganizersPanel and Actions", () => {
 
       // Verify host and organizer rows use yellow and blue background colors instead of inline badges
       expect(html).toContain('data-role="host"');
-      expect(html).toContain("bg-[#fef9c3]");
+      expect(html).toContain("bg-host-row");
       expect(html).toContain('data-role="organizer"');
-      expect(html).toContain("bg-[#e0f2fe]");
+      expect(html).toContain("bg-organizer-row");
 
       // Verify player ratings are displayed on decimal scale rather than raw 1000s Elo
       expect(html).toContain("3.5");
@@ -264,13 +264,13 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain("Make a group organizer");
       // Verify "Remove player" button exists in the dropdown with destructive red styling
       expect(html).toContain("Remove player");
-      expect(html).toContain("text-[#E32929]");
+      expect(html).toContain("text-danger-text");
       expect(html).toContain("data-player-menu");
       expect(html).toContain("data-player-menu-dropdown");
       expect(html).toContain('role="separator"');
       expect(html).toContain("rounded-[20px]");
       expect(html).toContain("border-[2.5px]");
-      expect(html).toContain("bg-[#FFFDF6]");
+      expect(html).toContain("bg-white");
 
       // Verify Link/merge account and Edit guest option exists for guest player
       expect(html).toContain("Link/merge account");
@@ -430,7 +430,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       );
     });
 
-    it("renders simplified Add Guest form with RatingSlider, Add Guest to Roster CTA, and no Done button", () => {
+    it("renders canonical AddGuestForm with compact RatingSlider, + Add Guest CTA, and no roster footnote", () => {
       const html = renderToStaticMarkup(
         <GroupOrganizersPanel
           groupId="g1"
@@ -441,13 +441,12 @@ describe("GroupOrganizersPanel and Actions", () => {
         />
       );
 
-      expect(html).toContain("Guest Name *");
       expect(html).toContain('id="guest-player-name"');
-      expect(html).toContain('id="guest-player-gender"');
+      expect(html).toContain('aria-label="Guest Gender"');
       expect(html).toContain('data-testid="guest-player-rating"');
-      expect(html).toContain("Add Guest to Roster");
+      expect(html).toContain("+ Add Guest");
       expect(html).not.toContain(">Done<");
-      expect(html).not.toContain('data-testid="guest-description-banner"');
+      expect(html).not.toContain("Also saved to group roster.");
     });
 
     it("does not render the legacy alert box inside add player container", () => {
@@ -460,7 +459,7 @@ describe("GroupOrganizersPanel and Actions", () => {
         />
       );
 
-      expect(html).not.toContain("bg-[#ccff00]/40");
+      expect(html).not.toContain("bg-accent/40");
       expect(html).not.toContain("p-2 rounded-lg border border-black/40");
     });
 
@@ -623,14 +622,14 @@ describe("GroupOrganizersPanel and Actions", () => {
 
       // Pinned badge appears on avatar of pinned player only
       expect(html).toContain('data-testid="pinned-badge-Guest Player"');
-      expect(html).toContain("bg-[#C6F600]");
+      expect(html).toContain("bg-accent");
       expect(html).not.toContain('data-testid="pinned-badge-Host Player"');
 
       // Host and Organizer corner role badges appear on their avatars, not on regular members/guests
       expect(html).toContain('data-testid="role-badge-Host Player"');
-      expect(html).toContain("bg-[#FACC15]");
+      expect(html).toContain("bg-host-badge");
       expect(html).toContain('data-testid="role-badge-Organizer Player"');
-      expect(html).toContain("bg-[#3B82F6]");
+      expect(html).toContain("bg-organizer-badge");
       expect(html).not.toContain('data-testid="role-badge-Regular Member"');
       expect(html).not.toContain('data-testid="role-badge-Guest Player"');
 
@@ -731,7 +730,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).not.toContain('data-testid="roster-player-row-Player 6"');
       expect(html).toContain('data-testid="toggle-roster-expand-button"');
       expect(html).toContain("View all 6 players");
-      expect(html).toMatch(/<ul class="divide-y-2 divide-neutral-200 rounded-xl bg-\[#FFFDF7\]"/);
+      expect(html).toMatch(/<ul class="divide-y-2 divide-neutral-200 rounded-xl bg-surface"/);
     });
   });
 

@@ -323,7 +323,7 @@ describe("Player View for Groups and Sessions", () => {
 
       expect(html).toContain('data-testid="active-session-card"');
       expect(html).toMatch(/<header class="[^"]*border-2 border-black/);
-      expect(html).toMatch(/<section data-testid="active-session-card" class="[^"]*bg-\[#ECFF96\] border-2 border-black/);
+      expect(html).toMatch(/<section data-testid="active-session-card" class="[^"]*bg-accent-soft border-2 border-black/);
       expect(html).not.toMatch(/<header class="[^"]*border-\[3px\]/);
       expect(html).not.toMatch(/<section data-testid="active-session-card" class="[^"]*border-\[3px\]/);
       expect(html).toContain(">Open Play<");
@@ -700,7 +700,7 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).not.toContain('data-testid="completed-session-badge"');
 
       // Back button returning to group
-      expect(html).toContain("← Back to Group");
+      expect(html).toContain('title="Back to Group"');
       expect(html).toContain('aria-label="Go back"');
 
       // Overview stats

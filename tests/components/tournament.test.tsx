@@ -106,7 +106,8 @@ describe("Tournament UI Components", () => {
         />
       );
 
-      expect(html).toContain("← Back to Group");
+      expect(html).toContain('aria-label="Back to group"');
+      expect(html).toContain("Group");
       expect(html).toContain("Spring Open");
       expect(html).toContain("Active Tournament");
       expect(html).toContain("Mark Finished");
@@ -200,7 +201,7 @@ describe("Tournament UI Components", () => {
       );
 
       // Winner Bob is highlighted in green
-      expect(html).toContain("bg-[#ccff00]");
+      expect(html).toContain("bg-accent");
       expect(html).toContain("Men&#x27;s Singles Champion");
       expect(html).toContain("Bob");
       expect(html).toContain("Reset Winner");

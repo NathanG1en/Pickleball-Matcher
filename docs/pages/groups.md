@@ -8,7 +8,7 @@ Shows public groups and lets players search them. Requires a signed-in player ac
 
 - **Header:** unboxed header sitting directly on the canvas with category eyebrow ("Player groups"), page title ("Find a group"), and a responsive **+ Create Group** lime primary CTA (`/setup`) aligned horizontally for easy access across mobile and desktop.
 - **Search:** full-width live search input with an embedded magnifying glass icon and clear button (`×`). Filters matching public groups in real time as the user types without a separate search button. The query is kept in sync with the URL (`?q=`) so searches can be shared or reloaded. Private groups never appear here.
-- **Filter toggle:** a compact segmented toggle directly below the search bar allowing users to switch between **All** public groups and **My Groups** (groups the player has joined or hosts).
+- **Filter toggle:** an extra-small (`xs`), content-width segmented toggle directly below the search bar allowing users to switch between **All** public groups and **My Groups** (groups the player has joined or hosts).
 - **Group cards:** entire cards are tappable links directly opening the group's dashboard (`/g/[groupId]`). Redundant full-width "View Group" buttons are eliminated. Each card shows the group name (with a 2-line clamp and ellipsis for exceptionally long names), role badge (Host, Organizer, or Member) when the viewer belongs to the group, and the number of active players:
   - **Groups the user is in:** displays a subtle right chevron (`>`) on the right side of the card, with role pills (yellow Host, blue Organizer, lime Member) alongside the title. Members leave from the group dashboard's options menu rather than a card button.
   - **Groups the user hasn't joined:** features an inline **Join** pill on the right side of the card, styled with a high-contrast black fill and white text so it does not compete with the top lime CTA.
@@ -79,14 +79,11 @@ Requires a signed-in player account. The creator becomes the host and is added t
 
 This is the page the share/invite link opens.
 
-- **Already a member:** a confirmation, with a way back to the group.
-- **Signed in:** **Join Group Now** shows which account will join and its starting rating.
-- **Continuing to a shared link:** when the page is opened with `?next=` pointing inside this group (a shared session link, for example), joining continues there. The sign-in and sign-up links carry it along. Members see **Continue →** instead of **Go to Group Dashboard →**. Links outside the group are ignored.
+- **Already a member:** when opened directly, shows a way back to the group. When the link includes `?next=` to a destination inside the group, members continue there directly without another confirmation step. When joined as a guest on this device, the direct page also shows **Not you? Switch guest** (clears the guest cookie for this group and returns to the join form) and **Sign in**. Guest sessions last 24 hours; guests can also choose **Switch guest** or **Sign in** from the group's `···` menu.
+- **Signed in:** greets the player by display name and offers **Join Group Now**.
+- **Continuing to a shared link:** when the page is opened with `?next=` pointing inside this group (a shared session link, for example), joining continues there. The sign-in and sign-up links carry it along. Links outside the group are ignored.
 - **Signed out:**
-  - **Join as Guest:** enter a name and skill level. The page explains: "Already on the roster? Use the name your organizer added and you'll take that spot."
-    - If an active guest with the same name is already on the roster, the device takes over that guest's spot. The name match ignores case and extra spaces. No duplicate is created, so the player keeps their history.
-    - An account player with the same name is never taken over; a new guest is created instead.
-  - **Sign in / Create account:** after signing in, the player comes back to this page.
+  - **Sign in / Create account:** after signing in or creating an account, the player comes back to this page to join the group.
 - Unexpected failures show a general "try again" message; the technical details go to the server logs.
 
 ## Group Roster — `/g/[groupId]/players`

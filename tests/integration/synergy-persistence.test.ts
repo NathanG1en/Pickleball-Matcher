@@ -45,7 +45,10 @@ it("removes absent pairs and clears all rows when replacement is empty", async (
 
 it("rolls replacement back for duplicate keys and invalid aggregates", async () => {
   const before = await state();
-  await expect(repository.transaction(transaction => transaction.replaceSynergyState([records[0], records[0]]))).rejects.toMatchObject({ code: "23505" });
+  // A pair listed twice is rejected before any write (#223); the plain insert
+  // used to surface this as a 23505 unique violation.
+  await expect(repository.transaction(transaction => transaction.replaceSynergyState([records[0], records[0]]))).rejects.toThrow("Chemistry replacement lists the same pair more than once.");
+  await expect(repository.transaction(transaction => transaction.replaceSynergyState([records[0], { ...records[0], matchesPlayed: records[0].matchesPlayed + 1 }]))).rejects.toThrow("Chemistry replacement lists the same pair more than once.");
   expect(await state()).toEqual(before);
   await expect(repository.transaction(transaction => transaction.replaceSynergyState([{ ...records[0], matchesPlayed: -1 }]))).rejects.toMatchObject({ code: "23514" });
   expect(await state()).toEqual(before);

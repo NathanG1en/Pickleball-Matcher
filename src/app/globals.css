@@ -5,6 +5,35 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-canvas: #f7f4ee;
+  --color-surface: #FFFDF7;
+  --color-ink: #000000;
+  --color-accent: #ccff00;
+  --color-accent-hover: #b8eb00;
+  --color-warning: #fde047;
+  --color-danger: #ff6b6b;
+  --color-danger-hover: #ff5252;
+  --color-emerald: #10b981;
+  --color-sky: #7dd3fc;
+  --color-menu-hover: #f0eee7;
+  --color-menu-active: #eae5d9;
+  --color-danger-text: #e32929;
+  --color-roster-card: #fef08a;
+  --color-host-badge: #facc15;
+  --color-host-row: #fef9c3;
+  --color-organizer-badge: #3b82f6;
+  --color-organizer-row: #e0f2fe;
+  --color-organizer-row-hover: #bae6fd;
+  --color-divider: #e5e5e0;
+  --color-accent-soft: #ecff96;
+  --color-team-1: #e8f4fd;
+  --color-team-2: #fef7c3;
+  --color-surface-subtle: #faf8f3;
+
+  --shadow-btn-sm: 2px 2px 0px 0px #000000;
+  --shadow-btn-md: 4px 4px 0px 0px #000000;
+  --shadow-btn-pressed: 1px 1px 0px 0px #000000;
 }
 
 :root {
@@ -12,9 +41,11 @@
   --neo-cream: #FFFDF7;
   --neo-black: #000000;
   --neo-lime: #ccff00;
+  --neo-lime-hover: #b8eb00;
   --neo-emerald: #10b981;
   --neo-yellow: #fde047;
   --neo-coral: #ff6b6b;
+  --neo-coral-hover: #ff5252;
   --neo-sky: #7dd3fc;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -143,29 +174,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Neobrutalism utility classes */
-.neo-card {
-  background: #FFFDF7;
-  border: 3px solid #000000;
-  box-shadow: 6px 6px 0px 0px #000000;
-  border-radius: 1rem;
-}
-
-.neo-card-sm {
-  background: #FFFDF7;
-  border: 2px solid #000000;
-  box-shadow: 4px 4px 0px 0px #000000;
-  border-radius: 0.75rem;
-}
-
-.neo-btn {
-  border: 2px solid #000000;
-  box-shadow: 4px 4px 0px 0px #000000;
-  transition: all 0.15s ease-in-out;
-  cursor: pointer;
-  user-select: none;
-}
-
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -173,36 +181,6 @@ body {
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
-}
-
-.neo-btn:hover:not(:disabled) {
-  box-shadow: 5px 5px 0px 0px #000000;
-}
-
-.neo-btn:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0px 0px #000000;
-}
-
-.neo-badge {
-  border: 2px solid #000000;
-  box-shadow: 2px 2px 0px 0px #000000;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.neo-input {
-  border: 2px solid #000000;
-  background-color: #ffffff;
-  color: #000000;
-  box-shadow: 3px 3px 0px 0px #000000;
-  border-radius: 0.75rem;
-  transition: box-shadow 0.15s ease-in-out;
-}
-
-.neo-input:focus {
-  outline: none;
-  box-shadow: 5px 5px 0px 0px #000000;
 }
 
 .mobile-action-bar {
@@ -242,11 +220,19 @@ body {
     bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
     padding-bottom: 0.75rem;
   }
+
+  body:has(nav[aria-label="Mobile bottom navigation"]) .toast-fixed-position {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 :focus-visible {
-  outline: 3px solid #000000;
-  outline-offset: 2px;
+  outline: 2px solid #000000;
+  outline-offset: 0px;
+}
+
+[data-tour-active="true"] {
+  box-shadow: 0 0 0 4px #ccff00 !important;
 }
 
 /* Deliberate decorative motion; controls and text remain immediately usable.
@@ -670,30 +656,29 @@ body {
   }
 }
 
-/* Toast progress loader bar */
+/* Toast progress loader bar (compositor-only scaleX) */
 @keyframes toast-progress {
   from {
-    width: 0%;
+    transform: scaleX(0);
   }
   to {
-    width: 100%;
+    transform: scaleX(1);
   }
 }
 
 .toast-progress-bar {
+  width: 100%;
+  transform-origin: left center;
   animation-name: toast-progress;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
 }
 
+/* Decorative and spatial animations are already gated behind (prefers-reduced-motion: no-preference).
+ * Avoid a blanket 0.01ms !important kill that strips subtle state feedback and breaks event listeners. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
   }
 }
 

@@ -1,6 +1,6 @@
 import React from "react";
 import { redirect } from "next/navigation";
-import { IntentPrefetchLink } from "@/components/ui/intent-prefetch-link";
+import { BackButton } from "@/components/ui/back-button";
 
 import {
   getActionRepository,
@@ -43,14 +43,14 @@ export default async function GroupPlayersPage({
   }
 
   return (
-    <main className="min-h-screen w-full min-w-0 p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
+    <main className="min-h-dvh w-full min-w-0 p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
       <div className="flex items-center justify-between">
-        <IntentPrefetchLink
+        <BackButton
           href={`/g/${groupId}`}
-          className="inline-flex min-h-11 items-center px-3 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform"
-        >
-          ← Back to Group
-        </IntentPrefetchLink>
+          label="Group"
+          ariaLabel="Back to group"
+          prefetchIntent
+        />
       </div>
 
       <header>

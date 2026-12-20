@@ -4,12 +4,13 @@ import { randomUUID } from "node:crypto";
 
 import { SignJWT, jwtVerify } from "jose";
 
+import { DEVELOPMENT_SESSION_SECRET } from "@/lib/auth/session-secret";
+
 export const ORGANIZER_SESSION_COOKIE = "organizer_session";
 export const DEFAULT_ORGANIZER_SESSION_TTL_SECONDS = 8 * 60 * 60;
 
 const SESSION_ISSUER = "pickleball-matchmaker";
 const SESSION_AUDIENCE = "pickleball-organizer";
-const DEVELOPMENT_SESSION_SECRET = "fallback-development-session-secret-32-chars!!";
 
 export function getOrganizerSessionSecret(): string {
   const configuredSecret = process.env.ORGANIZER_SESSION_SECRET ?? process.env.SESSION_SECRET;

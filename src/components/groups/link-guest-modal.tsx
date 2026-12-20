@@ -1,6 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
+import { CloseButton } from "@/components/ui/close-button";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import {
   linkGuestPlayerAction,
   linkGuestToGuestAccountAction,
@@ -32,6 +35,8 @@ export function LinkGuestModal({
   onLinked,
 }: LinkGuestModalProps) {
   const [activeTab, setActiveTab] = useState<LinkTab>("public");
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, isOpen);
 
   // Public account search state
   const [query, setQuery] = useState("");
@@ -250,20 +255,21 @@ export function LinkGuestModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="link-guest-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto">
-        <button
-          type="button"
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-surface p-6 text-black sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto focus:outline-none"
+      >
+        <CloseButton
           onClick={onClose}
-          aria-label="Close dialog"
-          className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black bg-white hover:bg-[#fde047] cursor-pointer"
-        >
-          <XIcon className="h-4 w-4" />
-        </button>
+          ariaLabel="Close dialog"
+          className="absolute top-4 right-4"
+        />
 
         <div className="space-y-1 pr-6 text-left">
           <h2
@@ -278,41 +284,20 @@ export function LinkGuestModal({
         </div>
 
         {/* Mode Tabs */}
-        <div role="tablist" aria-label="Link target type" className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "public"}
-            onClick={() => {
-              setActiveTab("public");
-              setPendingGuestMerge(null);
-              setError(null);
-            }}
-            className={`rounded-xl border-2 border-black px-3 py-2 text-xs font-black transition-colors cursor-pointer ${
-              activeTab === "public"
-                ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
-                : "bg-white text-neutral-700 hover:bg-neutral-50"
-            }`}
-          >
-            Public Account
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "guest"}
-            onClick={() => {
-              setActiveTab("guest");
-              setError(null);
-            }}
-            className={`rounded-xl border-2 border-black px-3 py-2 text-xs font-black transition-colors cursor-pointer ${
-              activeTab === "guest"
-                ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
-                : "bg-white text-neutral-700 hover:bg-neutral-50"
-            }`}
-          >
-            Guest Profile
-          </button>
-        </div>
+        <SegmentedTabs
+          ariaLabel="Link target type"
+          size="sm"
+          value={activeTab}
+          onChange={(nextTab) => {
+            setActiveTab(nextTab);
+            if (nextTab === "public") setPendingGuestMerge(null);
+            setError(null);
+          }}
+          items={[
+            { value: "public", label: "Public Account" },
+            { value: "guest", label: "Guest Profile" },
+          ]}
+        />
 
         {error && (
           <p role="alert" className="rounded-xl border-2 border-red-500 bg-red-50 p-2.5 text-xs font-bold text-red-600">
@@ -347,7 +332,7 @@ export function LinkGuestModal({
                       }
                     }}
                     placeholder="Search username or name…"
-                    className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold focus:outline-none"
+                    className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                     autoFocus
                   />
                   {isSearching && (
@@ -402,7 +387,7 @@ export function LinkGuestModal({
                           data-testid={`link-target-${player.username}`}
                           disabled={isLinking}
                           onClick={() => handleLinkPublicAccount(player)}
-                          className="shrink-0 inline-flex items-center gap-1 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
+                          className="shrink-0 inline-flex items-center gap-1 rounded-xl border-2 border-black bg-accent px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
                         >
                           {isLinkingThis ? (
                             "Linking…"
@@ -439,7 +424,7 @@ export function LinkGuestModal({
             <div className="space-y-2" role="radiogroup" aria-label="Starting rating to keep">
               <label
                 className={`flex items-center gap-3 rounded-xl border-2 border-black p-3 cursor-pointer ${
-                  startingRatingSource === "source" ? "bg-[#ccff00]" : "bg-[#FFFDF7] hover:bg-neutral-50"
+                  startingRatingSource === "source" ? "bg-accent" : "bg-surface hover:bg-neutral-50"
                 }`}
               >
                 <input
@@ -461,7 +446,7 @@ export function LinkGuestModal({
               </label>
               <label
                 className={`flex items-center gap-3 rounded-xl border-2 border-black p-3 cursor-pointer ${
-                  startingRatingSource === "target" ? "bg-[#ccff00]" : "bg-[#FFFDF7] hover:bg-neutral-50"
+                  startingRatingSource === "target" ? "bg-accent" : "bg-surface hover:bg-neutral-50"
                 }`}
               >
                 <input
@@ -493,7 +478,7 @@ export function LinkGuestModal({
                     startingRatingSource,
                   )
                 }
-                className="flex-1 rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
+                className="flex-1 rounded-xl border-2 border-black bg-accent px-4 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
               >
                 {isLinking ? "Merging…" : "Confirm Merge"}
               </button>
@@ -528,7 +513,7 @@ export function LinkGuestModal({
                   if (error) setError(null);
                 }}
                 placeholder="Search guests by name or group…"
-                className="w-full rounded-xl border-2 border-black bg-white pl-9 pr-9 py-2 text-sm font-bold focus:outline-none"
+                className="w-full rounded-xl border-2 border-black bg-white pl-9 pr-9 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
               />
               {guestSearchQuery && (
                 <button
@@ -569,7 +554,7 @@ export function LinkGuestModal({
                           onClick={() =>
                             handleLinkGuestAccount(targetId, other.name, other.initialRating)
                           }
-                          className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
+                          className="shrink-0 rounded-xl border-2 border-black bg-accent px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
                         >
                           {isLinkingThis ? "Merging…" : "Merge"}
                         </button>
@@ -610,7 +595,7 @@ export function LinkGuestModal({
                               guest.initialRating,
                             )
                           }
-                          className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
+                          className="shrink-0 rounded-xl border-2 border-black bg-accent px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
                         >
                           {isLinkingThis ? "Linking…" : "Link"}
                         </button>

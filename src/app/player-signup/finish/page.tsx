@@ -31,8 +31,8 @@ export default async function FinishGoogleSignupPage({
   );
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 flex items-center justify-center">
-      <section className="w-full max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 shadow-[8px_8px_0px_0px_#000] sm:p-8">
+    <main className="min-h-dvh p-4 sm:p-6 flex items-center justify-center">
+      <section className="w-full max-w-md rounded-3xl border-[3px] border-black bg-surface p-6 sm:p-8">
         <header className="mb-6 space-y-1 text-center">
           <h1 className="font-display text-3xl font-black uppercase sm:text-4xl">Finish your profile</h1>
           <p className="text-sm font-bold text-neutral-700">

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
+import { BackButton } from "@/components/ui/back-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -17,7 +17,7 @@ import {
   updateTournamentNameAction,
   updateTournamentStatusAction,
 } from "@/app/actions/tournaments";
-import { TournamentOptionsMenu } from "@/components/tournaments/tournament-options-menu";
+import { TournamentHeaderCard } from "@/components/tournaments/tournament-header-card";
 import { computeTeamScore } from "@/lib/tournament/team-tournament";
 
 interface TeamTournamentManagerProps {
@@ -197,103 +197,36 @@ export function TeamTournamentManager({
   return (
     <div className="space-y-6">
       {/* Header Card */}
-      <header className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] space-y-3">
-        <div className="flex items-center justify-between">
-          <Link
-            href={`/g/${tournament.groupId}`}
-            className="px-3 py-1.5 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform"
-          >
-            ← Back to Group
-          </Link>
-          <div className="flex items-center gap-2">
-            <Badge variant={tournament.status === "completed" ? "success" : "default"}>
-              {tournament.status === "completed" ? "Completed" : "Active"}
-            </Badge>
-            {isOrganizer && (
-              <TournamentOptionsMenu
-                groupId={tournament.groupId}
-                tournamentId={tournament.id}
-                tournamentName={tournament.name}
-                status={tournament.status}
-                onToggleStatus={handleToggleStatus}
-              />
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
-          <div className="min-w-0 flex-1">
-            {editingName && isOrganizer ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleUpdateName();
-                }}
-                className="flex flex-wrap items-center gap-2"
-              >
-                <input
-                  type="text"
-                  aria-label="Tournament name"
-                  required
-                  value={tournamentName}
-                  onChange={(e) => setTournamentName(e.target.value)}
-                  className="min-w-0 max-w-xs font-display text-2xl font-black uppercase bg-white border-2 border-black rounded-xl px-3 py-1.5 shadow-[2px_2px_0px_0px_#000] focus:outline-none"
-                  autoFocus
-                />
-                <Button
-                  size="sm"
-                  variant="primary"
-                  type="submit"
-                  disabled={isPending || !tournamentName.trim()}
-                  className="font-bold"
-                >
-                  Save
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setEditingName(false)}
-                  className="rounded-xl border-2 border-black bg-white px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100"
-                >
-                  Cancel
-                </button>
-              </form>
-            ) : (
-              <div className="flex items-center gap-2">
-                <h1 className="font-display text-2xl sm:text-3xl font-black uppercase text-black leading-tight">
-                  {tournament.name}
-                </h1>
-                {isOrganizer && (
-                  <button
-                    type="button"
-                    onClick={() => setEditingName(true)}
-                    aria-label="Edit tournament name"
-                    title="Edit tournament name"
-                    className="inline-flex shrink-0 items-center justify-center rounded-lg border-2 border-black bg-white p-1.5 text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#fde047] active:translate-x-0.5 active:translate-y-0.5"
-                  >
-                    <PencilIcon className="h-2 w-2" />
-                  </button>
-                )}
-              </div>
-            )}
-            <p className="text-xs font-bold text-neutral-600 mt-0.5">
-              Team Clash · {scoreSummary.completedLinesCount} of {scoreSummary.totalLinesCount} lines completed
-            </p>
-          </div>
-
-          {isOrganizer && tournament.status === "active" && (
+      <TournamentHeaderCard
+        groupId={tournament.groupId}
+        tournamentId={tournament.id}
+        tournamentName={tournament.name}
+        status={tournament.status}
+        isOrganizer={isOrganizer}
+        isPending={isPending}
+        editingName={editingName}
+        draftName={tournamentName}
+        onDraftNameChange={setTournamentName}
+        onStartEditName={() => setEditingName(true)}
+        onCancelEditName={() => setEditingName(false)}
+        onSaveName={handleUpdateName}
+        onToggleStatus={handleToggleStatus}
+        subtitle={`Team Clash · ${scoreSummary.completedLinesCount} of ${scoreSummary.totalLinesCount} lines completed`}
+        rightAction={
+          isOrganizer && tournament.status === "active" ? (
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleToggleStatus}
                 disabled={isPending}
-                className="px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] cursor-pointer bg-[#ccff00] hover:bg-[#b8eb00] text-black"
+                className="px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] cursor-pointer bg-accent hover:bg-accent-hover text-black"
               >
                 Finish Tournament
               </button>
             </div>
-          )}
-        </div>
-      </header>
+          ) : undefined
+        }
+      />
 
       {error && (
         <div role="alert" className="p-4 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-sm font-bold">
@@ -305,12 +238,12 @@ export function TeamTournamentManager({
       {team1 && team2 && (
         <div
           data-testid="team-scoreboard"
-          className="bg-[#FFFDF7] border-4 border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] space-y-4"
+          className="bg-surface border-4 border-black rounded-3xl p-5 sm:p-6 space-y-4"
         >
           <div className="flex items-center justify-between text-center gap-4">
             {/* Team 1 Banner */}
             <div className="flex-1 space-y-1">
-              <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-bold text-white bg-rose-600 border border-black shadow-[1px_1px_0px_0px_#000]">
+              <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-bold text-white bg-rose-600 border border-black">
                 Team 1
               </span>
               <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black truncate">
@@ -325,13 +258,13 @@ export function TeamTournamentManager({
             </div>
 
             {/* VS Divider */}
-            <div className="px-3 py-1 rounded-xl bg-neutral-100 border-2 border-black font-bold text-xs text-neutral-600 shadow-[2px_2px_0px_0px_#000]">
+            <div className="px-3 py-1 rounded-xl bg-neutral-100 border-2 border-black font-bold text-xs text-neutral-600">
               {scoreSummary.isTied ? "TIED" : "VS"}
             </div>
 
             {/* Team 2 Banner */}
             <div className="flex-1 space-y-1">
-              <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-bold text-white bg-sky-600 border border-black shadow-[1px_1px_0px_0px_#000]">
+              <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-bold text-white bg-sky-600 border border-black">
                 Team 2
               </span>
               <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black truncate">
@@ -348,7 +281,7 @@ export function TeamTournamentManager({
 
           {scoreSummary.leaderTeamId && tournament.status === "completed" && (
             <div className="pt-2 border-t-2 border-neutral-100 text-center">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ccff00] text-black font-bold text-xs border border-black shadow-[2px_2px_0px_0px_#000]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent text-black font-bold text-xs border border-black">
                 <TrophyIcon className="h-4 w-4" /> Winner:{" "}
                 {scoreSummary.leaderTeamId === team1.id ? team1.name : team2.name}
               </span>
@@ -384,7 +317,7 @@ export function TeamTournamentManager({
             return (
               <div
                 key={line.id}
-                className="p-4 bg-[#FFFDF7] border-2 border-black rounded-2xl shadow-[3px_3px_0px_0px_#000] space-y-3"
+                className="p-4 bg-surface border-2 border-black rounded-2xl space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -398,7 +331,7 @@ export function TeamTournamentManager({
                   <span
                     className={`text-xs font-bold px-2 py-0.5 rounded-md border border-black ${
                       isCompleted
-                        ? "bg-[#ccff00] text-black shadow-[1px_1px_0px_0px_#000]"
+                        ? "bg-accent text-black shadow-[1px_1px_0px_0px_#000]"
                         : line.status === "in_progress"
                         ? "bg-amber-100 text-amber-900"
                         : "bg-neutral-100 text-neutral-600"
@@ -484,7 +417,7 @@ export function TeamTournamentManager({
                   max="99"
                   value={score1Input}
                   onChange={(e) => setScore1Input(e.target.value)}
-                  className="w-full px-3 py-2 bg-neutral-50 border-2 border-black rounded-xl font-black text-lg text-black focus:outline-none"
+                  className="w-full px-3 py-2 bg-neutral-50 border-2 border-black rounded-xl font-black text-lg text-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                   placeholder="e.g. 11"
                 />
               </div>
@@ -498,7 +431,7 @@ export function TeamTournamentManager({
                   max="99"
                   value={score2Input}
                   onChange={(e) => setScore2Input(e.target.value)}
-                  className="w-full px-3 py-2 bg-neutral-50 border-2 border-black rounded-xl font-black text-lg text-black focus:outline-none"
+                  className="w-full px-3 py-2 bg-neutral-50 border-2 border-black rounded-xl font-black text-lg text-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                   placeholder="e.g. 9"
                 />
               </div>

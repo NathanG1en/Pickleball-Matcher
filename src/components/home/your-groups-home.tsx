@@ -26,10 +26,10 @@ export function LiveSessionsHome({ groups }: { groups: readonly HomeGroupSummary
       aria-label={`Live now (${live.length})`}
       className="rounded-2xl border-[1.5px] border-black bg-white overflow-hidden text-left"
     >
-      <div className="flex items-center gap-2 px-3.5 py-2 border-b border-neutral-200 bg-[#FFFDF7]">
+      <div className="flex items-center gap-2 px-3.5 py-2 border-b border-neutral-200 bg-surface">
         <span aria-hidden="true" className="relative flex h-2.5 w-2.5 shrink-0">
-          <span className="absolute inline-flex h-full w-full rounded-full bg-[#ccff00] opacity-80 motion-safe:animate-ping" />
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#ccff00] border border-black" />
+          <span className="absolute inline-flex h-full w-full rounded-full bg-accent opacity-80 motion-safe:animate-ping" />
+          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-accent border border-black" />
         </span>
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600">
           LIVE NOW ({live.length})
@@ -52,7 +52,7 @@ export function LiveSessionsHome({ groups }: { groups: readonly HomeGroupSummary
                   {liveLabel(group.liveSession!)}
                 </p>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-black px-2.5 py-1.5 text-xs font-bold text-[#ccff00] group-hover:bg-neutral-800 transition-colors">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-black px-2.5 py-1.5 text-xs font-bold text-accent group-hover:bg-neutral-800 transition-colors">
                 <span>Court</span>
                 <ArrowRightIcon className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
               </span>
@@ -68,7 +68,7 @@ export function LiveSessionsHome({ groups }: { groups: readonly HomeGroupSummary
 export function YourGroupsHome({ groups }: { groups: readonly HomeGroupSummary[] }) {
   if (groups.length === 0) return null;
   return (
-    <section aria-labelledby="your-groups-heading" className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 text-left">
+    <section aria-labelledby="your-groups-heading" className="rounded-2xl border-2 border-black bg-surface p-5 text-left">
       <div className="flex items-center justify-between gap-3 mb-3">
         <h2 id="your-groups-heading" className="font-subtitle text-sm sm:text-base font-extrabold text-black">
           Your groups
@@ -82,10 +82,10 @@ export function YourGroupsHome({ groups }: { groups: readonly HomeGroupSummary[]
           <li key={group.id}>
             <IntentPrefetchLink
               href={`/g/${group.id}`}
-              className="group flex min-h-12 items-center justify-between gap-3 rounded-xl border-2 border-black bg-white px-4 py-3 hover:bg-neutral-50 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+              className="group flex min-h-12 items-center justify-between gap-3 rounded-xl border-2 border-black bg-white px-4 py-3 hover:bg-neutral-50 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity]"
             >
               <span className="min-w-0 flex-1 font-display text-lg font-black leading-tight text-balance text-black break-words">{group.name}</span>
-              <span className="inline-flex shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#fde047] group-hover:bg-[#facc15] px-3 py-1.5 text-xs sm:text-sm font-bold leading-tight text-black shadow-[2.5px_2.5px_0px_0px_#000] group-hover:-translate-y-0.5 group-active:translate-x-0.5 group-active:translate-y-0.5 group-active:shadow-[1px_1px_0px_0px_#000] transition-all">Open →</span>
+              <span className="inline-flex shrink-0 items-center justify-center rounded-xl border-2 border-black bg-warning group-hover:bg-yellow-400 px-3 py-1.5 text-xs sm:text-sm font-bold leading-tight text-black shadow-[2.5px_2.5px_0px_0px_#000] group-hover:-translate-y-0.5 group-active:translate-x-0.5 group-active:translate-y-0.5 group-active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity]">Open →</span>
             </IntentPrefetchLink>
           </li>
         ))}

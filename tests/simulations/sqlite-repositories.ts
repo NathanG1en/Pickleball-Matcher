@@ -14,6 +14,7 @@ import type {
   PlayerSessionHistoryRecord,
   PlayerSynergyRecord,
   MatchPlayerRecord,
+  LiveStampRound,
   MatchRecord,
   MatchResultContext,
   OAuthAccountRecord,
@@ -527,6 +528,11 @@ export class SqliteDomainRepository implements DomainRepository {
     this.db.prepare("UPDATE player_accounts SET password_hash = ? WHERE id = ?").run(passwordHash, accountId);
   }
 
+  /** Simulations never sign in, so sessions are never revoked here. */
+  async getPlayerSessionVersion(accountId: string): Promise<number | null> {
+    return (await this.getPlayerAccount(accountId)) ? 0 : null;
+  }
+
   async createPasswordResetToken(token: PasswordResetTokenRecord): Promise<void> {
     this.db.prepare("INSERT INTO password_reset_tokens (id, account_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)").run(token.id, token.accountId, token.tokenHash, token.expiresAt.toISOString(), token.createdAt.toISOString());
   }
@@ -998,6 +1004,7 @@ export class SqliteDomainRepository implements DomainRepository {
   }
 
   async lockPartnerRequests(sessionId: string): Promise<void> { void sessionId; }
+  async lockGroupSessionStart(groupId: string): Promise<void> { void groupId; }
   private mapPartnerRequest(row: Record<string, unknown>): PartnerRequestRecord {
     return { id: String(row.id), sessionId: String(row.session_id), requesterPlayerId: String(row.requester_player_id), partnerPlayerId: String(row.partner_player_id),
       status: row.status as PartnerRequestRecord["status"], createdAt: new Date(String(row.created_at)), resolvedAt: row.resolved_at ? new Date(String(row.resolved_at)) : null, version: Number(row.version) };
@@ -1335,6 +1342,10 @@ export class SqliteDomainRepository implements DomainRepository {
       joinedRound: row.joined_round,
       leftRound: row.left_round,
     }));
+  }
+
+  async listLiveStampRounds(sessionId: string): Promise<readonly LiveStampRound[]> {
+    return (await this.listStartedRounds(sessionId)).map(({ round, matches }) => ({ round, matches }));
   }
 
   async listStartedRounds(sessionId: string): Promise<readonly StartedRoundRecord[]> {

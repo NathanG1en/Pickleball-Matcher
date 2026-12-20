@@ -38,7 +38,7 @@ export default async function TournamentDetailPage({
   const isOrganizer = isAccountOrganizer || isSessionOrganizer;
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 max-w-4xl mx-auto space-y-6 text-black">
+    <main className="min-h-dvh p-4 sm:p-6 max-w-4xl mx-auto space-y-6 text-black">
       {tournament.format === "team_dual" ? (
         <TeamTournamentManager
           initialTournament={tournament}

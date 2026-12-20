@@ -141,6 +141,93 @@ function CurrentRoundEditor({
     );
   };
 
+  const renderDraggablePlayerChip = (
+    pId: string,
+    variant: "team" | "sitting",
+  ) => {
+    const isSelected = selectedPlayerId === pId;
+    const isTeam = variant === "team";
+    const chipClass = isTeam
+      ? `flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-black font-bold text-sm text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
+          isSelected
+            ? "bg-accent ring-2 ring-black scale-105"
+            : isUnlocked
+            ? "bg-white hover:bg-neutral-50 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
+            : "bg-white"
+        }`
+      : `inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-black text-black text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
+          isSelected
+            ? "bg-accent ring-2 ring-black scale-105"
+            : isUnlocked
+            ? "bg-team-2 hover:bg-yellow-200 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
+            : "bg-team-2"
+        }`;
+    const Tag = isTeam ? "div" : "span";
+    return (
+      <Tag
+        key={pId}
+        draggable={isUnlocked}
+        onDragStart={(e) => {
+          if (!isUnlocked) return;
+          e.dataTransfer.setData("text/plain", pId);
+          setDraggedPlayerId(pId);
+        }}
+        onDragEnd={() => setDraggedPlayerId(null)}
+        onDragOver={(e) => {
+          if (!isUnlocked) return;
+          e.preventDefault();
+        }}
+        onDrop={(e) => {
+          if (!isUnlocked) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const draggedId = e.dataTransfer.getData("text/plain") || draggedPlayerId;
+          if (draggedId) swapPlayers(draggedId, pId);
+          setDraggedPlayerId(null);
+        }}
+        onClick={() => handlePlayerClick(pId)}
+        className={chipClass}
+      >
+        {isUnlocked && <span className="text-neutral-600 select-none text-xs">⋮⋮</span>}
+        {isTeam ? <span>{nameFor(pId)}</span> : nameFor(pId)}
+        {isTeam && isUnlocked && (
+          <button
+            type="button"
+            title="Bench to sitting pool"
+            aria-label="Bench to sitting pool"
+            onClick={(e) => {
+              e.stopPropagation();
+              moveToSitting(pId);
+              if (selectedPlayerId === pId) setSelectedPlayerId(null);
+            }}
+            className="ml-1 p-0.5 text-neutral-600 hover:text-black rounded hover:bg-neutral-200"
+          >
+            <XIcon className="h-3 w-3" />
+          </button>
+        )}
+      </Tag>
+    );
+  };
+
+  const renderAddPartnerSlot = (courtNumber: number, team: 1 | 2) => (
+    <button
+      type="button"
+      onClick={() => {
+        if (selectedPlayerId) {
+          moveToTeam(selectedPlayerId, courtNumber, team);
+          setSelectedPlayerId(null);
+        }
+      }}
+      className={`min-h-11 px-3 py-1.5 rounded-lg border-2 border-dashed border-black/60 text-sm font-bold text-neutral-700 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
+        selectedPlayerId
+          ? "bg-accent/60 hover:bg-accent border-black text-black motion-safe:animate-pulse cursor-pointer"
+          : "hover:border-black hover:text-black"
+      }`}
+    >
+      Add Partner
+    </button>
+  );
+
   // Friction and interaction state
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [showUnlockModal, setShowUnlockModal] = useState(false);
@@ -397,11 +484,11 @@ function CurrentRoundEditor({
   };
 
   return (
-    <div className="current-round-view space-y-4 sm:space-y-5 text-[#111111]">
+    <div className="current-round-view space-y-4 sm:space-y-5 text-black">
       {/* Round Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-tight text-[#111111] truncate">
+          <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-tight text-black truncate">
             Round {round.roundNumber}
           </h1>
         </div>
@@ -414,7 +501,7 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={onAddGame}
-                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white border-2 border-black font-bold text-xs sm:text-sm leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation select-none"
                   >
                     <span>+ Add Game</span>
                   </button>
@@ -423,7 +510,7 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={() => setIsUnlocked(false)}
-                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#C8F82B] border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-[#b9ea1e] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-accent border-2 border-black font-bold text-xs sm:text-sm leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] hover:bg-accent-hover active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation select-none"
                   >
                     <LockIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>Lock</span>
@@ -439,7 +526,7 @@ function CurrentRoundEditor({
                         setShowUnlockModal(true);
                       }
                     }}
-                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border-2 border-black font-bold text-xs sm:text-sm leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation select-none"
                   >
                     <PencilIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>Manual Edit</span>
@@ -465,12 +552,12 @@ function CurrentRoundEditor({
               onClick={() => setShowVarietyInfo(true)}
               aria-label="What is Matchmaking Variety?"
               title="What is Matchmaking Variety?"
-              className="relative inline-flex items-center justify-center w-4 h-4 rounded-full border border-[#111111] bg-white text-[10px] font-black text-[#111111] hover:bg-[#C8F82B] cursor-pointer before:absolute before:-inset-3 before:content-['']"
+              className="relative inline-flex items-center justify-center w-4 h-4 rounded-full border border-black bg-white text-[10px] font-black text-black hover:bg-accent cursor-pointer before:absolute before:-inset-3 before:content-['']"
             >
               i
             </button>
           </div>
-          <div className="inline-flex flex-wrap items-center gap-0.5 bg-white p-0.5 rounded-xl border-2 border-[#111111]">
+          <div className="inline-flex flex-wrap items-center gap-0.5 bg-white p-0.5 rounded-xl border-2 border-black">
             {[
               { value: 0, label: "Balanced" },
               { value: 0.5, label: "Varied" },
@@ -481,9 +568,9 @@ function CurrentRoundEditor({
                 type="button"
                 disabled={isPending || isGeneratingRound}
                 onClick={() => onChangeMatchmakingVariety?.(opt.value)}
-                className={`min-h-8 sm:min-h-9 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold leading-tight transition-colors cursor-pointer ${
+                className={`relative min-h-9 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold leading-tight transition-colors cursor-pointer before:absolute before:-inset-y-1 before:-inset-x-0.5 before:content-[''] ${
                   (matchmakingVariety ?? 0) === opt.value
-                    ? "bg-[#111111] text-[#C8F82B]"
+                    ? "bg-black text-accent"
                     : "text-neutral-700 hover:text-black"
                 }`}
               >
@@ -496,7 +583,7 @@ function CurrentRoundEditor({
 
       {/* Manual Override Status Banner */}
       {round.status === "proposed" && isUnlocked && (
-        <div className="p-4 bg-amber-100 border-[3px] border-black rounded-2xl shadow-[4px_4px_0px_0px_#000] space-y-2">
+        <div className="p-4 bg-amber-100 border-[3px] border-black rounded-2xl space-y-2">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ZapIcon className="h-5 w-5 text-black shrink-0" />
@@ -524,7 +611,7 @@ function CurrentRoundEditor({
           </div>
 
           {hasModifications && (
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-300 border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000]">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-300 border-2 border-black text-xs font-bold">
               <AlertTriangleIcon className="h-3.5 w-3.5 shrink-0" />
               <span>{modificationCount} manual position {modificationCount === 1 ? "change" : "changes"} active</span>
             </div>
@@ -534,7 +621,7 @@ function CurrentRoundEditor({
 
       {/* Selected Player Floating Bar (Tap-to-Swap helper) */}
       {selectedPlayerId && (
-        <div className="sticky top-4 z-30 p-3 bg-[#ccff00] border-[3px] border-black rounded-2xl shadow-[4px_4px_0px_0px_#000] flex items-center justify-between gap-3 motion-safe:animate-pulse">
+        <div className="sticky top-4 z-30 p-3 bg-accent border-[3px] border-black rounded-2xl flex items-center justify-between gap-3 motion-safe:animate-pulse">
           <div className="flex items-center gap-2">
             <span className="text-base font-bold flex items-center gap-1.5">
               <TargetIcon className="h-4 w-4 shrink-0" />
@@ -559,7 +646,7 @@ function CurrentRoundEditor({
 
       {/* Unbalanced Court Validation Error */}
       {!isValidLineup && (
-        <div role="alert" className="p-4 bg-[#ff6b6b] border-[3px] border-black rounded-2xl shadow-[4px_4px_0px_0px_#000] text-black">
+        <div role="alert" className="p-4 bg-danger border-[3px] border-black rounded-2xl text-black">
           <h4 className="font-display font-black uppercase text-sm mb-1 flex items-center gap-1.5">
             <AlertTriangleIcon className="h-4 w-4 shrink-0" />
             <span>Unbalanced Matchups Detected</span>
@@ -588,18 +675,18 @@ function CurrentRoundEditor({
           return (
             <div
               key={court.courtNumber}
-              className={`court-card bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-4 sm:p-5 shadow-[3px_3px_0px_0px_#111111] text-[#111111] transition-all ${
-                isUnbalanced ? "ring-4 ring-[#ff6b6b]" : ""
+              className={`court-card bg-surface border-2 border-black rounded-2xl p-4 sm:p-5 text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
+                isUnbalanced ? "ring-4 ring-danger" : ""
               }`}
             >
-              <div className="flex items-center justify-between mb-3 pb-2.5 border-b border-[#E5E5E0]">
-                <span className="font-display text-xl sm:text-2xl font-black uppercase text-[#111111]">
+              <div className="flex items-center justify-between mb-3 pb-2.5 border-b border-divider">
+                <span className="font-display text-xl sm:text-2xl font-black uppercase text-black">
                   Court {court.courtNumber}
                 </span>
                 {(isUnbalanced || isEmpty) && (
                   <span
-                    className={`inline-block px-2.5 py-0.5 rounded-lg text-xs font-bold text-[#111111] border-[1.5px] border-[#111111] ${
-                      isUnbalanced ? "bg-[#ff6b6b]" : "bg-neutral-200"
+                    className={`inline-block px-2.5 py-0.5 rounded-lg text-xs font-bold text-black border-[1.5px] border-black ${
+                      isUnbalanced ? "bg-danger" : "bg-neutral-200"
                     }`}
                   >
                     {isUnbalanced
@@ -612,11 +699,11 @@ function CurrentRoundEditor({
               <div className="space-y-2.5">
                 {/* Team 1 */}
                 <div
-                  className={`p-3 bg-[#E8F4FD] rounded-xl transition-colors ${
+                  className={`p-3 bg-team-1 rounded-xl transition-colors ${
                     activeDropZone === `court-${court.courtNumber}-t1`
-                      ? "bg-sky-200 ring-2 ring-[#111111]"
+                      ? "bg-sky-200 ring-2 ring-black"
                       : firstServingTeam === 1
-                      ? "ring-1 ring-[#111111]"
+                      ? "ring-1 ring-black"
                       : ""
                   }`}
                   onDragOver={(e) => {
@@ -648,7 +735,7 @@ function CurrentRoundEditor({
                     {firstServingTeam === 1 && (
                       <span
                         data-testid={`proposed-court-${court.courtNumber}-team-1-server`}
-                        className="mr-auto rounded-full border border-[#111111]/30 bg-white px-2 py-0.5 text-[11px] font-bold text-[#111111]"
+                        className="mr-auto rounded-full border border-black/30 bg-white px-2 py-0.5 text-[11px] font-bold text-black"
                       >
                         Serves first
                       </span>
@@ -674,79 +761,10 @@ function CurrentRoundEditor({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {court.team1.map((pId) => {
-                      const isSelected = selectedPlayerId === pId;
-                      return (
-                        <div
-                          key={pId}
-                          draggable={isUnlocked}
-                          onDragStart={(e) => {
-                            if (!isUnlocked) return;
-                            e.dataTransfer.setData("text/plain", pId);
-                            setDraggedPlayerId(pId);
-                          }}
-                          onDragEnd={() => setDraggedPlayerId(null)}
-                          onDragOver={(e) => {
-                            if (!isUnlocked) return;
-                            e.preventDefault();
-                          }}
-                          onDrop={(e) => {
-                            if (!isUnlocked) return;
-                            e.preventDefault();
-                            e.stopPropagation();
-                            const draggedId = e.dataTransfer.getData("text/plain") || draggedPlayerId;
-                            if (draggedId) swapPlayers(draggedId, pId);
-                            setDraggedPlayerId(null);
-                          }}
-                          onClick={() => handlePlayerClick(pId)}
-                          className={`flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] font-bold text-sm text-[#111111] transition-all ${
-                            isSelected
-                              ? "bg-[#C8F82B] ring-2 ring-[#111111] scale-105"
-                              : isUnlocked
-                              ? "bg-white hover:bg-neutral-50 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
-                              : "bg-white"
-                          }`}
-                        >
-                          {isUnlocked && <span className="text-neutral-600 select-none text-xs">⋮⋮</span>}
-                          <span>{nameFor(pId)}</span>
-                          {isUnlocked && (
-                            <button
-                              type="button"
-                              title="Bench to sitting pool"
-                              aria-label="Bench to sitting pool"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                moveToSitting(pId);
-                                if (selectedPlayerId === pId) setSelectedPlayerId(null);
-                              }}
-                              className="ml-1 p-0.5 text-neutral-600 hover:text-black rounded hover:bg-neutral-200"
-                            >
-                              <XIcon className="h-3 w-3" />
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
+                    {court.team1.map((pId) => renderDraggablePlayerChip(pId, "team"))}
 
                     {/* Open partner slot if team has only 1 player */}
-                    {isUnlocked && court.team1.length < 2 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (selectedPlayerId) {
-                            moveToTeam(selectedPlayerId, court.courtNumber, 1);
-                            setSelectedPlayerId(null);
-                          }
-                        }}
-                        className={`min-h-11 px-3 py-1.5 rounded-lg border-2 border-dashed border-black/60 text-sm font-bold text-neutral-700 transition-all ${
-                          selectedPlayerId
-                            ? "bg-[#ccff00]/60 hover:bg-[#ccff00] border-black text-black motion-safe:animate-pulse cursor-pointer"
-                            : "hover:border-black hover:text-black"
-                        }`}
-                      >
-                        Add Partner
-                      </button>
-                    )}
+                    {isUnlocked && court.team1.length < 2 && renderAddPartnerSlot(court.courtNumber, 1)}
 
                     {court.team1.length === 0 && (
                       <span className="text-xs font-bold text-neutral-600 italic py-1">
@@ -762,11 +780,11 @@ function CurrentRoundEditor({
 
                 {/* Team 2 */}
                 <div
-                  className={`p-3 bg-[#FEF7C3] rounded-xl transition-colors ${
+                  className={`p-3 bg-team-2 rounded-xl transition-colors ${
                     activeDropZone === `court-${court.courtNumber}-t2`
-                      ? "bg-yellow-200 ring-2 ring-[#111111]"
+                      ? "bg-yellow-200 ring-2 ring-black"
                       : firstServingTeam === 2
-                      ? "ring-1 ring-[#111111]"
+                      ? "ring-1 ring-black"
                       : ""
                   }`}
                   onDragOver={(e) => {
@@ -798,7 +816,7 @@ function CurrentRoundEditor({
                     {firstServingTeam === 2 && (
                       <span
                         data-testid={`proposed-court-${court.courtNumber}-team-2-server`}
-                        className="mr-auto rounded-full border border-[#111111]/30 bg-white px-2 py-0.5 text-[11px] font-bold text-[#111111]"
+                        className="mr-auto rounded-full border border-black/30 bg-white px-2 py-0.5 text-[11px] font-bold text-black"
                       >
                         Serves first
                       </span>
@@ -824,79 +842,10 @@ function CurrentRoundEditor({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {court.team2.map((pId) => {
-                      const isSelected = selectedPlayerId === pId;
-                      return (
-                        <div
-                          key={pId}
-                          draggable={isUnlocked}
-                          onDragStart={(e) => {
-                            if (!isUnlocked) return;
-                            e.dataTransfer.setData("text/plain", pId);
-                            setDraggedPlayerId(pId);
-                          }}
-                          onDragEnd={() => setDraggedPlayerId(null)}
-                          onDragOver={(e) => {
-                            if (!isUnlocked) return;
-                            e.preventDefault();
-                          }}
-                          onDrop={(e) => {
-                            if (!isUnlocked) return;
-                            e.preventDefault();
-                            e.stopPropagation();
-                            const draggedId = e.dataTransfer.getData("text/plain") || draggedPlayerId;
-                            if (draggedId) swapPlayers(draggedId, pId);
-                            setDraggedPlayerId(null);
-                          }}
-                          onClick={() => handlePlayerClick(pId)}
-                          className={`flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] font-bold text-sm text-[#111111] transition-all ${
-                            isSelected
-                              ? "bg-[#C8F82B] ring-2 ring-[#111111] scale-105"
-                              : isUnlocked
-                              ? "bg-white hover:bg-neutral-50 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
-                              : "bg-white"
-                          }`}
-                        >
-                          {isUnlocked && <span className="text-neutral-600 select-none text-xs">⋮⋮</span>}
-                          <span>{nameFor(pId)}</span>
-                          {isUnlocked && (
-                            <button
-                              type="button"
-                              title="Bench to sitting pool"
-                              aria-label="Bench to sitting pool"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                moveToSitting(pId);
-                                if (selectedPlayerId === pId) setSelectedPlayerId(null);
-                              }}
-                              className="ml-1 p-0.5 text-neutral-600 hover:text-black rounded hover:bg-neutral-200"
-                            >
-                              <XIcon className="h-3 w-3" />
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
+                    {court.team2.map((pId) => renderDraggablePlayerChip(pId, "team"))}
 
                     {/* Open partner slot if team has only 1 player */}
-                    {isUnlocked && court.team2.length < 2 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (selectedPlayerId) {
-                            moveToTeam(selectedPlayerId, court.courtNumber, 2);
-                            setSelectedPlayerId(null);
-                          }
-                        }}
-                        className={`min-h-11 px-3 py-1.5 rounded-lg border-2 border-dashed border-black/60 text-sm font-bold text-neutral-700 transition-all ${
-                          selectedPlayerId
-                            ? "bg-[#ccff00]/60 hover:bg-[#ccff00] border-black text-black motion-safe:animate-pulse cursor-pointer"
-                            : "hover:border-black hover:text-black"
-                        }`}
-                      >
-                        Add Partner
-                      </button>
-                    )}
+                    {isUnlocked && court.team2.length < 2 && renderAddPartnerSlot(court.courtNumber, 2)}
 
                     {court.team2.length === 0 && (
                       <span className="text-xs font-bold text-neutral-600 italic py-1">
@@ -913,8 +862,8 @@ function CurrentRoundEditor({
 
       {/* Sitting Players Section */}
       <section
-        className={`bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-4 sm:p-5 shadow-[3px_3px_0px_0px_#111111] transition-colors ${
-          activeDropZone === "sitting-pool" ? "bg-amber-50 ring-2 ring-[#111111]" : ""
+        className={`bg-surface border-2 border-black rounded-2xl p-4 sm:p-5 transition-colors ${
+          activeDropZone === "sitting-pool" ? "bg-amber-50 ring-2 ring-black" : ""
         }`}
         onDragOver={(e) => {
           if (!isUnlocked) return;
@@ -934,9 +883,9 @@ function CurrentRoundEditor({
           setDraggedPlayerId(null);
         }}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#E5E5E0]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 pb-2.5 border-b border-divider">
           <div>
-            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-[#111111]">
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
               Sitting this round ({localSitting.length})
             </h2>
             <p className="text-xs font-semibold text-neutral-600 mt-0.5">
@@ -954,7 +903,7 @@ function CurrentRoundEditor({
                 moveToSitting(selectedPlayerId);
                 setSelectedPlayerId(null);
               }}
-              className="min-h-10 sm:min-h-11 px-3 py-1.5 rounded-xl bg-[#FEF7C3] border-2 border-[#111111] font-bold text-sm text-[#111111] shadow-[2px_2px_0px_0px_#111111]"
+              className="min-h-10 sm:min-h-11 px-3 py-1.5 rounded-xl bg-team-2 border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000]"
             >
               Move {nameFor(selectedPlayerId)} to Sitting
             </button>
@@ -964,9 +913,9 @@ function CurrentRoundEditor({
         {/* Sitting Drop Zone Callout when dragging */}
         {isUnlocked && (
           <div
-            className={`mb-3 p-3 rounded-xl border-[1.5px] border-dashed border-[#111111] text-center text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+            className={`mb-3 p-3 rounded-xl border-[1.5px] border-dashed border-black text-center text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] flex items-center justify-center gap-1.5 ${
               activeDropZone === "sitting-pool"
-                ? "bg-[#FEF7C3] scale-[1.01]"
+                ? "bg-team-2 scale-[1.01]"
                 : "bg-neutral-50 text-neutral-600"
             }`}
           >
@@ -976,44 +925,7 @@ function CurrentRoundEditor({
         )}
 
         <div className="flex flex-wrap gap-2">
-          {localSitting.map((id) => {
-            const isSelected = selectedPlayerId === id;
-            return (
-              <span
-                key={id}
-                draggable={isUnlocked}
-                onDragStart={(e) => {
-                  if (!isUnlocked) return;
-                  e.dataTransfer.setData("text/plain", id);
-                  setDraggedPlayerId(id);
-                }}
-                onDragEnd={() => setDraggedPlayerId(null)}
-                onDragOver={(e) => {
-                  if (!isUnlocked) return;
-                  e.preventDefault();
-                }}
-                onDrop={(e) => {
-                  if (!isUnlocked) return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  const draggedId = e.dataTransfer.getData("text/plain") || draggedPlayerId;
-                  if (draggedId) swapPlayers(draggedId, id);
-                  setDraggedPlayerId(null);
-                }}
-                onClick={() => handlePlayerClick(id)}
-                className={`inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] text-[#111111] text-sm font-bold transition-all ${
-                  isSelected
-                    ? "bg-[#C8F82B] ring-2 ring-[#111111] scale-105"
-                    : isUnlocked
-                    ? "bg-[#FEF7C3] hover:bg-yellow-200 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
-                    : "bg-[#FEF7C3]"
-                }`}
-              >
-                {isUnlocked && <span className="text-neutral-600 select-none text-xs">⋮⋮</span>}
-                {nameFor(id)}
-              </span>
-            );
-          })}
+          {localSitting.map((id) => renderDraggablePlayerChip(id, "sitting"))}
           {localSitting.length === 0 && (
             <span className="text-xs font-bold text-neutral-600 italic py-1">
               No players sitting this round.
@@ -1022,7 +934,7 @@ function CurrentRoundEditor({
         </div>
 
         {playCountRows && playCountRows.length > 0 && (
-          <div className="mt-4 pt-3 border-t border-[#E5E5E0]">
+          <div className="mt-4 pt-3 border-t border-divider">
             <PlayCountPanel
               rows={playCountRows}
               playerNames={playerNames}
@@ -1073,7 +985,7 @@ function CurrentRoundEditor({
                 setShowUnlockModal(false);
                 setIsUnlocked(true);
               }}
-              className="text-sm bg-[#C8F82B] text-[#111111] hover:bg-[#b9ea1e]"
+              className="text-sm bg-accent text-black hover:bg-accent-hover"
             >
               Unlock
             </Button>
@@ -1151,7 +1063,7 @@ function CurrentRoundEditor({
 
       {/* Persistent Bottom Mobile Action Area */}
       {canManage && (
-        <div className="mobile-action-bar session-fixed-action-bar px-3 py-2.5 sm:px-4 sm:py-3 bg-[#FAF9F6]/95 backdrop-blur-md border-t-2 border-[#111111] shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
+        <div className="mobile-action-bar session-fixed-action-bar px-3 py-2.5 sm:px-4 sm:py-3 bg-surface/95 backdrop-blur-md border-t-2 border-black shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
           <div className="w-full flex flex-wrap items-center gap-2.5 sm:gap-3">
             {allowRegenerate && (
               <Button
@@ -1161,7 +1073,7 @@ function CurrentRoundEditor({
                 onClick={onRegenerate}
                 disabled={isPending || isGeneratingRound}
                 data-testid="reshuffle-matchups-button"
-                className="flex-1 min-h-12 py-2 px-3 bg-white text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2"
+                className="flex-1 min-h-12 py-2 px-3 bg-white text-black border-2 border-black rounded-xl text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2"
               >
                 {isGeneratingRound ? (
                   <RoundGenerationIndicator />
@@ -1189,7 +1101,7 @@ function CurrentRoundEditor({
                   }
                 }}
                 disabled={isPending || isGeneratingRound || !isValidLineup}
-                className="flex-1 min-h-12 py-2 px-3 bg-[#C8F82B] hover:bg-[#b9ea1e] text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-black"
+                className="flex-1 min-h-12 py-2 px-3 bg-accent hover:bg-accent-hover text-black border-2 border-black rounded-xl text-sm sm:text-base font-black"
               >
                 Start Round
               </Button>
@@ -1202,7 +1114,7 @@ function CurrentRoundEditor({
                 size="lg"
                 onClick={onEnterResults}
                 disabled={isPending}
-                className="flex-1 min-h-12 py-2 px-3 bg-[#C8F82B] hover:bg-[#b9ea1e] text-[#111111] border-2 border-[#111111] rounded-xl text-sm sm:text-base font-black"
+                className="flex-1 min-h-12 py-2 px-3 bg-accent hover:bg-accent-hover text-black border-2 border-black rounded-xl text-sm sm:text-base font-black"
               >
                 Enter Scores
               </Button>

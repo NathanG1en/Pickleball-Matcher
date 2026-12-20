@@ -186,8 +186,8 @@ export function InlineResultLogger({
           onClick={() => setIsOpen(true)}
           className={`w-full min-h-[44px] py-2.5 px-4 rounded-2xl text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer flex items-center justify-center gap-2 touch-manipulation select-none ${
             triggerVariant === "volt"
-              ? "bg-[#ccff00] hover:bg-[#b8e600]"
-              : "bg-white hover:bg-[#ccff00] active:bg-[#ccff00]"
+              ? "bg-accent hover:bg-accent-hover"
+              : "bg-white hover:bg-accent active:bg-accent"
           }`}
         >
           <span>{triggerLabel}</span>
@@ -234,7 +234,7 @@ export function InlineResultLogger({
                     max={scoreSecondary}
                     value={scorePrimary}
                     onChange={(e) => setScorePrimary(Number(e.target.value))}
-                    className="w-full min-w-0 h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:bg-[#FFFDF7]"
+                    className="w-full min-w-0 h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:bg-surface"
                   />
                   <button
                     type="button"
@@ -266,7 +266,7 @@ export function InlineResultLogger({
                     min={1}
                     value={scoreSecondary}
                     onChange={(e) => setScoreSecondary(Number(e.target.value))}
-                    className="w-full min-w-0 h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:bg-[#FFFDF7]"
+                    className="w-full min-w-0 h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:bg-surface"
                   />
                   <button
                     type="button"
@@ -278,76 +278,56 @@ export function InlineResultLogger({
                 </div>
               </div>
             </div>
-          ) : challenge.trackingFormat === "timed" ? (
-            <div>
-              <label htmlFor={`seconds-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
-                Duration (Seconds)
-              </label>
-              <div className="flex items-center">
-                <button
-                  type="button"
-                  onClick={() => setScorePrimary((p) => Math.max(1, p - 1))}
-                  className="w-12 sm:w-14 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
-                >
-                  -
-                </button>
-                <input
-                  id={`seconds-${challenge.id}`}
-                  type="number"
-                  inputMode="decimal"
-                  min={0.1}
-                  step={0.1}
-                  value={scorePrimary}
-                  onChange={(e) => setScorePrimary(Number(e.target.value))}
-                  className="w-full h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setScorePrimary((p) => p + 1)}
-                  className="w-12 sm:w-14 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
-                >
-                  +
-                </button>
-              </div>
-            </div>
           ) : (
-            <div>
-              <label htmlFor={`primary-score-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
-                {challenge.trackingFormat === "wins"
-                  ? challenge.scoreUnit === "points"
-                    ? "Points Won"
-                    : challenge.scoreUnit === "games"
-                    ? "Games Won"
-                    : "Wins"
-                  : `Record ${challenge.scoreUnit}`}
-              </label>
-              <div className="flex items-center">
-                <button
-                  type="button"
-                  onClick={() => setScorePrimary((p) => Math.max(0, p - 1))}
-                  className="w-12 sm:w-14 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
-                >
-                  -
-                </button>
-                <input
-                  id={`primary-score-${challenge.id}`}
-                  type="number"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  min={0}
-                  value={scorePrimary}
-                  onChange={(e) => setScorePrimary(Number(e.target.value))}
-                  className="w-full h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setScorePrimary((p) => p + 1)}
-                  className="w-12 sm:w-14 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
-                >
-                  +
-                </button>
-              </div>
-            </div>
+            (() => {
+              const isTimed = challenge.trackingFormat === "timed";
+              const inputId = isTimed
+                ? `seconds-${challenge.id}`
+                : `primary-score-${challenge.id}`;
+              const label = isTimed
+                ? "Duration (Seconds)"
+                : challenge.trackingFormat === "wins"
+                ? challenge.scoreUnit === "points"
+                  ? "Points Won"
+                  : challenge.scoreUnit === "games"
+                  ? "Games Won"
+                  : "Wins"
+                : `Record ${challenge.scoreUnit}`;
+              return (
+                <div>
+                  <label htmlFor={inputId} className="block text-xs font-bold text-neutral-600 mb-1">
+                    {label}
+                  </label>
+                  <div className="flex items-center">
+                    <button
+                      type="button"
+                      onClick={() => setScorePrimary((p) => Math.max(isTimed ? 1 : 0, p - 1))}
+                      className="w-12 sm:w-14 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                    >
+                      -
+                    </button>
+                    <input
+                      id={inputId}
+                      type="number"
+                      inputMode={isTimed ? "decimal" : "numeric"}
+                      pattern={isTimed ? undefined : "[0-9]*"}
+                      min={isTimed ? 0.1 : 0}
+                      step={isTimed ? 0.1 : undefined}
+                      value={scorePrimary}
+                      onChange={(e) => setScorePrimary(Number(e.target.value))}
+                      className="w-full h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setScorePrimary((p) => p + 1)}
+                      className="w-12 sm:w-14 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              );
+            })()
           )}
 
           {/* Accuracy Live Preview */}
@@ -374,7 +354,7 @@ export function InlineResultLogger({
                       setPartnerAttemptsInput("");
                     }
                   }}
-                  className="w-full h-11 px-3 text-base sm:text-xs font-bold rounded-xl border-2 border-black bg-white focus:outline-none"
+                  className="w-full h-11 px-3 text-base sm:text-xs font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                 >
                   <option value="">Solo or Partner not on roster</option>
                   {rosterPlayers.map((player) => (
@@ -408,7 +388,7 @@ export function InlineResultLogger({
                       placeholder="0"
                       value={partnerScoreInput}
                       onChange={(e) => setPartnerScoreInput(e.target.value)}
-                      className="w-full h-10 px-3 text-sm font-bold rounded-xl border-2 border-black bg-white focus:outline-none"
+                      className="w-full h-10 px-3 text-sm font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                     />
                     {challenge.trackingFormat === "accuracy" && (
                       <input
@@ -421,7 +401,7 @@ export function InlineResultLogger({
                         placeholder={`Attempts (${scoreSecondary})`}
                         value={partnerAttemptsInput}
                         onChange={(e) => setPartnerAttemptsInput(e.target.value)}
-                        className="w-full h-10 px-3 text-sm font-bold rounded-xl border-2 border-black bg-white focus:outline-none"
+                        className="w-full h-10 px-3 text-sm font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                       />
                     )}
                   </div>
@@ -470,7 +450,7 @@ export function InlineResultLogger({
               {feedback.success && <CheckIcon className="w-3.5 h-3.5 text-lime-700 stroke-2 shrink-0" />}
               <span className="leading-tight">{feedback.message}</span>
               {feedback.isPersonalBest && lastSavedResultId && (
-                <span className="ml-auto px-1.5 py-0.5 rounded bg-[#ccff00] text-black text-xs font-bold border border-black shrink-0">
+                <span className="ml-auto px-1.5 py-0.5 rounded bg-accent text-black text-xs font-bold border border-black shrink-0">
                   New PB!
                 </span>
               )}
@@ -491,7 +471,7 @@ export function InlineResultLogger({
           <button
             type="submit"
             disabled={isPending || isUndoing}
-            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-sm sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 touch-manipulation select-none"
+            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 touch-manipulation select-none"
           >
             {isPending ? "Saving..." : lastSavedResultId ? "Save Another Attempt" : "Save Attempt"}
           </button>

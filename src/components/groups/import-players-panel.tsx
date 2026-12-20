@@ -316,36 +316,25 @@ export function ImportPlayersPanel({
             }
 
             const inGroup = resolved.alreadyInGroup || existingAccountIds.has(resolved.accountId);
+            const buildExistingAccountRow = (statusMessage: string) => ({
+              id: row.id,
+              kind: "account" as const,
+              accountId: resolved.accountId,
+              username: resolved.username,
+              name: resolved.name || `@${resolved.username}`,
+              rating: resolved.rating !== undefined ? eloToDupr(resolved.rating) : fallbackRating,
+              gender: resolved.gender ?? null,
+              isRestricted: resolved.isRestricted,
+              status: "already_in_roster" as const,
+              statusMessage,
+              selected: false,
+            });
             if (isSessionImport) {
               if (sessionAccountIds.has(resolved.accountId)) {
-                return {
-                  id: row.id,
-                  kind: "account",
-                  accountId: resolved.accountId,
-                  username: resolved.username,
-                  name: resolved.name || `@${resolved.username}`,
-                  rating: resolved.rating !== undefined ? eloToDupr(resolved.rating) : fallbackRating,
-                  gender: resolved.gender ?? null,
-                  isRestricted: resolved.isRestricted,
-                  status: "already_in_roster",
-                  statusMessage: "Already in session",
-                  selected: false,
-                };
+                return buildExistingAccountRow("Already in session");
               }
             } else if (inGroup) {
-              return {
-                id: row.id,
-                kind: "account",
-                accountId: resolved.accountId,
-                username: resolved.username,
-                name: resolved.name || `@${resolved.username}`,
-                rating: resolved.rating !== undefined ? eloToDupr(resolved.rating) : fallbackRating,
-                gender: resolved.gender ?? null,
-                isRestricted: resolved.isRestricted,
-                status: "already_in_roster",
-                statusMessage: "Already on roster",
-                selected: false,
-              };
+              return buildExistingAccountRow("Already on roster");
             }
 
             if (seenAccountIds.has(resolved.accountId)) {
@@ -553,18 +542,7 @@ export function ImportPlayersPanel({
       });
       if (res.ok) {
         const { addedPlayers, addedCount, skippedCount } = res.data;
-        const msg =
-          addedCount === 0
-            ? isSessionImport
-              ? "All selected players are already in this session."
-              : "All selected players are already on the roster."
-            : skippedCount > 0
-              ? isSessionImport
-                ? `Added ${addedCount} ${addedCount === 1 ? "player" : "players"} to session (${skippedCount} skipped).`
-                : `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"} (${skippedCount} skipped).`
-              : isSessionImport
-                ? `Added ${addedCount} ${addedCount === 1 ? "player" : "players"} to session.`
-                : `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"}.`;
+        const msg = formatImportResultMessage(addedCount, skippedCount);
         setPasteText("");
         setPreviewRows(null);
         setCsvFileName(null);
@@ -577,6 +555,23 @@ export function ImportPlayersPanel({
     } finally {
       setIsImporting(false);
     }
+  };
+
+  const formatImportResultMessage = (addedCount: number, skippedCount: number) => {
+    if (addedCount === 0) {
+      return isSessionImport
+        ? "All selected players are already in this session."
+        : "All selected players are already on the roster.";
+    }
+    const label = addedCount === 1 ? "player" : "players";
+    if (skippedCount > 0) {
+      return isSessionImport
+        ? `Added ${addedCount} ${label} to session (${skippedCount} skipped).`
+        : `Imported ${addedCount} ${label} (${skippedCount} skipped).`;
+    }
+    return isSessionImport
+      ? `Added ${addedCount} ${label} to session.`
+      : `Imported ${addedCount} ${label}.`;
   };
 
   const handleConfirmGroupImport = async () => {
@@ -608,18 +603,7 @@ export function ImportPlayersPanel({
       });
       if (res.ok) {
         const { addedPlayers, addedCount, skippedCount } = res.data;
-        const msg =
-          addedCount === 0
-            ? isSessionImport
-              ? "All selected players are already in this session."
-              : "All selected players are already on the roster."
-            : skippedCount > 0
-              ? isSessionImport
-                ? `Added ${addedCount} ${addedCount === 1 ? "player" : "players"} to session (${skippedCount} skipped).`
-                : `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"} (${skippedCount} skipped).`
-              : isSessionImport
-                ? `Added ${addedCount} ${addedCount === 1 ? "player" : "players"} to session.`
-                : `Imported ${addedCount} ${addedCount === 1 ? "player" : "players"}.`;
+        const msg = formatImportResultMessage(addedCount, skippedCount);
         setSelectedSourceGroupId("");
         setSourceGroupPlayers([]);
         setSelectedSourcePlayerIds(new Set());
@@ -782,7 +766,7 @@ export function ImportPlayersPanel({
                               : null,
                           );
                         }}
-                        className="rounded-lg border border-black bg-white px-2 py-1 text-xs font-bold text-black focus:outline-none"
+                        className="rounded-lg border border-black bg-white px-2 py-1 text-xs font-bold text-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                       >
                         {!RATING_OPTIONS.some((opt) => Number(opt.value) === row.rating) && (
                           <option value={String(row.rating)}>{formatDuprValue(row.rating)}</option>
@@ -808,7 +792,7 @@ export function ImportPlayersPanel({
                               : null,
                           );
                         }}
-                        className="rounded-lg border border-black bg-white px-2 py-1 text-xs font-bold text-black focus:outline-none"
+                        className="rounded-lg border border-black bg-white px-2 py-1 text-xs font-bold text-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                       >
                         <option value="">Gender: —</option>
                         <option value="male">Male</option>
@@ -829,7 +813,7 @@ export function ImportPlayersPanel({
           disabled={readyCount === 0 || isImporting}
           onClick={handleConfirmPreviewImport}
           data-testid="confirm-import-players-button"
-          className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
+          className="w-full py-3 px-4 rounded-xl border-2 border-black bg-accent text-black hover:bg-accent-hover text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
         >
           {isImporting
             ? "Importing..."
@@ -892,7 +876,7 @@ export function ImportPlayersPanel({
                 if (error) setError(null);
               }}
               placeholder={QUICK_PASTE_EXAMPLE}
-              className="w-full rounded-xl border-2 border-black bg-white px-3 py-2.5 text-sm font-bold text-black placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black resize-y"
+              className="w-full rounded-xl border-2 border-black bg-white px-3 py-2.5 text-sm font-bold text-black placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-black resize-y"
             />
             <p className="text-[11px] font-bold text-neutral-600">
               One player per line. Optional rating (2.0–8.0), gender (M/F), or @username.
@@ -943,7 +927,7 @@ export function ImportPlayersPanel({
             disabled={!pasteText.trim() || isParsing}
             onClick={handlePreviewPaste}
             data-testid="preview-paste-import-button"
-            className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
+            className="w-full py-3 px-4 rounded-xl border-2 border-black bg-accent text-black hover:bg-accent-hover text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
           >
             {isParsing ? "Checking list..." : "Preview Players →"}
           </button>
@@ -1014,7 +998,7 @@ export function ImportPlayersPanel({
                           onChange={(e) => setGroupPlayerSearch(e.target.value)}
                           placeholder="Filter players…"
                           aria-label="Filter players from selected group"
-                          className="flex-1 min-w-0 rounded-lg border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black placeholder:text-neutral-400 focus:outline-none"
+                          className="flex-1 min-w-0 rounded-lg border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                         />
                         {selectableSourcePlayers.length > 0 && (
                           <button
@@ -1112,7 +1096,7 @@ export function ImportPlayersPanel({
                 disabled={selectedSourcePlayerIds.size === 0 || isImporting}
                 onClick={handleConfirmGroupImport}
                 data-testid="confirm-group-import-button"
-                className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
+                className="w-full py-3 px-4 rounded-xl border-2 border-black bg-accent text-black hover:bg-accent-hover text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
               >
                 {isImporting
                   ? "Importing..."
@@ -1136,7 +1120,7 @@ export function ImportPlayersPanel({
               type="button"
               onClick={handleDownloadTemplate}
               data-testid="download-csv-template-button"
-              className="inline-flex items-center gap-1 shrink-0 rounded-lg border-2 border-black bg-white hover:bg-neutral-50 px-2.5 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1 shrink-0 rounded-lg border-2 border-black bg-white hover:bg-neutral-50 px-2.5 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
             >
               <ArrowDownToLineIcon className="h-3.5 w-3.5" />
               <span>Download template</span>
@@ -1197,7 +1181,7 @@ export function ImportPlayersPanel({
             disabled={isParsing}
             onClick={() => fileInputRef.current?.click()}
             data-testid="choose-csv-file-button"
-            className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
+            className="w-full py-3 px-4 rounded-xl border-2 border-black bg-accent text-black hover:bg-accent-hover text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
           >
             {isParsing
               ? "Reading file..."

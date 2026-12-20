@@ -2,6 +2,7 @@ import "server-only";
 
 import { SignJWT, jwtVerify } from "jose";
 import { randomUUID } from "node:crypto";
+import { getPlayerSessionSigningKey } from "@/lib/auth/session-secret";
 
 export const PLAYER_SESSION_COOKIE = "player_session";
 const SESSION_ISSUER = "pickleball-matchmaker";
@@ -10,19 +11,16 @@ const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 
 /** The key that signs player sessions; also signs the short-lived pending Google sign-up. */
 export function getSecret(): Uint8Array {
-  const secret = process.env.PLAYER_SESSION_SECRET
-    ?? process.env.ORGANIZER_SESSION_SECRET
-    ?? process.env.SESSION_SECRET
-    ?? (process.env.NODE_ENV === "production" ? undefined : "fallback-development-session-secret-32-chars!!");
-  if (!secret || new TextEncoder().encode(secret).byteLength < 32) {
-    throw new Error("PLAYER_SESSION_SECRET must contain at least 32 bytes");
-  }
-  return new TextEncoder().encode(secret);
+  return getPlayerSessionSigningKey();
 }
 
-export async function createPlayerSession(accountId: string) {
+/**
+ * Signs a player session. `sessionVersion` is the account's current session version: when a
+ * password changes the version moves on and older cookies are refused (#220).
+ */
+export async function createPlayerSession(accountId: string, sessionVersion = 0) {
   const now = Math.floor(Date.now() / 1_000);
-  return new SignJWT({ accountId })
+  return new SignJWT({ accountId, sv: sessionVersion })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setIssuer(SESSION_ISSUER)
     .setAudience(SESSION_AUDIENCE)
@@ -33,7 +31,13 @@ export async function createPlayerSession(accountId: string) {
     .sign(getSecret());
 }
 
-export async function readPlayerSession(token: string | undefined): Promise<{ accountId: string } | null> {
+export interface PlayerSessionClaims {
+  readonly accountId: string;
+  /** The account session version the cookie was issued at; cookies from before #220 count as 0. */
+  readonly sessionVersion: number;
+}
+
+export async function readPlayerSession(token: string | undefined): Promise<PlayerSessionClaims | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, getSecret(), {
@@ -42,7 +46,9 @@ export async function readPlayerSession(token: string | undefined): Promise<{ ac
       audience: SESSION_AUDIENCE,
     });
     if (typeof payload.accountId !== "string" || payload.sub !== payload.accountId) return null;
-    return { accountId: payload.accountId };
+    const sessionVersion = payload.sv === undefined ? 0 : payload.sv;
+    if (typeof sessionVersion !== "number" || !Number.isSafeInteger(sessionVersion) || sessionVersion < 0) return null;
+    return { accountId: payload.accountId, sessionVersion };
   } catch {
     return null;
   }

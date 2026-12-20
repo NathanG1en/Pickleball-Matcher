@@ -51,8 +51,8 @@ export function DrillTrendChart({ challenge, points, now = new Date() }: DrillTr
         data-testid="drill-trend-chart"
       >
         {/* Plot frame */}
-        <line x1={PAD.left} y1={PAD.top} x2={PAD.left} y2={HEIGHT - PAD.bottom} stroke="#d4d4d4" />
-        <line x1={PAD.left} y1={HEIGHT - PAD.bottom} x2={WIDTH - PAD.right} y2={HEIGHT - PAD.bottom} stroke="#d4d4d4" />
+        <line x1={PAD.left} y1={PAD.top} x2={PAD.left} y2={HEIGHT - PAD.bottom} stroke="var(--color-divider)" />
+        <line x1={PAD.left} y1={HEIGHT - PAD.bottom} x2={WIDTH - PAD.right} y2={HEIGHT - PAD.bottom} stroke="var(--color-divider)" />
 
         {/* Y axis labels */}
         <text x={PAD.left - 6} y={PAD.top + 4} textAnchor="end" className="fill-neutral-500" fontSize="10" fontWeight="700">
@@ -69,16 +69,16 @@ export function DrillTrendChart({ challenge, points, now = new Date() }: DrillTr
             x2={WIDTH - PAD.right}
             y1={y(target)}
             y2={y(target)}
-            stroke="#65a30d"
+            stroke="var(--color-emerald)"
             strokeWidth="1.5"
             strokeDasharray="4 3"
           />
         )}
 
         {/* Trend line and points */}
-        <path d={path} fill="none" stroke="#000" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={path} fill="none" stroke="var(--color-ink)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
         {coords.map((c) => (
-          <circle key={c.point.dayKey} cx={c.x} cy={c.y} r="4" fill="#ccff00" stroke="#000" strokeWidth="1.5" />
+          <circle key={c.point.dayKey} cx={c.x} cy={c.y} r="4" fill="var(--color-accent)" stroke="var(--color-ink)" strokeWidth="1.5" />
         ))}
 
         {/* X axis labels */}
@@ -94,7 +94,7 @@ export function DrillTrendChart({ challenge, points, now = new Date() }: DrillTr
         {target !== null && (
           <span className="inline-flex items-center gap-1.5 text-lime-800">
             <svg width="16" height="4" aria-hidden="true">
-              <line x1="0" y1="2" x2="16" y2="2" stroke="#65a30d" strokeWidth="1.5" strokeDasharray="4 3" />
+              <line x1="0" y1="2" x2="16" y2="2" stroke="var(--color-emerald)" strokeWidth="1.5" strokeDasharray="4 3" />
             </svg>
             Target {formatMetricValue(challenge, target)}
           </span>

@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { AvatarContent } from "@/components/players/avatar-content";
+import { CloseButton } from "@/components/ui/close-button";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { getWrapSummaryRows, type RecapPageData } from "@/lib/recap/recap-engine";
 import {
@@ -148,8 +150,8 @@ function PosterSplitBar({
   middleLabel,
   middleValue = 0,
   leftClassName = "bg-black",
-  middleClassName = "bg-[#fde047]",
-  rightClassName = "bg-[#FFFDF7]",
+  middleClassName = "bg-warning",
+  rightClassName = "bg-surface",
 }: {
   leftLabel: string;
   leftValue: number;
@@ -284,7 +286,7 @@ function RegularPage({
                   <div className="recap-regular-bar-track flex w-full items-end">
                     <div
                       className={`recap-anim-bar w-full rounded-t border border-black ${
-                        m.isPeak ? "bg-[#ccff00]" : m.count > 0 ? "bg-neutral-800" : "bg-neutral-200"
+                        m.isPeak ? "bg-accent" : m.count > 0 ? "bg-neutral-800" : "bg-neutral-200"
                       }`}
                       style={{
                         height: `${heightPct}%`,
@@ -380,7 +382,7 @@ function WinningNumbersPage({
             {!page.mostDominantWin && (
               <span
                 aria-hidden="true"
-                className="recap-anim-lime-ring pointer-events-none absolute -inset-1.5 rounded-2xl border-[3px] border-[#ccff00]"
+                className="recap-anim-lime-ring pointer-events-none absolute -inset-1.5 rounded-2xl border-[3px] border-accent"
               />
             )}
             <p className="font-display text-3xl font-black leading-none text-black">{page.longestWinStreak}</p>
@@ -401,7 +403,7 @@ function WinningNumbersPage({
           <div className="recap-poster-feature recap-poster-panel recap-anim-2 relative p-4 text-center">
             <span
               aria-hidden="true"
-              className="recap-anim-lime-ring pointer-events-none absolute -inset-1.5 rounded-2xl border-[3px] border-[#ccff00]"
+              className="recap-anim-lime-ring pointer-events-none absolute -inset-1.5 rounded-2xl border-[3px] border-accent"
             />
             <p className="font-mono text-[10px] font-black uppercase text-black">Most Dominant Win</p>
             <p className="mt-1 font-display text-4xl font-black leading-none text-black">
@@ -420,7 +422,7 @@ function WinningNumbersPage({
               rightLabel="Opp"
               rightValue={Math.min(dominantScores[0], dominantScores[1])}
               leftClassName="bg-black"
-              rightClassName="bg-[#FFFDF7]"
+              rightClassName="bg-surface"
             />
           ) : (
             <PosterMeterBar label="Season Win Rate" percent={page.winRatePercent} showMidpoint />
@@ -493,7 +495,7 @@ function PartnerPage({
               {formatSynergyPercent(page.synergyPercent)} Synergy
             </p>
           ) : page.winRateTogether !== null ? (
-            <p className="recap-popup-tag relative mt-4 rounded-full border-2 border-black bg-[#ccff00] px-3.5 py-1 font-mono text-sm font-extrabold uppercase text-black">
+            <p className="recap-popup-tag relative mt-4 rounded-full border-2 border-black bg-accent px-3.5 py-1 font-mono text-sm font-extrabold uppercase text-black">
               {page.winRateTogether}% Win Rate Together
             </p>
           ) : null}
@@ -527,7 +529,7 @@ function NemesisPage({
       <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-3">
         <div className="recap-poster-panel flex w-full items-center justify-between gap-2 p-4">
           <div className="recap-anim-vs-left flex flex-col items-center text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-black bg-[#ccff00] font-display text-lg font-black text-black">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-black bg-accent font-display text-lg font-black text-black">
               YOU
             </div>
             <p className="mt-1.5 font-display text-3xl font-black leading-none text-black">{page.winsAgainst}</p>
@@ -560,7 +562,7 @@ function NemesisPage({
             leftValue={page.winsAgainst}
             rightLabel={page.opponentName}
             rightValue={page.lossesAgainst}
-            leftClassName="bg-[#ccff00]"
+            leftClassName="bg-accent"
             rightClassName="bg-black"
           />
         </div>
@@ -765,6 +767,8 @@ function WrapPage({
   const [shareStatus, setShareStatus] = useState<"idle" | "sharing" | "copied" | "failed">("idle");
   const [preview, setPreview] = useState<{ blob: Blob; dataUrl: string | null; filename: string } | null>(null);
   const [modalFeedback, setModalFeedback] = useState<"idle" | "downloaded" | "image-copied" | "text-copied" | "failed">("idle");
+  const shareDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(shareDialogRef, Boolean(preview));
 
   useEffect(() => {
     if (!preview) return;
@@ -844,7 +848,7 @@ function WrapPage({
         onPointerDown={stopBookGesture}
         onPointerUp={stopBookGesture}
         onClick={handleShare}
-        className="recap-share-button w-full rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer disabled:opacity-60"
+        className="recap-share-button w-full rounded-xl border-2 border-black bg-accent px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-60"
       >
         {shareStatus === "sharing"
           ? "Preparing..."
@@ -867,33 +871,31 @@ function WrapPage({
             onClick={() => setPreview(null)}
           >
             <div
-              className="w-full max-w-sm rounded-2xl border-2 border-black bg-[#FFFDF7] p-5"
+              ref={shareDialogRef}
+              tabIndex={-1}
+              className="w-full max-w-sm rounded-2xl border-2 border-black bg-surface p-5 focus:outline-none"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-display text-2xl font-black uppercase leading-none text-black">Share Recap</h3>
-                <button
-                  type="button"
+                <CloseButton
                   onClick={() => setPreview(null)}
-                  aria-label="Close share dialog"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white text-base font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer"
-                >
-                  ×
-                </button>
+                  ariaLabel="Close share dialog"
+                />
               </div>
               {preview.dataUrl && (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={preview.dataUrl}
                   alt={`${page.playerName}'s ${page.year} Pickleball Recap card`}
-                  className="mt-4 aspect-[3/4] w-full rounded-xl border-2 border-black object-contain bg-[#f7f4ee]"
+                  className="mt-4 aspect-[3/4] w-full rounded-xl border-2 border-black object-contain bg-canvas"
                 />
               )}
               <div className="mt-4 space-y-2.5">
                 <button
                   type="button"
                   onClick={handleDownload}
-                  className="w-full rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                  className="w-full rounded-xl border-2 border-black bg-accent px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                 >
                   {modalFeedback === "downloaded" ? "Image Saved!" : "Download Image"}
                 </button>
@@ -901,14 +903,14 @@ function WrapPage({
                   <button
                     type="button"
                     onClick={handleCopyImage}
-                    className="rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                    className="rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                   >
                     {modalFeedback === "image-copied" ? "Copied!" : "Copy Image"}
                   </button>
                   <button
                     type="button"
                     onClick={handleCopyText}
-                    className="rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                    className="rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                   >
                     {modalFeedback === "text-copied" ? "Copied!" : "Copy Text"}
                   </button>
@@ -1297,8 +1299,8 @@ function YearCalendarHeatmap({
         <span className="flex items-center gap-1 text-[9px] text-neutral-600" aria-hidden="true">
           <span>Less</span>
           <span className="inline-block h-2 w-2 rounded-[2px] bg-[#e8e3d8]" />
-          <span className="inline-block h-2 w-2 rounded-[2px] border border-black bg-[#ccff00]" />
-          <span className="inline-block h-2 w-2 rounded-[2px] border border-black bg-[#65a30d]" />
+          <span className="inline-block h-2 w-2 rounded-[2px] border border-black bg-accent" />
+          <span className="inline-block h-2 w-2 rounded-[2px] border border-black bg-lime-600" />
           <span className="inline-block h-2 w-2 rounded-[2px] bg-black" />
           <span>More</span>
         </span>
@@ -1594,7 +1596,7 @@ function AlmostTherePage({
               leftValue={Math.min(closestScores[0], closestScores[1])}
               rightLabel={page.closestLossOpponent}
               rightValue={Math.max(closestScores[0], closestScores[1])}
-              leftClassName="bg-[#FFFDF7]"
+              leftClassName="bg-surface"
               rightClassName="bg-black"
             />
           </div>
@@ -1665,7 +1667,7 @@ function SerialRematcherPage({
               leftValue={h2h[0]}
               rightLabel="Losses"
               rightValue={h2h[1]}
-              leftClassName="bg-[#ccff00]"
+              leftClassName="bg-accent"
               rightClassName="bg-black"
             />
           </div>
@@ -1902,7 +1904,7 @@ function UpsetOfTheSeasonPage({
               leftValue={Math.max(scores[0], scores[1])}
               rightLabel="Favorites"
               rightValue={Math.min(scores[0], scores[1])}
-              leftClassName="bg-[#ccff00]"
+              leftClassName="bg-accent"
               rightClassName="bg-black"
             />
           </div>
@@ -1979,7 +1981,7 @@ function PlotTwistPage({
               leftValue={Math.min(scores[0], scores[1])}
               rightLabel="Opp"
               rightValue={Math.max(scores[0], scores[1])}
-              leftClassName="bg-[#FFFDF7]"
+              leftClassName="bg-surface"
               rightClassName="bg-black"
             />
           </div>

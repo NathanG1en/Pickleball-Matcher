@@ -4,7 +4,7 @@ export default function TournamentDetailLoading() {
   return (
     <SkeletonPage
       label="Loading tournament"
-      className="min-h-screen p-4 sm:p-6 max-w-4xl mx-auto space-y-6 pb-24"
+      className="min-h-dvh p-4 sm:p-6 max-w-4xl mx-auto space-y-6 pb-24"
     >
       <div className="flex items-center justify-between gap-3">
         <Skeleton className="h-9 w-28 rounded-xl" />

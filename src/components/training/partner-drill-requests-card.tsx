@@ -46,14 +46,14 @@ export function PartnerDrillRequestsCard({ requests: initialRequests }: PartnerD
   return (
     <section
       data-testid="partner-drill-requests-card"
-      className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-4 sm:p-5 space-y-3"
+      className="bg-surface border-2 border-black rounded-2xl p-4 sm:p-5 space-y-3"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight">
             Partner Drill Requests
           </h2>
-          <span className="px-2 py-0.5 rounded-full bg-[#ccff00] border border-black text-xs font-black leading-none">
+          <span className="px-2 py-0.5 rounded-full bg-accent border border-black text-xs font-black leading-none">
             {requests.length}
           </span>
         </div>
@@ -122,7 +122,7 @@ export function PartnerDrillRequestsCard({ requests: initialRequests }: PartnerD
                   disabled={isHandling}
                   onClick={() => handleRespond(req.participantId, "accepted")}
                   aria-label={`Accept ${req.challengeTitle} from ${req.recordedByName}`}
-                  className="min-h-[36px] px-3 rounded-xl bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] inline-flex items-center gap-1 cursor-pointer touch-manipulation select-none disabled:opacity-50"
+                  className="min-h-[36px] px-3 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] inline-flex items-center gap-1 cursor-pointer touch-manipulation select-none disabled:opacity-50"
                 >
                   <CheckIcon className="w-3.5 h-3.5 stroke-3" />
                   <span>Accept</span>

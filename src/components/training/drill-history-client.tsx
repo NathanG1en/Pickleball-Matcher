@@ -12,6 +12,200 @@ function toLocalDateStr(dateInput: Date | string): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+interface AttemptEditFormProps {
+  readonly resultId: string;
+  readonly challenge: ChallengeTemplateRecord;
+  readonly groupId?: string | null;
+  readonly initialScorePrimary: number;
+  readonly initialScoreSecondary?: number | null;
+  readonly initialNotes?: string | null;
+  readonly initialRecordedAt: Date | string;
+  readonly attemptLabel: string;
+  readonly dateLabel?: string;
+  readonly isPartnerAttempt?: boolean;
+  readonly showDeleteInside?: boolean;
+  readonly className?: string;
+  readonly onCancel: () => void;
+  readonly onSaved?: () => void;
+  readonly onDeleted?: () => void;
+}
+
+function AttemptEditForm({
+  resultId,
+  challenge,
+  groupId,
+  initialScorePrimary,
+  initialScoreSecondary,
+  initialNotes,
+  initialRecordedAt,
+  attemptLabel,
+  dateLabel = "Practice Date",
+  isPartnerAttempt = false,
+  showDeleteInside = false,
+  className = "",
+  onCancel,
+  onSaved,
+  onDeleted,
+}: AttemptEditFormProps) {
+  const router = useRouter();
+  const [scorePrimary, setScorePrimary] = useState<number>(initialScorePrimary);
+  const [scoreSecondary, setScoreSecondary] = useState<number>(initialScoreSecondary ?? 20);
+  const [practiceDate, setPracticeDate] = useState<string>(() => toLocalDateStr(initialRecordedAt));
+  const [notes, setNotes] = useState<string>(initialNotes ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const todayStr = toLocalDateStr(new Date());
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    startTransition(async () => {
+      const res = await updateTrainingResultAction({
+        resultId,
+        challengeId: challenge.id,
+        groupId: groupId ?? null,
+        scorePrimary: Number(scorePrimary),
+        scoreSecondary: challenge.trackingFormat === "accuracy" ? Number(scoreSecondary) : null,
+        notes: notes.trim() ? notes.trim() : null,
+        practiceDate: practiceDate || undefined,
+      });
+      if (res.ok) {
+        onCancel();
+        router.refresh();
+        onSaved?.();
+      } else {
+        setError(res.error);
+      }
+    });
+  };
+
+  return (
+    <form
+      onSubmit={handleSave}
+      className={`w-full p-3 rounded-xl bg-white border-2 border-black space-y-2.5 ${className}`}
+    >
+      {isPartnerAttempt && (
+        <p className="text-[11px] font-bold text-neutral-600">
+          Updating your score only (your partner&apos;s score stays unchanged).
+        </p>
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div>
+          <label htmlFor={`edit-primary-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
+            {challenge.trackingFormat === "accuracy"
+              ? "Shots In"
+              : challenge.trackingFormat === "timed"
+              ? "Duration (sec)"
+              : challenge.scoreUnit}
+          </label>
+          <input
+            id={`edit-primary-${resultId}`}
+            type="number"
+            inputMode={challenge.trackingFormat === "timed" ? "decimal" : "numeric"}
+            pattern={challenge.trackingFormat === "timed" ? undefined : "[0-9]*"}
+            min={0}
+            step={challenge.trackingFormat === "timed" ? 0.1 : 1}
+            value={scorePrimary}
+            onChange={(e) => setScorePrimary(Number(e.target.value))}
+            className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
+          />
+        </div>
+
+        {challenge.trackingFormat === "accuracy" && (
+          <div>
+            <label htmlFor={`edit-secondary-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
+              Total Attempts
+            </label>
+            <input
+              id={`edit-secondary-${resultId}`}
+              type="number"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              min={1}
+              value={scoreSecondary}
+              onChange={(e) => setScoreSecondary(Number(e.target.value))}
+              className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
+            />
+          </div>
+        )}
+
+        {!isPartnerAttempt && (
+          <>
+            <div className="min-w-0">
+              <label htmlFor={`edit-date-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
+                {dateLabel}
+              </label>
+              <input
+                id={`edit-date-${resultId}`}
+                type="date"
+                max={todayStr}
+                value={practiceDate}
+                onChange={(e) => setPracticeDate(e.target.value)}
+                className="w-full h-9 px-2.5 text-xs font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
+              />
+            </div>
+
+            <div className={challenge.trackingFormat === "accuracy" ? "" : "sm:col-span-2"}>
+              <label htmlFor={`edit-notes-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
+                Notes
+              </label>
+              <input
+                id={`edit-notes-${resultId}`}
+                type="text"
+                maxLength={500}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Optional notes"
+                className="w-full h-9 px-2.5 text-xs rounded-lg border-2 border-black/30 focus:border-black bg-white focus:outline-none"
+              />
+            </div>
+          </>
+        )}
+      </div>
+
+      {error && (
+        <p role="alert" className="text-xs font-bold text-rose-700">
+          {error}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          {showDeleteInside && (
+            <DeleteAttemptButton
+              resultId={resultId}
+              challengeId={challenge.id}
+              groupId={groupId ?? null}
+              attemptLabel={attemptLabel}
+              onDeleted={() => {
+                onCancel();
+                onDeleted?.();
+              }}
+            />
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={onCancel}
+            className="min-h-[34px] px-3 rounded-lg bg-white border border-black text-xs font-bold cursor-pointer touch-manipulation select-none"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={isPending}
+            className="min-h-[34px] px-3 rounded-lg bg-accent hover:bg-accent-hover text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] cursor-pointer touch-manipulation select-none disabled:opacity-50"
+          >
+            {isPending ? "Saving..." : "Save Changes"}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
 /** Result logger for the drill history page; refreshes the history after a save or undo. */
 export function DrillHistoryLogger({
   challenge,
@@ -71,38 +265,7 @@ export function EditableAttemptRow({
   readonly onDeleted?: () => void;
   readonly children: React.ReactNode;
 }) {
-  const router = useRouter();
   const [editing, setEditing] = useState(false);
-  const [scorePrimary, setScorePrimary] = useState<number>(initialScorePrimary);
-  const [scoreSecondary, setScoreSecondary] = useState<number>(initialScoreSecondary ?? 20);
-  const [practiceDate, setPracticeDate] = useState<string>(() => toLocalDateStr(initialRecordedAt));
-  const [notes, setNotes] = useState<string>(initialNotes ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
-  const todayStr = toLocalDateStr(new Date());
-
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    startTransition(async () => {
-      const res = await updateTrainingResultAction({
-        resultId,
-        challengeId: challenge.id,
-        groupId: groupId ?? null,
-        scorePrimary: Number(scorePrimary),
-        scoreSecondary: challenge.trackingFormat === "accuracy" ? Number(scoreSecondary) : null,
-        notes: notes.trim() ? notes.trim() : null,
-        practiceDate: practiceDate || undefined,
-      });
-      if (res.ok) {
-        setEditing(false);
-        router.refresh();
-        if (onSaved) onSaved();
-      } else {
-        setError(res.error);
-      }
-    });
-  };
 
   return (
     <div className="w-full space-y-2">
@@ -113,14 +276,7 @@ export function EditableAttemptRow({
             {canEdit && (
               <button
                 type="button"
-                onClick={() => {
-                  setError(null);
-                  setScorePrimary(initialScorePrimary);
-                  setScoreSecondary(initialScoreSecondary ?? 20);
-                  setPracticeDate(toLocalDateStr(initialRecordedAt));
-                  setNotes(initialNotes ?? "");
-                  setEditing((prev) => !prev);
-                }}
+                onClick={() => setEditing((prev) => !prev)}
                 aria-label={editing ? `Close edit for ${attemptLabel}` : `Edit attempt ${attemptLabel}`}
                 className="min-h-[36px] min-w-[44px] px-2.5 rounded-lg text-xs font-bold text-neutral-600 hover:text-black hover:bg-neutral-100 cursor-pointer touch-manipulation select-none"
               >
@@ -141,129 +297,22 @@ export function EditableAttemptRow({
       </div>
 
       {editing && (
-        <form
-          onSubmit={handleSave}
-          className="w-full p-3 rounded-xl bg-white border-2 border-black space-y-2.5"
-        >
-          {isPartnerAttempt && (
-            <p className="text-[11px] font-bold text-neutral-600">
-              Updating your score only (your partner&apos;s score stays unchanged).
-            </p>
-          )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div>
-              <label htmlFor={`edit-primary-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
-                {challenge.trackingFormat === "accuracy"
-                  ? "Shots In"
-                  : challenge.trackingFormat === "timed"
-                  ? "Duration (sec)"
-                  : challenge.scoreUnit}
-              </label>
-              <input
-                id={`edit-primary-${resultId}`}
-                type="number"
-                inputMode={challenge.trackingFormat === "timed" ? "decimal" : "numeric"}
-                pattern={challenge.trackingFormat === "timed" ? undefined : "[0-9]*"}
-                min={0}
-                step={challenge.trackingFormat === "timed" ? 0.1 : 1}
-                value={scorePrimary}
-                onChange={(e) => setScorePrimary(Number(e.target.value))}
-                className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none"
-              />
-            </div>
-
-            {challenge.trackingFormat === "accuracy" && (
-              <div>
-                <label htmlFor={`edit-secondary-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
-                  Total Attempts
-                </label>
-                <input
-                  id={`edit-secondary-${resultId}`}
-                  type="number"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  min={1}
-                  value={scoreSecondary}
-                  onChange={(e) => setScoreSecondary(Number(e.target.value))}
-                  className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none"
-                />
-              </div>
-            )}
-
-            {!isPartnerAttempt && (
-              <>
-                <div className="min-w-0">
-                  <label htmlFor={`edit-date-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
-                    Practice Date
-                  </label>
-                  <input
-                    id={`edit-date-${resultId}`}
-                    type="date"
-                    max={todayStr}
-                    value={practiceDate}
-                    onChange={(e) => setPracticeDate(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-bold rounded-lg border-2 border-black bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div className={challenge.trackingFormat === "accuracy" ? "" : "sm:col-span-2"}>
-                  <label htmlFor={`edit-notes-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
-                    Notes
-                  </label>
-                  <input
-                    id={`edit-notes-${resultId}`}
-                    type="text"
-                    maxLength={500}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Optional notes"
-                    className="w-full h-9 px-2.5 text-xs rounded-lg border-2 border-black/30 focus:border-black bg-white focus:outline-none"
-                  />
-                </div>
-              </>
-            )}
-          </div>
-
-          {error && (
-            <p role="alert" className="text-xs font-bold text-rose-700">
-              {error}
-            </p>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              {canDelete && deleteInsideEdit && (
-                <DeleteAttemptButton
-                  resultId={resultId}
-                  challengeId={challenge.id}
-                  groupId={groupId ?? null}
-                  attemptLabel={attemptLabel}
-                  onDeleted={() => {
-                    setEditing(false);
-                    onDeleted?.();
-                  }}
-                />
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => setEditing(false)}
-                className="min-h-[34px] px-3 rounded-lg bg-white border border-black text-xs font-bold cursor-pointer touch-manipulation select-none"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isPending}
-                className="min-h-[34px] px-3 rounded-lg bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] cursor-pointer touch-manipulation select-none disabled:opacity-50"
-              >
-                {isPending ? "Saving..." : "Save Changes"}
-              </button>
-            </div>
-          </div>
-        </form>
+        <AttemptEditForm
+          resultId={resultId}
+          challenge={challenge}
+          groupId={groupId}
+          initialScorePrimary={initialScorePrimary}
+          initialScoreSecondary={initialScoreSecondary}
+          initialNotes={initialNotes}
+          initialRecordedAt={initialRecordedAt}
+          attemptLabel={attemptLabel}
+          dateLabel="Practice Date"
+          isPartnerAttempt={isPartnerAttempt}
+          showDeleteInside={canDelete && deleteInsideEdit}
+          onCancel={() => setEditing(false)}
+          onSaved={onSaved}
+          onDeleted={onDeleted}
+        />
       )}
     </div>
   );
@@ -291,28 +340,13 @@ export function EditAttemptButton({
   readonly attemptLabel: string;
   readonly onSaved?: () => void;
 }) {
-  const router = useRouter();
   const [editing, setEditing] = useState(false);
-  const [scorePrimary, setScorePrimary] = useState<number>(initialScorePrimary);
-  const [scoreSecondary, setScoreSecondary] = useState<number>(initialScoreSecondary ?? 20);
-  const [practiceDate, setPracticeDate] = useState<string>(() => toLocalDateStr(initialRecordedAt));
-  const [notes, setNotes] = useState<string>(initialNotes ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
-  const todayStr = toLocalDateStr(new Date());
 
   if (!editing) {
     return (
       <button
         type="button"
-        onClick={() => {
-          setError(null);
-          setScorePrimary(initialScorePrimary);
-          setScoreSecondary(initialScoreSecondary ?? 20);
-          setPracticeDate(toLocalDateStr(initialRecordedAt));
-          setNotes(initialNotes ?? "");
-          setEditing(true);
-        }}
+        onClick={() => setEditing(true)}
         aria-label={`Edit attempt ${attemptLabel}`}
         className="min-h-[36px] px-2.5 rounded-lg text-xs font-bold text-neutral-600 hover:text-black hover:bg-neutral-100 cursor-pointer touch-manipulation select-none"
       >
@@ -321,128 +355,21 @@ export function EditAttemptButton({
     );
   }
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    startTransition(async () => {
-      const res = await updateTrainingResultAction({
-        resultId,
-        challengeId: challenge.id,
-        groupId: groupId ?? null,
-        scorePrimary: Number(scorePrimary),
-        scoreSecondary: challenge.trackingFormat === "accuracy" ? Number(scoreSecondary) : null,
-        notes: notes.trim() ? notes.trim() : null,
-        practiceDate: practiceDate || undefined,
-      });
-      if (res.ok) {
-        setEditing(false);
-        router.refresh();
-        if (onSaved) onSaved();
-      } else {
-        setError(res.error);
-      }
-    });
-  };
-
   return (
-    <form
-      onSubmit={handleSave}
-      className="w-full mt-2 p-3 rounded-xl bg-white border-2 border-black space-y-2.5"
-    >
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <div>
-          <label htmlFor={`edit-primary-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
-            {challenge.trackingFormat === "accuracy"
-              ? "Shots In"
-              : challenge.trackingFormat === "timed"
-              ? "Duration (sec)"
-              : challenge.scoreUnit}
-          </label>
-          <input
-            id={`edit-primary-${resultId}`}
-            type="number"
-            inputMode={challenge.trackingFormat === "timed" ? "decimal" : "numeric"}
-            pattern={challenge.trackingFormat === "timed" ? undefined : "[0-9]*"}
-            min={0}
-            step={challenge.trackingFormat === "timed" ? 0.1 : 1}
-            value={scorePrimary}
-            onChange={(e) => setScorePrimary(Number(e.target.value))}
-            className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none"
-          />
-        </div>
-
-        {challenge.trackingFormat === "accuracy" && (
-          <div>
-            <label htmlFor={`edit-secondary-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
-              Total Attempts
-            </label>
-            <input
-              id={`edit-secondary-${resultId}`}
-              type="number"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              min={1}
-              value={scoreSecondary}
-              onChange={(e) => setScoreSecondary(Number(e.target.value))}
-              className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none"
-            />
-          </div>
-        )}
-
-        <div className="min-w-0">
-          <label htmlFor={`edit-date-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
-            Date
-          </label>
-          <input
-            id={`edit-date-${resultId}`}
-            type="date"
-            max={todayStr}
-            value={practiceDate}
-            onChange={(e) => setPracticeDate(e.target.value)}
-            className="w-full h-9 px-2.5 text-xs font-bold rounded-lg border-2 border-black bg-white focus:outline-none"
-          />
-        </div>
-
-        <div className={challenge.trackingFormat === "accuracy" ? "" : "sm:col-span-2"}>
-          <label htmlFor={`edit-notes-${resultId}`} className="block text-[11px] font-bold text-neutral-600 mb-1">
-            Notes
-          </label>
-          <input
-            id={`edit-notes-${resultId}`}
-            type="text"
-            maxLength={500}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Optional notes"
-            className="w-full h-9 px-2.5 text-xs rounded-lg border-2 border-black/30 focus:border-black bg-white focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {error && (
-        <p role="alert" className="text-xs font-bold text-rose-700">
-          {error}
-        </p>
-      )}
-
-      <div className="flex items-center justify-end gap-2">
-        <button
-          type="button"
-          disabled={isPending}
-          onClick={() => setEditing(false)}
-          className="min-h-[34px] px-3 rounded-lg bg-white border border-black text-xs font-bold cursor-pointer touch-manipulation select-none"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={isPending}
-          className="min-h-[34px] px-3 rounded-lg bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] cursor-pointer touch-manipulation select-none disabled:opacity-50"
-        >
-          {isPending ? "Saving..." : "Save Changes"}
-        </button>
-      </div>
-    </form>
+    <AttemptEditForm
+      resultId={resultId}
+      challenge={challenge}
+      groupId={groupId}
+      initialScorePrimary={initialScorePrimary}
+      initialScoreSecondary={initialScoreSecondary}
+      initialNotes={initialNotes}
+      initialRecordedAt={initialRecordedAt}
+      attemptLabel={attemptLabel}
+      dateLabel="Date"
+      className="mt-2"
+      onCancel={() => setEditing(false)}
+      onSaved={onSaved}
+    />
   );
 }
 

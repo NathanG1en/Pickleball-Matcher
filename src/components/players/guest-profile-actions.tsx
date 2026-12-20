@@ -30,7 +30,7 @@ export function GuestShareButton({
         type="button"
         onClick={() => setIsOpen(true)}
         aria-label={`Share ${guestName}'s guest profile`}
-        className="min-h-10 py-2 px-3.5 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+        className="min-h-10 py-2 px-3.5 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
       >
         <ShareIcon className="w-4 h-4 shrink-0" />
         <span>Share</span>
@@ -81,7 +81,7 @@ export function GuestAddToGroupCard({
   };
 
   return (
-    <section className="rounded-2xl border-2 border-black bg-[#F4F4F5] p-5 space-y-3">
+    <section className="rounded-2xl border-2 border-black bg-zinc-100 p-5 space-y-3">
       <div className="space-y-1">
         <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
           Add to your group
@@ -108,7 +108,7 @@ export function GuestAddToGroupCard({
             aria-label="Select group"
             value={selectedGroupId}
             onChange={(e) => setSelectedGroupId(e.target.value)}
-            className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none"
+            className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
           >
             {organizableGroups.map((group) => (
               <option key={group.id} value={group.id}>
@@ -171,7 +171,7 @@ export function GuestClaimCard({
 
   if (!viewerUsername) {
     return (
-      <section className="rounded-2xl border-2 border-black bg-[#F4F4F5] p-5 space-y-3">
+      <section className="rounded-2xl border-2 border-black bg-zinc-100 p-5 space-y-3">
         <div className="space-y-1">
           <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
             Claim this profile
@@ -199,7 +199,7 @@ export function GuestClaimCard({
   }
 
   return (
-    <section className="rounded-2xl border-2 border-black bg-[#F4F4F5] p-5 space-y-3">
+    <section className="rounded-2xl border-2 border-black bg-zinc-100 p-5 space-y-3">
       <div className="space-y-1">
         <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
           Claim this profile

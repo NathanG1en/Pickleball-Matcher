@@ -1,17 +1,19 @@
 "use server";
 
+import { publicErrorMessage } from "@/lib/errors/public-error";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { compare, hash } from "bcryptjs";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { getActionRepository, getActivePlayerAccountId, requirePlayer } from "@/app/actions/action-context";
+import { getActionRepository, getActivePlayerAccountId, getLoginThrottle, requirePlayer } from "@/app/actions/action-context";
+import { clientAddressFrom, lockedOutMessage, loginSubjectHash } from "@/lib/auth/login-throttle";
+import type { DomainRepository } from "@/lib/domain/repositories";
 import { createPlayerSession, PLAYER_SESSION_COOKIE, playerSessionCookieOptions } from "@/lib/auth/player-session";
-import { recordGuestPlayer } from "@/lib/auth/guest-session";
+import { clearGuestPlayer } from "@/lib/auth/guest-session";
 import { clearPendingGoogleSignup, readPendingGoogleSignup } from "@/lib/auth/pending-google-signup";
 import { isValidAvatarColor, isValidAvatarIcon } from "@/lib/domain/avatar";
 import {
   completeGoogleSignupSchema,
-  joinAsGuestSchema,
   joinGroupInviteSchema,
   joinPublicGroupSchema,
   playerLoginSchema,
@@ -47,6 +49,30 @@ function getAppBaseUrl(): string {
 export type PlayerActionResult<T = void> =
   | { ok: true; data: T }
   | { ok: false; error: string; fieldErrors?: Record<string, string[]> };
+
+/** A session cookie for an existing account, issued at its current session version (#220). */
+async function sessionTokenForAccount(repository: DomainRepository, accountId: string): Promise<string> {
+  return createPlayerSession(accountId, (await repository.getPlayerSessionVersion(accountId)) ?? 0);
+}
+
+/** Replaces this device's session cookie after the account's session version moved on. */
+async function reissueSessionCookie(repository: DomainRepository, accountId: string): Promise<void> {
+  const token = await sessionTokenForAccount(repository, accountId);
+  try {
+    (await cookies()).set(PLAYER_SESSION_COOKIE, token, playerSessionCookieOptions);
+  } catch {
+    // Non-request test contexts.
+  }
+}
+
+/** The sign-in throttle subject for this request (outside a request, the address is "unknown"). */
+async function loginThrottleSubject(identifier: string): Promise<string> {
+  try {
+    return loginSubjectHash(identifier, clientAddressFrom(await headers()));
+  } catch {
+    return loginSubjectHash(identifier, "unknown");
+  }
+}
 
 export async function playerSignupAction(input: unknown): Promise<PlayerActionResult<{ accountId: string }>> {
   const parsed = playerSignupSchema.safeParse(input);
@@ -160,7 +186,7 @@ export async function playerSignupAction(input: unknown): Promise<PlayerActionRe
     if (error && typeof error === "object" && "code" in error && (error.code === "23505" || error.code === "SQLITE_CONSTRAINT_UNIQUE")) {
       return { ok: false, error: "That username or email is already taken.", fieldErrors: { username: ["That username is already taken."] } };
     }
-    return { ok: false, error: error instanceof Error ? error.message : "Unable to create player account." };
+    return { ok: false, error: publicErrorMessage(error, "Unable to create player account.") };
   }
 }
 
@@ -186,7 +212,7 @@ export async function completeGoogleSignupAction(input: unknown): Promise<Player
     const existingForEmail = await repository.getPlayerAccountByEmail(pending.email);
     if (existingForEmail) {
       await clearPendingGoogleSignup();
-      const token = await createPlayerSession(existingForEmail.id);
+      const token = await sessionTokenForAccount(repository, existingForEmail.id);
       (await cookies()).set(PLAYER_SESSION_COOKIE, token, playerSessionCookieOptions);
       return { ok: true, data: { accountId: existingForEmail.id } };
     }
@@ -237,13 +263,33 @@ export async function playerLoginAction(input: unknown): Promise<PlayerActionRes
       ""
     ).trim().toLowerCase();
     const repository = getActionRepository();
+    // Repeated failures for this identifier from this client are throttled (#220). The
+    // throttle never blocks sign-in on its own failure: it only ever adds a lockout.
+    const throttle = getLoginThrottle();
+    const subject = await loginThrottleSubject(rawIdentifier);
+    const throttleRecord = async (outcome: "check" | "failure" | "success") => {
+      try {
+        return await throttle.record(subject, outcome);
+      } catch (error) {
+        console.error("[auth] Sign-in throttle unavailable:", error);
+        return { allowed: true, retryAfterSeconds: 0 };
+      }
+    };
+    const gate = await throttleRecord("check");
+    if (!gate.allowed) return { ok: false, error: lockedOutMessage(gate.retryAfterSeconds) };
+
     let account = await repository.getPlayerAccountByUsername(rawIdentifier);
     if (!account) {
       account = await repository.getPlayerAccountByEmail(rawIdentifier);
     }
     const validPassword = await compare(parsed.data.password, account?.passwordHash ?? DUMMY_PASSWORD_HASH);
-    if (!account || !validPassword) return { ok: false, error: "Unable to sign in. Check your username or email and password." };
-    const token = await createPlayerSession(account.id);
+    if (!account || !validPassword) {
+      const after = await throttleRecord("failure");
+      if (!after.allowed) return { ok: false, error: lockedOutMessage(after.retryAfterSeconds) };
+      return { ok: false, error: "Unable to sign in. Check your username or email and password." };
+    }
+    await throttleRecord("success");
+    const token = await sessionTokenForAccount(repository, account.id);
     try {
       (await cookies()).set(PLAYER_SESSION_COOKIE, token, playerSessionCookieOptions);
     } catch {
@@ -358,7 +404,7 @@ export async function updatePlayerUsernameAction(input: unknown): Promise<Player
     ) {
       return { ok: false, error: "That username is already taken." };
     }
-    return { ok: false, error: error instanceof Error ? error.message : "Unable to update username." };
+    return { ok: false, error: publicErrorMessage(error, "Unable to update username.") };
   }
 }
 
@@ -438,59 +484,17 @@ export async function joinGroupViaInviteAction(input: unknown): Promise<PlayerAc
   }
 }
 
-function normalizeGuestName(name: string): string {
-  return name.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-}
-
-export async function joinAsGuestAction(
+export async function clearGuestSessionAction(
   input: unknown,
-): Promise<PlayerActionResult<{ playerId: string; groupId: string; rejoined: boolean }>> {
-  const parsed = joinAsGuestSchema.safeParse(input);
+): Promise<PlayerActionResult<{ groupId: string }>> {
+  const parsed = joinPublicGroupSchema.safeParse(input);
   if (!parsed.success) {
-    const fieldErrors = parsed.error.flatten().fieldErrors;
-    return { ok: false, error: "Please enter your name.", fieldErrors };
+    return { ok: false, error: "Choose a valid group." };
   }
-  try {
-    const repository = getActionRepository();
-    const group = await repository.getGroup(parsed.data.groupId);
-    if (!group) return { ok: false, error: "This group does not exist." };
-
-    // Organizers often pre-add regulars as guests before sharing the invite link.
-    // A guest who joins under the same name is that person: reuse their roster
-    // spot instead of creating a twin who would be scheduled on two courts.
-    const wantedName = normalizeGuestName(parsed.data.name);
-    const roster = await repository.listPlayers(parsed.data.groupId);
-    const existingGuest = roster.find(
-      (player) => player.active && !player.accountId && normalizeGuestName(player.name) === wantedName,
-    );
-    if (existingGuest) {
-      await recordGuestPlayer(parsed.data.groupId, existingGuest.id);
-      revalidatePath(`/g/${parsed.data.groupId}`);
-      return { ok: true, data: { playerId: existingGuest.id, groupId: parsed.data.groupId, rejoined: true } };
-    }
-
-    const initialRating = parsed.data.initialRating ?? DEFAULT_RATING[parsed.data.skillLevel ?? "intermediate"];
-    const playerId = `ply_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
-    const newPlayer = {
-      id: playerId,
-      groupId: parsed.data.groupId,
-      name: parsed.data.name,
-      initialRating,
-      rating: initialRating,
-      ratedGamesPlayed: 0,
-      active: true,
-      accountId: null,
-    };
-    await repository.createPlayer(newPlayer);
-    await recordGuestPlayer(parsed.data.groupId, playerId);
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/join`);
-    revalidatePath(`/g/${parsed.data.groupId}/players`);
-    return { ok: true, data: { playerId, groupId: parsed.data.groupId, rejoined: false } };
-  } catch (error) {
-    console.error("joinAsGuestAction failed", error);
-    return { ok: false, error: "We couldn't add you to this group right now. Please try again in a moment." };
-  }
+  await clearGuestPlayer(parsed.data.groupId);
+  revalidatePath(`/g/${parsed.data.groupId}`);
+  revalidatePath(`/g/${parsed.data.groupId}/join`);
+  return { ok: true, data: { groupId: parsed.data.groupId } };
 }
 
 export async function requestPasswordResetAction(
@@ -514,7 +518,7 @@ export async function requestPasswordResetAction(
       if (isNeonAuthConfigured()) {
         const otpRes = await neonSendPasswordResetOtp(account.email).catch((err) => ({
           success: false,
-          error: err instanceof Error ? err.message : "Network error",
+          error: publicErrorMessage(err, "Network error"),
         }));
         if (!otpRes.success) {
           console.error("[Neon Auth] Password reset OTP failed:", otpRes.error);
@@ -571,8 +575,11 @@ export async function resetPasswordAction(input: unknown): Promise<PlayerActionR
         return { ok: false, error: "This reset code or link is invalid or has expired. Please request a new one." };
       }
       const newHash = await hash(parsed.data.password, PASSWORD_HASH_COST);
+      const signedInAsTarget = (await getActivePlayerAccountId()) === tokenRecord.accountId;
       await repository.updatePlayerAccountPassword(tokenRecord.accountId, newHash);
       await repository.deletePasswordResetToken(tokenRecord.id);
+      // A reset signs every other device out (#220); a device already signed in to this account stays in.
+      if (signedInAsTarget) await reissueSessionCookie(repository, tokenRecord.accountId);
       return { ok: true, data: { success: true } };
     }
 
@@ -599,7 +606,9 @@ export async function resetPasswordAction(input: unknown): Promise<PlayerActionR
         });
         if (neonRes.success) {
           const newHash = await hash(parsed.data.password, PASSWORD_HASH_COST);
+          const signedInAsTarget = (await getActivePlayerAccountId()) === targetAccountId;
           await repository.updatePlayerAccountPassword(targetAccountId, newHash);
+          if (signedInAsTarget) await reissueSessionCookie(repository, targetAccountId);
           return { ok: true, data: { success: true } };
         }
         console.error("[Neon Auth] Password reset verification failed:", neonRes.error);
@@ -714,7 +723,7 @@ export async function updatePlayerEmailAction(
         fieldErrors: { email: ["That email is already registered to another account."] },
       };
     }
-    return { ok: false, error: error instanceof Error ? error.message : "Unable to update email." };
+    return { ok: false, error: publicErrorMessage(error, "Unable to update email.") };
   }
 }
 
@@ -765,7 +774,7 @@ export async function resendVerificationEmailAction(): Promise<
       },
     };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Unable to resend verification email." };
+    return { ok: false, error: publicErrorMessage(error, "Unable to resend verification email.") };
   }
 }
 
@@ -884,9 +893,11 @@ export async function updatePlayerPasswordAction(
 
     const newHash = await hash(parsed.data.newPassword, PASSWORD_HASH_COST);
     await repository.updatePlayerAccountPassword(accountId, newHash);
+    // The change signs other devices out (#220); keep this device signed in.
+    await reissueSessionCookie(repository, accountId);
     return { ok: true, data: undefined };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Unable to update password." };
+    return { ok: false, error: publicErrorMessage(error, "Unable to update password.") };
   }
 }
 
@@ -920,7 +931,7 @@ export async function updateUiPreferencesAction(
   } catch (error) {
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "Unable to update preferences.",
+      error: publicErrorMessage(error, "Unable to update preferences."),
     };
   }
 }

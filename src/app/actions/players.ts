@@ -1,5 +1,6 @@
 "use server";
 
+import { publicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -131,7 +132,7 @@ export async function createPlayerAction(input: unknown): Promise<ActionResult<P
     revalidatePath("/players");
     return { ok: true, data: newPlayer };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to create player";
+    const message = publicErrorMessage(err, "Failed to create player");
     return { ok: false, error: message };
   }
 }
@@ -211,7 +212,7 @@ export async function updatePlayerAction(input: unknown): Promise<ActionResult> 
     }
     return { ok: true, data: undefined };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to update player";
+    const message = publicErrorMessage(err, "Failed to update player");
     return { ok: false, error: message };
   }
 }
@@ -235,7 +236,7 @@ export async function deletePlayerAction(input: unknown): Promise<ActionResult> 
     revalidatePath(`/g/${parsed.data.groupId}/sessions`);
     return { ok: true, data: undefined };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to delete player";
+    const message = publicErrorMessage(err, "Failed to delete player");
     return { ok: false, error: message };
   }
 }
@@ -294,7 +295,7 @@ export async function listSuggestedPlayersForGroupAction(
       .slice(0, 15);
     return { ok: true, data: available };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to load suggested players";
+    const message = publicErrorMessage(err, "Failed to load suggested players");
     return { ok: false, error: message };
   }
 }
@@ -323,7 +324,7 @@ export async function searchPlayersByUsernameAction(
     );
     return { ok: true, data: results };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to search players";
+    const message = publicErrorMessage(err, "Failed to search players");
     return { ok: false, error: message };
   }
 }
@@ -363,7 +364,7 @@ export async function updatePlayerPrivacyAction(
     }
     return { ok: true, data: undefined };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to update privacy";
+    const message = publicErrorMessage(err, "Failed to update privacy");
     return { ok: false, error: message };
   }
 }
@@ -393,7 +394,7 @@ export async function addPlayerByAccountIdAction(
     revalidatePath("/players/groups");
     return { ok: true, data: player };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to add player to group";
+    const message = publicErrorMessage(err, "Failed to add player to group");
     return { ok: false, error: message };
   }
 }
@@ -465,7 +466,7 @@ export async function linkGuestPlayerAction(
 
     return { ok: true, data: linked };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to link guest player";
+    const message = publicErrorMessage(err, "Failed to link guest player");
     return { ok: false, error: message };
   }
 }
@@ -535,7 +536,7 @@ export async function mergeGuestPlayersAction(
 
     return { ok: true, data: merged };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to merge guest players";
+    const message = publicErrorMessage(err, "Failed to merge guest players");
     return { ok: false, error: message };
   }
 }
@@ -634,7 +635,7 @@ export async function resolveImportUsernamesAction(
 
     return { ok: true, data: Object.fromEntries(resolvedEntries) };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to look up usernames";
+    const message = publicErrorMessage(err, "Failed to look up usernames");
     return { ok: false, error: message };
   }
 }
@@ -659,7 +660,7 @@ export async function listImportableGroupsAction(
       }));
     return { ok: true, data: summaries };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to load your groups";
+    const message = publicErrorMessage(err, "Failed to load your groups");
     return { ok: false, error: message };
   }
 }
@@ -769,7 +770,7 @@ export async function getImportableGroupPlayersAction(
 
     return { ok: true, data: items };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to load group players";
+    const message = publicErrorMessage(err, "Failed to load group players");
     return { ok: false, error: message };
   }
 }
@@ -848,7 +849,7 @@ export async function importPlayersAction(
               continue;
             }
           } catch (err) {
-            errors.push(err instanceof Error ? err.message : "Failed to add registered player.");
+            errors.push(publicErrorMessage(err, "Failed to add registered player."));
             continue;
           }
         }
@@ -868,7 +869,7 @@ export async function importPlayersAction(
             checkedInPlayerIds.add(player.id);
             addedPlayers.push(player);
           } catch (err) {
-            errors.push(err instanceof Error ? err.message : "Failed to check player into session.");
+            errors.push(publicErrorMessage(err, "Failed to check player into session."));
           }
         } else {
           addedPlayers.push(player);
@@ -893,7 +894,7 @@ export async function importPlayersAction(
               continue;
             }
           } catch (err) {
-            errors.push(err instanceof Error ? err.message : "Failed to add guest profile.");
+            errors.push(publicErrorMessage(err, "Failed to add guest profile."));
             continue;
           }
         }
@@ -913,7 +914,7 @@ export async function importPlayersAction(
             checkedInPlayerIds.add(player.id);
             addedPlayers.push(player);
           } catch (err) {
-            errors.push(err instanceof Error ? err.message : "Failed to check guest into session.");
+            errors.push(publicErrorMessage(err, "Failed to check guest into session."));
           }
         } else {
           addedPlayers.push(player);
@@ -941,7 +942,7 @@ export async function importPlayersAction(
             addedPlayers.push(existingGuest);
           } catch (err) {
             errors.push(
-              err instanceof Error ? err.message : `Failed to check in guest "${existingGuest.name}".`,
+              publicErrorMessage(err, `Failed to check in guest "${existingGuest.name}".`),
             );
           }
           continue;
@@ -972,7 +973,7 @@ export async function importPlayersAction(
           addedPlayers.push(newPlayer);
         } catch (err) {
           errors.push(
-            err instanceof Error ? err.message : `Failed to add guest "${newPlayer.name}".`,
+            publicErrorMessage(err, `Failed to add guest "${newPlayer.name}".`),
           );
         }
       }
@@ -1000,7 +1001,7 @@ export async function importPlayersAction(
       },
     };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to import players";
+    const message = publicErrorMessage(err, "Failed to import players");
     return { ok: false, error: message };
   }
 }
@@ -1037,7 +1038,7 @@ export async function listSharedGroupGuestsAction(
     const guests = await repository.listSharedGroupGuests(callerAccountId, groupId);
     return { ok: true, data: guests };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to load shared guests";
+    const message = publicErrorMessage(err, "Failed to load shared guests");
     return { ok: false, error: message };
   }
 }
@@ -1073,7 +1074,7 @@ export async function resolveGuestShareLinkAction(
       },
     };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to look up guest profile";
+    const message = publicErrorMessage(err, "Failed to look up guest profile");
     return { ok: false, error: message };
   }
 }
@@ -1113,7 +1114,7 @@ export async function addGuestAccountToGroupAction(
 
     return { ok: true, data: added };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to add guest profile";
+    const message = publicErrorMessage(err, "Failed to add guest profile");
     return { ok: false, error: message };
   }
 }
@@ -1166,7 +1167,7 @@ export async function linkGuestToGuestAccountAction(
 
     return { ok: true, data: linked };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to link guest profiles";
+    const message = publicErrorMessage(err, "Failed to link guest profiles");
     return { ok: false, error: message };
   }
 }
@@ -1220,7 +1221,7 @@ export async function claimGuestProfileAction(
       },
     };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to claim guest profile";
+    const message = publicErrorMessage(err, "Failed to claim guest profile");
     return { ok: false, error: message };
   }
 }

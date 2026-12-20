@@ -14,9 +14,9 @@ export const SKILL_LEVEL_OPTIONS = [
 ] as const;
 
 const SKILL_LEVEL_LABELS: Record<ChallengeSkillLevel, string> = {
-  beginner: "Beginner",
-  intermediate: "Intermediate",
-  advanced: "Advanced",
+  beginner: "2.0",
+  intermediate: "3.0",
+  advanced: "4.0",
 };
 
 const VALID_LEVELS = new Set<string>(ALL_SKILL_LEVELS);
@@ -51,12 +51,12 @@ export function formatDrillSkillLevelLabel(levels?: readonly string[] | null): s
   }
   if (normalized.length === 2) {
     if (normalized[0] === "beginner" && normalized[1] === "intermediate") {
-      return "Beginner–Intermediate";
+      return "2.0–3.0";
     }
     if (normalized[0] === "intermediate" && normalized[1] === "advanced") {
-      return "Intermediate–Advanced";
+      return "3.0–4.0";
     }
-    return "Beginner & Advanced";
+    return "2.0 & 4.0";
   }
   return "All Levels";
 }
@@ -81,9 +81,9 @@ export function drillSkillLevelSearchText(levels?: readonly string[] | null): st
   const terms: string[] = [formatDrillSkillLevelLabel(normalized).toLowerCase()];
   for (const level of normalized) {
     terms.push(level);
-    if (level === "beginner") terms.push("beg");
-    if (level === "intermediate") terms.push("mid", "int");
-    if (level === "advanced") terms.push("adv");
+    if (level === "beginner") terms.push("beg", "2.0");
+    if (level === "intermediate") terms.push("mid", "int", "3.0");
+    if (level === "advanced") terms.push("adv", "4.0");
   }
   return terms.join(" ");
 }

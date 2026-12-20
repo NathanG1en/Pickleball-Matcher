@@ -149,13 +149,13 @@ export default function NeonAuthTestPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#FDFBF7] p-4 sm:p-8 flex flex-col items-center">
+    <main className="min-h-dvh bg-surface p-4 sm:p-8 flex flex-col items-center">
       <div className="w-full max-w-2xl space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between border-b-2 border-black pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="inline-block h-3 w-3 rounded-full bg-[#00E599] motion-safe:animate-pulse" />
+              <span className="inline-block h-3 w-3 rounded-full bg-emerald motion-safe:animate-pulse" />
               <span className="text-xs font-bold text-neutral-600">
                 Evaluation Environment
               </span>
@@ -173,10 +173,10 @@ export default function NeonAuthTestPage() {
         </div>
 
         {/* Configuration Overview Card */}
-        <div className="rounded-2xl border-[3px] border-black bg-white p-4 shadow-[4px_4px_0px_0px_#000] text-xs space-y-1.5">
+        <div className="rounded-2xl border-[3px] border-black bg-white p-4 text-xs space-y-1.5">
           <div className="font-bold text-black text-sm flex items-center justify-between">
             <span>Neon Branch & Auth Settings</span>
-            <span className="rounded bg-black text-[#00E599] px-2 py-0.5 text-xs font-black">
+            <span className="rounded bg-black text-emerald px-2 py-0.5 text-xs font-black">
               LIVE BRANCH: test
             </span>
           </div>
@@ -192,7 +192,7 @@ export default function NeonAuthTestPage() {
         </div>
 
         {/* Live Session State Card */}
-        <div className="rounded-2xl border-[3px] border-black bg-[#CCFF00] p-4 shadow-[4px_4px_0px_0px_#000]">
+        <div className="rounded-2xl border-[3px] border-black bg-accent p-4">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-sm font-black uppercase text-black">
               Active Neon Auth Session
@@ -235,13 +235,13 @@ export default function NeonAuthTestPage() {
         </div>
 
         {/* Interactive Tabs */}
-        <div className="rounded-3xl border-[3px] border-black bg-white p-6 shadow-[6px_6px_0px_0px_#000]">
+        <div className="rounded-3xl border-[3px] border-black bg-white p-6">
           <div className="flex border-b-2 border-black pb-3 mb-6 gap-2">
             <button
               type="button"
               onClick={() => setActiveTab("signup")}
               className={`rounded-xl border-2 border-black px-3 py-1.5 text-sm font-bold transition-colors ${
-                activeTab === "signup" ? "bg-[#CCFF00] shadow-[2px_2px_0px_0px_#000]" : "bg-white hover:bg-neutral-100"
+                activeTab === "signup" ? "bg-accent shadow-[2px_2px_0px_0px_#000]" : "bg-white hover:bg-neutral-100"
               }`}
             >
               1. Sign Up (Send Real Email)
@@ -250,7 +250,7 @@ export default function NeonAuthTestPage() {
               type="button"
               onClick={() => setActiveTab("verify")}
               className={`rounded-xl border-2 border-black px-3 py-1.5 text-sm font-bold transition-colors ${
-                activeTab === "verify" ? "bg-[#CCFF00] shadow-[2px_2px_0px_0px_#000]" : "bg-white hover:bg-neutral-100"
+                activeTab === "verify" ? "bg-accent shadow-[2px_2px_0px_0px_#000]" : "bg-white hover:bg-neutral-100"
               }`}
             >
               2. Enter OTP Code
@@ -259,7 +259,7 @@ export default function NeonAuthTestPage() {
               type="button"
               onClick={() => setActiveTab("signin")}
               className={`rounded-xl border-2 border-black px-3 py-1.5 text-sm font-bold transition-colors ${
-                activeTab === "signin" ? "bg-[#CCFF00] shadow-[2px_2px_0px_0px_#000]" : "bg-white hover:bg-neutral-100"
+                activeTab === "signin" ? "bg-accent shadow-[2px_2px_0px_0px_#000]" : "bg-white hover:bg-neutral-100"
               }`}
             >
               3. Sign In
@@ -277,7 +277,7 @@ export default function NeonAuthTestPage() {
                   value={signUpName}
                   onChange={(e) => setSignUpName(e.target.value)}
                   placeholder="Nathan Glen"
-                  className="w-full rounded-xl border-2 border-black px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#CCFF00]"
+                  className="w-full rounded-xl border-2 border-black px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-accent"
                 />
               </div>
 
@@ -291,7 +291,7 @@ export default function NeonAuthTestPage() {
                   value={signUpEmail}
                   onChange={(e) => setSignUpEmail(e.target.value)}
                   placeholder="your.email@example.com"
-                  className="w-full rounded-xl border-2 border-black px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#CCFF00]"
+                  className="w-full rounded-xl border-2 border-black px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-accent"
                 />
                 <p className="mt-1 text-xs font-bold text-neutral-600">
                   Neon Auth will send a real 6-digit verification code to this inbox.
@@ -306,14 +306,14 @@ export default function NeonAuthTestPage() {
                   value={signUpPassword}
                   onChange={(e) => setSignUpPassword(e.target.value)}
                   placeholder="At least 8 characters"
-                  className="w-full rounded-xl border-2 border-black px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#CCFF00]"
+                  className="w-full rounded-xl border-2 border-black px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-accent"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={signUpLoading}
-                className="w-full rounded-xl border-2 border-black bg-[#CCFF00] py-2.5 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:bg-[#b8e600] disabled:opacity-50"
+                className="w-full rounded-xl border-2 border-black bg-accent py-2.5 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:bg-accent-hover disabled:opacity-50"
               >
                 {signUpLoading ? "Contacting Neon Auth…" : "Sign Up & Send Code →"}
               </button>
@@ -343,7 +343,7 @@ export default function NeonAuthTestPage() {
                   value={verifyEmail}
                   onChange={(e) => setVerifyEmail(e.target.value)}
                   placeholder="your.email@example.com"
-                  className="w-full rounded-xl border-2 border-black px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#CCFF00]"
+                  className="w-full rounded-xl border-2 border-black px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-accent"
                 />
               </div>
 
@@ -358,7 +358,7 @@ export default function NeonAuthTestPage() {
                   onChange={(e) => setVerifyOtp(e.target.value)}
                   placeholder="123456"
                   maxLength={6}
-                  className="w-full rounded-xl border-2 border-black px-3 py-2 text-center text-xl font-mono font-black tracking-widest shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#CCFF00]"
+                  className="w-full rounded-xl border-2 border-black px-3 py-2 text-center text-xl font-mono font-black tracking-widest shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-accent"
                 />
                 <p className="mt-1 text-xs font-bold text-neutral-600">
                   Check the inbox of {verifyEmail || "your email"} for the code from <code>auth@mail.myneon.app</code>.
@@ -369,7 +369,7 @@ export default function NeonAuthTestPage() {
                 <button
                   type="submit"
                   disabled={verifyLoading}
-                  className="flex-1 rounded-xl border-2 border-black bg-[#CCFF00] py-2.5 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:bg-[#b8e600] disabled:opacity-50"
+                  className="flex-1 rounded-xl border-2 border-black bg-accent py-2.5 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:bg-accent-hover disabled:opacity-50"
                 >
                   {verifyLoading ? "Verifying…" : "Confirm Code →"}
                 </button>
@@ -408,7 +408,7 @@ export default function NeonAuthTestPage() {
                   value={signInEmail}
                   onChange={(e) => setSignInEmail(e.target.value)}
                   placeholder="your.email@example.com"
-                  className="w-full rounded-xl border-2 border-black px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#CCFF00]"
+                  className="w-full rounded-xl border-2 border-black px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-accent"
                 />
               </div>
 
@@ -420,14 +420,14 @@ export default function NeonAuthTestPage() {
                   value={signInPassword}
                   onChange={(e) => setSignInPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-xl border-2 border-black px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-[#CCFF00]"
+                  className="w-full rounded-xl border-2 border-black px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-accent"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={signInLoading}
-                className="w-full rounded-xl border-2 border-black bg-[#CCFF00] py-2.5 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:bg-[#b8e600] disabled:opacity-50"
+                className="w-full rounded-xl border-2 border-black bg-accent py-2.5 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:bg-accent-hover disabled:opacity-50"
               >
                 {signInLoading ? "Signing In…" : "Sign In →"}
               </button>
@@ -448,7 +448,7 @@ export default function NeonAuthTestPage() {
         </div>
 
         {/* Server-Side Session Verification Card */}
-        <div className="rounded-2xl border-[3px] border-black bg-white p-4 shadow-[4px_4px_0px_0px_#000] space-y-3">
+        <div className="rounded-2xl border-[3px] border-black bg-white p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="font-display text-xs font-black uppercase text-black">
               Server-Side Session Test (Next.js Server Action)
@@ -457,7 +457,7 @@ export default function NeonAuthTestPage() {
               type="button"
               onClick={checkServerSession}
               disabled={serverCheckLoading}
-              className="rounded-lg border-2 border-black bg-[#CCFF00] px-3 py-1 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8e600] disabled:opacity-50"
+              className="rounded-lg border-2 border-black bg-accent px-3 py-1 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-accent-hover disabled:opacity-50"
             >
               {serverCheckLoading ? "Querying Server…" : "Check Server Session"}
             </button>

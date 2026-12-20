@@ -8,6 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "audit:ui": "node scripts/ui-audit.mjs",
+    "audit:ui:all": "node scripts/ui-audit.mjs --all",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

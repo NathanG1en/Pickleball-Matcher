@@ -34,7 +34,7 @@ export function GroupTournamentsList({
       {tournaments.map((tourney) => (
         <div
           key={tourney.id}
-          className="p-4 bg-[#FFFDF7] border-2 border-black rounded-2xl space-y-3 hover:translate-x-0.5 hover:translate-y-0.5 transition-transform"
+          className="p-4 bg-surface border-2 border-black rounded-2xl space-y-3 hover:translate-x-0.5 hover:translate-y-0.5 transition-transform"
         >
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -52,7 +52,7 @@ export function GroupTournamentsList({
 
           <div className="flex flex-wrap gap-1.5">
             {tourney.format === "team_dual" ? (
-              <span className="text-xs font-bold px-2 py-0.5 rounded-md border border-black bg-[#ccff00] text-black">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-md border border-black bg-accent text-black">
                 Team Tournament
               </span>
             ) : (

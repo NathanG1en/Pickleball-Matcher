@@ -68,3 +68,10 @@ The authentication and account recovery system uses **Neon Auth** (with built-in
     - **On first Google use without them:** the `/api/auth` request fails with "Neon Auth isn't configured", and the return page reports that sign-in didn't finish.
     - **What still works:** everything else, including builds.
 
+
+### Player sessions & sign-in protection
+
+- **Session cookies:** `player_session` is a signed, http-only cookie (30 days). It carries the account's **session version** (`player_accounts.session_version`). Changing the password on the profile, or resetting it, moves the version on: every other device is signed out on its next request, and the device that made the change gets a fresh cookie and stays signed in. Cookies from before session versions existed count as version 0, so they stay valid until the first password change.
+- **Signing key:** player, guest and pending Google sign-up cookies share one resolver (`src/lib/auth/session-secret.ts`). In production a secret of at least 32 bytes is required; the built-in development secret is never used there.
+- **Failed sign-in throttling:** after 10 failed sign-ins for the same username or email from the same client address within 15 minutes, `/player-login` answers "Too many sign-in attempts. Try again in N minutes." for 15 minutes, even with the right password. Other addresses and other accounts are unaffected, and a successful sign-in clears the count. Attempts are stored in `auth_rate_limits` as an HMAC of the identifier and address, never in plain text. If the throttle store is unavailable, sign-in works as before.
+- **Neon Auth test page:** `/neon-auth-test` is a developer tool and returns 404 in production.

@@ -54,7 +54,7 @@ export function SetupCourtIllustration() {
           }
         }}
       >
-        <rect x="4" y="7" width="64" height="38" rx="3" fill="#e0f2fe" stroke="currentColor" strokeWidth="2" />
+        <rect x="4" y="7" width="64" height="38" rx="3" fill="var(--color-organizer-row)" stroke="currentColor" strokeWidth="2" />
         <path d="M26 7v38M46 7v38M4 26h22m20 0h22" fill="none" stroke="currentColor" strokeWidth="1.5" />
         <path d="M36 5v42" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         <g className="setup-court-ball">

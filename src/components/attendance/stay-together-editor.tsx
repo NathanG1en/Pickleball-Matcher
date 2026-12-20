@@ -23,7 +23,7 @@ export function StayTogetherEditor({ players, pairs, onChange, disabled = false,
     className={
       flat
         ? "space-y-3"
-        : "rounded-2xl border-2 border-[#111111] bg-[#FFFDF7] p-5 space-y-3"
+        : "rounded-2xl border-2 border-black bg-surface p-5 space-y-3"
     }
     data-testid="stay-together-settings"
   >
@@ -63,11 +63,11 @@ export function StayTogetherEditor({ players, pairs, onChange, disabled = false,
           />
         </div>
       </div>
-      <button type="button" disabled={disabled || !available.some(p => p.id === first) || !available.some(p => p.id === second) || first === second} className="w-full rounded-xl border-2 border-[#111111] bg-[#C8F82B] hover:bg-[#b9ea1e] text-[#111111] px-4 py-2.5 text-sm font-black shadow-[2px_2px_0px_0px_#111111] disabled:opacity-50 disabled:shadow-none cursor-pointer transition-all" onClick={() => { onChange([...pairs, [first, second]]); setFirst(""); setSecond(""); }}>+ Add Pair</button>
+      <button type="button" disabled={disabled || !available.some(p => p.id === first) || !available.some(p => p.id === second) || first === second} className="w-full rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-black px-4 py-2.5 text-sm font-black shadow-[2px_2px_0px_0px_#000] disabled:opacity-50 disabled:shadow-none cursor-pointer transition-[transform,background-color,box-shadow,border-color,color,opacity]" onClick={() => { onChange([...pairs, [first, second]]); setFirst(""); setSecond(""); }}>+ Add Pair</button>
     </div>}
-    {pairs.length ? <ul className="space-y-2">{pairs.map(([a, b]) => <li key={JSON.stringify([a, b])} className="flex items-center justify-between gap-3 rounded-xl border border-[#111111]/20 bg-[#C8F82B]/20 px-3 py-2">
+    {pairs.length ? <ul className="space-y-2">{pairs.map(([a, b]) => <li key={JSON.stringify([a, b])} className="flex items-center justify-between gap-3 rounded-xl border border-black/20 bg-accent/20 px-3 py-2">
       <span className="font-bold text-sm">{names.get(a) ?? "Unavailable player"} &amp; {names.get(b) ?? "Unavailable player"}</span>
-      {onChange && <button type="button" disabled={disabled} aria-label={`Remove pairing ${names.get(a) ?? a} and ${names.get(b) ?? b}`} onClick={() => onChange(pairs.filter(([first, second]) => first !== a || second !== b))} className="rounded-lg border-[1.5px] border-[#111111] bg-white px-2.5 py-1 text-xs font-bold disabled:opacity-50 cursor-pointer">Remove</button>}
+      {onChange && <button type="button" disabled={disabled} aria-label={`Remove pairing ${names.get(a) ?? a} and ${names.get(b) ?? b}`} onClick={() => onChange(pairs.filter(([first, second]) => first !== a || second !== b))} className="rounded-lg border-[1.5px] border-black bg-white px-2.5 py-1 text-xs font-bold disabled:opacity-50 cursor-pointer">Remove</button>}
     </li>)}</ul> : <p className="text-xs italic font-medium text-neutral-500">No pairs selected. Players rotate normally.</p>}
     {pending && <p role="status" className="text-sm font-bold">Saving pairs…</p>}
   </section>;

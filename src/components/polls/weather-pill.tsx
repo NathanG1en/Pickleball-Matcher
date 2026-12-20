@@ -43,25 +43,19 @@ export function WeatherPill({
   uppercase?: boolean;
   className?: string;
 }) {
-  const isAdverse = forecast.isAdverse;
-
   return (
     <span
       data-testid="court-weather-pill"
-      className={`inline-flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs leading-none tabular-nums ${
-        isAdverse
-          ? "rounded-lg border-2 border-black bg-[#fde047] px-2 py-1 text-black"
-          : "text-neutral-600"
-      } ${className}`}
+      className={`inline-flex flex-wrap items-center gap-x-2.5 gap-y-0.5 rounded-lg border-2 border-black bg-warning px-2 py-1 text-xs leading-none text-black tabular-nums ${className}`}
     >
       <span className="inline-flex items-center gap-1 font-mono font-black text-black">
         <WeatherIcon condition={forecast.condition} className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
         <span>{forecast.tempF}°</span>
       </span>
-      <span className={isAdverse ? "font-bold text-black" : "font-semibold text-neutral-600"}>
+      <span className="font-bold text-black">
         {forecast.precipProbability}% rain
       </span>
-      <span className={isAdverse ? "font-bold text-black" : "font-semibold text-neutral-600"}>
+      <span className="font-bold text-black">
         {forecast.windMph} mph
       </span>
     </span>

@@ -3,7 +3,15 @@ import * as webpushNamespace from "web-push";
 import { describe, expect, it, vi } from "vitest";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { GroupRecord, PlayerAccountRecord, PlayerRecord } from "@/lib/domain/types";
-import { WebPushTransport, type PushPayload, type PushSendResult, type PushTransport } from "@/lib/polls/push";
+import {
+  buildPublishNotificationCopy,
+  formatRelativeNotificationDay,
+  PUBLISH_NOTIFICATION_TEMPLATES,
+  WebPushTransport,
+  type PushPayload,
+  type PushSendResult,
+  type PushTransport,
+} from "@/lib/polls/push";
 import {
   buildPollDetails,
   PollError,
@@ -27,7 +35,10 @@ import {
   suggestCourtPollTime,
   toggleCourtPollTimeVote,
 } from "@/lib/polls/service";
-import { selectActiveOrUpcomingPolls } from "@/lib/polls/active";
+import {
+  selectActiveOrUpcomingPolls,
+  selectActiveVotablePollsForAccount,
+} from "@/lib/polls/active";
 import { buildInitialPollFormDefaults } from "@/lib/polls/defaults";
 import { formatRelativePollDate } from "@/components/polls/poll-time-date";
 import {
@@ -1239,9 +1250,8 @@ describe("court polls and push alerts", () => {
     });
 
     expect(sentPayloads[0]?.title).toBe("Evening Rally");
-    expect(sentPayloads[0]?.body).toBe(
-      "Host Alex is proposing pickleball at 6:30 PM today. Vote now?",
-    );
+    expect(sentPayloads[0]?.body).toContain("6:30 PM");
+    expect(sentPayloads[0]?.body.toLowerCase()).toContain("today");
     expect(sentPayloads[0]?.body).not.toContain("UTC");
 
     await confirmCourtPoll(deps, "acc_host", created.details.poll.id, {
@@ -1265,9 +1275,8 @@ describe("court polls and push alerts", () => {
     });
     expect(tomorrowPoll.details.poll.title).toBeNull();
     expect(sentPayloads[2]?.title).toBe("Riverfront Crew");
-    expect(sentPayloads[2]?.body).toBe(
-      "Host Alex is proposing pickleball at 6:30 PM tomorrow. Vote now?",
-    );
+    expect(sentPayloads[2]?.body).toContain("6:30 PM");
+    expect(sentPayloads[2]?.body.toLowerCase()).toContain("tomorrow");
 
     await createCourtPoll(deps, "acc_host", {
       groupId: "grp_1",
@@ -1279,9 +1288,83 @@ describe("court polls and push alerts", () => {
       timeZone: "America/New_York",
     });
     expect(sentPayloads[3]?.title).toBe("Riverfront Crew");
-    expect(sentPayloads[3]?.body).toBe(
-      "Host Alex is proposing pickleball at 6:30 PM in 3 days. Vote now?",
+    expect(sentPayloads[3]?.body).toContain("6:30 PM");
+    expect(sentPayloads[3]?.body.toLowerCase()).toContain("in 3 days");
+  });
+
+  it("rotates publish notification copy across all templates and falls back to short dates for distant days", () => {
+    const now = new Date("2026-12-06T12:00:00Z");
+    const timeZone = "America/New_York";
+
+    expect(formatRelativeNotificationDay(new Date("2026-12-06T23:30:00Z"), now, timeZone)).toBe("today");
+    expect(formatRelativeNotificationDay(new Date("2026-12-07T23:30:00Z"), now, timeZone)).toBe("tomorrow");
+    expect(formatRelativeNotificationDay(new Date("2026-12-09T23:30:00Z"), now, timeZone)).toBe("in 3 days");
+    expect(formatRelativeNotificationDay(new Date("2026-12-13T23:30:00Z"), now, timeZone)).toBe("in 7 days");
+    expect(formatRelativeNotificationDay(new Date("2026-12-20T23:30:00Z"), now, timeZone)).toBe("on Dec 20");
+
+    const basePoll = {
+      id: "poll_rotation",
+      groupId: "grp_1",
+      pollType: "vote" as const,
+      title: "Evening Rally",
+      playAt: new Date("2026-12-07T23:30:00Z"),
+      votingDeadline: new Date("2026-12-07T17:00:00Z"),
+    };
+
+    const renderedTomorrow = PUBLISH_NOTIFICATION_TEMPLATES.map((_, variantIndex) =>
+      buildPublishNotificationCopy({
+        groupName: "Riverfront Crew",
+        senderName: "Alex",
+        poll: basePoll,
+        timeZone,
+        now,
+        variantIndex,
+      }).body,
     );
+
+    expect(renderedTomorrow).toEqual([
+      "Alex is proposing pickleball at 6:30 PM tomorrow. Vote now?",
+      "Alex's cooking up a game! Can you make tomorrow at 6:30 PM?",
+      "Dink appointment? Alex proposed tomorrow at 6:30 PM.",
+      "The court awaits! Are you in for tomorrow at 6:30 PM?",
+      "It's kind of a big dill. Pickleball tomorrow at 6:30 PM?",
+      "Your social calendar called. Pickleball tomorrow at 6:30 PM?",
+      "Paddles up! Alex wants to play tomorrow at 6:30 PM.",
+      "There's a court with your name on it. Tomorrow at 6:30 PM!",
+      "Let's relish the opportunity! Alex proposed tomorrow at 6:30 PM.",
+      "Don't leave Alex hanging! Can you make tomorrow at 6:30 PM?",
+      "The paddles are calling. Pickleball tomorrow at 6:30 PM?",
+      "Ready to get in a pickle? Alex proposed tomorrow at 6:30 PM.",
+      "So... pickleball tomorrow at 6:30 PM. You coming?",
+    ]);
+
+    const farOutPoll = {
+      ...basePoll,
+      playAt: new Date("2026-12-20T23:30:00Z"),
+      votingDeadline: new Date("2026-12-20T17:00:00Z"),
+    };
+
+    expect(
+      buildPublishNotificationCopy({
+        groupName: "Riverfront Crew",
+        senderName: "Alex",
+        poll: farOutPoll,
+        timeZone,
+        now,
+        variantIndex: 1,
+      }).body,
+    ).toBe("Alex's cooking up a game! Can you make Dec 20 at 6:30 PM?");
+
+    expect(
+      buildPublishNotificationCopy({
+        groupName: "Riverfront Crew",
+        senderName: "Alex",
+        poll: farOutPoll,
+        timeZone,
+        now,
+        variantIndex: 7,
+      }).body,
+    ).toBe("There's a court with your name on it. Dec 20 at 6:30 PM!");
   });
 
   it("delivers push notifications in bounded parallel batches with accurate mixed-outcome counts", async () => {
@@ -1566,6 +1649,93 @@ describe("court polls and push alerts", () => {
       "Open Later",
       "Confirmed Upcoming",
     ]);
+  });
+
+  it("selects only active non-expired votable polls for the account on the home page", async () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    const pollRepo = new InMemoryCourtPollRepository({
+      acc_host: "Host",
+      acc_player: "Player",
+    });
+
+    const make = async (
+      title: string,
+      playAt: string,
+      votingDeadline: string,
+      mode: "draft" | "published" | "confirmed",
+      audienceIds: string[] = ["acc_host", "acc_player"],
+    ) => {
+      const created = await pollRepo.createPoll(
+        {
+          groupId: "grp_1",
+          createdByAccountId: "acc_host",
+          title,
+          playAt: new Date(playAt),
+          votingDeadline: new Date(votingDeadline),
+          audienceAccountIds: audienceIds,
+          options: [
+            { courtName: "Court A", mapUrl: null },
+            { courtName: "Court B", mapUrl: null },
+          ],
+        },
+        now,
+      );
+      if (mode !== "draft") {
+        await pollRepo.publishPollAndEnsureEvent({
+          pollId: created.poll.id,
+          actorAccountId: "acc_host",
+          title,
+          body: "body",
+          url: "/g/grp_1",
+          now,
+        });
+      }
+      if (mode === "confirmed") {
+        await pollRepo.confirmPollAndEnsureEvent({
+          pollId: created.poll.id,
+          confirmedOptionId: created.options[0]!.id,
+          actorAccountId: "acc_host",
+          notify: false,
+          buildNotification: () => ({ title, body: "body", url: "/g/grp_1" }),
+          now,
+        });
+      }
+      return (await pollRepo.getPollDetails(created.poll.id, now))!;
+    };
+
+    const draft = await make("Draft Poll", "2026-12-12T18:00:00Z", "2026-12-12T12:00:00Z", "draft");
+    const openLater = await make("Open Later", "2026-12-12T18:00:00Z", "2026-12-11T18:00:00Z", "published");
+    const openSoon = await make("Open Soon", "2026-12-12T20:00:00Z", "2026-12-10T15:00:00Z", "published");
+    const expiredDeadlineUpcomingPlay = await make(
+      "Expired Voting",
+      "2026-12-12T18:00:00Z",
+      "2026-12-10T11:00:00Z",
+      "published",
+    );
+    const notInAudience = await make(
+      "Other Players Only",
+      "2026-12-12T18:00:00Z",
+      "2026-12-10T16:00:00Z",
+      "published",
+      ["acc_host"],
+    );
+    const confirmedUpcoming = await make("Confirmed Upcoming", "2026-12-11T16:00:00Z", "2026-12-10T18:00:00Z", "confirmed");
+    const confirmedPast = await make("Confirmed Past", "2026-12-10T09:00:00Z", "2026-12-09T18:00:00Z", "confirmed");
+
+    const selected = selectActiveVotablePollsForAccount(
+      [
+        draft,
+        openLater,
+        openSoon,
+        expiredDeadlineUpcomingPlay,
+        notInAudience,
+        confirmedUpcoming,
+        confirmedPast,
+      ],
+      "acc_player",
+      now,
+    );
+    expect(selected.map((p) => p.poll.title)).toEqual(["Open Soon", "Open Later"]);
   });
 
   it("autofills new poll defaults from the group's last poll while keeping dates in the future", () => {

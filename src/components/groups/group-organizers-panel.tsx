@@ -21,15 +21,21 @@ import {
 } from "@/app/actions/players";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
 import type { GroupOrganizerRecord, PlayerRecord, SharedGroupGuestSummary } from "@/lib/domain/types";
-import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
+import {
+  canViewGroupPlayerDetails,
+  createRosterSortComparator,
+  ROSTER_SORT_OPTIONS,
+  type RosterSortOption,
+} from "@/lib/players/roster-helpers";
 import { LinkGuestModal } from "./link-guest-modal";
 import { EditGuestModal } from "./edit-guest-modal";
 import { ConfirmGroupNameModal } from "./confirm-group-name-modal";
 import { ShareGuestModal } from "@/components/players/share-guest-modal";
-import { ImportPlayersPanel } from "./import-players-panel";
+import { ImportPlayersSheet } from "./import-players-sheet";
 import { checkSessionAndRedirectIfSignedOut } from "@/lib/auth/client-session-guard";
 import { usePlayerPreview } from "./player-preview-provider";
-import { ConfirmDialog, RatingSlider, Toast, CustomDropdown } from "@/components/ui";
+import { AddGuestForm } from "@/components/players/add-guest-form";
+import { ConfirmDialog, SegmentedTabs, Toast, CustomDropdown } from "@/components/ui";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
@@ -59,7 +65,7 @@ import {
   usePinnedPlayerIds,
   togglePinnedPlayer,
   sortPlayersWithPinned,
-} from "@/lib/storage/pinned-players";
+} from "@/components/players/pinned-players";
 
 export function getRemoveGuestConfirmationMessage(name: string, gamesPlayed: number): string {
   return `Are you sure you want to remove "${name}"? They have played ${gamesPlayed} ${gamesPlayed === 1 ? "game" : "games"}.`;
@@ -129,53 +135,43 @@ export function GroupOrganizersPanel({
   const [transferPending, setTransferPending] = useState(false);
   const [transferError, setTransferError] = useState<string | null>(null);
 
-  type RosterSortOption = "name_asc" | "name_desc" | "rating_desc" | "rating_asc" | "games_desc" | "games_asc";
-  type RosterFilterType = "all" | "pinned" | "organizers" | "members" | "guests";
-  type RosterFilterGender = "all" | "male" | "female";
+  type RosterFilterType = "all" | "pinned" | "organizers" | "members" | "guests" | "male" | "female";
 
   const pinnedPlayerIds = usePinnedPlayerIds(groupId, players);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOption, setSortOption] = useState<RosterSortOption>("name_asc");
   const [filterType, setFilterType] = useState<RosterFilterType>("all");
-  const [filterGender, setFilterGender] = useState<RosterFilterGender>("all");
 
-  const pinnedCount = useMemo(
-    () => players.filter((p) => pinnedPlayerIds.has(p.id)).length,
-    [players, pinnedPlayerIds],
-  );
-  const organizerCount = useMemo(
-    () => players.filter((p) => p.accountId && organizers.some((o) => o.accountId === p.accountId)).length,
-    [players, organizers],
-  );
-  const memberCount = useMemo(
-    () => players.filter((p) => Boolean(p.accountId)).length,
-    [players],
-  );
-  const guestCount = useMemo(
-    () => players.filter((p) => !p.accountId).length,
-    [players],
-  );
-  const canViewPlayerDetails = useCallback((player: PlayerRecord) => {
-    if (!player.accountId) {
-      return true;
+  const { pinnedCount, organizerCount, memberCount, guestCount } = useMemo(() => {
+    let pinned = 0;
+    let org = 0;
+    let members = 0;
+    let guests = 0;
+    for (const p of players) {
+      if (pinnedPlayerIds.has(p.id)) pinned += 1;
+      if (p.accountId) {
+        members += 1;
+        if (organizers.some((o) => o.accountId === p.accountId)) org += 1;
+      } else {
+        guests += 1;
+      }
     }
-    if (currentAccountId && currentAccountId === player.accountId) {
-      return true;
-    }
-    const visibility = parseProfileVisibilitySettings(player.visibilitySettings, player.isPublic ?? true);
-    if (player.isPublic === false || visibility.profile === "only_you" || visibility.ratingStats === "only_you") {
-      return false;
-    }
-    if ((visibility.profile === "group_members" || visibility.ratingStats === "group_members") && !isGroupMember) {
-      return false;
-    }
-    return true;
-  }, [currentAccountId, isGroupMember]);
+    return { pinnedCount: pinned, organizerCount: org, memberCount: members, guestCount: guests };
+  }, [players, organizers, pinnedPlayerIds]);
+  const canViewPlayerDetails = useCallback(
+    (player: PlayerRecord) => canViewGroupPlayerDetails(player, currentAccountId, isGroupMember),
+    [currentAccountId, isGroupMember],
+  );
 
-  const hasGenderData = useMemo(
-    () => players.some((p) => canViewPlayerDetails(p) && Boolean(p.gender)),
+  const maleCount = useMemo(
+    () => players.filter((p) => canViewPlayerDetails(p) && p.gender === "male").length,
     [players, canViewPlayerDetails],
   );
+  const femaleCount = useMemo(
+    () => players.filter((p) => canViewPlayerDetails(p) && p.gender === "female").length,
+    [players, canViewPlayerDetails],
+  );
+  const hasGenderData = maleCount > 0 || femaleCount > 0;
 
   const filteredAndSortedPlayers = useMemo(() => {
     const seen = new Set<string>();
@@ -206,57 +202,14 @@ export function GroupOrganizersPanel({
       result = result.filter((p) => Boolean(p.accountId));
     } else if (filterType === "guests") {
       result = result.filter((p) => !p.accountId);
+    } else if (filterType === "male" || filterType === "female") {
+      result = result.filter((p) => canViewPlayerDetails(p) && p.gender === filterType);
     }
 
-    if (filterGender !== "all") {
-      result = result.filter((p) => canViewPlayerDetails(p) && p.gender === filterGender);
-    }
-
-    const compareFn = (a: PlayerRecord, b: PlayerRecord) => {
-      switch (sortOption) {
-        case "name_asc":
-          return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-        case "name_desc":
-          return b.name.localeCompare(a.name, undefined, { sensitivity: "base" });
-        case "rating_desc": {
-          const aCan = canViewPlayerDetails(a);
-          const bCan = canViewPlayerDetails(b);
-          if (!aCan && !bCan) return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-          if (!aCan) return 1;
-          if (!bCan) return -1;
-          return b.rating - a.rating || a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-        }
-        case "rating_asc": {
-          const aCan = canViewPlayerDetails(a);
-          const bCan = canViewPlayerDetails(b);
-          if (!aCan && !bCan) return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-          if (!aCan) return 1;
-          if (!bCan) return -1;
-          return a.rating - b.rating || a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-        }
-        case "games_desc": {
-          const aCan = canViewPlayerDetails(a);
-          const bCan = canViewPlayerDetails(b);
-          if (!aCan && !bCan) return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-          if (!aCan) return 1;
-          if (!bCan) return -1;
-          return (b.ratedGamesPlayed ?? 0) - (a.ratedGamesPlayed ?? 0) || a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-        }
-        case "games_asc": {
-          const aCan = canViewPlayerDetails(a);
-          const bCan = canViewPlayerDetails(b);
-          if (!aCan && !bCan) return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-          if (!aCan) return 1;
-          if (!bCan) return -1;
-          return (a.ratedGamesPlayed ?? 0) - (b.ratedGamesPlayed ?? 0) || a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-        }
-        default:
-          return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-      }
-    };
+    const compareFn = createRosterSortComparator(sortOption, canViewPlayerDetails);
 
     return sortPlayersWithPinned(result, pinnedPlayerIds, undefined, compareFn);
-  }, [players, organizers, pinnedPlayerIds, searchQuery, filterType, filterGender, sortOption, canViewPlayerDetails]);
+  }, [players, organizers, pinnedPlayerIds, searchQuery, filterType, sortOption, canViewPlayerDetails]);
 
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
 
@@ -347,11 +300,9 @@ export function GroupOrganizersPanel({
   const [toast, setToast] = useState<string | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
-  const [rosterMessage, setRosterMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-    setRosterMessage(null);
     setToast(msg);
     toastTimeoutRef.current = setTimeout(() => {
       setToast(null);
@@ -359,15 +310,19 @@ export function GroupOrganizersPanel({
     }, 3000);
   };
 
+  // Roster feedback is shown once, in the toast. It used to be shown again in an
+  // inline status line, so every message appeared (and was announced) twice.
   const setRosterStatus = (msg: string | null) => {
-    setRosterMessage(msg);
     if (msg) {
       setAddError(null);
       if (toastTimeoutRef.current !== null) {
         clearTimeout(toastTimeoutRef.current);
-        toastTimeoutRef.current = null;
       }
-      setToast(null);
+      setToast(msg);
+      toastTimeoutRef.current = setTimeout(() => {
+        setToast(null);
+        toastTimeoutRef.current = null;
+      }, 3000);
     }
   };
 
@@ -448,17 +403,12 @@ export function GroupOrganizersPanel({
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
-      const openDetails = document.querySelectorAll<HTMLDetailsElement>("details[data-player-menu][open]");
-      openDetails.forEach((el) => {
-        if (!el.contains(event.target as Node)) {
-          el.removeAttribute("open");
-        }
+      document.querySelectorAll<HTMLDetailsElement>("details[data-player-menu][open]").forEach((el) => {
+        if (!el.contains(event.target as Node)) el.removeAttribute("open");
       });
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        closeAllMenus();
-      }
+      if (event.key === "Escape") closeAllMenus();
     };
     document.addEventListener("mousedown", handleClickOutside);
     document.addEventListener("touchstart", handleClickOutside);
@@ -656,7 +606,7 @@ export function GroupOrganizersPanel({
           closeButtonAriaLabel="Close add player dialog"
           dataTestId="add-player-sheet"
         >
-            <div>
+            <div className="pr-14">
               <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
                 Add Player or Guest
               </h2>
@@ -666,38 +616,35 @@ export function GroupOrganizersPanel({
             </div>
 
             {/* Mode Switch Tabs */}
-            <div className="grid grid-cols-2 gap-1 p-1 bg-white border-2 border-black rounded-xl">
-              <button
-                type="button"
-                onClick={() => {
-                  setAddMode("search");
-                  setAddError(null);
-                }}
-                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-black rounded-lg transition-all cursor-pointer ${
-                  addMode === "search"
-                    ? "bg-black text-white"
-                    : "text-neutral-700 hover:bg-neutral-100"
-                }`}
-              >
-                <SearchIcon className="h-3.5 w-3.5 shrink-0" />
-                <span>Find Player</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAddMode("guest");
-                  setAddError(null);
-                }}
-                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-black rounded-lg transition-all cursor-pointer ${
-                  addMode === "guest"
-                    ? "bg-black text-white"
-                    : "text-neutral-700 hover:bg-neutral-100"
-                }`}
-              >
-                <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
-                <span>Add Guest</span>
-              </button>
-            </div>
+            <SegmentedTabs
+              ariaLabel="Add player mode"
+              size="sm"
+              value={addMode}
+              onChange={(nextMode) => {
+                setAddMode(nextMode);
+                setAddError(null);
+              }}
+              items={[
+                {
+                  value: "search",
+                  label: (
+                    <span className="inline-flex items-center justify-center gap-1.5">
+                      <SearchIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span>Find Player</span>
+                    </span>
+                  ),
+                },
+                {
+                  value: "guest",
+                  label: (
+                    <span className="inline-flex items-center justify-center gap-1.5">
+                      <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span>Add Guest</span>
+                    </span>
+                  ),
+                },
+              ]}
+            />
 
             {addMode === "search" ? (
               <div className="space-y-3">
@@ -723,7 +670,7 @@ export function GroupOrganizersPanel({
                       placeholder="Find player by username"
                       autoComplete="off"
                       disabled={lookupPending}
-                      className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none placeholder:text-neutral-500"
+                      className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 placeholder:text-neutral-500"
                     />
                     {isSearching && (
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-600 motion-safe:animate-pulse">
@@ -736,14 +683,6 @@ export function GroupOrganizersPanel({
                 {(() => {
                   const isSearchActive = username.replace(/^@/, "").trim().length >= 2 && searchHasRun;
                   const displayedAccounts = isSearchActive ? searchResults : suggestedPlayers;
-                  const avatarPalette = [
-                    "bg-[#bae6fd]",
-                    "bg-[#fecdd3]",
-                    "bg-[#fde047]",
-                    "bg-[#e9d5ff]",
-                    "bg-[#bbf7d0]",
-                    "bg-[#fed7aa]",
-                  ];
 
                   if (!isSearchActive && loadingSuggested && suggestedPlayers.length === 0) {
                     return (
@@ -778,7 +717,7 @@ export function GroupOrganizersPanel({
                       data-testid="suggested-players-list"
                       className="rounded-2xl border-2 border-black bg-white divide-y divide-neutral-200 max-h-64 overflow-y-auto overflow-x-hidden"
                     >
-                      {displayedAccounts.map((result, idx) => {
+                      {displayedAccounts.map((result) => {
                         const primaryLabel = result.name.trim() || `@${result.username}`;
                         const initials = (result.name.trim() || result.username)
                           .split(" ")
@@ -787,7 +726,7 @@ export function GroupOrganizersPanel({
                           .slice(0, 2)
                           .join("")
                           .toUpperCase();
-                        const avatarColor = avatarPalette[idx % avatarPalette.length];
+                        const avatarColor = getAvatarBgClass(primaryLabel);
 
                         return (
                           <li key={result.accountId} className="flex items-center justify-between gap-2.5 px-3.5 py-2.5">
@@ -830,7 +769,7 @@ export function GroupOrganizersPanel({
                               className={`shrink-0 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 ${
                                 result.alreadyInGroup
                                   ? "bg-neutral-200 text-neutral-600 cursor-default"
-                                  : "bg-[#ccff00] text-black hover:bg-[#b8e600] cursor-pointer"
+                                  : "bg-accent text-black hover:bg-accent-hover cursor-pointer"
                               }`}
                             >
                               {result.alreadyInGroup ? (
@@ -881,7 +820,7 @@ export function GroupOrganizersPanel({
                               type="button"
                               disabled={addingGuestAccountId === guest.guestAccountId}
                               onClick={() => handleAddSharedGuest(guest)}
-                              className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8e600] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
+                              className="shrink-0 rounded-xl border-2 border-black bg-accent px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-accent-hover active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
                             >
                               {addingGuestAccountId === guest.guestAccountId ? "Adding…" : "+ Add"}
                             </button>
@@ -893,60 +832,20 @@ export function GroupOrganizersPanel({
                 })()}
               </div>
             ) : (
-              <form onSubmit={handleAddGuest} className="space-y-3.5">
-                <div className="space-y-1">
-                  <label htmlFor="guest-player-name" className="block text-[11px] font-black uppercase tracking-wide text-neutral-700">
-                    Guest Name *
-                  </label>
-                  <input
-                    id="guest-player-name"
-                    aria-label="Guest player name"
-                    required
-                    maxLength={60}
-                    value={guestName}
-                    onChange={(e) => setGuestName(e.target.value)}
-                    placeholder="e.g., Sam (Wed night)"
-                    className="w-full bg-white border-2 border-black rounded-xl px-3.5 py-2.5 text-black font-bold placeholder-neutral-400 text-base focus:outline-none focus:ring-2 focus:ring-black"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label htmlFor="guest-player-gender" className="block text-[11px] font-black uppercase tracking-wide text-neutral-700">
-                    Gender
-                  </label>
-                  <CustomDropdown
-                    id="guest-player-gender"
-                    ariaLabel="Guest Gender"
-                    value={guestGender}
-                    onChange={(val) => setGuestGender(val as "male" | "female")}
-                    options={[
-                      { value: "male", label: "Male" },
-                      { value: "female", label: "Female" },
-                    ]}
-                    sizeVariant="sm"
-                    className="w-full"
-                  />
-                </div>
-
-                <div className="bg-white border-2 border-black rounded-xl p-3.5">
-                  <RatingSlider
-                    id="guest-player-rating"
-                    label="Guest Rating"
-                    value={guestRating}
-                    onChange={setGuestRating}
-                    dataTestId="guest-player-rating"
-                    showDescription={true}
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={guestSaving || !guestName.trim()}
-                  className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer transition-colors"
-                >
-                  {guestSaving ? "Adding..." : "Add Guest to Roster"}
-                </button>
-              </form>
+              <AddGuestForm
+                guestName={guestName}
+                onGuestNameChange={setGuestName}
+                guestGender={guestGender}
+                onGuestGenderChange={setGuestGender}
+                guestRating={guestRating}
+                onGuestRatingChange={setGuestRating}
+                onSubmit={handleAddGuest}
+                isSubmitting={guestSaving}
+                showRosterNote={false}
+                nameInputId="guest-player-name"
+                ratingId="guest-player-rating"
+                ratingTestId="guest-player-rating"
+              />
             )}
 
             {addError && (
@@ -959,37 +858,23 @@ export function GroupOrganizersPanel({
 
       {/* Import Players Bottom Sheet */}
       {(isHost || isOrganizer) && (
-        <BottomSheet
+        <ImportPlayersSheet
           isOpen={isImportModalOpen}
           onClose={() => setIsImportModalOpen(false)}
-          ariaLabel="Import players"
-          closeButtonAriaLabel="Close import players dialog"
-          dataTestId="import-players-sheet"
-        >
-          <div>
-            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
-              Import Players
-            </h2>
-            <p className="text-xs font-bold text-neutral-600 mt-1">
-              Paste a list, copy from another group, or upload a CSV.
-            </p>
-          </div>
-          <ImportPlayersPanel
-            groupId={groupId}
-            existingPlayers={players}
-            onImported={(_added, summaryMessage) => {
-              setIsImportModalOpen(false);
-              showToast(summaryMessage);
-              router.refresh();
-            }}
-          />
-        </BottomSheet>
+          groupId={groupId}
+          existingPlayers={players}
+          onImported={(_added, summaryMessage) => {
+            setIsImportModalOpen(false);
+            showToast(summaryMessage);
+            router.refresh();
+          }}
+        />
       )}
 
       {/* Roster Directory Section */}
       <section
         aria-label="Group roster"
-        className="space-y-3 rounded-2xl border-2 border-black bg-[#fef08a] p-4 min-w-0"
+        className="space-y-3 rounded-2xl border-2 border-black bg-roster-card p-4 min-w-0"
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-xl font-black uppercase text-black">Roster ({players.length})</h2>
@@ -1001,7 +886,7 @@ export function GroupOrganizersPanel({
                 data-testid="open-import-players-modal-button"
                 data-hydrated={mounted ? "true" : undefined}
                 aria-label="Import players"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 <ImportIcon className="w-3.5 h-3.5" />
                 <span>Import</span>
@@ -1012,7 +897,7 @@ export function GroupOrganizersPanel({
                 data-testid="open-add-player-modal-button"
                 data-hydrated={mounted ? "true" : undefined}
                 aria-label="Add player or guest"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 <UserPlusIcon className="w-3.5 h-3.5" />
                 <span>Add</span>
@@ -1036,7 +921,7 @@ export function GroupOrganizersPanel({
               placeholder="Search name or @username"
               aria-label="Search roster"
               data-testid="roster-search-input"
-              className="w-full rounded-lg border-2 border-black bg-white px-3 py-1.5 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none placeholder:text-neutral-500"
+              className="w-full rounded-lg border-2 border-black bg-white px-3 py-1.5 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 placeholder:text-neutral-500"
             />
             {searchQuery && (
               <button
@@ -1068,31 +953,16 @@ export function GroupOrganizersPanel({
                   { value: "organizers", label: `Organizers (${organizerCount})` },
                   { value: "members", label: `Members (${memberCount})` },
                   { value: "guests", label: `Guests (${guestCount})` },
+                  ...(hasGenderData
+                    ? [
+                        { value: "male", label: `Male (${maleCount})` },
+                        { value: "female", label: `Female (${femaleCount})` },
+                      ]
+                    : []),
                 ]}
                 sizeVariant="xs"
               />
             </div>
-
-            {hasGenderData && (
-              <div className="flex items-center gap-1.5">
-                <label htmlFor="roster-gender-filter" className="sr-only sm:not-sr-only text-xs font-bold text-neutral-800 shrink-0">
-                  Gender:
-                </label>
-                <CustomDropdown
-                  id="roster-gender-filter"
-                  ariaLabel="Filter by gender"
-                  dataTestId="roster-gender-filter-select"
-                  value={filterGender}
-                  onChange={(val) => setFilterGender(val as RosterFilterGender)}
-                  options={[
-                    { value: "all", label: "All Genders" },
-                    { value: "male", label: "Male" },
-                    { value: "female", label: "Female" },
-                  ]}
-                  sizeVariant="xs"
-                />
-              </div>
-            )}
 
             <div className="flex items-center gap-1.5">
               <label htmlFor="roster-sort" className="sr-only sm:not-sr-only text-xs font-bold text-neutral-800 shrink-0">
@@ -1104,14 +974,7 @@ export function GroupOrganizersPanel({
                 dataTestId="roster-sort-select"
                 value={sortOption}
                 onChange={(val) => setSortOption(val as RosterSortOption)}
-                options={[
-                  { value: "name_asc", label: "Name (A–Z)" },
-                  { value: "name_desc", label: "Name (Z–A)" },
-                  { value: "rating_desc", label: "Rating (High–Low)" },
-                  { value: "rating_asc", label: "Rating (Low–High)" },
-                  { value: "games_desc", label: "Most Games" },
-                  { value: "games_asc", label: "Least Games" },
-                ]}
+                options={ROSTER_SORT_OPTIONS}
                 sizeVariant="xs"
                 align="right"
               />
@@ -1119,7 +982,7 @@ export function GroupOrganizersPanel({
           </div>
           </div>
 
-          {(searchQuery || filterType !== "all" || filterGender !== "all") && (
+          {(searchQuery || filterType !== "all") && (
             <div className="flex items-center justify-between text-xs font-bold text-neutral-700 px-1 pt-0.5">
               <span>
                 Showing {filteredAndSortedPlayers.length} of {players.length} players
@@ -1129,7 +992,6 @@ export function GroupOrganizersPanel({
                 onClick={() => {
                   setSearchQuery("");
                   setFilterType("all");
-                  setFilterGender("all");
                 }}
                 className="font-bold text-neutral-900 underline hover:text-black cursor-pointer"
               >
@@ -1141,9 +1003,9 @@ export function GroupOrganizersPanel({
       )}
 
       {players.length === 0 ? (
-        <p className="rounded-lg border border-black bg-[#FFFDF7] px-3 py-3 text-sm font-bold text-neutral-700">No players on the roster yet.</p>
+        <p className="rounded-lg border border-black bg-surface px-3 py-3 text-sm font-bold text-neutral-700">No players on the roster yet.</p>
       ) : filteredAndSortedPlayers.length === 0 ? (
-        <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-4 text-center space-y-2">
+        <div className="rounded-xl border-2 border-black bg-surface p-4 text-center space-y-2">
           <p className="text-xs font-bold text-neutral-600">
             No players found matching your search or filters.
           </p>
@@ -1152,7 +1014,6 @@ export function GroupOrganizersPanel({
             onClick={() => {
               setSearchQuery("");
               setFilterType("all");
-              setFilterGender("all");
             }}
             className="text-sm font-bold underline hover:text-black cursor-pointer"
           >
@@ -1168,7 +1029,7 @@ export function GroupOrganizersPanel({
           <span className="inline-flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className="w-[15px] h-[15px] rounded-full border-[1.5px] border-black bg-[#FACC15] flex items-center justify-center shrink-0"
+              className="w-[15px] h-[15px] rounded-full border-[1.5px] border-black bg-host-badge flex items-center justify-center shrink-0"
             >
               <CrownIcon className="w-2.5 h-2.5 text-black" />
             </span>
@@ -1177,15 +1038,15 @@ export function GroupOrganizersPanel({
           <span className="inline-flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className="w-[15px] h-[15px] rounded-full border-[1.5px] border-black bg-[#3B82F6] flex items-center justify-center shrink-0"
+              className="w-[15px] h-[15px] rounded-full border-[1.5px] border-black bg-organizer-badge flex items-center justify-center shrink-0"
             >
               <StarIcon className="w-2.5 h-2.5 text-white" filled />
             </span>
             <span>Organizer</span>
           </span>
         </div>
-        <ul className="divide-y-2 divide-neutral-200 rounded-xl bg-[#FFFDF7]" data-testid="roster-players-list" aria-label="Roster players">
-          {(isRosterExpanded || searchQuery || filterType !== "all" || filterGender !== "all"
+        <ul className="divide-y-2 divide-neutral-200 rounded-xl bg-surface" data-testid="roster-players-list" aria-label="Roster players">
+          {(isRosterExpanded || searchQuery || filterType !== "all"
             ? filteredAndSortedPlayers
             : filteredAndSortedPlayers.slice(0, 5)
           ).map((player) => {
@@ -1198,8 +1059,8 @@ export function GroupOrganizersPanel({
             const avatarColor = getAvatarBgClass(player.name, player.avatarColor);
             const rowBgClass = organizer
               ? organizer.isHost
-                ? "bg-[#fef9c3] [@media(hover:hover)]:hover:bg-[#fef08a]/80 active:bg-[#fef08a]/80"
-                : "bg-[#e0f2fe] [@media(hover:hover)]:hover:bg-[#bae6fd]/70 active:bg-[#bae6fd]/70"
+                ? "bg-host-row [@media(hover:hover)]:hover:bg-roster-card/80 active:bg-roster-card/80"
+                : "bg-organizer-row [@media(hover:hover)]:hover:bg-organizer-row-hover/70 active:bg-organizer-row-hover/70"
               : "[@media(hover:hover)]:hover:bg-neutral-100/60 active:bg-neutral-100/80";
             return (
               <li
@@ -1222,7 +1083,7 @@ export function GroupOrganizersPanel({
                         title="Pinned"
                         aria-label="Pinned"
                         data-testid={`pinned-badge-${player.name}`}
-                        className="absolute -top-[3px] -right-[3px] w-[15px] h-[15px] rounded-full border-[1.5px] border-black bg-[#C6F600] flex items-center justify-center"
+                        className="absolute -top-[3px] -right-[3px] w-[15px] h-[15px] rounded-full border-[1.5px] border-black bg-accent flex items-center justify-center"
                       >
                         <PinIcon className="w-2.5 h-2.5 text-black" filled />
                       </span>
@@ -1234,7 +1095,7 @@ export function GroupOrganizersPanel({
                         aria-label={organizer.isHost ? "Host" : "Organizer"}
                         data-testid={`role-badge-${player.name}`}
                         className={`absolute -bottom-[3px] -right-[3px] w-[15px] h-[15px] rounded-full border-[1.5px] border-black flex items-center justify-center ${
-                          organizer.isHost ? "bg-[#FACC15]" : "bg-[#3B82F6]"
+                          organizer.isHost ? "bg-host-badge" : "bg-organizer-badge"
                         }`}
                       >
                         {organizer.isHost ? (
@@ -1249,7 +1110,20 @@ export function GroupOrganizersPanel({
                     {/* Line 1: Primary Name (or @username in bold if no display name) */}
                     <div className="truncate text-base font-black text-black">
                       {hasDisplayName ? (
-                        displayName
+                        playerPreview ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              playerPreview.openPlayerPreview(player);
+                            }}
+                            className="truncate max-w-full text-left font-black text-black hover:underline cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
+                          >
+                            {displayName}
+                          </button>
+                        ) : (
+                          displayName
+                        )
                       ) : playerUsername ? (
                         <Link
                           href={`/players/${encodeURIComponent(playerUsername)}`}
@@ -1293,7 +1167,7 @@ export function GroupOrganizersPanel({
                       >
                         <summary
                           aria-label={`Options for ${player.name}`}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg border-2 border-black bg-[#FFFDF7] text-black text-sm font-black leading-none shadow-[1.5px_1.5px_0px_0px_#171717] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer list-none select-none shrink-0"
+                          className="relative w-8 h-8 flex items-center justify-center rounded-lg border-2 border-black bg-white text-black text-sm font-black leading-none shadow-[1.5px_1.5px_0px_0px_#000] hover:bg-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer list-none select-none shrink-0 touch-manipulation before:absolute before:-inset-1.5 before:content-['']"
                         >
                           ···
                         </summary>
@@ -1301,7 +1175,7 @@ export function GroupOrganizersPanel({
                           data-player-menu-dropdown
                           role="menu"
                           aria-label={`Options for ${player.name}`}
-                          className="absolute right-0 top-full mt-1.5 z-40 w-[260px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 dropdown-animate space-y-0.5"
+                          className="absolute right-0 top-full mt-1.5 z-40 w-[260px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-white p-2 dropdown-animate space-y-0.5"
                         >
                           {/* Section 1: Player Actions */}
                           <button
@@ -1311,7 +1185,7 @@ export function GroupOrganizersPanel({
                               closeAllMenus();
                               togglePinnedPlayer(groupId, player.id);
                             }}
-                            className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+                            className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
                           >
                             {isPinned ? (
                               <PinOffIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
@@ -1326,7 +1200,7 @@ export function GroupOrganizersPanel({
                               href={`/players/${encodeURIComponent(playerUsername)}`}
                               role="menuitem"
                               onClick={closeAllMenus}
-                              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+                              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
                             >
                               <UserRoundIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
                               <span>View profile</span>
@@ -1341,7 +1215,7 @@ export function GroupOrganizersPanel({
                                     href={`/guests/${encodeURIComponent(player.guestShareToken)}?fromGroup=${encodeURIComponent(groupId)}`}
                                     role="menuitem"
                                     onClick={closeAllMenus}
-                                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+                                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
                                   >
                                     <UserRoundIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
                                     <span>View profile</span>
@@ -1353,7 +1227,7 @@ export function GroupOrganizersPanel({
                                       closeAllMenus();
                                       void handleShareGuestProfile(player);
                                     }}
-                                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+                                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
                                   >
                                     <ShareIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
                                     <span>Share profile</span>
@@ -1368,7 +1242,7 @@ export function GroupOrganizersPanel({
                                   closeAllMenus();
                                   setEditingGuest(player);
                                 }}
-                                className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+                                className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
                               >
                                 <PencilIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
                                 <span>Edit guest</span>
@@ -1380,7 +1254,7 @@ export function GroupOrganizersPanel({
                                   closeAllMenus();
                                   setLinkingPlayer(player);
                                 }}
-                                className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none"
+                                className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
                               >
                                 <LinkIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
                                 <span>Link/merge account</span>
@@ -1399,7 +1273,7 @@ export function GroupOrganizersPanel({
                                     role="menuitem"
                                     disabled={pendingPlayerId === player.id}
                                     onClick={() => void removeOrganizer(player.id)}
-                                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50"
                                   >
                                     <ShieldMinusIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
                                     <span>{pendingPlayerId === player.id ? "Removing…" : "Remove organizer"}</span>
@@ -1413,7 +1287,7 @@ export function GroupOrganizersPanel({
                                       setTransferError(null);
                                       setTransferTarget(player);
                                     }}
-                                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50"
                                   >
                                     <CrownIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
                                     <span>Transfer host</span>
@@ -1425,7 +1299,7 @@ export function GroupOrganizersPanel({
                                   role="menuitem"
                                   disabled={pendingPlayerId === player.id}
                                   onClick={() => void makeOrganizer(player.id)}
-                                  className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50"
+                                  className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                   <ShieldPlusIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
                                   <span>{pendingPlayerId === player.id ? "Adding…" : "Make a group organizer"}</span>
@@ -1443,16 +1317,12 @@ export function GroupOrganizersPanel({
                                 role="menuitem"
                                 disabled={pendingPlayerId === player.id}
                                 onClick={() => {
-                                  if (!player.accountId) {
-                                    closeAllMenus();
-                                    setGuestToRemove(player);
-                                  } else {
-                                    void removePlayer(player.id);
-                                  }
+                                  closeAllMenus();
+                                  setGuestToRemove(player);
                                 }}
-                                className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-[#E32929] hover:bg-[#F0EEE7] active:bg-[#EAE5D9] transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-danger-text hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50"
                               >
-                                <Trash2Icon className="w-[18px] h-[18px] shrink-0 text-[#E32929] stroke-2" />
+                                <Trash2Icon className="w-[18px] h-[18px] shrink-0 text-danger-text stroke-2" />
                                 <span>{pendingPlayerId === player.id ? "Removing…" : "Remove player"}</span>
                               </button>
                             </>
@@ -1479,12 +1349,12 @@ export function GroupOrganizersPanel({
             );
           })}
         </ul>
-        {!searchQuery && filterType === "all" && filterGender === "all" && filteredAndSortedPlayers.length > 5 && (
+        {!searchQuery && filterType === "all" && filteredAndSortedPlayers.length > 5 && (
           <button
             type="button"
             onClick={() => setIsRosterExpanded((prev) => !prev)}
             data-testid="toggle-roster-expand-button"
-            className="w-full flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-xs sm:text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            className="w-full flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-xs sm:text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
           >
             <span>
               {isRosterExpanded
@@ -1500,7 +1370,6 @@ export function GroupOrganizersPanel({
         )}
         </>
       )}
-      {rosterMessage && <p role="status" data-testid="roster-status-message" className="text-xs font-bold">{rosterMessage}</p>}
         </div>
       {linkingPlayer && (
         <LinkGuestModal
@@ -1566,10 +1435,12 @@ export function GroupOrganizersPanel({
             await removePlayer(id);
           }
         }}
-        title="Remove Guest"
+        title={guestToRemove && guestToRemove.accountId ? "Remove Member" : "Remove Guest"}
         description={
           guestToRemove
-            ? getRemoveGuestConfirmationMessage(guestToRemove.name, guestToRemove.ratedGamesPlayed ?? 0)
+            ? guestToRemove.accountId
+              ? `Remove ${guestToRemove.name} from ${groupName}? They will lose access to this group until re-invited or re-joining. Past match history is preserved.`
+              : getRemoveGuestConfirmationMessage(guestToRemove.name, guestToRemove.ratedGamesPlayed ?? 0)
             : ""
         }
         confirmText="Remove"

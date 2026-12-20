@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { buildOpenPlaySyncStamp, buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
 import { getSessionLiveStampAction } from "@/app/actions/sessions";
@@ -7,6 +7,10 @@ import { GET as getOpenPlaySyncRoute } from "@/app/api/groups/[groupId]/sessions
 import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type { MatchRecord, PlayerRecord, RoundRecord, SessionRecord } from "@/lib/domain/types";
+
+// These tests cover stamps and payloads for a viewer who may open the session; who may is
+// covered in live-sync-access.test.ts.
+vi.mock("@/app/actions/session-access", () => ({ canViewGroupSession: vi.fn(async () => true) }));
 
 const session: SessionRecord = {
   id: "ses-1", groupId: "grp-1", courtCount: 1, status: "active", currentRoundNumber: 1,

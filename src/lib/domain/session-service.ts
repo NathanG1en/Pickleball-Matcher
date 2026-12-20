@@ -62,9 +62,15 @@ export class SessionService {
     )) {
       throw new DomainError("INVALID_STATE", "Court sizes must be 2, 3, or 4 and fit the selected players.");
     }
+    // Every selected player must be on this group's roster (#218): attendance, rounds and
+    // ratings are scoped to the session's group.
+    const roster = await this.repository.listPlayers(input.groupId, { includeInactive: true });
+    const rosterIds = new Set(roster.map(player => player.id));
+    if (input.playerIds.some(id => !rosterIds.has(id))) {
+      throw new DomainError("INVALID_STATE", "Every selected player must belong to this group.");
+    }
     const stayTogetherPairs = canonicalPairs(input.stayTogetherPairs ?? []);
     if (stayTogetherPairs.length) {
-      const roster = await this.repository.listPlayers(input.groupId);
       const selected = input.playerIds.filter(id => roster.some(player => player.id === id && player.active));
       const error = validateStayTogetherPairs(stayTogetherPairs, selected);
       if (error) throw new DomainError("INVALID_STATE", error);

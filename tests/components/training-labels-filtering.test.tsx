@@ -479,10 +479,9 @@ describe("Training Labels and Filtering", () => {
       );
 
       expect(personalHtml).toContain("Open Kitchen Dink 50");
-      expect(personalHtml).toContain("Edit Week");
       expect(personalHtml).not.toContain("+ Log Attempt");
       expect(personalHtml).not.toContain("+ Add Drill from Library");
-      expect(personalHtml).toContain("0 of 1 drill practiced");
+      expect(personalHtml).toContain("0 / 1 practiced");
       expect(personalHtml).not.toContain("Goals Met");
 
       const groupHtml = renderToStaticMarkup(
@@ -581,7 +580,8 @@ describe("Training Labels and Filtering", () => {
       expect(html).not.toContain('aria-label="Remove Kitchen Dink 50 from plan"');
       expect(html).not.toContain('aria-label="Edit target benchmark for Kitchen Dink 50"');
       expect(html).toContain("Target: 20 dinks");
-      expect(html).toContain("Edit Week");
+      expect(html).toContain('data-testid="expand-plan-picker-btn"');
+      expect(html).toContain(">Edit</button>");
     });
 
     it("renders Group Drill badge for group format drills and excludes them from personal add button", () => {
@@ -615,8 +615,8 @@ describe("Training Labels and Filtering", () => {
 
       expect(html).toContain("Week of");
       expect(html).toContain("My Training Week");
-      expect(html).toContain("No drills added");
-      expect(html).toContain("Edit Week");
+      expect(html).toContain("No drills in this week yet");
+      expect(html).toContain('data-testid="expand-plan-picker-btn"');
       expect(html).not.toContain("drills practiced");
       expect(html).not.toContain("+ Build My Weekly Plan →");
     });

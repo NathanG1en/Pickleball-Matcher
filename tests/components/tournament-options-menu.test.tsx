@@ -32,7 +32,7 @@ describe("TournamentOptionsMenu Component", () => {
     expect(html).toContain("···");
     expect(html).toContain('aria-label="Tournament options"');
     expect(html).toContain('data-testid="tournament-options-menu-button"');
-    expect(html).toContain("h-7 w-7");
+    expect(html).toContain("h-11 w-11");
   });
 
   it("supports custom dataTestId", () => {
@@ -78,10 +78,10 @@ describe("TournamentOptionsMenu Component", () => {
     expect(html).toContain("Finish Tournament");
     expect(html).toContain('data-testid="delete-tournament-menu-item"');
     expect(html).toContain("Delete Tournament");
-    expect(html).toContain("text-[#E32929]");
+    expect(html).toContain("text-danger-text");
     expect(html).toContain("rounded-[20px]");
     expect(html).toContain("border-[2.5px]");
-    expect(html).toContain("bg-[#FFFDF6]");
+    expect(html).toContain("bg-white");
   });
 
   it("renders Reopen Tournament for completed tournament when open", () => {

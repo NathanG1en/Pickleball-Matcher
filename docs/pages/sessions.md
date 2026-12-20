@@ -14,7 +14,7 @@ A short wizard for organizers with calm, readable typography. Headings and cards
 2. **Normal: Start Matchmaking.** Badge: “Step 2 of 3”. The **Courts** panel shows **Quick Presets** cards matching the **Adjust Courts** math-expression layout, an **Active Courts** `-` / `+` stepper, and flat individual court rows (`Court 1`, `4 players · 2v2` dropdown). If court spots exceed selected players or fewer than 2 players are selected, a red error banner appears directly above the full-width sticky bottom action row (no banner is shown when capacity is valid). On the right, **Attendance** lets you choose who is playing (`0 players` by default; tap individual players or **Select All**); selected players are white cards with a black border and `2px` shadow, and the lime **Continue to Pairings** button is the only lime element in the step. **Change Format** goes back to step 1, and **Continue to Pairings** moves on.
 3. **Normal: Stay Together Pairings.** Badge: “Step 3 of 3”. Optionally keep pairs of friends together as partners, then **Start Session** (`start-session-button`). **Back to Players** returns to step 2.
 
-If starting fails, an error appears and the organizer stays on the current step.
+If starting fails, an error appears and the organizer stays on the current step. Only players on this group's roster can be added: the server rejects any other player ID, and the database refuses attendance, match or sit-out rows for a player from a different group than the session.
 
 ## Live session — `/g/[groupId]/sessions/[sessionId]`
 
@@ -23,7 +23,7 @@ If starting fails, an error appears and the organizer stays on the current step.
 Players (members who are not organizers) get a read-only view of the session.
 
 - **Who can open it:** members of the group.
-  - A signed-out visitor opening a session link goes to sign in. The sign-in page names the group and offers **Not in this group yet? Join as a guest**.
+  - A signed-out visitor opening a session link goes to sign in. The sign-in page names the group; after signing in, they continue to the session link, where a non-member is sent through the group join flow.
   - A signed-in non-member goes to the group's join page. After joining, they continue straight to the session.
 - **Heading home early:** below the courts, players checked in to a live session see "Heading home early?" with **I'm leaving after this round**.
   - Tapping it keeps them in their current game but leaves them out of every later round. The card then reads "You're out from Round N".
@@ -31,7 +31,7 @@ Players (members who are not organizers) get a read-only view of the session.
   - Guests can use it from the device they joined on.
 
 - **Before a round starts:** "Waiting for Next Round".
-- **Live updates:** while the tab is visible, the page checks every 5 seconds whether the session has changed. It also checks straight away when the tab comes back into view, the window regains focus, or the device reconnects. If something changed (a round started or finished, a score was saved or a match cancelled, the round number moved on, or the session ended), the page refreshes itself. No manual reload is needed.
+- **Live updates:** while the tab is visible, the page checks every 5 seconds whether the session has changed. It also checks straight away when the tab comes back into view, the window regains focus, or the device reconnects. If something changed (a round started or finished, a score was saved or a match cancelled, the round number moved on, or the session ended), the page refreshes itself. No manual reload is needed. The update checks (`/api/groups/[groupId]/sessions/[sessionId]/live-stamp` and, for Open Play, `…/open-play-sync`) answer only people who can open the session page (organizers, active members and active guest members); anyone else gets the same 404 as a missing session.
 - **"You" card:** once a round is running, a card above the courts shows the viewer's own assignment:
   - **Playing:** "You're on Court N", with their partner (or "Singles"), their opponents, and whether **Your team serves first** or **Opponents serve first** while the match is in play. When the game ends it shows the result from their side, for example "Final · You won 11–8". If the organizer cancels the game, it says so.
   - **Sitting out:** "You're sitting out", with a note that they'll have priority when the next round is made.
@@ -104,6 +104,7 @@ Each court is a card (`court-match-N`) with both teams and a score input for eac
 Open Play allows participants to check in, self-organize matches, and record results on the fly without rigid round scheduling.
 
 ### Recording Games
+- **Who can change attendance:** on an active Open Play session, adding roster players, adding guests and checking players out are accepted only from people who can open the session page (organizers, active members and active guest members). Anyone else gets the same "Open play session not found." answer as for a missing session.
 - **Check-in Requirement:** Players must be checked in to the Open Play session to record games or be selected as participants. If the viewer is not checked in, **Submit Game** displays a clean inline check-in prompt and **Join Open Play to Record Games** button without a nested card border.
 - **Adding & Importing Players:** The **Add Players** box lets organizers and members check in existing group members or add a single guest. Hosts and organizers can also choose **Import Players** from the session's **···** options menu to open the **Import Players** bottom sheet (Paste List, From Group, or CSV File) and bulk-add guests and players directly into the session; guests whose names already exist on the group roster are highlighted in the preview and checked into the session without creating duplicates.
 - **Match Types & Controls:** The **Submit Game** header pairs the title with an underlined **Clear** action on the right. Directly below sits a single row with the segmented format pill toggle (`2v2` | `1v1` | `2v1`; `1v1` and `2v1` games are unrated) on the left and a **Rotate** button on the right (doubles only, muted/disabled until all 4 players are selected or a prior doubles game can be rotated).

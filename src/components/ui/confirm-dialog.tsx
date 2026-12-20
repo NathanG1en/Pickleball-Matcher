@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 import { Modal } from "./modal";
 import { Button } from "./button";
 
@@ -34,23 +34,28 @@ export function ConfirmDialog({
   cancelDataTestId,
   dataTestId,
 }: ConfirmDialogProps) {
+  const titleId = useId();
+  const descId = useId();
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       size="sm"
       role="alertdialog"
+      ariaLabelledBy={title ? titleId : undefined}
+      ariaDescribedBy={descId}
       showCloseButton={false}
       closeOnBackdropClick={!disabled}
       closeOnEscape={!disabled}
     >
       <div className="space-y-4" data-testid={dataTestId}>
         {title && (
-          <h3 className="font-display text-2xl font-black uppercase tracking-tight text-black">
+          <h3 id={titleId} className="font-display text-2xl font-black uppercase tracking-tight text-black">
             {title}
           </h3>
         )}
-        <div className="text-sm font-bold text-neutral-700">
+        <div id={descId} className="text-sm font-bold text-neutral-700">
           {description}
         </div>
         <div className="flex gap-3 justify-end pt-2">

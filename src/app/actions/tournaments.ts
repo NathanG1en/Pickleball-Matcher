@@ -1,5 +1,6 @@
 "use server";
 
+import { publicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 
@@ -108,7 +109,7 @@ export async function createTournamentAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to create tournament",
+      error: publicErrorMessage(err, "Failed to create tournament"),
     };
   }
 }
@@ -162,7 +163,7 @@ export async function updateTournamentMatchAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to update match",
+      error: publicErrorMessage(err, "Failed to update match"),
     };
   }
 }
@@ -211,7 +212,7 @@ export async function swapTournamentSlotsAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to swap slots",
+      error: publicErrorMessage(err, "Failed to swap slots"),
     };
   }
 }
@@ -260,7 +261,7 @@ export async function editTournamentSlotAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to edit slot",
+      error: publicErrorMessage(err, "Failed to edit slot"),
     };
   }
 }
@@ -309,7 +310,7 @@ export async function reshuffleTournamentDivisionAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to reshuffle matchups",
+      error: publicErrorMessage(err, "Failed to reshuffle matchups"),
     };
   }
 }
@@ -348,7 +349,7 @@ export async function updateTournamentNameAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to update tournament name",
+      error: publicErrorMessage(err, "Failed to update tournament name"),
     };
   }
 }
@@ -388,7 +389,7 @@ export async function updateTournamentStatusAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to update tournament status",
+      error: publicErrorMessage(err, "Failed to update tournament status"),
     };
   }
 }
@@ -405,7 +406,7 @@ export async function deleteTournamentAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to delete tournament",
+      error: publicErrorMessage(err, "Failed to delete tournament"),
     };
   }
 }
@@ -481,7 +482,7 @@ export async function createTeamTournamentAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to create team tournament",
+      error: publicErrorMessage(err, "Failed to create team tournament"),
     };
   }
 }
@@ -553,7 +554,7 @@ export async function updateTeamTournamentLineAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to update match line",
+      error: publicErrorMessage(err, "Failed to update match line"),
     };
   }
 }
@@ -608,7 +609,7 @@ export async function addTeamTournamentLineAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to add match line",
+      error: publicErrorMessage(err, "Failed to add match line"),
     };
   }
 }

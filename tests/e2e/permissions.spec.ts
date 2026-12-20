@@ -87,10 +87,10 @@ test.describe("Permissions and Security Workflow", () => {
 
     // 3. Switch to "Add Guest" tab in Add Player modal
     const sheet = await openAddPlayerModal(page);
-    await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
+    await sheet.getByRole("tab", { name: "Add Guest", exact: true }).click();
     await sheet.locator("#guest-player-name").fill("Guest Taylor");
     await sheet.locator("[data-testid='rating-tick-2']").click();
-    await sheet.getByRole("button", { name: "Add Guest to Roster", exact: true }).click();
+    await sheet.getByRole("button", { name: "+ Add Guest", exact: true }).click();
     await closeAddPlayerModal(page);
 
     // Guest Taylor should appear in the roster
@@ -141,7 +141,7 @@ test.describe("Permissions and Security Workflow", () => {
     // "View profile" should now be present in the dropdown for organizer/host
     const viewProfileLink = linkedItem.locator("a:has-text('View profile')");
     await expect(viewProfileLink).toBeVisible();
-    await expect(viewProfileLink).toHaveClass(/hover:bg-\[#F0EEE7\]/);
+    await expect(viewProfileLink).toHaveClass(/hover:bg-menu-hover/);
     await expect(viewProfileLink).toHaveClass(/text-black/);
 
     // "Link/merge account" should no longer be present
@@ -172,9 +172,9 @@ test.describe("Permissions and Security Workflow", () => {
     await expect(publicUserItem).toBeVisible();
 
     // 4. Add a guest player to the roster
-    await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
+    await sheet.getByRole("tab", { name: "Add Guest", exact: true }).click();
     await sheet.locator("#guest-player-name").fill("Guest Jordan");
-    await sheet.getByRole("button", { name: "Add Guest to Roster", exact: true }).click();
+    await sheet.getByRole("button", { name: "+ Add Guest", exact: true }).click();
     await closeAddPlayerModal(page);
 
     const guestItem = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Guest Jordan" });
@@ -506,7 +506,7 @@ test.describe("Permissions and Security Workflow", () => {
     await publicItem.locator("summary").click();
     const publicViewProfileLink = publicItem.locator("a:has-text('View profile')");
     await expect(publicViewProfileLink).toBeVisible();
-    await expect(publicViewProfileLink).toHaveClass(/hover:bg-\[#F0EEE7\]/);
+    await expect(publicViewProfileLink).toHaveClass(/hover:bg-menu-hover/);
     await expect(publicViewProfileLink).toHaveClass(/text-black/);
     await publicItem.locator("summary").click(); // close
 
@@ -588,13 +588,13 @@ test("home lists only groups the player has joined, not ones they only looked at
 
   const privateToggleBtn = modal.getByTestId("group-settings-privacy-private-button");
   const publicToggleBtn = modal.getByTestId("group-settings-privacy-public-button");
-  await expect(privateToggleBtn).toHaveAttribute("aria-pressed", "true");
-  await expect(publicToggleBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(privateToggleBtn).toHaveAttribute("aria-selected", "true");
+  await expect(publicToggleBtn).toHaveAttribute("aria-selected", "false");
 
   // Toggle to Public and save
   await publicToggleBtn.click();
-  await expect(publicToggleBtn).toHaveAttribute("aria-pressed", "true");
-  await expect(privateToggleBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(publicToggleBtn).toHaveAttribute("aria-selected", "true");
+  await expect(privateToggleBtn).toHaveAttribute("aria-selected", "false");
   await modal.getByTestId("save-general-settings-button").click();
   await modal.getByRole("button", { name: "Close settings dialog" }).click();
   await expect(page.getByTestId("group-privacy-badge")).toContainText("Public Group");

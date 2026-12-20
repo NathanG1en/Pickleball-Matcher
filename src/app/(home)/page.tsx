@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HomePickleball } from "@/components/home/home-pickleball";
+import { buttonVariants } from "@/components/ui/button";
 import { HomeRecapCard, HomeRecapPortal } from "@/components/home/home-recap-portal";
 import {
   getActiveOrganizerSession,
@@ -19,7 +20,7 @@ import {
 import { getPollRepository } from "@/lib/polls/context";
 import {
   hasAccountVotedInPoll,
-  selectActiveOrUpcomingPolls,
+  selectActiveVotablePollsForAccount,
 } from "@/lib/polls/active";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { GroupRecord, PlayerAccountRecord } from "@/lib/domain/types";
@@ -86,7 +87,7 @@ async function loadHomeGroups(
   );
 }
 
-/** Active or upcoming court polls across all groups the signed-in account belongs to. */
+/** Active court polls that the signed-in account can currently vote in across all their groups. */
 async function loadHomeCourtPolls(
   groups: readonly { id: string; name: string }[],
   playerAccountId: string,
@@ -103,14 +104,7 @@ async function loadHomeCourtPolls(
       }
     }),
   );
-  const eligible = perGroup
-    .flat()
-    .filter(
-      (item) =>
-        item.poll.status !== "draft" &&
-        item.audience.some((m) => m.accountId === playerAccountId),
-    );
-  const active = selectActiveOrUpcomingPolls(eligible);
+  const active = selectActiveVotablePollsForAccount(perGroup.flat(), playerAccountId);
   return active.map((item): HomeCourtPollSummary => {
     const confirmedOption = item.poll.confirmedOptionId
       ? item.options.find((opt) => opt.id === item.poll.confirmedOptionId)
@@ -167,49 +161,63 @@ export default async function HomePage({
   }
 
   // When not signed in: show ONLY the welcome hero and sign in / create account options
+  const heroHeader = (
+    <>
+      {/* Distinctive Barlow Condensed Display Heading */}
+      <div className="space-y-1.5 sm:space-y-2">
+        <h1
+          id="home-title"
+          className="font-display text-[2.5rem] sm:text-5xl lg:text-6xl font-black text-black tracking-tight leading-[0.92] uppercase max-w-2xl mx-auto"
+        >
+          FAIR ROUNDS.
+          <br />
+          <span className="inline-block mt-1.5 sm:mt-2 bg-accent text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black rounded-xl -rotate-1">
+            FRESH PARTNERS.
+          </span>
+        </h1>
+        <p className="text-base sm:text-base text-neutral-800 font-medium leading-relaxed max-w-sm mx-auto pt-1">
+          Fair sit-outs, varied partners, balanced games.
+        </p>
+      </div>
+
+      {/* Interactive Pickleball Divider */}
+      <div className="flex items-center justify-center gap-3 py-1 w-full max-w-xs sm:max-w-lg lg:max-w-xl mx-auto">
+        <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
+        <HomePickleball />
+        <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
+      </div>
+    </>
+  );
+
   if (!playerAccount) {
     return (
       <main className="min-h-full px-4 py-6 sm:py-12 max-w-2xl mx-auto">
         {/* Welcome / Hero Section with combined Sign In & Registration actions */}
         <section
-          className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 sm:p-8"
+          className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-surface p-5 sm:p-8"
           aria-labelledby="home-title"
         >
-          {/* Distinctive Barlow Condensed Display Heading */}
-          <div className="space-y-1.5 sm:space-y-2">
-            <h1
-              id="home-title"
-              className="font-display text-[2.5rem] sm:text-5xl lg:text-6xl font-black text-black tracking-tight leading-[0.92] uppercase max-w-2xl mx-auto"
-            >
-              FAIR ROUNDS.
-              <br />
-              <span className="inline-block mt-1.5 sm:mt-2 bg-[#ccff00] text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] rounded-xl -rotate-1">
-                FRESH PARTNERS.
-              </span>
-            </h1>
-            <p className="text-base sm:text-base text-neutral-800 font-medium leading-relaxed max-w-sm mx-auto pt-1">
-              Fair sit-outs, varied partners, balanced games.
-            </p>
-          </div>
-
-          {/* Interactive Pickleball Divider */}
-          <div className="flex items-center justify-center gap-3 py-1 w-full max-w-xs sm:max-w-lg lg:max-w-xl mx-auto">
-            <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
-            <HomePickleball />
-            <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
-          </div>
+          {heroHeader}
 
           {/* Combined Sign In & Create Account Actions */}
           <div className="pt-2 max-w-md mx-auto space-y-3">
             <Link
               href="/player-login"
-              className="block w-full py-3.5 sm:py-4 px-6 rounded-2xl bg-[#ccff00] hover:bg-[#b8eb00] text-black font-bold text-base sm:text-lg border-2 border-black shadow-[3px_3px_0px_0px_#000] sm:shadow-[4px_4px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all text-center cursor-pointer"
+              className={buttonVariants({
+                variant: "primary",
+                size: "lg",
+                className: "w-full rounded-2xl font-bold",
+              })}
             >
               Sign In to Play →
             </Link>
             <Link
               href="/player-signup"
-              className="block w-full py-3 sm:py-3.5 px-6 rounded-2xl bg-white hover:bg-neutral-100 text-black font-bold text-sm sm:text-base border-2 border-black shadow-[3px_3px_0px_0px_#000] transition-all text-center cursor-pointer"
+              className={buttonVariants({
+                variant: "secondary",
+                size: "md",
+                className: "w-full rounded-2xl font-bold",
+              })}
             >
               Create an Account
             </Link>
@@ -219,7 +227,7 @@ export default async function HomePage({
               </p>
               <Link
                 href="/temporary"
-                className="block w-full py-2.5 sm:py-3 px-6 rounded-2xl bg-[#e0f2fe] hover:bg-sky-200 text-black font-bold text-sm sm:text-base border-2 border-black shadow-[3px_3px_0px_0px_#000] transition-all text-center cursor-pointer"
+                className="block w-full py-2.5 sm:py-3 px-6 rounded-2xl bg-sky-100 hover:bg-sky-200 text-black font-bold text-sm sm:text-base border-2 border-black shadow-[3px_3px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] text-center cursor-pointer"
               >
                 Start a Quick Session
               </Link>
@@ -240,18 +248,18 @@ export default async function HomePage({
       {/* 1. Live Sessions Banner (if any live games in progress) */}
       <LiveSessionsHome groups={homeGroups} />
 
-      {/* 1b. Active / Upcoming Court Polls Banner (if any open or confirmed upcoming polls) */}
+      {/* 1b. Active Court Polls Banner (only open polls the viewer can vote in) */}
       <HomeCourtPolls polls={homePolls} />
 
       {/* 2. Active Organizer Session (if signed in as group organizer) */}
       {activeGroup && (
         <section
           aria-label="Active organizer session"
-          className="p-4 sm:p-5 rounded-2xl bg-[#dcfce7] border-2 border-black shadow-[3px_3px_0px_0px_#000] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className="p-4 sm:p-5 rounded-2xl bg-green-100 border-2 border-black flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-[#ccff00] border border-black">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-accent border border-black">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 motion-safe:animate-ping" />
                 Organizer Session
               </span>
@@ -267,7 +275,7 @@ export default async function HomePage({
 
           <Link
             href={`/g/${activeGroup.id}`}
-            className="inline-flex items-center justify-center py-3 px-5 rounded-xl bg-black hover:bg-neutral-900 text-[#ccff00] font-bold text-sm border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,0.25)] active:translate-x-0.5 active:translate-y-0.5 transition-all shrink-0"
+            className="inline-flex items-center justify-center py-3 px-5 rounded-xl bg-black hover:bg-neutral-900 text-accent font-bold text-sm border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,0.25)] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] shrink-0"
           >
             Resume Group Dashboard →
           </Link>
@@ -278,32 +286,10 @@ export default async function HomePage({
 
       {/* 3. Hero Section: Refined brand introduction with compact profile footer */}
       <section
-        className="text-center space-y-4 sm:space-y-5 rounded-3xl border-2 border-black bg-[#FFFDF7] p-5 sm:p-7"
+        className="text-center space-y-4 sm:space-y-5 rounded-3xl border-2 border-black bg-surface p-5 sm:p-7"
         aria-labelledby="home-title"
       >
-        {/* Distinctive Barlow Condensed Display Heading */}
-        <div className="space-y-1.5 sm:space-y-2">
-          <h1
-            id="home-title"
-            className="font-display text-[2.5rem] sm:text-5xl lg:text-6xl font-black text-black tracking-tight leading-[0.92] uppercase max-w-2xl mx-auto"
-          >
-            FAIR ROUNDS.
-            <br />
-            <span className="inline-block mt-1.5 sm:mt-2 bg-[#ccff00] text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] rounded-xl -rotate-1">
-              FRESH PARTNERS.
-            </span>
-          </h1>
-          <p className="text-base sm:text-base text-neutral-800 font-medium leading-relaxed max-w-sm mx-auto pt-1">
-            Fair sit-outs, varied partners, balanced games.
-          </p>
-        </div>
-
-        {/* Interactive Pickleball Divider */}
-        <div className="flex items-center justify-center gap-3 py-1 w-full max-w-xs sm:max-w-lg lg:max-w-xl mx-auto">
-          <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
-          <HomePickleball />
-          <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
-        </div>
+        {heroHeader}
 
         {/* Subtle, horizontally aligned profile footer row */}
         <div
@@ -311,7 +297,7 @@ export default async function HomePage({
           className="pt-1.5 sm:pt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-3.5 sm:gap-4 w-full max-w-3xl mx-auto px-1 sm:px-2"
         >
           <div className="flex items-center gap-2.5 text-left min-w-[120px] flex-1">
-            <span className="w-8 h-8 rounded-full bg-[#ccff00] border-2 border-black flex items-center justify-center font-display font-black text-sm text-black shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
+            <span className="w-8 h-8 rounded-full bg-accent border-2 border-black flex items-center justify-center font-display font-black text-sm text-black shrink-0">
               {playerAccount.username.charAt(0).toUpperCase()}
             </span>
             <div className="min-w-0">
@@ -325,7 +311,7 @@ export default async function HomePage({
           </div>
           <Link
             href="/players"
-            className="inline-flex items-center justify-center text-center leading-tight px-3.5 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black font-bold text-sm sm:text-sm border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center text-center leading-tight px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-black font-bold text-sm sm:text-sm border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] shrink-0 cursor-pointer"
           >
             View Profile →
           </Link>
@@ -345,11 +331,11 @@ export default async function HomePage({
           <Link
             href="/players/groups"
             data-tour="home-find-groups"
-            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
+            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-surface hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] font-bold cursor-pointer"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 shrink-0 rounded-xl bg-[#fde047] border-2 border-black flex items-center justify-center text-black">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-warning border-2 border-black flex items-center justify-center text-black">
                   <UsersIcon className="w-5 h-5 stroke-[2.5]" />
                 </span>
                 <h3 className="font-display text-2xl font-black uppercase text-black leading-tight">
@@ -366,11 +352,11 @@ export default async function HomePage({
           {/* Action 2: Find Players */}
           <Link
             href="/players/find"
-            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
+            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-surface hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] font-bold cursor-pointer"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 shrink-0 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center text-black">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-accent border-2 border-black flex items-center justify-center text-black">
                   <SearchIcon className="w-5 h-5 stroke-[2.5]" />
                 </span>
                 <h3 className="font-display text-2xl font-black uppercase text-black leading-tight">
@@ -387,11 +373,11 @@ export default async function HomePage({
           {/* Action 3: Create A Group */}
           <Link
             href="/setup"
-            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
+            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-surface hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] font-bold cursor-pointer"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 shrink-0 rounded-xl bg-[#7dd3fc] border-2 border-black flex items-center justify-center text-black">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-sky border-2 border-black flex items-center justify-center text-black">
                   <ZapIcon className="w-5 h-5" />
                 </span>
                 <h3 className="font-display text-2xl font-black uppercase text-black leading-tight">

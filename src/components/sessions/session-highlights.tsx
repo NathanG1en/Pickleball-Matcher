@@ -173,12 +173,12 @@ export function SessionHighlights({
     <section
       aria-labelledby={headingId}
       data-testid="session-highlights"
-      className="space-y-3 text-[#111] min-w-0"
+      className="space-y-3 text-black min-w-0"
     >
       <div className="space-y-1">
         <div className="flex items-center gap-2.5">
           <span
-            className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-[#111] shrink-0"
+            className="inline-block w-1.5 h-6 rounded-full bg-accent border border-black shrink-0"
             aria-hidden="true"
           />
           <h2
@@ -202,17 +202,17 @@ export function SessionHighlights({
         {/* Card 1: NAIL-BITER */}
         <article
           data-testid="highlight-closest-game"
-          className="w-[84%] shrink-0 snap-start rounded-[18px] border-2 border-[#111] shadow-[4px_4px_0_#111] bg-gradient-to-br from-[#bae6fd] to-[#c7d2fe] p-4 flex flex-col justify-between min-h-[128px] text-[#111]"
+          className="w-[84%] shrink-0 snap-start rounded-[18px] border-2 border-black shadow-[4px_4px_0_#000] bg-gradient-to-br from-sky-200 to-indigo-200 p-4 flex flex-col justify-between min-h-[128px] text-black"
         >
           <div className="space-y-1.5">
-            <h3 className="text-[11px] font-black uppercase tracking-widest text-[#111]/70">
+            <h3 className="text-[11px] font-black uppercase tracking-widest text-black/70">
               Nail-Biter
             </h3>
             <div className="flex flex-wrap items-center gap-2">
               <p className="font-display text-3xl font-black tabular-nums leading-none">
                 {closestInfo.score}
               </p>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-white/85 border border-[#111]">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-white/85 border border-black">
                 +{closestInfo.margin} pt{closestInfo.margin === 1 ? "" : "s"}
               </span>
             </div>
@@ -227,7 +227,7 @@ export function SessionHighlights({
               onClick={() => toggleDetail("tied")}
               aria-expanded={expandedDetail === "tied"}
               data-testid="toggle-tied-matches"
-              className="mt-2 inline-flex items-center gap-1 text-xs font-black underline underline-offset-4 cursor-pointer self-start text-[#111] hover:opacity-75"
+              className="mt-2 inline-flex items-center gap-1 text-xs font-black underline underline-offset-4 cursor-pointer self-start text-black hover:opacity-75"
             >
               +{tiedMatches.length} tied match{tiedMatches.length === 1 ? "" : "es"} ›
             </button>
@@ -238,10 +238,10 @@ export function SessionHighlights({
         {highlights.mostWins && (
           <article
             data-testid="highlight-most-wins"
-            className="w-[84%] shrink-0 snap-start rounded-[18px] border-2 border-[#111] shadow-[4px_4px_0_#111] bg-gradient-to-br from-[#fef08a] to-[#fed7aa] p-4 flex flex-col justify-between min-h-[128px] text-[#111]"
+            className="w-[84%] shrink-0 snap-start rounded-[18px] border-2 border-black shadow-[4px_4px_0_#000] bg-gradient-to-br from-roster-card to-orange-200 p-4 flex flex-col justify-between min-h-[128px] text-black"
           >
             <div className="space-y-1.5">
-              <h3 className="text-[11px] font-black uppercase tracking-widest text-[#111]/70">
+              <h3 className="text-[11px] font-black uppercase tracking-widest text-black/70">
                 Most Wins
               </h3>
               <p className="font-display text-3xl font-black leading-tight break-words">
@@ -249,7 +249,7 @@ export function SessionHighlights({
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5">
-              <p className="text-sm font-bold text-[#111]/85">
+              <p className="text-sm font-bold text-black/85">
                 {mostWinsRecord
                   ? `${mostWinsRecord.wins}W – ${mostWinsRecord.losses}L · ${mostWinsRecord.winRate}% win rate`
                   : `${highlights.mostWins.count} win${highlights.mostWins.count === 1 ? "" : "s"} each`}
@@ -260,7 +260,7 @@ export function SessionHighlights({
                   onClick={() => toggleDetail("most_wins")}
                   aria-expanded={expandedDetail === "most_wins"}
                   data-testid="toggle-more-wins"
-                  className="inline-flex items-center gap-1 text-xs font-black underline underline-offset-4 cursor-pointer text-[#111] hover:opacity-75"
+                  className="inline-flex items-center gap-1 text-xs font-black underline underline-offset-4 cursor-pointer text-black hover:opacity-75"
                 >
                   +{mostWinsExtraCount} more player{mostWinsExtraCount === 1 ? "" : "s"} ›
                 </button>
@@ -273,10 +273,10 @@ export function SessionHighlights({
         {highlights.mostPartners && (
           <article
             data-testid="highlight-most-partners"
-            className="w-[84%] shrink-0 snap-start rounded-[18px] border-2 border-[#111] shadow-[4px_4px_0_#111] bg-gradient-to-br from-[#d9f99d] to-[#a7f3d0] p-4 flex flex-col justify-between min-h-[128px] text-[#111]"
+            className="w-[84%] shrink-0 snap-start rounded-[18px] border-2 border-black shadow-[4px_4px_0_#000] bg-gradient-to-br from-lime-200 to-emerald-200 p-4 flex flex-col justify-between min-h-[128px] text-black"
           >
             <div className="space-y-1.5">
-              <h3 className="text-[11px] font-black uppercase tracking-widest text-[#111]/70">
+              <h3 className="text-[11px] font-black uppercase tracking-widest text-black/70">
                 Most Partners
               </h3>
               <div className="flex flex-wrap items-center gap-2">
@@ -284,7 +284,7 @@ export function SessionHighlights({
                   {highlights.mostPartners.count} Partner{highlights.mostPartners.count === 1 ? "" : "s"}
                 </p>
                 {highlights.mostPartners.playerIds.length > 1 && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-white/85 border border-[#111]">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-white/85 border border-black">
                     {highlights.mostPartners.playerIds.length}-Way Tie
                   </span>
                 )}
@@ -300,7 +300,7 @@ export function SessionHighlights({
                   onClick={() => toggleDetail("most_partners")}
                   aria-expanded={expandedDetail === "most_partners"}
                   data-testid="toggle-more-partners"
-                  className="inline-flex items-center gap-1 text-xs font-black underline underline-offset-4 cursor-pointer text-[#111] hover:opacity-75"
+                  className="inline-flex items-center gap-1 text-xs font-black underline underline-offset-4 cursor-pointer text-black hover:opacity-75"
                 >
                   +{mostPartnersExtraCount} more player{mostPartnersExtraCount === 1 ? "" : "s"} ›
                 </button>
@@ -331,8 +331,8 @@ export function SessionHighlights({
                 <span
                   className={
                     isActive
-                      ? "block h-[6px] w-[18px] rounded-full bg-[#111] transition-all duration-200"
-                      : "block h-[6px] w-[6px] rounded-full bg-black/25 hover:bg-black/45 transition-all duration-200"
+                      ? "block h-[6px] w-[18px] rounded-full bg-black transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-200"
+                      : "block h-[6px] w-[6px] rounded-full bg-black/25 hover:bg-black/45 transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-200"
                   }
                 />
               </button>
@@ -345,7 +345,7 @@ export function SessionHighlights({
       {expandedDetail === "tied" && tiedMatches.length > 0 && (
         <div
           data-testid="tied-matches-drawer"
-          className="rounded-2xl border-2 border-[#111] bg-white p-4 space-y-2.5"
+          className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-black uppercase tracking-wider text-black">
@@ -376,52 +376,54 @@ export function SessionHighlights({
       )}
 
       {expandedDetail === "most_wins" && highlights.mostWins && mostWinsExtraCount > 0 && (
-        <div
-          data-testid="highlight-extra-drawer"
-          className="rounded-2xl border-2 border-[#111] bg-white p-4 space-y-2"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-black uppercase tracking-wider text-black">
-              All Most Wins ({highlights.mostWins.count} win{highlights.mostWins.count === 1 ? "" : "s"} each)
-            </h3>
-            <button
-              type="button"
-              onClick={() => setExpandedDetail(null)}
-              aria-label="Close extra players"
-              className="text-xs font-bold text-neutral-600 hover:text-black underline cursor-pointer"
-            >
-              Close
-            </button>
-          </div>
-          <p className="text-xs font-bold text-neutral-800 break-words">
-            {mostWinsNames.join(" · ")}
-          </p>
-        </div>
+        <HighlightExtraDrawer
+          title={`All Most Wins (${highlights.mostWins.count} win${highlights.mostWins.count === 1 ? "" : "s"} each)`}
+          names={mostWinsNames}
+          onClose={() => setExpandedDetail(null)}
+        />
       )}
 
       {expandedDetail === "most_partners" && highlights.mostPartners && mostPartnersExtraCount > 0 && (
-        <div
-          data-testid="highlight-extra-drawer"
-          className="rounded-2xl border-2 border-[#111] bg-white p-4 space-y-2"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-black uppercase tracking-wider text-black">
-              All Most Partners ({highlights.mostPartners.count} partner{highlights.mostPartners.count === 1 ? "" : "s"} each)
-            </h3>
-            <button
-              type="button"
-              onClick={() => setExpandedDetail(null)}
-              aria-label="Close extra players"
-              className="text-xs font-bold text-neutral-600 hover:text-black underline cursor-pointer"
-            >
-              Close
-            </button>
-          </div>
-          <p className="text-xs font-bold text-neutral-800 break-words">
-            {mostPartnersNames.join(" · ")}
-          </p>
-        </div>
+        <HighlightExtraDrawer
+          title={`All Most Partners (${highlights.mostPartners.count} partner${highlights.mostPartners.count === 1 ? "" : "s"} each)`}
+          names={mostPartnersNames}
+          onClose={() => setExpandedDetail(null)}
+        />
       )}
     </section>
+  );
+}
+
+function HighlightExtraDrawer({
+  title,
+  names,
+  onClose,
+}: {
+  title: string;
+  names: string[];
+  onClose: () => void;
+}) {
+  return (
+    <div
+      data-testid="highlight-extra-drawer"
+      className="rounded-2xl border-2 border-black bg-white p-4 space-y-2"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-black uppercase tracking-wider text-black">
+          {title}
+        </h3>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close extra players"
+          className="text-xs font-bold text-neutral-600 hover:text-black underline cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+      <p className="text-xs font-bold text-neutral-800 break-words">
+        {names.join(" · ")}
+      </p>
+    </div>
   );
 }

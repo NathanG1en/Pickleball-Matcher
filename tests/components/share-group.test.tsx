@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ShareGroupButton, ShareGroupModal } from "@/components/groups/share-group-modal";
 import { JoinGroupClient } from "@/app/g/[groupId]/join/join-group-client";
-import { joinGroupViaInviteAction, joinAsGuestAction } from "@/app/actions/player-account";
+import { joinGroupViaInviteAction } from "@/app/actions/player-account";
 import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import { createGuestSessionToken, readGuestSession } from "@/lib/auth/guest-session";
@@ -104,7 +104,7 @@ describe("Share Group and Join Feature", () => {
       );
       expect(html).toContain("Share");
       expect(html).toContain('aria-label="Share group link and QR code"');
-      expect(html).toContain("h-10");
+      expect(html).toContain("min-h-11");
       expect(html).toContain("font-bold text-sm");
     });
 
@@ -173,95 +173,6 @@ describe("Share Group and Join Feature", () => {
     });
   });
 
-  describe("joinAsGuestAction", () => {
-    it("allows a guest to join a private group with custom name and skill level", async () => {
-      const result = await joinAsGuestAction({
-        groupId: "grp_private1",
-        name: "Guest Charlie",
-        skillLevel: "advanced",
-      });
-
-      expect(result.ok).toBe(true);
-      if (result.ok) {
-        expect(result.data.groupId).toBe("grp_private1");
-        expect(result.data.playerId).toBeDefined();
-
-        const players = await repository.listPlayers("grp_private1");
-        const guestPlayer = players.find((p) => p.name === "Guest Charlie");
-        expect(guestPlayer).toBeDefined();
-        expect(guestPlayer?.initialRating).toBe(1100);
-        expect(guestPlayer?.accountId).toBeNull();
-      }
-    });
-
-    it("defaults guest skill level to intermediate (1000) if not provided", async () => {
-      const result = await joinAsGuestAction({
-        groupId: "grp_private1",
-        name: "Guest Sam",
-      });
-
-      expect(result.ok).toBe(true);
-      const players = await repository.listPlayers("grp_private1");
-      const guestPlayer = players.find((p) => p.name === "Guest Sam");
-      expect(guestPlayer?.initialRating).toBe(1000);
-    });
-
-    it("reuses an organizer-added guest with the same name instead of creating a duplicate", async () => {
-      const first = await joinAsGuestAction({ groupId: "grp_private1", name: "Alice Ace" });
-      expect(first.ok).toBe(true);
-      const before = (await repository.listPlayers("grp_private1")).length;
-
-      const again = await joinAsGuestAction({ groupId: "grp_private1", name: "  alice   ACE " });
-
-      expect(again.ok).toBe(true);
-      if (first.ok && again.ok) {
-        expect(again.data.playerId).toBe(first.data.playerId);
-        expect(again.data.rejoined).toBe(true);
-      }
-      const after = await repository.listPlayers("grp_private1");
-      expect(after).toHaveLength(before);
-      expect(after.filter((p) => p.name === "Alice Ace")).toHaveLength(1);
-    });
-
-    it("does not hand a guest the roster spot of an account player with the same name", async () => {
-      mockAccountId = userAccountId;
-      await joinGroupViaInviteAction({ groupId: "grp_private1" });
-      mockAccountId = null;
-
-      const result = await joinAsGuestAction({ groupId: "grp_private1", name: "Invited Player" });
-
-      expect(result.ok).toBe(true);
-      if (result.ok) expect(result.data.rejoined).toBe(false);
-      const namesakes = (await repository.listPlayers("grp_private1")).filter((p) => p.name === "Invited Player");
-      expect(namesakes).toHaveLength(2);
-      expect(namesakes.filter((p) => p.accountId === null)).toHaveLength(1);
-    });
-
-    it("rejects guest join with empty name", async () => {
-      const result = await joinAsGuestAction({
-        groupId: "grp_private1",
-        name: "   ",
-      });
-
-      expect(result.ok).toBe(false);
-      if (!result.ok) {
-        expect(result.error).toContain("enter your name");
-      }
-    });
-
-    it("rejects guest join to non-existent group", async () => {
-      const result = await joinAsGuestAction({
-        groupId: "grp_missing",
-        name: "Guest Bob",
-      });
-
-      expect(result.ok).toBe(false);
-      if (!result.ok) {
-        expect(result.error).toContain("does not exist");
-      }
-    });
-  });
-
   describe("Guest Session Token", () => {
     it("creates and verifies a guest session token mapping group IDs to player IDs", async () => {
       const token = await createGuestSessionToken({
@@ -295,7 +206,7 @@ describe("Share Group and Join Feature", () => {
       expect(member).toContain("Continue →");
     });
 
-    it("renders quick guest form and account options for visitors who are not logged in", () => {
+    it("renders Sign in and Create account only for visitors who are not logged in", () => {
       const html = renderToStaticMarkup(
         <JoinGroupClient
           groupId="grp_private1"
@@ -310,10 +221,12 @@ describe("Share Group and Join Feature", () => {
       );
 
       expect(html).toContain("Join Secret Picklers");
-      expect(html).toContain("Quick Guest Join");
-      expect(html).toContain("Join as Guest");
-      expect(html).toContain("Sign In to Existing Account");
-      expect(html).toContain("Create New Account");
+      expect(html).not.toContain("Quick Guest Join");
+      expect(html).not.toContain("Join as Guest");
+      expect(html).not.toContain("Sign In to Existing Account");
+      expect(html).not.toContain("Create New Account");
+      expect(html).toContain(">Sign in<");
+      expect(html).toContain(">Create account<");
       expect(html).toContain("Private Group");
     });
 
@@ -328,7 +241,6 @@ describe("Share Group and Join Feature", () => {
             id: userAccountId,
             username: "invited_user",
             name: "Invited Player",
-            initialRating: 1100,
           }}
           isOrganizer={false}
           isAccountMember={false}
@@ -337,8 +249,11 @@ describe("Share Group and Join Feature", () => {
       );
 
       expect(html).toContain("Join Secret Picklers");
-      expect(html).toContain("@invited_user");
+      expect(html).toContain("Welcome back, Invited Player!");
       expect(html).toContain("Join Group Now");
+      expect(html).not.toContain("Signing in as");
+      expect(html).not.toContain("Starting Rating");
+      expect(html).not.toContain("Switch Account");
       expect(html).not.toContain("Quick Guest Join");
     });
 
@@ -353,7 +268,6 @@ describe("Share Group and Join Feature", () => {
             id: userAccountId,
             username: "invited_user",
             name: "Invited Player",
-            initialRating: 1100,
           }}
           isOrganizer={false}
           isAccountMember={true}
@@ -376,7 +290,6 @@ describe("Share Group and Join Feature", () => {
             id: hostAccountId,
             username: "host_player",
             name: "Host Player",
-            initialRating: 1000,
           }}
           isOrganizer={true}
           isAccountMember={true}
@@ -408,6 +321,9 @@ describe("Share Group and Join Feature", () => {
       expect(html).toContain("Already a Member");
       expect(html).toContain('joined to this group on this device as guest &quot;Guest Player 1&quot;');
       expect(html).toContain("Go to Group Dashboard →");
+      expect(html).toContain('data-testid="switch-guest-button"');
+      expect(html).toContain("Not you? Switch guest");
+      expect(html).toContain("Sign in");
     });
   });
 });

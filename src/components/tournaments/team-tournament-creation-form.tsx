@@ -2,14 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AddGuestForm } from "@/components/players/add-guest-form";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import type { PlayerRecord } from "@/lib/domain/types";
 import { createTeamTournamentAction } from "@/app/actions/tournaments";
-import { createPlayerAction } from "@/app/actions/players";
+import { useTournamentGuestForm } from "@/components/tournaments/create-tournament-guest";
 import { autoBalanceTeams } from "@/lib/tournament/team-tournament";
 import { formatDupr } from "@/lib/domain/rating-display";
-import { createIdempotencyKey } from "@/lib/utils/idempotency";
-import { RatingSlider } from "@/components/ui/rating-slider";
+
 
 interface TeamTournamentCreationFormProps {
   readonly groupId: string;
@@ -43,14 +43,14 @@ export function TeamTournamentCreationForm({
 
   // Team configurations
   const [teams, setTeams] = useState<FormTeamState[]>([
+    // ui-audit-ignore-next-line: persisted team color value
     { name: "Team Fire 🔥", color: "#ef4444", pairIndices: [], soloPlayerIds: [] },
+    // ui-audit-ignore-next-line: persisted team color value
     { name: "Team Ice ❄️", color: "#3b82f6", pairIndices: [], soloPlayerIds: [] },
   ]);
 
   // Guest creation
-  const [guestName, setGuestName] = useState<string>("");
-  const [guestGender, setGuestGender] = useState<"male" | "female">("male");
-  const [guestRating, setGuestRating] = useState<number>(3.5);
+
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,38 +122,20 @@ export function TeamTournamentCreationForm({
     );
   };
 
-  const handleAddGuest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!guestName.trim()) return;
-    const ratingToAdd = guestRating;
-    const genderToAdd = guestGender;
-
-    try {
-      const res = await createPlayerAction({
-        groupId,
-        name: guestName.trim(),
-        gender: genderToAdd,
-        initialRating: ratingToAdd,
-        idempotencyKey: createIdempotencyKey("guest"),
-      });
-
-      if (res.ok) {
-        const newPlayer: PlayerRecord = {
-          ...res.data,
-          gender: genderToAdd,
-        };
-        setPlayers((prev) => [...prev, newPlayer]);
-        setSelectedPlayerIds((prev) => new Set([...prev, newPlayer.id]));
-        setGuestName("");
-        setGuestGender("male");
-        setGuestRating(3.5);
-      } else {
-        setError(res.error);
-      }
-    } catch {
-      setError("Failed to add player.");
-    }
-  };
+  const {
+    guestName,
+    setGuestName,
+    guestGender,
+    setGuestGender,
+    guestRating,
+    setGuestRating,
+    handleAddGuest,
+  } = useTournamentGuestForm({
+    groupId,
+    setPlayers,
+    setSelectedPlayerIds,
+    setError,
+  });
 
   // Pair up two players
   const handleCreatePair = () => {
@@ -345,7 +327,7 @@ export function TeamTournamentCreationForm({
       )}
 
       {/* Tournament Details */}
-      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_#000] space-y-4">
+      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 space-y-4">
         <h2 className="font-display text-lg font-black uppercase text-black">
           Team Tournament Details
         </h2>
@@ -358,14 +340,14 @@ export function TeamTournamentCreationForm({
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full px-3 py-2 bg-neutral-50 border-2 border-black rounded-xl font-bold text-sm text-black focus:outline-none focus:ring-2 focus:ring-[#ccff00]"
+            className="w-full px-3 py-2 bg-neutral-50 border-2 border-black rounded-xl font-bold text-sm text-black focus:outline-none focus:ring-2 focus:ring-accent"
             placeholder="e.g. Saturday Team Showdown"
           />
         </div>
       </section>
 
       {/* Attending Players */}
-      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_#000] space-y-4">
+      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-display text-lg font-black uppercase text-black">
@@ -379,7 +361,7 @@ export function TeamTournamentCreationForm({
             <button
               type="button"
               onClick={selectAllPlayers}
-              className="text-sm font-bold text-[#65a30d] hover:underline"
+              className="text-sm font-bold text-lime-600 hover:underline"
             >
               Select All
             </button>
@@ -405,7 +387,7 @@ export function TeamTournamentCreationForm({
                 aria-label={isSelected ? `Remove ${player.name} from selection` : `Select ${player.name}`}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black text-xs font-black tracking-wide transition-transform cursor-pointer ${
                   isSelected
-                    ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
+                    ? "bg-accent text-black shadow-[2px_2px_0px_0px_#000]"
                     : "bg-neutral-100 text-neutral-600 opacity-60 hover:opacity-90"
                 }`}
               >
@@ -424,57 +406,29 @@ export function TeamTournamentCreationForm({
         </div>
 
         {/* Add Guest Form */}
-        <div className="pt-3 border-t-2 border-dashed border-neutral-200 space-y-2">
+        <div className="pt-3 border-t-2 border-dashed border-neutral-200 space-y-2.5">
           <label className="block text-xs font-bold text-black">
             Add Guest Player
           </label>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="text"
-              aria-label="Guest player name"
-              value={guestName}
-              onChange={(e) => setGuestName(e.target.value)}
-              placeholder="Guest player name"
-              className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-400 text-sm shadow-[2px_2px_0px_0px_#000] focus:shadow-[4px_4px_0px_0px_#000] focus:outline-none transition-shadow"
-            />
-            <div className="flex items-center gap-2 shrink-0">
-              <CustomDropdown
-                id="team-tournament-guest-gender"
-                ariaLabel="Guest Gender"
-                value={guestGender}
-                onChange={(val) => setGuestGender(val as "male" | "female")}
-                options={[
-                  { value: "male", label: "Male" },
-                  { value: "female", label: "Female" },
-                ]}
-                sizeVariant="sm"
-                className="flex-1 sm:flex-initial shrink-0"
-              />
-              <button
-                type="button"
-                onClick={(e) => void handleAddGuest(e)}
-                disabled={!guestName.trim()}
-                className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
-              >
-                Add
-              </button>
-            </div>
-          </div>
-          <div className="bg-white border-2 border-black rounded-xl p-3 shadow-[2px_2px_0px_0px_#000]">
-            <RatingSlider
-              id="team-tournament-guest-rating"
-              dataTestId="team-tournament-guest-rating"
-              label="Guest Rating"
-              value={guestRating}
-              onChange={setGuestRating}
-              showDescription={true}
-            />
-          </div>
+          <AddGuestForm
+            as="div"
+            guestName={guestName}
+            onGuestNameChange={setGuestName}
+            guestGender={guestGender}
+            onGuestGenderChange={setGuestGender}
+            guestRating={guestRating}
+            onGuestRatingChange={setGuestRating}
+            onSubmit={(e) => void handleAddGuest(e)}
+            showRosterNote={true}
+            nameInputId="team-tournament-guest-name"
+            ratingId="team-tournament-guest-rating"
+            ratingTestId="team-tournament-guest-rating"
+          />
         </div>
       </section>
 
       {/* Pre-Formed Doubles Partners (Lock Pairs) */}
-      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_#000] space-y-4">
+      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 space-y-4">
         <div>
           <h2 className="font-display text-lg font-black uppercase text-black flex items-center gap-2">
             <span>🤝 Pre-Formed Doubles Pairs</span>
@@ -494,10 +448,10 @@ export function TeamTournamentCreationForm({
               return (
                 <div
                   key={`pair-${p1Id}-${p2Id}`}
-                  className="flex items-center justify-between p-3 bg-neutral-50 border-2 border-black rounded-xl text-xs font-bold shadow-[2px_2px_0px_0px_#000]"
+                  className="flex items-center justify-between p-3 bg-neutral-50 border-2 border-black rounded-xl text-xs font-bold"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-[#ccff00] text-black font-bold text-xs border border-black">
+                    <span className="px-2 py-0.5 rounded-md bg-accent text-black font-bold text-xs border border-black">
                       Pair #{idx + 1}
                     </span>
                     <span className="font-black text-black">
@@ -586,7 +540,7 @@ export function TeamTournamentCreationForm({
       </section>
 
       {/* Team Roster Setup & Auto-Balancing */}
-      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_#000] space-y-4">
+      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <h2 className="font-display text-lg font-black uppercase text-black">
@@ -600,7 +554,7 @@ export function TeamTournamentCreationForm({
             type="button"
             data-testid="auto-balance-teams-button"
             onClick={handleAutoBalance}
-            className="px-3.5 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] cursor-pointer"
           >
             ⚡ Auto-Balance Teams
           </button>
@@ -629,7 +583,7 @@ export function TeamTournamentCreationForm({
             return (
               <div
                 key={`team-${teamIdx}`}
-                className="p-4 bg-neutral-50 border-2 border-black rounded-2xl space-y-3 shadow-[3px_3px_0px_0px_#000]"
+                className="p-4 bg-neutral-50 border-2 border-black rounded-2xl space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <input

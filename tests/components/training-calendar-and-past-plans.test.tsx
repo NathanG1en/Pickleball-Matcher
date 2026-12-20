@@ -265,9 +265,8 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
       />,
     );
 
-    expect(html).toContain("Past Weeks");
-    expect(html).toContain('data-testid="past-plans-btn"');
-    expect(html).toContain("1"); // count badge
+    expect(html).not.toContain('data-testid="past-plans-btn"');
+    expect(html).toContain('data-testid="expand-plan-picker-btn"');
     expect(html).toContain('aria-label="Previous training week"');
     expect(html).toContain('aria-label="Next training week"');
   });
@@ -288,7 +287,7 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
 
     expect(html).not.toContain('data-testid="viewing-past-plan-banner"');
     expect(html).not.toContain("Viewing Past Plan: Week of");
-    expect(html).toContain("← Current Week");
+    expect(html).toContain("Current Week →");
     expect(html).toContain("Third Shot Mastery");
   });
 });

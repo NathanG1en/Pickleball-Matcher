@@ -55,11 +55,11 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
         }}
         data-testid="start-new-session-button"
         data-tour="start-session-btn"
-        className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-[3px] border-black text-base sm:text-lg font-black tracking-tight shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+        className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-accent hover:bg-accent-hover text-black border-[3px] border-black text-base sm:text-lg font-black tracking-tight shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] flex items-center justify-center gap-2.5 cursor-pointer"
       >
         <span
           aria-hidden="true"
-          className="w-7 h-7 rounded-full bg-black text-[#ccff00] flex items-center justify-center shrink-0"
+          className="w-7 h-7 rounded-full bg-black text-accent flex items-center justify-center shrink-0"
         >
           <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 ml-0.5">
             <path d="M8 5v14l11-7z" />
@@ -76,7 +76,7 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
         ariaLabel="Start New Session"
         dataTestId="start-session-sheet"
       >
-        <div>
+        <div className="pr-14">
           <h2
             id="start-session-title"
             className="font-display text-xl sm:text-2xl font-black uppercase text-black"
@@ -98,7 +98,7 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
           {/* Option 1: Predetermined Matchmaking */}
           <div className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg border-2 border-black bg-[#ccff00] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg border-2 border-black bg-accent flex items-center justify-center shrink-0">
                 <ZapIcon className="w-4 h-4 text-black" />
               </div>
               <h3 className="font-display text-base sm:text-lg font-black uppercase text-black">
@@ -112,7 +112,7 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
               href={`/g/${groupId}/sessions/new?type=normal`}
               data-testid="select-normal-session-button"
               onClick={() => setIsOpen(false)}
-              className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+              className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
             >
               Select Matchmaking →
             </Link>
@@ -121,7 +121,7 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
           {/* Option 2: Open Play */}
           <div className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg border-2 border-black bg-[#bae6fd] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg border-2 border-black bg-sky-200 flex items-center justify-center shrink-0">
                 <UsersIcon className="w-4 h-4 text-black" />
               </div>
               <h3 className="font-display text-base sm:text-lg font-black uppercase text-black">
@@ -154,7 +154,7 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
               disabled={isStartingOpenPlay}
               data-testid="select-open-play-button"
               onClick={handleStartOpenPlay}
-              className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isStartingOpenPlay ? "Starting Open Play..." : "Start Open Play →"}
             </button>
@@ -194,11 +194,11 @@ export function StartOpenPlayButton({ groupId }: { groupId: string }) {
         onClick={handleStart}
         disabled={isStarting}
         data-testid="start-open-play-member-button"
-        className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-[3px] border-black text-base sm:text-lg font-black tracking-tight shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+        className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-accent hover:bg-accent-hover text-black border-[3px] border-black text-base sm:text-lg font-black tracking-tight shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
       >
         <span
           aria-hidden="true"
-          className="w-7 h-7 rounded-full bg-black text-[#ccff00] flex items-center justify-center shrink-0"
+          className="w-7 h-7 rounded-full bg-black text-accent flex items-center justify-center shrink-0"
         >
           <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 ml-0.5">
             <path d="M8 5v14l11-7z" />

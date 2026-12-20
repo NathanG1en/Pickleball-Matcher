@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { resolveTouchDragMove } from "@/components/ui/touch-swipe";
 import type { PlayerSessionHistoryRecord } from "@/lib/domain/types";
 import {
   eloToDupr,
@@ -279,38 +280,28 @@ export function ScoreHistoryChart({
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (filtered.length === 0) return;
 
+    if (!resolveTouchDragMove(e.clientX, e.clientY, {
+      isTouchRef,
+      isScrollingRef,
+      touchPendingRef,
+      isDraggingRef,
+      hasDraggedRef,
+      startXRef,
+      startYRef,
+    })) {
+      return;
+    }
+
     if (isTouchRef.current) {
-      if (isScrollingRef.current) return;
-
-      if (touchPendingRef.current) {
-        const dx = Math.abs(e.clientX - startXRef.current);
-        const dy = Math.abs(e.clientY - startYRef.current);
-
-        // Vertical scroll detection: user intends to scroll page
-        if (dy > dx && dy > 4) {
-          isScrollingRef.current = true;
-          touchPendingRef.current = false;
-          return;
-        }
-
-        // Horizontal swipe gesture detection: user swiping timeline
-        if (dx > dy && dx > 6) {
-          touchPendingRef.current = false;
-          isDraggingRef.current = true;
-          hasDraggedRef.current = true;
-          try {
-            e.currentTarget.setPointerCapture(e.pointerId);
-          } catch {
-            // Ignore if pointer capture unsupported
-          }
-          const idx = getIndexFromClientX(e.clientX);
-          if (idx !== null) {
-            setSelectedIndex(idx);
-          }
-          return;
-        }
-      } else if (isDraggingRef.current) {
+      if (isDraggingRef.current) {
         hasDraggedRef.current = true;
+        try {
+          if (!e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }
+        } catch {
+          // Ignore if pointer capture unsupported
+        }
         const idx = getIndexFromClientX(e.clientX);
         if (idx !== null) {
           setSelectedIndex(idx);
@@ -471,9 +462,9 @@ export function ScoreHistoryChart({
                 aria-pressed={isActive}
                 aria-label={item.label}
                 data-testid={`rating-range-${item.id}`}
-                className={`rounded-lg px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                className={`rounded-lg px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                   isActive
-                    ? "bg-[#ccff00] text-black border-2 border-black shadow-[1.5px_1.5px_0px_0px_#000]"
+                    ? "bg-accent text-black border-2 border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                     : "border-2 border-transparent text-neutral-600 hover:text-black hover:bg-black/5"
                 }`}
               >
@@ -513,6 +504,7 @@ export function ScoreHistoryChart({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerCancel}
+            onLostPointerCapture={handlePointerCancel}
             onPointerLeave={handlePointerLeave}
             onClick={handleChartClick}
           >
@@ -531,7 +523,7 @@ export function ScoreHistoryChart({
                     y1={tick.y}
                     x2="382"
                     y2={tick.y}
-                    stroke="#e5e5e5"
+                    stroke="var(--color-divider)"
                     strokeDasharray="3 3"
                     strokeWidth="1"
                   />
@@ -549,7 +541,7 @@ export function ScoreHistoryChart({
                     textAnchor="end"
                     fontSize="9"
                     fontWeight="700"
-                    fill="#525252"
+                    fill="currentColor"
                   >
                     {tick.label}
                   </text>
@@ -561,7 +553,7 @@ export function ScoreHistoryChart({
               <polyline
                 points={points.map((point) => `${point.x},${point.y}`).join(" ")}
                 fill="none"
-                stroke="#111"
+                stroke="var(--color-ink)"
                 strokeWidth="2.25"
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -636,7 +628,7 @@ export function ScoreHistoryChart({
                       cx={point.x}
                       cy={point.y}
                       r={isActive ? "4.5" : "3.5"}
-                      fill={isActive ? "#fde047" : "#ccff00"}
+                      fill={isActive ? "var(--color-warning)" : "var(--color-accent)"}
                       stroke="black"
                       strokeWidth="1.5"
                     />
@@ -656,6 +648,7 @@ export function ScoreHistoryChart({
 
             {/* Floating tooltip positioned higher above the dot */}
             {activeRecord && activePoint && (
+              // ui-audit-ignore-next-line: floating chart hover tooltip
               <div
                 role="tooltip"
                 data-testid="rating-tooltip"

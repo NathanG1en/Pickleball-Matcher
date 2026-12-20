@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BackButton } from "@/components/groups/back-button";
+import { BackButton } from "@/components/ui/back-button";
 import { GroupOptionsMenu } from "@/components/groups/group-options-menu";
 import { deleteGroupAction } from "@/app/actions/group-settings";
 import { setActionRepository } from "@/app/actions/action-context";
@@ -129,15 +129,17 @@ describe("Group Navigation and Options Menu", () => {
   });
 
   describe("BackButton component", () => {
-    it("renders Back button with left arrow", () => {
+    it("renders Back button with left chevron", () => {
       const html = renderToStaticMarkup(<BackButton fallbackHref="/players" />);
-      expect(html).toContain("← Back");
+      expect(html).toContain("Back");
+      expect(html).toContain("<svg");
       expect(html).toContain('aria-label="Go back"');
     });
 
     it("renders as Link when href is provided", () => {
       const html = renderToStaticMarkup(<BackButton href="/players" />);
-      expect(html).toContain("← Back");
+      expect(html).toContain("Back");
+      expect(html).toContain("<svg");
       expect(html).toContain('href="/players"');
     });
   });
@@ -185,7 +187,24 @@ describe("Group Navigation and Options Menu", () => {
       expect(html).toContain("<span>Leave</span>");
       expect(html).not.toContain("Delete Group");
       expect(html).toContain("rounded-[20px]");
-      expect(html).toContain("bg-[#FFFDF6]");
+      expect(html).toContain("bg-white");
+    });
+
+    it("renders Switch guest and Sign in options for guest viewers when open", () => {
+      const html = renderToStaticMarkup(
+        <GroupOptionsMenu
+          groupId="g1"
+          groupName="Friday Night Picklers"
+          isOrganizer={false}
+          isGuest={true}
+          initialMenuOpen={true}
+        />
+      );
+
+      expect(html).toContain('data-testid="switch-guest-menu-item"');
+      expect(html).toContain("Switch guest");
+      expect(html).toContain("Sign in");
+      expect(html).not.toContain('data-testid="leave-group-menu-item"');
     });
   });
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { publicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -25,6 +26,7 @@ import type {
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import { normalizeInitialRating } from "@/lib/domain/rating-display";
 import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
+import { canViewGroupSession } from "@/app/actions/session-access";
 
 const BACKDATE_THRESHOLD_MS = 18 * 60 * 60 * 1000;
 
@@ -114,85 +116,95 @@ export async function startOpenPlaySessionAction(
       sessionStartedAt = parsedDate;
     }
 
-    const existingSessions = await repository.listSessions(parsed.data.groupId);
-    const activeSession = existingSessions.find((s) => s.status === "active");
-    if (activeSession) {
-      if (activeSession.type === "open_play") {
-        const autoCloseResult = await autoCloseOpenPlaySessionIfInactive(
-          repository,
-          activeSession,
-          now,
-        );
-        if (!autoCloseResult.closed) {
-          return { ok: false, error: "An active session is already in progress for this group." };
+    // Check, auto-close and both inserts run in one transaction behind a per-group
+    // lock (#225), so a failure can't leave a session without its round and two
+    // concurrent starts can't both pass the active-session check.
+    const session = await repository.transaction(async (transaction) => {
+      await transaction.lockGroupSessionStart(parsed.data.groupId);
+      const existingSessions = await transaction.listSessions(parsed.data.groupId);
+      const activeSession = existingSessions.find((s) => s.status === "active");
+      if (activeSession) {
+        if (activeSession.type === "open_play") {
+          const autoCloseResult = await autoCloseOpenPlaySessionIfInactive(
+            transaction,
+            activeSession,
+            now,
+          );
+          if (!autoCloseResult.closed) {
+            return null;
+          }
+        } else {
+          return null;
         }
-      } else {
-        return { ok: false, error: "An active session is already in progress for this group." };
       }
-    }
 
-    const callerAccountId = await getActivePlayerAccountId();
-    const groupPlayers = await repository.listPlayers(parsed.data.groupId, { includeInactive: false });
-    const callerPlayer = callerAccountId
-      ? groupPlayers.find((p) => p.accountId === callerAccountId)
-      : null;
+      const callerAccountId = await getActivePlayerAccountId();
+      const groupPlayers = await transaction.listPlayers(parsed.data.groupId, { includeInactive: false });
+      const callerPlayer = callerAccountId
+        ? groupPlayers.find((p) => p.accountId === callerAccountId)
+        : null;
 
-    const sessionId = defaultDependencies.nextId("session");
+      const sessionId = defaultDependencies.nextId("session");
 
-    const session: SessionRecord = {
-      id: sessionId,
-      groupId: parsed.data.groupId,
-      name: parsed.data.name?.trim() ? parsed.data.name.trim() : null,
-      courtCount: 1,
-      courtPlayerCounts: [4],
-      status: "active",
-      currentRoundNumber: 1,
-      startedAt: sessionStartedAt,
-      endedAt: null,
-      version: 1,
-      type: "open_play",
-    };
-
-    const attendance: AttendanceRecord[] = callerPlayer
-      ? [{ sessionId, playerId: callerPlayer.id, joinedRound: 1, leftRound: null, joinedAt: sessionStartedAt, leftAt: null }]
-      : [];
-
-    await repository.insertSession(session, attendance);
-
-    const roundId = defaultDependencies.nextId("round");
-    const roundRecord: StartedRoundRecord = {
-      round: {
-        id: roundId,
-        sessionId,
-        roundNumber: 1,
-        status: "started",
-        seed: defaultDependencies.nextSeed(),
-        scoreBreakdown: {
-          playingTime: 0,
-          consecutiveSit: 0,
-          partnerRepeat: 0,
-          skillBalance: 0,
-          opponentRepeat: 0,
-          tieBreak: 0,
-          total: 0,
-        },
-        createdAt: now,
+      const session: SessionRecord = {
+        id: sessionId,
+        groupId: parsed.data.groupId,
+        name: parsed.data.name?.trim() ? parsed.data.name.trim() : null,
+        courtCount: 1,
+        courtPlayerCounts: [4],
+        status: "active",
+        currentRoundNumber: 1,
         startedAt: sessionStartedAt,
-        completedAt: null,
+        endedAt: null,
         version: 1,
-      },
-      matches: [],
-      matchPlayers: [],
-      sits: [],
-    };
-    await repository.insertStartedRound(roundRecord);
+        type: "open_play",
+      };
+
+      const attendance: AttendanceRecord[] = callerPlayer
+        ? [{ sessionId, playerId: callerPlayer.id, joinedRound: 1, leftRound: null, joinedAt: sessionStartedAt, leftAt: null }]
+        : [];
+
+      await transaction.insertSession(session, attendance);
+
+      const roundId = defaultDependencies.nextId("round");
+      const roundRecord: StartedRoundRecord = {
+        round: {
+          id: roundId,
+          sessionId,
+          roundNumber: 1,
+          status: "started",
+          seed: defaultDependencies.nextSeed(),
+          scoreBreakdown: {
+            playingTime: 0,
+            consecutiveSit: 0,
+            partnerRepeat: 0,
+            skillBalance: 0,
+            opponentRepeat: 0,
+            tieBreak: 0,
+            total: 0,
+          },
+          createdAt: now,
+          startedAt: sessionStartedAt,
+          completedAt: null,
+          version: 1,
+        },
+        matches: [],
+        matchPlayers: [],
+        sits: [],
+      };
+      await transaction.insertStartedRound(roundRecord);
+      return session;
+    });
+    if (!session) {
+      return { ok: false, error: "An active session is already in progress for this group." };
+    }
 
     revalidatePath(`/g/${parsed.data.groupId}`);
     return { ok: true, data: session };
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to start open play session",
+      error: publicErrorMessage(err, "Failed to start open play session"),
     };
   }
 }
@@ -250,7 +262,7 @@ export async function joinOpenPlaySessionAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to join open play session",
+      error: publicErrorMessage(err, "Failed to join open play session"),
     };
   }
 }
@@ -278,6 +290,12 @@ export async function addOpenPlayPlayerAction(
     const isCompleted = session.status === "completed";
     if (session.status !== "active" && !isCompleted) {
       return { ok: false, error: "Active open play session not found." };
+    }
+
+    // Only people who can open this session may change its attendance (#226). The
+    // session page applies the same rule, so its controls never hit this.
+    if (session.status === "active" && !(await canViewGroupSession(parsed.data.groupId))) {
+      return { ok: false, error: "Open play session not found." };
     }
 
     if (isCompleted) {
@@ -311,7 +329,7 @@ export async function addOpenPlayPlayerAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to add player to session",
+      error: publicErrorMessage(err, "Failed to add player to session"),
     };
   }
 }
@@ -348,6 +366,12 @@ export async function addOpenPlayGuestAction(
     const isCompleted = session.status === "completed";
     if (session.status !== "active" && !isCompleted) {
       return { ok: false, error: "Active open play session not found." };
+    }
+
+    // Only people who can open this session may change its attendance (#226). The
+    // session page applies the same rule, so its controls never hit this.
+    if (session.status === "active" && !(await canViewGroupSession(parsed.data.groupId))) {
+      return { ok: false, error: "Open play session not found." };
     }
 
     if (isCompleted) {
@@ -387,7 +411,7 @@ export async function addOpenPlayGuestAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to add guest to session",
+      error: publicErrorMessage(err, "Failed to add guest to session"),
     };
   }
 }
@@ -412,6 +436,11 @@ export async function removeOpenPlayPlayerAction(
     if (!session || session.groupId !== parsed.data.groupId || session.status !== "active") {
       return { ok: false, error: "Active open play session not found." };
     }
+    // Only people who can open this session may change its attendance (#226). The
+    // session page applies the same rule, so its controls never hit this.
+    if (!(await canViewGroupSession(parsed.data.groupId))) {
+      return { ok: false, error: "Open play session not found." };
+    }
 
     const now = defaultDependencies.now();
     const existingAttendance = await repository.listAttendance(session.id);
@@ -431,7 +460,7 @@ export async function removeOpenPlayPlayerAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to remove player from session",
+      error: publicErrorMessage(err, "Failed to remove player from session"),
     };
   }
 }
@@ -603,7 +632,7 @@ export async function submitOpenPlayGameAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to submit game score",
+      error: publicErrorMessage(err, "Failed to submit game score"),
     };
   }
 }
@@ -747,7 +776,7 @@ export async function updateOpenPlayGameAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to update game",
+      error: publicErrorMessage(err, "Failed to update game"),
     };
   }
 }
@@ -828,7 +857,7 @@ export async function endOpenPlaySessionAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to end open play session",
+      error: publicErrorMessage(err, "Failed to end open play session"),
     };
   }
 }
@@ -932,7 +961,7 @@ export async function getPlayerLastOpenPlayGameAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to find player's last game",
+      error: publicErrorMessage(err, "Failed to find player's last game"),
     };
   }
 }
@@ -995,7 +1024,7 @@ export async function deleteOpenPlayGameAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to delete game",
+      error: publicErrorMessage(err, "Failed to delete game"),
     };
   }
 }
@@ -1053,7 +1082,7 @@ export async function syncOpenPlaySessionAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to sync open play session",
+      error: publicErrorMessage(err, "Failed to sync open play session"),
     };
   }
 }
@@ -1141,7 +1170,7 @@ export async function updateOpenPlaySessionDateAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to update session date",
+      error: publicErrorMessage(err, "Failed to update session date"),
     };
   }
 }

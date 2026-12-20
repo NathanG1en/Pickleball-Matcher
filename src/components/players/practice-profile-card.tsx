@@ -53,8 +53,8 @@ function SkillHexagon({ skills }: { readonly skills: readonly PracticeSkillScore
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-[372px] h-auto mx-auto" role="img" aria-label={`Practice profile: ${summary}.`}>
       {/* Rings at 50% and 100% of target */}
-      <path className="practice-profile-ring" d={ringPath(1)} pathLength={1} strokeDasharray="1" fill="#f5f5f0" stroke="#000" strokeWidth="2" />
-      <path d={ringPath(0.5)} fill="none" stroke="#d4d4d4" strokeWidth="1.5" />
+      <path className="practice-profile-ring" d={ringPath(1)} pathLength={1} strokeDasharray="1" fill="var(--color-canvas)" stroke="var(--color-ink)" strokeWidth="2" />
+      <path d={ringPath(0.5)} fill="none" stroke="var(--color-divider)" strokeWidth="1.5" />
 
       {/* Spokes: solid for tested skills, dashed for untested */}
       {skills.map((s, i) => {
@@ -66,7 +66,7 @@ function SkillHexagon({ skills }: { readonly skills: readonly PracticeSkillScore
             y1={CY}
             x2={end.x}
             y2={end.y}
-            stroke={s.score === null ? "#a3a3a3" : "#d4d4d4"}
+            stroke={s.score === null ? "currentColor" : "var(--color-divider)"}
             strokeWidth="1.5"
             strokeDasharray={s.score === null ? "3 4" : undefined}
           />
@@ -79,9 +79,9 @@ function SkillHexagon({ skills }: { readonly skills: readonly PracticeSkillScore
           className="practice-profile-shape"
           style={{ transformOrigin: `${CX}px ${CY}px` }}
           points={webPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}
-          fill="#ccff00"
+          fill="var(--color-accent)"
           fillOpacity="0.55"
-          stroke="#84cc16"
+          stroke="var(--color-accent-hover)"
           strokeWidth="2.5"
           strokeLinejoin="round"
         />
@@ -94,8 +94,8 @@ function SkillHexagon({ skills }: { readonly skills: readonly PracticeSkillScore
           cx={p.x}
           cy={p.y}
           r="5"
-          fill={p.skill.lowConfidence ? "#fff" : "#ccff00"}
-          stroke="#000"
+          fill={p.skill.lowConfidence ? "white" : "var(--color-accent)"}
+          stroke="var(--color-ink)"
           strokeWidth="2"
         />
       ))}
@@ -255,7 +255,7 @@ function SkillRow({ skill, index }: { readonly skill: PracticeSkillScore; readon
           <div className="mt-1 h-2 w-full overflow-hidden rounded-full border border-black bg-neutral-100">
             {percent !== null && (
               <div
-                className="practice-profile-bar h-full bg-[#ccff00]"
+                className="practice-profile-bar h-full bg-accent"
                 style={{ width: `${Math.max(3, percent)}%`, "--practice-i": index } as React.CSSProperties}
               />
             )}
@@ -285,7 +285,7 @@ export function PracticeProfileCard({ profile }: { readonly profile: PracticePro
   return (
     <PracticeProfileDisclosure
       data-testid="practice-profile"
-      className="practice-profile group/practice rounded-3xl border-2 border-black bg-[#FFFDF7]"
+      className="practice-profile group/practice rounded-2xl border-2 border-black bg-surface"
     >
       <summary data-testid="practice-profile-toggle" className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-3xl p-5 select-none [&::-webkit-details-marker]:hidden">
         <div className="min-w-0">
@@ -294,7 +294,7 @@ export function PracticeProfileCard({ profile }: { readonly profile: PracticePro
             {collapsedSummary(profile)}
           </p>
         </div>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_0px_#000]">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-white">
           <ChevronDownIcon className="h-4 w-4 transition-transform group-open/practice:rotate-180" />
           <span className="sr-only">Show or hide practice profile</span>
         </span>

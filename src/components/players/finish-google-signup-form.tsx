@@ -137,7 +137,7 @@ export function FinishGoogleSignupForm({
                 onClick={() => setGender(option.value)}
                 className={`min-h-11 rounded-xl border-2 px-3 text-base font-bold text-black transition-[transform,box-shadow,background-color] ${
                   selected
-                    ? "border-black bg-[#ccff00] shadow-[3px_3px_0px_0px_#000] -translate-y-0.5"
+                    ? "border-black bg-accent shadow-[3px_3px_0px_0px_#000] -translate-y-0.5"
                     : fieldErrors.gender?.length
                     ? "border-red-600 bg-red-50 hover:bg-red-100"
                     : "border-black bg-white hover:bg-neutral-100"

@@ -160,7 +160,7 @@ describe("OpenPlayManagerClient Component", () => {
     );
 
     // Verify Open Play badge is not rendered
-    expect(html).not.toContain("bg-black text-[#ccff00]");
+    expect(html).not.toContain("bg-black text-accent");
 
     // Verify Session Options Menu button (containing End Session), Leave Session button, and title positions
     const optionsIndex = html.indexOf('data-testid="session-options-menu-button"');
@@ -338,52 +338,10 @@ describe("OpenPlayManagerClient Component", () => {
 
     expect(html).toContain('id="guest-name-input"');
     expect(html).toContain('aria-label="Guest Gender"');
-    expect(html).toContain('id="open-play-guest-gender"');
-    expect(html).toContain("Male");
-    expect(html).toContain('data-testid="guest-description-banner"');
-    expect(html).toContain("Adding a guest here will add them to your roster.");
-    expect(html).toContain('data-testid="dismiss-guest-desc-button"');
-  });
-
-  it("hides open play guest description banner when dismissed in sessionStorage", () => {
-    const originalSessionStorage = globalThis.sessionStorage;
-    const storageMap = new Map<string, string>();
-    storageMap.set("pickleball_dismiss_guest_desc", "true");
-
-    Object.defineProperty(globalThis, "sessionStorage", {
-      value: {
-        getItem: (key: string) => storageMap.get(key) ?? null,
-        setItem: (key: string, val: string) => storageMap.set(key, val),
-        removeItem: (key: string) => storageMap.delete(key),
-      },
-      writable: true,
-      configurable: true,
-    });
-
-    try {
-      const html = renderToStaticMarkup(
-        <OpenPlayManagerClient
-          groupId={groupId}
-          groupName="Test Group"
-          session={session}
-          players={players}
-          attendance={attendance}
-          startedRounds={[]}
-          isOrganizer={true}
-          isHost={true}
-          isMember={true}
-          currentViewerPlayerId="p1"
-        />
-      );
-
-      expect(html).not.toContain('data-testid="guest-description-banner"');
-    } finally {
-      Object.defineProperty(globalThis, "sessionStorage", {
-        value: originalSessionStorage,
-        writable: true,
-        configurable: true,
-      });
-    }
+    expect(html).toContain('aria-label="Male"');
+    expect(html).toContain('aria-label="Female"');
+    expect(html).toContain("+ Add Guest");
+    expect(html).toContain("Also saved to group roster.");
   });
 
   it("renders general session info and personal session view with games won and lost in open play", () => {
@@ -483,7 +441,7 @@ describe("OpenPlayManagerClient Component", () => {
 
     // Revise Session is collapsed by default for completed sessions
     expect(completedHtml).toContain('data-testid="toggle-revise-session"');
-    expect(completedHtml).toContain("bg-[#ccff00]");
+    expect(completedHtml).toContain("bg-accent");
     expect(completedHtml).not.toContain('data-testid="submit-game-card"');
 
     // Regular member sees Revise Session button only when canReviseCompletedSession is enabled
@@ -687,10 +645,10 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain('data-testid="team-1-winner-button"');
     expect(html).toContain('data-testid="team-2-winner-button"');
     expect(html).toContain(">Win<");
-    expect(html).toContain("bg-[#fde047]");
+    expect(html).toContain("bg-warning");
     expect(html).not.toContain("Select Winner");
     expect(html).not.toContain("Winner (11)");
-    expect(html).toContain("rounded-lg border-[1.5px] border-[#111111]");
+    expect(html).toContain("rounded-lg border-[1.5px] border-black");
     expect(html).toContain("whitespace-nowrap");
   });
 

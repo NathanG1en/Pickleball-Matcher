@@ -3,7 +3,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { PLAYER_SESSION_COOKIE, readPlayerSession } from "@/lib/auth/player-session";
+import { PLAYER_SESSION_COOKIE, readPlayerSession, type PlayerSessionClaims } from "@/lib/auth/player-session";
+import { InMemoryLoginThrottle, PostgresLoginThrottle, type LoginThrottle } from "@/lib/auth/login-throttle";
 
 import { AuthorizationError, requireGroupOrganizer } from "@/lib/auth/authorize";
 import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
@@ -25,9 +26,18 @@ import type {
 } from "@/lib/domain/types";
 
 let testRepository: DomainRepository | null = null;
+let testLoginThrottle: InMemoryLoginThrottle | null = null;
 
 export function setActionRepository(repo: DomainRepository | null): void {
   testRepository = repo;
+  // Tests running on an in-memory repository get a fresh in-memory sign-in throttle too.
+  testLoginThrottle = repo ? new InMemoryLoginThrottle() : null;
+}
+
+/** Where failed player sign-ins are counted (#220). */
+export function getLoginThrottle(): LoginThrottle {
+  if (testLoginThrottle) return testLoginThrottle;
+  return new PostgresLoginThrottle(getDatabase());
 }
 
 export function getActionRepository(): DomainRepository {
@@ -120,11 +130,22 @@ export const getActivePlayerAccountId = cache(async (): Promise<string | null> =
   try {
     const cookieStore = await cookies();
     const session = await readPlayerSession(cookieStore.get(PLAYER_SESSION_COOKIE)?.value);
-    return session?.accountId ?? null;
+    if (!session) return null;
+    return (await isCurrentPlayerSession(session)) ? session.accountId : null;
   } catch {
     return null;
   }
 });
+
+/**
+ * A signed cookie is only current while its session version matches the account's: changing
+ * or resetting the password moves the version on and signs other devices out (#220). A missing
+ * account is left to the pages, as before.
+ */
+export async function isCurrentPlayerSession(session: PlayerSessionClaims): Promise<boolean> {
+  const currentVersion = await getActionRepository().getPlayerSessionVersion(session.accountId);
+  return currentVersion === null || currentVersion === session.sessionVersion;
+}
 
 /** Deduplicates player account lookups shared between RootLayout and page components in a single RSC render. */
 export const getCachedPlayerAccount = cache(async (accountId: string): Promise<PlayerAccountRecord | null> => {

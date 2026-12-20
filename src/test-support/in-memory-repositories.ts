@@ -20,6 +20,7 @@ import type {
   PlayerSynergyRecord,
   PairMatchSynergyResult,
   MatchPlayerRecord,
+  LiveStampRound,
   MatchRecord,
   MatchResultContext,
   OAuthAccountRecord,
@@ -82,7 +83,14 @@ type InMemorySeed = Partial<Omit<InMemoryState, "ratingSnapshots">> & {
   ratingSnapshots?: ReadonlyMap<string, readonly RatingSnapshot[]>;
 };
 
+/** Account lists and searches never carry the password hash or email (matches Postgres). */
+function withoutPrivateAccountFields(account: PlayerAccountRecord): PlayerAccountRecord {
+  return { ...account, passwordHash: null, email: null, emailVerified: false };
+}
+
 export class InMemoryRepositories implements DomainRepository {
+  /** Account session versions (#220); accounts start at 0. */
+  readonly sessionVersions = new Map<string, number>();
   state: InMemoryState;
   writeCount = 0;
   committedTransactions = 0;
@@ -324,7 +332,13 @@ export class InMemoryRepositories implements DomainRepository {
     const account = this.state.playerAccounts.find((item) => item.id === accountId);
     if (!account) return;
     (account as { passwordHash: string }).passwordHash = passwordHash;
+    this.sessionVersions.set(accountId, (this.sessionVersions.get(accountId) ?? 0) + 1);
     this.writeCount += 1;
+  }
+
+  async getPlayerSessionVersion(accountId: string): Promise<number | null> {
+    if (!this.state.playerAccounts.some((item) => item.id === accountId)) return null;
+    return this.sessionVersions.get(accountId) ?? 0;
   }
 
   async createPasswordResetToken(token: PasswordResetTokenRecord) {
@@ -1441,6 +1455,7 @@ export class InMemoryRepositories implements DomainRepository {
 
 
   async lockPartnerRequests(sessionId: string): Promise<void> { void sessionId; /* Database serialization is covered in Postgres. */ }
+  async lockGroupSessionStart(groupId: string): Promise<void> { void groupId; /* Database serialization is covered in Postgres. */ }
   async listPartnerRequests(sessionId: string): Promise<readonly PartnerRequestRecord[]> {
     return this.state.partnerRequests.filter(request => request.sessionId === sessionId)
       .toSorted((a, b) => Number(b.status === "pending") - Number(a.status === "pending") || b.createdAt.getTime() - a.createdAt.getTime());
@@ -1501,6 +1516,10 @@ export class InMemoryRepositories implements DomainRepository {
 
   async listAttendance(sessionId: string) {
     return this.state.attendance.filter((item) => item.sessionId === sessionId);
+  }
+
+  async listLiveStampRounds(sessionId: string): Promise<readonly LiveStampRound[]> {
+    return (await this.listStartedRounds(sessionId)).map(({ round, matches }) => ({ round, matches }));
   }
 
   async listStartedRounds(sessionId: string): Promise<readonly StartedRoundRecord[]> {
@@ -1876,7 +1895,8 @@ export class InMemoryRepositories implements DomainRepository {
     if (!trimmed) return [];
     return this.state.playerAccounts
       .filter((a) => a.username.toLowerCase().includes(trimmed) || a.name.toLowerCase().includes(trimmed))
-      .slice(0, limit);
+      .slice(0, limit)
+      .map(withoutPrivateAccountFields);
   }
 
   async listPlayerAccounts(search: string = "", limit: number = 50): Promise<readonly PlayerAccountRecord[]> {
@@ -1886,6 +1906,7 @@ export class InMemoryRepositories implements DomainRepository {
         .filter((a) => !trimmed || a.username.toLowerCase().includes(trimmed) || a.name.toLowerCase().includes(trimmed))
         .sort((a, b) => a.name.localeCompare(b.name))
         .slice(0, limit)
+        .map(withoutPrivateAccountFields)
     );
   }
 

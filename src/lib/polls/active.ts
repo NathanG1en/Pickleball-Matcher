@@ -57,3 +57,24 @@ export function hasAccountVotedInPoll(
   if (!accountId) return false;
   return details.responses.some((r) => r.accountId === accountId);
 }
+
+/**
+ * Filters to published polls where voting is still open (not expired) and the
+ * given account is eligible to vote, sorted by soonest deadline first.
+ */
+export function selectActiveVotablePollsForAccount(
+  polls: readonly CourtPollDetails[],
+  accountId: string,
+  now: Date = new Date(),
+): CourtPollDetails[] {
+  const nowMs = now.getTime();
+  return polls
+    .filter(
+      (item) =>
+        item.poll.status === "published" &&
+        item.isVotingOpen &&
+        item.poll.votingDeadline.getTime() > nowMs &&
+        item.audience.some((m) => m.accountId === accountId),
+    )
+    .sort((a, b) => a.poll.votingDeadline.getTime() - b.poll.votingDeadline.getTime());
+}

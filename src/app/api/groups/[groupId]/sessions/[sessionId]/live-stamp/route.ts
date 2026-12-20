@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getActionRepository } from "@/app/actions/action-context";
+import { canViewGroupSession } from "@/app/actions/session-access";
 import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
 
 export const dynamic = "force-dynamic";
@@ -28,12 +29,14 @@ export async function GET(
 
   try {
     const repository = getActionRepository();
-    const [session, startedRounds] = await Promise.all([
+    const [session, startedRounds, canView] = await Promise.all([
       repository.getSession(sessionId),
-      repository.listStartedRounds(sessionId),
+      repository.listLiveStampRounds(sessionId),
+      canViewGroupSession(groupId),
     ]);
 
-    if (!session || session.groupId !== groupId) {
+    // Visitors who may not open the session page get the same answer as a missing session.
+    if (!session || session.groupId !== groupId || !canView) {
       return NextResponse.json(
         { ok: false, error: "Session not found." },
         { status: 404, headers: NO_STORE_HEADERS },

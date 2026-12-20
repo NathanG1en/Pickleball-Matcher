@@ -1,9 +1,11 @@
 "use client";
+import { UnsavedChangesBanner } from "./unsaved-changes-banner";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { updateGroupNameAction, updateGroupVisibilityAction } from "@/app/actions/group-settings";
 import { CheckIcon, CopyIcon, InfoIcon } from "@/components/ui/icons";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 
 export interface GeneralTabProps {
   groupId: string;
@@ -99,24 +101,18 @@ export function GeneralTab({
       <div className="space-y-5">
         {/* Unsaved changes notice */}
         {hasChanges && (
-          <div
-            role="status"
-            className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50 border-2 border-black text-amber-900 text-xs font-bold shadow-[2px_2px_0px_0px_#000]"
-          >
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-amber-500 motion-safe:animate-pulse" />
-              <span>You have unsaved changes in General settings.</span>
-            </span>
-          </div>
+          <UnsavedChangesBanner>
+            You have unsaved changes in General settings.
+          </UnsavedChangesBanner>
         )}
 
         {/* Status message */}
         {statusMessage && (
           <div
             role="alert"
-            className={`p-3 rounded-xl border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] ${
+            className={`p-3 rounded-xl border-2 border-black text-xs font-bold ${
               statusMessage.type === "success"
-                ? "bg-[#ccff00] text-black"
+                ? "bg-accent text-black"
                 : "bg-red-100 text-red-900"
             }`}
           >
@@ -164,46 +160,19 @@ export function GeneralTab({
             </span>
           </div>
 
-          <div
-            role="group"
-            aria-label="Group privacy option"
-            className="inline-flex w-full items-center rounded-xl border-2 border-black bg-neutral-100 p-1 shadow-[2px_2px_0px_0px_#000]"
-          >
-            <button
-              type="button"
-              disabled={!canEditGroupPrivacy || saving}
-              onClick={() => {
-                setIsPublic(true);
-                if (statusMessage) setStatusMessage(null);
-              }}
-              aria-pressed={isPublic}
-              data-testid="group-settings-privacy-public-button"
-              className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer disabled:cursor-not-allowed ${
-                isPublic
-                  ? "bg-[#ccff00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-                  : "border-2 border-transparent text-neutral-600 hover:text-black hover:bg-black/5"
-              }`}
-            >
-              Public
-            </button>
-            <button
-              type="button"
-              disabled={!canEditGroupPrivacy || saving}
-              onClick={() => {
-                setIsPublic(false);
-                if (statusMessage) setStatusMessage(null);
-              }}
-              aria-pressed={!isPublic}
-              data-testid="group-settings-privacy-private-button"
-              className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer disabled:cursor-not-allowed ${
-                !isPublic
-                  ? "bg-[#ccff00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-                  : "border-2 border-transparent text-neutral-600 hover:text-black hover:bg-black/5"
-              }`}
-            >
-              Private
-            </button>
-          </div>
+          <SegmentedTabs
+            ariaLabel="Group privacy option"
+            value={isPublic ? "public" : "private"}
+            disabled={!canEditGroupPrivacy || saving}
+            onChange={(next) => {
+              setIsPublic(next === "public");
+              if (statusMessage) setStatusMessage(null);
+            }}
+            items={[
+              { value: "public", label: "Public", testId: "group-settings-privacy-public-button" },
+              { value: "private", label: "Private", testId: "group-settings-privacy-private-button" },
+            ]}
+          />
 
           {/* Privacy explanation banner */}
           <div className="rounded-xl border border-neutral-300 bg-neutral-50 p-2.5 text-xs text-neutral-700 space-y-1">
@@ -242,14 +211,14 @@ export function GeneralTab({
               readOnly
               value={groupId}
               aria-label="Group ID"
-              className="flex-1 min-w-0 rounded-xl border-2 border-black bg-neutral-100 px-3.5 py-2 font-mono text-base font-bold text-neutral-800 shadow-[2px_2px_0px_0px_#000] focus:outline-none select-all"
+              className="flex-1 min-w-0 rounded-xl border-2 border-black bg-neutral-100 px-3.5 py-2 font-mono text-base font-bold text-neutral-800 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 select-all"
             />
             <button
               type="button"
               onClick={handleCopyGroupId}
               aria-label="Copy Group ID"
               data-testid="copy-group-id-button"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-black bg-white hover:bg-[#ccff00] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-black bg-white hover:bg-accent text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer shrink-0"
             >
               {copied ? (
                 <>
@@ -276,7 +245,7 @@ export function GeneralTab({
           type="submit"
           disabled={!hasChanges || saving}
           data-testid="save-general-settings-button"
-          className="w-full sm:w-auto px-6 py-2.5 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:cursor-not-allowed disabled:shadow-none transition-all cursor-pointer"
+          className="w-full sm:w-auto px-6 py-2.5 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-black text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:cursor-not-allowed disabled:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
         >
           {saving ? "Saving Changes…" : "Save Changes"}
         </button>

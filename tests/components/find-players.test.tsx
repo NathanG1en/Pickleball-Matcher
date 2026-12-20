@@ -6,6 +6,7 @@ import PlayerPublicProfilePage from "@/app/players/[username]/page";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import * as actionContext from "@/app/actions/action-context";
 import type { PlayerAccountRecord } from "@/lib/domain/types";
+import { toFindPlayerSummaries } from "@/lib/players/find-player-summary";
 
 const mockRedirect = vi.fn((url: string) => {
   throw new Error(`REDIRECT:${url}`);
@@ -80,7 +81,7 @@ describe("Find Players", () => {
   it("renders public, group members only, and private players with username, display name, gender, and rating", () => {
     const html = renderToStaticMarkup(
       <FindPlayerList
-        players={[publicPlayer, groupMemberPlayer, privatePlayer]}
+        players={toFindPlayerSummaries([publicPlayer, groupMemberPlayer, privatePlayer], "usr_pub")}
         currentAccountId="usr_pub"
       />
     );
@@ -144,9 +145,15 @@ describe("Find Players", () => {
     expect(htmlAll).toContain("Find Players");
     expect(htmlAll).not.toContain("Pickleball Community");
     // Verify unboxed header (no card box around header)
-    expect(htmlAll).not.toContain("rounded-3xl border-2 border-black bg-[#FFFDF7] p-5");
+    expect(htmlAll).not.toContain("rounded-3xl border-2 border-black bg-surface p-5");
     expect(htmlAll).toContain("Alex Champion");
     expect(htmlAll).toContain("Sam Secret");
+    // Props handed to the client component carry no credentials, and no hidden rating (#216, #217)
+    const clientProps = JSON.stringify(jsxAll);
+    expect(clientProps).not.toContain("hash1");
+    expect(clientProps).not.toContain("hash2");
+    expect(clientProps).not.toContain("passwordHash");
+    expect(clientProps).not.toContain("1240");
 
     // Test with query filtering for "stealth"
     const jsxFiltered = await FindPlayersPage({

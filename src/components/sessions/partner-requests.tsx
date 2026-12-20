@@ -83,9 +83,9 @@ export function PartnerRequests({ groupId, session, players, presentPlayerIds, c
     // run captures the current session version and the parent's current preview callback.
   });
 
-  const buttonClass = "rounded-xl border-2 border-[#111111] bg-white px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 disabled:opacity-50 cursor-pointer";
+  const buttonClass = "rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 disabled:opacity-50 cursor-pointer";
   const locked = disabled || busy;
-  return <section data-testid="partner-requests" className="border-t border-[#E5E5E0] pt-4 space-y-3">
+  return <section data-testid="partner-requests" className="border-t border-divider pt-4 space-y-3">
     <div className="flex items-center justify-between gap-2">
       <h2 className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-black">
         Partner requests {canManage && <span className="font-sans text-xs font-semibold normal-case text-neutral-500 ml-1">{pending.length} pending</span>}
@@ -109,7 +109,7 @@ export function PartnerRequests({ groupId, session, players, presentPlayerIds, c
         className="w-full"
         buttonClassName="w-full justify-between"
       />
-      <button type="submit" disabled={locked || !available.some(player => player.id === partnerId)} className={`${buttonClass} bg-[#C8F82B]`}>Request Stay Together</button>
+      <button type="submit" disabled={locked || !available.some(player => player.id === partnerId)} className={`${buttonClass} bg-accent`}>Request Stay Together</button>
       {!available.length && <p className="text-sm">No unpaired friends are currently attending.</p>}
     </form>}
     {!canManage && active && currentViewerPlayerId && paired.has(currentViewerPlayerId) && <p className="text-sm font-bold">You already have a Stay Together partner. Ask an organizer if you want to change partners.</p>}
@@ -128,7 +128,7 @@ export function PartnerRequests({ groupId, session, players, presentPlayerIds, c
         <p className="text-xs font-black">{{ pending: "Pending", approved: "Approved", declined: "Declined", cancelled: "Cancelled" }[request.status]}</p>
         {active && request.status === "pending" && <div className="flex flex-wrap gap-2">
           {canManage && <>
-            <button type="button" disabled={locked} aria-label={`Approve ${requester} and ${partner}`} className={`${buttonClass} bg-[#ccff00]`} onClick={() => void run(() => decidePartnerRequestAction({ ...context, requestId: request.id, decision: "approved" }), true)}>Approve</button>
+            <button type="button" disabled={locked} aria-label={`Approve ${requester} and ${partner}`} className={`${buttonClass} bg-accent`} onClick={() => void run(() => decidePartnerRequestAction({ ...context, requestId: request.id, decision: "approved" }), true)}>Approve</button>
             <button type="button" disabled={locked} aria-label={`Decline ${requester} and ${partner}`} className={buttonClass} onClick={() => void run(() => decidePartnerRequestAction({ ...context, requestId: request.id, decision: "declined" }))}>Decline</button>
           </>}
           {request.requesterPlayerId === currentViewerPlayerId && <button type="button" disabled={locked} aria-label={`Cancel request to ${partner}`} className={buttonClass} onClick={() => void run(() => cancelPartnerRequestAction({ ...context, requestId: request.id }))}>Cancel request</button>}

@@ -1,5 +1,5 @@
 import React from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import {
   getActionRepository,
@@ -45,8 +45,13 @@ export default async function JoinGroupPage({
   const isAccountMember = Boolean(accountId && players.some((p) => p.accountId === accountId && p.active));
   const guestPlayer = guestPlayerId ? players.find((p) => p.id === guestPlayerId && p.active) : null;
 
+  // A member returning from sign-in should continue to the shared destination without another confirmation screen.
+  if (continueTo && (isOrganizer || isAccountMember || guestPlayer)) {
+    redirect(continueTo);
+  }
+
   return (
-    <main className="min-h-screen p-4 sm:p-6 flex items-center justify-center text-black">
+    <main className="min-h-dvh p-4 sm:p-6 flex items-center justify-center text-black">
       <JoinGroupClient
         groupId={groupId}
         groupName={group.name}
@@ -56,9 +61,8 @@ export default async function JoinGroupPage({
           account
             ? {
                 id: account.id,
-                username: account.username,
+                  username: account.username,
                 name: account.name,
-                initialRating: account.initialRating,
               }
             : null
         }

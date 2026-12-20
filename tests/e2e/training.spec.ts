@@ -45,7 +45,7 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(page.getByRole("heading", { name: "Attempts" })).toBeVisible();
 
   // Return to training hub and switch to Drill Library: drill card now shows PB and drill page link
-  await page.getByRole("link", { name: "← Training" }).click();
+  await page.getByRole("link", { name: "Back to training" }).click();
   await expect(page).toHaveURL(/\/training$/);
   await page.getByTestId("tab-drill-library").click();
   await expect(wallCard.getByText("42 dinks").first()).toBeVisible();
@@ -114,9 +114,11 @@ test("records solo and group challenge attempts and displays personal bests", as
   await page.goto("/training");
   const personalCard = page.getByTestId("personal-training-plan-card");
   await expect(personalCard).toBeVisible();
-  await personalCard.getByRole("button", { name: "Edit Week" }).click();
-  await personalCard.getByRole("button", { name: "+ Add" }).first().click();
-  await expect(personalCard.getByRole("link", { name: "Edit Week" })).toHaveCount(0);
+  await personalCard.getByTestId("expand-plan-picker-btn").click();
+  const pickerSheet = page.getByTestId("pick-focus-drills-sheet");
+  await expect(pickerSheet).toBeVisible();
+  await pickerSheet.getByRole("button", { name: /^Add .+ to week$/ }).first().click();
+  await pickerSheet.getByRole("button", { name: "Close" }).click();
   await expect(personalCard.getByText(/^Week of .+/)).toBeVisible();
   await expect(personalCard.getByRole("heading", { name: "My Training Week" })).toBeVisible();
 });

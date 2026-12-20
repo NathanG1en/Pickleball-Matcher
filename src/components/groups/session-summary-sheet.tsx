@@ -1,4 +1,5 @@
 "use client";
+import { addRoundPlayersToSet } from "./past-session-utils";
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
@@ -52,17 +53,9 @@ export function SessionSummarySheet({
     const scoredMatches: { id: string; label: string; score: string; diff: number }[] = [];
 
     for (const round of session.rounds) {
-      for (const idOrName of round.sittingPlayerIds ?? round.sittingNames) {
-        uniquePlayers.add(idOrName);
-      }
+      addRoundPlayersToSet(round, uniquePlayers);
 
       for (const m of round.matches) {
-        for (const idOrName of m.team1PlayerIds ?? m.team1Names) {
-          uniquePlayers.add(idOrName);
-        }
-        for (const idOrName of m.team2PlayerIds ?? m.team2Names) {
-          uniquePlayers.add(idOrName);
-        }
 
         if (m.status === "completed" && m.team1Score !== null && m.team2Score !== null) {
           const diff = Math.abs(m.team1Score - m.team2Score);
@@ -131,7 +124,7 @@ export function SessionSummarySheet({
       closeButtonAriaLabel="Close session summary"
     >
       {/* Header */}
-      <div className="space-y-1.5">
+      <div className="space-y-1.5 pr-14">
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-xs font-black uppercase tracking-wide">
           {formattedDate ? `${formattedDate} · ` : ""}
           {session.status === "completed" ? "COMPLETED" : "IN PROGRESS"}
@@ -159,7 +152,7 @@ export function SessionSummarySheet({
             Games
           </div>
         </div>
-        <div className="rounded-2xl border-2 border-black bg-[#ccff00] p-3 text-center">
+        <div className="rounded-2xl border-2 border-black bg-accent p-3 text-center">
           <div className="font-display text-2xl font-black text-black leading-tight">
             {courtTime}
           </div>
@@ -180,7 +173,7 @@ export function SessionSummarySheet({
               {stats.topDuo.label}
             </div>
           </div>
-          <span className="shrink-0 rounded-full border-2 border-black bg-[#ccff00] px-2.5 py-1 font-mono text-xs font-black text-black">
+          <span className="shrink-0 rounded-full border-2 border-black bg-accent px-2.5 py-1 font-mono text-xs font-black text-black">
             {stats.topDuo.wins}W – {stats.topDuo.losses}L
           </span>
         </div>
@@ -209,14 +202,14 @@ export function SessionSummarySheet({
           href={`/g/${groupId}/sessions/${session.id}`}
           onClick={onClose}
           data-testid="session-summary-link"
-          className="flex items-center justify-center w-full py-3 px-4 rounded-2xl border-2 border-black bg-white hover:bg-neutral-50 text-black font-black text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+          className="flex items-center justify-center w-full py-3 px-4 rounded-2xl border-2 border-black bg-white hover:bg-neutral-50 text-black font-black text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
         >
           View Full Session →
         </Link>
         <button
           type="button"
           onClick={onClose}
-          className="w-full py-3 px-4 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-neutral-100 text-black font-black text-sm cursor-pointer transition-colors"
+          className="w-full py-3 px-4 rounded-2xl border-2 border-black bg-surface hover:bg-neutral-100 text-black font-black text-sm cursor-pointer transition-colors"
         >
           Done
         </button>

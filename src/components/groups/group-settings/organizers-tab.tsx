@@ -1,4 +1,5 @@
 "use client";
+import { UnsavedChangesBanner } from "./unsaved-changes-banner";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -175,7 +176,7 @@ export function OrganizersTab({
   if (!canManageOrganizers) {
     return (
       <div className="space-y-4">
-        <div className="p-4 rounded-xl border-2 border-black bg-neutral-100 text-neutral-800 text-xs font-bold shadow-[2px_2px_0px_0px_#000]">
+        <div className="p-4 rounded-xl border-2 border-black bg-neutral-100 text-neutral-800 text-xs font-bold">
           You do not have permission to manage organizers for this group. Contact the group host to request access.
         </div>
       </div>
@@ -187,27 +188,19 @@ export function OrganizersTab({
       <div className="space-y-5">
         {/* Unsaved changes notice */}
         {hasChanges && (
-          <div
-            role="status"
-            className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50 border-2 border-black text-amber-900 text-xs font-bold shadow-[2px_2px_0px_0px_#000]"
-          >
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-amber-500 motion-safe:animate-pulse" />
-              <span>
-                Pending changes: {stagedAddAccountIds.size > 0 && `+${stagedAddAccountIds.size} to add `}
-                {stagedRemoveAccountIds.size > 0 && `-${stagedRemoveAccountIds.size} to remove`}
-              </span>
-            </span>
-          </div>
+          <UnsavedChangesBanner>
+            Pending changes: {stagedAddAccountIds.size > 0 && `+${stagedAddAccountIds.size} to add `}
+            {stagedRemoveAccountIds.size > 0 && `-${stagedRemoveAccountIds.size} to remove`}
+          </UnsavedChangesBanner>
         )}
 
         {/* Status message */}
         {statusMessage && (
           <div
             role="alert"
-            className={`p-3 rounded-xl border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] ${
+            className={`p-3 rounded-xl border-2 border-black text-xs font-bold ${
               statusMessage.type === "success"
-                ? "bg-[#ccff00] text-black"
+                ? "bg-accent text-black"
                 : "bg-red-100 text-red-900"
             }`}
           >
@@ -228,7 +221,7 @@ export function OrganizersTab({
             )}
           </div>
 
-          <div className="rounded-xl border-2 border-black bg-white divide-y-2 divide-neutral-100 shadow-[2px_2px_0px_0px_#000] max-h-56 overflow-y-auto">
+          <div className="rounded-xl border-2 border-black bg-white divide-y-2 divide-neutral-100 max-h-56 overflow-y-auto">
             {displayOrganizers.map((org) => (
               <div
                 key={org.accountId}
@@ -249,14 +242,14 @@ export function OrganizersTab({
                   {org.isHost ? (
                     <span
                       data-testid="organizer-host-badge"
-                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border-2 border-black bg-[#fde047] text-xs font-bold text-black shadow-[1px_1px_0px_0px_#000]"
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border-2 border-black bg-warning text-xs font-bold text-black shadow-[1px_1px_0px_0px_#000]"
                     >
                       <CrownIcon className="h-3 w-3 text-black" />
                       <span>Host</span>
                     </span>
                   ) : (
                     <>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md border-2 border-black bg-[#bae6fd] text-xs font-bold text-black">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md border-2 border-black bg-sky-200 text-xs font-bold text-black">
                         Organizer
                       </span>
                       {canManageOrganizers && (
@@ -265,7 +258,7 @@ export function OrganizersTab({
                           onClick={() => handleStageRemove(org)}
                           aria-label={`Remove ${org.name} as organizer`}
                           title="Remove organizer"
-                          className="p-1 rounded-lg border-2 border-black bg-white hover:bg-red-50 text-red-600 active:translate-x-0.5 active:translate-y-0.5 cursor-pointer transition-all"
+                          className="p-1 rounded-lg border-2 border-black bg-white hover:bg-red-50 text-red-600 active:translate-x-0.5 active:translate-y-0.5 cursor-pointer transition-[transform,background-color,box-shadow,border-color,color,opacity]"
                         >
                           <Trash2Icon className="h-3.5 w-3.5 stroke-2" />
                         </button>
@@ -294,7 +287,7 @@ export function OrganizersTab({
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md border-2 border-black bg-[#ccff00] text-xs font-bold text-black">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md border-2 border-black bg-accent text-xs font-bold text-black">
                       Staged Add
                     </span>
                     <button
@@ -347,7 +340,7 @@ export function OrganizersTab({
               </h3>
             </div>
             {stagedAddAccountIds.size > 0 && (
-              <span className="text-xs font-black text-black bg-[#ccff00] px-2 py-0.5 rounded-full border border-black">
+              <span className="text-xs font-black text-black bg-accent px-2 py-0.5 rounded-full border border-black">
                 {stagedAddAccountIds.size} selected
               </span>
             )}
@@ -365,7 +358,7 @@ export function OrganizersTab({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter roster by player name or @username..."
               aria-label="Filter roster players"
-              className="w-full rounded-xl border-2 border-black bg-white pl-9 pr-3.5 py-2 text-base font-bold text-black shadow-[2px_2px_0px_0px_#000] focus:outline-none placeholder:text-neutral-500"
+              className="w-full rounded-xl border-2 border-black bg-white pl-9 pr-3.5 py-2 text-base font-bold text-black shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 placeholder:text-neutral-500"
             />
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-600" />
             {searchQuery && (
@@ -381,7 +374,7 @@ export function OrganizersTab({
           </div>
 
           {/* Candidates List */}
-          <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-2 max-h-48 overflow-y-auto space-y-1 shadow-[2px_2px_0px_0px_#000]">
+          <div className="rounded-xl border-2 border-black bg-surface p-2 max-h-48 overflow-y-auto space-y-1">
             {filteredCandidates.length === 0 ? (
               <p className="p-3 text-center text-xs font-bold text-neutral-600">
                 {candidatePlayers.length === 0
@@ -397,7 +390,7 @@ export function OrganizersTab({
                     key={player.id}
                     className={`flex items-center justify-between gap-3 p-2 rounded-lg border cursor-pointer transition-colors ${
                       isChecked
-                        ? "bg-[#ccff00]/30 border-black"
+                        ? "bg-accent/30 border-black"
                         : "bg-white border-neutral-200 hover:border-black"
                     }`}
                   >
@@ -436,7 +429,7 @@ export function OrganizersTab({
           type="submit"
           disabled={!hasChanges || saving || !canManageOrganizers}
           data-testid="save-organizers-button"
-          className="w-full sm:w-auto px-6 py-2.5 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:cursor-not-allowed disabled:shadow-none transition-all cursor-pointer"
+          className="w-full sm:w-auto px-6 py-2.5 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-black text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:cursor-not-allowed disabled:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
         >
           {saving ? "Saving Changes…" : "Save Changes"}
         </button>

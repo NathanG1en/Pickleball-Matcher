@@ -105,14 +105,14 @@ export function EditableTargetBenchmark({
             onChange={(e) => setInputValue(e.target.value)}
             placeholder={trackingFormat === "accuracy" ? "%" : scoreUnit || "Target"}
             aria-label={`Target benchmark for ${challengeTitle}`}
-            className="w-20 h-8 px-2 text-xs font-bold border-2 border-black rounded-lg bg-white focus:outline-none"
+            className="w-20 h-8 px-2 text-xs font-bold border-2 border-black rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
           />
           <button
             type="submit"
             disabled={isPending}
             title="Save target"
             aria-label="Save target"
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-[#ccff00] hover:bg-[#b8e600] border border-black text-black text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
+            className="relative w-8 h-8 flex items-center justify-center rounded-lg bg-accent hover:bg-accent-hover border-2 border-black text-black text-xs font-bold cursor-pointer transition-colors disabled:opacity-50 before:absolute before:-inset-1.5 before:content-['']"
           >
             <CheckIcon className="w-3.5 h-3.5 stroke-3" />
           </button>
@@ -125,7 +125,7 @@ export function EditableTargetBenchmark({
             }}
             title="Cancel"
             aria-label="Cancel"
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-white hover:bg-neutral-100 border border-black/30 text-neutral-600 hover:text-black text-xs font-bold cursor-pointer transition-colors"
+            className="relative w-8 h-8 flex items-center justify-center rounded-lg bg-white hover:bg-neutral-100 border-2 border-black text-neutral-600 hover:text-black text-xs font-bold cursor-pointer transition-colors before:absolute before:-inset-1.5 before:content-['']"
           >
             <XIcon className="w-3.5 h-3.5" />
           </button>

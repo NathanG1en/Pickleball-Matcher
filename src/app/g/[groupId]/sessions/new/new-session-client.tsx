@@ -2,7 +2,7 @@
 
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import React, { useState } from "react";
-import Link from "next/link";
+import { BackButton } from "@/components/ui/back-button";
 import { useRouter } from "next/navigation";
 
 import { createPlayerAction } from "@/app/actions/players";
@@ -144,15 +144,14 @@ export function NewSessionClient({
 
   if (selectedFormat !== "normal") {
     return (
-      <main className="min-h-screen p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl mx-auto space-y-6 text-black">
+      <main className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl mx-auto space-y-6 text-black">
         <div className="flex items-center justify-between">
-          <Link
+          <BackButton
             href={`/g/${groupId}`}
-            className="px-3 py-1.5 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform"
-          >
-            ← Back to Group
-          </Link>
-          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-black shadow-[2px_2px_0px_0px_#000]">
+            label="Group"
+            ariaLabel="Back to group"
+          />
+          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-black">
             Step 1 · Format
           </span>
         </div>
@@ -175,7 +174,7 @@ export function NewSessionClient({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Card 1: Normal Session */}
           <div
-            className="bg-white border-2 border-[#111111] rounded-2xl p-5 sm:p-6 space-y-4 transition-all flex flex-col justify-between"
+            className="bg-white border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4 transition-[transform,background-color,box-shadow,border-color,color,opacity] flex flex-col justify-between"
           >
             <div>
               <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
@@ -188,13 +187,13 @@ export function NewSessionClient({
 
             <ul className="text-xs font-bold text-neutral-800 space-y-1.5 bg-neutral-50 p-3.5 rounded-2xl border-2 border-black/10">
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Algorithmic partner &amp; opponent pairings
+                <span className="text-lime-600 font-black">✓</span> Algorithmic partner &amp; opponent pairings
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Balanced court assignments &amp; sit-out rotation
+                <span className="text-lime-600 font-black">✓</span> Balanced court assignments &amp; sit-out rotation
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Synchronized rounds with official score submission
+                <span className="text-lime-600 font-black">✓</span> Synchronized rounds with official score submission
               </li>
             </ul>
 
@@ -210,7 +209,7 @@ export function NewSessionClient({
 
           {/* Card 2: Open Play Session */}
           <div
-            className="bg-white border-2 border-[#111111] rounded-2xl p-5 sm:p-6 space-y-4 transition-all flex flex-col justify-between"
+            className="bg-white border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4 transition-[transform,background-color,box-shadow,border-color,color,opacity] flex flex-col justify-between"
           >
             <div>
               <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
@@ -223,13 +222,13 @@ export function NewSessionClient({
 
             <ul className="text-xs font-bold text-neutral-800 space-y-1.5 bg-neutral-50 p-3.5 rounded-2xl border-2 border-black/10">
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Players can join, leave, or re-enter anytime
+                <span className="text-lime-600 font-black">✓</span> Players can join, leave, or re-enter anytime
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Self-service match submission for 1v1 singles or 2v2 doubles
+                <span className="text-lime-600 font-black">✓</span> Self-service match submission for 1v1 singles or 2v2 doubles
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-[#65a30d] font-black">✓</span> Continuous open play with real-time rating updates
+                <span className="text-lime-600 font-black">✓</span> Continuous open play with real-time rating updates
               </li>
             </ul>
 
@@ -255,7 +254,7 @@ export function NewSessionClient({
 
   if (normalStep === "stay_together" && normalConfig) {
     return (
-        <main className="min-h-screen p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
+        <main className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -265,7 +264,7 @@ export function NewSessionClient({
             >
               ← Back to Players
             </button>
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-[#111111]">
+            <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-black">
               Step 3 of 3
             </span>
           </div>
@@ -296,7 +295,7 @@ export function NewSessionClient({
           </div>
 
           {/* Sticky Mobile Action Bar */}
-          <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] p-4 bg-white/95 backdrop-blur-md border-t-2 border-[#111111] z-40">
+          <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] p-4 bg-white/95 backdrop-blur-md border-t-2 border-black z-40">
             <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex items-center justify-between gap-4">
               <div className="text-left">
                 <p className="text-base font-bold text-black tracking-tight">
@@ -328,7 +327,7 @@ export function NewSessionClient({
     }
 
     return (
-      <main className="min-h-screen p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
+      <main className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -337,7 +336,7 @@ export function NewSessionClient({
           >
             ← Change Format
           </button>
-          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-black shadow-[2px_2px_0px_0px_#000]">
+          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-black">
             Step 2 of 3
           </span>
         </div>

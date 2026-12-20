@@ -28,7 +28,7 @@ export function RecentSessionSummaryStrip({
         className="w-full flex items-center justify-between gap-3 pt-3 border-t-2 border-black/15 text-left hover:opacity-80 transition-opacity cursor-pointer"
       >
         <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-neutral-700 min-w-0">
-          <span className="w-3 h-3 rounded-full border-2 border-black bg-[#ccff00] shrink-0" />
+          <span className="w-3 h-3 rounded-full border-2 border-black bg-accent shrink-0" />
           <span className="truncate" suppressHydrationWarning>
             Last session{formattedDate ? ` · ${formattedDate}` : ""}
           </span>

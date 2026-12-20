@@ -1,8 +1,7 @@
 import React from "react";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
-import { ChevronLeftIcon } from "@/components/ui/icons";
+import { BackButton } from "@/components/ui/back-button";
 import { CourtPollClient } from "@/components/polls/court-poll-client";
 import { getPollRepository, getPushTransport } from "@/lib/polls/context";
 import { PollError, serializePollDetails } from "@/lib/polls/repository";
@@ -65,20 +64,18 @@ export default async function CourtPollPage({
 
   if (accessDeniedMessage || !details) {
     return (
-      <main className="min-h-screen p-4 sm:p-6 max-w-xl mx-auto space-y-5 pb-24 text-black w-full">
-        <div className="flex items-center gap-3">
-          <Link
+      <main className="min-h-dvh p-4 sm:p-6 max-w-xl mx-auto space-y-5 pb-24 text-black w-full">
+        <div className="flex items-center justify-between">
+          <BackButton
             href={`/g/${groupId}`}
-            aria-label="Back to group"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white border-2 border-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50"
-          >
-            <ChevronLeftIcon className="w-5 h-5" />
-          </Link>
-          <h1 className="font-display text-2xl font-black uppercase text-black">{group.name}</h1>
+            label="Group"
+            ariaLabel="Back to group"
+          />
         </div>
+        <h1 className="font-display text-2xl font-black uppercase text-black">{group.name}</h1>
         <section
           data-testid="poll-access-denied"
-          className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-6 space-y-2"
+          className="rounded-2xl border-[3px] border-black bg-surface p-6 space-y-2"
         >
           <h2 className="font-display text-xl font-black uppercase text-black">Poll unavailable</h2>
           <p className="text-sm font-bold text-neutral-700">
@@ -104,16 +101,13 @@ export default async function CourtPollPage({
   };
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
-      <div className="flex items-center gap-3">
-        <Link
+    <main className="min-h-dvh p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
+      <div className="flex items-center justify-between">
+        <BackButton
           href={`/g/${groupId}?tab=polls`}
-          aria-label="Back to group"
-          className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white border-2 border-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50"
-        >
-          <ChevronLeftIcon className="w-5 h-5" />
-        </Link>
-        <p className="text-sm font-black uppercase text-neutral-700">{group.name}</p>
+          label="Group"
+          ariaLabel="Back to group"
+        />
       </div>
 
       <CourtPollClient

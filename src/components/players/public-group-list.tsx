@@ -7,11 +7,11 @@ import type { PublicGroupRecord } from "@/lib/domain/types";
 import { joinPublicGroupAction } from "@/app/actions/player-account";
 import { saveRecentGroup } from "@/lib/storage/recent-groups";
 import { replaceQueryParam, TAB_URL_UPDATED_EVENT } from "@/lib/navigation/tab-memory";
-import { Alert, EmptyState } from "@/components/ui";
+import { Alert, EmptyState, SegmentedTabs } from "@/components/ui";
 import { SearchIcon, XIcon, ChevronRightIcon } from "@/components/ui/icons";
 
 const emptyActionClass =
-  "inline-flex min-h-11 items-center rounded-xl border-2 border-black px-4 text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all";
+  "inline-flex min-h-11 items-center rounded-xl border-2 border-black px-4 text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity]";
 
 export function PublicGroupList({
   groups,
@@ -104,7 +104,7 @@ export function PublicGroupList({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by group name"
             aria-label="Search public groups"
-            className="w-full pl-10 pr-9 py-2.5 bg-white border-2 border-black rounded-xl text-sm font-bold text-black placeholder-neutral-400 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:shadow-[3px_3px_0px_0px_#000] transition-shadow"
+            className="w-full pl-10 pr-9 py-2.5 bg-white border-2 border-black rounded-xl text-sm font-bold text-black placeholder-neutral-500 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:shadow-[3px_3px_0px_0px_#000] transition-shadow"
           />
           {searchQuery && (
             <button
@@ -118,40 +118,19 @@ export function PublicGroupList({
           )}
         </div>
 
-        {/* Compact Segmented Toggle: All vs My Groups */}
-        <div
-          role="tablist"
-          aria-label="Filter groups"
-          data-tour="group-filter"
-          className="flex items-center gap-1 p-1 bg-neutral-100 rounded-xl border-2 border-black w-fit"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filterTab === "all"}
-            onClick={() => handleSelectFilter("all")}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-              filterTab === "all"
-                ? "bg-black text-white shadow-[1px_1px_0px_0px_#000]"
-                : "text-neutral-700 hover:text-black hover:bg-neutral-200"
-            }`}
-          >
-            All
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filterTab === "my-groups"}
-            onClick={() => handleSelectFilter("my-groups")}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-              filterTab === "my-groups"
-                ? "bg-black text-white shadow-[1px_1px_0px_0px_#000]"
-                : "text-neutral-700 hover:text-black hover:bg-neutral-200"
-            }`}
-          >
-            My Groups
-          </button>
-        </div>
+        {/* Extra-small Segmented Toggle: All vs My Groups */}
+        <SegmentedTabs
+          ariaLabel="Filter groups"
+          dataTour="group-filter"
+          size="xs"
+          fullWidth={false}
+          value={filterTab}
+          onChange={(next) => handleSelectFilter(next)}
+          items={[
+            { value: "all", label: "All" },
+            { value: "my-groups", label: "My Groups" },
+          ]}
+        />
       </div>
 
       {/* Empty States */}
@@ -182,7 +161,7 @@ export function PublicGroupList({
                 {!isSignedIn && (
                   <Link
                     href={`/player-signup?next=${encodeURIComponent("/setup")}`}
-                    className={`${emptyActionClass} bg-[#ccff00] hover:bg-[#b8eb00]`}
+                    className={`${emptyActionClass} bg-accent hover:bg-accent-hover`}
                   >
                     Create an account
                   </Link>
@@ -214,7 +193,7 @@ export function PublicGroupList({
               isSignedIn ? undefined : (
                 <Link
                   href={`/player-signup?next=${encodeURIComponent("/setup")}`}
-                  className={`${emptyActionClass} bg-[#ccff00] hover:bg-[#b8eb00]`}
+                  className={`${emptyActionClass} bg-accent hover:bg-accent-hover`}
                 >
                   Create an account
                 </Link>
@@ -232,7 +211,7 @@ export function PublicGroupList({
                 key={group.id}
                 data-testid={`group-card-${group.id}`}
                 data-tour="group-card"
-                className="group relative flex items-center justify-between gap-3.5 rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 sm:p-5 shadow-[3px_3px_0px_0px_#000] hover:bg-[#fff9e6] hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all cursor-pointer"
+                className="group relative flex items-center justify-between gap-3.5 rounded-2xl border-2 border-black bg-surface p-4 sm:p-5 shadow-[3px_3px_0px_0px_#000] hover:bg-amber-100 hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 <Link
                   href={`/g/${group.id}`}
@@ -246,15 +225,15 @@ export function PublicGroupList({
                       {group.name}
                     </h2>
                     {group.isHost ? (
-                      <span className="rounded-md border-2 border-black bg-[#fde047] px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
+                      <span className="rounded-md border-2 border-black bg-warning px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
                         Host
                       </span>
                     ) : group.isOrganizer ? (
-                      <span className="rounded-md border-2 border-black bg-[#bae6fd] px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
+                      <span className="rounded-md border-2 border-black bg-sky-200 px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
                         Organizer
                       </span>
                     ) : group.isMember ? (
-                      <span className="rounded-md border-2 border-black bg-[#ccff00] px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
+                      <span className="rounded-md border-2 border-black bg-accent px-1.5 py-0.5 text-xs font-bold whitespace-nowrap">
                         Member
                       </span>
                     ) : null}
@@ -265,7 +244,7 @@ export function PublicGroupList({
                 </div>
 
                 {isMemberOrHost ? (
-                  <div className="flex items-center text-neutral-400 group-hover:text-black group-hover:translate-x-0.5 transition-all shrink-0 ml-1 relative z-10 pointer-events-none">
+                  <div className="flex items-center text-neutral-600 group-hover:text-black group-hover:translate-x-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] shrink-0 ml-1 relative z-10 pointer-events-none">
                     <ChevronRightIcon className="w-5 h-5 stroke-[2.5]" />
                   </div>
                 ) : (
