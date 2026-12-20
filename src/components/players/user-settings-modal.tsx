@@ -924,7 +924,7 @@ export function UserSettingsModal({
                 <div
                   key={portion.key}
                   data-testid={`portion-visibility-${portion.key}`}
-                  className="rounded-2xl border-2 border-black bg-white overflow-hidden transition-all shadow-[2px_2px_0px_0px_#000]"
+                  className="rounded-2xl border-2 border-black bg-white overflow-hidden transition-[transform,background-color,box-shadow,border-color,color,opacity] shadow-[2px_2px_0px_0px_#000]"
                 >
                   {/* Drawer Toggle Header */}
                   <button
@@ -1028,7 +1028,7 @@ export function UserSettingsModal({
                                   });
                                 }
                               }}
-                              className={`flex w-full items-center justify-between gap-3 rounded-xl border-2 p-2.5 text-left transition-all ${
+                              className={`flex w-full items-center justify-between gap-3 rounded-xl border-2 p-2.5 text-left transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                                 isExceedingCeiling
                                   ? "border-neutral-200 bg-neutral-100/60 opacity-40 cursor-not-allowed"
                                   : isSelected
@@ -1051,7 +1051,7 @@ export function UserSettingsModal({
 
                               {/* Right: Radio Button (turns green when selected) */}
                               <div
-                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-all ${
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                                   isSelected
                                     ? "border-black bg-[#ccff00] shadow-[1px_1px_0px_0px_#000]"
                                     : "border-neutral-400 bg-white"

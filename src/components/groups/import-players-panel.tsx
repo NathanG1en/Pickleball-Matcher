@@ -829,7 +829,7 @@ export function ImportPlayersPanel({
           disabled={readyCount === 0 || isImporting}
           onClick={handleConfirmPreviewImport}
           data-testid="confirm-import-players-button"
-          className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
+          className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
         >
           {isImporting
             ? "Importing..."
@@ -892,7 +892,7 @@ export function ImportPlayersPanel({
                 if (error) setError(null);
               }}
               placeholder={QUICK_PASTE_EXAMPLE}
-              className="w-full rounded-xl border-2 border-black bg-white px-3 py-2.5 text-sm font-bold text-black placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black resize-y"
+              className="w-full rounded-xl border-2 border-black bg-white px-3 py-2.5 text-sm font-bold text-black placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-black resize-y"
             />
             <p className="text-[11px] font-bold text-neutral-600">
               One player per line. Optional rating (2.0–8.0), gender (M/F), or @username.
@@ -943,7 +943,7 @@ export function ImportPlayersPanel({
             disabled={!pasteText.trim() || isParsing}
             onClick={handlePreviewPaste}
             data-testid="preview-paste-import-button"
-            className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
+            className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
           >
             {isParsing ? "Checking list..." : "Preview Players →"}
           </button>
@@ -1014,7 +1014,7 @@ export function ImportPlayersPanel({
                           onChange={(e) => setGroupPlayerSearch(e.target.value)}
                           placeholder="Filter players…"
                           aria-label="Filter players from selected group"
-                          className="flex-1 min-w-0 rounded-lg border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black placeholder:text-neutral-400 focus:outline-none"
+                          className="flex-1 min-w-0 rounded-lg border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black placeholder:text-neutral-500 focus:outline-none"
                         />
                         {selectableSourcePlayers.length > 0 && (
                           <button
@@ -1112,7 +1112,7 @@ export function ImportPlayersPanel({
                 disabled={selectedSourcePlayerIds.size === 0 || isImporting}
                 onClick={handleConfirmGroupImport}
                 data-testid="confirm-group-import-button"
-                className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
+                className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
               >
                 {isImporting
                   ? "Importing..."
@@ -1136,7 +1136,7 @@ export function ImportPlayersPanel({
               type="button"
               onClick={handleDownloadTemplate}
               data-testid="download-csv-template-button"
-              className="inline-flex items-center gap-1 shrink-0 rounded-lg border-2 border-black bg-white hover:bg-neutral-50 px-2.5 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
+              className="inline-flex items-center gap-1 shrink-0 rounded-lg border-2 border-black bg-white hover:bg-neutral-50 px-2.5 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
             >
               <ArrowDownToLineIcon className="h-3.5 w-3.5" />
               <span>Download template</span>
@@ -1197,7 +1197,7 @@ export function ImportPlayersPanel({
             disabled={isParsing}
             onClick={() => fileInputRef.current?.click()}
             data-testid="choose-csv-file-button"
-            className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
+            className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 cursor-pointer transition-colors"
           >
             {isParsing
               ? "Reading file..."

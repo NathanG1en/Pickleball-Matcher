@@ -51,7 +51,7 @@ export function TrainingHubTabs({
           data-testid="tab-your-training"
           aria-selected={activeTab === "training"}
           onClick={() => handleSelectTab("training")}
-          className={`flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none touch-manipulation ${
+          className={`flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer select-none touch-manipulation ${
             activeTab === "training"
               ? "bg-[#ccff00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
               : "bg-transparent text-neutral-700 hover:text-black border-2 border-transparent"
@@ -65,7 +65,7 @@ export function TrainingHubTabs({
           data-testid="tab-drill-library"
           aria-selected={activeTab === "library"}
           onClick={() => handleSelectTab("library")}
-          className={`flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none touch-manipulation ${
+          className={`flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer select-none touch-manipulation ${
             activeTab === "library"
               ? "bg-[#ccff00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
               : "bg-transparent text-neutral-700 hover:text-black border-2 border-transparent"

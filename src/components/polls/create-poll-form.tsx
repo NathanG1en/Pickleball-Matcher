@@ -275,7 +275,7 @@ export function CreatePollForm({
             onChange={(e) => setTitle(e.target.value)}
             placeholder={groupName}
             maxLength={120}
-            className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black placeholder:font-semibold placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold text-black placeholder:font-semibold placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-black"
           />
         </div>
 
@@ -328,7 +328,7 @@ export function CreatePollForm({
                 aria-label="Different time per court"
                 data-testid="different-time-per-court-toggle"
                 onClick={() => setDifferentTimePerCourt((prev) => !prev)}
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer ${
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-black transition-colors cursor-pointer before:absolute before:-inset-y-2.5 before:-inset-x-1 before:content-[''] ${
                   differentTimePerCourt ? "bg-[#ccff00]" : "bg-neutral-200"
                 }`}
               >
@@ -397,7 +397,7 @@ export function CreatePollForm({
             type="button"
             onClick={addOption}
             data-testid="add-court-option-button"
-            className="w-full py-3 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            className="w-full py-3 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
           >
             {isOpenSignup ? "+ Add slot" : "+ Add option"}
           </button>
@@ -416,7 +416,7 @@ export function CreatePollForm({
               setInviteMode("everyone");
               setSelectedAudience(members.map((m) => m.accountId));
             }}
-            className={`rounded-xl py-2.5 px-3 text-sm font-black transition-all cursor-pointer ${
+            className={`rounded-xl py-2.5 px-3 text-sm font-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
               inviteMode === "everyone"
                 ? "bg-[#ccff00] text-black border-2 border-black"
                 : "bg-transparent text-neutral-600 hover:text-black border-2 border-transparent"
@@ -428,7 +428,7 @@ export function CreatePollForm({
             type="button"
             data-testid="invite-specific-button"
             onClick={() => setInviteMode("specific")}
-            className={`rounded-xl py-2.5 px-3 text-sm font-black transition-all cursor-pointer ${
+            className={`rounded-xl py-2.5 px-3 text-sm font-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
               inviteMode === "specific"
                 ? "bg-[#ccff00] text-black border-2 border-black"
                 : "bg-transparent text-neutral-600 hover:text-black border-2 border-transparent"
@@ -512,7 +512,7 @@ export function CreatePollForm({
           type="submit"
           disabled={submittingMode !== null}
           data-testid="publish-and-notify-button"
-          className="flex-1 py-3.5 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+          className="flex-1 py-3.5 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50"
         >
           {submittingMode === "publish" ? "Publishing..." : "Publish & notify"}
         </button>
@@ -521,7 +521,7 @@ export function CreatePollForm({
           disabled={submittingMode !== null}
           onClick={() => void submitPoll(false)}
           data-testid="save-poll-draft-button"
-          className="py-3.5 px-5 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+          className="py-3.5 px-5 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50"
         >
           {submittingMode === "draft" ? "Saving..." : "Save as draft"}
         </button>

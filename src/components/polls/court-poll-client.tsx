@@ -646,7 +646,7 @@ export function CourtPollClient({
                 type="button"
                 onClick={handleShareLink}
                 data-testid="share-poll-link-button"
-                className="inline-flex h-9 items-center gap-1.5 px-3 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 px-3 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 <ShareIcon className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" />
                 <span>Share</span>
@@ -796,7 +796,7 @@ export function CourtPollClient({
                               aria-pressed={suggestion.votedByMe}
                               aria-label={`Vote for suggested time (${suggestion.voteCount} ${suggestion.voteCount === 1 ? "vote" : "votes"})`}
                               data-testid={`vote-time-suggestion-${suggestion.id}`}
-                              className={`shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-xs font-black uppercase tabular-nums shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 ${
+                              className={`shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-xs font-black uppercase tabular-nums shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50 ${
                                 suggestion.votedByMe
                                   ? "bg-[#ccff00] text-black"
                                   : "bg-white text-black hover:bg-neutral-100"
@@ -895,7 +895,7 @@ export function CourtPollClient({
               type="button"
               onClick={openSuggestTimeForm}
               data-testid="suggest-new-time-button"
-              className="inline-flex w-full items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="inline-flex w-full items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
             >
               <CalendarIcon className="w-4 h-4 shrink-0 stroke-[2.5]" />
               <span>Suggest new time</span>
@@ -983,7 +983,7 @@ export function CourtPollClient({
             disabled={busyAction !== null}
             onClick={handlePublishAndNotify}
             data-testid="publish-and-notify-button"
-            className="w-full sm:w-auto py-3 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto py-3 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50"
           >
             {busyAction === "publish" ? "Publishing..." : "Publish & notify"}
           </button>
@@ -1170,7 +1170,7 @@ export function CourtPollClient({
             })}
 
             <div
-              className={`rounded-2xl border-2 border-black p-3.5 transition-all ${
+              className={`rounded-2xl border-2 border-black p-3.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                 cantMakeIt ? "bg-neutral-200" : "bg-white"
               }`}
             >
@@ -1341,7 +1341,7 @@ export function CourtPollClient({
                 onClick={() => void handleSaveVote()}
                 disabled={busyAction !== null || isSavedUpToDate}
                 data-testid="save-poll-response-button"
-                className={`w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl border-2 text-base font-black transition-all ${
+                className={`w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl border-2 text-base font-black transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                   isSavedUpToDate
                     ? "bg-[#F6F5EE] text-neutral-600 border-neutral-300 cursor-default"
                     : "bg-[#ccff00] hover:bg-[#b8eb00] text-black border-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
@@ -1389,7 +1389,7 @@ export function CourtPollClient({
             disabled={busyAction !== null}
             onClick={handleOpenConfirmSheet}
             data-testid="open-confirm-venue-button"
-            className="w-full sm:w-auto py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50"
           >
             Pick Final Court →
           </button>
@@ -1529,7 +1529,7 @@ export function CourtPollClient({
               disabled={busyAction !== null || !confirmOptionId}
               onClick={handleConfirmAndNotify}
               data-testid="confirm-and-notify-button"
-              className="w-full py-3 px-5 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+              className="w-full py-3 px-5 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50"
             >
               {busyAction === "confirm"
                 ? "Confirming..."

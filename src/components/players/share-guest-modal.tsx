@@ -144,7 +144,7 @@ export function ShareGuestModal({
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 shrink-0 px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-black text-white border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 shrink-0 px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-black text-white border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
             >
               {copied ? (
                 <>
@@ -164,7 +164,7 @@ export function ShareGuestModal({
             <button
               type="button"
               onClick={handleNativeShare}
-              className="w-full py-2 px-3 rounded-xl bg-white hover:bg-neutral-50 text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="w-full py-2 px-3 rounded-xl bg-white hover:bg-neutral-50 text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
             >
               Share via Apps…
             </button>

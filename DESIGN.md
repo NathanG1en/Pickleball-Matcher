@@ -1,0 +1,78 @@
+# Pickleball Matchmaker — Design System (`DESIGN.md`)
+
+Canonical visual tokens, component standards, and interaction rules for the Pickleball Matchmaker web app.
+
+## 1. Visual World & Mode
+
+- **Mode:** Operate (courtside mobile-first utility with desktop parity).
+- **Aesthetic:** Crisp light-mode neobrutalism designed for outdoor readability in sunlight — warm cream surfaces, pure `#000000` ink and borders, high-visibility `#ccff00` pickleball-lime primary actions, and zero decorative blur/gradients.
+- **Color scheme:** Light-only (`color-scheme: light`).
+
+## 2. Color Tokens
+
+Defined in `src/app/globals.css` (`@theme` and `:root`). Prefer semantic token utilities (`bg-accent`, `bg-surface`, `bg-canvas`, `text-ink`, `border-ink`) over raw hex literals.
+
+| Token | Hex | Tailwind Utility | Usage |
+| :--- | :--- | :--- | :--- |
+| `--color-canvas` / `--canvas-bg` | `#f7f4ee` | `bg-canvas` | Page background with subtle dot grid |
+| `--color-surface` / `--neo-cream` | `#FFFDF7` | `bg-surface` | Primary cards, modals, bottom sheets, headers |
+| `--color-ink` / `--neo-black` | `#000000` | `text-ink`, `border-ink` | Primary text, borders, interactive shadows (do not mix `#111` / `#111111`) |
+| `--color-accent` / `--neo-lime` | `#ccff00` | `bg-accent` | Primary CTA fill, active highlights |
+| `--color-accent-hover` | `#b8eb00` | `hover:bg-accent-hover` | Primary CTA hover fill (replaces `#b8e600`, `#c8f82b`, `#c6f832`) |
+| `--color-warning` / `--neo-yellow` | `#fde047` | `bg-warning` | Warnings, caution pills, attention badges |
+| `--color-danger` / `--neo-coral` | `#ff6b6b` | `bg-danger` | Destructive actions, error alerts |
+| `--color-danger-hover` | `#ff5252` | `hover:bg-danger-hover` | Destructive CTA hover fill |
+| `--color-emerald` / `--neo-emerald` | `#10b981` | `bg-emerald` | Success / confirmed status accents |
+| `--color-sky` / `--neo-sky` | `#7dd3fc` | `bg-sky` | Informational accents |
+
+### Contrast Floor
+- Body text & placeholders: `>= 4.5:1` (`#737373` / `neutral-500` minimum on white/cream; `#525252` / `neutral-600` preferred for secondary labels and interactive icons).
+- Never use `text-neutral-400` (`~2.5:1`) for interactive icons, labels, or meaningful text on light surfaces.
+
+## 3. Typography
+
+- **Display headings (`.font-display`):** `Barlow Condensed` (weights 600–900), `letter-spacing: -0.02em`, `text-wrap: balance`.
+- **UI & body (`.font-sans`):** `Plus Jakarta Sans` (weights 600–800), `text-wrap: pretty`.
+- **Scores, ratings, & tabular data (`.font-mono`):** `JetBrains Mono` (weights 400–800), `font-variant-numeric: tabular-nums`.
+- **Inputs:** Minimum `16px` (`max(16px, 1rem)`) to prevent iOS Safari auto-zoom.
+
+## 4. Borders, Radii & Shadows
+
+### Interactive-Only Dropshadows
+- **Static containers, cards, sections, headers, modals, and status badges MUST NOT have offset dropshadows.** Rely on crisp black borders (`border-2 border-black` or `border-[3px] border-black`).
+- **Offset dropshadows are reserved exclusively for clickable/interactive elements** (buttons, clickable cards, active controls):
+  - Standard interactive controls (`sm` / compact pills / back buttons): `shadow-[2px_2px_0px_0px_#000]`
+  - Primary / medium / large buttons: `shadow-[3px_3px_0px_0px_#000]` or `shadow-[4px_4px_0px_0px_#000]`
+  - Active/pressed state: `active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]`
+  - Disabled state: `disabled:shadow-none disabled:transform-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400`
+
+### Radius Scale
+- **Controls & buttons:** `rounded-xl` (`12px`)
+- **Cards, modals, sheets:** `rounded-2xl` (`16px`) or `rounded-3xl` (`24px` for top-level sheets/auth cards)
+- **Pills, badges, avatars:** `rounded-full`
+
+## 5. Core Component Standards
+
+### Buttons (`src/components/ui/button.tsx`)
+Use `<Button>` for `<button>` actions and `buttonVariants()` for `<Link>` / `<IntentPrefetchLink>` styled as buttons.
+- **Variants:** `primary` (lime), `secondary` (white), `dark` (black bg + white text), `danger` (coral), `outline`, `ghost`, `icon`.
+- **Sizes:** `sm` (`min-h-[36px]`), `md` (`min-h-[44px]`), `lg` (`min-h-[52px]`), `icon` (`h-11 w-11` / `44x44px`).
+- **Rule:** At most one `primary` CTA per view; demote secondary actions to `secondary`, `ghost`, or an overflow (`...`) menu.
+
+### Back Navigation (`src/components/ui/back-button.tsx`)
+All route-level back navigation uses `<BackButton>` from `@/components/ui/back-button`.
+- **Variants:**
+  - `pill` (default): White bordered pill with `ChevronLeftIcon`, `min-h-11` (44px), `shadow-[2px_2px_0px_0px_#000]`.
+  - `icon`: Square `w-11 h-11` (44×44px) white bordered icon button with `ChevronLeftIcon` for compact app bars.
+  - `inline`: Borderless text link with `ChevronLeftIcon` and pseudo-element 44px hit area.
+- Passing `className` always appends to base styles rather than replacing them.
+
+### Overlays (`Modal` & `BottomSheet`)
+- Both trap keyboard focus while open, close on `Escape`, and restore focus to the trigger element on close.
+- Both use a consistent `44×44px` close button (`XIcon`) and no outer dropshadow on the dialog container.
+
+## 6. Touch Targets & Motion
+
+- **Touch targets:** Minimum `44×44px` (`min-h-11 min-w-11` or expanded `before:` hit area) for all interactive controls.
+- **Transitions:** Scope to specific properties (`transition-colors`, `transition-transform`, `transition-[transform,background-color,box-shadow]`). Avoid `transition-all`.
+- **Reduced motion:** Gate decorative and spatial animations inside `@media (prefers-reduced-motion: no-preference)`. Never apply a global `0.01ms !important` rule that breaks functional state feedback.

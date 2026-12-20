@@ -250,7 +250,7 @@ function MergeGuestModalContent({
               data-testid="merge-confirm-yes"
               disabled={isSaving}
               onClick={handleExecuteMerge}
-              className="text-sm bg-[#ccff00] hover:bg-[#b8e600] text-black"
+              className="text-sm bg-[#ccff00] hover:bg-[#b8eb00] text-black"
             >
               {isSaving ? "Merging…" : "Yes"}
             </Button>
@@ -378,7 +378,7 @@ function MergeGuestModalContent({
               variant="primary"
               data-testid="merge-guest-submit-button"
               disabled={isSaving || selectedIds.size < 2 || !mergedName.trim()}
-              className="text-sm bg-[#ccff00] hover:bg-[#b8e600] text-black"
+              className="text-sm bg-[#ccff00] hover:bg-[#b8eb00] text-black"
             >
               {isSaving ? "Merging…" : "Merge Players"}
             </Button>

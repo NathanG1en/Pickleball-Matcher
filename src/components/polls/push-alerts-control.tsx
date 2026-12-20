@@ -668,7 +668,7 @@ export function PushAlertsControl({
                 disabled={busy}
                 onClick={() => void handleEnable()}
                 data-testid="enable-notifications-cta"
-                className="w-full py-2.5 px-4 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 px-4 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50"
               >
                 {busy ? "Enabling..." : "Enable notifications"}
               </button>

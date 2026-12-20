@@ -63,7 +63,7 @@ export function StayTogetherEditor({ players, pairs, onChange, disabled = false,
           />
         </div>
       </div>
-      <button type="button" disabled={disabled || !available.some(p => p.id === first) || !available.some(p => p.id === second) || first === second} className="w-full rounded-xl border-2 border-[#111111] bg-[#C8F82B] hover:bg-[#b9ea1e] text-[#111111] px-4 py-2.5 text-sm font-black shadow-[2px_2px_0px_0px_#111111] disabled:opacity-50 disabled:shadow-none cursor-pointer transition-all" onClick={() => { onChange([...pairs, [first, second]]); setFirst(""); setSecond(""); }}>+ Add Pair</button>
+      <button type="button" disabled={disabled || !available.some(p => p.id === first) || !available.some(p => p.id === second) || first === second} className="w-full rounded-xl border-2 border-[#111111] bg-[#C8F82B] hover:bg-[#b9ea1e] text-[#111111] px-4 py-2.5 text-sm font-black shadow-[2px_2px_0px_0px_#111111] disabled:opacity-50 disabled:shadow-none cursor-pointer transition-[transform,background-color,box-shadow,border-color,color,opacity]" onClick={() => { onChange([...pairs, [first, second]]); setFirst(""); setSecond(""); }}>+ Add Pair</button>
     </div>}
     {pairs.length ? <ul className="space-y-2">{pairs.map(([a, b]) => <li key={JSON.stringify([a, b])} className="flex items-center justify-between gap-3 rounded-xl border border-[#111111]/20 bg-[#C8F82B]/20 px-3 py-2">
       <span className="font-bold text-sm">{names.get(a) ?? "Unavailable player"} &amp; {names.get(b) ?? "Unavailable player"}</span>

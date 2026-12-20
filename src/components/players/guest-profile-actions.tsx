@@ -30,7 +30,7 @@ export function GuestShareButton({
         type="button"
         onClick={() => setIsOpen(true)}
         aria-label={`Share ${guestName}'s guest profile`}
-        className="min-h-10 py-2 px-3.5 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+        className="min-h-10 py-2 px-3.5 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
       >
         <ShareIcon className="w-4 h-4 shrink-0" />
         <span>Share</span>

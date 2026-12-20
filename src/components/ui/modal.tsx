@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useEffect, useId, useSyncExternalStore } from "react";
+import React, { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { XIcon } from "@/components/ui/icons";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 
 const emptySubscribe = () => () => {};
 
@@ -35,7 +37,10 @@ export function Modal({
   const generatedId = useId();
   const titleId = `${generatedId}-title`;
   const descId = `${generatedId}-desc`;
+  const dialogRef = useRef<HTMLDivElement>(null);
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+
+  useDialogFocusTrap(dialogRef, isOpen);
 
   useEffect(() => {
     if (!isOpen || !closeOnEscape) return;
@@ -65,7 +70,7 @@ export function Modal({
       aria-modal="true"
       aria-labelledby={title ? titleId : undefined}
       aria-describedby={description ? descId : undefined}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
       onClick={(e) => {
         if (closeOnBackdropClick && e.target === e.currentTarget) {
           onClose();
@@ -73,21 +78,23 @@ export function Modal({
       }}
     >
       <div
-        className={`relative w-full ${sizeClasses[size]} rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black shadow-[8px_8px_0px_0px_#000] sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto ${className}`}
+        ref={dialogRef}
+        tabIndex={-1}
+        className={`relative w-full ${sizeClasses[size]} rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto focus:outline-none ${className}`}
       >
         {showCloseButton && (
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full border-2 border-black bg-white text-lg font-black leading-none hover:bg-[#fde047] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer transition-colors"
+            className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-xl border-2 border-black bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] cursor-pointer transition-[transform,background-color,box-shadow] touch-manipulation"
           >
-            ×
+            <XIcon className="w-4 h-4" />
           </button>
         )}
 
         {(title || description) && (
-          <div className="space-y-1 pr-6">
+          <div className="space-y-1 pr-12">
             {title && (
               <h2
                 id={titleId}

@@ -193,7 +193,7 @@ export function PlayerPreviewSheet({
               href={`/players/${encodeURIComponent(playerUsername)}`}
               onClick={onClose}
               data-testid="player-preview-full-profile-link"
-              className="flex items-center justify-center w-full min-h-[48px] px-4 py-3 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black font-black text-sm sm:text-base shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+              className="flex items-center justify-center w-full min-h-[48px] px-4 py-3 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black font-black text-sm sm:text-base shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
             >
               View Full Profile →
             </Link>
@@ -204,7 +204,7 @@ export function PlayerPreviewSheet({
               href={`/guests/${encodeURIComponent(activePlayer.guestShareToken)}?fromGroup=${encodeURIComponent(activePlayer.groupId)}`}
               onClick={onClose}
               data-testid="player-preview-guest-profile-link"
-              className="flex items-center justify-center w-full min-h-[48px] px-4 py-3 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black font-black text-sm sm:text-base shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+              className="flex items-center justify-center w-full min-h-[48px] px-4 py-3 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black font-black text-sm sm:text-base shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
             >
               View Guest Profile →
             </Link>
@@ -220,7 +220,7 @@ export function PlayerPreviewSheet({
                     onLinkGuest(activePlayer);
                   }}
                   data-testid="player-preview-link-account-button"
-                  className="inline-flex items-center justify-center gap-2 w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                 >
                   <LinkIcon className="w-4 h-4 shrink-0" />
                   <span>Link/Merge Account</span>
@@ -234,7 +234,7 @@ export function PlayerPreviewSheet({
                     onShareGuest?.(activePlayer);
                   }}
                   data-testid="player-preview-share-profile-button"
-                  className="inline-flex items-center justify-center gap-2 w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                 >
                   <ShareIcon className="w-4 h-4 shrink-0" />
                   <span>Share Profile</span>
@@ -250,7 +250,7 @@ export function PlayerPreviewSheet({
                   type="button"
                   onClick={() => onTogglePin(activePlayer.id)}
                   data-testid="player-preview-pin-button"
-                  className="flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                 >
                   {isPinned ? (
                     <>
@@ -275,7 +275,7 @@ export function PlayerPreviewSheet({
                     onRemovePlayer(activePlayer);
                   }}
                   data-testid="player-preview-remove-button"
-                  className="flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-red-50 text-[#E32929] font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2.5 rounded-xl border-2 border-black bg-white hover:bg-red-50 text-[#E32929] font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Trash2Icon className="w-4 h-4 shrink-0" />
                   <span className="whitespace-nowrap">{isPending ? "Removing…" : "Remove"}</span>

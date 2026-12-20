@@ -107,7 +107,7 @@ export function AvatarPickerSheet({
                   onClick={() => setSelectedIcon(iconOption.id)}
                   aria-pressed={isSelected}
                   data-testid={`avatar-icon-option-${iconOption.id}`}
-                  className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2.5 text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2.5 text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                     isSelected
                       ? "border-black bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
                       : "border-black/25 bg-white text-black hover:border-black"

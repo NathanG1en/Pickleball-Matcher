@@ -63,7 +63,7 @@ export function CourtPresetCard({
       disabled={disabled}
       onClick={onClick}
       data-testid={testId}
-      className={`w-full text-left border-2 border-[#111111] rounded-xl p-3.5 shadow-[3px_3px_0px_0px_#111111] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed space-y-2.5 ${
+      className={`w-full text-left border-2 border-[#111111] rounded-xl p-3.5 shadow-[3px_3px_0px_0px_#111111] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed space-y-2.5 ${
         isSelected
           ? "bg-[#B8F226]/20 text-[#111111]"
           : "bg-[#FFFFFF] text-[#111111] hover:bg-[#B8F226]/10"
@@ -96,7 +96,7 @@ export function CourtPresetCard({
               {idx > 0 && (
                 <span
                   aria-hidden="true"
-                  className="font-display text-lg sm:text-xl font-bold text-neutral-400 leading-none pt-0.5"
+                  className="font-display text-lg sm:text-xl font-bold text-neutral-600 leading-none pt-0.5"
                 >
                   +
                 </span>
@@ -104,7 +104,7 @@ export function CourtPresetCard({
               <div className="inline-flex flex-col items-center text-center min-w-[32px]">
                 <span
                   className={`font-display text-xl sm:text-2xl font-black leading-none ${
-                    isUnused ? "text-neutral-400" : "text-black"
+                    isUnused ? "text-neutral-600" : "text-black"
                   }`}
                 >
                   {isUnused ? "—" : size}

@@ -178,7 +178,7 @@ export function SynergyPanel({
             onClick={handleDismiss}
             aria-label="Dismiss synergy notice"
             data-testid="dismiss-synergy-notice-button"
-            className="absolute top-3 right-3 p-1 rounded-lg text-neutral-600 hover:text-black hover:bg-amber-100 active:scale-95 transition-all cursor-pointer"
+            className="absolute top-3 right-3 p-1 rounded-lg text-neutral-600 hover:text-black hover:bg-amber-100 active:scale-95 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
           >
             <XIcon className="h-4 w-4" />
           </button>

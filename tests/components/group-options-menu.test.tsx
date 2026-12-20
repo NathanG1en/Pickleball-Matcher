@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BackButton } from "@/components/groups/back-button";
+import { BackButton } from "@/components/ui/back-button";
 import { GroupOptionsMenu } from "@/components/groups/group-options-menu";
 import { deleteGroupAction } from "@/app/actions/group-settings";
 import { setActionRepository } from "@/app/actions/action-context";

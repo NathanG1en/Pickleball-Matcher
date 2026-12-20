@@ -10,7 +10,7 @@ A year-end recap of the player's season, shown as a collection of matchday poste
 
 ## Layout & Motion
 
-- A **Back to profile** text link sits above the book when opened from the profile (omitted when opened from the home screen with `?from=home`, since Home is directly accessible in the navigation bar).
+- A **← Back to profile** button sits above the book when opened from the profile (omitted when opened from the home screen with `?from=home`, since Home is directly accessible in the navigation bar).
 - **Pop-out**: On load the book rises from below, tilted and small, and springs up to full size (about 0.9s).
 - **Page flips**: Each page turns over on its left edge (about 0.7s) and swings away; going back turns it back into place.
 - **Poster styling**: The recap shares the roster/group screens' Barlow Condensed display type, cream stock, black borders, and lime accent. Each leaf uses one flat color field: lime for annual totals and wins, sky for relationships, yellow for personality/activity, coral for rivalry/upsets, and cream for rating journeys and the final keepsake. Hero callouts sit between crisp black rules, supporting numbers sit inside framed 2px black stat boxes and divided grids, and chapters include inline graphs (win/loss and head-to-head split bars, percentage meters, monthly bar charts, a court calendar heatmap on *Chronically Booked* starting from the October 2026 app launch with a dashed vertical `APP LAUNCH` marker, and gridlined rating sparklines) wherever the stats support them. Static poster surfaces have no shadows.

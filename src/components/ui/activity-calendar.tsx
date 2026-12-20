@@ -38,7 +38,7 @@ export function ActivityViewTabs({
         aria-selected={viewMode === "list"}
         data-testid="activity-view-tab-list"
         onClick={() => onChange("list")}
-        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+        className={`px-3 py-1 rounded-lg text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
           viewMode === "list"
             ? "bg-black text-white shadow-[1px_1px_0px_0px_#000]"
             : "text-neutral-700 hover:text-black hover:bg-neutral-200"
@@ -52,7 +52,7 @@ export function ActivityViewTabs({
         aria-selected={viewMode === "calendar"}
         data-testid="activity-view-tab-calendar"
         onClick={() => onChange("calendar")}
-        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+        className={`px-3 py-1 rounded-lg text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
           viewMode === "calendar"
             ? "bg-black text-white shadow-[1px_1px_0px_0px_#000]"
             : "text-neutral-700 hover:text-black hover:bg-neutral-200"
@@ -244,7 +244,7 @@ export function ActivityCalendar<T>({
         <button
           type="button"
           onClick={goToToday}
-          className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white hover:bg-neutral-50 text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation cursor-pointer"
+          className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white hover:bg-neutral-50 text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] touch-manipulation cursor-pointer"
         >
           Today
         </button>
@@ -253,7 +253,7 @@ export function ActivityCalendar<T>({
             type="button"
             onClick={prevMonth}
             aria-label="Previous month"
-            className="min-h-[34px] w-8 flex items-center justify-center hover:bg-neutral-50 border-r border-black/15 text-black transition-colors cursor-pointer"
+            className="min-h-11 w-11 flex items-center justify-center hover:bg-neutral-50 border-r border-black/15 text-black transition-colors cursor-pointer"
           >
             <ChevronLeftIcon className="w-3.5 h-3.5" />
           </button>
@@ -264,7 +264,7 @@ export function ActivityCalendar<T>({
             type="button"
             onClick={nextMonth}
             aria-label="Next month"
-            className="min-h-[34px] w-8 flex items-center justify-center hover:bg-neutral-50 border-l border-black/15 text-black transition-colors cursor-pointer"
+            className="min-h-11 w-11 flex items-center justify-center hover:bg-neutral-50 border-l border-black/15 text-black transition-colors cursor-pointer"
           >
             <ChevronRightIcon className="w-3.5 h-3.5" />
           </button>

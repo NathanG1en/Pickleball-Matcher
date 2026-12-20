@@ -218,7 +218,7 @@ export function CourtLocationAutocomplete({
               type="button"
               onClick={clearSelectedLocation}
               aria-label={`Clear ${value.courtName}`}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-200 hover:text-black transition-colors cursor-pointer"
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-200 hover:text-black transition-colors cursor-pointer before:absolute before:-inset-1.5 before:content-['']"
             >
               <XIcon className="h-4 w-4 stroke-[2.5]" />
             </button>
@@ -285,7 +285,7 @@ export function CourtLocationAutocomplete({
           placeholder={placeholder}
           maxLength={120}
           autoComplete="off"
-          className="w-full rounded-xl border-2 border-black bg-white pl-10 pr-4 py-3 text-sm font-bold text-black placeholder:font-semibold placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black"
+          className="w-full rounded-xl border-2 border-black bg-white pl-10 pr-4 py-3 text-sm font-bold text-black placeholder:font-semibold placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-black"
         />
       </div>
 

@@ -197,7 +197,7 @@ export function ChallengeCard({
                 className={`px-3.5 py-1.5 rounded-full border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] select-none touch-manipulation transition-colors cursor-pointer active:translate-x-[1px] active:translate-y-[1px] ${
                   inPersonalPlan
                     ? "bg-white hover:bg-neutral-100 text-black"
-                    : "bg-[#ccff00] hover:bg-[#b8e600] text-black"
+                    : "bg-[#ccff00] hover:bg-[#b8eb00] text-black"
                 }`}
                 title={
                   inPersonalPlan

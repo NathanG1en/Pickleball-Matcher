@@ -331,8 +331,8 @@ export function SessionHighlights({
                 <span
                   className={
                     isActive
-                      ? "block h-[6px] w-[18px] rounded-full bg-[#111] transition-all duration-200"
-                      : "block h-[6px] w-[6px] rounded-full bg-black/25 hover:bg-black/45 transition-all duration-200"
+                      ? "block h-[6px] w-[18px] rounded-full bg-[#111] transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-200"
+                      : "block h-[6px] w-[6px] rounded-full bg-black/25 hover:bg-black/45 transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-200"
                   }
                 />
               </button>

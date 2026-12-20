@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   Alert,
   BackButton,
+  Button,
+  buttonVariants,
   ConfirmDialog,
   EmptyState,
   FormField,
@@ -11,9 +13,6 @@ import {
   Label,
   Modal,
   RatingSlider,
-  Select,
-  StatCard,
-  Textarea,
   Toast,
   CustomDropdown,
 } from "@/components/ui";
@@ -42,30 +41,6 @@ describe("Reusable UI Components", () => {
       expect(html).toContain("bg-red-50");
       expect(html).toContain('aria-invalid="true"');
       expect(html).toContain("text-base");
-    });
-  });
-
-  describe("Textarea", () => {
-    it("renders with error and custom classes", () => {
-      const html = renderToStaticMarkup(
-        <Textarea hasError defaultValue="Sample notes" rows={4} />
-      );
-      expect(html).toContain("Sample notes");
-      expect(html).toContain("border-red-600");
-      expect(html).toContain('rows="4"');
-    });
-  });
-
-  describe("Select", () => {
-    it("renders options with neo-brutalist border and shadow", () => {
-      const html = renderToStaticMarkup(
-        <Select defaultValue="one">
-          <option value="one">Option 1</option>
-          <option value="two">Option 2</option>
-        </Select>
-      );
-      expect(html).toContain("Option 1");
-      expect(html).toContain("border-black");
     });
   });
 
@@ -158,7 +133,10 @@ describe("Reusable UI Components", () => {
       expect(html).toContain("Session Details");
       expect(html).toContain("View active courts and players");
       expect(html).toContain("Modal Body");
-      expect(html).toContain("×");
+      expect(html).toContain('aria-label="Close dialog"');
+      expect(html).toContain("h-11 w-11");
+      expect(html).toContain("<svg");
+      expect(html).not.toContain("shadow-[8px_8px_0px_0px_#000]");
     });
   });
 
@@ -181,18 +159,6 @@ describe("Reusable UI Components", () => {
       expect(html).toContain("Are you sure you want to delete this player?");
       expect(html).toContain("Yes, Delete");
       expect(html).toContain("No, Keep");
-    });
-  });
-
-  describe("StatCard", () => {
-    it("renders metric value and label without drop shadow", () => {
-      const html = renderToStaticMarkup(
-        <StatCard label="Total Games" value={42} subtext="+5 this week" />
-      );
-      expect(html).toContain("42");
-      expect(html).toContain("Total Games");
-      expect(html).toContain("+5 this week");
-      expect(html).not.toContain("shadow-");
     });
   });
 
@@ -239,6 +205,37 @@ describe("Reusable UI Components", () => {
       );
       expect(html).toContain("← Back");
       expect(html).toContain('aria-label="Go back"');
+    });
+
+    it("supports icon variant and appends custom className without losing base classes", () => {
+      const iconHtml = renderToStaticMarkup(
+        <BackButton variant="icon" href="/players/groups" ariaLabel="Back to find groups" />
+      );
+      expect(iconHtml).toContain("w-11 h-11");
+      expect(iconHtml).toContain('aria-label="Back to find groups"');
+      expect(iconHtml).toContain("<svg");
+
+      const customHtml = renderToStaticMarkup(
+        <BackButton href="/g/group_1" className="custom-extra" />
+      );
+      expect(customHtml).toContain("min-h-11");
+      expect(customHtml).toContain("custom-extra");
+    });
+  });
+
+  describe("Button & buttonVariants", () => {
+    it("renders canonical primary, dark, danger, and icon button styles without transition-all", () => {
+      const primaryHtml = renderToStaticMarkup(<Button>Save</Button>);
+      expect(primaryHtml).toContain("bg-[#ccff00]");
+      expect(primaryHtml).toContain("hover:bg-[#b8eb00]");
+      expect(primaryHtml).not.toContain("transition-all");
+
+      const darkClass = buttonVariants({ variant: "dark", size: "lg" });
+      expect(darkClass).toContain("bg-black text-white");
+      expect(darkClass).toContain("min-h-[52px]");
+
+      const iconClass = buttonVariants({ variant: "icon", size: "icon" });
+      expect(iconClass).toContain("w-11 h-11");
     });
   });
 

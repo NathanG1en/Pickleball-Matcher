@@ -220,7 +220,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   data-tour={`nav-${item.id}`}
                   aria-current={item.active ? "page" : undefined}
                   onClick={() => handleTabClick(item.id)}
-                  className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                  className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                     item.active
                       ? "bg-black text-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]"
                       : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
@@ -242,7 +242,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   aria-current={isProfileActive ? "page" : undefined}
                   aria-label={`Profile for @${playerAccount.username}`}
                   onClick={() => handleTabClick("profile")}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 transition-all cursor-pointer ${
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                     isProfileActive
                       ? "bg-black text-[#ccff00] border-black shadow-[2px_2px_0px_0px_#000]"
                       : "bg-white hover:bg-neutral-50 text-black border-black shadow-[2px_2px_0px_0px_#000]"
@@ -336,7 +336,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
             ) : (
               <IntentPrefetchLink
                 href="/player-login"
-                className="inline-flex items-center justify-center px-4 py-1.5 rounded-xl text-sm font-bold bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                className="inline-flex items-center justify-center px-4 py-1.5 rounded-xl text-sm font-bold bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 Sign In
               </IntentPrefetchLink>
@@ -375,7 +375,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   }`}
                 >
                   <span
-                    className={`w-9 h-7 standalone:w-11 standalone:h-8 rounded-lg flex items-center justify-center transition-all ${
+                    className={`w-9 h-7 standalone:w-11 standalone:h-8 rounded-lg flex items-center justify-center transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                       item.active
                         ? "bg-[#ccff00] text-black border border-black shadow-[1px_1px_0px_0px_#000]"
                         : "text-neutral-500"

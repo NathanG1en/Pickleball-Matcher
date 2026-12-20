@@ -414,7 +414,7 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={onAddGame}
-                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation select-none"
                   >
                     <span>+ Add Game</span>
                   </button>
@@ -423,7 +423,7 @@ function CurrentRoundEditor({
                   <button
                     type="button"
                     onClick={() => setIsUnlocked(false)}
-                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#C8F82B] border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-[#b9ea1e] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#C8F82B] border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-[#b9ea1e] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation select-none"
                   >
                     <LockIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>Lock</span>
@@ -439,7 +439,7 @@ function CurrentRoundEditor({
                         setShowUnlockModal(true);
                       }
                     }}
-                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer touch-manipulation select-none"
+                    className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation select-none"
                   >
                     <PencilIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>Manual Edit</span>
@@ -588,7 +588,7 @@ function CurrentRoundEditor({
           return (
             <div
               key={court.courtNumber}
-              className={`court-card bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-4 sm:p-5 shadow-[3px_3px_0px_0px_#111111] text-[#111111] transition-all ${
+              className={`court-card bg-[#FFFDF7] border-2 border-[#111111] rounded-2xl p-4 sm:p-5 shadow-[3px_3px_0px_0px_#111111] text-[#111111] transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                 isUnbalanced ? "ring-4 ring-[#ff6b6b]" : ""
               }`}
             >
@@ -699,7 +699,7 @@ function CurrentRoundEditor({
                             setDraggedPlayerId(null);
                           }}
                           onClick={() => handlePlayerClick(pId)}
-                          className={`flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] font-bold text-sm text-[#111111] transition-all ${
+                          className={`flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] font-bold text-sm text-[#111111] transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                             isSelected
                               ? "bg-[#C8F82B] ring-2 ring-[#111111] scale-105"
                               : isUnlocked
@@ -738,7 +738,7 @@ function CurrentRoundEditor({
                             setSelectedPlayerId(null);
                           }
                         }}
-                        className={`min-h-11 px-3 py-1.5 rounded-lg border-2 border-dashed border-black/60 text-sm font-bold text-neutral-700 transition-all ${
+                        className={`min-h-11 px-3 py-1.5 rounded-lg border-2 border-dashed border-black/60 text-sm font-bold text-neutral-700 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                           selectedPlayerId
                             ? "bg-[#ccff00]/60 hover:bg-[#ccff00] border-black text-black motion-safe:animate-pulse cursor-pointer"
                             : "hover:border-black hover:text-black"
@@ -849,7 +849,7 @@ function CurrentRoundEditor({
                             setDraggedPlayerId(null);
                           }}
                           onClick={() => handlePlayerClick(pId)}
-                          className={`flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] font-bold text-sm text-[#111111] transition-all ${
+                          className={`flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] font-bold text-sm text-[#111111] transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                             isSelected
                               ? "bg-[#C8F82B] ring-2 ring-[#111111] scale-105"
                               : isUnlocked
@@ -888,7 +888,7 @@ function CurrentRoundEditor({
                             setSelectedPlayerId(null);
                           }
                         }}
-                        className={`min-h-11 px-3 py-1.5 rounded-lg border-2 border-dashed border-black/60 text-sm font-bold text-neutral-700 transition-all ${
+                        className={`min-h-11 px-3 py-1.5 rounded-lg border-2 border-dashed border-black/60 text-sm font-bold text-neutral-700 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                           selectedPlayerId
                             ? "bg-[#ccff00]/60 hover:bg-[#ccff00] border-black text-black motion-safe:animate-pulse cursor-pointer"
                             : "hover:border-black hover:text-black"
@@ -964,7 +964,7 @@ function CurrentRoundEditor({
         {/* Sitting Drop Zone Callout when dragging */}
         {isUnlocked && (
           <div
-            className={`mb-3 p-3 rounded-xl border-[1.5px] border-dashed border-[#111111] text-center text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+            className={`mb-3 p-3 rounded-xl border-[1.5px] border-dashed border-[#111111] text-center text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] flex items-center justify-center gap-1.5 ${
               activeDropZone === "sitting-pool"
                 ? "bg-[#FEF7C3] scale-[1.01]"
                 : "bg-neutral-50 text-neutral-600"
@@ -1001,7 +1001,7 @@ function CurrentRoundEditor({
                   setDraggedPlayerId(null);
                 }}
                 onClick={() => handlePlayerClick(id)}
-                className={`inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] text-[#111111] text-sm font-bold transition-all ${
+                className={`inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-[#111111] text-[#111111] text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                   isSelected
                     ? "bg-[#C8F82B] ring-2 ring-[#111111] scale-105"
                     : isUnlocked

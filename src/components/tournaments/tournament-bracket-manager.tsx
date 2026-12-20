@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
+import { BackButton } from "@/components/ui/back-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
@@ -347,20 +347,19 @@ export function TournamentBracketManager({
   return (
     <div className="tournament-bracket-manager space-y-6 pb-28 text-black">
       {error && (
-        <div role="alert" className="p-4 rounded-xl bg-rose-950/60 border-2 border-rose-800 text-rose-200 text-sm font-bold shadow-[3px_3px_0px_0px_#000]">
+        <div role="alert" className="p-4 rounded-xl bg-rose-950/60 border-2 border-rose-800 text-rose-200 text-sm font-bold">
           {error}
         </div>
       )}
 
       {/* Header Card */}
-      <header className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] space-y-3">
+      <header className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 space-y-3">
         <div className="flex items-center justify-between">
-          <Link
+          <BackButton
             href={`/g/${tournament.groupId}`}
-            className="px-3 py-1.5 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform"
-          >
-            ← Back to Group
-          </Link>
+            label="← Back to Group"
+            ariaLabel="Back to group"
+          />
           <div className="flex items-center gap-2">
             <Badge variant={tournament.status === "completed" ? "success" : "default"}>
               {tournament.status === "completed" ? "Completed" : "Active Tournament"}
@@ -459,7 +458,7 @@ export function TournamentBracketManager({
                   key={div}
                   type="button"
                   onClick={() => setActiveDivision(div)}
-                  className={`px-3.5 py-1.5 rounded-xl border-2 text-sm font-bold transition-all cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-xl border-2 text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                     isActive
                       ? "bg-[#ccff00] border-black text-black shadow-[3px_3px_0px_0px_#000]"
                       : "bg-white border-neutral-300 text-neutral-700 hover:border-black"
@@ -475,7 +474,7 @@ export function TournamentBracketManager({
 
       {/* Champion Celebration Banner */}
       {championParticipant && (
-        <section className="bg-[#ccff00] border-[3px] border-black rounded-3xl p-6 shadow-[6px_6px_0px_0px_#000] text-center space-y-2">
+        <section className="bg-[#ccff00] border-[3px] border-black rounded-3xl p-6 text-center space-y-2">
           <TrophyIcon className="h-10 w-10 mx-auto text-black" />
           <h2 className="font-display text-2xl font-black uppercase text-black">
             {TOURNAMENT_DIVISION_LABELS[effectiveActiveDivision]} Champion
@@ -487,7 +486,7 @@ export function TournamentBracketManager({
       )}
 
       {/* Division Bracket Toolbar */}
-      <div className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-4 shadow-[4px_4px_0px_0px_#000] flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="font-display text-lg font-black uppercase text-black block">
             {TOURNAMENT_DIVISION_LABELS[effectiveActiveDivision]}
@@ -513,7 +512,7 @@ export function TournamentBracketManager({
 
       {/* Bracket Tree / Columns */}
       {roundNumbers.length === 0 ? (
-        <div className="p-8 text-center bg-[#FFFDF7] border-[3px] border-black rounded-3xl shadow-[4px_4px_0px_0px_#000] space-y-3">
+        <div className="p-8 text-center bg-[#FFFDF7] border-[3px] border-black rounded-3xl space-y-3">
           <p className="font-display text-lg font-black uppercase text-neutral-800">
             No matchups in this division yet
           </p>
@@ -544,7 +543,7 @@ export function TournamentBracketManager({
           return (
             <div key={roundNum} className="round-column space-y-3">
               <div className="flex items-center gap-2">
-                <span className="bg-black text-[#ccff00] px-3 py-1 rounded-xl text-xs font-bold border border-black shadow-[2px_2px_0px_0px_#000]">
+                <span className="bg-black text-[#ccff00] px-3 py-1 rounded-xl text-xs font-bold border border-black">
                   {roundName}
                 </span>
                 <span className="text-xs font-bold text-neutral-600">
@@ -562,7 +561,7 @@ export function TournamentBracketManager({
                   return (
                     <div
                       key={m.id}
-                      className={`bracket-match-card rounded-2xl border-[3px] border-black p-4 shadow-[4px_4px_0px_0px_#000] transition-all bg-[#FFFDF7] relative ${
+                      className={`bracket-match-card rounded-2xl border-[3px] border-black p-4 shadow-[4px_4px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] bg-[#FFFDF7] relative ${
                         isFinals ? "border-black ring-2 ring-black/20" : ""
                       }`}
                     >
@@ -606,7 +605,7 @@ export function TournamentBracketManager({
                       <div className="space-y-2">
                         {/* Slot 1 */}
                         <div
-                          className={`flex items-center justify-between p-2.5 rounded-xl border-2 transition-all ${
+                          className={`flex items-center justify-between p-2.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                             m.winnerId === m.participant1Id && m.winnerId !== null
                               ? "bg-[#ccff00] border-black font-black text-black shadow-[2px_2px_0px_0px_#000]"
                               : "bg-white border-neutral-300 text-neutral-800"
@@ -654,7 +653,7 @@ export function TournamentBracketManager({
 
                         {/* Slot 2 */}
                         <div
-                          className={`flex items-center justify-between p-2.5 rounded-xl border-2 transition-all ${
+                          className={`flex items-center justify-between p-2.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                             m.winnerId === m.participant2Id && m.winnerId !== null
                               ? "bg-[#ccff00] border-black font-black text-black shadow-[2px_2px_0px_0px_#000]"
                               : "bg-white border-neutral-300 text-neutral-800"
@@ -721,7 +720,7 @@ export function TournamentBracketManager({
                             onClick={() => handleSaveMatchScore(m.id)}
                             disabled={isPending}
                             data-testid={`save-score-${m.id}`}
-                            className="px-3 py-1 rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                            className="px-3 py-1 rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                           >
                             Save
                           </button>

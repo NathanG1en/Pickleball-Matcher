@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { BackButton } from "@/components/groups/back-button";
+import { BackButton } from "@/components/ui/back-button";
 import { Toast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -203,7 +203,7 @@ export function DuplicateWarningModal({
             type="button"
             onClick={onCancel}
             data-testid="duplicate-modal-cancel-button"
-            className="rounded-2xl border-2 border-black bg-white hover:bg-neutral-100 px-4 py-3 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            className="rounded-2xl border-2 border-black bg-white hover:bg-neutral-100 px-4 py-3 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
           >
             It&apos;s a Duplicate
           </button>
@@ -211,7 +211,7 @@ export function DuplicateWarningModal({
             type="button"
             onClick={onConfirm}
             data-testid="duplicate-modal-confirm-button"
-            className="rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            className="rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
           >
             It&apos;s a New Game
           </button>
@@ -1609,7 +1609,6 @@ export function OpenPlayManagerClient({
             </>
           }
           ariaLabel={isFromProfile ? "Go back to profile" : "Go back"}
-          className="inline-flex items-center shrink-0 min-h-11 py-2 px-3 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
         />
         {(isSessionActive && isViewerCheckedIn && currentViewerPlayerId) || isOrganizer || isHost ? (
           <div className="flex items-center gap-2 shrink-0">
@@ -1618,7 +1617,7 @@ export function OpenPlayManagerClient({
                 type="button"
                 onClick={() => handleRemovePlayer(currentViewerPlayerId)}
                 data-testid="leave-open-play-button"
-                className="inline-flex min-h-11 py-2 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#fde047] hover:bg-[#facc15] px-3.5 text-sm font-bold leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                className="inline-flex min-h-11 py-2 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#fde047] hover:bg-[#facc15] px-3.5 text-sm font-bold leading-tight text-center text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 Leave Session
               </button>
@@ -1740,9 +1739,9 @@ export function OpenPlayManagerClient({
                 </span>
                 <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-neutral-700">
                   <span><strong className="font-black text-black">{viewerSessionStats.wins}</strong> {viewerSessionStats.wins === 1 ? "win" : "wins"}</span>
-                  <span aria-hidden="true" className="text-neutral-400">·</span>
+                  <span aria-hidden="true" className="text-neutral-600">·</span>
                   <span><strong className="font-black text-black">{viewerSessionStats.losses}</strong> {viewerSessionStats.losses === 1 ? "loss" : "losses"}</span>
-                  <span aria-hidden="true" className="text-neutral-400">·</span>
+                  <span aria-hidden="true" className="text-neutral-600">·</span>
                   <span><strong className="font-black text-black">{viewerSessionStats.gamesPlayed}</strong> {viewerSessionStats.gamesPlayed === 1 ? "game" : "games"}</span>
                 </div>
               </div>
@@ -1755,7 +1754,7 @@ export function OpenPlayManagerClient({
                     You were there{" "}
                     <strong className="font-black text-black">{viewerTimeRange.durationFormatted}</strong>
                   </span>
-                  <span aria-hidden="true" className="text-neutral-400">·</span>
+                  <span aria-hidden="true" className="text-neutral-600">·</span>
                   <span>
                     <ClientTime date={viewerTimeRange.start} />
                     {" – "}
@@ -1774,7 +1773,7 @@ export function OpenPlayManagerClient({
                     </span>
                     <span className="font-display text-2xl sm:text-3xl font-black text-black">
                       {eloToDupr(viewerRatingChange.before).toFixed(3)}
-                      <span className="text-neutral-400 mx-1.5 font-normal">→</span>
+                      <span className="text-neutral-600 mx-1.5 font-normal">→</span>
                       {eloToDupr(viewerRatingChange.after).toFixed(3)}
                     </span>
                     <span
@@ -1912,7 +1911,7 @@ export function OpenPlayManagerClient({
             }}
             aria-expanded={showReviseSession}
             data-testid="toggle-revise-session"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-5 py-3.5 text-base font-black text-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-5 py-3.5 text-base font-black text-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
           >
             <PencilIcon className="h-4 w-4 shrink-0 stroke-[2.5]" />
             <span>Revise Session</span>
@@ -1969,7 +1968,7 @@ export function OpenPlayManagerClient({
                 aria-controls="tabpanel-add-member"
                 data-testid="tab-add-member"
                 onClick={() => setAddPlayerTab("member")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold rounded-lg transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold rounded-lg transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                   addPlayerTab === "member"
                     ? "bg-black text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]"
                     : "text-neutral-800 hover:bg-black/10"
@@ -1986,7 +1985,7 @@ export function OpenPlayManagerClient({
                 aria-controls="tabpanel-add-guest"
                 data-testid="tab-add-guest"
                 onClick={() => setAddPlayerTab("guest")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold rounded-lg transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold rounded-lg transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                   addPlayerTab === "guest"
                     ? "bg-black text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]"
                     : "text-neutral-800 hover:bg-black/10"
@@ -2086,7 +2085,7 @@ export function OpenPlayManagerClient({
                   <button
                     type="submit"
                     disabled={!guestName.trim() || isAddingGuest}
-                    className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
+                    className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
                   >
                     {isAddingGuest ? "Adding..." : "Add"}
                   </button>
@@ -2296,7 +2295,7 @@ export function OpenPlayManagerClient({
                     disabled={!canRotate}
                     data-testid="rotate-partners-button"
                     title="Split and switch partners between the 4 players"
-                    className="inline-flex items-center justify-center gap-1.5 self-stretch px-3 sm:px-3.5 rounded-2xl border-2 border-[#111] bg-white hover:bg-neutral-100 text-black text-xs sm:text-sm font-bold disabled:border-neutral-300 disabled:bg-neutral-50 disabled:text-neutral-400 disabled:hover:bg-neutral-50 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center justify-center gap-1.5 self-stretch px-3 sm:px-3.5 rounded-2xl border-2 border-[#111] bg-white hover:bg-neutral-100 text-black text-xs sm:text-sm font-bold disabled:border-neutral-300 disabled:bg-neutral-50 disabled:text-neutral-600 disabled:hover:bg-neutral-50 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap shrink-0"
                   >
                     <RotateCwIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>Rotate</span>
@@ -2386,7 +2385,7 @@ export function OpenPlayManagerClient({
                         value={t1Score}
                         onChange={(e) => setT1Score(e.target.value)}
                         aria-label={matchType === "singles" ? "Player 1 Score" : "Team 1 Score"}
-                        className="w-full h-full min-h-[42px] px-2 rounded-2xl border-2 border-[#111] bg-white font-mono font-black text-2xl sm:text-3xl text-center text-black placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#111]"
+                        className="w-full h-full min-h-[42px] px-2 rounded-2xl border-2 border-[#111] bg-white font-mono font-black text-2xl sm:text-3xl text-center text-black placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[#111]"
                       />
                     </div>
                   </div>
@@ -2449,7 +2448,7 @@ export function OpenPlayManagerClient({
                         value={t2Score}
                         onChange={(e) => setT2Score(e.target.value)}
                         aria-label={matchType === "singles" ? "Player 2 Score" : "Team 2 Score"}
-                        className="w-full h-full min-h-[42px] px-2 rounded-2xl border-2 border-[#111] bg-white font-mono font-black text-2xl sm:text-3xl text-center text-black placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#111]"
+                        className="w-full h-full min-h-[42px] px-2 rounded-2xl border-2 border-[#111] bg-white font-mono font-black text-2xl sm:text-3xl text-center text-black placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[#111]"
                       />
                     </div>
                   </div>
@@ -2460,7 +2459,7 @@ export function OpenPlayManagerClient({
                 type="submit"
                 disabled={isSubmittingGame}
                 data-testid="submit-game-button"
-                className="w-full py-3.5 px-6 rounded-xl bg-black hover:bg-neutral-900 text-white text-base font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer transition-all"
+                className="w-full py-3.5 px-6 rounded-xl bg-black hover:bg-neutral-900 text-white text-base font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer transition-[transform,background-color,box-shadow,border-color,color,opacity]"
               >
                 {isSubmittingGame ? "Recording Game..." : isSessionActive ? "Record Game Result" : "Add Game Result"}
               </button>
@@ -2790,7 +2789,7 @@ export function OpenPlayManagerClient({
                               data-testid={`edit-game-button-${m.id}`}
                               aria-label="Edit"
                               title="Edit"
-                              className="p-1 text-neutral-400 hover:text-black hover:bg-black/5 rounded-lg transition-colors cursor-pointer"
+                              className="p-1 text-neutral-600 hover:text-black hover:bg-black/5 rounded-lg transition-colors cursor-pointer"
                             >
                               <PencilIcon className="h-3.5 w-3.5" />
                             </button>

@@ -161,7 +161,7 @@ export function PersonalTrainingPlanCard({
         <div>
           <Link
             href="/player-login?returnTo=/training"
-            className="inline-flex items-center justify-center text-center w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation select-none"
+            className="inline-flex items-center justify-center text-center w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] touch-manipulation select-none"
           >
             Sign In to Track Week →
           </Link>
@@ -456,7 +456,7 @@ export function PersonalTrainingPlanCard({
                       disabled={isSavingBenchmark}
                       title="Save target"
                       aria-label="Save target"
-                      className="w-7 h-7 flex items-center justify-center rounded-lg bg-[#ccff00] hover:bg-[#b8e600] border border-black text-black text-xs font-bold cursor-pointer transition-colors"
+                      className="relative w-8 h-8 flex items-center justify-center rounded-lg bg-[#ccff00] hover:bg-[#b8eb00] border border-black text-black text-xs font-bold cursor-pointer transition-colors before:absolute before:-inset-1.5 before:content-['']"
                     >
                       <CheckIcon className="w-3.5 h-3.5 stroke-3" />
                     </button>
@@ -465,7 +465,7 @@ export function PersonalTrainingPlanCard({
                       onClick={() => setEditingBenchmarkItemId(null)}
                       title="Cancel"
                       aria-label="Cancel"
-                      className="w-7 h-7 flex items-center justify-center rounded-lg bg-white hover:bg-neutral-100 border border-black/30 text-neutral-600 hover:text-black text-xs font-bold cursor-pointer transition-colors"
+                      className="relative w-8 h-8 flex items-center justify-center rounded-lg bg-white hover:bg-neutral-100 border border-black/30 text-neutral-600 hover:text-black text-xs font-bold cursor-pointer transition-colors before:absolute before:-inset-1.5 before:content-['']"
                     >
                       <XIcon className="w-3 h-3" />
                     </button>
@@ -624,7 +624,7 @@ export function PersonalTrainingPlanCard({
                   key={cat.key}
                   type="button"
                   onClick={() => setPickerCategory(cat.key)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all border-2 select-none active:translate-x-[1px] active:translate-y-[1px] cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] border-2 select-none active:translate-x-[1px] active:translate-y-[1px] cursor-pointer ${
                     isActive
                       ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                       : "bg-white hover:bg-neutral-50 text-neutral-800 border-black shadow-[1.5px_1.5px_0px_0px_#000]"
@@ -647,7 +647,7 @@ export function PersonalTrainingPlanCard({
                     setPickerSearchQuery("");
                     setPickerCategory("all");
                   }}
-                  className="mt-1 px-3 py-1 rounded-lg border-2 border-black bg-[#ccff00] hover:bg-[#b8e600] text-black text-xs font-bold shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer"
+                  className="mt-1 px-3 py-1 rounded-lg border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-xs font-bold shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer"
                 >
                   Clear Filters
                 </button>
@@ -688,7 +688,7 @@ export function PersonalTrainingPlanCard({
                           ? "bg-white hover:bg-neutral-100 text-black cursor-pointer active:translate-x-[1px] active:translate-y-[1px]"
                           : items.length >= 6
                           ? "bg-neutral-100 text-neutral-600 border-neutral-300 cursor-not-allowed shadow-none"
-                          : "bg-[#ccff00] text-black hover:bg-[#b8e600] cursor-pointer active:translate-x-[1px] active:translate-y-[1px]"
+                          : "bg-[#ccff00] text-black hover:bg-[#b8eb00] cursor-pointer active:translate-x-[1px] active:translate-y-[1px]"
                       }`}
                       title={
                         inPlan
@@ -725,9 +725,9 @@ export function PersonalTrainingPlanCard({
                 return !prev;
               });
             }}
-            className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none ${
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer select-none ${
               items.length === 0 && !isEditMode
-                ? "bg-[#ccff00] hover:bg-[#b8e600] text-black border border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5"
+                ? "bg-[#ccff00] hover:bg-[#b8eb00] text-black border border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5"
                 : "bg-white hover:bg-neutral-50 text-black border border-black/20 shadow-none"
             }`}
           >

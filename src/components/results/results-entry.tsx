@@ -352,7 +352,7 @@ export function ResultsEntryView({
                 type="button"
                 onClick={onAddGame}
                 disabled={isPending || isGeneratingRound}
-                className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer touch-manipulation select-none"
+                className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation select-none"
               >
                 <span>+ Add Game</span>
               </button>
@@ -363,7 +363,7 @@ export function ResultsEntryView({
                 onClick={onReshuffleRound}
                 disabled={isPending || isGeneratingRound}
                 data-testid="reshuffle-matchups-button"
-                className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer touch-manipulation select-none"
+                className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border-2 border-[#111111] font-bold text-xs sm:text-sm leading-tight text-center text-[#111111] shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation select-none"
               >
                 <ShuffleIcon className="h-3.5 w-3.5 shrink-0" />
                 <span>Reshuffle</span>
@@ -555,7 +555,7 @@ export function ResultsEntryView({
             return (
               <div
                 data-viewer-team={isViewer ? "true" : undefined}
-                className={`flex flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl ${bgClass} transition-all ${
+                className={`flex flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl ${bgClass} transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                   isWinner && hasRecordedResult ? "ring-2 ring-[#111111]" : isServing ? "ring-1 ring-[#111111]" : ""
                 }`}
               >
@@ -633,7 +633,7 @@ export function ResultsEntryView({
             <div
               key={match.id}
               data-testid={`court-match-${match.courtNumber}`}
-              className={`border-2 rounded-2xl p-4 shadow-[3px_3px_0px_0px_#111111] space-y-2.5 transition-all ${
+              className={`border-2 rounded-2xl p-4 shadow-[3px_3px_0px_0px_#111111] space-y-2.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                 isCancelled
                   ? "bg-neutral-100 opacity-60 border-neutral-400"
                   : hasRecordedResult
@@ -756,7 +756,7 @@ export function ResultsEntryView({
                     ? `Save all scores and review Round ${roundNumber + 1} matchups`
                     : `Save all scores and start Round ${roundNumber + 1}`
                 }
-                className={`min-h-10 py-2 px-3.5 rounded-xl border-2 text-xs sm:text-sm font-black leading-tight text-center shrink-0 transition-all ${
+                className={`min-h-10 py-2 px-3.5 rounded-xl border-2 text-xs sm:text-sm font-black leading-tight text-center shrink-0 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                   isSaveAndStartDisabled
                     ? "bg-neutral-200 text-neutral-500 border-neutral-400 cursor-not-allowed"
                     : "bg-[#ccff00] hover:bg-[#b8eb00] text-[#111111] border-[#111111] shadow-[2px_2px_0px_0px_#111111] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"

@@ -18,11 +18,15 @@ Reference: [`src/components/ui/back-button.tsx`](../src/components/ui/back-butto
 
 ```typescript
 export interface BackButtonProps {
-  href?: string;         // Deterministic navigation target (renders Next.js <Link>)
-  fallbackHref?: string; // Fallback when href is omitted & history is empty/external
-  label?: ReactNode;     // Visible label (defaults to "← Back")
-  ariaLabel?: string;    // Accessible screen reader label (defaults to "Go back")
-  className?: string;    // Custom styles
+  href?: string;               // Deterministic navigation target (renders Next.js <Link> or <IntentPrefetchLink>)
+  fallbackHref?: string;       // Fallback when href is omitted & history is empty/external
+  label?: ReactNode;           // Visible label (defaults to "← Back"; ignored for variant="icon")
+  ariaLabel?: string;          // Accessible screen reader label (defaults to "Go back")
+  title?: string;              // Optional tooltip title
+  variant?: "pill" | "icon" | "inline"; // Visual variant (defaults to "pill", 44px minimum target)
+  prefetchIntent?: boolean;    // Use IntentPrefetchLink when href is provided
+  className?: string;          // Additional styles appended to the variant base classes
+  onClick?: (event: MouseEvent<HTMLButtonElement | HTMLAnchorElement>) => void;
 }
 ```
 

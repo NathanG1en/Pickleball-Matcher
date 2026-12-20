@@ -120,7 +120,7 @@ export function SessionNameEditor({
           onClick={handleStartEditName}
           aria-label="Edit session name"
           title="Edit session name"
-          className="inline-flex items-center justify-center p-1.5 text-neutral-400 hover:text-black hover:bg-black/5 rounded-lg transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center p-1.5 text-neutral-600 hover:text-black hover:bg-black/5 rounded-lg transition-colors cursor-pointer shrink-0"
         >
           <PencilIcon className="h-4 w-4" />
         </button>

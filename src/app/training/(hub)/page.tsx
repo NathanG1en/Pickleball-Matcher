@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { BackButton } from "@/components/ui/back-button";
 import {
   getActionRepository,
   getActivePlayerAccountId,
@@ -276,12 +277,11 @@ export default async function TrainingHubPage({
 
         {selectedGroupId && (
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-            <Link
+            <BackButton
               href={`/g/${selectedGroupId}`}
-              className="inline-flex items-center px-3 py-1.5 rounded-lg bg-white hover:bg-neutral-50 text-black border border-black/20 text-xs font-bold transition-colors"
-            >
-              ← Back to Group
-            </Link>
+              label="← Back to Group"
+              ariaLabel="Back to group"
+            />
             {/* With no plan, the empty state below already offers Browse All Drills. */}
             {selectedGroupPlan && (
               <Link
@@ -359,7 +359,7 @@ export default async function TrainingHubPage({
             {isGroupOrganizer && (
               <Link
                 href={`/g/${selectedGroupId}/training/plan/new?returnTo=${encodeURIComponent(`/training?group=${selectedGroupId}`)}`}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs sm:text-sm font-bold shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-colors text-center"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-xs sm:text-sm font-bold shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-colors text-center"
               >
                 Create Weekly Plan →
               </Link>

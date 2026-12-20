@@ -210,7 +210,7 @@ export function PersonalPlanForm({
       )}
 
       {/* Plan Details Card */}
-      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_#000] space-y-4">
+      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-4 sm:p-5 space-y-4">
         <h2 className="font-display text-base sm:text-lg font-black uppercase text-black">
           Plan Details
         </h2>
@@ -270,7 +270,7 @@ export function PersonalPlanForm({
       </section>
 
       {/* Challenge Picker Card */}
-      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_#000] space-y-3 sm:space-y-4">
+      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-4 sm:p-5 space-y-3 sm:space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-1">
           <h2 className="font-display text-base sm:text-lg font-black uppercase text-black">
             Select Focus Drills ({selectedIds.length} Selected)
@@ -321,7 +321,7 @@ export function PersonalPlanForm({
                 key={cat.key}
                 type="button"
                 onClick={() => setSelectedCategory(cat.key)}
-                className={`px-3 py-1.5 rounded-xl min-h-[38px] flex items-center justify-center text-sm font-bold transition-all border-2 select-none active:translate-x-[1px] active:translate-y-[1px] cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl min-h-[38px] flex items-center justify-center text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] border-2 select-none active:translate-x-[1px] active:translate-y-[1px] cursor-pointer ${
                   isActive
                     ? "bg-black text-[#ccff00] border-black shadow-[2px_2px_0px_0px_#000]"
                     : "bg-white hover:bg-neutral-100 text-neutral-800 border-black shadow-[2px_2px_0px_0px_#000]"
@@ -343,7 +343,7 @@ export function PersonalPlanForm({
         </div>
 
         {visibleChallenges.length === 0 ? (
-          <div className="p-6 text-center rounded-2xl bg-white border-2 border-black space-y-2 shadow-[2px_2px_0px_0px_#000]">
+          <div className="p-6 text-center rounded-2xl bg-white border-2 border-black space-y-2">
             <p className="text-sm font-bold text-black">No matching drills found</p>
             <p className="text-xs font-medium text-neutral-600">Try adjusting your search terms or category filter.</p>
             {(searchQuery || selectedCategory !== "all") && (
@@ -353,7 +353,7 @@ export function PersonalPlanForm({
                   setSearchQuery("");
                   setSelectedCategory("all");
                 }}
-                className="mt-1 px-3.5 py-1.5 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8e600] text-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer"
+                className="mt-1 px-3.5 py-1.5 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer"
               >
                 Clear Filters
               </button>
@@ -366,7 +366,7 @@ export function PersonalPlanForm({
               return (
                 <div
                   key={challenge.id}
-                  className={`p-3 sm:p-3.5 rounded-2xl border-2 transition-all ${
+                  className={`p-3 sm:p-3.5 rounded-2xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                     isSelected
                       ? "bg-[#ccff00]/15 border-black shadow-[2px_2px_0px_0px_#000]"
                       : "bg-white border-black/30 hover:border-black"
@@ -482,7 +482,7 @@ export function PersonalPlanForm({
         <button
           type="submit"
           disabled={isPending || selectedIds.length === 0}
-          className="w-full min-h-[48px] py-3.5 px-6 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm sm:text-base font-bold shadow-[4px_4px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 touch-manipulation select-none"
+          className="w-full min-h-[48px] py-3.5 px-6 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm sm:text-base font-bold shadow-[4px_4px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 touch-manipulation select-none"
         >
           {isPending ? "Saving..." : "Save Training Week →"}
         </button>

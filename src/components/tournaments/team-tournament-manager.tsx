@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
+import { BackButton } from "@/components/ui/back-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -197,14 +197,13 @@ export function TeamTournamentManager({
   return (
     <div className="space-y-6">
       {/* Header Card */}
-      <header className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] space-y-3">
+      <header className="bg-[#FFFDF7] border-[3px] border-black rounded-3xl p-5 sm:p-6 space-y-3">
         <div className="flex items-center justify-between">
-          <Link
+          <BackButton
             href={`/g/${tournament.groupId}`}
-            className="px-3 py-1.5 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform"
-          >
-            ← Back to Group
-          </Link>
+            label="← Back to Group"
+            ariaLabel="Back to group"
+          />
           <div className="flex items-center gap-2">
             <Badge variant={tournament.status === "completed" ? "success" : "default"}>
               {tournament.status === "completed" ? "Completed" : "Active"}
@@ -310,7 +309,7 @@ export function TeamTournamentManager({
           <div className="flex items-center justify-between text-center gap-4">
             {/* Team 1 Banner */}
             <div className="flex-1 space-y-1">
-              <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-bold text-white bg-rose-600 border border-black shadow-[1px_1px_0px_0px_#000]">
+              <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-bold text-white bg-rose-600 border border-black">
                 Team 1
               </span>
               <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black truncate">
@@ -325,13 +324,13 @@ export function TeamTournamentManager({
             </div>
 
             {/* VS Divider */}
-            <div className="px-3 py-1 rounded-xl bg-neutral-100 border-2 border-black font-bold text-xs text-neutral-600 shadow-[2px_2px_0px_0px_#000]">
+            <div className="px-3 py-1 rounded-xl bg-neutral-100 border-2 border-black font-bold text-xs text-neutral-600">
               {scoreSummary.isTied ? "TIED" : "VS"}
             </div>
 
             {/* Team 2 Banner */}
             <div className="flex-1 space-y-1">
-              <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-bold text-white bg-sky-600 border border-black shadow-[1px_1px_0px_0px_#000]">
+              <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-bold text-white bg-sky-600 border border-black">
                 Team 2
               </span>
               <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black truncate">
@@ -348,7 +347,7 @@ export function TeamTournamentManager({
 
           {scoreSummary.leaderTeamId && tournament.status === "completed" && (
             <div className="pt-2 border-t-2 border-neutral-100 text-center">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ccff00] text-black font-bold text-xs border border-black shadow-[2px_2px_0px_0px_#000]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ccff00] text-black font-bold text-xs border border-black">
                 <TrophyIcon className="h-4 w-4" /> Winner:{" "}
                 {scoreSummary.leaderTeamId === team1.id ? team1.name : team2.name}
               </span>

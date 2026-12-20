@@ -198,7 +198,7 @@ export function DrillLibrary({
                 placeholder="Search drills by name, skill, or level..."
                 aria-label="Search drills"
                 data-testid="drill-search-input"
-                className="w-full pl-10 pr-9 py-2.5 bg-white border-2 border-black rounded-xl text-sm font-bold text-black placeholder:text-neutral-400 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:shadow-[4px_4px_0px_0px_#000] transition-shadow"
+                className="w-full pl-10 pr-9 py-2.5 bg-white border-2 border-black rounded-xl text-sm font-bold text-black placeholder:text-neutral-500 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:shadow-[4px_4px_0px_0px_#000] transition-shadow"
               />
               {searchQuery && (
                 <button
@@ -206,7 +206,7 @@ export function DrillLibrary({
                   onClick={() => handleSearchChange("")}
                   aria-label="Clear drill search"
                   data-testid="clear-drill-search"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-black cursor-pointer"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-600 hover:text-black cursor-pointer"
                 >
                   <XIcon className="h-4 w-4" />
                 </button>
@@ -280,7 +280,7 @@ export function DrillLibrary({
                           aria-pressed={isActive}
                           data-active={isActive ? "true" : "false"}
                           onClick={() => selectCategory(cat.key)}
-                          className={`px-3 py-1.5 rounded-xl min-h-[36px] flex items-center justify-center text-xs sm:text-sm font-bold transition-all border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
+                          className={`px-3 py-1.5 rounded-xl min-h-[36px] flex items-center justify-center text-xs sm:text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
                             isActive
                               ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                               : "bg-white hover:bg-neutral-100 text-neutral-800 border-black shadow-[1.5px_1.5px_0px_0px_#000]"
@@ -312,7 +312,7 @@ export function DrillLibrary({
                         aria-pressed={isActive}
                         data-active={isActive ? "true" : "false"}
                         onClick={() => selectLevel(lvl.key)}
-                        className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
+                        className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
                           isActive
                             ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                             : "bg-[#FFFDF7] hover:bg-neutral-100 text-neutral-700 border-black/30 hover:border-black"
@@ -343,7 +343,7 @@ export function DrillLibrary({
                         aria-pressed={isActive}
                         data-active={isActive ? "true" : "false"}
                         onClick={() => selectFormat(fmt.key)}
-                        className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
+                        className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] border-2 select-none cursor-pointer touch-manipulation active:translate-x-[1px] active:translate-y-[1px] ${
                           isActive
                             ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                             : "bg-[#FFFDF7] hover:bg-neutral-100 text-neutral-700 border-black/30 hover:border-black"

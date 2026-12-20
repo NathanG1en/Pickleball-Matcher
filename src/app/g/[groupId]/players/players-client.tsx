@@ -102,7 +102,7 @@ export function PlayersClient({
               type="button"
               onClick={() => setIsImportOpen(true)}
               data-testid="open-import-players-button"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 px-3.5 py-2 text-xs sm:text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 px-3.5 py-2 text-xs sm:text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
             >
               <ImportIcon className="h-4 w-4 shrink-0" />
               <span>Import Players</span>

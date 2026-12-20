@@ -178,7 +178,7 @@ export function GeneralTab({
               }}
               aria-pressed={isPublic}
               data-testid="group-settings-privacy-public-button"
-              className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer disabled:cursor-not-allowed ${
+              className={`flex-1 py-2 text-sm font-bold rounded-lg transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:cursor-not-allowed ${
                 isPublic
                   ? "bg-[#ccff00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
                   : "border-2 border-transparent text-neutral-600 hover:text-black hover:bg-black/5"
@@ -195,7 +195,7 @@ export function GeneralTab({
               }}
               aria-pressed={!isPublic}
               data-testid="group-settings-privacy-private-button"
-              className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer disabled:cursor-not-allowed ${
+              className={`flex-1 py-2 text-sm font-bold rounded-lg transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:cursor-not-allowed ${
                 !isPublic
                   ? "bg-[#ccff00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
                   : "border-2 border-transparent text-neutral-600 hover:text-black hover:bg-black/5"
@@ -249,7 +249,7 @@ export function GeneralTab({
               onClick={handleCopyGroupId}
               aria-label="Copy Group ID"
               data-testid="copy-group-id-button"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-black bg-white hover:bg-[#ccff00] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-black bg-white hover:bg-[#ccff00] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer shrink-0"
             >
               {copied ? (
                 <>
@@ -276,7 +276,7 @@ export function GeneralTab({
           type="submit"
           disabled={!hasChanges || saving}
           data-testid="save-general-settings-button"
-          className="w-full sm:w-auto px-6 py-2.5 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:cursor-not-allowed disabled:shadow-none transition-all cursor-pointer"
+          className="w-full sm:w-auto px-6 py-2.5 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:cursor-not-allowed disabled:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
         >
           {saving ? "Saving Changes…" : "Save Changes"}
         </button>

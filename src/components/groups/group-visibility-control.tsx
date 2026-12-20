@@ -41,7 +41,7 @@ export function GroupVisibilityControl({ groupId, initialIsPublic }: { groupId: 
             disabled={pending}
             aria-pressed={isPublic}
             data-testid="group-visibility-public-button"
-            className={`rounded px-2 py-0.5 text-xs font-bold transition-all cursor-pointer ${
+            className={`rounded px-2 py-0.5 text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
               isPublic
                 ? "bg-[#ccff00] text-black border border-black shadow-[0.5px_0.5px_0px_0px_#000]"
                 : "border border-transparent text-neutral-600 hover:text-black hover:bg-black/5"
@@ -55,7 +55,7 @@ export function GroupVisibilityControl({ groupId, initialIsPublic }: { groupId: 
             disabled={pending}
             aria-pressed={!isPublic}
             data-testid="group-visibility-private-button"
-            className={`rounded px-2 py-0.5 text-xs font-bold transition-all cursor-pointer ${
+            className={`rounded px-2 py-0.5 text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
               !isPublic
                 ? "bg-[#ccff00] text-black border border-black shadow-[0.5px_0.5px_0px_0px_#000]"
                 : "border border-transparent text-neutral-600 hover:text-black hover:bg-black/5"
@@ -79,7 +79,7 @@ export function GroupVisibilityControl({ groupId, initialIsPublic }: { groupId: 
             aria-label="Group visibility details"
             title="Group visibility details"
             data-testid="group-visibility-info-button"
-            className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/40 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 hover:text-black transition-all cursor-pointer"
+            className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/40 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 hover:text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
           >
             <InfoIcon className="h-2.5 w-2.5" />
           </button>

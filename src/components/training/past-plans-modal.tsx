@@ -52,19 +52,19 @@ export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalPro
       role="dialog"
       aria-modal="true"
       aria-labelledby="past-plans-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/55 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className="w-full max-w-2xl max-h-[90vh] flex flex-col bg-[#FFFDF7] border-[3px] border-black rounded-3xl shadow-[6px_6px_0px_0px_#000] overflow-hidden animate-in zoom-in-95 duration-150"
+        className="w-full max-w-2xl max-h-[90vh] flex flex-col bg-[#FFFDF7] border-[3px] border-black rounded-3xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between p-4 sm:p-5 border-b-2 border-black bg-white shrink-0">
           <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-[#ccff00] border-2 border-black flex items-center justify-center shrink-0">
               <CalendarIcon className="w-4 h-4 text-black" />
             </span>
             <div>
@@ -114,7 +114,7 @@ export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalPro
                 <div
                   key={plan.id}
                   data-testid={`past-plan-card-${plan.year}-W${plan.weekNumber}`}
-                  className="bg-white border-2 border-black rounded-2xl shadow-[3px_3px_0px_0px_#000] overflow-hidden transition-all"
+                  className="bg-white border-2 border-black rounded-2xl shadow-[3px_3px_0px_0px_#000] overflow-hidden transition-[transform,background-color,box-shadow,border-color,color,opacity]"
                 >
                   <div className="p-4 sm:p-5 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -152,7 +152,7 @@ export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalPro
                     <div className="space-y-1">
                       <div className="w-full bg-neutral-200 h-2.5 rounded-full border border-black overflow-hidden">
                         <div
-                          className="bg-[#ccff00] h-full transition-all duration-300"
+                          className="bg-[#ccff00] h-full transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-300"
                           style={{ width: `${percent}%` }}
                         />
                       </div>

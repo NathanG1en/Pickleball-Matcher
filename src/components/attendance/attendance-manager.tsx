@@ -443,7 +443,7 @@ export function AttendanceManager({
                   key={player.id}
                   htmlFor={`player-check-${player.id}`}
                   data-testid={`player-card-${player.name}`}
-                  className={`flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all cursor-pointer select-none ${
+                  className={`flex items-center gap-3 p-3.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer select-none ${
                     isSelected
                       ? "bg-white border-black text-black shadow-[2px_2px_0px_0px_#111111]"
                       : "bg-[#FFFDF7] border-neutral-300 text-neutral-700 hover:border-black"
@@ -474,7 +474,7 @@ export function AttendanceManager({
                     aria-label={isPinned ? `Unpin ${player.name}` : `Pin ${player.name} to top`}
                     title={isPinned ? "Unpin player" : "Pin player to top"}
                     data-testid={`pin-player-${player.name}`}
-                    className={`p-1.5 rounded-lg border-2 border-black transition-all cursor-pointer shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 shrink-0 ${
+                    className={`p-1.5 rounded-lg border-2 border-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 shrink-0 ${
                       isPinned
                         ? "bg-black text-[#ccff00] hover:bg-neutral-800"
                         : "bg-white text-neutral-600 hover:text-black hover:bg-neutral-100"
@@ -535,7 +535,7 @@ export function AttendanceManager({
                   <button
                     type="submit"
                     disabled={!guestName.trim()}
-                    className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
+                    className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
                   >
                     Add
                   </button>

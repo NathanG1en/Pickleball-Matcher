@@ -268,7 +268,7 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
           aria-pressed={isPausedByUser}
           aria-label={isPausedByUser ? "Resume auto page turn" : "Pause auto page turn"}
           title={isPausedByUser ? "Resume" : "Pause"}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-black bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-black bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity]"
         >
           {isPausedByUser ? <PlayIcon className="h-3.5 w-3.5" /> : <PauseIcon className="h-3.5 w-3.5" />}
         </button>
@@ -289,7 +289,7 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
           onPointerLeave={onPointerCancelOrLeave}
           onClick={onBookClick}
           onContextMenu={(event) => event.preventDefault()}
-          className={`recap-book relative aspect-[3/4] w-full select-none outline-none focus-visible:ring-4 focus-visible:ring-black/30 rounded-r-2xl ${
+          className={`recap-book relative aspect-[3/4] w-full select-none touch-pan-y outline-none focus-visible:ring-4 focus-visible:ring-black/30 rounded-r-2xl ${
             pages.length > 1 ? "cursor-pointer" : ""
           }`}
         >
@@ -321,7 +321,7 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
           type="button"
           onClick={goBack}
           disabled={current === 0}
-          className="rounded-xl border-2 border-black bg-white px-4 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all disabled:opacity-40 disabled:shadow-none disabled:pointer-events-none"
+          className="rounded-xl border-2 border-black bg-white px-4 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] disabled:opacity-40 disabled:shadow-none disabled:pointer-events-none"
         >
           Back
         </button>
@@ -332,7 +332,7 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
           type="button"
           onClick={goNext}
           disabled={current === lastIndex}
-          className="rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all disabled:opacity-40 disabled:shadow-none disabled:pointer-events-none"
+          className="rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] disabled:opacity-40 disabled:shadow-none disabled:pointer-events-none"
         >
           {current === 0 ? "Open" : "Next"}
         </button>
