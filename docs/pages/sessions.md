@@ -14,7 +14,7 @@ A short wizard for organizers with calm, readable typography. Headings and cards
 2. **Normal: Start Matchmaking.** Badge: “Step 2 of 3”. The **Courts** panel shows **Quick Presets** cards matching the **Adjust Courts** math-expression layout, an **Active Courts** `-` / `+` stepper, and flat individual court rows (`Court 1`, `4 players · 2v2` dropdown). If court spots exceed selected players or fewer than 2 players are selected, a red error banner appears directly above the full-width sticky bottom action row (no banner is shown when capacity is valid). On the right, **Attendance** lets you choose who is playing (`0 players` by default; tap individual players or **Select All**); selected players are white cards with a black border and `2px` shadow, and the lime **Continue to Pairings** button is the only lime element in the step. **Change Format** goes back to step 1, and **Continue to Pairings** moves on.
 3. **Normal: Stay Together Pairings.** Badge: “Step 3 of 3”. Optionally keep pairs of friends together as partners, then **Start Session** (`start-session-button`). **Back to Players** returns to step 2.
 
-If starting fails, an error appears and the organizer stays on the current step.
+If starting fails, an error appears and the organizer stays on the current step. Only players on this group's roster can be added: the server rejects any other player ID, and the database refuses attendance, match or sit-out rows for a player from a different group than the session.
 
 ## Live session — `/g/[groupId]/sessions/[sessionId]`
 
