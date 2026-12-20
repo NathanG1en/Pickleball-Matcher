@@ -87,7 +87,7 @@ test.describe("Permissions and Security Workflow", () => {
 
     // 3. Switch to "Add Guest" tab in Add Player modal
     const sheet = await openAddPlayerModal(page);
-    await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
+    await sheet.getByRole("tab", { name: "Add Guest", exact: true }).click();
     await sheet.locator("#guest-player-name").fill("Guest Taylor");
     await sheet.locator("[data-testid='rating-tick-2']").click();
     await sheet.getByRole("button", { name: "+ Add Guest", exact: true }).click();
@@ -141,7 +141,7 @@ test.describe("Permissions and Security Workflow", () => {
     // "View profile" should now be present in the dropdown for organizer/host
     const viewProfileLink = linkedItem.locator("a:has-text('View profile')");
     await expect(viewProfileLink).toBeVisible();
-    await expect(viewProfileLink).toHaveClass(/hover:bg-\[#F0EEE7\]/);
+    await expect(viewProfileLink).toHaveClass(/hover:bg-menu-hover/);
     await expect(viewProfileLink).toHaveClass(/text-black/);
 
     // "Link/merge account" should no longer be present
@@ -172,7 +172,7 @@ test.describe("Permissions and Security Workflow", () => {
     await expect(publicUserItem).toBeVisible();
 
     // 4. Add a guest player to the roster
-    await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
+    await sheet.getByRole("tab", { name: "Add Guest", exact: true }).click();
     await sheet.locator("#guest-player-name").fill("Guest Jordan");
     await sheet.getByRole("button", { name: "+ Add Guest", exact: true }).click();
     await closeAddPlayerModal(page);
@@ -506,7 +506,7 @@ test.describe("Permissions and Security Workflow", () => {
     await publicItem.locator("summary").click();
     const publicViewProfileLink = publicItem.locator("a:has-text('View profile')");
     await expect(publicViewProfileLink).toBeVisible();
-    await expect(publicViewProfileLink).toHaveClass(/hover:bg-\[#F0EEE7\]/);
+    await expect(publicViewProfileLink).toHaveClass(/hover:bg-menu-hover/);
     await expect(publicViewProfileLink).toHaveClass(/text-black/);
     await publicItem.locator("summary").click(); // close
 

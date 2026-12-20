@@ -300,11 +300,9 @@ export function GroupOrganizersPanel({
   const [toast, setToast] = useState<string | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
-  const [rosterMessage, setRosterMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-    setRosterMessage(null);
     setToast(msg);
     toastTimeoutRef.current = setTimeout(() => {
       setToast(null);
@@ -312,8 +310,9 @@ export function GroupOrganizersPanel({
     }, 3000);
   };
 
+  // Roster feedback is shown once, in the toast. It used to be shown again in an
+  // inline status line, so every message appeared (and was announced) twice.
   const setRosterStatus = (msg: string | null) => {
-    setRosterMessage(msg);
     if (msg) {
       setAddError(null);
       if (toastTimeoutRef.current !== null) {
@@ -1371,7 +1370,6 @@ export function GroupOrganizersPanel({
         )}
         </>
       )}
-      {rosterMessage && <p role="status" data-testid="roster-status-message" className="text-xs font-bold">{rosterMessage}</p>}
         </div>
       {linkingPlayer && (
         <LinkGuestModal

@@ -205,7 +205,7 @@ export async function addRegisteredPlayerToRoster(sheet: Locator, username: stri
 
 export async function addGuestPlayersToRoster(page: Page, names: string[]) {
   const sheet = await openAddPlayerModal(page);
-  await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
+  await sheet.getByRole("tab", { name: "Add Guest", exact: true }).click();
   for (const name of names) {
     await sheet.locator("#guest-player-name").fill(name);
     await sheet.getByRole("button", { name: "+ Add Guest", exact: true }).click();

@@ -746,7 +746,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.getByTestId("select-open-play-button").click();
     await page.waitForURL(/\/sessions\/session_/);
     await page.locator("#guest-name-input").fill("Pickle Guest");
-    await page.locator("form").filter({ has: page.locator("#guest-name-input") }).getByRole("button", { name: "Add", exact: true }).click();
+    await page.locator("form").filter({ has: page.locator("#guest-name-input") }).locator("button[type='submit']").click();
     await expect(page.getByTestId("open-play-attendees")).toContainText("Pickle Guest");
     const form = page.getByTestId("submit-game-card");
     await form.getByRole("tab", { name: "1v1", exact: true }).click();
