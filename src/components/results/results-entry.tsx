@@ -296,7 +296,7 @@ export function ResultsEntryView({
     if (!isValidScorePair(nextScores)) return;
     autoSaveTimers.current[match.id] = setTimeout(() => {
       trySubmitScores(match, nextScores);
-    }, 550);
+    }, 1100);
   };
 
   const allMatchesHaveScores = matches.length > 0 && matches.every((m) => {
@@ -591,7 +591,7 @@ export function ResultsEntryView({
                       min={0}
                       max={99}
                       aria-label={`Court ${match.courtNumber} Team ${team} score`}
-                      disabled={isCancelled || isMatchSaving}
+                      disabled={isCancelled}
                       value={scoreVal}
                       onChange={(e) => handleTeamScoreChange(team === 1 ? "team1" : "team2", e.target.value)}
                       onBlur={() => trySubmitScores(match, matchScores)}
@@ -650,11 +650,19 @@ export function ResultsEntryView({
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {isCancelled && <Badge variant="muted">{isSingles ? "Unrecorded" : "Cancelled"}</Badge>}
-                  {hasRecordedResult && !isCancelled && (
+                  {isMatchSaving && !isCancelled ? (
+                    <span
+                      role="status"
+                      aria-live="polite"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#fde047] border border-black px-2 py-0.5 text-xs font-bold text-black"
+                    >
+                      Saving…
+                    </span>
+                  ) : hasRecordedResult && !isCancelled ? (
                     <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 border border-emerald-700 px-2 py-0.5 text-xs font-bold text-emerald-900">
                       ✓ Recorded
                     </span>
-                  )}
+                  ) : null}
                   {canManage && !isCancelled && onCancelMatch && (
                     <button
                       type="button"
