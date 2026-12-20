@@ -124,7 +124,7 @@ export function BottomSheet({
       >
         <Sheet.Header
           unstyled
-          className="relative z-10 shrink-0 flex items-center justify-center min-h-[56px] md:min-h-[60px] px-5 pt-3.5 pb-2 md:px-6 md:pt-5 md:pb-3 bg-[#FFFDF7] select-none cursor-grab active:cursor-grabbing md:cursor-default"
+          className="relative z-10 shrink-0 flex items-center justify-center min-h-[64px] md:min-h-[68px] px-5 pt-4 pb-2 md:px-6 md:pt-5 md:pb-3 bg-[#FFFDF7] select-none cursor-grab active:cursor-grabbing md:cursor-default"
         >
           <div aria-hidden="true" className="w-12 h-1.5 rounded-full bg-neutral-300 md:hidden" />
           <CloseButton
@@ -132,7 +132,7 @@ export function BottomSheet({
             onPointerDown={(e) => e.stopPropagation()}
             ariaLabel={closeButtonAriaLabel}
             data-testid={closeButtonTestId}
-            className="absolute right-4 top-2 md:right-5 md:top-3"
+            className="absolute right-5 top-4 md:right-6 md:top-5"
           />
         </Sheet.Header>
 
