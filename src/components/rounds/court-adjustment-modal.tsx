@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import type { CourtChoice } from "@/lib/matchmaking/court-rebalance";
 
 interface CourtAdjustmentModalProps {
@@ -133,6 +134,8 @@ export function CourtAdjustmentModal({
   onClose,
 }: CourtAdjustmentModalProps) {
   const [view, setView] = useState<"presets" | "custom">("presets");
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, isOpen);
   const [customCourtCount, setCustomCourtCount] = useState<number>(Math.max(1, courtCount));
   const [customSizes, setCustomSizes] = useState<(2 | 3 | 4)[]>(
     initialCourtSizes.length > 0 ? initialCourtSizes : [4]
@@ -200,12 +203,14 @@ export function CourtAdjustmentModal({
       data-testid="court-adjustment-modal-backdrop"
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="court-adjustment-modal-title"
         data-testid="court-adjustment-modal"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md bg-[#FAF8F3] border-t-2 border-x-2 sm:border-2 border-[#111111] rounded-t-2xl sm:rounded-2xl shadow-[0_-4px_0_0_#111111] sm:shadow-[4px_4px_0px_0px_#111111] p-4 sm:p-5 space-y-3 max-h-[90dvh] overflow-y-auto"
+        className="w-full sm:max-w-md bg-[#FFFDF7] border-t-2 border-x-2 sm:border-[3px] border-black rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 space-y-3 max-h-[90dvh] overflow-y-auto focus:outline-none"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">

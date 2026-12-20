@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BackButton } from "@/components/ui/back-button";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { Toast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -181,16 +182,32 @@ export function DuplicateWarningModal({
   onCancel,
   onConfirm,
 }: DuplicateWarningModalProps) {
+  const dialogRef = useRef<HTMLElement>(null);
+  useDialogFocusTrap(dialogRef, true);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCancel();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onCancel]);
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-4"
       role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
     >
       <section
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="duplicate-game-title"
-        className="w-full max-w-md space-y-4 rounded-2xl border-2 border-[#111] bg-[#FFFDF7] p-6 sm:p-7 shadow-[4px_4px_0px_0px_#111]"
+        className="w-full max-w-md space-y-4 rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-6 sm:p-7 focus:outline-none"
       >
         <h2 id="duplicate-game-title" className="font-display text-2xl font-black uppercase tracking-tight">
           Same game?

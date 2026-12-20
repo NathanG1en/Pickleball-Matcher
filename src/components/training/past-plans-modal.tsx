@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { XIcon, CheckIcon, CalendarIcon, ChevronDownIcon } from "@/components/ui/icons";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { formatWeekOf } from "@/lib/domain/training-calculator";
 import { isGeneratedPlanTitle } from "@/components/training/plan-progress";
 import type {
@@ -35,6 +36,8 @@ const categoryLabels: Record<ChallengeSkillCategory, string> = {
 
 export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalProps) {
   const [expandedPlanId, setExpandedPlanId] = React.useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -58,7 +61,9 @@ export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalPro
       }}
     >
       <div
-        className="w-full max-w-2xl max-h-[90vh] flex flex-col bg-[#FFFDF7] border-[3px] border-black rounded-3xl overflow-hidden"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-2xl max-h-[90vh] flex flex-col bg-[#FFFDF7] border-[3px] border-black rounded-3xl overflow-hidden focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}

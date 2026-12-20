@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import type {
   GroupOrganizerRecord,
   GroupOrganizerPermissions,
@@ -102,6 +103,9 @@ export function GroupSettingsModal({
   const setActiveTab = setSelectedTab;
 
   // Handle escape key
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, isOpen);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -120,7 +124,7 @@ export function GroupSettingsModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -128,7 +132,9 @@ export function GroupSettingsModal({
       }}
     >
       <div
-        className="relative flex flex-col w-full max-w-lg max-h-[88vh] rounded-2xl border-2 border-[#111111] bg-[#FFFDF7] text-[#111111] shadow-[6px_6px_0px_0px_#111111] overflow-hidden"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative flex flex-col w-full max-w-lg max-h-[88vh] rounded-2xl border-[3px] border-black bg-[#FFFDF7] text-black overflow-hidden focus:outline-none"
       >
         {/* Fixed Header & Underline Tabs */}
         <div className="pt-5 px-5 pb-0 shrink-0 bg-[#FFFDF7]">

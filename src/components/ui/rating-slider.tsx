@@ -250,6 +250,7 @@ export function RatingSlider({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
+        onLostPointerCapture={handlePointerCancel}
         className={`relative pt-6 pb-7 px-0 select-none touch-pan-y ${
           disabled ? "cursor-not-allowed opacity-60" : isDragging ? "cursor-grabbing" : "cursor-pointer"
         }`}

@@ -11,6 +11,7 @@ import {
 import { OtpInput, isCompleteOtp } from "@/components/ui/otp-input";
 import { updatePlayerPrivacyAction } from "@/app/actions/players";
 import { Toast } from "@/components/ui/toast";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { PushAlertsControl } from "@/components/polls/push-alerts-control";
 import {
   AlertCircleSolidIcon,
@@ -430,6 +431,9 @@ export function UserSettingsModal({
     }
   };
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, isOpen);
+
   if (!isOpen) return null;
 
   return (
@@ -437,14 +441,18 @@ export function UserSettingsModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
         }
       }}
     >
-      <div className="relative flex flex-col w-full max-w-lg max-h-[88vh] rounded-2xl border-2 border-[#111111] bg-[#FFFDF7] text-[#111111] shadow-[6px_6px_0px_0px_#111111] overflow-hidden">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative flex flex-col w-full max-w-lg max-h-[88vh] rounded-2xl border-[3px] border-black bg-[#FFFDF7] text-black overflow-hidden focus:outline-none"
+      >
         {/* Fixed Header & Underline Tabs */}
         <div className="pt-5 px-5 pb-0 shrink-0 bg-[#FFFDF7]">
           <div className="flex items-center justify-between gap-3 pb-3">

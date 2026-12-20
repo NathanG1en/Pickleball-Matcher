@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { BackButton } from "@/components/ui/back-button";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { InfoIcon, ShuffleIcon } from "@/components/ui/icons";
 import { CustomDropdown, useTooltipPosition } from "@/components/ui";
 import { saveTemporaryGroupAction } from "@/app/actions/temporary";
@@ -921,9 +922,26 @@ function RoundSummary({ round, players }: { round: TemporaryRound; players: Temp
 
 export function ExitWarning({ accountId, onStay, onLeave }: { accountId: string | null; onStay: () => void; onLeave: () => void }) {
   const temporaryReturn = encodeURIComponent("/temporary?save=1");
+  const dialogRef = useRef<HTMLElement>(null);
+  useDialogFocusTrap(dialogRef, true);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onStay();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onStay]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" role="presentation">
-      <section role="dialog" aria-modal="true" aria-labelledby="temporary-exit-title" className="w-full max-w-md space-y-4 rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 sm:p-7">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-4"
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onStay();
+      }}
+    >
+      <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="temporary-exit-title" className="w-full max-w-md space-y-4 rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 sm:p-7 focus:outline-none">
         <div className="space-y-1">
           <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#fee2e2] border border-black text-xs font-bold text-red-900">
             Unsaved Progress

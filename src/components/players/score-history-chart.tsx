@@ -513,6 +513,7 @@ export function ScoreHistoryChart({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerCancel}
+            onLostPointerCapture={handlePointerCancel}
             onPointerLeave={handlePointerLeave}
             onClick={handleChartClick}
           >

@@ -286,6 +286,7 @@ export function RecapBook({ year, playerName, recapPages }: RecapBookProps) {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerCancelOrLeave}
+          onLostPointerCapture={onPointerCancelOrLeave}
           onPointerLeave={onPointerCancelOrLeave}
           onClick={onBookClick}
           onContextMenu={(event) => event.preventDefault()}

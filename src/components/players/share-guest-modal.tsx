@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeDisplay } from "@/components/groups/qr-code";
 import { CheckIcon, CopyIcon, XIcon } from "@/components/ui/icons";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 
 async function copyTextReliably(text: string, fallbackInputId?: string): Promise<boolean> {
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
@@ -53,6 +54,8 @@ export function ShareGuestModal({
   shareToken: string;
 }) {
   const [copied, setCopied] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, isOpen);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const shareUrl = origin ? `${origin}/guests/${shareToken}` : `/guests/${shareToken}`;
   const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
@@ -100,17 +103,21 @@ export function ShareGuestModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-guest-title"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-[#F4F4F5] p-6 text-center text-black sm:p-7 space-y-4">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-[#F4F4F5] p-6 text-center text-black sm:p-7 space-y-4 focus:outline-none"
+      >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close share dialog"
-          className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black bg-white hover:bg-neutral-200 cursor-pointer"
+          className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-xl border-2 border-black bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-200 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer"
         >
           <XIcon className="h-4 w-4" />
         </button>
