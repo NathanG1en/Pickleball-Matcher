@@ -241,7 +241,6 @@ describe("Share Group and Join Feature", () => {
             id: userAccountId,
             username: "invited_user",
             name: "Invited Player",
-            initialRating: 1100,
           }}
           isOrganizer={false}
           isAccountMember={false}
@@ -250,8 +249,11 @@ describe("Share Group and Join Feature", () => {
       );
 
       expect(html).toContain("Join Secret Picklers");
-      expect(html).toContain("@invited_user");
+      expect(html).toContain("Welcome back, Invited Player!");
       expect(html).toContain("Join Group Now");
+      expect(html).not.toContain("Signing in as");
+      expect(html).not.toContain("Starting Rating");
+      expect(html).not.toContain("Switch Account");
       expect(html).not.toContain("Quick Guest Join");
     });
 
@@ -266,7 +268,6 @@ describe("Share Group and Join Feature", () => {
             id: userAccountId,
             username: "invited_user",
             name: "Invited Player",
-            initialRating: 1100,
           }}
           isOrganizer={false}
           isAccountMember={true}
@@ -289,7 +290,6 @@ describe("Share Group and Join Feature", () => {
             id: hostAccountId,
             username: "host_player",
             name: "Host Player",
-            initialRating: 1000,
           }}
           isOrganizer={true}
           isAccountMember={true}

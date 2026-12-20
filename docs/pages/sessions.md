@@ -23,7 +23,7 @@ If starting fails, an error appears and the organizer stays on the current step.
 Players (members who are not organizers) get a read-only view of the session.
 
 - **Who can open it:** members of the group.
-  - A signed-out visitor opening a session link goes to sign in. The sign-in page names the group and offers **Not in this group yet? Join this group**.
+  - A signed-out visitor opening a session link goes to sign in. The sign-in page names the group; after signing in, they continue to the session link, where a non-member is sent through the group join flow.
   - A signed-in non-member goes to the group's join page. After joining, they continue straight to the session.
 - **Heading home early:** below the courts, players checked in to a live session see "Heading home early?" with **I'm leaving after this round**.
   - Tapping it keeps them in their current game but leaves them out of every later round. The card then reads "You're out from Round N".

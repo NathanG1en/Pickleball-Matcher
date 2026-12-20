@@ -148,12 +148,16 @@ test("a player can head home early, is warned before leaving the group mid-game,
   await outsider.getByRole("button", { name: "Join Group Now" }).click();
   await expect(outsider).toHaveURL(sessionPath);
 
-  // A signed-out visitor sees which group the link belongs to, with a way to join.
+  // An existing member opening the same invitation link continues straight to its destination.
+  await outsider.goto(`/g/${groupId}/join?next=${encodeURIComponent(sessionPath)}`);
+  await expect(outsider).toHaveURL(sessionPath);
+
+  // A signed-out visitor sees which group the link belongs to without a redundant join link.
   const anonContext = await browser.newContext();
   const anon = await anonContext.newPage();
   await anon.goto(sessionPath);
   await expect(anon.getByTestId("login-group-context")).toContainText(groupName);
-  await expect(anon.getByTestId("login-join-group-link")).toHaveAttribute("href", `/g/${groupId}/join?next=${encodeURIComponent(sessionPath)}`);
+  await expect(anon.getByTestId("login-join-group-link")).toHaveCount(0);
 
   await playerContext.close();
   await outsiderContext.close();

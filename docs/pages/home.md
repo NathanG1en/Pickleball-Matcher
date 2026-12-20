@@ -94,5 +94,5 @@ Three primary action cards provide fast, direct access to core features across b
 
 ## Sign in — `/player-login`
 
-When the link's `?next=` points inside a group, the page names that group ("Sign in to open <Group>") and offers **Not in this group yet? Join this group**. That link goes to the group's join page and keeps the destination. After signing in, the player goes to the page in the link's `?next=` if there is one. Otherwise they land on the home page, which shows their live sessions and groups.
+When the link's `?next=` points inside a group, the page names that group ("Sign in to open <Group>"). After signing in, the player goes to the page in the link's `?next=` if there is one. Otherwise they land on the home page, which shows their live sessions and groups.
 

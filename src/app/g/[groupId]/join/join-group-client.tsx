@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { clearGuestSessionAction, joinGroupViaInviteAction } from "@/app/actions/player-account";
-import { formatDupr } from "@/lib/domain/rating-display";
 import { saveRecentGroup } from "@/lib/storage/recent-groups";
 import { CloseButton } from "@/components/ui/close-button";
 
@@ -12,7 +11,6 @@ interface AccountSummary {
   id: string;
   username: string;
   name: string;
-  initialRating: number;
 }
 
 interface GuestSummary {
@@ -167,17 +165,9 @@ export function JoinGroupClient({
           </p>
         </div>
 
-        <div className="rounded-2xl border-2 border-black bg-neutral-50 p-4 text-left">
-          <span className="text-xs font-bold text-neutral-600 block mb-1">
-            Signing in as
-          </span>
-          <div className="font-display text-lg font-black text-black">
-            @{account.username}
-          </div>
-          <div className="text-xs font-bold text-neutral-700">
-            {account.name} (Starting Rating: {formatDupr(account.initialRating)})
-          </div>
-        </div>
+        <p className="text-base font-bold text-neutral-700">
+          Welcome back, {account.name}!
+        </p>
 
         {accountError && (
           <div role="alert" className="rounded-xl border-2 border-black bg-danger p-3 text-sm font-black text-black">
@@ -194,15 +184,6 @@ export function JoinGroupClient({
           >
             {accountJoining ? "Joining Group…" : "Join Group Now"}
           </button>
-          <div className="text-xs font-bold text-neutral-600">
-            <span>Not you? </span>
-            <Link
-              href={`/player-login?next=${encodeURIComponent(joinPath)}`}
-              className="font-black text-black underline"
-            >
-              Switch Account
-            </Link>
-          </div>
         </div>
       </>
     );

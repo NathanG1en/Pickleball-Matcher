@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { PlayerLoginForm } from "@/components/players/player-login-form";
 import { CloseButton } from "@/components/ui/close-button";
 import { getActionRepository } from "@/app/actions/action-context";
@@ -24,7 +23,6 @@ export default async function PlayerLoginPage({
   const next = params?.next;
   const error = params?.error;
   const group = await groupForReturnPath(next);
-  const joinHref = group ? `/g/${group.id}/join?next=${encodeURIComponent(next!)}` : null;
 
   return (
     // Centers the card vertically and horizontally across the viewport without navigation clutter or scroll overflow.
@@ -40,15 +38,6 @@ export default async function PlayerLoginPage({
           <p className="mb-6 text-sm font-bold text-neutral-700">Sign in to see your groups and match history.</p>
         )}
         <PlayerLoginForm initialError={error} initialNext={next} />
-        {joinHref && (
-          <Link
-            href={joinHref}
-            data-testid="login-join-group-link"
-            className="mt-5 flex min-h-11 items-center justify-center rounded-xl border-2 border-dashed border-black px-3 text-sm font-bold text-black hover:bg-accent"
-          >
-            Not in this group yet? Join this group →
-          </Link>
-        )}
       </section>
     </main>
   );
