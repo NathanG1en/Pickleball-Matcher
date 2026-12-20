@@ -286,7 +286,7 @@ export function PersonalTrainingPlanCard({
             data-testid="expand-plan-picker-btn"
             aria-label="Edit week drills"
             onClick={() => setIsEditSheetOpen(true)}
-            className="inline-flex min-h-10 items-center justify-center px-3.5 py-1.5 rounded-xl bg-white hover:bg-neutral-50 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer select-none shrink-0"
+            className="relative inline-flex items-center justify-center px-2 py-1 rounded-lg text-sm font-semibold text-neutral-600 hover:text-black hover:bg-black/5 transition-colors cursor-pointer select-none shrink-0 before:absolute before:-inset-y-2 before:-inset-x-1.5 before:content-['']"
           >
             Edit
           </button>
@@ -313,16 +313,16 @@ export function PersonalTrainingPlanCard({
           <Link
             href={`/training?year=${prevYear}&week=${prevWeek}`}
             aria-label="Previous training week"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white border-2 border-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow]"
+            className="relative inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white border-2 border-black text-black hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color] before:absolute before:-inset-1.5 before:content-['']"
           >
-            <ChevronLeftIcon className="w-4 h-4" />
+            <ChevronLeftIcon className="w-3.5 h-3.5" />
           </Link>
           <Link
             href={`/training?year=${nextYear}&week=${nextWeek}`}
             aria-label="Next training week"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white border-2 border-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow]"
+            className="relative inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white border-2 border-black text-black hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color] before:absolute before:-inset-1.5 before:content-['']"
           >
-            <ChevronRightIcon className="w-4 h-4" />
+            <ChevronRightIcon className="w-3.5 h-3.5" />
           </Link>
         </div>
       </div>
@@ -448,23 +448,13 @@ export function PersonalTrainingPlanCard({
       >
         <div className="space-y-4">
           {/* Header Row */}
-          <div className="flex items-center justify-between gap-2 pr-12">
-            <div className="flex items-center gap-2 min-w-0">
-              <h2 className="font-display text-xl sm:text-2xl font-black text-black leading-tight truncate">
-                Pick Focus Drills
-              </h2>
-              <span className="px-2.5 py-0.5 rounded-full border-2 border-black bg-white text-xs font-black text-black tabular-nums shrink-0">
-                {items.length} / 6
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setIsEditSheetOpen(false)}
-              className="inline-flex min-h-10 items-center justify-center px-4 py-1.5 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black cursor-pointer shrink-0 transition-colors"
-            >
-              Done
-            </button>
+          <div className="flex items-center gap-2 pr-12 min-w-0">
+            <h2 className="font-display text-xl sm:text-2xl font-black text-black leading-tight truncate">
+              Pick Focus Drills
+            </h2>
+            <span className="px-2.5 py-0.5 rounded-full border-2 border-black bg-white text-xs font-black text-black tabular-nums shrink-0">
+              {items.length} / 6
+            </span>
           </div>
 
           {pickerFeedback && (

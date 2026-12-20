@@ -52,7 +52,7 @@ Signed-in players always have a default training week ready on `/training` for t
 - **Drill Cards:** Each drill renders as an individual white `rounded-2xl` card inside the cream container, showing a practice checkbox indicator, drill title, attempt count badge, target line, and right chevron (tapping opens the Drill Drawer).
 - **Default Empty State:** When empty, displays **No drills in this week yet** with a **+ Pick Focus Drills** primary button.
 - **Pick Focus Drills Sheet / Modal (`Edit`):** Tapping **Edit** (or **+ Pick Focus Drills**) opens a `BottomSheet` on mobile and a centered modal on desktop (`pick-focus-drills-sheet`):
-  - Header with **Pick Focus Drills**, live `{N} / 6` count badge, **Done** button (black with lime text), and close button.
+  - Header with **Pick Focus Drills**, live `{N} / 6` count badge, and the sheet close button.
   - Search input (`Search drills...`) and horizontally scrollable category filter pills (active pill is black with lime text).
   - Scrollable drill rows: drills already in the week highlight with a soft lime tint and a circular lime checkmark button (tap to remove); available drills show a white row with a circular `+` button (tap to add, up to 6 drills per week).
 - **Participant Format Restrictions:** Group drills (`participantFormat === "group"`) cannot be added to an individual training week. In the drill library, group drills display a dedicated **Group Drill** badge instead of "+ Add to Week", and are omitted from individual week selectors. Individual training weeks support individual and partner drills.
@@ -150,6 +150,6 @@ Accessible to group hosts and organizers from the group dashboard:
 
 ## Visual Styling & Design System
 - **Cream Cards & White Controls**: Top-level cards (`All-time practice`, `Personal Training Plan`, `Training Activity`, `Personal Bests`, `Drill Filter`, and `Weekly Training` banner) use warm cream (`#FFFDF7`), `rounded-2xl`, and crisp 2px borders (`border-2 border-black`) without drop shadows, while interactive controls, filter chips, and nested boxes use pure white (`#FFFFFF`).
-- **Segmented Tabs (`SegmentedTabs`)**: `TrainingHubTabs` and the drill attempt drawer use the shared `<SegmentedTabs>` primitive (white `rounded-2xl border-2 border-black shadow-[3px_3px_0px_0px_#000]` container with a lime `bg-[#ccff00] border-2 border-black` active tab), matching the Invite toggle in Create Poll.
+- **Segmented Tabs (`SegmentedTabs`)**: `TrainingHubTabs` and the drill attempt drawer use the shared `<SegmentedTabs>` primitive (white `rounded-2xl border-2 border-black` container without outer dropshadow, with a lime `bg-[#ccff00] border-2 border-black` active tab), matching the Invite toggle in Create Poll.
 - **Interactive Element Shadows**: Offset drop shadows (`shadow-[2px_2px_0px_0px_#000]` or `shadow-[3px_3px_0px_0px_#000]`) are reserved exclusively for interactive elements like action buttons and clickable links. Non-clickable containers and cards omit drop shadows.
 

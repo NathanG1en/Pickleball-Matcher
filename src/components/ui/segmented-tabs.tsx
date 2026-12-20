@@ -42,7 +42,7 @@ export function SegmentedTabs<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       data-tour={dataTour}
-      className={`${layoutClass} gap-1 rounded-2xl border-2 border-black bg-white p-1.5 shadow-[3px_3px_0px_0px_#000]${
+      className={`${layoutClass} gap-1 rounded-2xl border-2 border-black bg-white p-1.5${
         className ? ` ${className}` : ""
       }`}
     >

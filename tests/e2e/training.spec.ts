@@ -118,7 +118,7 @@ test("records solo and group challenge attempts and displays personal bests", as
   const pickerSheet = page.getByTestId("pick-focus-drills-sheet");
   await expect(pickerSheet).toBeVisible();
   await pickerSheet.getByRole("button", { name: /^Add .+ to week$/ }).first().click();
-  await pickerSheet.getByRole("button", { name: "Done" }).click();
+  await pickerSheet.getByRole("button", { name: "Close" }).click();
   await expect(personalCard.getByText(/^Week of .+/)).toBeVisible();
   await expect(personalCard.getByRole("heading", { name: "My Training Week" })).toBeVisible();
 });

@@ -249,7 +249,7 @@ describe("Reusable UI Components", () => {
         />
       );
       expect(html).toContain('role="tablist"');
-      expect(html).toContain("shadow-[3px_3px_0px_0px_#000]");
+      expect(html).not.toContain("shadow-[3px_3px_0px_0px_#000]");
       expect(html).toContain('aria-selected="true"');
       expect(html).toContain('aria-selected="false"');
       expect(html).toContain("bg-[#ccff00] text-black border-2 border-black");

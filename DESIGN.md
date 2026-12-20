@@ -71,7 +71,7 @@ All route-level back navigation uses `<BackButton>` from `@/components/ui/back-b
 
 ### Segmented Tabs (`src/components/ui/segmented-tabs.tsx`)
 Use `<SegmentedTabs>` for lime-accented 2-way / compact view switchers (Training Hub, Create Poll Invite mode, Drill Attempt drawer):
-- White `rounded-2xl border-2 border-black p-1.5 shadow-[3px_3px_0px_0px_#000]` container.
+- White `rounded-2xl border-2 border-black p-1.5` container (no outer dropshadow).
 - Active tab: `bg-[#ccff00] text-black border-2 border-black rounded-xl min-h-11 font-black`.
 - Inactive tab: `bg-transparent text-neutral-600 hover:text-black border-2 border-transparent`.
 
