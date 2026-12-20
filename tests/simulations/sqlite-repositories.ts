@@ -527,6 +527,11 @@ export class SqliteDomainRepository implements DomainRepository {
     this.db.prepare("UPDATE player_accounts SET password_hash = ? WHERE id = ?").run(passwordHash, accountId);
   }
 
+  /** Simulations never sign in, so sessions are never revoked here. */
+  async getPlayerSessionVersion(accountId: string): Promise<number | null> {
+    return (await this.getPlayerAccount(accountId)) ? 0 : null;
+  }
+
   async createPasswordResetToken(token: PasswordResetTokenRecord): Promise<void> {
     this.db.prepare("INSERT INTO password_reset_tokens (id, account_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)").run(token.id, token.accountId, token.tokenHash, token.expiresAt.toISOString(), token.createdAt.toISOString());
   }

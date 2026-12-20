@@ -88,6 +88,8 @@ function withoutPrivateAccountFields(account: PlayerAccountRecord): PlayerAccoun
 }
 
 export class InMemoryRepositories implements DomainRepository {
+  /** Account session versions (#220); accounts start at 0. */
+  readonly sessionVersions = new Map<string, number>();
   state: InMemoryState;
   writeCount = 0;
   committedTransactions = 0;
@@ -329,7 +331,13 @@ export class InMemoryRepositories implements DomainRepository {
     const account = this.state.playerAccounts.find((item) => item.id === accountId);
     if (!account) return;
     (account as { passwordHash: string }).passwordHash = passwordHash;
+    this.sessionVersions.set(accountId, (this.sessionVersions.get(accountId) ?? 0) + 1);
     this.writeCount += 1;
+  }
+
+  async getPlayerSessionVersion(accountId: string): Promise<number | null> {
+    if (!this.state.playerAccounts.some((item) => item.id === accountId)) return null;
+    return this.sessionVersions.get(accountId) ?? 0;
   }
 
   async createPasswordResetToken(token: PasswordResetTokenRecord) {

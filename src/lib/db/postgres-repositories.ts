@@ -862,9 +862,16 @@ export class PostgresRepositories implements DomainRepository {
   async updatePlayerAccountPassword(accountId: string, passwordHash: string): Promise<void> {
     await this.query`
       update player_accounts
-      set password_hash = ${passwordHash}
+      set password_hash = ${passwordHash}, session_version = session_version + 1
       where id = ${accountId}
     `;
+  }
+
+  async getPlayerSessionVersion(accountId: string): Promise<number | null> {
+    const rows = await this.query<{ session_version: number }[]>`
+      select session_version from player_accounts where id = ${accountId}
+    `;
+    return rows[0] ? Number(rows[0].session_version) : null;
   }
 
   async createPasswordResetToken(token: PasswordResetTokenRecord): Promise<void> {

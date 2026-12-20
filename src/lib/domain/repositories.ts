@@ -64,7 +64,10 @@ export interface DomainRepository {
     uiPreferences: import("@/lib/preferences/ui-preferences").ResolvedUiPreferences,
   ): Promise<void>;
   updatePlayerAccountEmail(accountId: string, email: string | null, emailVerified: boolean): Promise<void>;
+  /** Sets the password and moves the session version on, so older session cookies stop working. */
   updatePlayerAccountPassword(accountId: string, passwordHash: string): Promise<void>;
+  /** The account's current session version, or null when the account does not exist. */
+  getPlayerSessionVersion(accountId: string): Promise<number | null>;
   createPasswordResetToken(token: PasswordResetTokenRecord): Promise<void>;
   getPasswordResetToken(tokenHash: string): Promise<PasswordResetTokenRecord | null>;
   deletePasswordResetToken(id: string): Promise<void>;
