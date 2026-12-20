@@ -90,7 +90,7 @@ test("guest roster form has accessible names and passes an accessibility audit",
   await createTestGroup(page, `Guest accessibility ${Date.now()}`);
   await expect(page.getByRole("heading", { name: "Roster (1)" })).toBeVisible();
   const sheet = await openAddPlayerModal(page);
-  await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
+  await sheet.getByRole("tab", { name: "Add Guest", exact: true }).click();
   await expect(sheet.getByRole("textbox", { name: "Guest player name", exact: true })).toBeVisible();
   const skill = sheet.getByRole("slider", { name: "Guest Rating", exact: true });
   await expect(skill).toHaveValue("3.5");
