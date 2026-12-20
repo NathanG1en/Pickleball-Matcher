@@ -123,7 +123,7 @@ export function ConfirmVenueSheet({
           disabled={disabled || confirming}
           onClick={handleOpenConfirmSheet}
           data-testid="open-confirm-venue-button"
-          className="w-full sm:w-auto py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+          className="w-full sm:w-auto py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow] cursor-pointer disabled:opacity-50"
         >
           Pick Final Court →
         </button>
@@ -262,7 +262,7 @@ export function ConfirmVenueSheet({
               disabled={disabled || confirming || !confirmOptionId}
               onClick={handleConfirmAndNotify}
               data-testid="confirm-and-notify-button"
-              className="w-full py-3 px-5 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+              className="w-full py-3 px-5 rounded-xl bg-black hover:bg-neutral-800 text-[#ccff00] border-2 border-black text-sm font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow] cursor-pointer disabled:opacity-50"
             >
               {confirming
                 ? "Confirming..."

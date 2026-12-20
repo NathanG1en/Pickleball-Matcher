@@ -38,7 +38,7 @@ export function NewTournamentClient({
 
   if (!selectedFormat) {
     return (
-      <main className="min-h-screen p-4 sm:p-6 max-w-xl mx-auto space-y-6 text-black">
+      <main className="min-h-dvh p-4 sm:p-6 max-w-xl mx-auto space-y-6 text-black">
         <div className="flex items-center justify-between">
           <BackButton
             href={`/g/${groupId}`}
@@ -149,7 +149,7 @@ export function NewTournamentClient({
   }
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 max-w-xl mx-auto space-y-6 text-black">
+    <main className="min-h-dvh p-4 sm:p-6 max-w-xl mx-auto space-y-6 text-black">
       <div className="flex items-center justify-between">
         <button
           type="button"

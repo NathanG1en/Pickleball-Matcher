@@ -44,7 +44,7 @@ export function ProfilePageSkeleton() {
   return (
     <SkeletonPage
       label="Loading player profile"
-      className="min-h-screen p-4 sm:p-6 lg:p-8 pb-24"
+      className="min-h-dvh p-4 sm:p-6 lg:p-8 pb-24"
     >
       <section className="mx-auto max-w-2xl lg:max-w-6xl xl:max-w-7xl space-y-5">
         <SkeletonCard className="p-5 sm:p-6 space-y-5">
@@ -125,7 +125,7 @@ export function FormPageSkeleton({
   return (
     <SkeletonPage
       label={label}
-      className="min-h-screen p-4 sm:p-6 w-full pb-24"
+      className="min-h-dvh p-4 sm:p-6 w-full pb-24"
     >
       <div className={`mx-auto ${maxWidthClass} space-y-5`}>
         <Skeleton className="h-9 w-28 rounded-xl" />

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { CloseButton } from "@/components/ui/close-button";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { getWrapSummaryRows, type RecapPageData } from "@/lib/recap/recap-engine";
 import {
@@ -766,6 +767,8 @@ function WrapPage({
   const [shareStatus, setShareStatus] = useState<"idle" | "sharing" | "copied" | "failed">("idle");
   const [preview, setPreview] = useState<{ blob: Blob; dataUrl: string | null; filename: string } | null>(null);
   const [modalFeedback, setModalFeedback] = useState<"idle" | "downloaded" | "image-copied" | "text-copied" | "failed">("idle");
+  const shareDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(shareDialogRef, Boolean(preview));
 
   useEffect(() => {
     if (!preview) return;
@@ -868,7 +871,9 @@ function WrapPage({
             onClick={() => setPreview(null)}
           >
             <div
-              className="w-full max-w-sm rounded-2xl border-2 border-black bg-[#FFFDF7] p-5"
+              ref={shareDialogRef}
+              tabIndex={-1}
+              className="w-full max-w-sm rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 focus:outline-none"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="flex items-center justify-between gap-3">

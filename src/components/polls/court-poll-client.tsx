@@ -461,7 +461,7 @@ export function CourtPollClient({
                               rel="noopener noreferrer"
                               onClick={(e) => e.stopPropagation()}
                               data-testid={`court-map-link-${option.id}`}
-                              className="inline-flex h-[22px] items-center gap-1 text-xs font-black uppercase tracking-wide text-neutral-700 hover:text-black underline decoration-2 underline-offset-2 shrink-0"
+                              className="relative inline-flex min-h-7 items-center gap-1 text-xs font-black uppercase tracking-wide text-neutral-700 hover:text-black underline decoration-2 underline-offset-2 shrink-0 touch-manipulation before:absolute before:-inset-y-2 before:-inset-x-1 before:content-['']"
                             >
                               <MapPinIcon className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
                               <span>{distanceText ? `${distanceText} · Map` : "Map"}</span>

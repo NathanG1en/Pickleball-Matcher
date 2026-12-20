@@ -40,6 +40,7 @@ export interface RatingSliderProps {
   readonly dataTestId?: string;
   readonly disabled?: boolean;
   readonly showDescription?: boolean;
+  readonly variant?: "default" | "compact";
   readonly className?: string;
 }
 
@@ -53,6 +54,7 @@ export function RatingSlider({
   dataTestId = "rating-slider",
   disabled = false,
   showDescription = true,
+  variant = "default",
   className = "",
 }: RatingSliderProps) {
   const percent = Math.min(100, Math.max(0, ((value - 2) / 4) * 100));
@@ -234,6 +236,130 @@ export function RatingSlider({
     isScrollingRef.current = false;
   };
 
+  if (variant === "compact") {
+    const majorTicks = RATING_TICKS.filter((t) => t.type === "major");
+    return (
+      <div className={`space-y-2 ${className}`}>
+        <div
+          ref={containerRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerCancel}
+          onLostPointerCapture={handlePointerCancel}
+          className={`relative pt-8 pb-6 px-0 select-none touch-pan-y ${
+            disabled ? "cursor-not-allowed opacity-60" : isDragging ? "cursor-grabbing" : "cursor-pointer"
+          }`}
+        >
+          {label && (
+            <label
+              htmlFor={id}
+              className="absolute top-0.5 left-0 text-xs font-black uppercase tracking-wide text-black pointer-events-none"
+            >
+              {label}
+              {required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}
+            </label>
+          )}
+
+          <div
+            data-testid="guest-rating-value"
+            className="absolute top-0 right-0 pointer-events-none z-20 font-mono font-black text-xs text-black bg-[#ccff00] border-2 border-black px-2.5 py-0.5 rounded-full whitespace-nowrap tabular-nums"
+          >
+            {value.toFixed(2)}
+          </div>
+
+          {/* Horizontal black track centered at y=40px */}
+          <div
+            aria-hidden="true"
+            className="absolute top-10 left-2 right-2 h-2 bg-black rounded-full pointer-events-none"
+          />
+
+          {/* Lime circular thumb with crisp black border */}
+          <div
+            aria-hidden="true"
+            className={`absolute -translate-x-1/2 -translate-y-1/2 top-[44px] w-6 h-6 rounded-full bg-[#ccff00] border-[2.5px] border-black z-25 pointer-events-none transition-transform ${
+              isDragging ? "scale-115" : ""
+            }`}
+            style={{ left: `calc(10px + (100% - 20px) * ${percent / 100})` }}
+          />
+
+          {/* Major tick labels (2.0 .. 6.0) */}
+          <div className="relative w-full h-7 mt-3 pointer-events-none z-20">
+            {majorTicks.map((tick) => (
+              <button
+                key={tick.value}
+                type="button"
+                disabled={disabled}
+                onClick={(e) => {
+                  if (hasDraggedRef.current || isScrollingRef.current) {
+                    e.preventDefault();
+                    return;
+                  }
+                  onChange(tick.value);
+                }}
+                aria-label={`Set rating to ${tick.value}`}
+                data-testid={`rating-tick-${tick.value}`}
+                className="absolute top-4 -translate-x-1/2 pointer-events-auto cursor-pointer touch-pan-y font-mono text-xs font-bold text-neutral-500 hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded px-1 disabled:cursor-not-allowed"
+                style={{
+                  left:
+                    tick.percent === 0
+                      ? "12px"
+                      : tick.percent === 100
+                      ? "calc(100% - 12px)"
+                      : `calc(10px + (100% - 20px) * ${tick.percent / 100})`,
+                }}
+              >
+                {tick.value.toFixed(1)}
+              </button>
+            ))}
+          </div>
+
+          {/* Range input slider for accessibility & keyboard navigation */}
+          <input
+            ref={inputRef}
+            id={id}
+            name={name}
+            data-testid={dataTestId}
+            type="range"
+            min={2}
+            max={6}
+            step={0.25}
+            value={value}
+            disabled={disabled}
+            onChange={(e) => onChange(parseFloat(e.target.value))}
+            onInput={(e) => onChange(parseFloat((e.target as HTMLInputElement).value))}
+            aria-label={label}
+            list={`${id}-ticks`}
+            className="absolute left-0 right-0 top-10 -translate-y-1/2 w-full appearance-none bg-transparent pointer-events-none z-10 h-6 focus:outline-none disabled:cursor-not-allowed opacity-0"
+          />
+
+          <datalist id={`${id}-ticks`}>
+            {RATING_TICKS.map((t) => (
+              <option
+                key={t.value}
+                value={t.value}
+                label={t.type === "major" ? String(t.value) : undefined}
+              />
+            ))}
+          </datalist>
+        </div>
+
+        {showDescription && (
+          <p
+            data-testid="rating-level-info"
+            className="text-xs leading-snug text-neutral-600"
+          >
+            <span className="font-black text-black tabular-nums">
+              {value.toFixed(2)} · {tier.name}
+            </span>
+            <span className="mx-1 text-neutral-400">—</span>
+            <span className="font-semibold text-neutral-600">{tier.shortDescription}</span>
+          </p>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className={`space-y-2 ${className}`}>
       {label && (
@@ -303,7 +429,7 @@ export function RatingSlider({
                 }}
                 aria-label={`Set rating to ${tick.value}`}
                 data-testid={`rating-tick-${tick.value}`}
-                className="absolute -translate-x-1/2 -translate-y-1/2 top-3 flex flex-col items-center cursor-pointer pointer-events-auto touch-pan-y group focus:outline-none z-20 disabled:cursor-not-allowed w-6 h-8 justify-center"
+                className="absolute -translate-x-1/2 -translate-y-1/2 top-3 flex flex-col items-center cursor-pointer pointer-events-auto touch-pan-y group focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 z-20 disabled:cursor-not-allowed w-6 h-8 justify-center"
                 style={{ left: `calc(8px + (100% - 16px) * ${tick.percent / 100})` }}
               >
                 {/* Tick mark passing directly through the number line */}

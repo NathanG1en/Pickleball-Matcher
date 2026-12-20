@@ -269,8 +269,8 @@ describe("Reusable UI Components", () => {
           ]}
         />
       );
-      expect(html).toContain("rounded-xl p-1");
-      expect(html).toContain("min-h-8 rounded-lg py-1 px-3 text-xs");
+      expect(html).toContain("rounded-xl p-0.5");
+      expect(html).toContain("min-h-7 rounded-[9px] py-1 px-2.5 text-xs");
     });
   });
 

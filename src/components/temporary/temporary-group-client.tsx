@@ -315,7 +315,7 @@ export function TemporaryGroupClient({
   };
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 max-w-xl mx-auto space-y-6 pb-24 text-black">
+    <main className="min-h-dvh p-4 sm:p-6 max-w-xl mx-auto space-y-6 pb-24 text-black">
       <header className="rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <BackButton onClick={handleBack} />
@@ -666,7 +666,7 @@ export function TemporaryGroupClient({
                             value={court.team1Score ?? ""}
                             onChange={(event) => setScore(index, 1, event.target.value)}
                             placeholder="0"
-                            className="w-16 h-10 rounded-lg border-2 border-black bg-white font-display text-xl font-black text-center shadow-[2px_2px_0px_0px_#000] focus:outline-none"
+                            className="w-16 h-10 rounded-lg border-2 border-black bg-white font-display text-xl font-black text-center shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                           />
                         </div>
 
@@ -686,7 +686,7 @@ export function TemporaryGroupClient({
                             value={court.team2Score ?? ""}
                             onChange={(event) => setScore(index, 2, event.target.value)}
                             placeholder="0"
-                            className="w-16 h-10 rounded-lg border-2 border-black bg-white font-display text-xl font-black text-center shadow-[2px_2px_0px_0px_#000] focus:outline-none"
+                            className="w-16 h-10 rounded-lg border-2 border-black bg-white font-display text-xl font-black text-center shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                           />
                         </div>
                       </div>

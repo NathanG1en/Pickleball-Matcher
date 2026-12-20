@@ -11,7 +11,7 @@ export default async function ResetPasswordPage({
   const email = resolved?.email;
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 flex items-center justify-center">
+    <main className="min-h-dvh p-4 sm:p-6 flex items-center justify-center">
       <section className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-center sm:p-8">
         <Link
           href="/player-login"

@@ -13,6 +13,7 @@ import {
 } from "@/components/recap/portal-slam-animation";
 import { preloadRecapLottie, RecapLottie } from "@/components/recap/recap-lottie";
 import { ChevronRightIcon } from "@/components/ui/icons";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 
 export interface HomeRecapPortalProps {
   readonly year: number;
@@ -164,11 +165,14 @@ export function HomeRecapPortal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleSkipToHome, isInteractive]);
 
+  const portalDialogRef = useRef<HTMLElement>(null);
+  const isBlockingHome = phase === "slamming" || phase === "settled" || phase === "entering-recap";
+  useDialogFocusTrap(portalDialogRef, isBlockingHome);
+
   if (phase === "home") {
     return <>{children}</>;
   }
 
-  const isBlockingHome = phase === "slamming" || phase === "settled" || phase === "entering-recap";
   const showLottie = phase !== "waiting";
   const initialHiddenStyle =
     phase === "waiting"
@@ -228,11 +232,13 @@ export function HomeRecapPortal({
             }
           >
             <section
+              ref={portalDialogRef}
+              tabIndex={-1}
               role="dialog"
               aria-modal="true"
               aria-labelledby="home-recap-portal-title"
               data-testid="home-recap-portal"
-              className="relative w-full rounded-3xl border-[3px] border-black bg-[#ccff00] p-6 sm:p-8 text-center"
+              className="relative w-full rounded-3xl border-[3px] border-black bg-[#ccff00] p-6 sm:p-8 text-center focus:outline-none"
             >
               <h2
                 id="home-recap-portal-title"

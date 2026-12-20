@@ -7,8 +7,8 @@ import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { Toast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { AddGuestForm } from "@/components/players/add-guest-form";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
-import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import { PickleCelebration, isPickleScore } from "@/components/results/pickle-celebration";
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
@@ -59,7 +59,7 @@ import type {
   StartedRoundRecord,
 } from "@/lib/domain/types";
 
-import { RatingSlider, RATING_TICKS, type RatingTick } from "@/components/ui/rating-slider";
+import { RATING_TICKS, type RatingTick } from "@/components/ui/rating-slider";
 import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { formatSessionDate } from "@/lib/utils/date";
 import { useHydrated } from "@/lib/utils/hydration";
@@ -70,13 +70,7 @@ import {
   RotateCwIcon,
   UserPlusIcon,
   UsersIcon,
-  XIcon,
 } from "@/components/ui/icons";
-import {
-  DISMISS_GUEST_DESC_STORAGE_KEY,
-  getGuestDescDismissedSnapshot,
-  subscribeGuestDescDismissed,
-} from "@/components/groups/group-organizers-panel";
 export { RATING_TICKS, type RatingTick };
 
 export interface OpenPlayManagerClientProps {
@@ -129,40 +123,16 @@ function ReviseSessionContainer({
           <h2 className="pr-14 font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
             Revise Session
           </h2>
-          <div
-            className="grid grid-cols-2 rounded-xl border-2 border-black bg-white p-1 gap-1"
-            role="tablist"
-            aria-label="Revise session sections"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={reviseTab === "game"}
-              data-testid="revise-tab-game"
-              onClick={() => onSelectTab("game")}
-              className={`py-2 px-3 rounded-lg text-xs font-black uppercase tracking-wider transition-colors cursor-pointer ${
-                reviseTab === "game"
-                  ? "bg-black text-white"
-                  : "text-neutral-600 hover:text-black"
-              }`}
-            >
-              Add Game
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={reviseTab === "players"}
-              data-testid="revise-tab-players"
-              onClick={() => onSelectTab("players")}
-              className={`py-2 px-3 rounded-lg text-xs font-black uppercase tracking-wider transition-colors cursor-pointer ${
-                reviseTab === "players"
-                  ? "bg-black text-white"
-                  : "text-neutral-600 hover:text-black"
-              }`}
-            >
-              Players ({playerCount})
-            </button>
-          </div>
+          <SegmentedTabs
+            ariaLabel="Revise session sections"
+            size="sm"
+            value={reviseTab}
+            onChange={(next) => onSelectTab(next)}
+            items={[
+              { value: "game", label: "Add Game", testId: "revise-tab-game" },
+              { value: "players", label: `Players (${playerCount})`, testId: "revise-tab-players" },
+            ]}
+          />
         </div>
         {children}
       </div>
@@ -627,23 +597,6 @@ export function OpenPlayManagerClient({
   const [guestName, setGuestName] = useState("");
   const [guestGender, setGuestGender] = useState<"male" | "female">("male");
   const [guestRating, setGuestRating] = useState(3.5);
-
-  const isGuestDescDismissed = useSyncExternalStore(
-    subscribeGuestDescDismissed,
-    getGuestDescDismissedSnapshot,
-    getGuestDescDismissedSnapshot
-  );
-
-  const handleDismissGuestDesc = () => {
-    try {
-      if (typeof window !== "undefined") {
-        window.sessionStorage.setItem(DISMISS_GUEST_DESC_STORAGE_KEY, "true");
-        window.dispatchEvent(new Event("pickleball_guest_desc_dismissed"));
-      }
-    } catch {
-      // sessionStorage unavailable
-    }
-  };
 
   const rosterPlayerOptions = useMemo(
     () =>
@@ -1599,7 +1552,7 @@ export function OpenPlayManagerClient({
             setGuestAddedPopup(null);
           }}
         >
-          <span>you have added &quot;{guestAddedPopup}&quot; to the roster</span>
+          <span>Added &quot;{guestAddedPopup}&quot; to the roster.</span>
         </Toast>
       )}
 
@@ -1661,7 +1614,7 @@ export function OpenPlayManagerClient({
             {groupName && (
               <div className="flex items-center gap-2">
                 <span
-                  className="inline-block w-2.5 h-2.5 rounded-full bg-[#C6F832] border border-black shrink-0"
+                  className="inline-block w-2.5 h-2.5 rounded-full bg-[#ccff00] border border-black shrink-0"
                   aria-hidden="true"
                 />
                 <span className="text-xs font-black text-black/80 tracking-wide">
@@ -1745,7 +1698,7 @@ export function OpenPlayManagerClient({
           {viewerSessionStats && (
             <div
               data-testid="personal-session-summary"
-              className="p-4 rounded-2xl border-2 border-black bg-[#C6F832]/25 space-y-3"
+              className="p-4 rounded-2xl border-2 border-black bg-[#ccff00]/25 space-y-3"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-black uppercase tracking-wider text-neutral-800">
@@ -1860,7 +1813,7 @@ export function OpenPlayManagerClient({
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
               <span
-                className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-black shrink-0"
+                className="inline-block w-1.5 h-6 rounded-full bg-[#ccff00] border border-black shrink-0"
                 aria-hidden="true"
               />
               <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
@@ -1968,47 +1921,41 @@ export function OpenPlayManagerClient({
               </h2>
             </div>
 
-            {/* Mode Switch Tabs (matching roster style) */}
-            <div
-              className="flex items-center gap-1.5 p-1 bg-[#FFFDF7] border border-neutral-200 rounded-xl w-fit shrink-0"
-              role="tablist"
-              aria-label="Add player mode"
-            >
-              <button
-                type="button"
-                role="tab"
-                id="tab-add-member"
-                aria-selected={addPlayerTab === "member"}
-                aria-controls="tabpanel-add-member"
-                data-testid="tab-add-member"
-                onClick={() => setAddPlayerTab("member")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold rounded-lg transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-                  addPlayerTab === "member"
-                    ? "bg-black text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]"
-                    : "text-neutral-800 hover:bg-black/10"
-                }`}
-              >
-                <UsersIcon className="h-3.5 w-3.5 shrink-0" />
-                <span>Existing Member</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id="tab-add-guest"
-                aria-selected={addPlayerTab === "guest"}
-                aria-controls="tabpanel-add-guest"
-                data-testid="tab-add-guest"
-                onClick={() => setAddPlayerTab("guest")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold rounded-lg transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-                  addPlayerTab === "guest"
-                    ? "bg-black text-white shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]"
-                    : "text-neutral-800 hover:bg-black/10"
-                }`}
-              >
-                <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
-                <span>Add Guest</span>
-              </button>
-            </div>
+            {/* Mode Switch Tabs */}
+            <SegmentedTabs
+              ariaLabel="Add player mode"
+              size="sm"
+              fullWidth={false}
+              className="w-fit shrink-0"
+              value={addPlayerTab}
+              onChange={(next) => setAddPlayerTab(next)}
+              items={[
+                {
+                  value: "member",
+                  id: "tab-add-member",
+                  ariaControls: "tabpanel-add-member",
+                  testId: "tab-add-member",
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <UsersIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span>Existing Member</span>
+                    </span>
+                  ),
+                },
+                {
+                  value: "guest",
+                  id: "tab-add-guest",
+                  ariaControls: "tabpanel-add-guest",
+                  testId: "tab-add-guest",
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span>Add Guest</span>
+                    </span>
+                  ),
+                },
+              ]}
+            />
           </div>
 
           {/* Tab Panel: Add from Roster */}
@@ -2046,78 +1993,24 @@ export function OpenPlayManagerClient({
 
           {/* Tab Panel: Add Guest */}
           {addPlayerTab === "guest" && (
-            <form
-              role="tabpanel"
+            <AddGuestForm
               id="tabpanel-add-guest"
-              aria-labelledby="tab-add-guest"
+              role="tabpanel"
+              ariaLabelledBy="tab-add-guest"
+              guestName={guestName}
+              onGuestNameChange={setGuestName}
+              guestGender={guestGender}
+              onGuestGenderChange={setGuestGender}
+              guestRating={guestRating}
+              onGuestRatingChange={setGuestRating}
               onSubmit={handleAddGuest}
-              className="pt-2 border-t-2 border-neutral-200 space-y-3"
-            >
-              {!isGuestDescDismissed && (
-                <div
-                  data-testid="guest-description-banner"
-                  className="flex items-center justify-between gap-2 p-2 bg-neutral-100/90 rounded-lg border border-neutral-300 text-neutral-700"
-                >
-                  <p className="text-xs font-bold text-neutral-600 leading-tight">
-                    Adding a guest here will add them to your roster.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleDismissGuestDesc}
-                    aria-label="Dismiss guest description"
-                    title="Dismiss"
-                    data-testid="dismiss-guest-desc-button"
-                    className="p-1 text-neutral-600 hover:text-black rounded hover:bg-neutral-200 transition-colors cursor-pointer shrink-0"
-                  >
-                    <XIcon className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  id="guest-name-input"
-                  type="text"
-                  aria-label="Guest player name"
-                  placeholder="Guest player name"
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  className="flex-1 min-w-0 bg-white border-2 border-black rounded-xl px-3.5 py-2 text-black font-bold placeholder-neutral-400 text-sm focus:ring-2 focus:ring-black focus:outline-none transition-shadow"
-                />
-                <div className="flex items-center gap-2 shrink-0">
-                  <CustomDropdown
-                    id="open-play-guest-gender"
-                    ariaLabel="Guest Gender"
-                    value={guestGender}
-                    onChange={(val) => setGuestGender(val as "male" | "female")}
-                    options={[
-                      { value: "male", label: "Male" },
-                      { value: "female", label: "Female" },
-                    ]}
-                    sizeVariant="sm"
-                    className="flex-1 sm:flex-initial shrink-0"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!guestName.trim() || isAddingGuest}
-                    className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
-                  >
-                    {isAddingGuest ? "Adding..." : "Add"}
-                  </button>
-                </div>
-              </div>
-
-              {/* Sliding Scale for Rating */}
-              <div className="bg-white border-2 border-black rounded-xl p-3">
-                <RatingSlider
-                  id="guest-rating-slider"
-                  dataTestId="guest-rating-slider"
-                  label="Guest Rating"
-                  value={guestRating}
-                  onChange={setGuestRating}
-                  showDescription={true}
-                />
-              </div>
-            </form>
+              isSubmitting={isAddingGuest}
+              showRosterNote={true}
+              nameInputId="guest-name-input"
+              ratingId="guest-rating-slider"
+              ratingTestId="guest-rating-slider"
+              className="pt-2 border-t-2 border-neutral-200"
+            />
           )}
         </section>
       )}
@@ -2198,7 +2091,8 @@ export function OpenPlayManagerClient({
                             handleRemovePlayer(p.id);
                           }}
                           title="Remove from session"
-                          className="ml-1 text-neutral-600 hover:text-black font-black text-sm cursor-pointer"
+                          aria-label={`Remove ${p.name} from session`}
+                          className="relative ml-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-neutral-600 hover:bg-black/10 hover:text-black font-black text-sm cursor-pointer touch-manipulation before:absolute before:-inset-2.5 before:content-['']"
                         >
                           ×
                         </button>
@@ -2442,7 +2336,7 @@ export function OpenPlayManagerClient({
                 type="submit"
                 disabled={isSubmittingGame}
                 data-testid="submit-game-button"
-                className="w-full py-3.5 px-6 rounded-xl bg-black hover:bg-neutral-900 text-white text-base font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-60 cursor-pointer transition-[transform,background-color,box-shadow,border-color,color,opacity]"
+                className="w-full min-h-12 py-3.5 px-6 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] text-black text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:opacity-60 cursor-pointer touch-manipulation transition-[transform,background-color,box-shadow,border-color,color,opacity]"
               >
                 {isSubmittingGame ? "Recording Game..." : isSessionActive ? "Record Game Result" : "Add Game Result"}
               </button>
@@ -2466,7 +2360,7 @@ export function OpenPlayManagerClient({
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
               <span
-                className="inline-block w-1.5 h-6 rounded-full bg-[#C6F832] border border-black shrink-0"
+                className="inline-block w-1.5 h-6 rounded-full bg-[#ccff00] border border-black shrink-0"
                 aria-hidden="true"
               />
               <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
@@ -2765,14 +2659,14 @@ export function OpenPlayManagerClient({
                           <span className="text-[11px] font-black text-neutral-600">In Play</span>
                         ) : null}
                         {canEditOrDelete && isCompleted && (
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-2">
                             <button
                               type="button"
                               onClick={() => handleStartEdit(m)}
                               data-testid={`edit-game-button-${m.id}`}
                               aria-label="Edit"
                               title="Edit"
-                              className="p-1 text-neutral-600 hover:text-black hover:bg-black/5 rounded-lg transition-colors cursor-pointer"
+                              className="relative inline-flex h-8 w-8 items-center justify-center text-neutral-600 hover:text-black hover:bg-black/5 rounded-lg transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-1.5 before:content-['']"
                             >
                               <PencilIcon className="h-3.5 w-3.5" />
                             </button>
@@ -2780,7 +2674,7 @@ export function OpenPlayManagerClient({
                               type="button"
                               onClick={() => handleDeleteMatch(m.id)}
                               data-testid={`delete-game-button-${m.id}`}
-                              className="px-1.5 py-0.5 text-[11px] font-bold text-red-700 hover:underline cursor-pointer"
+                              className="relative min-h-8 px-2 py-1 text-xs font-bold text-red-700 hover:underline cursor-pointer touch-manipulation before:absolute before:-inset-y-1.5 before:-inset-x-0.5 before:content-['']"
                             >
                               Delete
                             </button>
@@ -2800,7 +2694,7 @@ export function OpenPlayManagerClient({
                         </span>
                         <span
                           className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black tabular-nums ${
-                            t1Won ? "bg-[#C6F832] text-black" : "bg-neutral-100 text-neutral-800"
+                            t1Won ? "bg-[#ccff00] text-black" : "bg-neutral-100 text-neutral-800"
                           }`}
                         >
                           {m.team1Score ?? 0}
@@ -2816,7 +2710,7 @@ export function OpenPlayManagerClient({
                         </span>
                         <span
                           className={`font-mono text-xs px-2 py-0.5 rounded border-2 border-black font-black tabular-nums ${
-                            isT2Winner ? "bg-[#C6F832] text-black" : "bg-neutral-100 text-neutral-800"
+                            isT2Winner ? "bg-[#ccff00] text-black" : "bg-neutral-100 text-neutral-800"
                           }`}
                         >
                           {m.team2Score ?? 0}

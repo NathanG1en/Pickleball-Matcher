@@ -168,7 +168,7 @@ export function EditableAttemptRow({
                 step={challenge.trackingFormat === "timed" ? 0.1 : 1}
                 value={scorePrimary}
                 onChange={(e) => setScorePrimary(Number(e.target.value))}
-                className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none"
+                className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
               />
             </div>
 
@@ -185,7 +185,7 @@ export function EditableAttemptRow({
                   min={1}
                   value={scoreSecondary}
                   onChange={(e) => setScoreSecondary(Number(e.target.value))}
-                  className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none"
+                  className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                 />
               </div>
             )}
@@ -202,7 +202,7 @@ export function EditableAttemptRow({
                     max={todayStr}
                     value={practiceDate}
                     onChange={(e) => setPracticeDate(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-bold rounded-lg border-2 border-black bg-white focus:outline-none"
+                    className="w-full h-9 px-2.5 text-xs font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                   />
                 </div>
 
@@ -367,7 +367,7 @@ export function EditAttemptButton({
             step={challenge.trackingFormat === "timed" ? 0.1 : 1}
             value={scorePrimary}
             onChange={(e) => setScorePrimary(Number(e.target.value))}
-            className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none"
+            className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
           />
         </div>
 
@@ -384,7 +384,7 @@ export function EditAttemptButton({
               min={1}
               value={scoreSecondary}
               onChange={(e) => setScoreSecondary(Number(e.target.value))}
-              className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none"
+              className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
             />
           </div>
         )}
@@ -399,7 +399,7 @@ export function EditAttemptButton({
             max={todayStr}
             value={practiceDate}
             onChange={(e) => setPracticeDate(e.target.value)}
-            className="w-full h-9 px-2.5 text-xs font-bold rounded-lg border-2 border-black bg-white focus:outline-none"
+            className="w-full h-9 px-2.5 text-xs font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
           />
         </div>
 

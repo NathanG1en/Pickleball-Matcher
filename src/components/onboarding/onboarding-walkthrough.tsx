@@ -63,6 +63,7 @@ export function OnboardingWalkthrough({
   const pathname = usePathname();
   const router = useRouter();
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const activeTargetRef = useRef<HTMLElement | null>(null);
   const lastScrolledKeyRef = useRef<string | null>(null);
 
   const [status, setStatus] = useState<OnboardingStatus>(initialOnboardingStatus);
@@ -70,7 +71,6 @@ export function OnboardingWalkthrough({
   const [activePageKey, setActivePageKey] = useState<OnboardingPageKey | null>(null);
   const [pageSteps, setPageSteps] = useState<readonly OnboardingStep[]>([]);
   const [stepIndex, setStepIndex] = useState(0);
-  const [targetRect, setTargetRect] = useState<TourRect | null>(null);
   const [popoverLayout, setPopoverLayout] = useState<TourPopoverLayout>({
     left: 16,
     top: 84,
@@ -104,7 +104,6 @@ export function OnboardingWalkthrough({
     setActivePageKey(null);
     setPageSteps([]);
     setStepIndex(0);
-    setTargetRect(null);
 
     const local = readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES;
     const nextSeen = local.seenOnboardingPages.includes(pageKey)
@@ -119,7 +118,6 @@ export function OnboardingWalkthrough({
     setActivePageKey(null);
     setPageSteps([]);
     setStepIndex(0);
-    setTargetRect(null);
 
     const local = readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES;
     writeLocalUiPreferences({ ...local, onboardingStatus: "skipped" });
@@ -225,7 +223,14 @@ export function OnboardingWalkthrough({
     const targetEl = findVisibleTarget(currentStep.targetSelectors);
     const nextRect = targetEl ? toTourRect(targetEl.getBoundingClientRect()) : null;
 
+    if (activeTargetRef.current && activeTargetRef.current !== targetEl) {
+      activeTargetRef.current.removeAttribute("data-tour-active");
+      activeTargetRef.current = null;
+    }
+
     if (targetEl) {
+      targetEl.setAttribute("data-tour-active", "true");
+      activeTargetRef.current = targetEl;
       const scrollKey = `${currentStep.id}:${pathname}`;
       if (lastScrolledKeyRef.current !== scrollKey) {
         lastScrolledKeyRef.current = scrollKey;
@@ -242,21 +247,6 @@ export function OnboardingWalkthrough({
         }
       }
     }
-
-    setTargetRect((prev) => {
-      if (!prev && !nextRect) return prev;
-      if (
-        prev &&
-        nextRect &&
-        Math.abs(prev.left - nextRect.left) < 1 &&
-        Math.abs(prev.top - nextRect.top) < 1 &&
-        Math.abs(prev.width - nextRect.width) < 1 &&
-        Math.abs(prev.height - nextRect.height) < 1
-      ) {
-        return prev;
-      }
-      return nextRect;
-    });
 
     const popoverEl = popoverRef.current;
     const popoverSize = popoverEl
@@ -313,12 +303,14 @@ export function OnboardingWalkthrough({
       window.removeEventListener("resize", handleUpdate);
       window.removeEventListener("scroll", handleUpdate, true);
       observer.disconnect();
+      if (activeTargetRef.current) {
+        activeTargetRef.current.removeAttribute("data-tour-active");
+        activeTargetRef.current = null;
+      }
     };
   }, [isActive, measureAndPosition, stepIndex, pathname]);
 
   if (!isActive || !currentStep || !activePageKey) return null;
-
-  const pad = 6;
 
   const handleNext = () => {
     if (isLastStep) {
@@ -330,22 +322,6 @@ export function OnboardingWalkthrough({
 
   return (
     <>
-      {/* Non-blocking spotlight ring around the active button/control */}
-      {targetRect && (
-        <div
-          aria-hidden="true"
-          data-testid="onboarding-spotlight"
-          className="fixed z-[25] pointer-events-none rounded-2xl border-[3px] border-black transition-[left,top,width,height] duration-200 ease-out"
-          style={{
-            left: `${Math.round(targetRect.left - pad)}px`,
-            top: `${Math.round(targetRect.top - pad)}px`,
-            width: `${Math.round(targetRect.width + pad * 2)}px`,
-            height: `${Math.round(targetRect.height + pad * 2)}px`,
-            boxShadow: "0 0 0 4px #ccff00, 0 0 0 6px #000000",
-          }}
-        />
-      )}
-
       {/* Compact lime green, black, and cream accented contextual tooltip (unnumbered) */}
       <div
         ref={popoverRef}
@@ -406,38 +382,38 @@ export function OnboardingWalkthrough({
               onClick={skipAllTips}
               aria-label="Skip tutorial"
               data-testid="onboarding-close-button"
-              className="flex h-5 w-5 shrink-0 items-center justify-center rounded border-[1.5px] border-black bg-[#FFFDF7] text-black hover:bg-black hover:text-[#ccff00] transition-colors cursor-pointer"
+              className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-black bg-[#FFFDF7] text-black hover:bg-black hover:text-[#ccff00] transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-2.5 before:content-['']"
             >
-              <XIcon className="h-2.5 w-2.5 stroke-[2.5]" />
+              <XIcon className="h-3 w-3 stroke-[2.5]" />
             </button>
           </div>
 
           {/* Compact cream body */}
-          <div className="bg-[#FFFDF7] px-2.5 py-2">
-            <p className="text-[11px] font-semibold text-neutral-900 leading-snug">
+          <div className="bg-[#FFFDF7] px-3 py-2.5">
+            <p className="text-xs font-semibold text-neutral-900 leading-snug">
               {currentStep.description}
             </p>
           </div>
 
           {/* Compact cream footer with Skip, Back, and Next / Got it */}
-          <div className="bg-[#f7f4ee] border-t border-black/15 px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+          <div className="bg-[#f7f4ee] border-t border-black/15 px-3 py-1.5 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={skipAllTips}
               data-testid="onboarding-skip-button"
-              className="text-[11px] font-bold text-neutral-700 hover:text-black underline-offset-2 hover:underline cursor-pointer"
+              className="relative px-1 py-0.5 text-xs font-bold text-neutral-700 hover:text-black underline-offset-2 hover:underline cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:-inset-x-2 before:content-['']"
             >
               Skip
             </button>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               {!isFirstStep && (
                 <button
                   type="button"
                   onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
                   aria-label="Previous tip"
                   data-testid="onboarding-back-button"
-                  className="rounded-md border-[1.5px] border-black bg-[#FFFDF7] hover:bg-white px-2 py-0.5 text-[11px] font-bold text-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
+                  className="relative rounded-md border-[1.5px] border-black bg-[#FFFDF7] hover:bg-white px-2 py-0.5 text-xs font-bold text-black shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:-inset-x-1 before:content-['']"
                 >
                   ←
                 </button>
@@ -446,7 +422,7 @@ export function OnboardingWalkthrough({
                 type="button"
                 onClick={handleNext}
                 data-testid="onboarding-next-button"
-                className="rounded-md border-[1.5px] border-black bg-black hover:bg-neutral-900 px-2.5 py-0.5 text-[11px] font-bold text-[#ccff00] shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
+                className="relative rounded-md border-[1.5px] border-black bg-black hover:bg-neutral-900 px-2.5 py-0.5 text-xs font-bold text-[#ccff00] shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:-inset-x-1 before:content-['']"
               >
                 {isLastStep ? "Got it" : "Next →"}
               </button>

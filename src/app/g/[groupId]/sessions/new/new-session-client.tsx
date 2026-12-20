@@ -144,7 +144,7 @@ export function NewSessionClient({
 
   if (selectedFormat !== "normal") {
     return (
-      <main className="min-h-screen p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl mx-auto space-y-6 text-black">
+      <main className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl mx-auto space-y-6 text-black">
         <div className="flex items-center justify-between">
           <BackButton
             href={`/g/${groupId}`}
@@ -254,7 +254,7 @@ export function NewSessionClient({
 
   if (normalStep === "stay_together" && normalConfig) {
     return (
-        <main className="min-h-screen p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
+        <main className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -327,7 +327,7 @@ export function NewSessionClient({
     }
 
     return (
-      <main className="min-h-screen p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
+      <main className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
         <div className="flex items-center justify-between">
           <button
             type="button"

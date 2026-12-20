@@ -141,7 +141,9 @@ describe("AttendanceManager Component", () => {
     expect(html).toContain('aria-label="Guest player name"');
     expect(html).toContain('placeholder="Guest player name"');
     expect(html).toContain('aria-label="Guest Gender"');
-    expect(html).toContain('id="normal-session-guest-gender"');
+    expect(html).toContain('aria-label="Male"');
+    expect(html).toContain("+ Add Guest");
+    expect(html).toContain("Also saved to group roster.");
     expect(html).toContain('aria-label="Guest Rating"');
     expect(html).toContain('data-testid="normal-session-guest-rating"');
     expect(html).toContain("3.50");

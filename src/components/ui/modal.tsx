@@ -18,6 +18,8 @@ export interface ModalProps {
   closeOnBackdropClick?: boolean;
   closeOnEscape?: boolean;
   role?: "dialog" | "alertdialog";
+  ariaLabelledBy?: string;
+  ariaDescribedBy?: string;
   className?: string;
 }
 
@@ -32,6 +34,8 @@ export function Modal({
   closeOnBackdropClick = true,
   closeOnEscape = true,
   role = "dialog",
+  ariaLabelledBy,
+  ariaDescribedBy,
   className = "",
 }: ModalProps) {
   const generatedId = useId();
@@ -68,8 +72,8 @@ export function Modal({
     <div
       role={role}
       aria-modal="true"
-      aria-labelledby={title ? titleId : undefined}
-      aria-describedby={description ? descId : undefined}
+      aria-labelledby={ariaLabelledBy ?? (title ? titleId : undefined)}
+      aria-describedby={ariaDescribedBy ?? (description ? descId : undefined)}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
       onClick={(e) => {
         if (closeOnBackdropClick && e.target === e.currentTarget) {

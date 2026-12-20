@@ -430,7 +430,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       );
     });
 
-    it("renders simplified Add Guest form with RatingSlider, Add Guest to Roster CTA, and no Done button", () => {
+    it("renders canonical AddGuestForm with compact RatingSlider, + Add Guest CTA, and no roster footnote", () => {
       const html = renderToStaticMarkup(
         <GroupOrganizersPanel
           groupId="g1"
@@ -441,13 +441,12 @@ describe("GroupOrganizersPanel and Actions", () => {
         />
       );
 
-      expect(html).toContain("Guest Name *");
       expect(html).toContain('id="guest-player-name"');
-      expect(html).toContain('id="guest-player-gender"');
+      expect(html).toContain('aria-label="Guest Gender"');
       expect(html).toContain('data-testid="guest-player-rating"');
-      expect(html).toContain("Add Guest to Roster");
+      expect(html).toContain("+ Add Guest");
       expect(html).not.toContain(">Done<");
-      expect(html).not.toContain('data-testid="guest-description-banner"');
+      expect(html).not.toContain("Also saved to group roster.");
     });
 
     it("does not render the legacy alert box inside add player container", () => {
@@ -623,7 +622,7 @@ describe("GroupOrganizersPanel and Actions", () => {
 
       // Pinned badge appears on avatar of pinned player only
       expect(html).toContain('data-testid="pinned-badge-Guest Player"');
-      expect(html).toContain("bg-[#C6F600]");
+      expect(html).toContain("bg-[#ccff00]");
       expect(html).not.toContain('data-testid="pinned-badge-Host Player"');
 
       // Host and Organizer corner role badges appear on their avatars, not on regular members/guests

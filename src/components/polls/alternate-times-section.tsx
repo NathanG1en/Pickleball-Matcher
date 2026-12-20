@@ -245,7 +245,7 @@ export function AlternateTimesSection({
                             aria-pressed={suggestion.votedByMe}
                             aria-label={`Vote for suggested time (${suggestion.voteCount} ${suggestion.voteCount === 1 ? "vote" : "votes"})`}
                             data-testid={`vote-time-suggestion-${suggestion.id}`}
-                            className={`shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-xs font-black uppercase tabular-nums shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 ${
+                            className={`shrink-0 rounded-full border-2 border-black px-3.5 py-1 font-mono text-xs font-black uppercase tabular-nums shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,color] cursor-pointer disabled:opacity-50 ${
                               suggestion.votedByMe
                                 ? "bg-[#ccff00] text-black"
                                 : "bg-white text-black hover:bg-neutral-100"
@@ -344,7 +344,7 @@ export function AlternateTimesSection({
             type="button"
             onClick={openSuggestTimeForm}
             data-testid="suggest-new-time-button"
-            className="inline-flex w-full items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow] cursor-pointer"
           >
             <CalendarIcon className="w-4 h-4 shrink-0 stroke-[2.5]" />
             <span>Suggest new time</span>

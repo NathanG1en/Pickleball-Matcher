@@ -236,7 +236,7 @@ export function TeamTournamentManager({
                   required
                   value={tournamentName}
                   onChange={(e) => setTournamentName(e.target.value)}
-                  className="min-w-0 max-w-xs font-display text-2xl font-black uppercase bg-white border-2 border-black rounded-xl px-3 py-1.5 shadow-[2px_2px_0px_0px_#000] focus:outline-none"
+                  className="min-w-0 max-w-xs font-display text-2xl font-black uppercase bg-white border-2 border-black rounded-xl px-3 py-1.5 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                   autoFocus
                 />
                 <Button
@@ -483,7 +483,7 @@ export function TeamTournamentManager({
                   max="99"
                   value={score1Input}
                   onChange={(e) => setScore1Input(e.target.value)}
-                  className="w-full px-3 py-2 bg-neutral-50 border-2 border-black rounded-xl font-black text-lg text-black focus:outline-none"
+                  className="w-full px-3 py-2 bg-neutral-50 border-2 border-black rounded-xl font-black text-lg text-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                   placeholder="e.g. 11"
                 />
               </div>
@@ -497,7 +497,7 @@ export function TeamTournamentManager({
                   max="99"
                   value={score2Input}
                   onChange={(e) => setScore2Input(e.target.value)}
-                  className="w-full px-3 py-2 bg-neutral-50 border-2 border-black rounded-xl font-black text-lg text-black focus:outline-none"
+                  className="w-full px-3 py-2 bg-neutral-50 border-2 border-black rounded-xl font-black text-lg text-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                   placeholder="e.g. 9"
                 />
               </div>

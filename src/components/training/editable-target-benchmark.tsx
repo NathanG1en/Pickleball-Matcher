@@ -105,7 +105,7 @@ export function EditableTargetBenchmark({
             onChange={(e) => setInputValue(e.target.value)}
             placeholder={trackingFormat === "accuracy" ? "%" : scoreUnit || "Target"}
             aria-label={`Target benchmark for ${challengeTitle}`}
-            className="w-20 h-8 px-2 text-xs font-bold border-2 border-black rounded-lg bg-white focus:outline-none"
+            className="w-20 h-8 px-2 text-xs font-bold border-2 border-black rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
           />
           <button
             type="submit"

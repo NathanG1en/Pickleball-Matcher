@@ -338,52 +338,10 @@ describe("OpenPlayManagerClient Component", () => {
 
     expect(html).toContain('id="guest-name-input"');
     expect(html).toContain('aria-label="Guest Gender"');
-    expect(html).toContain('id="open-play-guest-gender"');
-    expect(html).toContain("Male");
-    expect(html).toContain('data-testid="guest-description-banner"');
-    expect(html).toContain("Adding a guest here will add them to your roster.");
-    expect(html).toContain('data-testid="dismiss-guest-desc-button"');
-  });
-
-  it("hides open play guest description banner when dismissed in sessionStorage", () => {
-    const originalSessionStorage = globalThis.sessionStorage;
-    const storageMap = new Map<string, string>();
-    storageMap.set("pickleball_dismiss_guest_desc", "true");
-
-    Object.defineProperty(globalThis, "sessionStorage", {
-      value: {
-        getItem: (key: string) => storageMap.get(key) ?? null,
-        setItem: (key: string, val: string) => storageMap.set(key, val),
-        removeItem: (key: string) => storageMap.delete(key),
-      },
-      writable: true,
-      configurable: true,
-    });
-
-    try {
-      const html = renderToStaticMarkup(
-        <OpenPlayManagerClient
-          groupId={groupId}
-          groupName="Test Group"
-          session={session}
-          players={players}
-          attendance={attendance}
-          startedRounds={[]}
-          isOrganizer={true}
-          isHost={true}
-          isMember={true}
-          currentViewerPlayerId="p1"
-        />
-      );
-
-      expect(html).not.toContain('data-testid="guest-description-banner"');
-    } finally {
-      Object.defineProperty(globalThis, "sessionStorage", {
-        value: originalSessionStorage,
-        writable: true,
-        configurable: true,
-      });
-    }
+    expect(html).toContain('aria-label="Male"');
+    expect(html).toContain('aria-label="Female"');
+    expect(html).toContain("+ Add Guest");
+    expect(html).toContain("Also saved to group roster.");
   });
 
   it("renders general session info and personal session view with games won and lost in open play", () => {

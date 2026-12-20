@@ -64,7 +64,7 @@ export default async function CourtPollPage({
 
   if (accessDeniedMessage || !details) {
     return (
-      <main className="min-h-screen p-4 sm:p-6 max-w-xl mx-auto space-y-5 pb-24 text-black w-full">
+      <main className="min-h-dvh p-4 sm:p-6 max-w-xl mx-auto space-y-5 pb-24 text-black w-full">
         <div className="flex items-center justify-between">
           <BackButton
             href={`/g/${groupId}`}
@@ -101,7 +101,7 @@ export default async function CourtPollPage({
   };
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
+    <main className="min-h-dvh p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
       <div className="flex items-center justify-between">
         <BackButton
           href={`/g/${groupId}?tab=polls`}

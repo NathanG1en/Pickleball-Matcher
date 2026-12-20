@@ -143,7 +143,7 @@ function ViewerRoundCard({
       <section
         data-testid="viewer-round-card"
         aria-live="polite"
-        className="rounded-2xl border-[3px] border-black bg-white p-4 shadow-[4px_4px_0px_0px_#000]"
+        className="rounded-2xl border-[3px] border-black bg-white p-4"
       >
         <h2 className="font-display text-3xl font-black uppercase leading-none text-black">You&apos;re sitting out</h2>
         <p className="mt-2 text-sm font-bold text-neutral-800">
@@ -164,7 +164,7 @@ function ViewerRoundCard({
     <section
       data-testid="viewer-round-card"
       aria-live="polite"
-      className="rounded-2xl border-[3px] border-black bg-[#ccff00] p-4 shadow-[4px_4px_0px_0px_#000]"
+      className="rounded-2xl border-[3px] border-black bg-[#ccff00] p-4"
     >
       <h2 className="font-display text-3xl font-black uppercase leading-none text-black">
         You&apos;re on Court {match.courtNumber}
@@ -296,7 +296,7 @@ export function ResultsEntryView({
     if (!isValidScorePair(nextScores)) return;
     autoSaveTimers.current[match.id] = setTimeout(() => {
       trySubmitScores(match, nextScores);
-    }, 550);
+    }, 1100);
   };
 
   const allMatchesHaveScores = matches.length > 0 && matches.every((m) => {
@@ -386,7 +386,7 @@ export function ResultsEntryView({
       {hasUtilityStrip && (
         <div
           data-testid="sitting-out-panel"
-          className="bg-[#FFFDF7] border-2 border-black rounded-xl overflow-hidden shadow-[2px_2px_0px_0px_#000]"
+          className="bg-[#FFFDF7] border-2 border-black rounded-xl overflow-hidden"
         >
           <div className="px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-1.5 min-w-0 text-xs">
@@ -401,7 +401,7 @@ export function ResultsEntryView({
                   type="button"
                   aria-expanded={openDrawer === "stats"}
                   onClick={() => setOpenDrawer((prev) => (prev === "stats" ? null : "stats"))}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-[1.5px] border-black text-xs font-bold cursor-pointer transition-colors ${
+                  className={`relative inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-[1.5px] border-black text-xs font-bold cursor-pointer touch-manipulation transition-colors before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${
                     openDrawer === "stats" ? "bg-black text-[#ccff00]" : "bg-white text-black hover:bg-neutral-50"
                   }`}
                 >
@@ -414,7 +414,7 @@ export function ResultsEntryView({
                   type="button"
                   aria-expanded={openDrawer === "up_next"}
                   onClick={() => setOpenDrawer((prev) => (prev === "up_next" ? null : "up_next"))}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border-[1.5px] border-black text-xs font-bold cursor-pointer transition-colors ${
+                  className={`relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border-[1.5px] border-black text-xs font-bold cursor-pointer touch-manipulation transition-colors before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${
                     openDrawer === "up_next" ? "bg-black text-[#ccff00]" : "bg-white text-black hover:bg-neutral-50"
                   }`}
                 >
@@ -467,7 +467,7 @@ export function ResultsEntryView({
                   <button
                     type="button"
                     onClick={onRerollUpcoming}
-                    className="text-xs font-black text-black underline hover:no-underline cursor-pointer"
+                    className="relative min-h-8 px-1.5 text-xs font-black text-black underline hover:no-underline cursor-pointer touch-manipulation before:absolute before:-inset-y-1.5 before:-inset-x-1 before:content-['']"
                   >
                     Reroll R{roundNumber + 1}
                   </button>
@@ -591,12 +591,12 @@ export function ResultsEntryView({
                       min={0}
                       max={99}
                       aria-label={`Court ${match.courtNumber} Team ${team} score`}
-                      disabled={isCancelled || isMatchSaving}
+                      disabled={isCancelled}
                       value={scoreVal}
                       onChange={(e) => handleTeamScoreChange(team === 1 ? "team1" : "team2", e.target.value)}
                       onBlur={() => trySubmitScores(match, matchScores)}
                       placeholder="–"
-                      className="min-w-12 w-12 min-h-9 py-1 bg-white border-[1.5px] border-black text-black rounded-lg text-base font-display font-black text-center focus:outline-none focus:ring-2 focus:ring-black disabled:opacity-40"
+                      className="min-w-12 w-12 min-h-9 py-1 bg-white border-[1.5px] border-black text-black rounded-lg text-base font-display font-black text-center focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 disabled:opacity-40"
                     />
                   ) : scoreVal !== "" ? (
                     <span className="min-w-12 px-2 min-h-9 py-1 bg-white border-[1.5px] border-black text-black rounded-lg text-base font-display font-black inline-flex items-center justify-center">
@@ -614,7 +614,7 @@ export function ResultsEntryView({
                       disabled={isMatchSaving}
                       data-testid={`court-${match.courtNumber}-team-${team}-winner-button`}
                       aria-label={`Select Court ${match.courtNumber} Team ${team} as Winner`}
-                      className={`inline-flex min-h-9 py-1.5 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-black text-xs font-bold leading-tight transition-colors cursor-pointer shrink-0 disabled:opacity-40 ${
+                      className={`relative inline-flex min-h-9 py-1.5 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-black text-xs font-bold leading-tight transition-colors cursor-pointer touch-manipulation shrink-0 disabled:opacity-40 before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] ${
                         isWinner
                           ? "bg-black text-[#ccff00]"
                           : "bg-[#fde047] hover:bg-[#facc15] text-black"
@@ -633,7 +633,7 @@ export function ResultsEntryView({
             <div
               key={match.id}
               data-testid={`court-match-${match.courtNumber}`}
-              className={`border-2 rounded-2xl p-4 shadow-[3px_3px_0px_0px_#000] space-y-2.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
+              className={`border-2 rounded-2xl p-4 space-y-2.5 transition-[background-color,border-color,opacity] ${
                 isCancelled
                   ? "bg-neutral-100 opacity-60 border-neutral-400"
                   : hasRecordedResult
@@ -650,18 +650,26 @@ export function ResultsEntryView({
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {isCancelled && <Badge variant="muted">{isSingles ? "Unrecorded" : "Cancelled"}</Badge>}
-                  {hasRecordedResult && !isCancelled && (
+                  {isMatchSaving && !isCancelled ? (
+                    <span
+                      role="status"
+                      aria-live="polite"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#fde047] border border-black px-2 py-0.5 text-xs font-bold text-black"
+                    >
+                      Saving…
+                    </span>
+                  ) : hasRecordedResult && !isCancelled ? (
                     <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 border border-emerald-700 px-2 py-0.5 text-xs font-bold text-emerald-900">
                       ✓ Recorded
                     </span>
-                  )}
+                  ) : null}
                   {canManage && !isCancelled && onCancelMatch && (
                     <button
                       type="button"
                       onClick={() => onCancelMatch(match.id)}
                       disabled={isMatchSaving}
                       aria-label="Cancel match"
-                      className="text-xs font-bold text-[#b91c1c] hover:underline cursor-pointer px-1.5 py-1 disabled:opacity-40"
+                      className="relative min-h-8 px-2 py-1 text-xs font-bold text-[#b91c1c] hover:underline cursor-pointer touch-manipulation disabled:opacity-40 before:absolute before:-inset-y-1.5 before:-inset-x-1 before:content-['']"
                     >
                       Cancel
                     </button>
@@ -715,7 +723,7 @@ export function ResultsEntryView({
 
       {/* Single-Row Sticky Round Progress Footer */}
       {canManage && (
-        <div className="mobile-action-bar session-fixed-action-bar px-3 py-2.5 sm:px-4 sm:py-3 bg-[#FAF9F6]/95 backdrop-blur-md border-t-2 border-black shadow-[0px_-4px_0px_0px_rgba(0,0,0,0.06)]">
+        <div className="mobile-action-bar session-fixed-action-bar px-3 py-2.5 sm:px-4 sm:py-3 bg-[#FFFDF7] border-t-2 border-black">
           <div className="w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -756,7 +764,7 @@ export function ResultsEntryView({
                     ? `Save all scores and review Round ${roundNumber + 1} matchups`
                     : `Save all scores and start Round ${roundNumber + 1}`
                 }
-                className={`min-h-10 py-2 px-3.5 rounded-xl border-2 text-xs sm:text-sm font-black leading-tight text-center shrink-0 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
+                className={`min-h-11 py-2 px-3.5 rounded-xl border-2 text-xs sm:text-sm font-black leading-tight text-center shrink-0 touch-manipulation transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                   isSaveAndStartDisabled
                     ? "bg-neutral-200 text-neutral-500 border-neutral-400 cursor-not-allowed"
                     : "bg-[#ccff00] hover:bg-[#b8eb00] text-black border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"

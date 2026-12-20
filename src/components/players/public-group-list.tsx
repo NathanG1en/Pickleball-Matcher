@@ -7,7 +7,7 @@ import type { PublicGroupRecord } from "@/lib/domain/types";
 import { joinPublicGroupAction } from "@/app/actions/player-account";
 import { saveRecentGroup } from "@/lib/storage/recent-groups";
 import { replaceQueryParam, TAB_URL_UPDATED_EVENT } from "@/lib/navigation/tab-memory";
-import { Alert, EmptyState } from "@/components/ui";
+import { Alert, EmptyState, SegmentedTabs } from "@/components/ui";
 import { SearchIcon, XIcon, ChevronRightIcon } from "@/components/ui/icons";
 
 const emptyActionClass =
@@ -104,7 +104,7 @@ export function PublicGroupList({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by group name"
             aria-label="Search public groups"
-            className="w-full pl-10 pr-9 py-2.5 bg-white border-2 border-black rounded-xl text-sm font-bold text-black placeholder-neutral-400 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:shadow-[3px_3px_0px_0px_#000] transition-shadow"
+            className="w-full pl-10 pr-9 py-2.5 bg-white border-2 border-black rounded-xl text-sm font-bold text-black placeholder-neutral-500 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:shadow-[3px_3px_0px_0px_#000] transition-shadow"
           />
           {searchQuery && (
             <button
@@ -119,39 +119,19 @@ export function PublicGroupList({
         </div>
 
         {/* Compact Segmented Toggle: All vs My Groups */}
-        <div
-          role="tablist"
-          aria-label="Filter groups"
-          data-tour="group-filter"
-          className="flex items-center gap-1 p-1 bg-neutral-100 rounded-xl border-2 border-black w-fit"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filterTab === "all"}
-            onClick={() => handleSelectFilter("all")}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-              filterTab === "all"
-                ? "bg-black text-white shadow-[1px_1px_0px_0px_#000]"
-                : "text-neutral-700 hover:text-black hover:bg-neutral-200"
-            }`}
-          >
-            All
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filterTab === "my-groups"}
-            onClick={() => handleSelectFilter("my-groups")}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-              filterTab === "my-groups"
-                ? "bg-black text-white shadow-[1px_1px_0px_0px_#000]"
-                : "text-neutral-700 hover:text-black hover:bg-neutral-200"
-            }`}
-          >
-            My Groups
-          </button>
-        </div>
+        <SegmentedTabs
+          ariaLabel="Filter groups"
+          dataTour="group-filter"
+          size="sm"
+          fullWidth={false}
+          className="w-fit"
+          value={filterTab}
+          onChange={(next) => handleSelectFilter(next)}
+          items={[
+            { value: "all", label: "All" },
+            { value: "my-groups", label: "My Groups" },
+          ]}
+        />
       </div>
 
       {/* Empty States */}

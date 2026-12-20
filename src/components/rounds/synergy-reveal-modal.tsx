@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { RoundCourtData } from "@/components/rounds/current-round";
 import { CloseButton } from "@/components/ui/close-button";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { ZapIcon, AlertTriangleIcon, InfoIcon, XIcon } from "@/components/ui/icons";
 
 import type { CourtSynergiesMap, TeamSynergyInfo } from "@/lib/synergy/lineup";
@@ -265,14 +266,43 @@ export function SynergyRevealModal({
   playerAccounts,
   sessionId,
 }: SynergyRevealModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, isOpen);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="synergy-reveal-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black focus:outline-none"
+      >
         <div className="mb-4 flex items-center justify-between border-b-2 border-neutral-100 pb-3">
           <div>
-            <h2 className="font-display text-2xl font-black uppercase flex items-center gap-2">
+            <h2
+              id="synergy-reveal-modal-title"
+              className="font-display text-2xl font-black uppercase flex items-center gap-2"
+            >
               <ZapIcon className="h-6 w-6 text-black shrink-0" />
               <span>Court Synergy &amp; Chemistry</span>
             </h2>

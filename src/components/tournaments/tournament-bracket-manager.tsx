@@ -392,7 +392,7 @@ export function TournamentBracketManager({
                   required
                   value={tournamentName}
                   onChange={(e) => setTournamentName(e.target.value)}
-                  className="min-w-0 max-w-xs font-display text-2xl sm:text-3xl font-black uppercase bg-white border-2 border-black rounded-xl px-3 py-1.5 shadow-[2px_2px_0px_0px_#000] focus:outline-none"
+                  className="min-w-0 max-w-xs font-display text-2xl sm:text-3xl font-black uppercase bg-white border-2 border-black rounded-xl px-3 py-1.5 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
                   autoFocus
                 />
                 <Button

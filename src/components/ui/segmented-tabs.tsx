@@ -5,6 +5,8 @@ import React from "react";
 export interface SegmentedTabItem<T extends string = string> {
   value: T;
   label: React.ReactNode;
+  id?: string;
+  ariaControls?: string;
   testId?: string;
   ariaLabel?: string;
 }
@@ -15,6 +17,7 @@ export interface SegmentedTabsProps<T extends string = string> {
   onChange: (value: T) => void;
   ariaLabel: string;
   dataTour?: string;
+  dataTestId?: string;
   fullWidth?: boolean;
   disabled?: boolean;
   size?: "md" | "sm";
@@ -33,6 +36,7 @@ export function SegmentedTabs<T extends string = string>({
   onChange,
   ariaLabel,
   dataTour,
+  dataTestId,
   fullWidth = true,
   disabled = false,
   size = "md",
@@ -44,19 +48,30 @@ export function SegmentedTabs<T extends string = string>({
 
   const containerSizeClass =
     size === "sm"
-      ? "gap-1 rounded-xl p-1"
+      ? "gap-0.5 rounded-xl p-0.5"
       : "gap-1 rounded-2xl p-1.5";
 
   const buttonSizeClass =
     size === "sm"
-      ? "min-h-8 rounded-lg py-1 px-3 text-xs"
+      ? "relative min-h-7 rounded-[9px] py-1 px-2.5 text-xs before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-['']"
       : "min-h-11 rounded-xl py-2 px-4 text-sm";
+
+  const activeTabClass =
+    size === "sm"
+      ? "bg-[#ccff00] text-black border border-black"
+      : "bg-[#ccff00] text-black border-2 border-black";
+
+  const inactiveTabClass =
+    size === "sm"
+      ? "bg-transparent text-neutral-600 hover:text-black border border-transparent"
+      : "bg-transparent text-neutral-600 hover:text-black border-2 border-transparent";
 
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
       data-tour={dataTour}
+      data-testid={dataTestId}
       className={`${layoutClass} ${containerSizeClass} border-2 border-black bg-white${
         className ? ` ${className}` : ""
       }`}
@@ -68,7 +83,9 @@ export function SegmentedTabs<T extends string = string>({
             key={item.value}
             type="button"
             role="tab"
+            id={item.id}
             aria-selected={isActive}
+            aria-controls={item.ariaControls}
             aria-label={item.ariaLabel}
             data-testid={item.testId}
             disabled={disabled}
@@ -76,9 +93,7 @@ export function SegmentedTabs<T extends string = string>({
             className={`${
               fullWidth ? "" : "flex-1 sm:flex-initial "
             }${buttonSizeClass} font-black transition-[background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 select-none touch-manipulation ${
-              isActive
-                ? "bg-[#ccff00] text-black border-2 border-black"
-                : "bg-transparent text-neutral-600 hover:text-black border-2 border-transparent"
+              isActive ? activeTabClass : inactiveTabClass
             }`}
           >
             {item.label}

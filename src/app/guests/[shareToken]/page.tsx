@@ -85,7 +85,7 @@ export default async function GuestProfilePage({
   );
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 lg:p-8 pb-24">
+    <main className="min-h-dvh p-4 sm:p-6 lg:p-8 pb-24">
       <div className="mx-auto max-w-2xl lg:max-w-6xl xl:max-w-7xl space-y-5">
         {viewerAccountId && (
           <div>

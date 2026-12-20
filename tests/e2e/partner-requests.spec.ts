@@ -14,7 +14,7 @@ test("a member requests a friend and an organizer approves it for future rounds"
     await sheet.getByRole("button", { name: "Add Guest", exact: true }).click();
     for (const name of ["Sam Requested", "Casey Guest", "Drew Guest"]) {
       await sheet.locator("#guest-player-name").fill(name);
-      await sheet.getByRole("button", { name: "Add Guest to Roster", exact: true }).click();
+      await sheet.getByRole("button", { name: "+ Add Guest", exact: true }).click();
       await expect(sheet.locator("#guest-player-name")).toHaveValue("");
     }
     await closeAddPlayerModal(page);
