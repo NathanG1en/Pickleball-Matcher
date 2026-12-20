@@ -6,6 +6,7 @@ import Link from "next/link";
 import { clearGuestSessionAction, joinGroupViaInviteAction } from "@/app/actions/player-account";
 import { formatDupr } from "@/lib/domain/rating-display";
 import { saveRecentGroup } from "@/lib/storage/recent-groups";
+import { CloseButton } from "@/components/ui/close-button";
 
 interface AccountSummary {
   id: string;
@@ -83,13 +84,7 @@ export function JoinGroupClient({
 
   const renderJoinCard = (badge: string, children: React.ReactNode) => (
     <section className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-surface p-6 sm:p-8 text-center space-y-5">
-      <Link
-        href="/"
-        aria-label="Return home"
-        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black text-xl font-black hover:bg-warning cursor-pointer"
-      >
-        ×
-      </Link>
+      <CloseButton href="/" ariaLabel="Return home" className="absolute right-4 top-4" />
       <div className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-accent border-2 border-black">
         {badge}
       </div>
@@ -227,7 +222,7 @@ export function JoinGroupClient({
       </div>
 
       <p className="text-sm font-bold text-neutral-700">
-        You were invited to join this group. Sign in or create an account to continue.
+        You were invited to join this group! Sign in or create an account to continue:
       </p>
 
       {/* Sign In or Create Account */}
@@ -247,7 +242,7 @@ export function JoinGroupClient({
       </div>
 
       <p className="text-xs font-semibold text-neutral-600">
-        Player accounts keep track of ratings, matches, and synergies across all your devices.
+        Player accounts keep track of ratings, matches, and your training progress.
       </p>
     </>
   );
