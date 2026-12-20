@@ -13,6 +13,7 @@ import {
   Label,
   Modal,
   RatingSlider,
+  SegmentedTabs,
   Toast,
   CustomDropdown,
 } from "@/components/ui";
@@ -231,6 +232,27 @@ describe("Reusable UI Components", () => {
 
       const iconClass = buttonVariants({ variant: "icon", size: "icon" });
       expect(iconClass).toContain("w-11 h-11");
+    });
+  });
+
+  describe("SegmentedTabs", () => {
+    it("renders white bordered container with lime active tab and aria-selected states", () => {
+      const html = renderToStaticMarkup(
+        <SegmentedTabs
+          ariaLabel="Training sections"
+          value="training"
+          onChange={() => {}}
+          items={[
+            { value: "training", label: "Your Training", testId: "tab-your-training" },
+            { value: "library", label: "Drill Library", testId: "tab-drill-library" },
+          ]}
+        />
+      );
+      expect(html).toContain('role="tablist"');
+      expect(html).toContain("shadow-[3px_3px_0px_0px_#000]");
+      expect(html).toContain('aria-selected="true"');
+      expect(html).toContain('aria-selected="false"');
+      expect(html).toContain("bg-[#ccff00] text-black border-2 border-black");
     });
   });
 

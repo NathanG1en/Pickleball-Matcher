@@ -14,6 +14,7 @@ import {
 } from "./court-location-autocomplete";
 import { useViewerLocation } from "./use-viewer-location";
 import { usePollWeather, type WeatherQueryItem } from "./use-poll-weather";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 
 interface AudienceOption {
   readonly accountId: string;
@@ -408,35 +409,20 @@ export function CreatePollForm({
       <section className="space-y-3">
         <h2 className="font-display text-xl font-black uppercase text-black">Invite</h2>
 
-        <div className="grid grid-cols-2 gap-1 rounded-2xl border-2 border-black bg-white p-1.5 shadow-[3px_3px_0px_0px_#000]">
-          <button
-            type="button"
-            data-testid="invite-everyone-button"
-            onClick={() => {
-              setInviteMode("everyone");
+        <SegmentedTabs
+          ariaLabel="Invite audience mode"
+          value={inviteMode}
+          onChange={(nextMode) => {
+            setInviteMode(nextMode);
+            if (nextMode === "everyone") {
               setSelectedAudience(members.map((m) => m.accountId));
-            }}
-            className={`rounded-xl py-2.5 px-3 text-sm font-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-              inviteMode === "everyone"
-                ? "bg-[#ccff00] text-black border-2 border-black"
-                : "bg-transparent text-neutral-600 hover:text-black border-2 border-transparent"
-            }`}
-          >
-            Everyone ({members.length})
-          </button>
-          <button
-            type="button"
-            data-testid="invite-specific-button"
-            onClick={() => setInviteMode("specific")}
-            className={`rounded-xl py-2.5 px-3 text-sm font-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-              inviteMode === "specific"
-                ? "bg-[#ccff00] text-black border-2 border-black"
-                : "bg-transparent text-neutral-600 hover:text-black border-2 border-transparent"
-            }`}
-          >
-            Pick players
-          </button>
-        </div>
+            }
+          }}
+          items={[
+            { value: "everyone", label: `Everyone (${members.length})`, testId: "invite-everyone-button" },
+            { value: "specific", label: "Pick players", testId: "invite-specific-button" },
+          ]}
+        />
 
         {inviteMode === "specific" && (() => {
           const allSelected = members.every(

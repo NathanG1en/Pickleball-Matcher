@@ -157,6 +157,6 @@ Accessible to group hosts and organizers from the group dashboard:
 
 ## Visual Styling & Design System
 - **Cream Cards & White Controls**: Top-level cards (`All-time practice`, `Personal Training Plan`, `Training Activity`, `Personal Bests`, `Drill Filter`, and `Weekly Training` banner) use warm cream (`#FFFDF7`), `rounded-2xl`, and crisp 2px borders (`border-2 border-black`) without drop shadows, while interactive controls, filter chips, and nested boxes use pure white (`#FFFFFF`).
-- **Selection vs. Primary Action**: Active tabs in `TrainingHubTabs` use solid black (`bg-black text-white`) matching `GroupTabs`, reserving lime (`#ccff00`) for primary action CTAs.
+- **Segmented Tabs (`SegmentedTabs`)**: `TrainingHubTabs` and the drill attempt drawer use the shared `<SegmentedTabs>` primitive (white `rounded-2xl border-2 border-black shadow-[3px_3px_0px_0px_#000]` container with a lime `bg-[#ccff00] border-2 border-black` active tab), matching the Invite toggle in Create Poll.
 - **Interactive Element Shadows**: Offset drop shadows (`shadow-[2px_2px_0px_0px_#000]` or `shadow-[3px_3px_0px_0px_#000]`) are reserved exclusively for interactive elements like action buttons and clickable links. Non-clickable containers and cards omit drop shadows.
 
