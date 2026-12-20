@@ -270,7 +270,7 @@ describe("GroupOrganizersPanel and Actions", () => {
       expect(html).toContain('role="separator"');
       expect(html).toContain("rounded-[20px]");
       expect(html).toContain("border-[2.5px]");
-      expect(html).toContain("bg-[#FFFDF6]");
+      expect(html).toContain("bg-white");
 
       // Verify Link/merge account and Edit guest option exists for guest player
       expect(html).toContain("Link/merge account");

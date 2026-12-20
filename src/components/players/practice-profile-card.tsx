@@ -294,7 +294,7 @@ export function PracticeProfileCard({ profile }: { readonly profile: PracticePro
             {collapsedSummary(profile)}
           </p>
         </div>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_0px_#000]">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-white">
           <ChevronDownIcon className="h-4 w-4 transition-transform group-open/practice:rotate-180" />
           <span className="sr-only">Show or hide practice profile</span>
         </span>

@@ -39,7 +39,7 @@ export function ForgotPasswordForm() {
           {message}
         </Alert>
         {localDevUrl && (
-          <div className="rounded-xl border-2 border-black bg-[#ccff00] p-3 text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000]">
+          <div className="rounded-xl border-2 border-black bg-[#ccff00] p-3 text-xs font-bold text-black">
             <p className="font-bold text-xs">Local Development Link:</p>
             <Link
               href={localDevUrl}

@@ -345,7 +345,7 @@ export function TeamTournamentCreationForm({
       )}
 
       {/* Tournament Details */}
-      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_#000] space-y-4">
+      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 space-y-4">
         <h2 className="font-display text-lg font-black uppercase text-black">
           Team Tournament Details
         </h2>
@@ -365,7 +365,7 @@ export function TeamTournamentCreationForm({
       </section>
 
       {/* Attending Players */}
-      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_#000] space-y-4">
+      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-display text-lg font-black uppercase text-black">
@@ -460,7 +460,7 @@ export function TeamTournamentCreationForm({
               </button>
             </div>
           </div>
-          <div className="bg-white border-2 border-black rounded-xl p-3 shadow-[2px_2px_0px_0px_#000]">
+          <div className="bg-white border-2 border-black rounded-xl p-3">
             <RatingSlider
               id="team-tournament-guest-rating"
               dataTestId="team-tournament-guest-rating"
@@ -474,7 +474,7 @@ export function TeamTournamentCreationForm({
       </section>
 
       {/* Pre-Formed Doubles Partners (Lock Pairs) */}
-      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_#000] space-y-4">
+      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 space-y-4">
         <div>
           <h2 className="font-display text-lg font-black uppercase text-black flex items-center gap-2">
             <span>🤝 Pre-Formed Doubles Pairs</span>
@@ -586,7 +586,7 @@ export function TeamTournamentCreationForm({
       </section>
 
       {/* Team Roster Setup & Auto-Balancing */}
-      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_#000] space-y-4">
+      <section className="bg-white border-2 border-black rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <h2 className="font-display text-lg font-black uppercase text-black">

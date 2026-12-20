@@ -200,7 +200,7 @@ function MergeGuestModalContent({
     >
       {isConfirming ? (
         <div data-testid="merge-confirm-dialog" className="space-y-4 pt-1">
-          <div className="rounded-xl border-2 border-black bg-amber-50 p-3 shadow-[2px_2px_0px_0px_#000]">
+          <div className="rounded-xl border-2 border-black bg-amber-50 p-3">
             <p
               data-testid="merge-confirm-message"
               className="text-sm font-black text-neutral-900"
@@ -307,7 +307,7 @@ function MergeGuestModalContent({
               />
             )}
 
-            <div className="max-h-52 overflow-y-auto rounded-xl border-2 border-black bg-white p-1.5 shadow-[2px_2px_0px_0px_#000] space-y-1">
+            <div className="max-h-52 overflow-y-auto rounded-xl border-2 border-black bg-white p-1.5 space-y-1">
               {filteredCandidates.length === 0 ? (
                 <p className="p-3 text-center text-xs font-semibold text-neutral-600">
                   No guest players found.

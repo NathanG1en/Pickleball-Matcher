@@ -175,7 +175,7 @@ export function OrganizersTab({
   if (!canManageOrganizers) {
     return (
       <div className="space-y-4">
-        <div className="p-4 rounded-xl border-2 border-black bg-neutral-100 text-neutral-800 text-xs font-bold shadow-[2px_2px_0px_0px_#000]">
+        <div className="p-4 rounded-xl border-2 border-black bg-neutral-100 text-neutral-800 text-xs font-bold">
           You do not have permission to manage organizers for this group. Contact the group host to request access.
         </div>
       </div>
@@ -228,7 +228,7 @@ export function OrganizersTab({
             )}
           </div>
 
-          <div className="rounded-xl border-2 border-black bg-white divide-y-2 divide-neutral-100 shadow-[2px_2px_0px_0px_#000] max-h-56 overflow-y-auto">
+          <div className="rounded-xl border-2 border-black bg-white divide-y-2 divide-neutral-100 max-h-56 overflow-y-auto">
             {displayOrganizers.map((org) => (
               <div
                 key={org.accountId}
@@ -381,7 +381,7 @@ export function OrganizersTab({
           </div>
 
           {/* Candidates List */}
-          <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-2 max-h-48 overflow-y-auto space-y-1 shadow-[2px_2px_0px_0px_#000]">
+          <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-2 max-h-48 overflow-y-auto space-y-1">
             {filteredCandidates.length === 0 ? (
               <p className="p-3 text-center text-xs font-bold text-neutral-600">
                 {candidatePlayers.length === 0

@@ -184,7 +184,7 @@ export default async function HomePage({
             >
               FAIR ROUNDS.
               <br />
-              <span className="inline-block mt-1.5 sm:mt-2 bg-[#ccff00] text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] rounded-xl -rotate-1">
+              <span className="inline-block mt-1.5 sm:mt-2 bg-[#ccff00] text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black rounded-xl -rotate-1">
                 FRESH PARTNERS.
               </span>
             </h1>
@@ -298,7 +298,7 @@ export default async function HomePage({
           >
             FAIR ROUNDS.
             <br />
-            <span className="inline-block mt-1.5 sm:mt-2 bg-[#ccff00] text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] rounded-xl -rotate-1">
+            <span className="inline-block mt-1.5 sm:mt-2 bg-[#ccff00] text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black rounded-xl -rotate-1">
               FRESH PARTNERS.
             </span>
           </h1>
@@ -320,7 +320,7 @@ export default async function HomePage({
           className="pt-1.5 sm:pt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-3.5 sm:gap-4 w-full max-w-3xl mx-auto px-1 sm:px-2"
         >
           <div className="flex items-center gap-2.5 text-left min-w-[120px] flex-1">
-            <span className="w-8 h-8 rounded-full bg-[#ccff00] border-2 border-black flex items-center justify-center font-display font-black text-sm text-black shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
+            <span className="w-8 h-8 rounded-full bg-[#ccff00] border-2 border-black flex items-center justify-center font-display font-black text-sm text-black shrink-0">
               {playerAccount.username.charAt(0).toUpperCase()}
             </span>
             <div className="min-w-0">

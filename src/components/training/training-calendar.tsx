@@ -363,7 +363,7 @@ export function TrainingCalendar({
           >
             Today
           </button>
-          <div className="flex items-center bg-white border-2 border-black rounded-lg shadow-[1px_1px_0px_0px_#000] overflow-hidden">
+          <div className="flex items-center bg-white border-2 border-black rounded-lg overflow-hidden">
             <button
               type="button"
               onClick={prevMonth}
@@ -412,7 +412,7 @@ export function TrainingCalendar({
 
         <div className="bg-white border-2 border-black rounded-xl p-2.5 sm:p-3 text-center">
           <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none flex items-center justify-center gap-1">
-            {streakWeeks} <span className="text-xs text-neutral-400 font-normal">{streakWeeks === 1 ? "week" : "weeks"}</span> {streakWeeks > 0 && <span aria-hidden="true" className="text-base">🔥</span>}
+            {streakWeeks} <span className="text-xs text-neutral-600 font-normal">{streakWeeks === 1 ? "week" : "weeks"}</span> {streakWeeks > 0 && <span aria-hidden="true" className="text-base">🔥</span>}
           </span>
           <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Current Streak</span>
         </div>
@@ -425,7 +425,7 @@ export function TrainingCalendar({
           {DAYS_OF_WEEK.map((day) => (
             <span
               key={day}
-              className="text-[10px] sm:text-[11px] font-bold uppercase text-neutral-400"
+              className="text-[10px] sm:text-[11px] font-bold uppercase text-neutral-600"
             >
               {day}
             </span>

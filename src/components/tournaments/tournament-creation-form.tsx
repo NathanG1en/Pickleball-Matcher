@@ -184,13 +184,13 @@ export function TournamentCreationForm({
   return (
     <form onSubmit={handleSubmit} className="tournament-creation-form space-y-6 pb-28 text-black">
       {error && (
-        <div role="alert" className="p-4 rounded-xl bg-rose-950/60 border-2 border-rose-800 text-rose-200 text-sm font-bold shadow-[3px_3px_0px_0px_#000]">
+        <div role="alert" className="p-4 rounded-xl bg-rose-950/60 border-2 border-rose-800 text-rose-200 text-sm font-bold">
           {error}
         </div>
       )}
 
       {/* Tournament Details Card */}
-      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000]">
+      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
         <h2 className="font-display text-2xl font-black uppercase text-black mb-1">
           Tournament Details
         </h2>
@@ -215,12 +215,12 @@ export function TournamentCreationForm({
       </section>
 
       {/* Division Selection Card */}
-      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000]">
+      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="font-display text-2xl font-black uppercase text-black">Select Divisions</h2>
             <p className="text-sm font-black text-black mt-1">
-              <span className="bg-[#ccff00] px-2.5 py-0.5 border border-black rounded-md shadow-[1px_1px_0px_0px_#000]">
+              <span className="bg-[#ccff00] px-2.5 py-0.5 border border-black rounded-md">
                 {divisionsCount} division{divisionsCount === 1 ? "" : "s"} selected
               </span>
             </p>
@@ -294,12 +294,12 @@ export function TournamentCreationForm({
       </section>
 
       {/* Players Selection Card */}
-      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000]">
+      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="font-display text-2xl font-black uppercase text-black">Who is Playing Today?</h2>
             <p className="text-sm font-black text-black mt-1">
-              <span className="bg-[#ccff00] px-2.5 py-0.5 border border-black rounded-md shadow-[1px_1px_0px_0px_#000]">
+              <span className="bg-[#ccff00] px-2.5 py-0.5 border border-black rounded-md">
                 {playersCount} players selected
               </span>
             </p>
@@ -406,7 +406,7 @@ export function TournamentCreationForm({
               </button>
             </div>
           </div>
-          <div className="bg-white border-2 border-black rounded-xl p-3 shadow-[2px_2px_0px_0px_#000]">
+          <div className="bg-white border-2 border-black rounded-xl p-3">
             <RatingSlider
               id="tournament-guest-rating"
               dataTestId="tournament-guest-rating"

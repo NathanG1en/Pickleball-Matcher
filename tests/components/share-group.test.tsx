@@ -104,7 +104,7 @@ describe("Share Group and Join Feature", () => {
       );
       expect(html).toContain("Share");
       expect(html).toContain('aria-label="Share group link and QR code"');
-      expect(html).toContain("h-10");
+      expect(html).toContain("min-h-11");
       expect(html).toContain("font-bold text-sm");
     });
 

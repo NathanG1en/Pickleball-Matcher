@@ -400,7 +400,7 @@ export function DrillLibrary({
 
       {/* Empty State */}
       {items.length > 0 && visibleCount === 0 && (
-        <div className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-6 text-center text-sm font-bold text-neutral-600 shadow-[2px_2px_0px_0px_#000]">
+        <div className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-6 text-center text-sm font-bold text-neutral-600">
           {searchQuery.trim() ? (
             <p>No drills matching &ldquo;{searchQuery}&rdquo; in {scopeLabel}.</p>
           ) : activeCategory !== "all" ? (

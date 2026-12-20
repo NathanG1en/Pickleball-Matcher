@@ -496,7 +496,7 @@ function CurrentRoundEditor({
 
       {/* Manual Override Status Banner */}
       {round.status === "proposed" && isUnlocked && (
-        <div className="p-4 bg-amber-100 border-[3px] border-black rounded-2xl shadow-[4px_4px_0px_0px_#000] space-y-2">
+        <div className="p-4 bg-amber-100 border-[3px] border-black rounded-2xl space-y-2">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ZapIcon className="h-5 w-5 text-black shrink-0" />
@@ -524,7 +524,7 @@ function CurrentRoundEditor({
           </div>
 
           {hasModifications && (
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-300 border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000]">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-300 border-2 border-black text-xs font-bold">
               <AlertTriangleIcon className="h-3.5 w-3.5 shrink-0" />
               <span>{modificationCount} manual position {modificationCount === 1 ? "change" : "changes"} active</span>
             </div>
@@ -534,7 +534,7 @@ function CurrentRoundEditor({
 
       {/* Selected Player Floating Bar (Tap-to-Swap helper) */}
       {selectedPlayerId && (
-        <div className="sticky top-4 z-30 p-3 bg-[#ccff00] border-[3px] border-black rounded-2xl shadow-[4px_4px_0px_0px_#000] flex items-center justify-between gap-3 motion-safe:animate-pulse">
+        <div className="sticky top-4 z-30 p-3 bg-[#ccff00] border-[3px] border-black rounded-2xl flex items-center justify-between gap-3 motion-safe:animate-pulse">
           <div className="flex items-center gap-2">
             <span className="text-base font-bold flex items-center gap-1.5">
               <TargetIcon className="h-4 w-4 shrink-0" />
@@ -559,7 +559,7 @@ function CurrentRoundEditor({
 
       {/* Unbalanced Court Validation Error */}
       {!isValidLineup && (
-        <div role="alert" className="p-4 bg-[#ff6b6b] border-[3px] border-black rounded-2xl shadow-[4px_4px_0px_0px_#000] text-black">
+        <div role="alert" className="p-4 bg-[#ff6b6b] border-[3px] border-black rounded-2xl text-black">
           <h4 className="font-display font-black uppercase text-sm mb-1 flex items-center gap-1.5">
             <AlertTriangleIcon className="h-4 w-4 shrink-0" />
             <span>Unbalanced Matchups Detected</span>

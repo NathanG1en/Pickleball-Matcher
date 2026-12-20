@@ -248,7 +248,7 @@ export function ActivityCalendar<T>({
         >
           Today
         </button>
-        <div className="flex items-center bg-white border-2 border-black rounded-lg shadow-[1px_1px_0px_0px_#000] overflow-hidden">
+        <div className="flex items-center bg-white border-2 border-black rounded-lg overflow-hidden">
           <button
             type="button"
             onClick={prevMonth}
@@ -277,7 +277,7 @@ export function ActivityCalendar<T>({
           {DAYS_OF_WEEK.map((day) => (
             <span
               key={day}
-              className="text-[10px] sm:text-[11px] font-bold uppercase text-neutral-400"
+              className="text-[10px] sm:text-[11px] font-bold uppercase text-neutral-600"
             >
               {day}
             </span>

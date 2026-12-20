@@ -2546,7 +2546,7 @@ export function OpenPlayManagerClient({
                           </span>
                         )}
                       </div>
-                      <div className="flex border-2 border-black rounded-xl overflow-hidden shadow-[1px_1px_0px_0px_#000] shrink-0">
+                      <div className="flex border-2 border-black rounded-xl overflow-hidden shrink-0">
                         <button
                           type="button"
                           onClick={() => setEditMatchType("doubles")}
