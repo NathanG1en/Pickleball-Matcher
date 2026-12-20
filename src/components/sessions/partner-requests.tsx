@@ -83,7 +83,7 @@ export function PartnerRequests({ groupId, session, players, presentPlayerIds, c
     // run captures the current session version and the parent's current preview callback.
   });
 
-  const buttonClass = "rounded-xl border-2 border-[#111111] bg-white px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0px_0px_#111111] hover:bg-neutral-50 disabled:opacity-50 cursor-pointer";
+  const buttonClass = "rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 disabled:opacity-50 cursor-pointer";
   const locked = disabled || busy;
   return <section data-testid="partner-requests" className="border-t border-[#E5E5E0] pt-4 space-y-3">
     <div className="flex items-center justify-between gap-2">

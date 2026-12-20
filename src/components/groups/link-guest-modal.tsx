@@ -1,6 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
+import { CloseButton } from "@/components/ui/close-button";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import {
   linkGuestPlayerAction,
   linkGuestToGuestAccountAction,
@@ -32,6 +35,8 @@ export function LinkGuestModal({
   onLinked,
 }: LinkGuestModalProps) {
   const [activeTab, setActiveTab] = useState<LinkTab>("public");
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, isOpen);
 
   // Public account search state
   const [query, setQuery] = useState("");
@@ -250,20 +255,21 @@ export function LinkGuestModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="link-guest-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto">
-        <button
-          type="button"
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto focus:outline-none"
+      >
+        <CloseButton
           onClick={onClose}
-          aria-label="Close dialog"
-          className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black bg-white hover:bg-[#fde047] cursor-pointer"
-        >
-          <XIcon className="h-4 w-4" />
-        </button>
+          ariaLabel="Close dialog"
+          className="absolute top-4 right-4"
+        />
 
         <div className="space-y-1 pr-6 text-left">
           <h2
@@ -278,41 +284,20 @@ export function LinkGuestModal({
         </div>
 
         {/* Mode Tabs */}
-        <div role="tablist" aria-label="Link target type" className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "public"}
-            onClick={() => {
-              setActiveTab("public");
-              setPendingGuestMerge(null);
-              setError(null);
-            }}
-            className={`rounded-xl border-2 border-black px-3 py-2 text-xs font-black transition-colors cursor-pointer ${
-              activeTab === "public"
-                ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
-                : "bg-white text-neutral-700 hover:bg-neutral-50"
-            }`}
-          >
-            Public Account
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "guest"}
-            onClick={() => {
-              setActiveTab("guest");
-              setError(null);
-            }}
-            className={`rounded-xl border-2 border-black px-3 py-2 text-xs font-black transition-colors cursor-pointer ${
-              activeTab === "guest"
-                ? "bg-[#ccff00] text-black shadow-[2px_2px_0px_0px_#000]"
-                : "bg-white text-neutral-700 hover:bg-neutral-50"
-            }`}
-          >
-            Guest Profile
-          </button>
-        </div>
+        <SegmentedTabs
+          ariaLabel="Link target type"
+          size="sm"
+          value={activeTab}
+          onChange={(nextTab) => {
+            setActiveTab(nextTab);
+            if (nextTab === "public") setPendingGuestMerge(null);
+            setError(null);
+          }}
+          items={[
+            { value: "public", label: "Public Account" },
+            { value: "guest", label: "Guest Profile" },
+          ]}
+        />
 
         {error && (
           <p role="alert" className="rounded-xl border-2 border-red-500 bg-red-50 p-2.5 text-xs font-bold text-red-600">

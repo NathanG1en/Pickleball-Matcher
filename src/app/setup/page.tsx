@@ -8,7 +8,7 @@ export default async function SetupGroupPage() {
   if (!(await getActivePlayerAccountId())) redirect("/player-login?next=%2Fsetup");
   return (
     <main data-fill-screen className="flex flex-1 items-center justify-center p-4 sm:p-6">
-      <section className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black shadow-[8px_8px_0px_0px_#000] sm:p-8">
+      <section className="relative w-full max-w-md rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black sm:p-8">
         <Link
           href="/players"
           aria-label="Return to profile"

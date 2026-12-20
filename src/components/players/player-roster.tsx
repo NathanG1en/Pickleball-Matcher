@@ -466,7 +466,7 @@ export function PlayerRoster({
                         aria-label={isPinned ? `Unpin ${player.name}` : `Pin ${player.name} to top`}
                         title={isPinned ? "Unpin player" : "Pin player to top"}
                         data-testid={`pin-player-${player.name}`}
-                        className={`w-8 h-8 rounded-lg border-2 border-black flex items-center justify-center transition-all cursor-pointer shadow-[1.5px_1.5px_0px_0px_#171717] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none shrink-0 ${
+                        className={`relative w-8 h-8 rounded-lg border-2 border-black flex items-center justify-center transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer shadow-[1.5px_1.5px_0px_0px_#171717] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none shrink-0 before:absolute before:-inset-1.5 before:content-[''] ${
                           isPinned
                             ? "bg-black text-[#ccff00] hover:bg-neutral-800"
                             : "bg-[#FFFDF7] text-neutral-600 hover:text-black hover:bg-[#ccff00]"

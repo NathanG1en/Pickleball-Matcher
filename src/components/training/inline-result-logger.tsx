@@ -186,7 +186,7 @@ export function InlineResultLogger({
           onClick={() => setIsOpen(true)}
           className={`w-full min-h-[44px] py-2.5 px-4 rounded-2xl text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer flex items-center justify-center gap-2 touch-manipulation select-none ${
             triggerVariant === "volt"
-              ? "bg-[#ccff00] hover:bg-[#b8e600]"
+              ? "bg-[#ccff00] hover:bg-[#b8eb00]"
               : "bg-white hover:bg-[#ccff00] active:bg-[#ccff00]"
           }`}
         >
@@ -491,7 +491,7 @@ export function InlineResultLogger({
           <button
             type="submit"
             disabled={isPending || isUndoing}
-            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-sm sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 touch-manipulation select-none"
+            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 touch-manipulation select-none"
           >
             {isPending ? "Saving..." : lastSavedResultId ? "Save Another Attempt" : "Save Attempt"}
           </button>

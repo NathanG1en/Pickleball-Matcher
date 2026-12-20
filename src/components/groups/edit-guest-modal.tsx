@@ -302,7 +302,7 @@ function EditGuestModalContent({
                   setConfirmRatingInput("");
                   setRatingError(null);
                 }}
-                className="shrink-0 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
+                className="shrink-0 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 Edit
               </button>
@@ -385,7 +385,7 @@ function EditGuestModalContent({
                     setConfirmRatingInput("");
                     setRatingError(null);
                   }}
-                  className="rounded-xl border-2 border-black bg-white hover:bg-neutral-100 px-3 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
+                  className="rounded-xl border-2 border-black bg-white hover:bg-neutral-100 px-3 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -394,7 +394,7 @@ function EditGuestModalContent({
                   data-testid="save-guest-rating-button"
                   disabled={!isRatingConfirmed}
                   onClick={handleRequestRatingConfirmation}
-                  className="rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8e600] px-3 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-500 disabled:border-neutral-400 transition-all cursor-pointer"
+                  className="rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-3 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-500 disabled:border-neutral-400 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                 >
                   Save Rating
                 </button>
@@ -433,7 +433,7 @@ function EditGuestModalContent({
                     setRatingError(null);
                     setRatingStep("editing");
                   }}
-                  className="sm:flex-1 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 px-3 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-50 transition-all cursor-pointer"
+                  className="sm:flex-1 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 px-3 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-50 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                 >
                   Go back
                 </button>
@@ -442,7 +442,7 @@ function EditGuestModalContent({
                   data-testid="confirm-guest-rating-change-button"
                   disabled={isSavingRating}
                   onClick={handleConfirmRatingChange}
-                  className="sm:flex-1 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8e600] px-3 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-50 transition-all cursor-pointer"
+                  className="sm:flex-1 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-3 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-50 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                 >
                   {isSavingRating ? "Saving…" : "Confirm rating change"}
                 </button>

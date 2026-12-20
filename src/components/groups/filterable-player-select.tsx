@@ -141,7 +141,7 @@ export function FilterablePlayerSelect({
             });
           }
         }}
-        className={`w-full flex items-center justify-between text-left rounded-xl border-2 border-black bg-white font-bold transition-all shadow-[2px_2px_0px_0px_#000] focus:outline-none ${
+        className={`w-full flex items-center justify-between text-left rounded-xl border-2 border-black bg-white font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] shadow-[2px_2px_0px_0px_#000] focus:outline-none ${
           sizeVariant === "sm" ? "px-3 py-1.5 text-sm" : "px-3.5 py-2 text-sm"
         } ${
           disabled

@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import type { RoundCourtData } from "@/components/rounds/current-round";
+import { CloseButton } from "@/components/ui/close-button";
 import { ZapIcon, AlertTriangleIcon, InfoIcon, XIcon } from "@/components/ui/icons";
 
 import type { CourtSynergiesMap, TeamSynergyInfo } from "@/lib/synergy/lineup";
@@ -178,7 +179,7 @@ export function SynergyPanel({
             onClick={handleDismiss}
             aria-label="Dismiss synergy notice"
             data-testid="dismiss-synergy-notice-button"
-            className="absolute top-3 right-3 p-1 rounded-lg text-neutral-600 hover:text-black hover:bg-amber-100 active:scale-95 transition-all cursor-pointer"
+            className="absolute top-3 right-3 p-1 rounded-lg text-neutral-600 hover:text-black hover:bg-amber-100 active:scale-95 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
           >
             <XIcon className="h-4 w-4" />
           </button>
@@ -207,7 +208,7 @@ export function SynergyPanel({
                 <div className="rounded-xl border border-black/20 bg-[#e0f2fe] p-2.5 space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-black text-sky-950 truncate">{t1Names}</span>
-                    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_#000] inline-flex items-center gap-1 ${t1Res.badgeStyle}`}>
+                    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold inline-flex items-center gap-1 ${t1Res.badgeStyle}`}>
                       {t1Res.badgeIcon === "zap" && <ZapIcon className="h-3 w-3 shrink-0" />}
                       {t1Res.badgeIcon === "warning" && <AlertTriangleIcon className="h-3 w-3 shrink-0" />}
                       <span>{t1Res.badgeText}</span>
@@ -229,7 +230,7 @@ export function SynergyPanel({
                 <div className="rounded-xl border border-black/20 bg-[#ffedd5] p-2.5 space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-black text-amber-950 truncate">{t2Names}</span>
-                    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_#000] inline-flex items-center gap-1 ${t2Res.badgeStyle}`}>
+                    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold inline-flex items-center gap-1 ${t2Res.badgeStyle}`}>
                       {t2Res.badgeIcon === "zap" && <ZapIcon className="h-3 w-3 shrink-0" />}
                       {t2Res.badgeIcon === "warning" && <AlertTriangleIcon className="h-3 w-3 shrink-0" />}
                       <span>{t2Res.badgeText}</span>
@@ -268,7 +269,7 @@ export function SynergyRevealModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 shadow-[8px_8px_0px_0px_#000] text-black">
+      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-black">
         <div className="mb-4 flex items-center justify-between border-b-2 border-neutral-100 pb-3">
           <div>
             <h2 className="font-display text-2xl font-black uppercase flex items-center gap-2">
@@ -277,14 +278,7 @@ export function SynergyRevealModal({
             </h2>
             <p className="text-xs font-bold text-neutral-600">Historical doubles chemistry across active courts</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="rounded-xl border-2 border-black bg-neutral-100 p-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-200 active:translate-x-[1px] active:translate-y-[1px]"
-          >
-            <XIcon className="h-4 w-4" />
-          </button>
+          <CloseButton onClick={onClose} ariaLabel="Close" />
         </div>
 
         <SynergyPanel

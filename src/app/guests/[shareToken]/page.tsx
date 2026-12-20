@@ -92,7 +92,7 @@ export default async function GuestProfilePage({
             {canReturnToFromGroup && fromGroupId ? (
               <BackButton
                 href={`/g/${encodeURIComponent(fromGroupId)}`}
-                label="Back to Group"
+                label="Group"
                 ariaLabel="Back to group"
               />
             ) : (
@@ -198,7 +198,7 @@ export default async function GuestProfilePage({
             </span>
             <div className="flex-1 h-2.5 rounded-full border-2 border-black bg-neutral-200 overflow-hidden">
               <div
-                className="h-full bg-neutral-700 transition-all"
+                className="h-full bg-neutral-700 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
                 style={{ width: `${Math.min(100, Math.max(0, winRatePercent))}%` }}
               />
             </div>
@@ -256,7 +256,7 @@ export default async function GuestProfilePage({
                     <li key={group.groupId}>
                       <Link
                         href={`/g/${group.groupId}`}
-                        className="group flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                        className="group flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                       >
                         <span className="truncate font-black text-black group-hover:underline">
                           {group.groupName}

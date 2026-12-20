@@ -62,7 +62,7 @@ export function ResetPasswordForm({ token, email }: { token?: string; email?: st
         <div className="pt-2 text-center">
           <Link
             href="/player-login"
-            className="inline-block rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2 text-sm font-bold text-black shadow-[3px_3px_0px_0px_#000] hover:bg-[#b8e600]"
+            className="inline-block rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2 text-sm font-bold text-black shadow-[3px_3px_0px_0px_#000] hover:bg-[#b8eb00]"
           >
             Sign In with New Password →
           </Link>

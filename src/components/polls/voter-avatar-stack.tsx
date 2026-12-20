@@ -133,7 +133,7 @@ export function VoterListSheet({
       closeButtonTestId="close-voter-list-sheet"
     >
       <div className="space-y-4">
-        <div className="pr-8">
+        <div className="pr-14">
           <h2 className="font-display text-2xl font-black uppercase text-black leading-tight break-words">
             {title}
           </h2>

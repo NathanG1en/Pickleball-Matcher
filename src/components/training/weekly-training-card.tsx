@@ -68,7 +68,7 @@ export function WeeklyTrainingCard({
         <div>
           <Link
             href={isOrganizer ? `/g/${groupId}/training/plan/new?returnTo=/g/${groupId}` : "/training"}
-            className="inline-flex items-center justify-center text-center w-full min-h-[44px] py-3 px-4 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+            className="inline-flex items-center justify-center text-center w-full min-h-[44px] py-3 px-4 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
           >
             {isOrganizer ? "Create Weekly Plan →" : "Browse Training Hub →"}
           </Link>
@@ -114,7 +114,7 @@ export function WeeklyTrainingCard({
       {/* Progress Bar */}
       <div className="w-full bg-neutral-200 h-2.5 rounded-full border border-black overflow-hidden mb-4">
         <div
-          className="bg-[#ccff00] h-full transition-all duration-300"
+          className="bg-[#ccff00] h-full transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-300"
           style={{ width: `${progressPercent}%` }}
         />
       </div>
@@ -128,7 +128,7 @@ export function WeeklyTrainingCard({
           return (
             <div
               key={item.id}
-              className={`rounded-2xl border-2 transition-all p-3 sm:p-3.5 ${
+              className={`rounded-2xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] p-3 sm:p-3.5 ${
                 isDone
                   ? "bg-lime-50/70 border-lime-600 text-lime-900"
                   : "bg-white border-black text-black"
@@ -183,7 +183,7 @@ export function WeeklyTrainingCard({
                       className={`px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none transition-colors ${
                         isExpanded
                           ? "bg-black text-[#ccff00]"
-                          : "bg-[#ccff00] text-black hover:bg-[#b8e600]"
+                          : "bg-[#ccff00] text-black hover:bg-[#b8eb00]"
                       }`}
                     >
                       {isExpanded ? "Close" : "+ Log Attempt"}
@@ -222,7 +222,7 @@ export function WeeklyTrainingCard({
       <div className="flex flex-col sm:flex-row gap-2">
         <Link
           href={`/training?group=${groupId}`}
-          className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-center text-sm sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors flex items-center justify-center select-none"
+          className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-center text-sm sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors flex items-center justify-center select-none"
         >
           Practice Weekly Drills →
         </Link>

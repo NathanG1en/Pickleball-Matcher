@@ -111,7 +111,7 @@ export function GroupOptionsMenu({
           aria-label="Group settings"
           data-testid="group-settings-button"
           data-tour="group-options-btn"
-          className="inline-flex h-10 w-10 sm:w-auto sm:px-3.5 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-black bg-white text-sm font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 transition-colors"
+          className="inline-flex h-11 w-11 sm:w-auto sm:px-3.5 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-black bg-white text-sm font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow]"
         >
           <GearIcon className="h-4 w-4 shrink-0" />
           <span className="hidden sm:inline">Settings</span>
@@ -124,7 +124,7 @@ export function GroupOptionsMenu({
             aria-label="Group options"
             aria-expanded={menuOpen}
             data-tour="group-options-btn"
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 transition-colors"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-black bg-white text-xl font-black leading-none text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] select-none transition-[transform,background-color,box-shadow]"
           >
             ···
           </button>
@@ -136,7 +136,7 @@ export function GroupOptionsMenu({
               aria-label="Group actions"
               className={`absolute right-0 ${
                 openUpward ? "bottom-full mb-1.5 dropdown-animate-up" : "top-full mt-1.5 dropdown-animate"
-              } z-40 w-[220px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 space-y-0.5 shadow-[4px_4px_0px_0px_#000]`}
+              } z-40 w-[220px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-white p-2 space-y-0.5`}
             >
               <button
                 type="button"

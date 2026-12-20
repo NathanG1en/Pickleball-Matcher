@@ -21,7 +21,7 @@ export function GroupPollsCard({
   return (
     <section
       data-testid="group-polls-card"
-      className="bg-white border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4"
+      className="bg-[#FFFDF7] border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
@@ -69,7 +69,7 @@ export function GroupPollsCard({
               <Link
                 key={item.poll.id}
                 href={`/g/${groupId}/polls/${item.poll.id}`}
-                className="block rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-[#FEFCE8] p-4 space-y-3 shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+                className="block rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-[#FEFCE8] p-4 space-y-3 shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
               >
                 {/* Row 1: Status pill + deadline/confirmed summary */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -159,7 +159,7 @@ export function GroupPollsCard({
                           <div className="h-2.5 w-full rounded-full border-[1.5px] border-black bg-white overflow-hidden">
                             {pct > 0 && (
                               <div
-                                className={`h-full rounded-full transition-all ${
+                                className={`h-full rounded-full transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                                   isHighlighted ? "bg-[#ccff00]" : "bg-black"
                                 }`}
                                 style={{ width: `${pct}%` }}

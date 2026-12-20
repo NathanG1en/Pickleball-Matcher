@@ -74,7 +74,7 @@ export function DangerZoneTab({
               type="button"
               onClick={onLeaveGroup}
               data-testid="leave-group-menu-item"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-black bg-white hover:bg-red-50 text-[#E32929] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-black bg-white hover:bg-red-50 text-[#E32929] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
             >
               <LogOutIcon className="h-4 w-4 stroke-2" />
               <span>Leave Group</span>
@@ -107,7 +107,7 @@ export function DangerZoneTab({
               setShowConfirmModal(true);
             }}
             data-testid="delete-group-menu-item"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-black bg-[#E32929] hover:bg-red-700 text-white text-sm sm:text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-black bg-[#E32929] hover:bg-red-700 text-white text-sm sm:text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
           >
             <Trash2Icon className="h-4 w-4 stroke-2" />
             <span>Delete Group</span>

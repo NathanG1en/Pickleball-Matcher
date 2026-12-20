@@ -21,7 +21,7 @@ export function PlanProgress({ completed, total }: { readonly completed: number;
         aria-valuenow={completed}
         aria-valuetext={label}
       >
-        <div className="bg-[#ccff00] h-full transition-all duration-300" style={{ width: `${percent}%` }} />
+        <div className="bg-[#ccff00] h-full transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-300" style={{ width: `${percent}%` }} />
       </div>
       <p className="text-xs font-bold text-neutral-700" data-testid="plan-progress-label">
         {label}

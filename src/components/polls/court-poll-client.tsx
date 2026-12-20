@@ -317,7 +317,7 @@ export function CourtPollClient({
             disabled={busyAction !== null}
             onClick={handlePublishAndNotify}
             data-testid="publish-and-notify-button"
-            className="w-full sm:w-auto py-3 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto py-3 px-5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50"
           >
             {busyAction === "publish" ? "Publishing..." : "Publish & notify"}
           </button>
@@ -325,7 +325,7 @@ export function CourtPollClient({
       )}
 
       {data.poll.status !== "draft" && (inAudience || (data.isVotingOpen && isHost)) && (
-        <section className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-4">
+        <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-4">
           {inAudience && (
             <div className="space-y-4">
               <div className="space-y-1">
@@ -502,7 +502,7 @@ export function CourtPollClient({
                 })}
 
                 <div
-                  className={`rounded-2xl border-2 border-black p-3.5 transition-all ${
+                  className={`rounded-2xl border-2 border-black p-3.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                     cantMakeIt ? "bg-neutral-200" : "bg-white"
                   }`}
                 >
@@ -577,7 +577,7 @@ export function CourtPollClient({
                       onClick={() => void handleSaveVote()}
                       disabled={busyAction !== null || isSavedUpToDate}
                       data-testid="save-poll-response-button"
-                      className={`w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl border-2 text-base font-black transition-all ${
+                      className={`w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl border-2 text-base font-black transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                         isSavedUpToDate
                           ? "bg-[#F6F5EE] text-neutral-600 border-neutral-300 cursor-default"
                           : "bg-[#ccff00] hover:bg-[#b8eb00] text-black border-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"

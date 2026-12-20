@@ -656,7 +656,7 @@ export function GroupOrganizersPanel({
           closeButtonAriaLabel="Close add player dialog"
           dataTestId="add-player-sheet"
         >
-            <div>
+            <div className="pr-14">
               <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
                 Add Player or Guest
               </h2>
@@ -673,7 +673,7 @@ export function GroupOrganizersPanel({
                   setAddMode("search");
                   setAddError(null);
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-black rounded-lg transition-all cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-black rounded-lg transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                   addMode === "search"
                     ? "bg-black text-white"
                     : "text-neutral-700 hover:bg-neutral-100"
@@ -688,7 +688,7 @@ export function GroupOrganizersPanel({
                   setAddMode("guest");
                   setAddError(null);
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-black rounded-lg transition-all cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-black rounded-lg transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                   addMode === "guest"
                     ? "bg-black text-white"
                     : "text-neutral-700 hover:bg-neutral-100"
@@ -830,7 +830,7 @@ export function GroupOrganizersPanel({
                               className={`shrink-0 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 ${
                                 result.alreadyInGroup
                                   ? "bg-neutral-200 text-neutral-600 cursor-default"
-                                  : "bg-[#ccff00] text-black hover:bg-[#b8e600] cursor-pointer"
+                                  : "bg-[#ccff00] text-black hover:bg-[#b8eb00] cursor-pointer"
                               }`}
                             >
                               {result.alreadyInGroup ? (
@@ -881,7 +881,7 @@ export function GroupOrganizersPanel({
                               type="button"
                               disabled={addingGuestAccountId === guest.guestAccountId}
                               onClick={() => handleAddSharedGuest(guest)}
-                              className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8e600] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
+                              className="shrink-0 rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
                             >
                               {addingGuestAccountId === guest.guestAccountId ? "Adding…" : "+ Add"}
                             </button>
@@ -942,7 +942,7 @@ export function GroupOrganizersPanel({
                 <button
                   type="submit"
                   disabled={guestSaving || !guestName.trim()}
-                  className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer transition-colors"
+                  className="w-full py-3 px-4 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer transition-colors"
                 >
                   {guestSaving ? "Adding..." : "Add Guest to Roster"}
                 </button>
@@ -966,7 +966,7 @@ export function GroupOrganizersPanel({
           closeButtonAriaLabel="Close import players dialog"
           dataTestId="import-players-sheet"
         >
-          <div>
+          <div className="pr-14">
             <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
               Import Players
             </h2>
@@ -1001,7 +1001,7 @@ export function GroupOrganizersPanel({
                 data-testid="open-import-players-modal-button"
                 data-hydrated={mounted ? "true" : undefined}
                 aria-label="Import players"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 <ImportIcon className="w-3.5 h-3.5" />
                 <span>Import</span>
@@ -1012,7 +1012,7 @@ export function GroupOrganizersPanel({
                 data-testid="open-add-player-modal-button"
                 data-hydrated={mounted ? "true" : undefined}
                 aria-label="Add player or guest"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 <UserPlusIcon className="w-3.5 h-3.5" />
                 <span>Add</span>
@@ -1293,7 +1293,7 @@ export function GroupOrganizersPanel({
                       >
                         <summary
                           aria-label={`Options for ${player.name}`}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg border-2 border-black bg-[#FFFDF7] text-black text-sm font-black leading-none shadow-[1.5px_1.5px_0px_0px_#171717] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer list-none select-none shrink-0"
+                          className="w-8 h-8 flex items-center justify-center rounded-lg border-2 border-black bg-[#FFFDF7] text-black text-sm font-black leading-none shadow-[1.5px_1.5px_0px_0px_#171717] hover:bg-[#ccff00] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer list-none select-none shrink-0"
                         >
                           ···
                         </summary>
@@ -1301,7 +1301,7 @@ export function GroupOrganizersPanel({
                           data-player-menu-dropdown
                           role="menu"
                           aria-label={`Options for ${player.name}`}
-                          className="absolute right-0 top-full mt-1.5 z-40 w-[260px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 dropdown-animate space-y-0.5"
+                          className="absolute right-0 top-full mt-1.5 z-40 w-[260px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-white p-2 dropdown-animate space-y-0.5"
                         >
                           {/* Section 1: Player Actions */}
                           <button
@@ -1484,7 +1484,7 @@ export function GroupOrganizersPanel({
             type="button"
             onClick={() => setIsRosterExpanded((prev) => !prev)}
             data-testid="toggle-roster-expand-button"
-            className="w-full flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-xs sm:text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            className="w-full flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-xs sm:text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
           >
             <span>
               {isRosterExpanded

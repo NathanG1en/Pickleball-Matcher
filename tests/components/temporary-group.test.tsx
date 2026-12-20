@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
 describe("TemporaryGroupClient Component", () => {
   it("renders header with back button and sign in button when logged out", () => {
     const html = renderToStaticMarkup(<TemporaryGroupClient accountId={null} />);
-    expect(html).toContain("← Back");
+    expect(html).toContain("Back");
     expect(html).toContain('aria-label="Go back"');
     expect(html).toContain("Sign In");
     expect(html).toContain('href="/player-login?next=%2Ftemporary%3Fsave%3D1"');
@@ -25,7 +25,7 @@ describe("TemporaryGroupClient Component", () => {
 
   it("renders signed in badge when accountId is provided", () => {
     const html = renderToStaticMarkup(<TemporaryGroupClient accountId="act_12345" />);
-    expect(html).toContain("← Back");
+    expect(html).toContain("Back");
     expect(html).toContain("Signed In");
     expect(html).not.toContain(">Home<");
   });

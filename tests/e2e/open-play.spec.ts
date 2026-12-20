@@ -416,7 +416,7 @@ test.describe("Open Play Workflow", () => {
     // Clicking Go to session navigates to session, where back button points to /players
     await goToSessionBtn.click();
     await expect(page).toHaveURL(`/g/${groupId}/sessions/${sessionId}?from=profile`);
-    const backBtn = page.locator("a:has-text('Back')");
+    const backBtn = page.getByRole("link", { name: "Go back to profile" });
     await expect(backBtn).toBeVisible();
     await expect(backBtn).toHaveAttribute("href", "/players");
     await backBtn.click();
@@ -749,7 +749,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.locator("form").filter({ has: page.locator("#guest-name-input") }).getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByTestId("open-play-attendees")).toContainText("Pickle Guest");
     const form = page.getByTestId("submit-game-card");
-    await form.getByRole("button", { name: "1v1", exact: true }).click();
+    await form.getByRole("tab", { name: "1v1", exact: true }).click();
     await form.getByTestId("select-team-2-player-1").click();
     await page.getByRole("option").filter({ hasText: "Pickle Guest" }).click();
     const score1 = form.getByRole("spinbutton", { name: /(Team|Player) 1 Score/, exact: true });

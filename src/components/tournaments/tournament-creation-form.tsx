@@ -184,13 +184,13 @@ export function TournamentCreationForm({
   return (
     <form onSubmit={handleSubmit} className="tournament-creation-form space-y-6 pb-28 text-black">
       {error && (
-        <div role="alert" className="p-4 rounded-xl bg-rose-950/60 border-2 border-rose-800 text-rose-200 text-sm font-bold shadow-[3px_3px_0px_0px_#000]">
+        <div role="alert" className="p-4 rounded-xl bg-rose-950/60 border-2 border-rose-800 text-rose-200 text-sm font-bold">
           {error}
         </div>
       )}
 
       {/* Tournament Details Card */}
-      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000]">
+      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
         <h2 className="font-display text-2xl font-black uppercase text-black mb-1">
           Tournament Details
         </h2>
@@ -215,12 +215,12 @@ export function TournamentCreationForm({
       </section>
 
       {/* Division Selection Card */}
-      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000]">
+      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="font-display text-2xl font-black uppercase text-black">Select Divisions</h2>
             <p className="text-sm font-black text-black mt-1">
-              <span className="bg-[#ccff00] px-2.5 py-0.5 border border-black rounded-md shadow-[1px_1px_0px_0px_#000]">
+              <span className="bg-[#ccff00] px-2.5 py-0.5 border border-black rounded-md">
                 {divisionsCount} division{divisionsCount === 1 ? "" : "s"} selected
               </span>
             </p>
@@ -254,7 +254,7 @@ export function TournamentCreationForm({
               <label
                 key={division}
                 htmlFor={`division-check-${division}`}
-                className={`flex items-start gap-3 p-3.5 rounded-xl border-2 transition-all select-none ${
+                className={`flex items-start gap-3 p-3.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] select-none ${
                   isSelected
                     ? "bg-[#ccff00] border-black text-black shadow-[3px_3px_0px_0px_#000] cursor-pointer"
                     : isShort
@@ -294,12 +294,12 @@ export function TournamentCreationForm({
       </section>
 
       {/* Players Selection Card */}
-      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000]">
+      <section className="bg-[#FFFDF7] border-[3px] border-black rounded-2xl p-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="font-display text-2xl font-black uppercase text-black">Who is Playing Today?</h2>
             <p className="text-sm font-black text-black mt-1">
-              <span className="bg-[#ccff00] px-2.5 py-0.5 border border-black rounded-md shadow-[1px_1px_0px_0px_#000]">
+              <span className="bg-[#ccff00] px-2.5 py-0.5 border border-black rounded-md">
                 {playersCount} players selected
               </span>
             </p>
@@ -337,7 +337,7 @@ export function TournamentCreationForm({
               <label
                 key={player.id}
                 htmlFor={`player-check-${player.id}`}
-                className={`flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all cursor-pointer select-none ${
+                className={`flex items-center gap-3 p-3.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer select-none ${
                   isSelected
                     ? "bg-[#ccff00] border-black text-black shadow-[3px_3px_0px_0px_#000]"
                     : "bg-[#FFFDF7] border-neutral-300 text-neutral-700 hover:border-black"
@@ -400,13 +400,13 @@ export function TournamentCreationForm({
                 type="button"
                 onClick={handleAddGuest}
                 disabled={!guestName.trim()}
-                className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8e600] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
+                className="px-5 py-2 rounded-xl border-2 border-black bg-[#ccff00] text-black hover:bg-[#b8eb00] text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer shrink-0 transition-colors"
               >
                 Add
               </button>
             </div>
           </div>
-          <div className="bg-white border-2 border-black rounded-xl p-3 shadow-[2px_2px_0px_0px_#000]">
+          <div className="bg-white border-2 border-black rounded-xl p-3">
             <RatingSlider
               id="tournament-guest-rating"
               dataTestId="tournament-guest-rating"

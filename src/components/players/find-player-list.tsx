@@ -92,7 +92,7 @@ export function FindPlayerList({
               type="button"
               onClick={() => setSearchQuery("")}
               aria-label="Clear search"
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-neutral-400 hover:text-black cursor-pointer"
+              className="absolute inset-y-0 right-0 flex items-center pr-3 text-neutral-600 hover:text-black cursor-pointer"
             >
               <XIcon className="h-4 w-4" />
             </button>
@@ -155,7 +155,7 @@ export function FindPlayerList({
                   key={g}
                   type="button"
                   onClick={() => setGenderFilter(g)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border-2 transition-all cursor-pointer ${
+                  className={`px-3 py-1 rounded-lg text-xs font-bold border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                     genderFilter === g
                       ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                       : "bg-white text-black border-black/30 hover:border-black"
@@ -182,7 +182,7 @@ export function FindPlayerList({
                   key={r.key}
                   type="button"
                   onClick={() => setMinRatingFilter(r.key)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border-2 transition-all cursor-pointer ${
+                  className={`px-3 py-1 rounded-lg text-xs font-bold border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                     minRatingFilter === r.key
                       ? "bg-black text-[#ccff00] border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                       : "bg-white text-black border-black/30 hover:border-black"
@@ -230,7 +230,7 @@ export function FindPlayerList({
                 key={player.id}
                 href={`/players/${encodeURIComponent(player.username)}`}
                 data-testid={`player-card-${player.username}`}
-                className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 sm:p-5 shadow-[3px_3px_0px_0px_#000] hover:bg-[#fff9e6] hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all cursor-pointer"
+                className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 sm:p-5 shadow-[3px_3px_0px_0px_#000] hover:bg-[#fff9e6] hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -264,7 +264,7 @@ export function FindPlayerList({
                   </div>
                 </div>
 
-                <div className="flex items-center text-neutral-400 group-hover:text-black group-hover:translate-x-0.5 transition-all shrink-0 ml-1">
+                <div className="flex items-center text-neutral-600 group-hover:text-black group-hover:translate-x-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] shrink-0 ml-1">
                   <ChevronRightIcon className="w-5 h-5 stroke-[2.5]" />
                 </div>
               </Link>

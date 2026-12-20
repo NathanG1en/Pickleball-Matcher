@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeDisplay } from "./qr-code";
-import { CheckIcon, CopyIcon, ShareIcon, XIcon } from "@/components/ui/icons";
+import { CheckIcon, CopyIcon, ShareIcon } from "@/components/ui/icons";
+import { CloseButton } from "@/components/ui/close-button";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 
 export function ShareGroupModal({
   isOpen,
@@ -17,6 +19,8 @@ export function ShareGroupModal({
   groupName: string;
 }) {
   const [copied, setCopied] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, isOpen);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const shareUrl = origin ? `${origin}/g/${groupId}/join` : `/g/${groupId}/join`;
   const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
@@ -85,20 +89,21 @@ export function ShareGroupModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-group-title"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-center text-black shadow-[8px_8px_0px_0px_#000] sm:p-7 space-y-4">
-        <button
-          type="button"
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 text-center text-black sm:p-7 space-y-4 focus:outline-none"
+      >
+        <CloseButton
           onClick={onClose}
-          aria-label="Close share dialog"
-          className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black bg-white hover:bg-[#fde047] cursor-pointer"
-        >
-          <XIcon className="h-4 w-4" />
-        </button>
+          ariaLabel="Close share dialog"
+          className="absolute top-4 right-4"
+        />
 
         <div className="space-y-1 pr-6 text-left">
           <span className="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-[#ccff00] border-2 border-black">
@@ -134,7 +139,7 @@ export function ShareGroupModal({
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 shrink-0 px-3.5 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 shrink-0 px-3.5 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
             >
               {copied ? (
                 <>
@@ -154,7 +159,7 @@ export function ShareGroupModal({
             <button
               type="button"
               onClick={handleNativeShare}
-              className="w-full py-2 px-3 rounded-xl bg-white hover:bg-neutral-50 text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="w-full py-2 px-3 rounded-xl bg-white hover:bg-neutral-50 text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
             >
               Share via Apps…
             </button>
@@ -188,7 +193,7 @@ export function ShareGroupButton({
         type="button"
         onClick={() => setIsOpen(true)}
         aria-label="Share group link and QR code"
-        className={`min-h-10 py-2 px-3.5 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1.5 cursor-pointer ${className}`}
+        className={`min-h-11 py-2 px-3.5 rounded-xl bg-white border-2 border-black font-bold text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] flex items-center gap-1.5 cursor-pointer ${className}`}
       >
         <ShareIcon className="w-4 h-4 shrink-0 stroke-[2.5]" />
         <span>Share</span>

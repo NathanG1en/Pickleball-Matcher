@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
 import { EditableAttemptRow } from "@/components/training/drill-history-client";
 import { EditableTargetBenchmark } from "@/components/training/editable-target-benchmark";
@@ -223,7 +224,7 @@ export function DrillPreviewDrawer({
                 className="w-full shrink-0 snap-start snap-always space-y-4"
               >
                 {/* Header */}
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 pr-14">
                   <h2 className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-black leading-tight">
                     {challenge.title}
                   </h2>
@@ -245,38 +246,15 @@ export function DrillPreviewDrawer({
                 </div>
 
                 {/* Tabs: Score Entry (default) | History */}
-                <div
-                  role="tablist"
-                  aria-label="Drill drawer sections"
-                  className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-neutral-100 border-2 border-black"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === "log"}
-                    onClick={() => setActiveTab("log")}
-                    className={`min-h-[38px] rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer touch-manipulation select-none ${
-                      activeTab === "log"
-                        ? "bg-[#ccff00] text-black border border-black"
-                        : "text-neutral-700 hover:text-black border border-transparent"
-                    }`}
-                  >
-                    Log Attempt
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === "history"}
-                    onClick={() => setActiveTab("history")}
-                    className={`min-h-[38px] rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer touch-manipulation select-none ${
-                      activeTab === "history"
-                        ? "bg-[#ccff00] text-black border border-black"
-                        : "text-neutral-700 hover:text-black border border-transparent"
-                    }`}
-                  >
-                    History
-                  </button>
-                </div>
+                <SegmentedTabs
+                  ariaLabel="Drill drawer sections"
+                  value={activeTab}
+                  onChange={setActiveTab}
+                  items={[
+                    { value: "log", label: "Log Attempt" },
+                    { value: "history", label: "History" },
+                  ]}
+                />
 
                 {/* Tab Panel: Score Entry */}
                 {activeTab === "log" && (
@@ -405,7 +383,7 @@ export function DrillPreviewDrawer({
                     <Link
                       href={historyHref}
                       onClick={onClose}
-                      className="inline-flex items-center justify-center w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors touch-manipulation select-none"
+                      className="inline-flex items-center justify-center w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors touch-manipulation select-none"
                     >
                       View Full History →
                     </Link>
@@ -432,7 +410,7 @@ export function DrillPreviewDrawer({
                   onClick={() => scrollToDrill(idx)}
                   aria-label={`Go to ${entry.challenge.title}`}
                   aria-current={isActive ? "true" : undefined}
-                  className={`h-2.5 rounded-full border border-black transition-all cursor-pointer touch-manipulation ${
+                  className={`h-2.5 rounded-full border border-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation ${
                     isActive
                       ? "w-6 bg-[#ccff00]"
                       : "w-2.5 bg-neutral-200 hover:bg-neutral-300"

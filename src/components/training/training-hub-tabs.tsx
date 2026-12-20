@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { replaceQueryParam } from "@/lib/navigation/tab-memory";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 
 export type TrainingHubTab = "training" | "library";
 
@@ -39,41 +40,17 @@ export function TrainingHubTabs({
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* Segmented Tab Bar */}
-      <div
-        role="tablist"
-        aria-label="Training sections"
-        data-tour="training-tabs"
-        className="inline-flex w-full sm:w-auto p-1 bg-white border-2 border-black rounded-2xl gap-1"
-      >
-        <button
-          type="button"
-          role="tab"
-          data-testid="tab-your-training"
-          aria-selected={activeTab === "training"}
-          onClick={() => handleSelectTab("training")}
-          className={`flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none touch-manipulation ${
-            activeTab === "training"
-              ? "bg-[#ccff00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-              : "bg-transparent text-neutral-700 hover:text-black border-2 border-transparent"
-          }`}
-        >
-          Your Training
-        </button>
-        <button
-          type="button"
-          role="tab"
-          data-testid="tab-drill-library"
-          aria-selected={activeTab === "library"}
-          onClick={() => handleSelectTab("library")}
-          className={`flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer select-none touch-manipulation ${
-            activeTab === "library"
-              ? "bg-[#ccff00] text-black border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-              : "bg-transparent text-neutral-700 hover:text-black border-2 border-transparent"
-          }`}
-        >
-          Drill Library
-        </button>
-      </div>
+      <SegmentedTabs
+        ariaLabel="Training sections"
+        dataTour="training-tabs"
+        fullWidth={false}
+        value={activeTab}
+        onChange={handleSelectTab}
+        items={[
+          { value: "training", label: "Your Training", testId: "tab-your-training" },
+          { value: "library", label: "Drill Library", testId: "tab-drill-library" },
+        ]}
+      />
 
       {/* Tab Panels */}
       <div role="tabpanel" hidden={activeTab !== "training"} className="space-y-4 sm:space-y-5">

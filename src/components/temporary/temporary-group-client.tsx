@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { BackButton } from "@/components/groups/back-button";
+import { BackButton } from "@/components/ui/back-button";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { InfoIcon, ShuffleIcon } from "@/components/ui/icons";
 import { CustomDropdown, useTooltipPosition } from "@/components/ui";
 import { saveTemporaryGroupAction } from "@/app/actions/temporary";
@@ -315,22 +316,19 @@ export function TemporaryGroupClient({
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-xl mx-auto space-y-6 pb-24 text-black">
-      <header className="rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 shadow-[6px_6px_0px_0px_#000] space-y-4">
+      <header className="rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <BackButton
-            onClick={handleBack}
-            className="px-3 py-1.5 rounded-xl bg-white border-2 border-black font-bold text-xs text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
-          />
+          <BackButton onClick={handleBack} />
           <div className="flex items-center gap-2">
             {!accountId ? (
               <Link
                 href={`/player-login?next=${temporaryReturn}`}
-                className="px-3.5 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 Sign In
               </Link>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#dcfce7] border-2 border-black font-bold text-xs text-black shadow-[2px_2px_0px_0px_#000]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#dcfce7] border-2 border-black font-bold text-xs text-black">
                 <span className="w-2 h-2 rounded-full bg-emerald-600 motion-safe:animate-pulse" />
                 Signed In
               </span>
@@ -340,7 +338,7 @@ export function TemporaryGroupClient({
 
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-[#fde047] px-2.5 py-1 text-xs font-bold text-black shadow-[1px_1px_0px_0px_#000]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-[#fde047] px-2.5 py-1 text-xs font-bold text-black">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-600 motion-safe:animate-pulse" />
               Quick Session · Browser only
             </span>
@@ -358,7 +356,7 @@ export function TemporaryGroupClient({
                 aria-label="Browser storage details"
                 title="Browser storage details"
                 data-testid="browser-storage-info-button"
-                className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/40 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 hover:text-black transition-all cursor-pointer"
+                className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/40 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 hover:text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 <InfoIcon className="h-2.5 w-2.5" />
               </button>
@@ -398,9 +396,9 @@ export function TemporaryGroupClient({
 
       {state ? (
         <>
-          <section className="rounded-3xl border-[3px] border-black bg-[#fef08a] p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000] space-y-4">
+          <section className="rounded-3xl border-[3px] border-black bg-[#fef08a] p-5 sm:p-6 space-y-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border border-black shadow-[1px_1px_0px_0px_#000]">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border border-black">
                 Save Session
               </span>
               <h2 className="mt-2 font-display text-2xl font-black uppercase text-black">
@@ -418,7 +416,7 @@ export function TemporaryGroupClient({
                 <button
                   type="button"
                   onClick={() => setSaveDestination("existing")}
-                  className={`py-2 px-3 rounded-xl text-sm font-bold transition-all ${
+                  className={`py-2 px-3 rounded-xl text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                     saveDestination === "existing"
                       ? "bg-black text-[#ccff00] shadow-[2px_2px_0px_0px_#000]"
                       : "bg-transparent text-black hover:bg-yellow-300"
@@ -429,7 +427,7 @@ export function TemporaryGroupClient({
                 <button
                   type="button"
                   onClick={() => setSaveDestination("new")}
-                  className={`py-2 px-3 rounded-xl text-sm font-bold transition-all ${
+                  className={`py-2 px-3 rounded-xl text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                     saveDestination === "new"
                       ? "bg-black text-[#ccff00] shadow-[2px_2px_0px_0px_#000]"
                       : "bg-transparent text-black hover:bg-yellow-300"
@@ -482,7 +480,7 @@ export function TemporaryGroupClient({
                           }
                           setPlayerMappings(updated);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-black text-[#ccff00] text-xs font-bold shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-black text-[#ccff00] text-xs font-bold shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                       >
                         Merge Matching
                       </button>
@@ -551,7 +549,7 @@ export function TemporaryGroupClient({
                   type="button"
                   onClick={saveToAccount}
                   disabled={saving || !selectedGroupId}
-                  className="w-full rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200"
+                  className="w-full rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200"
                 >
                   {saving ? "Attaching Session…" : "Attach Session to Group →"}
                 </button>
@@ -572,7 +570,7 @@ export function TemporaryGroupClient({
                   type="button"
                   onClick={saveToAccount}
                   disabled={saving}
-                  className="w-full rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200"
+                  className="w-full rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200"
                 >
                   {saving ? "Creating Group & Saving Session…" : "Create Group & Save Session →"}
                 </button>
@@ -581,13 +579,13 @@ export function TemporaryGroupClient({
               <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
                 <Link
                   href={`/player-login?next=${temporaryReturn}`}
-                  className="flex-1 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-2.5 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                  className="flex-1 rounded-xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-2.5 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                 >
                   Sign in to save
                 </Link>
                 <Link
                   href={`/player-signup?next=${temporaryReturn}`}
-                  className="rounded-xl border-2 border-black bg-white hover:bg-neutral-100 px-4 py-2.5 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                  className="rounded-xl border-2 border-black bg-white hover:bg-neutral-100 px-4 py-2.5 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                 >
                   Sign up
                 </Link>
@@ -601,10 +599,10 @@ export function TemporaryGroupClient({
             </p>
           )}
 
-          <section className="space-y-4 rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000]">
+          <section className="space-y-4 rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5 sm:p-6">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl font-black uppercase">Players</h2>
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-neutral-100 border border-black shadow-[1px_1px_0px_0px_#000]">
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-neutral-100 border border-black">
                 {state.players.length} total
               </span>
             </div>
@@ -622,7 +620,7 @@ export function TemporaryGroupClient({
 
           <section className="space-y-5">
             {state.currentRound ? (
-              <section className="space-y-4 rounded-3xl border-[3px] border-black bg-[#ccff00] p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000]">
+              <section className="space-y-4 rounded-3xl border-[3px] border-black bg-[#ccff00] p-5 sm:p-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-black">
@@ -633,7 +631,7 @@ export function TemporaryGroupClient({
                       onClick={reshuffle}
                       data-testid="reshuffle-round-button"
                       aria-label="Reshuffle matchups"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white hover:bg-neutral-100 border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white hover:bg-neutral-100 border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                     >
                       <ShuffleIcon className="h-3.5 w-3.5 shrink-0" />
                       <span>Reshuffle</span>
@@ -647,7 +645,7 @@ export function TemporaryGroupClient({
 
                 <div className="space-y-3">
                   {state.currentRound.courts.map((court, index) => (
-                    <div key={court.courtNumber} className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 shadow-[3px_3px_0px_0px_#000] space-y-3">
+                    <div key={court.courtNumber} className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-4 space-y-3">
                       <div className="flex items-center justify-between border-b-2 border-neutral-100 pb-2">
                         <span className="font-display text-xl font-black uppercase">Court {court.courtNumber}</span>
                         <span className="text-xs font-bold px-2 py-0.5 rounded-md border border-black bg-[#fef08a]">
@@ -656,7 +654,7 @@ export function TemporaryGroupClient({
                       </div>
 
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-3 p-2.5 bg-neutral-50 rounded-xl border-2 border-black shadow-[2px_2px_0px_0px_#000]">
+                        <div className="flex items-center justify-between gap-3 p-2.5 bg-neutral-50 rounded-xl border-2 border-black">
                           <span className="text-sm font-black truncate">{court.team1.map((id) => playerName(state.players, id)).join(" & ")}</span>
                           <input
                             aria-label={`Court ${court.courtNumber} team 1 score`}
@@ -676,7 +674,7 @@ export function TemporaryGroupClient({
                           VS
                         </div>
 
-                        <div className="flex items-center justify-between gap-3 p-2.5 bg-neutral-50 rounded-xl border-2 border-black shadow-[2px_2px_0px_0px_#000]">
+                        <div className="flex items-center justify-between gap-3 p-2.5 bg-neutral-50 rounded-xl border-2 border-black">
                           <span className="text-sm font-black truncate">{court.team2.map((id) => playerName(state.players, id)).join(" & ")}</span>
                           <input
                             aria-label={`Court ${court.courtNumber} team 2 score`}
@@ -696,7 +694,7 @@ export function TemporaryGroupClient({
                   ))}
                 </div>
 
-                <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-3 text-xs font-bold shadow-[2px_2px_0px_0px_#000]">
+                <div className="rounded-xl border-2 border-black bg-[#FFFDF7] p-3 text-xs font-bold">
                   Sitting: {state.currentRound.sitting.map((id) => playerName(state.players, id)).join(", ") || "Nobody"}
                 </div>
 
@@ -710,7 +708,7 @@ export function TemporaryGroupClient({
                   type="button"
                   disabled={!isRoundScored(state.currentRound)}
                   onClick={commitRound}
-                  className="w-full rounded-2xl border-2 border-black bg-black hover:bg-neutral-900 text-[#ccff00] px-4 py-3.5 text-base font-bold shadow-[4px_4px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  className="w-full rounded-2xl border-2 border-black bg-black hover:bg-neutral-900 text-[#ccff00] px-4 py-3.5 text-base font-bold shadow-[4px_4px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                 >
                   Save Round
                 </button>
@@ -719,16 +717,16 @@ export function TemporaryGroupClient({
               <button
                 type="button"
                 onClick={propose}
-                className="w-full rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3.5 text-lg font-bold shadow-[4px_4px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all cursor-pointer"
+                className="w-full rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3.5 text-lg font-bold shadow-[4px_4px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
               >
                 {state.rounds.length ? "Generate Next Round" : "Generate First Round"}
               </button>
             )}
 
-            <section className="space-y-4 rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5 sm:p-6 shadow-[6px_6px_0px_0px_#000]">
+            <section className="space-y-4 rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-5 sm:p-6">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-2xl font-black uppercase">Completed Rounds</h2>
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-neutral-100 border border-black shadow-[1px_1px_0px_0px_#000]">
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-neutral-100 border border-black">
                   {state.rounds.length} saved
                 </span>
               </div>
@@ -797,7 +795,7 @@ export function TemporaryGroupClient({
 
           <div className="space-y-2">
             {courtSizes.slice(0, courtCount).map((size, index) => (
-              <div key={index} className="flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-neutral-50 p-3 text-sm font-black shadow-[2px_2px_0px_0px_#000]">
+              <div key={index} className="flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-neutral-50 p-3 text-sm font-black">
                 <span>Court {index + 1}</span>
                 <CustomDropdown
                   ariaLabel={`Court ${index + 1}`}
@@ -836,7 +834,7 @@ export function TemporaryGroupClient({
           <button
             type="submit"
             disabled={parsedNames.length < 2 || parsedNames.length > 128 || courtCapacity > parsedNames.length}
-            className="w-full rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3.5 text-lg font-bold shadow-[4px_4px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:hover:translate-x-0 disabled:hover:translate-y-0 disabled:hover:shadow-[4px_4px_0px_0px_#000] cursor-pointer disabled:cursor-not-allowed"
+            className="w-full rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-4 py-3.5 text-lg font-bold shadow-[4px_4px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 disabled:hover:translate-x-0 disabled:hover:translate-y-0 disabled:hover:shadow-[4px_4px_0px_0px_#000] cursor-pointer disabled:cursor-not-allowed"
           >
             Start Quick Session
           </button>
@@ -924,9 +922,26 @@ function RoundSummary({ round, players }: { round: TemporaryRound; players: Temp
 
 export function ExitWarning({ accountId, onStay, onLeave }: { accountId: string | null; onStay: () => void; onLeave: () => void }) {
   const temporaryReturn = encodeURIComponent("/temporary?save=1");
+  const dialogRef = useRef<HTMLElement>(null);
+  useDialogFocusTrap(dialogRef, true);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onStay();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onStay]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" role="presentation">
-      <section role="dialog" aria-modal="true" aria-labelledby="temporary-exit-title" className="w-full max-w-md space-y-4 rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 sm:p-7 shadow-[8px_8px_0px_0px_#000]">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-4"
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onStay();
+      }}
+    >
+      <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="temporary-exit-title" className="w-full max-w-md space-y-4 rounded-3xl border-[3px] border-black bg-[#FFFDF7] p-6 sm:p-7 focus:outline-none">
         <div className="space-y-1">
           <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#fee2e2] border border-black text-xs font-bold text-red-900">
             Unsaved Progress
@@ -942,13 +957,13 @@ export function ExitWarning({ accountId, onStay, onLeave }: { accountId: string 
           <div className="grid grid-cols-2 gap-2.5">
             <Link
               href={`/player-login?next=${temporaryReturn}`}
-              className="rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-3 py-3 text-center text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="rounded-2xl border-2 border-black bg-[#ccff00] hover:bg-[#b8eb00] px-3 py-3 text-center text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
             >
               Sign in to save
             </Link>
             <Link
               href={`/player-signup?next=${temporaryReturn}`}
-              className="rounded-2xl border-2 border-black bg-[#7dd3fc] hover:bg-sky-300 px-3 py-3 text-center text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="rounded-2xl border-2 border-black bg-[#7dd3fc] hover:bg-sky-300 px-3 py-3 text-center text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
             >
               Sign up
             </Link>
@@ -962,7 +977,7 @@ export function ExitWarning({ accountId, onStay, onLeave }: { accountId: string 
         <button
           type="button"
           onClick={onStay}
-          className="w-full rounded-2xl border-2 border-black bg-white hover:bg-neutral-100 px-4 py-3 text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+          className="w-full rounded-2xl border-2 border-black bg-white hover:bg-neutral-100 px-4 py-3 text-sm font-bold shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
         >
           Keep playing
         </button>

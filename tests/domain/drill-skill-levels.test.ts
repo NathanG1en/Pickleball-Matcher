@@ -17,11 +17,11 @@ describe("drill-skill-levels", () => {
   });
 
   it("formats single, contiguous pair, and all skill level labels", () => {
-    expect(formatDrillSkillLevelLabel(["beginner"])).toBe("Beginner");
-    expect(formatDrillSkillLevelLabel(["intermediate"])).toBe("Intermediate");
-    expect(formatDrillSkillLevelLabel(["advanced"])).toBe("Advanced");
-    expect(formatDrillSkillLevelLabel(["beginner", "intermediate"])).toBe("Beginner–Intermediate");
-    expect(formatDrillSkillLevelLabel(["intermediate", "advanced"])).toBe("Intermediate–Advanced");
+    expect(formatDrillSkillLevelLabel(["beginner"])).toBe("2.0");
+    expect(formatDrillSkillLevelLabel(["intermediate"])).toBe("3.0");
+    expect(formatDrillSkillLevelLabel(["advanced"])).toBe("4.0");
+    expect(formatDrillSkillLevelLabel(["beginner", "intermediate"])).toBe("2.0–3.0");
+    expect(formatDrillSkillLevelLabel(["intermediate", "advanced"])).toBe("3.0–4.0");
     expect(formatDrillSkillLevelLabel(["beginner", "intermediate", "advanced"])).toBe("All Levels");
   });
 

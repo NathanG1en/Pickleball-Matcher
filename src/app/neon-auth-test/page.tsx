@@ -313,7 +313,7 @@ export default function NeonAuthTestPage() {
               <button
                 type="submit"
                 disabled={signUpLoading}
-                className="w-full rounded-xl border-2 border-black bg-[#CCFF00] py-2.5 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:bg-[#b8e600] disabled:opacity-50"
+                className="w-full rounded-xl border-2 border-black bg-[#CCFF00] py-2.5 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:bg-[#b8eb00] disabled:opacity-50"
               >
                 {signUpLoading ? "Contacting Neon Auth…" : "Sign Up & Send Code →"}
               </button>
@@ -369,7 +369,7 @@ export default function NeonAuthTestPage() {
                 <button
                   type="submit"
                   disabled={verifyLoading}
-                  className="flex-1 rounded-xl border-2 border-black bg-[#CCFF00] py-2.5 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:bg-[#b8e600] disabled:opacity-50"
+                  className="flex-1 rounded-xl border-2 border-black bg-[#CCFF00] py-2.5 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:bg-[#b8eb00] disabled:opacity-50"
                 >
                   {verifyLoading ? "Verifying…" : "Confirm Code →"}
                 </button>
@@ -427,7 +427,7 @@ export default function NeonAuthTestPage() {
               <button
                 type="submit"
                 disabled={signInLoading}
-                className="w-full rounded-xl border-2 border-black bg-[#CCFF00] py-2.5 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:bg-[#b8e600] disabled:opacity-50"
+                className="w-full rounded-xl border-2 border-black bg-[#CCFF00] py-2.5 text-sm font-bold shadow-[3px_3px_0px_0px_#000] hover:bg-[#b8eb00] disabled:opacity-50"
               >
                 {signInLoading ? "Signing In…" : "Sign In →"}
               </button>
@@ -457,7 +457,7 @@ export default function NeonAuthTestPage() {
               type="button"
               onClick={checkServerSession}
               disabled={serverCheckLoading}
-              className="rounded-lg border-2 border-black bg-[#CCFF00] px-3 py-1 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8e600] disabled:opacity-50"
+              className="rounded-lg border-2 border-black bg-[#CCFF00] px-3 py-1 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-[#b8eb00] disabled:opacity-50"
             >
               {serverCheckLoading ? "Querying Server…" : "Check Server Session"}
             </button>

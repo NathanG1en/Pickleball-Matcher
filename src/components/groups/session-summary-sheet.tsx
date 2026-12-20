@@ -131,7 +131,7 @@ export function SessionSummarySheet({
       closeButtonAriaLabel="Close session summary"
     >
       {/* Header */}
-      <div className="space-y-1.5">
+      <div className="space-y-1.5 pr-14">
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-xs font-black uppercase tracking-wide">
           {formattedDate ? `${formattedDate} · ` : ""}
           {session.status === "completed" ? "COMPLETED" : "IN PROGRESS"}
@@ -209,7 +209,7 @@ export function SessionSummarySheet({
           href={`/g/${groupId}/sessions/${session.id}`}
           onClick={onClose}
           data-testid="session-summary-link"
-          className="flex items-center justify-center w-full py-3 px-4 rounded-2xl border-2 border-black bg-white hover:bg-neutral-50 text-black font-black text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+          className="flex items-center justify-center w-full py-3 px-4 rounded-2xl border-2 border-black bg-white hover:bg-neutral-50 text-black font-black text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
         >
           View Full Session →
         </Link>

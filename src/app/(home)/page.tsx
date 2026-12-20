@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HomePickleball } from "@/components/home/home-pickleball";
+import { buttonVariants } from "@/components/ui/button";
 import { HomeRecapCard, HomeRecapPortal } from "@/components/home/home-recap-portal";
 import {
   getActiveOrganizerSession,
@@ -183,7 +184,7 @@ export default async function HomePage({
             >
               FAIR ROUNDS.
               <br />
-              <span className="inline-block mt-1.5 sm:mt-2 bg-[#ccff00] text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] rounded-xl -rotate-1">
+              <span className="inline-block mt-1.5 sm:mt-2 bg-[#ccff00] text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black rounded-xl -rotate-1">
                 FRESH PARTNERS.
               </span>
             </h1>
@@ -203,13 +204,21 @@ export default async function HomePage({
           <div className="pt-2 max-w-md mx-auto space-y-3">
             <Link
               href="/player-login"
-              className="block w-full py-3.5 sm:py-4 px-6 rounded-2xl bg-[#ccff00] hover:bg-[#b8eb00] text-black font-bold text-base sm:text-lg border-2 border-black shadow-[3px_3px_0px_0px_#000] sm:shadow-[4px_4px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all text-center cursor-pointer"
+              className={buttonVariants({
+                variant: "primary",
+                size: "lg",
+                className: "w-full rounded-2xl font-bold",
+              })}
             >
               Sign In to Play →
             </Link>
             <Link
               href="/player-signup"
-              className="block w-full py-3 sm:py-3.5 px-6 rounded-2xl bg-white hover:bg-neutral-100 text-black font-bold text-sm sm:text-base border-2 border-black shadow-[3px_3px_0px_0px_#000] transition-all text-center cursor-pointer"
+              className={buttonVariants({
+                variant: "secondary",
+                size: "md",
+                className: "w-full rounded-2xl font-bold",
+              })}
             >
               Create an Account
             </Link>
@@ -219,7 +228,7 @@ export default async function HomePage({
               </p>
               <Link
                 href="/temporary"
-                className="block w-full py-2.5 sm:py-3 px-6 rounded-2xl bg-[#e0f2fe] hover:bg-sky-200 text-black font-bold text-sm sm:text-base border-2 border-black shadow-[3px_3px_0px_0px_#000] transition-all text-center cursor-pointer"
+                className="block w-full py-2.5 sm:py-3 px-6 rounded-2xl bg-[#e0f2fe] hover:bg-sky-200 text-black font-bold text-sm sm:text-base border-2 border-black shadow-[3px_3px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] text-center cursor-pointer"
               >
                 Start a Quick Session
               </Link>
@@ -267,7 +276,7 @@ export default async function HomePage({
 
           <Link
             href={`/g/${activeGroup.id}`}
-            className="inline-flex items-center justify-center py-3 px-5 rounded-xl bg-black hover:bg-neutral-900 text-[#ccff00] font-bold text-sm border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,0.25)] active:translate-x-0.5 active:translate-y-0.5 transition-all shrink-0"
+            className="inline-flex items-center justify-center py-3 px-5 rounded-xl bg-black hover:bg-neutral-900 text-[#ccff00] font-bold text-sm border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,0.25)] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] shrink-0"
           >
             Resume Group Dashboard →
           </Link>
@@ -289,7 +298,7 @@ export default async function HomePage({
           >
             FAIR ROUNDS.
             <br />
-            <span className="inline-block mt-1.5 sm:mt-2 bg-[#ccff00] text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] rounded-xl -rotate-1">
+            <span className="inline-block mt-1.5 sm:mt-2 bg-[#ccff00] text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black rounded-xl -rotate-1">
               FRESH PARTNERS.
             </span>
           </h1>
@@ -311,7 +320,7 @@ export default async function HomePage({
           className="pt-1.5 sm:pt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-3.5 sm:gap-4 w-full max-w-3xl mx-auto px-1 sm:px-2"
         >
           <div className="flex items-center gap-2.5 text-left min-w-[120px] flex-1">
-            <span className="w-8 h-8 rounded-full bg-[#ccff00] border-2 border-black flex items-center justify-center font-display font-black text-sm text-black shadow-[1.5px_1.5px_0px_0px_#000] shrink-0">
+            <span className="w-8 h-8 rounded-full bg-[#ccff00] border-2 border-black flex items-center justify-center font-display font-black text-sm text-black shrink-0">
               {playerAccount.username.charAt(0).toUpperCase()}
             </span>
             <div className="min-w-0">
@@ -325,7 +334,7 @@ export default async function HomePage({
           </div>
           <Link
             href="/players"
-            className="inline-flex items-center justify-center text-center leading-tight px-3.5 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black font-bold text-sm sm:text-sm border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-all shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center text-center leading-tight px-3.5 py-2 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black font-bold text-sm sm:text-sm border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] shrink-0 cursor-pointer"
           >
             View Profile →
           </Link>
@@ -345,7 +354,7 @@ export default async function HomePage({
           <Link
             href="/players/groups"
             data-tour="home-find-groups"
-            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
+            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] font-bold cursor-pointer"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
@@ -366,7 +375,7 @@ export default async function HomePage({
           {/* Action 2: Find Players */}
           <Link
             href="/players/find"
-            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
+            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] font-bold cursor-pointer"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
@@ -387,7 +396,7 @@ export default async function HomePage({
           {/* Action 3: Create A Group */}
           <Link
             href="/setup"
-            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-all font-bold cursor-pointer"
+            className="group flex flex-col p-5 sm:p-6 rounded-2xl border-2 border-black bg-[#FFFDF7] hover:bg-white shadow-[3px_3px_0px_0px_#000] hover:shadow-[5px_5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] font-bold cursor-pointer"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">

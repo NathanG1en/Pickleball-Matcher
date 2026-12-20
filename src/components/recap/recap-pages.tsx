@@ -3,6 +3,7 @@
 import { useEffect, useState, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { AvatarContent } from "@/components/players/avatar-content";
+import { CloseButton } from "@/components/ui/close-button";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { getWrapSummaryRows, type RecapPageData } from "@/lib/recap/recap-engine";
 import {
@@ -844,7 +845,7 @@ function WrapPage({
         onPointerDown={stopBookGesture}
         onPointerUp={stopBookGesture}
         onClick={handleShare}
-        className="recap-share-button w-full rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer disabled:opacity-60"
+        className="recap-share-button w-full rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-60"
       >
         {shareStatus === "sharing"
           ? "Preparing..."
@@ -872,14 +873,10 @@ function WrapPage({
             >
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-display text-2xl font-black uppercase leading-none text-black">Share Recap</h3>
-                <button
-                  type="button"
+                <CloseButton
                   onClick={() => setPreview(null)}
-                  aria-label="Close share dialog"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white text-base font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer"
-                >
-                  ×
-                </button>
+                  ariaLabel="Close share dialog"
+                />
               </div>
               {preview.dataUrl && (
                 /* eslint-disable-next-line @next/next/no-img-element */
@@ -893,7 +890,7 @@ function WrapPage({
                 <button
                   type="button"
                   onClick={handleDownload}
-                  className="w-full rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                  className="w-full rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2.5 text-sm font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                 >
                   {modalFeedback === "downloaded" ? "Image Saved!" : "Download Image"}
                 </button>
@@ -901,14 +898,14 @@ function WrapPage({
                   <button
                     type="button"
                     onClick={handleCopyImage}
-                    className="rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                    className="rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                   >
                     {modalFeedback === "image-copied" ? "Copied!" : "Copy Image"}
                   </button>
                   <button
                     type="button"
                     onClick={handleCopyText}
-                    className="rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                    className="rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                   >
                     {modalFeedback === "text-copied" ? "Copied!" : "Copy Text"}
                   </button>

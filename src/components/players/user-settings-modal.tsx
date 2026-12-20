@@ -10,12 +10,13 @@ import {
 } from "@/app/actions/player-account";
 import { OtpInput, isCompleteOtp } from "@/components/ui/otp-input";
 import { updatePlayerPrivacyAction } from "@/app/actions/players";
+import { CloseButton } from "@/components/ui/close-button";
 import { Toast } from "@/components/ui/toast";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { PushAlertsControl } from "@/components/polls/push-alerts-control";
 import {
   AlertCircleSolidIcon,
   CheckIcon,
-  XIcon,
   ChevronDownIcon,
   EyeIcon,
   EyeOffIcon,
@@ -430,6 +431,9 @@ export function UserSettingsModal({
     }
   };
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, isOpen);
+
   if (!isOpen) return null;
 
   return (
@@ -437,35 +441,34 @@ export function UserSettingsModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
         }
       }}
     >
-      <div className="relative flex flex-col w-full max-w-lg max-h-[88vh] rounded-2xl border-2 border-[#111111] bg-[#FFFDF7] text-[#111111] shadow-[6px_6px_0px_0px_#111111] overflow-hidden">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative flex flex-col w-full max-w-lg max-h-[88vh] rounded-2xl border-[3px] border-black bg-[#FFFDF7] text-black overflow-hidden focus:outline-none"
+      >
         {/* Fixed Header & Underline Tabs */}
         <div className="pt-5 px-5 pb-0 shrink-0 bg-[#FFFDF7]">
           <div className="flex items-center justify-between gap-3 pb-3">
             <h2
               id={titleId}
-              className="min-w-0 font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-[#111111] flex items-center gap-2"
+              className="min-w-0 font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-black flex items-center gap-2"
             >
-              <GearIcon className="h-5 w-5 text-[#111111] shrink-0" />
+              <GearIcon className="h-5 w-5 text-black shrink-0" />
               <span>Settings</span>
             </h2>
             {/* shrink-0 so nothing in the header can push the close button out of the dialog */}
-            <button
-              type="button"
+            <CloseButton
               onClick={onClose}
-              aria-label="Close settings"
+              ariaLabel="Close settings"
               data-testid="settings-close-button"
-              className="inline-flex shrink-0 items-center gap-1 text-neutral-600 hover:text-black hover:bg-neutral-100 active:bg-neutral-200 font-bold text-sm px-2.5 py-1 -mr-1.5 rounded-xl transition-colors cursor-pointer"
-            >
-              <XIcon className="h-4 w-4" />
-              <span>Close</span>
-            </button>
+            />
           </div>
 
           <div
@@ -483,8 +486,8 @@ export function UserSettingsModal({
               onClick={() => setActiveTab("account")}
               className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === "account"
-                  ? "border-[#111111] text-[#111111] font-black"
-                  : "border-transparent text-neutral-500 font-bold hover:text-[#111111]"
+                  ? "border-black text-black font-black"
+                  : "border-transparent text-neutral-500 font-bold hover:text-black"
               }`}
             >
               Account
@@ -500,8 +503,8 @@ export function UserSettingsModal({
               onClick={() => setActiveTab("privacy")}
               className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === "privacy"
-                  ? "border-[#111111] text-[#111111] font-black"
-                  : "border-transparent text-neutral-500 font-bold hover:text-[#111111]"
+                  ? "border-black text-black font-black"
+                  : "border-transparent text-neutral-500 font-bold hover:text-black"
               }`}
             >
               Privacy
@@ -517,8 +520,8 @@ export function UserSettingsModal({
               onClick={() => setActiveTab("notifications")}
               className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === "notifications"
-                  ? "border-[#111111] text-[#111111] font-black"
-                  : "border-transparent text-neutral-500 font-bold hover:text-[#111111]"
+                  ? "border-black text-black font-black"
+                  : "border-transparent text-neutral-500 font-bold hover:text-black"
               }`}
             >
               Alerts
@@ -924,7 +927,7 @@ export function UserSettingsModal({
                 <div
                   key={portion.key}
                   data-testid={`portion-visibility-${portion.key}`}
-                  className="rounded-2xl border-2 border-black bg-white overflow-hidden transition-all shadow-[2px_2px_0px_0px_#000]"
+                  className="rounded-2xl border-2 border-black bg-white overflow-hidden transition-[transform,background-color,box-shadow,border-color,color,opacity] shadow-[2px_2px_0px_0px_#000]"
                 >
                   {/* Drawer Toggle Header */}
                   <button
@@ -1028,7 +1031,7 @@ export function UserSettingsModal({
                                   });
                                 }
                               }}
-                              className={`flex w-full items-center justify-between gap-3 rounded-xl border-2 p-2.5 text-left transition-all ${
+                              className={`flex w-full items-center justify-between gap-3 rounded-xl border-2 p-2.5 text-left transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                                 isExceedingCeiling
                                   ? "border-neutral-200 bg-neutral-100/60 opacity-40 cursor-not-allowed"
                                   : isSelected
@@ -1051,7 +1054,7 @@ export function UserSettingsModal({
 
                               {/* Right: Radio Button (turns green when selected) */}
                               <div
-                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-all ${
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
                                   isSelected
                                     ? "border-black bg-[#ccff00] shadow-[1px_1px_0px_0px_#000]"
                                     : "border-neutral-400 bg-white"

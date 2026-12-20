@@ -329,7 +329,7 @@ export function TrainingCalendar({
         <div>
           <Link
             href="/player-login?returnTo=/training"
-            className="inline-flex items-center justify-center w-full min-h-[44px] py-3 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation select-none"
+            className="inline-flex items-center justify-center w-full min-h-[44px] py-3 px-4 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] touch-manipulation select-none"
           >
             Sign In to View Training Calendar →
           </Link>
@@ -359,16 +359,16 @@ export function TrainingCalendar({
           <button
             type="button"
             onClick={goToToday}
-            className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white hover:bg-neutral-50 text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all touch-manipulation cursor-pointer"
+            className="min-h-11 px-3 py-1 rounded-lg bg-white hover:bg-neutral-50 text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] touch-manipulation cursor-pointer"
           >
             Today
           </button>
-          <div className="flex items-center bg-white border-2 border-black rounded-lg shadow-[1px_1px_0px_0px_#000] overflow-hidden">
+          <div className="flex items-center bg-white border-2 border-black rounded-lg overflow-hidden">
             <button
               type="button"
               onClick={prevMonth}
               aria-label="Previous month"
-              className="min-h-[34px] w-8 flex items-center justify-center hover:bg-neutral-50 border-r border-black/15 text-black transition-colors cursor-pointer"
+              className="min-h-11 w-11 flex items-center justify-center hover:bg-neutral-50 border-r border-black/15 text-black transition-colors cursor-pointer"
             >
               <ChevronLeftIcon className="w-3.5 h-3.5" />
             </button>
@@ -379,7 +379,7 @@ export function TrainingCalendar({
               type="button"
               onClick={nextMonth}
               aria-label="Next month"
-              className="min-h-[34px] w-8 flex items-center justify-center hover:bg-neutral-50 border-l border-black/15 text-black transition-colors cursor-pointer"
+              className="min-h-11 w-11 flex items-center justify-center hover:bg-neutral-50 border-l border-black/15 text-black transition-colors cursor-pointer"
             >
               <ChevronRightIcon className="w-3.5 h-3.5" />
             </button>
@@ -412,7 +412,7 @@ export function TrainingCalendar({
 
         <div className="bg-white border-2 border-black rounded-xl p-2.5 sm:p-3 text-center">
           <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none flex items-center justify-center gap-1">
-            {streakWeeks} <span className="text-xs text-neutral-400 font-normal">{streakWeeks === 1 ? "week" : "weeks"}</span> {streakWeeks > 0 && <span aria-hidden="true" className="text-base">🔥</span>}
+            {streakWeeks} <span className="text-xs text-neutral-600 font-normal">{streakWeeks === 1 ? "week" : "weeks"}</span> {streakWeeks > 0 && <span aria-hidden="true" className="text-base">🔥</span>}
           </span>
           <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Current Streak</span>
         </div>
@@ -425,7 +425,7 @@ export function TrainingCalendar({
           {DAYS_OF_WEEK.map((day) => (
             <span
               key={day}
-              className="text-[10px] sm:text-[11px] font-bold uppercase text-neutral-400"
+              className="text-[10px] sm:text-[11px] font-bold uppercase text-neutral-600"
             >
               {day}
             </span>
@@ -534,7 +534,7 @@ export function TrainingCalendar({
                   }
                   setIsLoggingForDate((prev) => !prev);
                 }}
-                className="shrink-0 min-h-[36px] px-4 py-1.5 rounded-full bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
+                className="shrink-0 min-h-[36px] px-4 py-1.5 rounded-full bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
               >
                 {isLoggingForDate ? "Close Logger" : "+ Log Drill"}
               </button>

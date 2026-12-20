@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeDisplay } from "@/components/groups/qr-code";
-import { CheckIcon, CopyIcon, XIcon } from "@/components/ui/icons";
+import { CheckIcon, CopyIcon } from "@/components/ui/icons";
+import { CloseButton } from "@/components/ui/close-button";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 
 async function copyTextReliably(text: string, fallbackInputId?: string): Promise<boolean> {
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
@@ -53,6 +55,8 @@ export function ShareGuestModal({
   shareToken: string;
 }) {
   const [copied, setCopied] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, isOpen);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const shareUrl = origin ? `${origin}/guests/${shareToken}` : `/guests/${shareToken}`;
   const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
@@ -100,20 +104,21 @@ export function ShareGuestModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-guest-title"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-[#F4F4F5] p-6 text-center text-black sm:p-7 space-y-4">
-        <button
-          type="button"
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative w-full max-w-sm rounded-3xl border-[3px] border-black bg-[#F4F4F5] p-6 text-center text-black sm:p-7 space-y-4 focus:outline-none"
+      >
+        <CloseButton
           onClick={onClose}
-          aria-label="Close share dialog"
-          className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black bg-white hover:bg-neutral-200 cursor-pointer"
-        >
-          <XIcon className="h-4 w-4" />
-        </button>
+          ariaLabel="Close share dialog"
+          className="absolute top-4 right-4"
+        />
 
         <div className="space-y-1 pr-6 text-left">
           <h2 id="share-guest-title" className="font-display text-2xl sm:text-3xl font-black tracking-tight text-black">
@@ -144,7 +149,7 @@ export function ShareGuestModal({
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 shrink-0 px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-black text-white border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 shrink-0 px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-black text-white border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
             >
               {copied ? (
                 <>
@@ -164,7 +169,7 @@ export function ShareGuestModal({
             <button
               type="button"
               onClick={handleNativeShare}
-              className="w-full py-2 px-3 rounded-xl bg-white hover:bg-neutral-50 text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="w-full py-2 px-3 rounded-xl bg-white hover:bg-neutral-50 text-black border-2 border-black font-bold text-sm shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
             >
               Share via Apps…
             </button>

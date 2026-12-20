@@ -159,7 +159,7 @@ export function GroupWeeklyPlanCard({
                 {item.challenge && (
                   <span
                     aria-hidden="true"
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-neutral-400 flex items-center justify-center shrink-0"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-neutral-600 flex items-center justify-center shrink-0"
                   >
                     <ChevronRightIcon className="w-4 h-4" />
                   </span>

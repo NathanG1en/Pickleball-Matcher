@@ -1,0 +1,118 @@
+# Pickleball Matchmaker — Design System (`DESIGN.md`)
+
+Canonical visual tokens, component standards, and interaction rules for the Pickleball Matchmaker web app.
+
+## 1. Visual World & Mode
+
+- **Mode:** Operate (courtside mobile-first utility with desktop parity).
+- **Aesthetic:** Crisp light-mode neobrutalism designed for outdoor readability in sunlight — warm cream surfaces, pure `#000000` ink and borders, high-visibility `#ccff00` pickleball-lime primary actions, and zero decorative blur/gradients.
+- **Color scheme:** Light-only (`color-scheme: light`).
+
+## 2. Color Tokens
+
+Defined in `src/app/globals.css` (`@theme` and `:root`). Prefer semantic token utilities (`bg-accent`, `bg-surface`, `bg-canvas`, `text-ink`, `border-ink`) over raw hex literals.
+
+| Token | Hex | Tailwind Utility | Usage |
+| :--- | :--- | :--- | :--- |
+| `--color-canvas` / `--canvas-bg` | `#f7f4ee` | `bg-canvas` | Page background with subtle dot grid |
+| `--color-surface` / `--neo-cream` | `#FFFDF7` | `bg-surface` | Primary cards, modals, bottom sheets, headers |
+| `--color-ink` / `--neo-black` | `#000000` | `text-ink`, `border-ink` | Primary text, borders, interactive shadows (do not mix `#111` / `#111111`) |
+| `--color-accent` / `--neo-lime` | `#ccff00` | `bg-accent` | Primary CTA fill, active highlights |
+| `--color-accent-hover` | `#b8eb00` | `hover:bg-accent-hover` | Primary CTA hover fill (replaces `#b8e600`, `#c8f82b`, `#c6f832`) |
+| `--color-warning` / `--neo-yellow` | `#fde047` | `bg-warning` | Warnings, caution pills, attention badges |
+| `--color-danger` / `--neo-coral` | `#ff6b6b` | `bg-danger` | Destructive actions, error alerts |
+| `--color-danger-hover` | `#ff5252` | `hover:bg-danger-hover` | Destructive CTA hover fill |
+| `--color-emerald` / `--neo-emerald` | `#10b981` | `bg-emerald` | Success / confirmed status accents |
+| `--color-sky` / `--neo-sky` | `#7dd3fc` | `bg-sky` | Informational accents |
+
+### Surface Hierarchy (Cream Cards + White Controls)
+- **Top-level cards, headers, sections, modals, and sheets** use warm cream (`#FFFDF7` / `--color-surface`) with `rounded-2xl` and `border-2 border-black` (no outer dropshadow).
+- **Interactive controls, popout menus, and nested inset boxes** (buttons, inputs, clickable rows/chips, segmented tab bars, `···` overflow dropdown menus, nested sub-cards) use pure white (`#FFFFFF`) so they stand out cleanly against cream cards.
+- **Selection vs. Primary Action:** Active tabs and selected states use solid black (`bg-black text-white` or `bg-black text-[#ccff00]`); solid lime (`bg-[#ccff00]`) is reserved for the primary CTA on each screen.
+
+### Contrast Floor
+- Body text & placeholders: `>= 4.5:1` (`#737373` / `neutral-500` minimum on white/cream; `#525252` / `neutral-600` preferred for secondary labels and interactive icons).
+- Never use `text-neutral-400` (`~2.5:1`) for interactive icons, labels, or meaningful text on light surfaces.
+
+## 3. Typography
+
+- **Display headings (`.font-display`):** `Barlow Condensed` (weights 600–900), `letter-spacing: -0.02em`, `text-wrap: balance`.
+- **UI & body (`.font-sans`):** `Plus Jakarta Sans` (weights 600–800), `text-wrap: pretty`.
+- **Scores, ratings, & tabular data (`.font-mono`):** `JetBrains Mono` (weights 400–800), `font-variant-numeric: tabular-nums`.
+- **Inputs:** Minimum `16px` (`max(16px, 1rem)`) to prevent iOS Safari auto-zoom.
+
+## 4. Borders, Radii & Shadows
+
+### Interactive-Only Dropshadows
+- **Static containers, cards, sections, headers, modals, and status badges MUST NOT have offset dropshadows.** Rely on crisp black borders (`border-2 border-black` or `border-[3px] border-black`).
+- **Offset dropshadows are reserved exclusively for clickable/interactive elements** (buttons, clickable cards, active controls):
+  - Standard interactive controls (`sm` / compact pills / back buttons): `shadow-[2px_2px_0px_0px_#000]`
+  - Primary / medium / large buttons: `shadow-[3px_3px_0px_0px_#000]` or `shadow-[4px_4px_0px_0px_#000]`
+  - Active/pressed state: `active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]`
+  - Disabled state: `disabled:shadow-none disabled:transform-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400`
+
+### Radius Scale
+- **Controls & buttons:** `rounded-xl` (`12px`)
+- **Cards, modals, sheets:** `rounded-2xl` (`16px`) or `rounded-3xl` (`24px` for top-level sheets/auth cards)
+- **Pills, badges, avatars:** `rounded-full`
+
+## 5. Core Component Standards
+
+### Buttons (`src/components/ui/button.tsx`)
+Use `<Button>` for `<button>` actions and `buttonVariants()` for `<Link>` / `<IntentPrefetchLink>` styled as buttons.
+- **Variants:** `primary` (lime), `secondary` (white), `dark` (black bg + white text), `danger` (coral), `outline`, `ghost`, `icon`.
+- **Sizes:** `sm` (`min-h-[36px]`), `md` (`min-h-[44px]`), `lg` (`min-h-[52px]`), `icon` (`h-11 w-11` / `44x44px`).
+- **Rule:** At most one `primary` CTA per view; demote secondary actions to `secondary`, `ghost`, or an overflow (`...`) menu.
+
+### Back Navigation (`src/components/ui/back-button.tsx`)
+All route-level back navigation uses `<BackButton>` from `@/components/ui/back-button` in one single style across the entire app:
+- **Chevron + short label pill:** White bordered pill (`min-h-11`, `rounded-xl`, `border-2 border-black`, `shadow-[2px_2px_0px_0px_#000]`) with `<ChevronLeftIcon />` and a concise destination label (e.g. `Group`, `Groups`, `Profile`, `Training`, `Back`).
+- Passing `className` always appends to base styles rather than replacing them.
+
+### Segmented Tabs (`src/components/ui/segmented-tabs.tsx`)
+Use `<SegmentedTabs>` for lime-accented 2-way / compact view switchers (Training Hub, Create Poll Invite mode, Drill Attempt drawer, Link Guest, Open Play format switcher):
+- **Sizes:** `md` (default — `rounded-2xl p-1.5` container, `min-h-11 rounded-xl text-sm` tabs) and `sm` (compact inline/modal switchers — `rounded-xl p-1` container, `min-h-8 rounded-lg text-xs` tabs).
+- White container with `border-2 border-black` (no outer dropshadow).
+- Active tab: `bg-[#ccff00] text-black border-2 border-black font-black`.
+- Inactive tab: `bg-transparent text-neutral-600 hover:text-black border-2 border-transparent`.
+
+### Overlays (`Modal`, `BottomSheet`, & `CloseButton`)
+- Both trap keyboard focus while open, close on `Escape`, and restore focus to the trigger element on close.
+- All modal, dialog, and bottom sheet close buttons use `<CloseButton>` (`src/components/ui/close-button.tsx`): `44×44px` (`h-11 w-11`) circular (`rounded-full`) white button with `border-2 border-black`, `shadow-[2px_2px_0px_0px_#000]`, and `<XIcon className="h-4 w-4" />`.
+- Dialog and sheet containers carry no outer dropshadow.
+
+## 6. Component Inventory (`src/components/ui/`)
+
+Before creating a new UI element, check this inventory and reuse the existing primitive instead of duplicating markup or styles. Most primitives are re-exported from `@/components/ui`.
+
+| Component / Hook | File | Use For |
+| :--- | :--- | :--- |
+| `Button`, `buttonVariants` | `src/components/ui/button.tsx` | All `<button>` actions and link-styled buttons (`primary`, `secondary`, `dark`, `danger`, `outline`, `ghost`, `icon`) |
+| `BackButton` | `src/components/ui/back-button.tsx` | Route-level back navigation pill (`ChevronLeftIcon` + short destination label) |
+| `CloseButton` | `src/components/ui/close-button.tsx` | `44×44px` circular close button for modals, dialogs, and bottom sheets |
+| `Modal`, `ModalHeader`, `ModalFooter` | `src/components/ui/modal.tsx` | Centered desktop/mobile dialogs with focus trap, `Escape` close, and focus restore |
+| `BottomSheet` | `src/components/ui/bottom-sheet.tsx` | Mobile-friendly draggable bottom sheet overlay with focus trap |
+| `ConfirmDialog` | `src/components/ui/confirm-dialog.tsx` | Confirmation prompts for destructive or important actions |
+| `SegmentedTabs` | `src/components/ui/segmented-tabs.tsx` | Lime-accented 2-way / compact view switchers (`md` and `sm` sizes) |
+| `CustomDropdown` | `src/components/ui/custom-dropdown.tsx` | Styled accessible select/dropdown menus |
+| `Alert` | `src/components/ui/alert.tsx` | Inline status, warning, and error banners |
+| `Badge` | `src/components/ui/badge.tsx` | Compact status or metadata pills (only when meaningfully informative) |
+| `Toast` | `src/components/ui/toast.tsx` | Transient feedback notifications |
+| `EmptyState` | `src/components/ui/empty-state.tsx` | Empty list / zero-state placeholders with optional CTA |
+| `FormField`, `Input`, `Label` | `src/components/ui/form-field.tsx`, `input.tsx`, `label.tsx` | Consistent form controls, labels, helper/error text (`>= 16px` font size) |
+| `OtpInput`, `isCompleteOtp` | `src/components/ui/otp-input.tsx` | 6-digit verification / code entry inputs |
+| `RatingSlider`, `RATING_TICKS` | `src/components/ui/rating-slider.tsx` | Skill rating selection slider |
+| `VisibilityToggle` | `src/components/ui/visibility-toggle.tsx` | Group/item visibility switcher |
+| `ActivityCalendar`, `ActivityViewTabs` | `src/components/ui/activity-calendar.tsx` | Activity heatmaps and calendar view switchers |
+| `Skeleton`, `SkeletonCard`, `SkeletonPage`, `ProfilePageSkeleton`, `FormPageSkeleton` | `src/components/ui/skeleton.tsx` | Loading placeholders |
+| `ClientDate`, `ClientTime` | `src/components/ui/client-date-time.tsx` | Hydration-safe localized date and time formatting |
+| `IntentPrefetchLink` | `src/components/ui/intent-prefetch-link.tsx` | Next.js `<Link>` with hover/touch intent prefetching |
+| Icons (`*Icon`) | `src/components/ui/icons.tsx` | Shared SVG icon library — add new icons here rather than inlining duplicate SVGs |
+| `useDialogFocusTrap` | `src/components/ui/use-dialog-focus-trap.ts` | Focus trapping and restoration for custom dialogs |
+| `useTooltipPosition`, `calculateTooltipPosition` | `src/components/ui/use-tooltip-position.ts` | Viewport-safe floating tooltip positioning |
+
+## 7. Touch Targets & Motion
+
+- **Touch targets:** Minimum `44×44px` (`min-h-11 min-w-11` or expanded `before:` hit area) for all interactive controls.
+- **Transitions:** Scope to specific properties (`transition-colors`, `transition-transform`, `transition-[transform,background-color,box-shadow]`). Avoid `transition-all`.
+- **Reduced motion:** Gate decorative and spatial animations inside `@media (prefers-reduced-motion: no-preference)`. Never apply a global `0.01ms !important` rule that breaks functional state feedback.

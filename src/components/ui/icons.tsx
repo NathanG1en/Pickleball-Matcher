@@ -556,6 +556,15 @@ export function PauseIcon({ className = "h-4 w-4", ...props }: IconProps) {
   );
 }
 
+export function PlusIcon({ className = "h-4 w-4", ...props }: IconProps) {
+  return (
+    <svg {...defaultProps} className={className} {...props}>
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </svg>
+  );
+}
+
 export function PlayIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return (
     <svg {...defaultProps} className={className} {...props}>

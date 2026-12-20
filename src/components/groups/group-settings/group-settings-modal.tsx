@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import type {
   GroupOrganizerRecord,
   GroupOrganizerPermissions,
   PlayerRecord,
 } from "@/lib/domain/types";
 import { evaluateGroupPermissions } from "@/lib/auth/group-permissions";
-import { GearIcon, XIcon } from "@/components/ui/icons";
+import { CloseButton } from "@/components/ui/close-button";
+import { GearIcon } from "@/components/ui/icons";
 import { GeneralTab } from "./general-tab";
 import { OrganizersTab } from "./organizers-tab";
 import { PermissionsTab } from "./permissions-tab";
@@ -102,6 +104,9 @@ export function GroupSettingsModal({
   const setActiveTab = setSelectedTab;
 
   // Handle escape key
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, isOpen);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -120,7 +125,7 @@ export function GroupSettingsModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -128,27 +133,24 @@ export function GroupSettingsModal({
       }}
     >
       <div
-        className="relative flex flex-col w-full max-w-lg max-h-[88vh] rounded-2xl border-2 border-[#111111] bg-[#FFFDF7] text-[#111111] shadow-[6px_6px_0px_0px_#111111] overflow-hidden"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative flex flex-col w-full max-w-lg max-h-[88vh] rounded-2xl border-[3px] border-black bg-[#FFFDF7] text-black overflow-hidden focus:outline-none"
       >
         {/* Fixed Header & Underline Tabs */}
         <div className="pt-5 px-5 pb-0 shrink-0 bg-[#FFFDF7]">
           <div className="flex items-center justify-between gap-3 pb-3">
             <h2
               id={titleId}
-              className="min-w-0 font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-[#111111] flex items-center gap-2"
+              className="min-w-0 font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-black flex items-center gap-2"
             >
-              <GearIcon className="h-5 w-5 text-[#111111] shrink-0" />
+              <GearIcon className="h-5 w-5 text-black shrink-0" />
               <span className="truncate">Group Settings</span>
             </h2>
-            <button
-              type="button"
+            <CloseButton
               onClick={onClose}
-              aria-label="Close settings dialog"
-              className="inline-flex shrink-0 items-center gap-1 text-neutral-600 hover:text-black hover:bg-neutral-100 active:bg-neutral-200 font-bold text-sm px-2.5 py-1 -mr-1.5 rounded-xl transition-colors cursor-pointer"
-            >
-              <XIcon className="h-4 w-4" />
-              <span>Close</span>
-            </button>
+              ariaLabel="Close settings dialog"
+            />
           </div>
 
           <div
@@ -180,10 +182,10 @@ export function GroupSettingsModal({
                     isActive
                       ? isDanger
                         ? "border-[#E32929] text-[#E32929] font-black"
-                        : "border-[#111111] text-[#111111] font-black"
+                        : "border-black text-black font-black"
                       : isDanger
                         ? "border-transparent text-red-700/80 font-bold hover:text-[#E32929]"
-                        : "border-transparent text-neutral-500 font-bold hover:text-[#111111]"
+                        : "border-transparent text-neutral-500 font-bold hover:text-black"
                   }`}
                 >
                   {tab.label}

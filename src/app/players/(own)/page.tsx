@@ -33,7 +33,7 @@ export default async function PlayerProfilePage() {
 
   return <main className="min-h-screen p-4 sm:p-6 lg:p-8 pb-24">
     <section className="mx-auto max-w-2xl lg:max-w-6xl xl:max-w-7xl space-y-5">
-      <header className="rounded-2xl border-2 border-black bg-white p-5 lg:p-7">
+      <header className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 lg:p-7">
         <PlayerProfileHeader
           initialName={account.name}
           initialUsername={account.username}
@@ -54,7 +54,7 @@ export default async function PlayerProfilePage() {
       <RecoveryEmailBanner currentEmail={account.email} isVerified={account.emailVerified} />
 
       {/* Overall Stats Card (Above Partner Chemistry) */}
-      <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-white overflow-hidden">
+      <section aria-label="Overall stats" className="rounded-2xl border-2 border-black bg-[#FFFDF7] overflow-hidden">
         <div className="grid grid-cols-3 divide-x-2 divide-black/15 text-center">
           <div className="min-w-0 py-4 px-1">
             <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
@@ -87,7 +87,7 @@ export default async function PlayerProfilePage() {
           </span>
           <div className="flex-1 h-2.5 rounded-full border-2 border-black bg-neutral-100 overflow-hidden">
             <div
-              className="h-full bg-[#ccff00] transition-all"
+              className="h-full bg-[#ccff00] transition-[transform,background-color,box-shadow,border-color,color,opacity]"
               style={{ width: `${Math.min(100, Math.max(0, winRatePercent))}%` }}
             />
           </div>
@@ -97,7 +97,7 @@ export default async function PlayerProfilePage() {
       {canViewRecap(account.username) && (
         <Link
           href="/recap"
-          className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-[#ccff00] px-5 py-4 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+          className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-[#ccff00] px-5 py-4 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity]"
         >
           <span className="font-display text-xl font-black uppercase leading-none text-black">Your {RECAP_YEAR} Recap</span>
           <ChevronRightIcon className="w-5 h-5 stroke-[2.5] text-black group-hover:translate-x-0.5 transition-transform" />
@@ -159,12 +159,12 @@ export default async function PlayerProfilePage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* My Groups: 1st on mobile, right column (4-5 cols) on desktop */}
         <div className="space-y-5 lg:col-span-5 xl:col-span-4 order-1 lg:order-2">
-          <section className="rounded-2xl border-2 border-black bg-white p-5">
+          <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">My Groups</h2>
               <div className="flex flex-wrap gap-2">
-                <Link href="/setup" className="inline-flex items-center justify-center text-center leading-tight rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Create</Link>
-                <Link href="/players/groups" className="inline-flex items-center justify-center text-center leading-tight rounded-xl border-2 border-black bg-white px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all">Find groups</Link>
+                <Link href="/setup" className="inline-flex items-center justify-center text-center leading-tight rounded-xl border-2 border-black bg-[#ccff00] px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity]">Create</Link>
+                <Link href="/players/groups" className="inline-flex items-center justify-center text-center leading-tight rounded-xl border-2 border-black bg-white px-3 py-1.5 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity]">Find groups</Link>
               </div>
             </div>
             {groups.length === 0 ? (
@@ -177,7 +177,7 @@ export default async function PlayerProfilePage() {
                       href={`/g/${group.id}`}
                       aria-label={`Go to ${group.name}`}
                       title={`Go to ${group.name}`}
-                      className="group flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                      className="group flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                     >
                       <div className="min-w-0 flex-1">
                         <span className="block truncate font-black text-black group-hover:underline">{group.name}</span>
@@ -198,7 +198,7 @@ export default async function PlayerProfilePage() {
 
         {/* Everything Else (Score History Chart & Past Sessions): 2nd on mobile, left column (7-8 cols) on desktop */}
         <div className="space-y-5 lg:col-span-7 xl:col-span-8 order-2 lg:order-1">
-          <section className="rounded-3xl border-2 border-black bg-[#FFFDF7] p-5">
+          <section className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5">
             <ScoreHistoryChart history={history} startingRating={account.initialRating} />
           </section>
 

@@ -113,7 +113,7 @@ export function PollHeaderCard({
 
   return (
     <>
-      <header className="rounded-2xl border-[3px] border-black bg-white p-5 space-y-3">
+      <header className="rounded-2xl border-2 border-black bg-[#FFFDF7] p-5 space-y-3">
         <div className="flex items-start justify-between gap-2.5">
           <h1 className="min-w-0 flex-1 font-display text-2xl sm:text-3xl font-black uppercase text-black leading-tight">
             {data.poll.title || groupName}
@@ -124,7 +124,7 @@ export function PollHeaderCard({
                 type="button"
                 onClick={handleShareLink}
                 data-testid="share-poll-link-button"
-                className="inline-flex h-9 items-center gap-1.5 px-3 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 px-3 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow] cursor-pointer"
               >
                 <ShareIcon className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" />
                 <span>Share</span>
@@ -145,7 +145,7 @@ export function PollHeaderCard({
                 <div
                   role="menu"
                   aria-label="Poll actions"
-                  className="absolute right-0 top-full mt-1.5 z-40 w-[260px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-[#FFFDF6] p-2 space-y-0.5 dropdown-animate"
+                  className="absolute right-0 top-full mt-1.5 z-40 w-[260px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-white p-2 space-y-0.5 dropdown-animate"
                 >
                   <button
                     type="button"

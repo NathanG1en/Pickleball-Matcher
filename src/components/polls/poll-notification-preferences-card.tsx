@@ -201,7 +201,7 @@ export function PollNotificationPreferencesCard({
           : "rounded-2xl border-2 border-black bg-white p-4 space-y-3"
       }
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className={`flex items-start justify-between gap-2${isScoped ? " pr-14" : ""}`}>
         <div className="min-w-0">
           <h3 className="font-display text-lg font-black uppercase text-black leading-tight">
             {scopeHeading}

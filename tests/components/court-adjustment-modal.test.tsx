@@ -38,7 +38,7 @@ describe("CourtAdjustmentModal", () => {
     expect(html).toContain("Court 2");
     expect(html).toContain("Court 3");
     expect(html).toContain("justify-center");
-    expect(html).toContain("text-neutral-400");
+    expect(html).toContain("text-neutral-600");
     expect(html).toContain("text-black");
 
     expect(html).toContain('data-testid="court-adjustment-choice-all_active"');

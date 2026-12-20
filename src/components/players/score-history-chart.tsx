@@ -471,7 +471,7 @@ export function ScoreHistoryChart({
                 aria-pressed={isActive}
                 aria-label={item.label}
                 data-testid={`rating-range-${item.id}`}
-                className={`rounded-lg px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                className={`rounded-lg px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
                   isActive
                     ? "bg-[#ccff00] text-black border-2 border-black shadow-[1.5px_1.5px_0px_0px_#000]"
                     : "border-2 border-transparent text-neutral-600 hover:text-black hover:bg-black/5"
@@ -513,6 +513,7 @@ export function ScoreHistoryChart({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerCancel}
+            onLostPointerCapture={handlePointerCancel}
             onPointerLeave={handlePointerLeave}
             onClick={handleChartClick}
           >
@@ -561,7 +562,7 @@ export function ScoreHistoryChart({
               <polyline
                 points={points.map((point) => `${point.x},${point.y}`).join(" ")}
                 fill="none"
-                stroke="#111"
+                stroke="#000"
                 strokeWidth="2.25"
                 strokeLinejoin="round"
                 strokeLinecap="round"

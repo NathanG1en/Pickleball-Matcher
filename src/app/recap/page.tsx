@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackButton } from "@/components/ui/back-button";
 import { notFound } from "next/navigation";
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
 import { RecapBook } from "@/components/recap/recap-book";
@@ -33,12 +33,11 @@ export default async function RecapPage({
       <RecapSeenMarker year={recap.year} alreadySeen={alreadySeen} />
       {!fromHome && (
         <div className="recap-reader-width mx-auto">
-          <Link
+          <BackButton
             href="/players"
-            className="text-sm font-bold text-black underline underline-offset-4"
-          >
-            Back to profile
-          </Link>
+            label="Profile"
+            ariaLabel="Back to profile"
+          />
         </div>
       )}
       <div className={fromHome ? "" : "mt-6"}>

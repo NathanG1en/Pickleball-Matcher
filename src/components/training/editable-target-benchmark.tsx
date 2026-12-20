@@ -112,7 +112,7 @@ export function EditableTargetBenchmark({
             disabled={isPending}
             title="Save target"
             aria-label="Save target"
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-[#ccff00] hover:bg-[#b8e600] border border-black text-black text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
+            className="relative w-8 h-8 flex items-center justify-center rounded-lg bg-[#ccff00] hover:bg-[#b8eb00] border-2 border-black text-black text-xs font-bold cursor-pointer transition-colors disabled:opacity-50 before:absolute before:-inset-1.5 before:content-['']"
           >
             <CheckIcon className="w-3.5 h-3.5 stroke-3" />
           </button>
@@ -125,7 +125,7 @@ export function EditableTargetBenchmark({
             }}
             title="Cancel"
             aria-label="Cancel"
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-white hover:bg-neutral-100 border border-black/30 text-neutral-600 hover:text-black text-xs font-bold cursor-pointer transition-colors"
+            className="relative w-8 h-8 flex items-center justify-center rounded-lg bg-white hover:bg-neutral-100 border-2 border-black text-neutral-600 hover:text-black text-xs font-bold cursor-pointer transition-colors before:absolute before:-inset-1.5 before:content-['']"
           >
             <XIcon className="w-3.5 h-3.5" />
           </button>

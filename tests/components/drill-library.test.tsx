@@ -96,7 +96,7 @@ describe("DrillLibrary", () => {
     expect(html).toContain("Group");
     expect(html).toContain('data-testid="drill-skill-level-d1"');
     expect(html).toContain('data-testid="drill-skill-level-s1"');
-    expect(html).toContain("Intermediate–Advanced");
+    expect(html).toContain("3.0–4.0");
     expect(html).toMatch(/Showing\s*<strong[^>]*>2<\/strong>\s*of\s*<strong[^>]*>2<\/strong>\s*drills/);
   });
 

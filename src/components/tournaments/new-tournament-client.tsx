@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
+import { BackButton } from "@/components/ui/back-button";
 import type { PlayerRecord, TournamentFormat } from "@/lib/domain/types";
 import { TournamentCreationForm } from "./tournament-creation-form";
 import { TeamTournamentCreationForm } from "./team-tournament-creation-form";
@@ -40,13 +40,12 @@ export function NewTournamentClient({
     return (
       <main className="min-h-screen p-4 sm:p-6 max-w-xl mx-auto space-y-6 text-black">
         <div className="flex items-center justify-between">
-          <Link
+          <BackButton
             href={`/g/${groupId}`}
-            className="px-3 py-1.5 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform"
-          >
-            ← Back to Group
-          </Link>
-          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]">
+            label="Group"
+            ariaLabel="Back to group"
+          />
+          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-[#ccff00] border-2 border-black">
             Step 1 of 2
           </span>
         </div>
@@ -62,9 +61,9 @@ export function NewTournamentClient({
 
         <div className="space-y-4">
           {/* Card 1: Division Brackets */}
-          <div className="bg-white border-[3px] border-black rounded-3xl p-6 shadow-[6px_6px_0px_0px_#000] space-y-4 transition-all">
+          <div className="bg-white border-[3px] border-black rounded-3xl p-6 space-y-4 transition-[transform,background-color,box-shadow,border-color,color,opacity]">
             <div className="flex items-center justify-between">
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold text-black bg-neutral-100 border-2 border-black shadow-[2px_2px_0px_0px_#000]">
+              <span className="px-2.5 py-1 rounded-full text-xs font-bold text-black bg-neutral-100 border-2 border-black">
                 Single Elimination
               </span>
               <span className="text-xs font-bold text-neutral-600">
@@ -104,9 +103,9 @@ export function NewTournamentClient({
           </div>
 
           {/* Card 2: Team Tournament */}
-          <div className="bg-white border-[3px] border-black rounded-3xl p-6 shadow-[6px_6px_0px_0px_#000] space-y-4 transition-all">
+          <div className="bg-white border-[3px] border-black rounded-3xl p-6 space-y-4 transition-[transform,background-color,box-shadow,border-color,color,opacity]">
             <div className="flex items-center justify-between">
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold text-black bg-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]">
+              <span className="px-2.5 py-1 rounded-full text-xs font-bold text-black bg-[#ccff00] border-2 border-black">
                 Team Clash &amp; MLP
               </span>
               <span className="text-xs font-bold text-neutral-600">
@@ -159,7 +158,7 @@ export function NewTournamentClient({
         >
           ← Change Format
         </button>
-        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-[#ccff00] border-2 border-black shadow-[2px_2px_0px_0px_#000]">
+        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-[#ccff00] border-2 border-black">
           Step 2 of 2
         </span>
       </div>

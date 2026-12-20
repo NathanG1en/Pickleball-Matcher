@@ -39,7 +39,7 @@ export function ForgotPasswordForm() {
           {message}
         </Alert>
         {localDevUrl && (
-          <div className="rounded-xl border-2 border-black bg-[#ccff00] p-3 text-xs font-bold text-black shadow-[2px_2px_0px_0px_#000]">
+          <div className="rounded-xl border-2 border-black bg-[#ccff00] p-3 text-xs font-bold text-black">
             <p className="font-bold text-xs">Local Development Link:</p>
             <Link
               href={localDevUrl}
@@ -55,7 +55,7 @@ export function ForgotPasswordForm() {
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
           <Link
             href={`/reset-password${identifier.includes("@") ? `?email=${encodeURIComponent(identifier)}` : ""}`}
-            className="w-full sm:w-auto text-center rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2 text-sm font-bold text-black shadow-[3px_3px_0px_0px_#000] hover:bg-[#b8e600]"
+            className="w-full sm:w-auto text-center rounded-xl border-2 border-black bg-[#ccff00] px-4 py-2 text-sm font-bold text-black shadow-[3px_3px_0px_0px_#000] hover:bg-[#b8eb00]"
           >
             Enter Reset Code →
           </Link>

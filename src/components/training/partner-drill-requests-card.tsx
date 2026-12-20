@@ -122,7 +122,7 @@ export function PartnerDrillRequestsCard({ requests: initialRequests }: PartnerD
                   disabled={isHandling}
                   onClick={() => handleRespond(req.participantId, "accepted")}
                   aria-label={`Accept ${req.challengeTitle} from ${req.recordedByName}`}
-                  className="min-h-[36px] px-3 rounded-xl bg-[#ccff00] hover:bg-[#b8e600] text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] inline-flex items-center gap-1 cursor-pointer touch-manipulation select-none disabled:opacity-50"
+                  className="min-h-[36px] px-3 rounded-xl bg-[#ccff00] hover:bg-[#b8eb00] text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] inline-flex items-center gap-1 cursor-pointer touch-manipulation select-none disabled:opacity-50"
                 >
                   <CheckIcon className="w-3.5 h-3.5 stroke-3" />
                   <span>Accept</span>
