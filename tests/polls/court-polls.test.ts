@@ -35,7 +35,10 @@ import {
   suggestCourtPollTime,
   toggleCourtPollTimeVote,
 } from "@/lib/polls/service";
-import { selectActiveOrUpcomingPolls } from "@/lib/polls/active";
+import {
+  selectActiveOrUpcomingPolls,
+  selectActiveVotablePollsForAccount,
+} from "@/lib/polls/active";
 import { buildInitialPollFormDefaults } from "@/lib/polls/defaults";
 import { formatRelativePollDate } from "@/components/polls/poll-time-date";
 import {
@@ -1646,6 +1649,93 @@ describe("court polls and push alerts", () => {
       "Open Later",
       "Confirmed Upcoming",
     ]);
+  });
+
+  it("selects only active non-expired votable polls for the account on the home page", async () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    const pollRepo = new InMemoryCourtPollRepository({
+      acc_host: "Host",
+      acc_player: "Player",
+    });
+
+    const make = async (
+      title: string,
+      playAt: string,
+      votingDeadline: string,
+      mode: "draft" | "published" | "confirmed",
+      audienceIds: string[] = ["acc_host", "acc_player"],
+    ) => {
+      const created = await pollRepo.createPoll(
+        {
+          groupId: "grp_1",
+          createdByAccountId: "acc_host",
+          title,
+          playAt: new Date(playAt),
+          votingDeadline: new Date(votingDeadline),
+          audienceAccountIds: audienceIds,
+          options: [
+            { courtName: "Court A", mapUrl: null },
+            { courtName: "Court B", mapUrl: null },
+          ],
+        },
+        now,
+      );
+      if (mode !== "draft") {
+        await pollRepo.publishPollAndEnsureEvent({
+          pollId: created.poll.id,
+          actorAccountId: "acc_host",
+          title,
+          body: "body",
+          url: "/g/grp_1",
+          now,
+        });
+      }
+      if (mode === "confirmed") {
+        await pollRepo.confirmPollAndEnsureEvent({
+          pollId: created.poll.id,
+          confirmedOptionId: created.options[0]!.id,
+          actorAccountId: "acc_host",
+          notify: false,
+          buildNotification: () => ({ title, body: "body", url: "/g/grp_1" }),
+          now,
+        });
+      }
+      return (await pollRepo.getPollDetails(created.poll.id, now))!;
+    };
+
+    const draft = await make("Draft Poll", "2026-12-12T18:00:00Z", "2026-12-12T12:00:00Z", "draft");
+    const openLater = await make("Open Later", "2026-12-12T18:00:00Z", "2026-12-11T18:00:00Z", "published");
+    const openSoon = await make("Open Soon", "2026-12-12T20:00:00Z", "2026-12-10T15:00:00Z", "published");
+    const expiredDeadlineUpcomingPlay = await make(
+      "Expired Voting",
+      "2026-12-12T18:00:00Z",
+      "2026-12-10T11:00:00Z",
+      "published",
+    );
+    const notInAudience = await make(
+      "Other Players Only",
+      "2026-12-12T18:00:00Z",
+      "2026-12-10T16:00:00Z",
+      "published",
+      ["acc_host"],
+    );
+    const confirmedUpcoming = await make("Confirmed Upcoming", "2026-12-11T16:00:00Z", "2026-12-10T18:00:00Z", "confirmed");
+    const confirmedPast = await make("Confirmed Past", "2026-12-10T09:00:00Z", "2026-12-09T18:00:00Z", "confirmed");
+
+    const selected = selectActiveVotablePollsForAccount(
+      [
+        draft,
+        openLater,
+        openSoon,
+        expiredDeadlineUpcomingPlay,
+        notInAudience,
+        confirmedUpcoming,
+        confirmedPast,
+      ],
+      "acc_player",
+      now,
+    );
+    expect(selected.map((p) => p.poll.title)).toEqual(["Open Soon", "Open Later"]);
   });
 
   it("autofills new poll defaults from the group's last poll while keeping dates in the future", () => {

@@ -20,7 +20,7 @@ export interface SegmentedTabsProps<T extends string = string> {
   dataTestId?: string;
   fullWidth?: boolean;
   disabled?: boolean;
-  size?: "md" | "sm";
+  size?: "md" | "sm" | "xs";
   className?: string;
 }
 
@@ -42,29 +42,34 @@ export function SegmentedTabs<T extends string = string>({
   size = "md",
   className = "",
 }: SegmentedTabsProps<T>) {
+  const isXs = size === "xs";
+  const isCompact = size === "sm" || isXs;
+
   const layoutClass = fullWidth
     ? "grid grid-flow-col auto-cols-fr w-full"
-    : "inline-flex w-full sm:w-auto";
+    : isXs
+      ? "inline-flex w-fit"
+      : "inline-flex w-full sm:w-auto";
 
-  const containerSizeClass =
-    size === "sm"
+  const containerSizeClass = isXs
+    ? "gap-0.5 rounded-lg p-0.5"
+    : size === "sm"
       ? "gap-0.5 rounded-xl p-0.5"
       : "gap-1 rounded-2xl p-1.5";
 
-  const buttonSizeClass =
-    size === "sm"
+  const buttonSizeClass = isXs
+    ? "relative min-h-6 rounded-md py-0.5 px-2 text-[11px] leading-tight whitespace-nowrap before:absolute before:-inset-y-2 before:inset-x-0 before:content-['']"
+    : size === "sm"
       ? "relative min-h-7 rounded-[9px] py-1 px-2.5 text-xs before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-['']"
       : "min-h-11 rounded-xl py-2 px-4 text-sm";
 
-  const activeTabClass =
-    size === "sm"
-      ? "bg-accent text-black border border-black"
-      : "bg-accent text-black border-2 border-black";
+  const activeTabClass = isCompact
+    ? "bg-accent text-black border border-black"
+    : "bg-accent text-black border-2 border-black";
 
-  const inactiveTabClass =
-    size === "sm"
-      ? "bg-transparent text-neutral-600 hover:text-black border border-transparent"
-      : "bg-transparent text-neutral-600 hover:text-black border-2 border-transparent";
+  const inactiveTabClass = isCompact
+    ? "bg-transparent text-neutral-600 hover:text-black border border-transparent"
+    : "bg-transparent text-neutral-600 hover:text-black border-2 border-transparent";
 
   return (
     <div
@@ -91,7 +96,7 @@ export function SegmentedTabs<T extends string = string>({
             disabled={disabled}
             onClick={() => onChange(item.value)}
             className={`${
-              fullWidth ? "" : "flex-1 sm:flex-initial "
+              fullWidth || isXs ? "" : "flex-1 sm:flex-initial "
             }${buttonSizeClass} font-black transition-[background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 select-none touch-manipulation ${
               isActive ? activeTabClass : inactiveTabClass
             }`}

@@ -19,7 +19,7 @@ export interface HomeCourtPollSummary {
   readonly audienceCount: number;
 }
 
-/** Open or upcoming confirmed court polls across the viewer's groups, one tap away from the Home screen. */
+/** Active court polls that the viewer can currently vote in across their groups, one tap away from the Home screen. */
 export function HomeCourtPolls({ polls }: { polls: readonly HomeCourtPollSummary[] }) {
   if (polls.length === 0) return null;
 

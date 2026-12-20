@@ -118,13 +118,12 @@ export function PublicGroupList({
           )}
         </div>
 
-        {/* Compact Segmented Toggle: All vs My Groups */}
+        {/* Extra-small Segmented Toggle: All vs My Groups */}
         <SegmentedTabs
           ariaLabel="Filter groups"
           dataTour="group-filter"
-          size="sm"
+          size="xs"
           fullWidth={false}
-          className="w-fit"
           value={filterTab}
           onChange={(next) => handleSelectFilter(next)}
           items={[
