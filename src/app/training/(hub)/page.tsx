@@ -275,7 +275,7 @@ export default async function TrainingHubPage({
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             <BackButton
               href={`/g/${selectedGroupId}`}
-              label="← Back to Group"
+              label="Group"
               ariaLabel="Back to group"
             />
             {/* With no plan, the empty state below already offers Browse All Drills. */}

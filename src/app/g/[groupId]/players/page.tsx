@@ -47,7 +47,7 @@ export default async function GroupPlayersPage({
       <div className="flex items-center justify-between">
         <BackButton
           href={`/g/${groupId}`}
-          label="← Back to Group"
+          label="Group"
           ariaLabel="Back to group"
           prefetchIntent
         />

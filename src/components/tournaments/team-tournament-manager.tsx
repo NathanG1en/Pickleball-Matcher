@@ -201,7 +201,7 @@ export function TeamTournamentManager({
         <div className="flex items-center justify-between">
           <BackButton
             href={`/g/${tournament.groupId}`}
-            label="← Back to Group"
+            label="Group"
             ariaLabel="Back to group"
           />
           <div className="flex items-center gap-2">

@@ -65,14 +65,14 @@ export default async function CourtPollPage({
   if (accessDeniedMessage || !details) {
     return (
       <main className="min-h-screen p-4 sm:p-6 max-w-xl mx-auto space-y-5 pb-24 text-black w-full">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between">
           <BackButton
-            variant="icon"
             href={`/g/${groupId}`}
+            label="Group"
             ariaLabel="Back to group"
           />
-          <h1 className="font-display text-2xl font-black uppercase text-black">{group.name}</h1>
         </div>
+        <h1 className="font-display text-2xl font-black uppercase text-black">{group.name}</h1>
         <section
           data-testid="poll-access-denied"
           className="rounded-2xl border-[3px] border-black bg-[#FFFDF7] p-6 space-y-2"
@@ -102,13 +102,12 @@ export default async function CourtPollPage({
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between">
         <BackButton
-          variant="icon"
           href={`/g/${groupId}?tab=polls`}
+          label="Group"
           ariaLabel="Back to group"
         />
-        <p className="text-sm font-black uppercase text-neutral-700">{group.name}</p>
       </div>
 
       <CourtPollClient

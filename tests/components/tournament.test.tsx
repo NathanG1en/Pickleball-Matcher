@@ -106,7 +106,8 @@ describe("Tournament UI Components", () => {
         />
       );
 
-      expect(html).toContain("← Back to Group");
+      expect(html).toContain('aria-label="Back to group"');
+      expect(html).toContain("Group");
       expect(html).toContain("Spring Open");
       expect(html).toContain("Active Tournament");
       expect(html).toContain("Mark Finished");

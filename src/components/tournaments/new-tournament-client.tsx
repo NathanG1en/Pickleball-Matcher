@@ -42,7 +42,7 @@ export function NewTournamentClient({
         <div className="flex items-center justify-between">
           <BackButton
             href={`/g/${groupId}`}
-            label="← Back to Group"
+            label="Group"
             ariaLabel="Back to group"
           />
           <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-[#ccff00] border-2 border-black">

@@ -1601,8 +1601,8 @@ export function OpenPlayManagerClient({
       {/* Top Header Controls */}
       <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
         <BackButton
-          variant="icon"
           href={isFromProfile ? "/players" : `/g/${groupId}`}
+          label={isFromProfile ? "Profile" : "Group"}
           ariaLabel={isFromProfile ? "Go back to profile" : "Go back"}
           title={isFromProfile ? "Back to Profile" : "Back to Group"}
         />

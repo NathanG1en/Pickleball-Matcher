@@ -45,7 +45,7 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(page.getByRole("heading", { name: "Attempts" })).toBeVisible();
 
   // Return to training hub and switch to Drill Library: drill card now shows PB and drill page link
-  await page.getByRole("link", { name: "← Training" }).click();
+  await page.getByRole("link", { name: "Back to training" }).click();
   await expect(page).toHaveURL(/\/training$/);
   await page.getByTestId("tab-drill-library").click();
   await expect(wallCard.getByText("42 dinks").first()).toBeVisible();

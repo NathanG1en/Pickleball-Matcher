@@ -63,19 +63,19 @@ export default async function NewCourtPollPage({
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between">
         <BackButton
-          variant="icon"
           href={`/g/${groupId}?tab=polls`}
+          label="Group"
           ariaLabel="Back to group"
         />
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-black uppercase text-black leading-none">
-            {pollType === "open_signup" ? "New Open Signup" : "New Court Poll"}
-          </h1>
-          <p className="text-xs font-bold text-neutral-600 mt-1">{group.name}</p>
-        </div>
       </div>
+      <header>
+        <h1 className="font-display text-2xl sm:text-3xl font-black uppercase text-black leading-none">
+          {pollType === "open_signup" ? "New Open Signup" : "New Court Poll"}
+        </h1>
+        <p className="text-xs font-bold text-neutral-600 mt-1">{group.name}</p>
+      </header>
 
       <CreatePollForm
         groupId={groupId}

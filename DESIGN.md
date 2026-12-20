@@ -65,11 +65,8 @@ Use `<Button>` for `<button>` actions and `buttonVariants()` for `<Link>` / `<In
 - **Rule:** At most one `primary` CTA per view; demote secondary actions to `secondary`, `ghost`, or an overflow (`...`) menu.
 
 ### Back Navigation (`src/components/ui/back-button.tsx`)
-All route-level back navigation uses `<BackButton>` from `@/components/ui/back-button`.
-- **Variants:**
-  - `pill` (default): White bordered pill with `ChevronLeftIcon`, `min-h-11` (44px), `shadow-[2px_2px_0px_0px_#000]`.
-  - `icon`: Square `w-11 h-11` (44×44px) white bordered icon button with `ChevronLeftIcon` for compact app bars.
-  - `inline`: Borderless text link with `ChevronLeftIcon` and pseudo-element 44px hit area.
+All route-level back navigation uses `<BackButton>` from `@/components/ui/back-button` in one single style across the entire app:
+- **Chevron + short label pill:** White bordered pill (`min-h-11`, `rounded-xl`, `border-2 border-black`, `shadow-[2px_2px_0px_0px_#000]`) with `<ChevronLeftIcon />` and a concise destination label (e.g. `Group`, `Groups`, `Profile`, `Training`, `Back`).
 - Passing `className` always appends to base styles rather than replacing them.
 
 ### Overlays (`Modal` & `BottomSheet`)

@@ -92,11 +92,11 @@ export default async function GuestProfilePage({
             {canReturnToFromGroup && fromGroupId ? (
               <BackButton
                 href={`/g/${encodeURIComponent(fromGroupId)}`}
-                label="← Back to Group"
+                label="Group"
                 ariaLabel="Back to group"
               />
             ) : (
-              <BackButton fallbackHref="/players/find" label="← Back" />
+              <BackButton fallbackHref="/players/find" label="Back" />
             )}
           </div>
         )}

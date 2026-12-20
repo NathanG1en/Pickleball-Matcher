@@ -62,7 +62,7 @@ export default async function DrillHistoryPage({
 
   const header = (
     <div className="space-y-2">
-      <BackButton href={backHref} label="← Training" ariaLabel="← Training" />
+      <BackButton href={backHref} label="Training" ariaLabel="Back to training" />
       <div>
         <span className="text-xs font-bold text-neutral-600 block">
           {categoryLabels[challenge.skillCategory] ?? challenge.skillCategory} · {formatDrillSkillLevelLabel(challenge.skillLevels)} · History

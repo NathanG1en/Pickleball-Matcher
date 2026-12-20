@@ -257,8 +257,8 @@ export default async function GroupDashboardPage({
       {/* Top App Bar */}
       <div className="flex items-center justify-between gap-3 min-w-0 w-full">
         <BackButton
-          variant="icon"
           href="/players/groups"
+          label="Groups"
           ariaLabel="Back to find groups"
           title="Back to find groups"
         />

@@ -179,9 +179,10 @@ describe("Reusable UI Components", () => {
   });
 
   describe("BackButton", () => {
-    it("renders accessible back navigation button", () => {
-      const html = renderToStaticMarkup(<BackButton label="← Custom Back" />);
-      expect(html).toContain("← Custom Back");
+    it("renders accessible back navigation button with chevron icon", () => {
+      const html = renderToStaticMarkup(<BackButton label="Custom Back" />);
+      expect(html).toContain("Custom Back");
+      expect(html).toContain("<svg");
       expect(html).toContain('aria-label="Go back"');
     });
 
@@ -189,11 +190,11 @@ describe("Reusable UI Components", () => {
       const html = renderToStaticMarkup(
         <BackButton
           href="/g/group_1"
-          label="← Back to Group"
+          label="Group"
           ariaLabel="Return to group dashboard"
         />
       );
-      expect(html).toContain("← Back to Group");
+      expect(html).toContain("Group");
       expect(html).toContain('href="/g/group_1"');
       expect(html).toContain('aria-label="Return to group dashboard"');
     });
@@ -203,23 +204,17 @@ describe("Reusable UI Components", () => {
       const html = renderToStaticMarkup(
         <BackButton onClick={handleClick} ariaLabel="Go back" />
       );
-      expect(html).toContain("← Back");
+      expect(html).toContain("Back");
       expect(html).toContain('aria-label="Go back"');
     });
 
-    it("supports icon variant and appends custom className without losing base classes", () => {
-      const iconHtml = renderToStaticMarkup(
-        <BackButton variant="icon" href="/players/groups" ariaLabel="Back to find groups" />
-      );
-      expect(iconHtml).toContain("w-11 h-11");
-      expect(iconHtml).toContain('aria-label="Back to find groups"');
-      expect(iconHtml).toContain("<svg");
-
+    it("appends custom className without losing base 44px classes", () => {
       const customHtml = renderToStaticMarkup(
         <BackButton href="/g/group_1" className="custom-extra" />
       );
       expect(customHtml).toContain("min-h-11");
       expect(customHtml).toContain("custom-extra");
+      expect(customHtml).toContain("<svg");
     });
   });
 

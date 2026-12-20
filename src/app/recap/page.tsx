@@ -35,7 +35,7 @@ export default async function RecapPage({
         <div className="recap-reader-width mx-auto">
           <BackButton
             href="/players"
-            label="← Back to profile"
+            label="Profile"
             ariaLabel="Back to profile"
           />
         </div>
