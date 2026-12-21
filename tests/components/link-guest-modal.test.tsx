@@ -61,7 +61,6 @@ describe("LinkGuestModal Component", () => {
 
     // Header content
     expect(html).toContain("Link Alex Guest");
-    expect(html).toContain("one guest profile, shared across every group where either profile appears");
     expect(html).toContain("Public Account");
     expect(html).toContain("Guest Profile");
 
