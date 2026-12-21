@@ -31,7 +31,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Code Quality (ESLint)
         run: npm run lint
@@ -87,7 +87,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Maintenance CLI Permissions and Transaction Tests
         run: npm run test:maintenance
@@ -152,8 +152,7 @@ jobs:
         with:
           node-version: 22
 
-      # Hash the lockfile before anything can touch it: `npm install` rewrites it on the
-      # runner (it is missing @emnapi entries), which would change later cache keys.
+      # One lockfile hash for every cache key below.
       - name: Hash lockfile
         id: lockfile
         run: echo "hash=${{ hashFiles('package-lock.json') }}" >> "$GITHUB_OUTPUT"
@@ -166,11 +165,9 @@ jobs:
           path: node_modules
           key: node-modules-${{ runner.os }}-node22-${{ steps.lockfile.outputs.hash }}
 
-      # npm install, like the other jobs: package-lock.json is not fully in sync with
-      # package.json (missing @emnapi entries), which npm ci rejects.
       - name: Install dependencies (Cache Miss)
         if: steps.node-modules-cache.outputs.cache-hit != 'true'
-        run: npm install
+        run: npm ci
 
       - name: Setup Test Database
         run: node scripts/create-test-db.js
