@@ -1026,6 +1026,18 @@ export async function linkGuestToGuestAccountAction(
     if (sourcePlayer.accountId) {
       return { ok: false, error: "This player is already linked to a claimed account." };
     }
+    if (sourcePlayer.guestAccountId === values.targetGuestAccountId) {
+      return { ok: false, error: "These players already share the same guest profile." };
+    }
+
+    const affectedGroupIds = new Set([values.groupId]);
+    const guestAccountIds = [sourcePlayer.guestAccountId, values.targetGuestAccountId].filter(
+      (id): id is string => Boolean(id),
+    );
+    for (const guestAccountId of new Set(guestAccountIds)) {
+      const groups = await repository.listGuestAccountGroups(guestAccountId);
+      for (const group of groups) affectedGroupIds.add(group.groupId);
+    }
 
     const linked = await repository.linkGuestToGuestAccount(
       values.groupId,
@@ -1040,8 +1052,10 @@ export async function linkGuestToGuestAccountAction(
     }
 
     try {
-      revalidatePath(`/g/${values.groupId}`);
-      revalidatePath(`/g/${values.groupId}/players`);
+      for (const groupId of affectedGroupIds) {
+        revalidatePath(`/g/${groupId}`);
+        revalidatePath(`/g/${groupId}/players`);
+      }
       if (linked.guestShareToken) {
         revalidatePath(`/guests/${linked.guestShareToken}`);
       }

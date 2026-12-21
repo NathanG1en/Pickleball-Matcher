@@ -9,7 +9,8 @@ import { CourtCountStepper, CourtSizeRows } from "@/components/sessions/session-
 import { SetupCourtIllustration } from "@/components/attendance/setup-court-illustration";
 import { AddGuestForm } from "@/components/players/add-guest-form";
 import { Button } from "@/components/ui/button";
-import { ChevronDownIcon, PinIcon, SearchIcon } from "@/components/ui/icons";
+import { SearchBar } from "@/components/ui/search-bar";
+import { ChevronDownIcon, PinIcon } from "@/components/ui/icons";
 import { formatDupr } from "@/lib/domain/rating-display";
 import {
   sortPlayersWithPinned,
@@ -339,30 +340,17 @@ export function AttendanceManager({
 
         {/* Search & Filter Bar */}
         <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="relative flex-1">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-600">
-              <SearchIcon className="w-4 h-4" />
-            </span>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search players by name..."
-              aria-label="Search players"
-              data-testid="attendance-player-search"
-              className="w-full pl-9 pr-8 py-2 bg-neutral-50 border-2 border-black rounded-xl text-base font-bold text-black placeholder-neutral-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-black transition-shadow"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="Clear player search"
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-black text-neutral-600 hover:text-black cursor-pointer"
-              >
-                ✕
-              </button>
-            )}
-          </div>
+          <SearchBar
+            size="md"
+            containerClassName="flex-1"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onClear={() => setSearchQuery("")}
+            clearAriaLabel="Clear player search"
+            placeholder="Search players by name..."
+            aria-label="Search players"
+            data-testid="attendance-player-search"
+          />
         </div>
 
         {/* Player Roster Grid */}

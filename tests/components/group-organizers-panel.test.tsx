@@ -578,7 +578,7 @@ describe("GroupOrganizersPanel and Actions", () => {
 
       // Search input
       expect(html).toContain('data-testid="roster-search-input"');
-      expect(html).toContain('placeholder="Search name or @username"');
+      expect(html).toContain('placeholder="Search name or username"');
 
       // Role legend
       expect(html).toContain('data-testid="roster-role-legend"');

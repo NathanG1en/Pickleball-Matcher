@@ -248,6 +248,7 @@ describe("Group Navigation and Options Menu", () => {
         manage_member_permissions: false,
         delete_group: true,
         members_revise_session: false,
+        members_revise_session_window_hours: null,
         members_start_open_play: false,
       });
 

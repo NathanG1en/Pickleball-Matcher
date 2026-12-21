@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { buildOpenPlaySyncStamp, buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
+import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
+import { buildOpenPlaySyncStamp } from "@/lib/sessions/open-play-sync-stamp";
 import { getSessionLiveStampAction } from "@/app/actions/sessions";
 import { GET as getLiveStampRoute } from "@/app/api/groups/[groupId]/sessions/[sessionId]/live-stamp/route";
 import { GET as getOpenPlaySyncRoute } from "@/app/api/groups/[groupId]/sessions/[sessionId]/open-play-sync/route";
@@ -46,7 +47,10 @@ describe("buildSessionLiveStamp", () => {
 describe("buildOpenPlaySyncStamp", () => {
   const base = buildOpenPlaySyncStamp(session, [player], [{ playerId: "pl-1", joinedRound: 1, leftRound: null }], [{ round, matches: [match], matchPlayers: [] }]);
 
-  it("changes when players, attendance, or match players change", () => {
+  it("returns an opaque SHA-256 stamp that changes with player or attendance state", () => {
+    expect(base).toMatch(/^[a-f0-9]{64}$/);
+    expect(base).not.toContain("Alex");
+    expect(base).not.toContain("pl-1");
     expect(buildOpenPlaySyncStamp(session, [{ ...player, name: "Alex B" }], [{ playerId: "pl-1", joinedRound: 1, leftRound: null }], [{ round, matches: [match], matchPlayers: [] }])).not.toBe(base);
     expect(buildOpenPlaySyncStamp(session, [player], [{ playerId: "pl-1", joinedRound: 1, leftRound: 1 }], [{ round, matches: [match], matchPlayers: [] }])).not.toBe(base);
   });
@@ -121,6 +125,9 @@ describe("GET open-play-sync route handler", () => {
     expect(firstBody.ok).toBe(true);
     expect(firstBody.unchanged).toBe(false);
     expect(firstBody.data.players).toHaveLength(1);
+    expect(firstBody.stamp).toMatch(/^[a-f0-9]{64}$/);
+    expect(firstBody.stamp).not.toContain("Alex");
+    expect(firstBody.stamp).not.toContain("pl-1");
 
     const second = await getOpenPlaySyncRoute(
       new NextRequest(`http://localhost/api/groups/grp-1/sessions/ses-1/open-play-sync?stamp=${encodeURIComponent(firstBody.stamp)}`),

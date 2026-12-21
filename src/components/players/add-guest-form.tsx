@@ -74,20 +74,20 @@ export function AddGuestForm({
                 }
               : undefined
           }
-          className="flex-1 min-w-0 h-11 bg-white border-2 border-black rounded-xl px-3.5 text-base font-bold text-black placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
+          className="basis-[70%] min-w-0 h-11 bg-white border-2 border-black rounded-xl px-3.5 text-base font-bold text-black placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
         />
 
         <div
           role="group"
           aria-label="Guest Gender"
-          className="inline-flex h-11 shrink-0 rounded-xl border-2 border-black overflow-hidden bg-white"
+          className="flex basis-[30%] h-11 shrink-0 rounded-xl border-2 border-black overflow-hidden bg-white"
         >
           <button
             type="button"
             aria-label="Male"
             aria-pressed={guestGender === "male"}
             onClick={() => onGuestGenderChange("male")}
-            className={`w-11 h-full text-sm font-black transition-colors cursor-pointer touch-manipulation ${
+            className={`flex-1 h-full text-sm font-black transition-colors cursor-pointer touch-manipulation ${
               guestGender === "male"
                 ? "bg-black text-white"
                 : "bg-white text-black hover:bg-neutral-100"
@@ -100,7 +100,7 @@ export function AddGuestForm({
             aria-label="Female"
             aria-pressed={guestGender === "female"}
             onClick={() => onGuestGenderChange("female")}
-            className={`w-11 h-full border-l-2 border-black text-sm font-black transition-colors cursor-pointer touch-manipulation ${
+            className={`flex-1 h-full border-l-2 border-black text-sm font-black transition-colors cursor-pointer touch-manipulation ${
               guestGender === "female"
                 ? "bg-black text-white"
                 : "bg-white text-black hover:bg-neutral-100"
@@ -124,6 +124,9 @@ export function AddGuestForm({
 
       {/* Row 3: Full-width primary lime CTA */}
       <div className="space-y-1.5">
+        {showRosterNote && (
+          <p className="text-xs font-semibold text-neutral-500">Also saved to group roster.</p>
+        )}
         <button
           type={as === "form" ? "submit" : "button"}
           onClick={
@@ -137,11 +140,6 @@ export function AddGuestForm({
           {isSubmitting ? "Adding..." : submitLabel}
         </button>
 
-        {showRosterNote && (
-          <p className="text-center text-xs font-semibold text-neutral-500">
-            Also saved to group roster.
-          </p>
-        )}
       </div>
     </>
   );

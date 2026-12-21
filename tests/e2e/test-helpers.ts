@@ -209,10 +209,47 @@ export async function addGuestPlayersToRoster(page: Page, names: string[]) {
   for (const name of names) {
     await sheet.locator("#guest-player-name").fill(name);
     await sheet.getByRole("button", { name: "+ Add Guest", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText(`Guest player "${name}" added to the roster.`, { timeout: 10000 });
+    await expect(sheet.getByRole("status")).toContainText(`Added "${name}".`, { timeout: 10000 });
     await expect(sheet.locator("#guest-player-name")).toHaveValue("");
   }
   await closeAddPlayerModal(page);
+}
+
+/** Opens the shared Add Player or Guest sheet from the Open Play "Checked-in Players" header. */
+export async function openSessionAddSheet(page: Page) {
+  const trigger = page.getByTestId("open-add-player-sheet-button");
+  await expect(trigger).toBeVisible({ timeout: 15000 });
+  await trigger.click();
+  const sheet = page.getByTestId("add-player-sheet");
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+export async function closeSessionAddSheet(page: Page) {
+  await closeAddPlayerModal(page);
+}
+
+/** Checks guests into an Open Play session through the shared sheet, then closes it. */
+export async function addGuestsToSession(page: Page, names: string[]) {
+  const sheet = await openSessionAddSheet(page);
+  await sheet.getByRole("tab", { name: "Add Guest", exact: true }).click();
+  for (const name of names) {
+    await sheet.locator("#guest-name-input").fill(name);
+    await sheet.getByRole("button", { name: "+ Add Guest", exact: true }).click();
+    await expect(sheet.getByRole("status")).toContainText(`Added ${name}.`, { timeout: 10000 });
+    await expect(sheet.locator("#guest-name-input")).toHaveValue("");
+  }
+  await closeSessionAddSheet(page);
+}
+
+/** Checks an existing group member into an Open Play session from the "In This Group" section. */
+export async function addMemberToSession(page: Page, name: string) {
+  const sheet = await openSessionAddSheet(page);
+  await sheet.locator("#roster-player-username").fill(name);
+  const row = sheet.getByTestId("add-sheet-group-members").getByRole("listitem").filter({ hasText: name });
+  await row.getByRole("button", { name: "+ Add", exact: true }).click();
+  await expect(row.getByRole("button", { name: /Added/ })).toBeDisabled();
+  await closeSessionAddSheet(page);
 }
 
 /**

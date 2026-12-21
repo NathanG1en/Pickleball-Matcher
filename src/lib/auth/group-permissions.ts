@@ -61,11 +61,34 @@ export const GROUP_MEMBER_PERMISSION_DEFINITIONS: readonly PermissionDefinition[
   {
     key: "members_revise_session",
     label: "Revise completed sessions",
-    description: "Allows regular group members to log late games, edit or delete games, and update check-ins on ended sessions.",
+    description: "Allows regular group members to log, edit, and delete games in ended sessions.",
     defaultValue: false,
     scope: "member",
   },
 ] as const;
+
+export const SESSION_REVISION_WINDOW_PRESETS: readonly { value: number | null; label: string }[] = [
+  { value: 2, label: "2 hours" },
+  { value: 6, label: "6 hours" },
+  { value: 12, label: "12 hours" },
+  { value: 24, label: "24 hours" },
+  { value: 48, label: "48 hours" },
+  { value: null, label: "No limit" },
+] as const;
+
+export function isWithinRevisionWindow(
+  endedAt: Date | null | undefined,
+  windowHours: number | null | undefined,
+  now: Date,
+): boolean {
+  if (windowHours === null || windowHours === undefined) {
+    return true;
+  }
+  if (!endedAt) {
+    return false;
+  }
+  return now.getTime() - endedAt.getTime() <= windowHours * 60 * 60 * 1000;
+}
 
 export function parseGroupOrganizerPermissions(val: unknown): GroupOrganizerPermissions {
   if (!val) {
@@ -76,6 +99,13 @@ export function parseGroupOrganizerPermissions(val: unknown): GroupOrganizerPerm
     return { ...DEFAULT_GROUP_ORGANIZER_PERMISSIONS };
   }
   const obj = parsed as Record<string, unknown>;
+  const rawWindow = obj.members_revise_session_window_hours;
+  const parsedWindow =
+    rawWindow === null
+      ? null
+      : typeof rawWindow === "number" && Number.isFinite(rawWindow) && rawWindow > 0
+        ? Math.floor(rawWindow)
+        : DEFAULT_GROUP_ORGANIZER_PERMISSIONS.members_revise_session_window_hours;
   return {
     edit_group_name:
       typeof obj.edit_group_name === "boolean"
@@ -101,6 +131,7 @@ export function parseGroupOrganizerPermissions(val: unknown): GroupOrganizerPerm
       typeof obj.members_revise_session === "boolean"
         ? obj.members_revise_session
         : DEFAULT_GROUP_ORGANIZER_PERMISSIONS.members_revise_session,
+    members_revise_session_window_hours: parsedWindow,
     members_start_open_play:
       typeof obj.members_start_open_play === "boolean"
         ? obj.members_start_open_play

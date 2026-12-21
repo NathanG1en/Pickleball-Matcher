@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { updateGroupOrganizersAction } from "@/app/actions/group-organizers";
 import type { GroupOrganizerRecord, PlayerRecord } from "@/lib/domain/types";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { CrownIcon, SearchIcon, Trash2Icon, UserPlusIcon, XIcon } from "@/components/ui/icons";
+import { SearchBar } from "@/components/ui/search-bar";
+import { CrownIcon, Trash2Icon, UserPlusIcon, XIcon } from "@/components/ui/icons";
 
 export interface OrganizersTabProps {
   groupId: string;
@@ -351,27 +352,15 @@ export function OrganizersTab({
           </p>
 
           {/* Candidate Search Input */}
-          <div className="relative">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter roster by player name or @username..."
-              aria-label="Filter roster players"
-              className="w-full rounded-xl border-2 border-black bg-white pl-9 pr-3.5 py-2 text-base font-bold text-black shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 placeholder:text-neutral-500"
-            />
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-600" />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="Clear filter"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-600 hover:text-black font-black text-sm cursor-pointer"
-              >
-                ×
-              </button>
-            )}
-          </div>
+          <SearchBar
+            size="md"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onClear={() => setSearchQuery("")}
+            clearAriaLabel="Clear filter"
+            placeholder="Filter roster by player name or @username..."
+            aria-label="Filter roster players"
+          />
 
           {/* Candidates List */}
           <div className="rounded-xl border-2 border-black bg-surface p-2 max-h-48 overflow-y-auto space-y-1">

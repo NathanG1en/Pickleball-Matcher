@@ -7,6 +7,7 @@ import {
   getActionSessionService,
   requireOrganizer,
 } from "@/app/actions/action-context";
+import { canReviseCompletedSession, SESSION_REVISION_WINDOW_CLOSED_ERROR } from "@/app/actions/session-revision";
 import type { ActionResult } from "@/app/actions/auth";
 import type { MatchRecord } from "@/lib/domain/types";
 import {
@@ -32,7 +33,23 @@ export async function recordResultAction(
     },
     fallback: "Failed to record match result",
   }, async (data) => {
-    await requireOrganizer(data.groupId);
+    const repository = getActionRepository();
+    const matchRecord = await repository.getMatch(data.matchId);
+    const roundRecord = matchRecord ? await repository.getRound(matchRecord.roundId) : null;
+    const sessionRecord = roundRecord ? await repository.getSession(roundRecord.sessionId) : null;
+    if (sessionRecord && sessionRecord.groupId === data.groupId && sessionRecord.status === "completed") {
+      const revision = await canReviseCompletedSession(repository, data.groupId, sessionRecord);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can edit match results.",
+        };
+      }
+    } else {
+      await requireOrganizer(data.groupId);
+    }
     const service = getActionSessionService();
     const match = await service.recordResult({
       matchId: data.matchId,
@@ -42,7 +59,7 @@ export async function recordResultAction(
     });
     const sessionId =
       data.sessionId ??
-      (await getActionRepository().getRound(match.roundId))?.sessionId;
+      (await repository.getRound(match.roundId))?.sessionId;
     revalidatePath(`/g/${data.groupId}`);
     if (sessionId) {
       revalidatePath(`/g/${data.groupId}/sessions/${sessionId}`);
@@ -59,12 +76,28 @@ export async function cancelMatchAction(
     invalid: { message: "Invalid match cancellation request", fieldErrors: true },
     fallback: "Failed to cancel match",
   }, async (values) => {
-    await requireOrganizer(values.groupId);
+    const repository = getActionRepository();
+    const matchRecord = await repository.getMatch(values.matchId);
+    const roundRecord = matchRecord ? await repository.getRound(matchRecord.roundId) : null;
+    const sessionRecord = roundRecord ? await repository.getSession(roundRecord.sessionId) : null;
+    if (sessionRecord && sessionRecord.groupId === values.groupId && sessionRecord.status === "completed") {
+      const revision = await canReviseCompletedSession(repository, values.groupId, sessionRecord);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can cancel matches.",
+        };
+      }
+    } else {
+      await requireOrganizer(values.groupId);
+    }
     const service = getActionSessionService();
     const match = await service.cancelMatch(values.matchId);
     const sessionId =
       values.sessionId ??
-      (await getActionRepository().getRound(match.roundId))?.sessionId;
+      (await repository.getRound(match.roundId))?.sessionId;
     revalidatePath(`/g/${values.groupId}`);
     if (sessionId) {
       revalidatePath(`/g/${values.groupId}/sessions/${sessionId}`);

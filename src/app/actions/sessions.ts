@@ -8,10 +8,10 @@ import {
   getActionRepository,
   getActionSessionService,
   getActiveGuestPlayerId,
-  getActiveOrganizerSession,
   getActivePlayerAccountId,
   requireOrganizer,
 } from "@/app/actions/action-context";
+import { canReviseCompletedSession, SESSION_REVISION_WINDOW_CLOSED_ERROR } from "@/app/actions/session-revision";
 import type { ActionResult } from "@/app/actions/auth";
 import { canViewGroupSession } from "@/app/actions/session-access";
 import type {
@@ -630,14 +630,16 @@ export async function submitSessionPickupGameAction(
     }
 
     const isCompleted = session.status === "completed";
-    const accountId = await getActivePlayerAccountId();
-    const isOrganizer = accountId ? await repository.isGroupOrganizer(data.groupId, accountId) : false;
-    const organizerSession = await getActiveOrganizerSession();
-    const hasOrgSession = organizerSession?.groupId === data.groupId;
-    const isOrganizerOrHost = isOrganizer || hasOrgSession;
-
-    if (isCompleted && !isOrganizerOrHost) {
-      return { ok: false, error: "Only organizers can add games to an ended session." };
+    if (isCompleted) {
+      const revision = await canReviseCompletedSession(repository, data.groupId, session);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can add games to an ended session.",
+        };
+      }
     }
 
     const attendance = await repository.listAttendance(session.id);

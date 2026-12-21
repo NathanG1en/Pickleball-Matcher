@@ -10,6 +10,7 @@ export * from "./input";
 export * from "./label";
 export * from "./modal";
 export * from "./rating-slider";
+export * from "./search-bar";
 export * from "./segmented-tabs";
 export * from "./visibility-toggle";
 export * from "./client-date-time";

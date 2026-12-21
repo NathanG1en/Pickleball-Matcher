@@ -3,8 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { defaultDependencies, getActionRepository } from "@/app/actions/action-context";
 import { canViewGroupSession } from "@/app/actions/session-access";
-import { buildOpenPlaySyncStamp } from "@/lib/sessions/live-stamp";
-import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
+import { buildOpenPlaySyncStamp } from "@/lib/sessions/open-play-sync-stamp";
+import { viewOpenPlaySession } from "@/lib/sessions/open-play-auto-close";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +40,7 @@ export async function GET(
     ]);
 
     // Visitors who may not open the session page get the same answer as a missing session,
-    // and nothing is changed (no auto-close) on their behalf. The active roster is enough:
+    // and nothing is changed on their behalf. The active roster is enough:
     // membership requires an active player.
     if (!session || session.groupId !== groupId || !(await canViewGroupSession(groupId, players))) {
       return NextResponse.json(
@@ -49,16 +49,9 @@ export async function GET(
       );
     }
 
-    const autoCloseResult = await autoCloseOpenPlaySessionIfInactive(
-      repository,
-      session,
-      defaultDependencies.now(),
-      startedRounds,
-    );
-    const effectiveSession = autoCloseResult.session;
-    const effectiveRounds = autoCloseResult.closed
-      ? await repository.listStartedRounds(sessionId)
-      : startedRounds;
+    // Polling never writes (#231): a session past the inactivity window is shown closed.
+    const { session: effectiveSession, startedRounds: effectiveRounds } =
+      viewOpenPlaySession(session, startedRounds, defaultDependencies.now());
 
     const stamp = buildOpenPlaySyncStamp(effectiveSession, players, attendance, effectiveRounds);
     const clientStamp = request.nextUrl.searchParams.get("stamp");
