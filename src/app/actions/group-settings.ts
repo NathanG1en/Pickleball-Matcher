@@ -100,6 +100,7 @@ export async function updateGroupPermissionsAction(input: unknown): Promise<{ ok
     await getActionRepository().updateGroupOrganizerPermissions(parsed.data.groupId, {
       ...currentPerms,
       members_revise_session: parsed.data.permissions.members_revise_session,
+      members_revise_session_window_hours: parsed.data.permissions.members_revise_session_window_hours,
       members_start_open_play: parsed.data.permissions.members_start_open_play,
     });
     revalidatePath(`/g/${parsed.data.groupId}`);

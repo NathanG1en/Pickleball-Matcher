@@ -6,6 +6,7 @@ import {
   submitOpenPlayGameAction,
   updateOpenPlayGameAction,
 } from "@/app/actions/open-play";
+import { recordResultAction } from "@/app/actions/results";
 import * as actionContext from "@/app/actions/action-context";
 import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
@@ -40,9 +41,10 @@ describe("members_revise_session permission on completed open-play sessions", ()
             edit_group_name: true,
             edit_group_privacy: true,
             manage_organizers: false,
-      manage_member_permissions: false,
+            manage_member_permissions: false,
             delete_group: false,
             members_revise_session: false,
+            members_revise_session_window_hours: null,
             members_start_open_play: false,
           },
         },
@@ -143,6 +145,7 @@ describe("members_revise_session permission on completed open-play sessions", ()
       manage_member_permissions: false,
       delete_group: false,
       members_revise_session: true,
+      members_revise_session_window_hours: null,
       members_start_open_play: false,
     });
 
@@ -193,5 +196,206 @@ describe("members_revise_session permission on completed open-play sessions", ()
       matchId: submitRes.data.id,
     });
     expect(deleteRes.ok).toBe(true);
+  });
+
+  it("enforces the configured revision window for regular members while allowing the host", async () => {
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    const fiveHoursAgo = new Date(Date.now() - 5 * 60 * 60 * 1000);
+    await repository.updateGroupOrganizerPermissions("grp_1", {
+      edit_group_name: true,
+      edit_group_privacy: true,
+      manage_organizers: false,
+      manage_member_permissions: false,
+      delete_group: false,
+      members_revise_session: true,
+      members_revise_session_window_hours: 4,
+      members_start_open_play: false,
+    });
+
+    // Ended 2h ago (within 4h window): member allowed
+    await repository.insertSession(
+      {
+        id: "sess_recent",
+        groupId: "grp_1",
+        type: "open_play",
+        courtCount: 1,
+        status: "completed",
+        currentRoundNumber: 1,
+        startedAt: new Date(twoHoursAgo.getTime() - 60 * 60 * 1000),
+        endedAt: twoHoursAgo,
+        version: 1,
+      },
+      ["p1", "p2", "p3", "p4"].map((playerId) => ({
+        sessionId: "sess_recent",
+        playerId,
+        joinedRound: 1,
+        leftRound: null,
+      })),
+    );
+
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("acc_member");
+    const recentRes = await submitOpenPlayGameAction({
+      groupId: "grp_1",
+      sessionId: "sess_recent",
+      team1PlayerIds: ["p1", "p2"],
+      team2PlayerIds: ["p3", "p4"],
+      team1Score: 11,
+      team2Score: 6,
+    });
+    expect(recentRes.ok).toBe(true);
+
+    // Ended 5h ago (outside 4h window): member blocked, host still allowed
+    await repository.insertSession(
+      {
+        id: "sess_expired",
+        groupId: "grp_1",
+        type: "open_play",
+        courtCount: 1,
+        status: "completed",
+        currentRoundNumber: 1,
+        startedAt: new Date(fiveHoursAgo.getTime() - 60 * 60 * 1000),
+        endedAt: fiveHoursAgo,
+        version: 1,
+      },
+      ["p1", "p2", "p3", "p4"].map((playerId) => ({
+        sessionId: "sess_expired",
+        playerId,
+        joinedRound: 1,
+        leftRound: null,
+      })),
+    );
+
+    const expiredMemberRes = await submitOpenPlayGameAction({
+      groupId: "grp_1",
+      sessionId: "sess_expired",
+      team1PlayerIds: ["p1", "p2"],
+      team2PlayerIds: ["p3", "p4"],
+      team1Score: 11,
+      team2Score: 6,
+    });
+    expect(expiredMemberRes.ok).toBe(false);
+    if (!expiredMemberRes.ok) {
+      expect(expiredMemberRes.error).toContain("editing window");
+    }
+
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("acc_host");
+    const expiredHostRes = await submitOpenPlayGameAction({
+      groupId: "grp_1",
+      sessionId: "sess_expired",
+      team1PlayerIds: ["p1", "p2"],
+      team2PlayerIds: ["p3", "p4"],
+      team1Score: 11,
+      team2Score: 6,
+    });
+    expect(expiredHostRes.ok).toBe(true);
+  });
+
+  it("allows members to edit completed scheduled session results only within the window", async () => {
+    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+    await repository.updateGroupOrganizerPermissions("grp_1", {
+      edit_group_name: true,
+      edit_group_privacy: true,
+      manage_organizers: false,
+      manage_member_permissions: false,
+      delete_group: false,
+      members_revise_session: true,
+      members_revise_session_window_hours: 2,
+      members_start_open_play: false,
+    });
+
+    await repository.insertSession(
+      {
+        id: "sess_sched",
+        groupId: "grp_1",
+        courtCount: 1,
+        status: "completed",
+        currentRoundNumber: 1,
+        startedAt: new Date(oneHourAgo.getTime() - 60 * 60 * 1000),
+        endedAt: oneHourAgo,
+        version: 1,
+      },
+      [],
+    );
+    await repository.insertStartedRound({
+      round: {
+        id: "round_sched",
+        sessionId: "sess_sched",
+        roundNumber: 1,
+        status: "completed",
+        seed: 0,
+        scoreBreakdown: {
+          playingTime: 0,
+          consecutiveSit: 0,
+          partnerRepeat: 0,
+          skillBalance: 0,
+          opponentRepeat: 0,
+          tieBreak: 0,
+          total: 0,
+        },
+        createdAt: oneHourAgo,
+        startedAt: oneHourAgo,
+        completedAt: oneHourAgo,
+        version: 1,
+      },
+      matches: [
+        {
+          id: "match_sched",
+          roundId: "round_sched",
+          courtNumber: 1,
+          status: "completed",
+          team1Score: 11,
+          team2Score: 5,
+          completedAt: oneHourAgo,
+          version: 1,
+          rated: true,
+        },
+      ],
+      matchPlayers: [
+        { matchId: "match_sched", playerId: "p1", team: 1, ratingBefore: 1000, ratingAfter: 1000 },
+        { matchId: "match_sched", playerId: "p2", team: 1, ratingBefore: 1000, ratingAfter: 1000 },
+        { matchId: "match_sched", playerId: "p3", team: 2, ratingBefore: 1000, ratingAfter: 1000 },
+        { matchId: "match_sched", playerId: "p4", team: 2, ratingBefore: 1000, ratingAfter: 1000 },
+      ],
+      sits: [],
+    });
+
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("acc_member");
+    const editRes = await recordResultAction({
+      groupId: "grp_1",
+      sessionId: "sess_sched",
+      matchId: "match_sched",
+      team1Score: 11,
+      team2Score: 8,
+      matchVersion: 1,
+      idempotencyKey: "idem_1",
+    });
+    expect(editRes.ok).toBe(true);
+
+    // Move endedAt past the 2h window
+    const threeHoursAgo = new Date(Date.now() - 3 * 60 * 60 * 1000);
+    await repository.updateSession({
+      id: "sess_sched",
+      groupId: "grp_1",
+      courtCount: 1,
+      status: "completed",
+      currentRoundNumber: 1,
+      startedAt: new Date(threeHoursAgo.getTime() - 60 * 60 * 1000),
+      endedAt: threeHoursAgo,
+      version: 2,
+    });
+
+    const expiredEditRes = await recordResultAction({
+      groupId: "grp_1",
+      sessionId: "sess_sched",
+      matchId: "match_sched",
+      team1Score: 11,
+      team2Score: 9,
+      matchVersion: 2,
+      idempotencyKey: "idem_2",
+    });
+    expect(expiredEditRes.ok).toBe(false);
+    if (!expiredEditRes.ok) {
+      expect(expiredEditRes.error).toContain("editing window");
+    }
   });
 });

@@ -12,6 +12,7 @@ import {
   getActivePlayerAccountId,
   requireOrganizer,
 } from "@/app/actions/action-context";
+import { canReviseCompletedSession, SESSION_REVISION_WINDOW_CLOSED_ERROR } from "@/app/actions/session-revision";
 import { getGuestPlayerIdForGroup } from "@/lib/auth/guest-session";
 import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
 import type { ActionResult } from "@/app/actions/auth";
@@ -32,28 +33,6 @@ const BACKDATE_THRESHOLD_MS = 18 * 60 * 60 * 1000;
 
 function isBackdatedOpenPlaySession(session: SessionRecord, now: Date): boolean {
   return now.getTime() - session.startedAt.getTime() > BACKDATE_THRESHOLD_MS;
-}
-
-async function canReviseCompletedOpenPlaySession(
-  repository: ReturnType<typeof getActionRepository>,
-  groupId: string,
-): Promise<boolean> {
-  const accountId = await getActivePlayerAccountId();
-  const isOrganizer = accountId ? await repository.isGroupOrganizer(groupId, accountId) : false;
-  const organizerSession = await getActiveOrganizerSession();
-  const hasOrgSession = organizerSession?.groupId === groupId;
-  if (isOrganizer || hasOrgSession) return true;
-  if (!accountId) return false;
-
-  const group = await repository.getGroup(groupId);
-  if (!group) return false;
-  if (group.ownerAccountId === accountId) return true;
-
-  const perms = parseGroupOrganizerPermissions(group.organizerPermissions);
-  if (!perms.members_revise_session) return false;
-
-  const groupPlayers = await repository.listPlayers(groupId, { includeInactive: false });
-  return groupPlayers.some((p) => p.accountId === accountId && p.active);
 }
 
 async function canStartOpenPlaySession(
@@ -299,9 +278,14 @@ export async function addOpenPlayPlayerAction(
     }
 
     if (isCompleted) {
-      const allowed = await canReviseCompletedOpenPlaySession(repository, parsed.data.groupId);
-      if (!allowed) {
-        return { ok: false, error: "Only organizers can add players to an ended session." };
+      const revision = await canReviseCompletedSession(repository, parsed.data.groupId, session);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can add players to an ended session.",
+        };
       }
     }
 
@@ -375,9 +359,14 @@ export async function addOpenPlayGuestAction(
     }
 
     if (isCompleted) {
-      const allowed = await canReviseCompletedOpenPlaySession(repository, parsed.data.groupId);
-      if (!allowed) {
-        return { ok: false, error: "Only organizers can add guests to an ended session." };
+      const revision = await canReviseCompletedSession(repository, parsed.data.groupId, session);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can add guests to an ended session.",
+        };
       }
     }
 
@@ -512,8 +501,16 @@ export async function submitOpenPlayGameAction(
       return { ok: false, error: "Active open play session not found." };
     }
 
-    if (isCompleted && !(await canReviseCompletedOpenPlaySession(repository, parsed.data.groupId))) {
-      return { ok: false, error: "Only organizers can add games to an ended session." };
+    if (isCompleted) {
+      const revision = await canReviseCompletedSession(repository, parsed.data.groupId, session);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can add games to an ended session.",
+        };
+      }
     }
 
     const [attendance, groupPlayers] = await Promise.all([
@@ -685,8 +682,14 @@ export async function updateOpenPlayGameAction(
     const isOrganizerOrHost = isOrganizer || hasOrgSession;
 
     if (isCompleted) {
-      if (!(await canReviseCompletedOpenPlaySession(repository, parsed.data.groupId))) {
-        return { ok: false, error: "Only organizers can edit games in an ended session." };
+      const revision = await canReviseCompletedSession(repository, parsed.data.groupId, session);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can edit games in an ended session.",
+        };
       }
     } else {
       if (!isOrganizerOrHost) {
@@ -998,8 +1001,14 @@ export async function deleteOpenPlayGameAction(
     const isOrganizerOrHost = isOrganizer || hasOrgSession;
 
     if (isCompleted) {
-      if (!(await canReviseCompletedOpenPlaySession(repository, parsed.data.groupId))) {
-        return { ok: false, error: "Only organizers can delete games from an ended session." };
+      const revision = await canReviseCompletedSession(repository, parsed.data.groupId, session);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can delete games from an ended session.",
+        };
       }
     } else {
       if (!isOrganizerOrHost) {

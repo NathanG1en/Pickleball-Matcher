@@ -172,6 +172,7 @@ export interface SessionManagerClientProps {
   readonly partnerRequests?: readonly PartnerRequestRecord[];
   readonly initialProposalError?: string | null;
   readonly canManage?: boolean;
+  readonly canReviseCompletedSession?: boolean;
   readonly currentViewerPlayerId?: string | null;
   readonly pairSynergies?: PairSynergiesMap;
   readonly isOrganizer?: boolean;
@@ -194,6 +195,7 @@ export function SessionManagerClient({
   partnerRequests = [],
   initialProposalError = null,
   canManage = true,
+  canReviseCompletedSession = false,
   currentViewerPlayerId = null,
   pairSynergies = {},
   isOrganizer = false,
@@ -2291,7 +2293,7 @@ export function SessionManagerClient({
                 In Play
               </span>
             ) : null}
-            {canManage && !isEditing && (
+            {(canManage || (isCompletedSession && canReviseCompletedSession)) && !isEditing && (
               <button
                 type="button"
                 aria-label="Edit Result"

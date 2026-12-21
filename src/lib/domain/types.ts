@@ -18,6 +18,7 @@ export interface GroupOrganizerPermissions {
   readonly manage_member_permissions: boolean;
   readonly delete_group: boolean;
   readonly members_revise_session: boolean;
+  readonly members_revise_session_window_hours: number | null;
   readonly members_start_open_play: boolean;
 }
 
@@ -28,6 +29,7 @@ export const DEFAULT_GROUP_ORGANIZER_PERMISSIONS: GroupOrganizerPermissions = {
   manage_member_permissions: false,
   delete_group: false,
   members_revise_session: false,
+  members_revise_session_window_hours: null,
   members_start_open_play: false,
 };
 

@@ -939,6 +939,7 @@ describe("Open Play Server Actions", () => {
       manage_member_permissions: false,
       delete_group: false,
       members_revise_session: false,
+      members_revise_session_window_hours: null,
       members_start_open_play: true,
     });
 

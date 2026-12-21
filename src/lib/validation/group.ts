@@ -34,6 +34,7 @@ export const groupOrganizerPermissionsSchema = z.object({
   manage_member_permissions: z.boolean().default(false),
   delete_group: z.boolean(),
   members_revise_session: z.boolean().default(false),
+  members_revise_session_window_hours: z.number().int().min(1).max(720).nullable().default(null),
   members_start_open_play: z.boolean().default(false),
 }).strict();
 
