@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { sampleReplayMotion, checkAnimationReplay, createAndSignInPlayer, createTestGroup, addGuestPlayersToRoster, openAddPlayerModal, closeAddPlayerModal, addRegisteredPlayerToRoster } from "./test-helpers";
+import { sampleReplayMotion, checkAnimationReplay, createAndSignInPlayer, createTestGroup, addGuestPlayersToRoster, openAddPlayerModal, closeAddPlayerModal, addRegisteredPlayerToRoster, addGuestsToSession, addMemberToSession, openSessionAddSheet } from "./test-helpers";
 
 test.describe("Open Play Workflow", () => {
   test("host starts open play session, adds guests and players, submits games, and views in profile", async ({
@@ -40,6 +40,7 @@ test.describe("Open Play Workflow", () => {
     });
     await expect(page.locator("h1")).toContainText(new RegExp(possibleDates.join("|")));
     await expect(page.locator("[data-testid='open-play-attendees']")).toBeVisible();
+    await expect(page.locator("[data-testid='open-play-attendees'] [data-chip]").first()).toContainText(hostName);
 
     // Verify Open Play badge label is removed from the header and three dots sits in the top bar alongside Back
     const header = page.locator("header").first();
@@ -52,17 +53,15 @@ test.describe("Open Play Workflow", () => {
     const optionsBox = await headerOptionsButton.boundingBox();
     expect(backBox && optionsBox && optionsBox.x > backBox.x).toBe(true);
 
-    // Verify collapsible drawer hides and shows checked-in players
-    const drawerToggle = page.getByTestId("toggle-players-drawer-button");
-    await expect(drawerToggle).toBeVisible();
-    await expect(page.getByTestId("open-play-attendees")).toBeVisible();
-    await drawerToggle.click();
-    await expect(page.getByTestId("open-play-attendees")).toHaveCount(0);
-    await drawerToggle.click();
+    // Checked-in header has a single "+ Add" trigger and no collapse chevron
+    await expect(page.getByTestId("open-add-player-sheet-button")).toBeVisible();
+    await expect(page.getByTestId("toggle-players-drawer-button")).toHaveCount(0);
+    await expect(page.getByTestId("add-players-box")).toHaveCount(0);
     await expect(page.getByTestId("open-play-attendees")).toBeVisible();
 
     // 7. Add Guest player "Guest Gary" with a selected rating using sliding scale
-    await page.getByTestId("tab-add-guest").click();
+    const addSheet = await openSessionAddSheet(page);
+    await addSheet.getByTestId("tab-add-guest").click();
     await page.fill("#guest-name-input", "Guest Gary");
     // Verify sliding works by dragging across the number line on mouse devices
     const sliderContainer = page.locator("[data-testid='guest-rating-value']").locator("..");
@@ -80,6 +79,8 @@ test.describe("Open Play Workflow", () => {
     await page.locator("[data-testid='rating-tick-4']").click();
     await expect(page.locator("[data-testid='guest-rating-value']")).toContainText("4.00");
     await page.locator("form").filter({ has: page.locator("#guest-name-input") }).locator("button[type='submit']").click();
+    await expect(addSheet.getByRole("status")).toContainText("Added Guest Gary.");
+    await addSheet.getByRole("button", { name: "Close add player dialog", exact: true }).click();
     const guestPopup = page.locator("[data-testid='guest-added-popup']");
     await expect(guestPopup).toBeVisible();
     await expect(guestPopup).toContainText('Added "Guest Gary" to the roster.');
@@ -117,11 +118,7 @@ test.describe("Open Play Workflow", () => {
     await doublesBtn.click();
 
     // 8. Add group player Bob from roster (selecting from dropdown directly adds them to open play)
-    await page.getByTestId("tab-add-member").click();
-    const rosterSelect = page.locator("[data-testid='roster-player-select']");
-    await rosterSelect.click();
-    await page.locator("[data-testid='filterable-select-search']").fill("Bob");
-    await page.locator("[role='option']").filter({ hasText: "Bob" }).click();
+    await addMemberToSession(page, "Bob");
     await expect(page.locator("[data-testid='open-play-attendees']").getByText("Bob")).toBeVisible();
 
     // 9. Second player signs up and joins open play in another browser context
@@ -444,28 +441,12 @@ test.describe("Open Play Workflow", () => {
     const sessionUrl = page.url();
 
     // Add guests to session: Charlie, Dana
-    await page.getByTestId("tab-add-guest").click();
-    await page.fill("#guest-name-input", "Charlie");
-    await page.locator("form").filter({ has: page.locator("#guest-name-input") }).locator("button[type='submit']").click();
-    const guestPopup = page.locator("[data-testid='guest-added-popup']");
-    if (await guestPopup.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await guestPopup.locator("button[aria-label='Dismiss']").click();
-    }
+    await addGuestsToSession(page, ["Charlie", "Dana"]);
     await expect(page.locator("[data-testid='open-play-attendees']").getByText("Charlie")).toBeVisible();
-
-    await page.fill("#guest-name-input", "Dana");
-    await page.locator("form").filter({ has: page.locator("#guest-name-input") }).locator("button[type='submit']").click();
-    if (await guestPopup.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await guestPopup.locator("button[aria-label='Dismiss']").click();
-    }
     await expect(page.locator("[data-testid='open-play-attendees']").getByText("Dana")).toBeVisible();
 
     // Add Bob from roster (selecting from dropdown directly adds them to open play)
-    await page.getByTestId("tab-add-member").click();
-    const rosterSelect = page.locator("[data-testid='roster-player-select']");
-    await rosterSelect.click();
-    await page.locator("[data-testid='filterable-select-search']").fill("Bob");
-    await page.locator("[role='option']").filter({ hasText: "Bob" }).click();
+    await addMemberToSession(page, "Bob");
     await expect(page.locator("[data-testid='open-play-attendees']").getByText("Bob")).toBeVisible();
 
     // Regular player signs up and joins group in second browser context
@@ -745,8 +726,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-open-play-button").click();
     await page.waitForURL(/\/sessions\/session_/);
-    await page.locator("#guest-name-input").fill("Pickle Guest");
-    await page.locator("form").filter({ has: page.locator("#guest-name-input") }).locator("button[type='submit']").click();
+    await addGuestsToSession(page, ["Pickle Guest"]);
     await expect(page.getByTestId("open-play-attendees")).toContainText("Pickle Guest");
     const form = page.getByTestId("submit-game-card");
     await form.getByRole("tab", { name: "1v1", exact: true }).click();

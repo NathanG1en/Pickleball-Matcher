@@ -1,13 +1,20 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BackButton } from "@/components/ui/back-button";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { Toast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { AddGuestForm } from "@/components/players/add-guest-form";
+import {
+  AddPlayerSheet,
+  type AddGuestInput,
+  type AddPlayerResult,
+} from "@/components/players/add-player-sheet";
+import { canViewGroupPlayerDetails } from "@/lib/players/roster-helpers";
+import { ShowMoreToggle } from "@/components/ui/show-more-toggle";
+import { addPlayerByAccountIdAction, addGuestAccountToGroupAction, type SearchPlayerResult } from "@/app/actions/players";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
 import { PickleCelebration, isPickleScore } from "@/components/results/pickle-celebration";
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
@@ -55,6 +62,7 @@ import { createIdempotencyKey } from "@/lib/utils/idempotency";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
 import { isStaleSessionError } from "@/lib/sessions/stale-session";
 import type {
+  SharedGroupGuestSummary,
   AttendanceRecord,
   MatchPlayerRecord,
   MatchRecord,
@@ -68,12 +76,12 @@ import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { formatSessionDate } from "@/lib/utils/date";
 import { useHydrated } from "@/lib/utils/hydration";
 import {
-  ChevronDownIcon,
   CrownIcon,
   PencilIcon,
   RotateCwIcon,
   UserPlusIcon,
   UsersIcon,
+  XIcon,
 } from "@/components/ui/icons";
 export { RATING_TICKS, type RatingTick };
 
@@ -212,6 +220,8 @@ export function DuplicateWarningModal({
     </div>
   );
 }
+
+const MAX_CHIP_ROWS = 3;
 
 export function OpenPlayManagerClient({
   groupId,
@@ -590,33 +600,70 @@ export function OpenPlayManagerClient({
     }));
   };
 
-  // Drawer & Tab state
-  const [isPlayersDrawerOpen, setIsPlayersDrawerOpen] = useState(true);
+  // Add-player sheet & checked-in chip overflow
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
-  const [addPlayerTab, setAddPlayerTab] = useState<"member" | "guest">(() =>
-    availableRosterPlayers.length > 0 ? "member" : "guest"
-  );
+  const [isAddSheetOpen, setIsAddSheetOpen] = useState(false);
+  const [chipsExpanded, setChipsExpanded] = useState(false);
+  // Chips are capped to MAX_CHIP_ROWS rows (measured, so it adapts to name lengths).
+  const chipsRef = useRef<HTMLDivElement>(null);
+  const [chipLayout, setChipLayout] = useState<{
+    key: string;
+    limit: number | null;
+  }>({ key: "", limit: null });
+  const viewerAccountId = currentViewerPlayerId
+    ? playerMap.get(currentViewerPlayerId)?.accountId ?? null
+    : null;
+  const canViewPlayerRating = (p: PlayerRecord) =>
+    p.id === currentViewerPlayerId || canViewGroupPlayerDetails(p, viewerAccountId, isMember || isOrganizer || isHost);
+  const displayedCheckedInPlayers = useMemo(() => {
+    if (!currentViewerPlayerId) return checkedInPlayers;
+    return [...checkedInPlayers].sort(
+      (a, b) => Number(b.id === currentViewerPlayerId) - Number(a.id === currentViewerPlayerId),
+    );
+  }, [checkedInPlayers, currentViewerPlayerId]);
+  // Stable across renders (checkedInPlayers is a new array whenever attendance recomputes).
+  const chipsKey = displayedCheckedInPlayers.map((p) => `${p.id}:${p.name}:${canViewPlayerRating(p) ? p.rating : ""}`).join("|");
+  const chipLimit = chipLayout.key === chipsKey ? chipLayout.limit : null;
+  const chipOverflowed = chipLayout.key === chipsKey && chipLayout.limit !== null;
+  const visibleChipPlayers =
+    chipsExpanded || chipLimit === null ? displayedCheckedInPlayers : displayedCheckedInPlayers.slice(0, chipLimit);
 
-  // Guest / Add player state
-  const [guestName, setGuestName] = useState("");
-  const [guestGender, setGuestGender] = useState<"male" | "female">("male");
-  const [guestRating, setGuestRating] = useState(3.5);
+  useLayoutEffect(() => {
+    const el = chipsRef.current;
+    if (!el || chipsExpanded) return;
+    const items = Array.from(el.querySelectorAll<HTMLElement>("[data-chip]"));
+    if (items.length === 0) return;
+    const rowTops: number[] = [];
+    const rowOf = (node: HTMLElement) => {
+      const top = node.offsetTop;
+      let idx = rowTops.findIndex((t) => Math.abs(t - top) < 4);
+      if (idx < 0) {
+        rowTops.push(top);
+        idx = rowTops.length - 1;
+      }
+      return idx;
+    };
+    const rows = items.map(rowOf);
+    const toggle = el.querySelector<HTMLElement>("[data-chip-toggle]");
+    if (chipLimit === null) {
+      if (rows[rows.length - 1] < MAX_CHIP_ROWS) return;
+      const firstHidden = rows.findIndex((r) => r >= MAX_CHIP_ROWS);
+      setChipLayout({ key: chipsKey, limit: Math.max(1, firstHidden) });
+    } else if (toggle && rowOf(toggle) >= MAX_CHIP_ROWS && chipLimit > 1) {
+      setChipLayout({ key: chipsKey, limit: chipLimit - 1 });
+    }
+  }, [chipsExpanded, chipLimit, chipsKey]);
 
-  const rosterPlayerOptions = useMemo(
-    () =>
-      availableRosterPlayers.map((p) => ({
-        id: p.id,
-        name: `${p.name} (${formatDupr(p.rating)})`,
-        isPinned: pinnedPlayerIds.has(p.id),
-      })),
-    [availableRosterPlayers, pinnedPlayerIds],
-  );
+  useEffect(() => {
+    if (chipsExpanded) return;
+    const reset = () => setChipLayout({ key: "", limit: null });
+    window.addEventListener("resize", reset);
+    return () => window.removeEventListener("resize", reset);
+  }, [chipsExpanded]);
 
   // Loading & feedback states
   const [pickledGameId, setPickledGameId] = useState<string | null>(null);
   const [isSubmittingGame, setIsSubmittingGame] = useState(false);
-  const [isAddingGuest, setIsAddingGuest] = useState(false);
-  const [isAddingPlayer, setIsAddingPlayer] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
   // Styled confirmation for ending the session or deleting a game (no native confirm()).
@@ -850,90 +897,75 @@ export function OpenPlayManagerClient({
     }
   };
 
-  const handleAddGuest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!guestName.trim()) return;
-    setIsAddingGuest(true);
+  const checkInPlayer = async (playerId: string): Promise<AddPlayerResult> => {
     setError(null);
-    const ratingToAdd = guestRating;
-    const genderToAdd = guestGender;
+    try {
+      const res = await addOpenPlayPlayerAction({ groupId, sessionId: session.id, playerId });
+      if (!res.ok) return { ok: false, error: res.error ?? "Failed to add player." };
+      setLocalAttendance((prev) => {
+        const filtered = prev.filter((a) => a.playerId !== playerId);
+        return [
+          ...filtered,
+          { sessionId: session.id, playerId, joinedRound: 1, leftRound: null },
+        ];
+      });
+      return { ok: true };
+    } catch {
+      return { ok: false, error: "An unexpected error occurred while adding player." };
+    }
+  };
+
+  const handleAddRosterPlayer = async (player: PlayerRecord): Promise<AddPlayerResult> => {
+    const res = await checkInPlayer(player.id);
+    if (res.ok) showToast(`Added ${player.name} to session!`);
+    return res;
+  };
+
+  const checkInNewMember = async (player: PlayerRecord): Promise<AddPlayerResult> => {
+    setLocalPlayers((prev) => (prev.some((p) => p.id === player.id) ? prev : [...prev, player]));
+    const res = await checkInPlayer(player.id);
+    if (res.ok) showToast(`Added ${player.name} to session!`);
+    return res;
+  };
+
+  const handleAddAccount = async (account: SearchPlayerResult): Promise<AddPlayerResult> => {
+    const res = await addPlayerByAccountIdAction({ groupId, accountId: account.accountId });
+    if (!res.ok) return { ok: false, error: res.error ?? "Failed to add player." };
+    return checkInNewMember(res.data);
+  };
+
+  const handleAddSharedGuest = async (guest: SharedGroupGuestSummary): Promise<AddPlayerResult> => {
+    const res = await addGuestAccountToGroupAction({ groupId, guestAccountId: guest.guestAccountId });
+    if (!res.ok) return { ok: false, error: res.error ?? "Failed to add guest." };
+    return checkInNewMember(res.data);
+  };
+
+  const handleAddGuest = async (input: AddGuestInput): Promise<AddPlayerResult> => {
+    setError(null);
     try {
       const res = await addOpenPlayGuestAction({
         groupId,
         sessionId: session.id,
-        guestName: guestName.trim(),
-        gender: genderToAdd,
-        initialRating: ratingToAdd,
+        guestName: input.name,
+        gender: input.gender,
+        initialRating: input.rating,
       });
-      if (res.ok) {
-        const guestPlayer = res.data;
-        setLocalPlayers((prev) => {
-          if (prev.some((p) => p.id === guestPlayer.id)) return prev;
-          return [...prev, guestPlayer];
-        });
-        setLocalAttendance((prev) => {
-          const filtered = prev.filter((a) => a.playerId !== guestPlayer.id);
-          return [
-            ...filtered,
-            {
-              sessionId: session.id,
-              playerId: guestPlayer.id,
-              joinedRound: 1,
-              leftRound: null,
-            },
-          ];
-        });
-        setGuestName("");
-        setGuestGender("male");
-        setGuestRating(3.5);
-        if (guestPopupTimeoutRef.current !== null) clearTimeout(guestPopupTimeoutRef.current);
-        setGuestAddedPopup(guestPlayer.name);
-        guestPopupTimeoutRef.current = setTimeout(() => {
-          setGuestAddedPopup(null);
-          guestPopupTimeoutRef.current = null;
-        }, 10000);
-      } else {
-        setError(res.error ?? "Failed to add guest.");
-      }
+      if (!res.ok) return { ok: false, error: res.error ?? "Failed to add guest." };
+      const guestPlayer = res.data;
+      setLocalPlayers((prev) => (prev.some((p) => p.id === guestPlayer.id) ? prev : [...prev, guestPlayer]));
+      setLocalAttendance((prev) => [
+        ...prev.filter((a) => a.playerId !== guestPlayer.id),
+        { sessionId: session.id, playerId: guestPlayer.id, joinedRound: 1, leftRound: null },
+      ]);
+      if (guestPopupTimeoutRef.current !== null) clearTimeout(guestPopupTimeoutRef.current);
+      setGuestAddedPopup(guestPlayer.name);
+      guestPopupTimeoutRef.current = setTimeout(() => {
+        setGuestAddedPopup(null);
+        guestPopupTimeoutRef.current = null;
+      }, 10000);
+      return { ok: true };
     } catch {
-      setError("An unexpected error occurred while adding guest.");
-    } finally {
-      setIsAddingGuest(false);
-    }
-  };
-
-  const handleSelectRosterPlayer = async (playerId: string) => {
-    if (!playerId || isAddingPlayer) return;
-    setIsAddingPlayer(true);
-    setError(null);
-    try {
-      const res = await addOpenPlayPlayerAction({
-        groupId,
-        sessionId: session.id,
-        playerId,
-      });
-      if (res.ok) {
-        const addedName = playerMap.get(playerId)?.name ?? "Player";
-        setLocalAttendance((prev) => {
-          const filtered = prev.filter((a) => a.playerId !== playerId);
-          return [
-            ...filtered,
-            {
-              sessionId: session.id,
-              playerId,
-              joinedRound: 1,
-              leftRound: null,
-            },
-          ];
-        });
-        showToast(`Added ${addedName} to session!`);
-      } else {
-        setError(res.error ?? "Failed to add player.");
-      }
-    } catch {
-      setError("An unexpected error occurred while adding player.");
-    } finally {
-      setIsAddingPlayer(false);
+      return { ok: false, error: "An unexpected error occurred while adding guest." };
     }
   };
 
@@ -1785,120 +1817,6 @@ export function OpenPlayManagerClient({
       {/* Attendance & Players Section */}
       {(isSessionActive || reviseTab === "players") && (
       <div className={isSessionActive ? "grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start" : "space-y-6"}>
-        {/* Add Players Section */}
-          {(isSessionActive || canRevise) && (
-            <section
-              data-testid="add-players-box"
-              className={
-                isSessionActive
-                  ? "bg-surface border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4"
-                  : "space-y-4"
-              }
-            >
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-accent shrink-0">
-                <UserPlusIcon className="h-4 w-4 text-black" />
-              </div>
-              <h2 className="font-display text-xl font-black uppercase text-black">
-                Add Players
-              </h2>
-            </div>
-
-            {/* Mode Switch Tabs */}
-            <SegmentedTabs
-              ariaLabel="Add player mode"
-              size="sm"
-              fullWidth={false}
-              className="w-fit shrink-0"
-              value={addPlayerTab}
-              onChange={(next) => setAddPlayerTab(next)}
-              items={[
-                {
-                  value: "member",
-                  id: "tab-add-member",
-                  ariaControls: "tabpanel-add-member",
-                  testId: "tab-add-member",
-                  label: (
-                    <span className="inline-flex items-center gap-1.5">
-                      <UsersIcon className="h-3.5 w-3.5 shrink-0" />
-                      <span>Existing Member</span>
-                    </span>
-                  ),
-                },
-                {
-                  value: "guest",
-                  id: "tab-add-guest",
-                  ariaControls: "tabpanel-add-guest",
-                  testId: "tab-add-guest",
-                  label: (
-                    <span className="inline-flex items-center gap-1.5">
-                      <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
-                      <span>Add Guest</span>
-                    </span>
-                  ),
-                },
-              ]}
-            />
-          </div>
-
-          {/* Tab Panel: Add from Roster */}
-          {addPlayerTab === "member" && (
-            <div
-              role="tabpanel"
-              id="tabpanel-add-member"
-              aria-labelledby="tab-add-member"
-              className="pt-2 border-t-2 border-neutral-200 space-y-2"
-            >
-              <label className="block text-xs font-bold text-black">
-                Add Existing Group Member
-              </label>
-              {availableRosterPlayers.length > 0 ? (
-                <FilterablePlayerSelect
-                  ariaLabel="Add Existing Group Member"
-                  placeholder={isAddingPlayer ? "Adding player..." : "Select player..."}
-                  value=""
-                  onChange={(val) => {
-                    if (val) {
-                      void handleSelectRosterPlayer(val);
-                    }
-                  }}
-                  options={rosterPlayerOptions}
-                  dataTestId="roster-player-select"
-                  disabled={isAddingPlayer}
-                />
-              ) : (
-                <p className="text-xs font-bold text-neutral-600 italic py-1">
-                  All group members are currently checked in.
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Tab Panel: Add Guest */}
-          {addPlayerTab === "guest" && (
-            <AddGuestForm
-              id="tabpanel-add-guest"
-              role="tabpanel"
-              ariaLabelledBy="tab-add-guest"
-              guestName={guestName}
-              onGuestNameChange={setGuestName}
-              guestGender={guestGender}
-              onGuestGenderChange={setGuestGender}
-              guestRating={guestRating}
-              onGuestRatingChange={setGuestRating}
-              onSubmit={handleAddGuest}
-              isSubmitting={isAddingGuest}
-              showRosterNote={true}
-              nameInputId="guest-name-input"
-              ratingId="guest-rating-slider"
-              ratingTestId="guest-rating-slider"
-              className="pt-2 border-t-2 border-neutral-200"
-            />
-          )}
-        </section>
-      )}
-
       {/* Checked-in Players Section */}
       <section
         data-testid="checked-in-players-box"
@@ -1910,84 +1828,92 @@ export function OpenPlayManagerClient({
             : "space-y-3 pt-4 border-t-2 border-black/10"
         }
       >
-        {/* Header inside the box that toggles the drawer */}
-        <button
-          type="button"
-          onClick={() => setIsPlayersDrawerOpen((prev) => !prev)}
-          aria-expanded={isPlayersDrawerOpen}
-          aria-controls="checked-in-players-drawer"
-          aria-label={isPlayersDrawerOpen ? "Hide players checked in" : "Show players checked in"}
-          data-testid="toggle-players-drawer-button"
-          className="w-full flex items-center justify-between gap-2 text-left cursor-pointer select-none"
-        >
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-accent shrink-0">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {/* <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-accent shrink-0">
               <UsersIcon className="h-4 w-4 text-black" />
-            </div>
-            <h2 className="font-display text-xl font-black uppercase text-black">
+            </div> */}
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
               Checked-in Players ({checkedInPlayers.length})
             </h2>
           </div>
+          {(isSessionActive || canRevise) && (
+            <button
+              type="button"
+              onClick={() => setIsAddSheetOpen(true)}
+              data-testid="open-add-player-sheet-button"
+              aria-label="Add player or guest"
+              className="shrink-0 inline-flex items-center gap-1 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover px-3 py-1.5 text-xs sm:text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation"
+            >
+              <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
+              Add
+            </button>
+          )}
+        </div>
 
-          <ChevronDownIcon
-            className={`h-5 w-5 text-black transform transition-transform duration-200 shrink-0 ${
-              isPlayersDrawerOpen ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-
-        {/* Players Drawer Content */}
-        {isPlayersDrawerOpen && (
-          <div
-            id="checked-in-players-drawer"
-            data-testid="checked-in-players-drawer"
-            className="space-y-2 pt-2 border-t-2 border-neutral-200"
-          >
-            {checkedInPlayers.length === 0 ? (
-              <p className="text-xs font-bold text-neutral-600 italic py-1">
-                No players checked in yet. Join or add players above!
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-2" data-testid="open-play-attendees">
-                {checkedInPlayers.map((p) => {
-                  const isViewer = p.id === currentViewerPlayerId;
-                  return (
-                    <div
-                      key={p.id}
-                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-black text-xs font-bold ${
-                        isViewer ? "bg-accent" : "bg-surface"
-                      }`}
-                    >
-                      <span className="font-black text-black">{p.name}</span>
-                      <span className="text-xs text-neutral-600 font-mono">
-                        {formatDupr(p.rating)}
-                      </span>
-                      {isViewer && (
-                        <span className="text-xs font-bold bg-black text-white px-1.5 py-0.5 rounded-full">
-                          You
-                        </span>
-                      )}
-                      {isSessionActive && isOrganizer && !isViewer && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleRemovePlayer(p.id);
-                          }}
-                          title="Remove from session"
-                          aria-label={`Remove ${p.name} from session`}
-                          className="relative ml-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-neutral-600 hover:bg-black/10 hover:text-black font-black text-sm cursor-pointer touch-manipulation before:absolute before:-inset-2.5 before:content-['']"
-                        >
-                          ×
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
+        <div
+          data-testid="checked-in-players-drawer"
+          className="space-y-2 pt-2 border-t-2 border-neutral-200"
+        >
+          {checkedInPlayers.length === 0 ? (
+            <p className="text-xs font-bold text-neutral-600 italic py-1">
+              No players checked in yet. Join or tap + Add to check players in!
+            </p>
+          ) : (
+            <div
+              ref={chipsRef}
+              className="relative flex flex-wrap items-center gap-2"
+              data-testid="open-play-attendees"
+              id="open-play-attendees"
+            >
+              {visibleChipPlayers.map((p) => {
+                const isViewer = p.id === currentViewerPlayerId;
+                return (
+                  <div
+                    key={p.id}
+                    data-chip
+                    className={`inline-flex items-center gap-1.5 pl-3 pr-3 py-1 rounded-full border-2 border-black text-sm leading-none ${
+                      isViewer ? "bg-accent" : "bg-white"
+                    }`}
+                  >
+                    <span className="font-black text-black">{p.name}</span>
+                    {canViewPlayerRating(p) && (
+                      <span className="text-xs font-bold text-neutral-600 tabular-nums">{formatDupr(p.rating)}</span>
+                    )}
+                    {isViewer && (
+                      <span className="text-xs font-black bg-black text-white px-2 py-1 rounded-full leading-none">You</span>
+                    )}
+                    {isSessionActive && isOrganizer && !isViewer && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemovePlayer(p.id);
+                        }}
+                        title="Remove from session"
+                        aria-label={`Remove ${p.name} from session`}
+                        className="relative -mr-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-neutral-500 hover:text-black cursor-pointer touch-manipulation before:absolute before:-inset-2 before:content-['']"
+                      >
+                        <XIcon className="h-3.5 w-3.5 stroke-[3]" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+              {chipOverflowed && (
+                <span data-chip-toggle className="inline-flex">
+                  <ShowMoreToggle
+                    expanded={chipsExpanded}
+                    onToggle={() => setChipsExpanded((prev) => !prev)}
+                    collapsedLabel={`+${checkedInPlayers.length - visibleChipPlayers.length} more`}
+                    ariaControls="open-play-attendees"
+                    testId="toggle-checked-in-overflow"
+                  />
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       </section>
       </div>
       )}
@@ -2006,7 +1932,7 @@ export function OpenPlayManagerClient({
               data-testid="submit-game-card"
             >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black">
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
               {isSessionActive ? "Submit Game" : "Add Game"}
             </h2>
 
@@ -2092,7 +2018,7 @@ export function OpenPlayManagerClient({
                 {/* Team 1 / Player 1 Block */}
                 <div className="p-3 sm:p-3.5 bg-accent/15 border-2 border-black rounded-2xl space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display text-xs sm:text-sm font-black uppercase tracking-wide text-black">
+                    <h3 className="font-display text-lg sm:text-xl font-black uppercase tracking-wide text-black">
                       {matchType === "singles" ? "Player 1" : "Team 1"}
                     </h3>
                     <button
@@ -2155,7 +2081,7 @@ export function OpenPlayManagerClient({
                 {/* Team 2 / Player 2 Block */}
                 <div className="p-3 sm:p-3.5 bg-amber-100/60 border-2 border-black rounded-2xl space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display text-xs sm:text-sm font-black uppercase tracking-wide text-black">
+                    <h3 className="font-display text-lg sm:text-xl font-black uppercase tracking-wide text-black">
                       {matchType === "singles" ? "Player 2" : "Team 2"}
                     </h3>
                     <button
@@ -2620,6 +2546,22 @@ export function OpenPlayManagerClient({
           team2Score={pendingDuplicateSubmission.team2Score}
           onCancel={handleCancelDuplicateSubmission}
           onConfirm={handleConfirmDuplicateSubmission}
+        />
+      )}
+
+      {(isSessionActive || canRevise) && (
+        <AddPlayerSheet
+          isOpen={isAddSheetOpen}
+          onClose={() => setIsAddSheetOpen(false)}
+          groupId={groupId}
+          mode="session"
+          canManageAccounts={canManage}
+          rosterPlayers={availableRosterPlayers}
+          canViewRating={canViewPlayerRating}
+          onAddRosterPlayer={handleAddRosterPlayer}
+          onAddAccount={handleAddAccount}
+          onAddSharedGuest={handleAddSharedGuest}
+          onAddGuest={handleAddGuest}
         />
       )}
 

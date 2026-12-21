@@ -11,9 +11,6 @@ import {
   transferGroupHostAction,
 } from "@/app/actions/group-organizers";
 import {
-  searchPlayersByUsernameAction,
-  listSuggestedPlayersForGroupAction,
-  listSharedGroupGuestsAction,
   addPlayerByAccountIdAction,
   addGuestAccountToGroupAction,
   createPlayerAction,
@@ -31,21 +28,16 @@ import { LinkGuestModal } from "./link-guest-modal";
 import { EditGuestModal } from "./edit-guest-modal";
 import { ConfirmGroupNameModal } from "./confirm-group-name-modal";
 import { ShareGuestModal } from "@/components/players/share-guest-modal";
+import { AddPlayerSheet, type AddGuestInput, type AddPlayerResult } from "@/components/players/add-player-sheet";
 import { ImportPlayersSheet } from "./import-players-sheet";
 import { checkSessionAndRedirectIfSignedOut } from "@/lib/auth/client-session-guard";
 import { usePlayerPreview } from "./player-preview-provider";
-import { AddGuestForm } from "@/components/players/add-guest-form";
-import { ConfirmDialog, SegmentedTabs, Toast, CustomDropdown } from "@/components/ui";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { ConfirmDialog, Toast, CustomDropdown } from "@/components/ui";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { formatDupr } from "@/lib/domain/rating-display";
 import {
-  SearchIcon,
   UserPlusIcon,
-  LockIcon,
-  HandshakeIcon,
-  CheckIcon,
   PinIcon,
   PinOffIcon,
   UserRoundIcon,
@@ -129,8 +121,6 @@ export function GroupOrganizersPanel({
   const [editingGuest, setEditingGuest] = useState<PlayerRecord | null>(null);
   const [sharingGuest, setSharingGuest] = useState<PlayerRecord | null>(null);
   const [guestToRemove, setGuestToRemove] = useState<PlayerRecord | null>(null);
-  const [sharedGroupGuests, setSharedGroupGuests] = useState<readonly SharedGroupGuestSummary[]>([]);
-  const [addingGuestAccountId, setAddingGuestAccountId] = useState<string | null>(null);
   const [transferTarget, setTransferTarget] = useState<PlayerRecord | null>(null);
   const [transferPending, setTransferPending] = useState(false);
   const [transferError, setTransferError] = useState<string | null>(null);
@@ -213,77 +203,21 @@ export function GroupOrganizersPanel({
 
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
 
-  // Mode switch: "search" | "guest"
-  const [addMode, setAddMode] = useState<"search" | "guest">(initialAddMode);
   const [isAddModalOpen, setIsAddModalOpen] = useState(
     Boolean(initialAddMode === "guest" || initialSearchUsername || initialSearchResults.length > 0),
   );
   const [isImportModalOpen, setIsImportModalOpen] = useState(initialImportOpen);
   const [isRosterExpanded, setIsRosterExpanded] = useState(false);
 
-  // Search mode state
-  const [username, setUsername] = useState(initialSearchUsername);
-  const [searchResults, setSearchResults] = useState<readonly SearchPlayerResult[]>(initialSearchResults);
-  const [suggestedPlayers, setSuggestedPlayers] = useState<readonly SearchPlayerResult[]>([]);
-  const [loadingSuggested, setLoadingSuggested] = useState(false);
-  const [isSearching, setIsSearching] = useState(false);
-  const [searchHasRun, setSearchHasRun] = useState(initialSearchResults.length > 0);
-  const [addingAccountId, setAddingAccountId] = useState<string | null>(null);
-  const [lookupPending, setLookupPending] = useState(false);
-
-  useEffect(() => {
-    if (!isAddModalOpen || (!isHost && !isOrganizer)) return;
-    let active = true;
-    void (async () => {
-      setLoadingSuggested(true);
-      try {
-        const res = await listSuggestedPlayersForGroupAction(groupId);
-        if (active && res.ok) {
-          setSuggestedPlayers(res.data);
-        }
-      } catch {
-        // Ignore network errors for optional suggestions
-      } finally {
-        if (active) setLoadingSuggested(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [isAddModalOpen, isHost, isOrganizer, groupId]);
-
-  useEffect(() => {
-    if (!isAddModalOpen || (!isHost && !isOrganizer)) return;
-    let cancelled = false;
-    listSharedGroupGuestsAction(groupId)
-      .then((res) => {
-        if (!cancelled && res.ok) {
-          setSharedGroupGuests(res.data);
-        }
-      })
-      .catch(() => {
-        // Non-blocking suggestion load
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isAddModalOpen, isHost, isOrganizer, groupId]);
-
-  const handleAddSharedGuest = async (guest: SharedGroupGuestSummary) => {
-    setAddingGuestAccountId(guest.guestAccountId);
-    setAddError(null);
+  const handleAddSharedGuest = async (guest: SharedGroupGuestSummary): Promise<AddPlayerResult> => {
     const res = await addGuestAccountToGroupAction({
       groupId,
       guestAccountId: guest.guestAccountId,
     });
-    setAddingGuestAccountId(null);
-    if (!res.ok) {
-      setAddError(res.error);
-      return;
-    }
-    setSharedGroupGuests((prev) => prev.filter((g) => g.guestAccountId !== guest.guestAccountId));
+    if (!res.ok) return { ok: false, error: res.error };
     showToast(`Added ${guest.name} to the roster.`);
     router.refresh();
+    return { ok: true };
   };
 
   const handleShareGuestProfile = (player: PlayerRecord) => {
@@ -291,15 +225,8 @@ export function GroupOrganizersPanel({
     setSharingGuest(player);
   };
 
-  // Guest mode state
-  const [guestName, setGuestName] = useState("");
-  const [guestGender, setGuestGender] = useState<"male" | "female">("male");
-  const [guestRating, setGuestRating] = useState<number>(3.5);
-  const [guestSaving, setGuestSaving] = useState(false);
-
   const [toast, setToast] = useState<string | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [addError, setAddError] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
@@ -314,7 +241,6 @@ export function GroupOrganizersPanel({
   // inline status line, so every message appeared (and was announced) twice.
   const setRosterStatus = (msg: string | null) => {
     if (msg) {
-      setAddError(null);
       if (toastTimeoutRef.current !== null) {
         clearTimeout(toastTimeoutRef.current);
       }
@@ -331,45 +257,6 @@ export function GroupOrganizersPanel({
       if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
     };
   }, []);
-
-  // Live search for public users as user types
-  useEffect(() => {
-    const trimmed = username.replace(/^@/, "").trim();
-    if (trimmed.length < 2) {
-      return;
-    }
-
-    let cancelled = false;
-
-    const timer = setTimeout(async () => {
-      setIsSearching(true);
-      try {
-        const res = await searchPlayersByUsernameAction({ query: trimmed, groupId });
-        if (!cancelled) {
-          if (res.ok) {
-            setSearchResults(res.data);
-          } else {
-            setSearchResults([]);
-          }
-          setSearchHasRun(true);
-        }
-      } catch {
-        if (!cancelled) {
-          setSearchResults([]);
-          setSearchHasRun(true);
-        }
-      } finally {
-        if (!cancelled) {
-          setIsSearching(false);
-        }
-      }
-    }, 250);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [username, groupId]);
 
   const closeAllMenus = () => {
     document.querySelectorAll<HTMLDetailsElement>("details[data-player-menu][open]").forEach((el) => {
@@ -420,96 +307,57 @@ export function GroupOrganizersPanel({
     };
   }, []);
 
-  const handleAddSearchedPlayer = async (accountId: string) => {
-    setAddingAccountId(accountId);
-    setAddError(null);
+  const handleAddSearchedPlayer = async (account: SearchPlayerResult): Promise<AddPlayerResult> => {
     try {
-      const res = await addPlayerByAccountIdAction({ groupId, accountId });
+      const res = await addPlayerByAccountIdAction({ groupId, accountId: account.accountId });
       if (res.ok) {
         showToast(res.data?.name ? `Added ${res.data.name} to the roster.` : "Player added to the roster.");
-        setUsername("");
-        setSearchResults([]);
-        setSuggestedPlayers((prev) => prev.filter((p) => p.accountId !== accountId));
         router.refresh();
-      } else {
-        if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) return;
-        setAddError(res.error ?? "Failed to add player.");
+        return { ok: true };
       }
+      if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
+        return { ok: false, error: "Not authorized" };
+      }
+      return { ok: false, error: res.error ?? "Failed to add player." };
     } catch {
-      setAddError("Failed to add player.");
-    } finally {
-      setAddingAccountId(null);
+      return { ok: false, error: "Failed to add player." };
     }
   };
 
-  const handleAddGuest = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmed = guestName.trim();
-    if (!trimmed || guestSaving) return;
-    setGuestSaving(true);
-    setAddError(null);
-    const ratingToAdd = guestRating;
+  const handleAddByUsername = async (cleanUsername: string): Promise<AddPlayerResult> => {
+    const result = await addGroupPlayerByUsernameAction({ groupId, username: cleanUsername });
+    if (result.ok) {
+      showToast("Player added to the roster.");
+      router.refresh();
+      return { ok: true };
+    }
+    if (result.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
+      return { ok: false, error: "Not authorized" };
+    }
+    return { ok: false, error: result.error ?? "Unable to find that player." };
+  };
+
+  const handleAddGuest = async (input: AddGuestInput): Promise<AddPlayerResult> => {
     try {
       const res = await createPlayerAction({
         groupId,
-        name: trimmed,
-        gender: guestGender,
-        initialRating: ratingToAdd,
+        name: input.name,
+        gender: input.gender,
+        initialRating: input.rating,
         idempotencyKey: createIdempotencyKey("guest_add"),
       });
       if (res.ok) {
-        showToast(`Guest player "${trimmed}" added to the roster.`);
-        setGuestName("");
-        setGuestGender("male");
-        setGuestRating(3.5);
+        showToast(`Guest player "${input.name}" added to the roster.`);
         router.refresh();
-      } else {
-        if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) return;
-        setAddError(res.error ?? "Failed to add guest player.");
+        return { ok: true };
       }
+      if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
+        return { ok: false, error: "Not authorized" };
+      }
+      return { ok: false, error: res.error ?? "Failed to add guest player." };
     } catch {
-      setAddError("Failed to add guest player.");
-    } finally {
-      setGuestSaving(false);
+      return { ok: false, error: "Failed to add guest player." };
     }
-  };
-
-  const addPlayerByUsername = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const clean = username.replace(/^@/, "").trim();
-    if (!clean) return;
-
-    setLookupPending(true);
-    setAddError(null);
-
-    const matching = searchResults.find(
-      (r) => r.username.toLowerCase() === clean.toLowerCase()
-    );
-    if (matching) {
-      if (matching.alreadyInGroup) {
-        setAddError("Player is already on the roster.");
-        setLookupPending(false);
-        return;
-      }
-      await handleAddSearchedPlayer(matching.accountId);
-      setLookupPending(false);
-      return;
-    }
-
-    const result = await addGroupPlayerByUsernameAction({ groupId, username: clean });
-    if (result.ok) {
-      showToast("Player added to the roster.");
-      setUsername("");
-      setSearchResults([]);
-      router.refresh();
-    } else {
-      if (result.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
-        setLookupPending(false);
-        return;
-      }
-      setAddError(result.error ?? "Unable to find that player.");
-    }
-    setLookupPending(false);
   };
 
   const makeOrganizer = async (playerId: string) => {
@@ -599,261 +447,19 @@ export function GroupOrganizersPanel({
 
       {/* Add Player / Guest Bottom Sheet */}
       {(isHost || isOrganizer) && (
-        <BottomSheet
+        <AddPlayerSheet
           isOpen={isAddModalOpen}
           onClose={() => setIsAddModalOpen(false)}
-          ariaLabel="Add player or guest"
-          closeButtonAriaLabel="Close add player dialog"
-          dataTestId="add-player-sheet"
-        >
-            <div className="pr-14">
-              <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
-                Add Player or Guest
-              </h2>
-              <p className="text-xs font-bold text-neutral-600 mt-1">
-                Find registered accounts or add a quick guest.
-              </p>
-            </div>
-
-            {/* Mode Switch Tabs */}
-            <SegmentedTabs
-              ariaLabel="Add player mode"
-              size="sm"
-              value={addMode}
-              onChange={(nextMode) => {
-                setAddMode(nextMode);
-                setAddError(null);
-              }}
-              items={[
-                {
-                  value: "search",
-                  label: (
-                    <span className="inline-flex items-center justify-center gap-1.5">
-                      <SearchIcon className="h-3.5 w-3.5 shrink-0" />
-                      <span>Find Player</span>
-                    </span>
-                  ),
-                },
-                {
-                  value: "guest",
-                  label: (
-                    <span className="inline-flex items-center justify-center gap-1.5">
-                      <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
-                      <span>Add Guest</span>
-                    </span>
-                  ),
-                },
-              ]}
-            />
-
-            {addMode === "search" ? (
-              <div className="space-y-3">
-                <form onSubmit={addPlayerByUsername} className="relative">
-                  <label htmlFor="roster-player-username" className="sr-only">Look up player by username</label>
-                  <div className="relative">
-                    <input
-                      id="roster-player-username"
-                      required
-                      minLength={2}
-                      maxLength={24}
-                      value={username}
-                      onChange={(event) => {
-                        const val = event.target.value;
-                        setUsername(val);
-                        if (addError) setAddError(null);
-                        if (val.replace(/^@/, "").trim().length < 2) {
-                          setSearchResults([]);
-                          setSearchHasRun(false);
-                          setIsSearching(false);
-                        }
-                      }}
-                      placeholder="Find player by username"
-                      autoComplete="off"
-                      disabled={lookupPending}
-                      className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 placeholder:text-neutral-500"
-                    />
-                    {isSearching && (
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-600 motion-safe:animate-pulse">
-                        Searching…
-                      </span>
-                    )}
-                  </div>
-                </form>
-
-                {(() => {
-                  const isSearchActive = username.replace(/^@/, "").trim().length >= 2 && searchHasRun;
-                  const displayedAccounts = isSearchActive ? searchResults : suggestedPlayers;
-
-                  if (!isSearchActive && loadingSuggested && suggestedPlayers.length === 0) {
-                    return (
-                      <div className="rounded-2xl border-2 border-black bg-white p-4 text-center">
-                        <p className="text-xs font-bold text-neutral-600">Loading players…</p>
-                      </div>
-                    );
-                  }
-
-                  if (isSearchActive && searchResults.length === 0) {
-                    return (
-                      <div className="rounded-2xl border-2 border-black bg-white p-4 text-center">
-                        <p className="text-xs font-bold text-neutral-600">
-                          No registered players found matching &ldquo;{username}&rdquo;.
-                        </p>
-                      </div>
-                    );
-                  }
-
-                  if (!isSearchActive && suggestedPlayers.length === 0) {
-                    return (
-                      <div className="rounded-2xl border-2 border-black bg-white p-4 text-center">
-                        <p className="text-xs font-bold text-neutral-600">
-                          Type a name or @username to find players.
-                        </p>
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <ul
-                      data-testid="suggested-players-list"
-                      className="rounded-2xl border-2 border-black bg-white divide-y divide-neutral-200 max-h-64 overflow-y-auto overflow-x-hidden"
-                    >
-                      {displayedAccounts.map((result) => {
-                        const primaryLabel = result.name.trim() || `@${result.username}`;
-                        const initials = (result.name.trim() || result.username)
-                          .split(" ")
-                          .map((n) => n[0])
-                          .filter(Boolean)
-                          .slice(0, 2)
-                          .join("")
-                          .toUpperCase();
-                        const avatarColor = getAvatarBgClass(primaryLabel);
-
-                        return (
-                          <li key={result.accountId} className="flex items-center justify-between gap-2.5 px-3.5 py-2.5">
-                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                              <div className={`w-9 h-9 rounded-full border-2 border-black ${avatarColor} flex items-center justify-center font-black text-xs text-black shrink-0 select-none`}>
-                                {initials || <UserRoundIcon className="w-4 h-4 text-black" />}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                  <span className="text-sm font-black text-black truncate">{primaryLabel}</span>
-                                  {result.isRestricted && (
-                                    <span className="inline-flex items-center gap-1 text-xs font-bold text-neutral-600 shrink-0">
-                                      <LockIcon className="h-3 w-3 shrink-0" />
-                                      <span>Private</span>
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-600 truncate">
-                                  <span className="truncate">@{result.username}</span>
-                                  {!result.isRestricted && result.rating !== undefined && (
-                                    <>
-                                      <span aria-hidden="true">·</span>
-                                      <span>{formatDupr(result.rating)}</span>
-                                    </>
-                                  )}
-                                  {!result.isRestricted && result.bestPartner && (
-                                    <span className="hidden sm:inline-flex items-center gap-1 text-amber-700 truncate">
-                                      <span>·</span>
-                                      <HandshakeIcon className="h-3 w-3 shrink-0" />
-                                      <span>Best: @{result.bestPartner.username} ({result.bestPartner.synergyScore > 0 ? `+${result.bestPartner.synergyScore}%` : `${result.bestPartner.synergyScore}%`})</span>
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              disabled={result.alreadyInGroup || addingAccountId === result.accountId}
-                              onClick={() => handleAddSearchedPlayer(result.accountId)}
-                              className={`shrink-0 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 ${
-                                result.alreadyInGroup
-                                  ? "bg-neutral-200 text-neutral-600 cursor-default"
-                                  : "bg-accent text-black hover:bg-accent-hover cursor-pointer"
-                              }`}
-                            >
-                              {result.alreadyInGroup ? (
-                                <span className="inline-flex items-center gap-1">
-                                  <span>In Roster</span>
-                                  <CheckIcon className="h-3 w-3 shrink-0" />
-                                </span>
-                              ) : addingAccountId === result.accountId ? (
-                                "Adding…"
-                              ) : (
-                                "+ Add"
-                              )}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  );
-                })()}
-                {(() => {
-                  const q = username.trim().toLowerCase();
-                  const matchingGuests = q
-                    ? sharedGroupGuests.filter(
-                        (g) =>
-                          g.name.toLowerCase().includes(q) ||
-                          g.sourceGroupName.toLowerCase().includes(q),
-                      )
-                    : sharedGroupGuests;
-                  if (matchingGuests.length === 0) return null;
-                  return (
-                    <div className="space-y-1.5 pt-2">
-                      <p className="text-xs font-black text-neutral-700">
-                        Guests from your other groups
-                      </p>
-                      <ul className="rounded-2xl border-2 border-black bg-white divide-y divide-neutral-200 max-h-48 overflow-y-auto overflow-x-hidden">
-                        {matchingGuests.map((guest) => (
-                          <li
-                            key={guest.guestAccountId}
-                            className="flex items-center justify-between gap-2.5 px-3.5 py-2.5"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-black text-black">{guest.name}</p>
-                              <p className="truncate text-xs font-bold text-neutral-600">
-                                {guest.sourceGroupName} · {formatDupr(guest.rating)}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              disabled={addingGuestAccountId === guest.guestAccountId}
-                              onClick={() => handleAddSharedGuest(guest)}
-                              className="shrink-0 rounded-xl border-2 border-black bg-accent px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] hover:bg-accent-hover active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
-                            >
-                              {addingGuestAccountId === guest.guestAccountId ? "Adding…" : "+ Add"}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : (
-              <AddGuestForm
-                guestName={guestName}
-                onGuestNameChange={setGuestName}
-                guestGender={guestGender}
-                onGuestGenderChange={setGuestGender}
-                guestRating={guestRating}
-                onGuestRatingChange={setGuestRating}
-                onSubmit={handleAddGuest}
-                isSubmitting={guestSaving}
-                showRosterNote={false}
-                nameInputId="guest-player-name"
-                ratingId="guest-player-rating"
-                ratingTestId="guest-player-rating"
-              />
-            )}
-
-            {addError && (
-              <p role="alert" className="text-xs font-bold text-red-600">
-                {addError}
-              </p>
-            )}
-        </BottomSheet>
+          groupId={groupId}
+          mode="roster"
+          initialAddMode={initialAddMode}
+          initialSearchUsername={initialSearchUsername}
+          initialSearchResults={initialSearchResults}
+          onAddAccount={handleAddSearchedPlayer}
+          onAddSharedGuest={handleAddSharedGuest}
+          onAddGuest={handleAddGuest}
+          onAddByUsername={handleAddByUsername}
+        />
       )}
 
       {/* Import Players Bottom Sheet */}

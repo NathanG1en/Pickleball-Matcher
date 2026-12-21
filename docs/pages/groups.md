@@ -92,7 +92,7 @@ Displays the regular players and skill ratings for the group.
 
 - **Header:** a 44px **← Back to Group** button, the group title ("[Group] Roster", which wraps on narrow phones instead of overflowing), and a role-appropriate description.
 - **Organizer controls:**
-  - When viewed by an organizer, a player search drawer allows searching registered accounts by name or `@username` to add them to the roster, alongside an **Import Players** button opening the bulk import sheet (**Paste List**, **From Group**, and **CSV File**).
+  - When viewed by an organizer, the shared **Add Player or Guest** sheet (also used by Open Play check-ins) allows searching registered accounts by name or `@username` to add them to the roster; added players switch to a dimmed **✓ Added** state while the sheet stays open, alongside an **Import Players** button opening the bulk import sheet (**Paste List**, **From Group**, and **CSV File**).
   - Initial player addition form for creating local guest players with custom or preset skill ratings.
   - Pin controls to pin important regular players to the top of the roster list (saved per group so pins persist across the group roster and session attendance screens).
   - Delete action to remove a player from the roster (with confirmation modal).
