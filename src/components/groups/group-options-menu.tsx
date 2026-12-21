@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useOptionsMenu } from "@/components/ui/use-options-menu";
 import { useRouter } from "next/navigation";
-import { leavePublicGroupAction } from "@/app/actions/player-account";
+import Link from "next/link";
+import { clearGuestSessionAction, leavePublicGroupAction } from "@/app/actions/player-account";
 import { removeRecentGroup } from "@/lib/storage/recent-groups";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { GearIcon, LogOutIcon } from "@/components/ui/icons";
@@ -19,6 +20,7 @@ export interface GroupOptionsMenuProps {
   groupName: string;
   isPublic?: boolean;
   isHost?: boolean;
+  isGuest?: boolean;
   isAccountOrganizer?: boolean;
   isOrganizer?: boolean;
   organizerPermissions?: GroupOrganizerPermissions | null;
@@ -34,6 +36,7 @@ export function GroupOptionsMenu({
   groupName,
   isPublic = false,
   isHost = false,
+  isGuest = false,
   isAccountOrganizer = false,
   isOrganizer = true,
   organizerPermissions,
@@ -53,7 +56,20 @@ export function GroupOptionsMenu({
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [leavePending, setLeavePending] = useState(false);
   const [leaveError, setLeaveError] = useState<string | null>(null);
+  const [switchingGuest, setSwitchingGuest] = useState(false);
   const handleClickMemberMenu = () => toggleMenu();
+
+  const handleSwitchGuest = async () => {
+    setSwitchingGuest(true);
+    const result = await clearGuestSessionAction({ groupId });
+    if (result.ok) {
+      setMenuOpen(false);
+      router.replace(`/g/${groupId}/join`);
+      router.refresh();
+      return;
+    }
+    setSwitchingGuest(false);
+  };
 
   const handleLeave = async () => {
     setLeavePending(true);
@@ -96,7 +112,7 @@ export function GroupOptionsMenu({
             ···
           </button>
 
-          {/* Member actions dropdown (Leave group) */}
+          {/* Member / Guest actions dropdown */}
           {menuOpen && !isHost && (
             <div
               role="menu"
@@ -105,20 +121,44 @@ export function GroupOptionsMenu({
                 openUpward ? "bottom-full mb-1.5 dropdown-animate-up" : "top-full mt-1.5 dropdown-animate"
               } z-40 w-[220px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-white p-2 space-y-0.5`}
             >
-              <button
-                type="button"
-                role="menuitem"
-                data-testid="leave-group-menu-item"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setLeaveError(null);
-                  setShowLeaveModal(true);
-                }}
-                className="flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-danger-text hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
-              >
-                <LogOutIcon className="w-[18px] h-[18px] shrink-0 text-danger-text stroke-2" />
-                <span>Leave</span>
-              </button>
+              {isGuest ? (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-testid="switch-guest-menu-item"
+                    disabled={switchingGuest}
+                    onClick={handleSwitchGuest}
+                    className="flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active disabled:opacity-50 transition-colors duration-150 cursor-pointer select-none"
+                  >
+                    <LogOutIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
+                    <span>{switchingGuest ? "Switching…" : "Switch guest"}</span>
+                  </button>
+                  <Link
+                    role="menuitem"
+                    href={`/player-login?next=${encodeURIComponent(`/g/${groupId}`)}`}
+                    onClick={() => setMenuOpen(false)}
+                    className="flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
+                  >
+                    <span>Sign in</span>
+                  </Link>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="leave-group-menu-item"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setLeaveError(null);
+                    setShowLeaveModal(true);
+                  }}
+                  className="flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-danger-text hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
+                >
+                  <LogOutIcon className="w-[18px] h-[18px] shrink-0 text-danger-text stroke-2" />
+                  <span>Leave</span>
+                </button>
+              )}
             </div>
           )}
         </>

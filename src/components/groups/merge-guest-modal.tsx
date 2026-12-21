@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useId, useMemo, useState, useSyncExternalStore } from "react";
-import { Button, Input, Label, Modal } from "@/components/ui";
+import { Button, Input, Label, Modal, SearchBar } from "@/components/ui";
 import { mergeGuestPlayersAction } from "@/app/actions/players";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
 import type { PlayerRecord } from "@/lib/domain/types";
@@ -296,14 +296,13 @@ function MergeGuestModalContent({
             </div>
 
             {candidateGuests.length > 5 && (
-              <Input
+              <SearchBar
                 id={searchInputId}
-                type="search"
-                sizeVariant="sm"
+                size="sm"
                 placeholder="Filter guest names…"
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
-                className="text-xs"
+                onClear={() => setSearchFilter("")}
               />
             )}
 

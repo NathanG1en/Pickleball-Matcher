@@ -24,13 +24,12 @@ import {
   TargetIcon,
   CheckIcon,
   ZapIcon,
-  SearchIcon,
-  XIcon,
   PlusIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { SearchBar } from "@/components/ui/search-bar";
 import { type RosterPlayerOption } from "@/components/training/inline-result-logger";
 import { DrillPreviewDrawer } from "@/components/training/drill-preview-drawer";
 import { isGeneratedPlanTitle } from "@/components/training/plan-progress";
@@ -469,30 +468,16 @@ export function PersonalTrainingPlanCard({
           )}
 
           {/* Search Input */}
-          <div className="relative">
-            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-600">
-              <SearchIcon className="w-4 h-4" />
-            </span>
-            <input
-              type="text"
-              value={pickerSearchQuery}
-              onChange={(e) => setPickerSearchQuery(e.target.value)}
-              placeholder="Search drills..."
-              aria-label="Search drills"
-              data-testid="picker-drill-search-input"
-              className="w-full pl-10 pr-9 py-2.5 bg-white border-2 border-black rounded-xl text-sm font-bold text-black placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-black"
-            />
-            {pickerSearchQuery && (
-              <button
-                type="button"
-                onClick={() => setPickerSearchQuery("")}
-                aria-label="Clear drill search"
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-600 hover:text-black cursor-pointer"
-              >
-                <XIcon className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+          <SearchBar
+            size="md"
+            value={pickerSearchQuery}
+            onChange={(e) => setPickerSearchQuery(e.target.value)}
+            onClear={() => setPickerSearchQuery("")}
+            clearAriaLabel="Clear drill search"
+            placeholder="Search drills..."
+            aria-label="Search drills"
+            data-testid="picker-drill-search-input"
+          />
 
           {/* Horizontal Category Filter Pills */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">

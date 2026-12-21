@@ -337,6 +337,8 @@ test.describe("Permissions and Security Workflow", () => {
     // Merge Guest Samantha into Guest Samuel
     const samuelRow = linkModal.locator("li").filter({ hasText: "Guest Samuel" });
     await expect(samuelRow).toBeVisible();
+    await expect(samuelRow).toContainText("Starting 3.5");
+    await expect(samuelRow).toContainText("Current 3.5");
     await samuelRow.getByRole("button", { name: "Merge" }).click();
 
     // Modal closes and status confirms link/merge

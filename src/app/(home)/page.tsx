@@ -20,7 +20,7 @@ import {
 import { getPollRepository } from "@/lib/polls/context";
 import {
   hasAccountVotedInPoll,
-  selectActiveOrUpcomingPolls,
+  selectActiveVotablePollsForAccount,
 } from "@/lib/polls/active";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { GroupRecord, PlayerAccountRecord } from "@/lib/domain/types";
@@ -87,7 +87,7 @@ async function loadHomeGroups(
   );
 }
 
-/** Active or upcoming court polls across all groups the signed-in account belongs to. */
+/** Active court polls that the signed-in account can currently vote in across all their groups. */
 async function loadHomeCourtPolls(
   groups: readonly { id: string; name: string }[],
   playerAccountId: string,
@@ -104,14 +104,7 @@ async function loadHomeCourtPolls(
       }
     }),
   );
-  const eligible = perGroup
-    .flat()
-    .filter(
-      (item) =>
-        item.poll.status !== "draft" &&
-        item.audience.some((m) => m.accountId === playerAccountId),
-    );
-  const active = selectActiveOrUpcomingPolls(eligible);
+  const active = selectActiveVotablePollsForAccount(perGroup.flat(), playerAccountId);
   return active.map((item): HomeCourtPollSummary => {
     const confirmedOption = item.poll.confirmedOptionId
       ? item.options.find((opt) => opt.id === item.poll.confirmedOptionId)
@@ -255,7 +248,7 @@ export default async function HomePage({
       {/* 1. Live Sessions Banner (if any live games in progress) */}
       <LiveSessionsHome groups={homeGroups} />
 
-      {/* 1b. Active / Upcoming Court Polls Banner (if any open or confirmed upcoming polls) */}
+      {/* 1b. Active Court Polls Banner (only open polls the viewer can vote in) */}
       <HomeCourtPolls polls={homePolls} />
 
       {/* 2. Active Organizer Session (if signed in as group organizer) */}

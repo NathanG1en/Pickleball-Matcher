@@ -154,6 +154,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
         manage_member_permissions: false,
             delete_group: false,
             members_revise_session: false,
+        members_revise_session_window_hours: null,
         members_start_open_play: false,
           },
         },
@@ -228,6 +229,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
         manage_member_permissions: false,
             delete_group: false,
             members_revise_session: false,
+        members_revise_session_window_hours: null,
         members_start_open_play: false,
           }}
           players={testPlayers}
@@ -269,6 +271,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
         manage_member_permissions: false,
             delete_group: false,
             members_revise_session: false,
+        members_revise_session_window_hours: null,
         members_start_open_play: false,
           }}
           players={testPlayers}
@@ -306,6 +309,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
         manage_member_permissions: false,
             delete_group: true,
             members_revise_session: false,
+        members_revise_session_window_hours: null,
         members_start_open_play: false,
           }}
           players={testPlayers}
@@ -368,6 +372,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
         manage_member_permissions: true,
         delete_group: false,
         members_revise_session: false,
+        members_revise_session_window_hours: null,
         members_start_open_play: false,
       });
 
@@ -388,6 +393,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
             manage_member_permissions: true,
             delete_group: false,
             members_revise_session: false,
+            members_revise_session_window_hours: null,
             members_start_open_play: false,
           }}
           players={[]}
@@ -412,12 +418,14 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
           manage_member_permissions: true,
           delete_group: false,
           members_revise_session: true,
+          members_revise_session_window_hours: 24,
           members_start_open_play: true,
         },
       });
       expect(memberResult.ok).toBe(true);
       const updated = await repository.getGroup("g1");
       expect(updated?.organizerPermissions?.members_revise_session).toBe(true);
+      expect(updated?.organizerPermissions?.members_revise_session_window_hours).toBe(24);
       expect(updated?.organizerPermissions?.members_start_open_play).toBe(true);
 
       // Attempting to escalate an organizer permission is rejected
@@ -430,6 +438,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
           manage_member_permissions: true,
           delete_group: false,
           members_revise_session: true,
+          members_revise_session_window_hours: 24,
           members_start_open_play: true,
         },
       });
@@ -448,6 +457,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
           manage_member_permissions: true,
           delete_group: false,
           members_revise_session: true,
+          members_revise_session_window_hours: 24,
           members_start_open_play: true,
         }),
       );
@@ -455,6 +465,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
       expect(parsed.manage_organizers).toBe(true);
       expect(parsed.manage_member_permissions).toBe(true);
       expect(parsed.members_revise_session).toBe(true);
+      expect(parsed.members_revise_session_window_hours).toBe(24);
       expect(parsed.members_start_open_play).toBe(true);
     });
   });
@@ -484,6 +495,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
         manage_member_permissions: false,
         delete_group: false,
         members_revise_session: false,
+        members_revise_session_window_hours: null,
         members_start_open_play: false,
       });
 
@@ -555,6 +567,7 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
         manage_member_permissions: false,
         delete_group: false,
         members_revise_session: false,
+        members_revise_session_window_hours: null,
         members_start_open_play: false,
       });
 

@@ -41,10 +41,10 @@ When any group the viewer belongs to has a session in progress, a single compact
 
 ## Court Polls
 
-Directly below **Live Now**, when the signed-in viewer has any open or upcoming confirmed court polls across their groups, a compact grouped banner appears (hidden completely when 0 polls are active/upcoming):
+Directly below **Live Now**, when the signed-in viewer has any active (non-expired, published) court polls they are eligible to vote in across their groups, a compact grouped banner appears (hidden completely when 0 votable polls are active; drafts, expired polls, and confirmed polls are omitted):
 
 - **Header:** A slim top bar with a yellow indicator dot and muted uppercase `COURT POLLS (<count>)` label.
-- **Poll rows:** Each active/upcoming poll renders as a fully tappable row showing the group name (and optional poll title), time-first proposed **Play** time and **Vote by** deadline (or confirmed venue name), and a compact black **Vote →** / **View →** pill on the right linking directly to `/g/[groupId]/polls/[pollId]`. See [polls.md](./polls.md).
+- **Poll rows:** Each active poll renders as a fully tappable row showing the group name (and optional poll title), time-first proposed **Play** time and **Vote by** deadline (or open signup slot count), and a compact black **Vote →** / **Join →** / **View →** pill on the right linking directly to `/g/[groupId]/polls/[pollId]`. See [polls.md](./polls.md).
 
 ## Hero
 
@@ -94,5 +94,5 @@ Three primary action cards provide fast, direct access to core features across b
 
 ## Sign in — `/player-login`
 
-When the link's `?next=` points inside a group, the page names that group ("Sign in to open <Group>") and offers **Not in this group yet? Join as a guest**. That link goes to the group's join page and keeps the destination. After signing in, the player goes to the page in the link's `?next=` if there is one. Otherwise they land on the home page, which shows their live sessions and groups.
+When the link's `?next=` points inside a group, the page names that group ("Sign in to open <Group>"). After signing in, the player goes to the page in the link's `?next=` if there is one. Otherwise they land on the home page, which shows their live sessions and groups.
 

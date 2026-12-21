@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ChevronDownIcon, SearchIcon, PinIcon } from "@/components/ui/icons";
+import { SearchBar } from "@/components/ui/search-bar";
+import { ChevronDownIcon, PinIcon } from "@/components/ui/icons";
 
 export interface FilterablePlayerOption {
   readonly id: string;
@@ -182,42 +183,30 @@ export function FilterablePlayerSelect({
           className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-[20px] border-[2.5px] border-black bg-surface p-2 space-y-2 dropdown-animate"
         >
           {/* Search Filter Input inside Dropdown */}
-          <div className="relative">
-            <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-600 pointer-events-none" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              placeholder="Filter players..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  e.stopPropagation();
-                  setIsOpen(false);
-                  setSearchQuery("");
-                } else if (e.key === "Enter") {
-                  e.preventDefault();
-                  const firstValid = filteredOptions.find((opt) => !opt.disabled);
-                  if (firstValid) {
-                    handleSelectOption(firstValid.id);
-                  }
+          <SearchBar
+            ref={searchInputRef}
+            size="sm"
+            placeholder="Filter players..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onClear={() => setSearchQuery("")}
+            clearAriaLabel="Clear filter"
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.stopPropagation();
+                setIsOpen(false);
+                setSearchQuery("");
+              } else if (e.key === "Enter") {
+                e.preventDefault();
+                const firstValid = filteredOptions.find((opt) => !opt.disabled);
+                if (firstValid) {
+                  handleSelectOption(firstValid.id);
                 }
-              }}
-              aria-label={`Filter ${ariaLabel} options`}
-              data-testid="filterable-select-search"
-              className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-black text-base font-semibold focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 bg-neutral-50"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                aria-label="Clear filter"
-                onClick={() => setSearchQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-600 hover:text-black font-black text-xs p-0.5 cursor-pointer"
-              >
-                ✕
-              </button>
-            )}
-          </div>
+              }
+            }}
+            aria-label={`Filter ${ariaLabel} options`}
+            data-testid="filterable-select-search"
+          />
 
           {/* Options List */}
           <div className="max-h-48 overflow-y-auto space-y-1">

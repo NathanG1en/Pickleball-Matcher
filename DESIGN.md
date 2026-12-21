@@ -100,6 +100,7 @@ Before creating a new UI element, check this inventory and reuse the existing pr
 | `Toast` | `src/components/ui/toast.tsx` | Transient feedback notifications |
 | `EmptyState` | `src/components/ui/empty-state.tsx` | Empty list / zero-state placeholders with optional CTA |
 | `FormField`, `Input`, `Label` | `src/components/ui/form-field.tsx`, `input.tsx`, `label.tsx` | Consistent form controls, labels, helper/error text (`>= 16px` font size) |
+| `SearchBar` | `src/components/ui/search-bar.tsx` | Reusable search inputs (`sm` without icon, `md` and `lg` with leading `SearchIcon`, optional clear/loading states) |
 | `OtpInput`, `isCompleteOtp` | `src/components/ui/otp-input.tsx` | 6-digit verification / code entry inputs |
 | `RatingSlider`, `RATING_TICKS` | `src/components/ui/rating-slider.tsx` | Skill rating selection slider |
 | `VisibilityToggle` | `src/components/ui/visibility-toggle.tsx` | Group/item visibility switcher |

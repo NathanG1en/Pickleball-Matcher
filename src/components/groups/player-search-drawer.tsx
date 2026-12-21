@@ -7,7 +7,7 @@ import {
   addPlayerByAccountIdAction,
   type SearchPlayerResult,
 } from "@/app/actions/players";
-import { Alert, Button, Input } from "@/components/ui";
+import { Alert, Button, SearchBar } from "@/components/ui";
 import { formatDupr, eloToDupr, getSkillTier } from "@/lib/domain/rating-display";
 import { LockIcon, HandshakeIcon, ZapIcon, CheckIcon, UsersIcon } from "@/components/ui/icons";
 
@@ -76,16 +76,19 @@ export function PlayerSearchDrawer({ groupId, onPlayerAdded }: PlayerSearchDrawe
       </div>
 
       <form onSubmit={handleSearch} className="flex gap-2">
-        <Input
-          type="text"
-          sizeVariant="sm"
+        <SearchBar
+          size="sm"
+          containerClassName="flex-1 min-w-0"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
             if (error) setError(null);
           }}
+          onClear={() => {
+            setQuery("");
+            if (error) setError(null);
+          }}
           placeholder="Search by @username or name..."
-          className="flex-1"
         />
         <Button
           type="submit"

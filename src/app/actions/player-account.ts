@@ -9,12 +9,11 @@ import { getActionRepository, getActivePlayerAccountId, getLoginThrottle, requir
 import { clientAddressFrom, lockedOutMessage, loginSubjectHash } from "@/lib/auth/login-throttle";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import { createPlayerSession, PLAYER_SESSION_COOKIE, playerSessionCookieOptions } from "@/lib/auth/player-session";
-import { recordGuestPlayer } from "@/lib/auth/guest-session";
+import { clearGuestPlayer } from "@/lib/auth/guest-session";
 import { clearPendingGoogleSignup, readPendingGoogleSignup } from "@/lib/auth/pending-google-signup";
 import { isValidAvatarColor, isValidAvatarIcon } from "@/lib/domain/avatar";
 import {
   completeGoogleSignupSchema,
-  joinAsGuestSchema,
   joinGroupInviteSchema,
   joinPublicGroupSchema,
   playerLoginSchema,
@@ -485,59 +484,17 @@ export async function joinGroupViaInviteAction(input: unknown): Promise<PlayerAc
   }
 }
 
-function normalizeGuestName(name: string): string {
-  return name.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-}
-
-export async function joinAsGuestAction(
+export async function clearGuestSessionAction(
   input: unknown,
-): Promise<PlayerActionResult<{ playerId: string; groupId: string; rejoined: boolean }>> {
-  const parsed = joinAsGuestSchema.safeParse(input);
+): Promise<PlayerActionResult<{ groupId: string }>> {
+  const parsed = joinPublicGroupSchema.safeParse(input);
   if (!parsed.success) {
-    const fieldErrors = parsed.error.flatten().fieldErrors;
-    return { ok: false, error: "Please enter your name.", fieldErrors };
+    return { ok: false, error: "Choose a valid group." };
   }
-  try {
-    const repository = getActionRepository();
-    const group = await repository.getGroup(parsed.data.groupId);
-    if (!group) return { ok: false, error: "This group does not exist." };
-
-    // Organizers often pre-add regulars as guests before sharing the invite link.
-    // A guest who joins under the same name is that person: reuse their roster
-    // spot instead of creating a twin who would be scheduled on two courts.
-    const wantedName = normalizeGuestName(parsed.data.name);
-    const roster = await repository.listPlayers(parsed.data.groupId);
-    const existingGuest = roster.find(
-      (player) => player.active && !player.accountId && normalizeGuestName(player.name) === wantedName,
-    );
-    if (existingGuest) {
-      await recordGuestPlayer(parsed.data.groupId, existingGuest.id);
-      revalidatePath(`/g/${parsed.data.groupId}`);
-      return { ok: true, data: { playerId: existingGuest.id, groupId: parsed.data.groupId, rejoined: true } };
-    }
-
-    const initialRating = parsed.data.initialRating ?? DEFAULT_RATING[parsed.data.skillLevel ?? "intermediate"];
-    const playerId = `ply_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
-    const newPlayer = {
-      id: playerId,
-      groupId: parsed.data.groupId,
-      name: parsed.data.name,
-      initialRating,
-      rating: initialRating,
-      ratedGamesPlayed: 0,
-      active: true,
-      accountId: null,
-    };
-    await repository.createPlayer(newPlayer);
-    await recordGuestPlayer(parsed.data.groupId, playerId);
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/join`);
-    revalidatePath(`/g/${parsed.data.groupId}/players`);
-    return { ok: true, data: { playerId, groupId: parsed.data.groupId, rejoined: false } };
-  } catch (error) {
-    console.error("joinAsGuestAction failed", error);
-    return { ok: false, error: "We couldn't add you to this group right now. Please try again in a moment." };
-  }
+  await clearGuestPlayer(parsed.data.groupId);
+  revalidatePath(`/g/${parsed.data.groupId}`);
+  revalidatePath(`/g/${parsed.data.groupId}/join`);
+  return { ok: true, data: { groupId: parsed.data.groupId } };
 }
 
 export async function requestPasswordResetAction(

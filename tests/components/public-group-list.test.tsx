@@ -125,11 +125,14 @@ describe("PublicGroupList group card responsive layout", () => {
     expect(html).toContain("bg-black text-white");
   });
 
-  it("renders live search input and segmented toggle with All and My Groups tabs", () => {
+  it("renders live search input and content-width xs segmented toggle with All and My Groups tabs", () => {
     const html = renderToStaticMarkup(<PublicGroupList groups={sampleGroups} isSignedIn />);
     expect(html).toContain('id="group-search"');
     expect(html).toContain('placeholder="Search by group name"');
     expect(html).toContain('role="tablist"');
+    expect(html).toContain("inline-flex w-fit");
+    expect(html).not.toContain("w-full sm:w-auto");
+    expect(html).toContain("text-[11px]");
     expect(html).toContain("All");
     expect(html).toContain("My Groups");
     expect(html).not.toContain(">Search<");

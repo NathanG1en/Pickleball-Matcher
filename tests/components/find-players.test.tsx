@@ -120,7 +120,7 @@ describe("Find Players", () => {
 
     // Search bar and compact filter button
     expect(html).toContain('id="player-search"');
-    expect(html).toContain('placeholder="Search by name or @username"');
+    expect(html).toContain('placeholder="Search name or username"');
     expect(html).toContain('data-testid="find-players-filter-btn"');
     expect(html).not.toContain(">Search<");
   });

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { CloseButton } from "@/components/ui/close-button";
+import { SearchBar } from "@/components/ui/search-bar";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import {
   linkGuestPlayerAction,
@@ -13,7 +14,7 @@ import {
 } from "@/app/actions/players";
 import type { PlayerRecord, SharedGroupGuestSummary } from "@/lib/domain/types";
 import { formatDupr } from "@/lib/domain/rating-display";
-import { LockIcon, CheckIcon, SearchIcon, XIcon } from "@/components/ui/icons";
+import { LockIcon, CheckIcon } from "@/components/ui/icons";
 
 export interface LinkGuestModalProps {
   isOpen: boolean;
@@ -46,7 +47,7 @@ export function LinkGuestModal({
 
   // Guest profile linking state
   const [sharedGuests, setSharedGuests] = useState<readonly SharedGroupGuestSummary[]>([]);
-  const [sharedGuestsLoaded, setSharedGuestsLoaded] = useState(false);
+  const [sharedGuestsLoadKey, setSharedGuestsLoadKey] = useState<string | null>(null);
   const [guestSearchQuery, setGuestSearchQuery] = useState("");
 
   // Shared link action state
@@ -55,10 +56,11 @@ export function LinkGuestModal({
     label: string;
     targetInitialRating: number;
   } | null>(null);
-  const [startingRatingSource, setStartingRatingSource] = useState<"source" | "target">("target");
+  const [startingRatingSource, setStartingRatingSource] = useState<"source" | "target" | null>(null);
   const [isLinking, setIsLinking] = useState(false);
   const [linkingTargetId, setLinkingTargetId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const guestPlayerId = guestPlayer?.id;
 
   // Handle escape key
   useEffect(() => {
@@ -112,7 +114,7 @@ export function LinkGuestModal({
 
   // Load shared-group guests when Guest Profile tab is opened
   useEffect(() => {
-    if (!isOpen || activeTab !== "guest" || sharedGuestsLoaded) return;
+    if (!isOpen || activeTab !== "guest" || !guestPlayerId) return;
     let cancelled = false;
     listSharedGroupGuestsAction(groupId)
       .then((res) => {
@@ -120,19 +122,20 @@ export function LinkGuestModal({
         if (res.ok) {
           setSharedGuests(res.data);
         }
-        setSharedGuestsLoaded(true);
+        setSharedGuestsLoadKey(`${groupId}:${guestPlayerId}`);
       })
       .catch(() => {
-        if (!cancelled) setSharedGuestsLoaded(true);
+        if (!cancelled) setSharedGuestsLoadKey(`${groupId}:${guestPlayerId}`);
       });
     return () => {
       cancelled = true;
     };
-  }, [isOpen, activeTab, groupId, sharedGuestsLoaded]);
+  }, [isOpen, activeTab, groupId, guestPlayerId]);
 
   if (!isOpen || !guestPlayer) return null;
 
-  const sharedGuestsLoading = activeTab === "guest" && !sharedGuestsLoaded;
+  const sharedGuestsLoading =
+    activeTab === "guest" && sharedGuestsLoadKey !== `${groupId}:${guestPlayer.id}`;
 
   const normalizedGuestQuery = guestSearchQuery.trim().toLowerCase();
 
@@ -223,6 +226,10 @@ export function LinkGuestModal({
       });
 
       if (result.ok) {
+        setSharedGuests((current) =>
+          current.filter((guest) => guest.guestAccountId !== targetGuestAccountId),
+        );
+        setSharedGuestsLoadKey(null);
         onLinked?.(label);
         onClose();
       } else {
@@ -243,7 +250,7 @@ export function LinkGuestModal({
   ) => {
     if (Math.abs(targetInitialRating - guestPlayer.initialRating) > 0.001) {
       setPendingGuestMerge({ targetGuestAccountId, label, targetInitialRating });
-      setStartingRatingSource("target");
+      setStartingRatingSource(null);
       setError(null);
       return;
     }
@@ -278,9 +285,6 @@ export function LinkGuestModal({
           >
             Link {guestPlayer.name}
           </h2>
-          <p className="text-xs font-bold text-neutral-600">
-            Connect {guestPlayer.name} to a registered player account or merge with another guest profile.
-          </p>
         </div>
 
         {/* Mode Tabs */}
@@ -308,47 +312,37 @@ export function LinkGuestModal({
         {activeTab === "public" ? (
           <>
             <form onSubmit={handleSearchSubmit} className="space-y-2">
-              <p className="text-[11px] font-bold text-neutral-600">
-                Linking to a public account uses that account&apos;s starting rating and replays games.
+              <p className="-mt-1 pb-1 text-center text-[11px] font-bold text-neutral-600">
+                Applies match history to the account&apos;s starting rating.
               </p>
               <label htmlFor="link-player-search-input" className="sr-only">
                 Search players by username or name
               </label>
-              <div className="relative flex gap-2">
-                <div className="relative flex-1">
-                  <input
-                    id="link-player-search-input"
-                    type="text"
-                    autoComplete="off"
-                    value={query}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setQuery(val);
-                      if (error) setError(null);
-                      if (val.replace(/^@/, "").trim().length < 2) {
-                        setSearchResults([]);
-                        setSearchHasRun(false);
-                        setIsSearching(false);
-                      }
-                    }}
-                    placeholder="Search username or name…"
-                    className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
-                    autoFocus
-                  />
-                  {isSearching && (
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-600 motion-safe:animate-pulse">
-                      Searching…
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="submit"
-                  disabled={isSearching || query.replace(/^@/, "").trim().length < 2}
-                  className="rounded-xl border-2 border-black bg-black px-4 py-2 text-sm font-bold text-white shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
-                >
-                  Search
-                </button>
-              </div>
+              <SearchBar
+                id="link-player-search-input"
+                size="md"
+                value={query}
+                isLoading={isSearching}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setQuery(val);
+                  if (error) setError(null);
+                  if (val.replace(/^@/, "").trim().length < 2) {
+                    setSearchResults([]);
+                    setSearchHasRun(false);
+                    setIsSearching(false);
+                  }
+                }}
+                onClear={() => {
+                  setQuery("");
+                  setSearchResults([]);
+                  setSearchHasRun(false);
+                  setIsSearching(false);
+                  if (error) setError(null);
+                }}
+                placeholder="Search username or name…"
+                autoFocus
+              />
             </form>
 
             <div className="space-y-2">
@@ -407,8 +401,8 @@ export function LinkGuestModal({
                   No player accounts found matching &ldquo;{query.trim()}&rdquo;.
                 </p>
               ) : (
-                <p className="text-center text-xs font-bold text-neutral-500 py-2">
-                  Type at least 2 characters to search public accounts.
+                <p className="border-2 border-dashed border-neutral-200 rounded-xl py-4 text-center text-xs font-bold text-neutral-500 py-2">
+                  Type at least 2 characters to search.
                 </p>
               )}
             </div>
@@ -417,9 +411,6 @@ export function LinkGuestModal({
           <div className="space-y-4 rounded-2xl border-2 border-black bg-white p-4">
             <div className="space-y-1 text-left">
               <h3 className="text-base font-black text-black">Choose starting rating</h3>
-              <p className="text-xs font-bold text-neutral-600">
-                {guestPlayer.name} and {pendingGuestMerge.label} have different starting ratings. Pick which starting rating to keep when replaying their combined games.
-              </p>
             </div>
             <div className="space-y-2" role="radiogroup" aria-label="Starting rating to keep">
               <label
@@ -471,20 +462,6 @@ export function LinkGuestModal({
               <button
                 type="button"
                 disabled={isLinking}
-                onClick={() =>
-                  void executeLinkGuestAccount(
-                    pendingGuestMerge.targetGuestAccountId,
-                    pendingGuestMerge.label,
-                    startingRatingSource,
-                  )
-                }
-                className="flex-1 rounded-xl border-2 border-black bg-accent px-4 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
-              >
-                {isLinking ? "Merging…" : "Confirm Merge"}
-              </button>
-              <button
-                type="button"
-                disabled={isLinking}
                 onClick={() => {
                   setPendingGuestMerge(null);
                   setError(null);
@@ -493,38 +470,42 @@ export function LinkGuestModal({
               >
                 Go back
               </button>
+              <button
+                type="button"
+                disabled={isLinking || startingRatingSource === null}
+                onClick={() => {
+                  if (!startingRatingSource) return;
+                  void executeLinkGuestAccount(
+                    pendingGuestMerge.targetGuestAccountId,
+                    pendingGuestMerge.label,
+                    startingRatingSource,
+                  );
+                }}
+                className="flex-1 rounded-xl border-2 border-black bg-accent px-4 py-2 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-60 cursor-pointer"
+              >
+                {isLinking ? "Merging…" : "Merge profiles"}
+              </button>
             </div>
           </div>
         ) : (
           <div className="space-y-4">
             {/* Search guests across groups you organize */}
-            <div className="relative">
+            <div>
               <label htmlFor="guest-merge-search-input" className="sr-only">
                 Search guests across groups you organize
               </label>
-              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
-              <input
+              <SearchBar
                 id="guest-merge-search-input"
-                type="text"
-                autoComplete="off"
+                size="md"
                 value={guestSearchQuery}
                 onChange={(e) => {
                   setGuestSearchQuery(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="Search guests by name or group…"
-                className="w-full rounded-xl border-2 border-black bg-white pl-9 pr-9 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
+                onClear={() => setGuestSearchQuery("")}
+                clearAriaLabel="Clear guest search"
+                placeholder="Search guests…"
               />
-              {guestSearchQuery && (
-                <button
-                  type="button"
-                  aria-label="Clear guest search"
-                  onClick={() => setGuestSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-black cursor-pointer"
-                >
-                  <XIcon className="h-4 w-4" />
-                </button>
-              )}
             </div>
 
             {/* Same-group duplicate guests */}
@@ -543,8 +524,10 @@ export function LinkGuestModal({
                         <div className="min-w-0 flex-1 text-left">
                           <p className="truncate text-sm font-black text-black">{other.name}</p>
                           <p className="text-xs font-bold text-neutral-600">
-                            {formatDupr(other.rating)} · {other.ratedGamesPlayed}{" "}
-                            {other.ratedGamesPlayed === 1 ? "game" : "games"}
+                            {formatDupr(other.rating)} (started {formatDupr(other.initialRating)})
+                          </p>
+                          <p className="text-xs font-semibold text-neutral-600">
+                            {other.ratedGamesPlayed}{" "} {other.ratedGamesPlayed === 1 ? "game" : "games"}
                           </p>
                         </div>
                         <button
@@ -582,7 +565,11 @@ export function LinkGuestModal({
                         <div className="min-w-0 flex-1 text-left">
                           <p className="truncate text-sm font-black text-black">{guest.name}</p>
                           <p className="truncate text-xs font-bold text-neutral-600">
-                            {guest.sourceGroupName} · {formatDupr(guest.rating)}
+                            {formatDupr(guest.rating)} (started {formatDupr(guest.initialRating)})
+                          </p>
+                          <p className="truncate text-xs font-semibold text-neutral-600">
+                            {guest.sourceGroupName} · {guest.ratedGamesPlayed}{" "}
+                            {guest.ratedGamesPlayed === 1 ? "game" : "games"}
                           </p>
                         </div>
                         <button

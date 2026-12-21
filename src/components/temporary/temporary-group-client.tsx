@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { BackButton } from "@/components/ui/back-button";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
-import { InfoIcon, ShuffleIcon } from "@/components/ui/icons";
-import { CustomDropdown, useTooltipPosition } from "@/components/ui";
+import { ShuffleIcon } from "@/components/ui/icons";
+import { CustomDropdown } from "@/components/ui";
 import { saveTemporaryGroupAction } from "@/app/actions/temporary";
 import { candidateKey, generateRound } from "@/lib/matchmaking/generate-round";
 import type { GeneratedRound } from "@/lib/matchmaking/types";
@@ -81,12 +81,9 @@ export function TemporaryGroupClient({
   const [showExitWarning, setShowExitWarning] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [showStorageTooltip, setShowStorageTooltip] = useState(false);
-  const {
-    triggerRef: storageTriggerRef,
-    tooltipRef: storageTooltipRef,
-    style: storageTooltipStyle,
-  } = useTooltipPosition(showStorageTooltip, () => setShowStorageTooltip(false));
+  const [newPlayerName, setNewPlayerName] = useState("");
+  const [addPlayerError, setAddPlayerError] = useState<string | null>(null);
+
 
   const [saveDestination, setSaveDestination] = useState<"new" | "existing">(
     userGroups.length > 0 ? "existing" : "new",
@@ -278,6 +275,19 @@ export function TemporaryGroupClient({
     setAndPersist({ ...state, currentRound: { ...state.currentRound, courts } });
   };
 
+  const handleAddPlayer = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!state) return;
+    const result = addPlayerToTemporaryState(state, newPlayerName);
+    if (!result.ok) {
+      setAddPlayerError(result.error);
+      return;
+    }
+    setAndPersist(result.state);
+    setNewPlayerName("");
+    setAddPlayerError(null);
+  };
+
   const commitRound = () => {
     if (!state?.currentRound || !isRoundScored(state.currentRound)) return;
     setAndPersist({ ...state, rounds: [...state.rounds, state.currentRound], currentRound: null });
@@ -319,72 +329,16 @@ export function TemporaryGroupClient({
       <header className="rounded-3xl border-[3px] border-black bg-surface p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <BackButton onClick={handleBack} />
-          <div className="flex items-center gap-2">
-            {!accountId ? (
-              <Link
-                href={`/player-login?next=${temporaryReturn}`}
-                className="px-3.5 py-1.5 rounded-xl bg-accent hover:bg-accent-hover border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
-              >
-                Sign In
-              </Link>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-green-100 border-2 border-black font-bold text-xs text-black">
-                <span className="w-2 h-2 rounded-full bg-emerald-600 motion-safe:animate-pulse" />
-                Signed In
-              </span>
-            )}
-          </div>
+          {accountId && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-green-100 border-2 border-black font-bold text-xs text-black">
+              <span className="w-2 h-2 rounded-full bg-emerald-600 motion-safe:animate-pulse" />
+              Signed In
+            </span>
+          )}
         </div>
 
         <div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-warning px-2.5 py-1 text-xs font-bold text-black">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-600 motion-safe:animate-pulse" />
-              Quick Session · Browser only
-            </span>
-            <div
-              className="relative inline-flex items-center"
-              onMouseEnter={() => setShowStorageTooltip(true)}
-              onMouseLeave={() => setShowStorageTooltip(false)}
-            >
-              <button
-                ref={storageTriggerRef}
-                type="button"
-                onClick={() => setShowStorageTooltip((prev) => !prev)}
-                onFocus={() => setShowStorageTooltip(true)}
-                onBlur={() => setShowStorageTooltip(false)}
-                aria-label="Browser storage details"
-                title="Browser storage details"
-                data-testid="browser-storage-info-button"
-                className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-black/40 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 hover:text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
-              >
-                <InfoIcon className="h-2.5 w-2.5" />
-              </button>
-
-              {showStorageTooltip && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40 sm:hidden"
-                    onClick={() => setShowStorageTooltip(false)}
-                    aria-hidden="true"
-                  />
-                  {/* ui-audit-ignore-next-line: floating tooltip popover */}
-                  <div
-                    ref={storageTooltipRef}
-                    role="tooltip"
-                    data-testid="browser-storage-tooltip"
-                    style={storageTooltipStyle}
-                    className="absolute left-0 sm:left-6 top-6 sm:top-1/2 sm:-translate-y-1/2 z-50 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border-2 border-black bg-white p-3 text-left shadow-[4px_4px_0px_0px_#000] text-black tooltip-animate"
-                  >
-                    <p className="text-xs font-bold leading-relaxed text-neutral-800">
-                      Quick sessions stay in this browser. You can {accountId ? "" : "sign in anytime to "}save your session into a new or existing group anytime.
-                    </p>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-          <h1 className="mt-2 font-display text-3xl sm:text-4xl font-black tracking-tight text-black">
+          <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-black">
             {state?.name || "Quick Session"}
           </h1>
           <p className="mt-1 text-xs font-bold text-neutral-600">
@@ -399,10 +353,7 @@ export function TemporaryGroupClient({
         <>
           <section className="rounded-3xl border-[3px] border-black bg-roster-card p-5 sm:p-6 space-y-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border border-black">
-                Save Session
-              </span>
-              <h2 className="mt-2 font-display text-2xl font-black uppercase text-black">
+              <h2 className="font-display text-2xl font-black uppercase text-black">
                 {accountId ? "Save Your Session" : "Keep Your History"}
               </h2>
               <p className="mt-1 text-xs font-bold text-neutral-800 leading-relaxed">
@@ -614,6 +565,33 @@ export function TemporaryGroupClient({
                 </li>
               ))}
             </ul>
+            <form onSubmit={handleAddPlayer} className="flex items-center gap-2 pt-1">
+              <input
+                type="text"
+                value={newPlayerName}
+                onChange={(event) => {
+                  setNewPlayerName(event.target.value);
+                  if (addPlayerError) setAddPlayerError(null);
+                }}
+                placeholder="Add a player…"
+                aria-label="Add player name"
+                maxLength={60}
+                disabled={state.players.length >= 128}
+                className="min-w-0 flex-1 rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold text-black placeholder:font-normal placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 disabled:bg-neutral-100 disabled:text-neutral-500"
+              />
+              <button
+                type="submit"
+                disabled={!newPlayerName.trim() || state.players.length >= 128}
+                className="shrink-0 min-h-10 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 px-3.5 py-2 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+              >
+                Add Player
+              </button>
+            </form>
+            {addPlayerError && (
+              <p role="alert" className="text-xs font-bold text-red-700">
+                {addPlayerError}
+              </p>
+            )}
             <p className="text-xs font-bold text-neutral-600 pt-1 border-t border-dashed border-neutral-300">
               {state.courtPlayerCounts.length} court{state.courtPlayerCounts.length === 1 ? "" : "s"} · {playingCapacity} playing · {state.players.length - playingCapacity} sitting out
             </p>
@@ -854,6 +832,35 @@ export function TemporaryGroupClient({
       )}
     </main>
   );
+}
+
+export function addPlayerToTemporaryState(
+  state: TemporaryGroupState,
+  rawName: string,
+  id: string = crypto.randomUUID(),
+): { ok: true; state: TemporaryGroupState } | { ok: false; error: string } {
+  const name = rawName.trim();
+  if (!name) {
+    return { ok: false, error: "Enter a player name." };
+  }
+  if (state.players.length >= 128) {
+    return { ok: false, error: "Maximum of 128 players reached." };
+  }
+  const nextPlayers = [...state.players, { id, name, rating: 1_000 }];
+  const nextCurrentRound = state.currentRound
+    ? {
+        ...state.currentRound,
+        sitting: [...state.currentRound.sitting, id],
+      }
+    : null;
+  return {
+    ok: true,
+    state: {
+      ...state,
+      players: nextPlayers,
+      currentRound: nextCurrentRound,
+    },
+  };
 }
 
 function fromProposal(proposal: GeneratedRound, roundNumber: number): TemporaryRound {
