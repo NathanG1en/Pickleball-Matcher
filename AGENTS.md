@@ -36,7 +36,7 @@ When making changes to:
 **CRITICAL: Do NOT run the full Playwright suite (`npm run test:e2e`) during standard iterative tasks.**
 - Verify changes using static inspection, `npm run typecheck`, `npm run lint`, and fast Vitest unit/component tests (`npm test`, ~4s).
 - If you specifically need to verify an E2E test case, run ONLY that single targeted file or line (e.g. `npx playwright test tests/e2e/permissions.spec.ts:498`), never the whole suite.
-- **Playwright Worker Parallelism**: When running multiple E2E tests or an on-demand suite, pass `--workers=4` (e.g. `npx playwright test --workers=4` or `npm run test:e2e -- --workers=4`) instead of the `playwright.config.ts` default (`1` locally / `2` in CI). Do **not** exceed 4 workers and do **not** pass `--fully-parallel`:
+- **Playwright Worker Parallelism**: When running multiple E2E tests or an on-demand suite, pass `--workers=4` (e.g. `npx playwright test --workers=4` or `npm run test:e2e -- --workers=4`) instead of the `playwright.config.ts` default (`1` locally). CI runs the suite as six shards (`--shard=i/6`) with 3 workers each, in about 3.5 minutes (see `.github/workflows/ci.yml`, #240). Do **not** exceed 4 workers and do **not** pass `--fully-parallel`:
   - `src/lib/db/server-database.ts` shares a single `max: 10` Postgres connection pool on the local `next dev` server, and multi-user/multi-tab specs open 2+ browser contexts per worker—4 workers maximizes spec-level parallelism without exhausting DB connections or overloading `next dev`.
   - Keeping `fullyParallel: false` ensures tests within each spec file run sequentially, preventing intra-file race conditions.
 
