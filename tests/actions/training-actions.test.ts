@@ -769,5 +769,21 @@ describe("Training Server Actions", () => {
 
     vi.mocked(getActivePlayerAccountId).mockResolvedValue("acc-1");
   });
+
+  it("answers with a message instead of throwing when the database fails (#227)", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const dbError = Object.assign(new Error("connection terminated unexpectedly"), { code: "57P01" });
+    vi.spyOn(repository, "getChallengeTemplate").mockRejectedValue(dbError);
+    vi.spyOn(repository, "getPersonalWeeklyTrainingPlan").mockRejectedValue(dbError);
+
+    expect(await recordTrainingResultAction({ challengeId: "ch_drop_accuracy", scorePrimary: 5, completed: true }))
+      .toEqual({ ok: false, error: "Unable to save this result." });
+    expect(await addDrillToPersonalPlanAction("ch_drop_accuracy"))
+      .toEqual({ ok: false, error: "Unable to add this drill to your training week." });
+    expect(await removeDrillFromPersonalPlanAction("ch_drop_accuracy"))
+      .toEqual({ ok: false, error: "Unable to remove this drill from your training week." });
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+  });
 });
 

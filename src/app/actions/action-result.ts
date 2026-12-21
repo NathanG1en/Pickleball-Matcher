@@ -63,8 +63,20 @@ export async function runAction<Schema extends z.ZodType, Result extends { ok: b
 ): Promise<Result | ActionFailure> {
   const parsed = options.schema.safeParse(input);
   if (!parsed.success) return invalidInputResult(parsed.error, options.invalid);
+  const data = parsed.data;
+  return guardAction(options, () => handler(data));
+}
+
+/**
+ * runAction without a schema, for actions that check their own arguments: anything the
+ * handler throws becomes a safe message (see ActionErrorOptions).
+ */
+export async function guardAction<Result extends { ok: boolean }>(
+  options: ActionErrorOptions,
+  handler: () => Promise<Result>,
+): Promise<Result | ActionFailure> {
   try {
-    return await handler(parsed.data);
+    return await handler();
   } catch (error) {
     return actionErrorResult(error, options);
   }

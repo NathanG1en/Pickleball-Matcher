@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { actionErrorResult, invalidInputResult, runAction } from "@/app/actions/action-result";
+import { actionErrorResult, guardAction, invalidInputResult, runAction } from "@/app/actions/action-result";
 import { AuthorizationError } from "@/lib/auth/authorize";
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
 import { DomainError } from "@/lib/domain/errors";
@@ -71,6 +71,20 @@ describe("runAction (#227)", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const dbError = Object.assign(new Error('duplicate key value violates unique constraint "groups_name_key"'), { code: "23505" });
     expect(await runAction({ name: "abc", count: 1 }, options, async () => { throw dbError; }))
+      .toEqual({ ok: false, error: "Failed to save" });
+    spy.mockRestore();
+  });
+});
+
+describe("guardAction (#227)", () => {
+  it("returns the handler's result and turns a thrown error into a safe message", async () => {
+    expect(await guardAction({ fallback: "Failed to save" }, async () => ({ ok: true, data: 1 })))
+      .toEqual({ ok: true, data: 1 });
+    expect(await guardAction({ fallback: "Failed to save" }, async () => { throw new DomainError("INVALID_STATE", "Drill not found."); }))
+      .toEqual({ ok: false, error: "Drill not found." });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const dbError = Object.assign(new Error("connection terminated unexpectedly"), { code: "57P01" });
+    expect(await guardAction({ fallback: "Failed to save" }, async () => { throw dbError; }))
       .toEqual({ ok: false, error: "Failed to save" });
     spy.mockRestore();
   });

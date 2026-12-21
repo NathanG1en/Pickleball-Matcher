@@ -9,6 +9,7 @@ The Training Hub enables players to practice drills solo or with peers, track pe
   - **Mobile:** The fixed 5-tab bottom navigation bar includes **Training** as a core destination between **Players** and **Profile**.
 - **Practice Profile Links:** Each skill on the owner's Practice Profile (see [profile.md](profile.md)) links to `/training?category=[skill]`, opening the drill library filtered to that skill.
 - **Group Dashboard Links:** Group dashboards (`/g/[groupId]`) feature a **Weekly Training** card linking directly to `/training?group=[groupId]` with pre-filtered context.
+- **Save Failures:** If saving fails on the server (logging, editing or undoing an attempt, changing a training week or its targets, publishing a plan, or answering a partner request), the control shows a short message such as "Unable to save this result." in its usual error spot instead of leaving the page. Database details are never shown.
 
 ## Page Order & Tabs
 
