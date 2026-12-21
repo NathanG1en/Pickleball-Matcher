@@ -11,6 +11,7 @@ import type { PlayerRecord, SharedGroupGuestSummary } from "@/lib/domain/types";
 import { AddGuestForm } from "@/components/players/add-guest-form";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { SearchBar } from "@/components/ui/search-bar";
 import { ShowMoreToggle } from "@/components/ui/show-more-toggle";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { formatDupr } from "@/lib/domain/rating-display";
@@ -352,13 +353,15 @@ function AddPlayerSheetBody({
 
       {addMode === "search" ? (
         <div className="space-y-4">
-          <form onSubmit={submitSearch} className="relative">
+          <form onSubmit={submitSearch}>
             <label htmlFor="roster-player-username" className="sr-only">
               Find player by username
             </label>
-            <input
+            <SearchBar
               id="roster-player-username"
+              size="md"
               value={query}
+              isLoading={isSearching}
               onChange={(e) => {
                 const val = e.target.value;
                 setQuery(val);
@@ -369,16 +372,16 @@ function AddPlayerSheetBody({
                   setIsSearching(false);
                 }
               }}
+              onClear={() => {
+                setQuery("");
+                setSearchResults([]);
+                setSearchHasRun(false);
+                setIsSearching(false);
+                if (error) setError(null);
+              }}
               maxLength={24}
               placeholder="Find player by username"
-              autoComplete="off"
-              className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 placeholder:text-neutral-500"
             />
-            {isSearching && (
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-600 motion-safe:animate-pulse">
-                Searching…
-              </span>
-            )}
           </form>
 
           {mode === "session" && (

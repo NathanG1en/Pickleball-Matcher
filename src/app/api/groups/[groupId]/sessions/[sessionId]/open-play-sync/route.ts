@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { defaultDependencies, getActionRepository } from "@/app/actions/action-context";
 import { canViewGroupSession } from "@/app/actions/session-access";
-import { buildOpenPlaySyncStamp } from "@/lib/sessions/live-stamp";
+import { buildOpenPlaySyncStamp } from "@/lib/sessions/open-play-sync-stamp";
 import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
 
 export const dynamic = "force-dynamic";

@@ -761,8 +761,10 @@ export class InMemoryRepositories implements DomainRepository {
       return { ...sourcePlayer, guestShareToken: targetGuest.shareToken };
     }
 
-    const sourceMatchIds = new Set(
-      this.state.matchPlayers.filter((mp) => mp.playerId === playerId).map((mp) => mp.matchId),
+    const sourcePlayerIds = new Set(
+      this.state.players
+        .filter((p) => (oldGuestAccountId ? p.guestAccountId === oldGuestAccountId : p.id === playerId))
+        .map((p) => p.id),
     );
     const targetPlayerIds = new Set(
       this.state.players
@@ -771,128 +773,96 @@ export class InMemoryRepositories implements DomainRepository {
     );
     if (
       this.state.matchPlayers.some(
-        (mp) => sourceMatchIds.has(mp.matchId) && targetPlayerIds.has(mp.playerId),
+        (mp) =>
+          sourcePlayerIds.has(mp.playerId) &&
+          this.state.matchPlayers.some(
+            (other) => other.matchId === mp.matchId && targetPlayerIds.has(other.playerId),
+          ),
       )
     ) {
       throw new Error("Cannot link: these players played in the same match.");
     }
 
-    const existingInGroupIndex = this.state.players.findIndex(
-      (p) => p.groupId === groupId && p.guestAccountId === targetGuestAccountId,
-    );
+    const sourcePlayers = this.state.players.filter((p) => sourcePlayerIds.has(p.id));
+    let resultPlayerId = playerId;
+    for (const source of sourcePlayers) {
+      const target = this.state.players.find(
+        (p) => p.groupId === source.groupId && p.guestAccountId === targetGuestAccountId,
+      );
 
-    if (existingInGroupIndex !== -1) {
-      const targetPlayer = this.state.players[existingInGroupIndex];
-      const targetPlayerId = targetPlayer.id;
+      if (target) {
+        if (source.id === playerId) resultPlayerId = target.id;
 
-      // session_attendance
-      const sAttendances = this.state.attendance.filter((a) => a.playerId === playerId);
-      for (const sa of sAttendances) {
-        const targetAttIndex = this.state.attendance.findIndex(
-          (a) => a.sessionId === sa.sessionId && a.playerId === targetPlayerId,
+        const sourceAttendance = this.state.attendance.filter((a) => a.playerId === source.id);
+        for (const attendance of sourceAttendance) {
+          const targetAttendance = this.state.attendance.find(
+            (a) => a.sessionId === attendance.sessionId && a.playerId === target.id,
+          );
+          if (targetAttendance) {
+            this.state.attendance = this.state.attendance.filter(
+              (a) => !(a.sessionId === attendance.sessionId && a.playerId === source.id),
+            );
+            this.state.attendance = this.state.attendance.map((a) =>
+              a.sessionId === attendance.sessionId && a.playerId === target.id
+                ? {
+                    ...a,
+                    joinedRound: Math.min(a.joinedRound, attendance.joinedRound),
+                    leftRound:
+                      a.leftRound === null || attendance.leftRound === null
+                        ? null
+                        : Math.max(a.leftRound, attendance.leftRound),
+                  }
+                : a,
+            );
+          } else {
+            this.state.attendance = this.state.attendance.map((a) =>
+              a.playerId === source.id ? { ...a, playerId: target.id } : a,
+            );
+          }
+        }
+
+        this.state.matchPlayers = this.state.matchPlayers.map((mp) =>
+          mp.playerId === source.id ? { ...mp, playerId: target.id } : mp,
         );
-        if (targetAttIndex >= 0) {
-          const targetAtt = this.state.attendance[targetAttIndex];
-          this.state.attendance[targetAttIndex] = {
-            ...targetAtt,
-            joinedRound: Math.min(targetAtt.joinedRound, sa.joinedRound),
-            leftRound:
-              targetAtt.leftRound === null || sa.leftRound === null
-                ? null
-                : Math.max(targetAtt.leftRound, sa.leftRound),
-          };
-          this.state.attendance = this.state.attendance.filter(
-            (a) => !(a.sessionId === sa.sessionId && a.playerId === playerId),
+        const sourceSits = this.state.roundSits.filter((sit) => sit.playerId === source.id);
+        for (const sit of sourceSits) {
+          const hasTargetSit = this.state.roundSits.some(
+            (other) => other.roundId === sit.roundId && other.playerId === target.id,
           );
-        } else {
-          this.state.attendance = this.state.attendance.map((a) =>
-            a.sessionId === sa.sessionId && a.playerId === playerId
-              ? { ...a, playerId: targetPlayerId }
-              : a,
-          );
+          this.state.roundSits = hasTargetSit
+            ? this.state.roundSits.filter((other) => !(other.roundId === sit.roundId && other.playerId === source.id))
+            : this.state.roundSits.map((other) =>
+                other.playerId === source.id ? { ...other, playerId: target.id } : other,
+              );
         }
-      }
-
-      // match_players
-      const sMatchPlayers = this.state.matchPlayers.filter((mp) => mp.playerId === playerId);
-      for (const sm of sMatchPlayers) {
-        const existsTarget = this.state.matchPlayers.some(
-          (mp) => mp.matchId === sm.matchId && mp.playerId === targetPlayerId,
+        this.state.players = this.state.players.filter((p) => p.id !== source.id);
+        this.state.players = this.state.players.map((p) =>
+          p.id === target.id
+            ? {
+                ...p,
+                active: true,
+                name: targetGuest.name,
+                gender: p.gender ?? source.gender ?? targetGuest.gender ?? null,
+                guestShareToken: targetGuest.shareToken,
+              }
+            : p,
         );
-        if (existsTarget) {
-          this.state.matchPlayers = this.state.matchPlayers.filter(
-            (mp) => !(mp.matchId === sm.matchId && mp.playerId === playerId),
-          );
-        } else {
-          this.state.matchPlayers = this.state.matchPlayers.map((mp) =>
-            mp.matchId === sm.matchId && mp.playerId === playerId
-              ? { ...mp, playerId: targetPlayerId }
-              : mp,
-          );
-        }
-      }
-
-      // round_sits
-      const sSits = this.state.roundSits.filter((s) => s.playerId === playerId);
-      for (const ss of sSits) {
-        const existsTarget = this.state.roundSits.some(
-          (s) => s.roundId === ss.roundId && s.playerId === targetPlayerId,
+      } else {
+        this.state.players = this.state.players.map((p) =>
+          p.id === source.id
+            ? {
+                ...p,
+                guestAccountId: targetGuestAccountId,
+                guestShareToken: targetGuest.shareToken,
+                name: targetGuest.name,
+                gender: p.gender ?? targetGuest.gender ?? null,
+                initialRating: chosenInitialRating,
+                initialRatingEdited: combinedInitialRatingEdited,
+              }
+            : p,
         );
-        if (existsTarget) {
-          this.state.roundSits = this.state.roundSits.filter(
-            (s) => !(s.roundId === ss.roundId && s.playerId === playerId),
-          );
-        } else {
-          this.state.roundSits = this.state.roundSits.map((s) =>
-            s.roundId === ss.roundId && s.playerId === playerId
-              ? { ...s, playerId: targetPlayerId }
-              : s,
-          );
-        }
       }
-
-      this.state.players = this.state.players.filter((p) => p.id !== playerId);
-      const updatedIdx = this.state.players.findIndex((p) => p.id === targetPlayerId);
-      if (updatedIdx !== -1) {
-        this.state.players[updatedIdx] = {
-          ...targetPlayer,
-          active: true,
-          name: targetGuest.name,
-          gender: targetPlayer.gender ?? sourcePlayer.gender ?? targetGuest.gender ?? null,
-          guestShareToken: targetGuest.shareToken,
-        };
-      }
-
-      (targetGuest as { initialRating: number }).initialRating = chosenInitialRating;
-      for (const p of this.state.players) {
-        if (p.guestAccountId === targetGuestAccountId) {
-          Object.assign(p, {
-            initialRating: chosenInitialRating,
-            initialRatingEdited: combinedInitialRatingEdited,
-          });
-        }
-      }
-
-      if (oldGuestAccountId && !this.state.players.some((p) => p.guestAccountId === oldGuestAccountId)) {
-        this.state.guestAccounts = this.state.guestAccounts.filter((g) => g.id !== oldGuestAccountId);
-      }
-
-      await replayRatings(groupId, this);
-      return this.state.players.find((p) => p.id === targetPlayerId) ?? null;
     }
-
-    this.state.players[sourceIndex] = {
-      ...sourcePlayer,
-      guestAccountId: targetGuest.id,
-      guestShareToken: targetGuest.shareToken,
-      name: targetGuest.name,
-      gender: sourcePlayer.gender ?? targetGuest.gender ?? null,
-      initialRating: chosenInitialRating,
-      initialRatingEdited: combinedInitialRatingEdited,
-      rating: targetGuest.rating,
-      ratedGamesPlayed: targetGuest.ratedGamesPlayed,
-      active: true,
-    };
 
     (targetGuest as { initialRating: number }).initialRating = chosenInitialRating;
     for (const p of this.state.players) {
@@ -909,7 +879,7 @@ export class InMemoryRepositories implements DomainRepository {
     }
 
     await replayRatings(groupId, this);
-    return this.state.players.find((p) => p.id === playerId) ?? null;
+    return this.state.players.find((p) => p.id === resultPlayerId && p.groupId === groupId) ?? null;
   }
 
   async claimGuestAccount(

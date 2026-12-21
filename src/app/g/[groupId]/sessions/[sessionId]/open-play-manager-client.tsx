@@ -57,8 +57,8 @@ import {
   submitOpenPlayGameAction,
   updateOpenPlayGameAction,
 } from "@/app/actions/open-play";
-import { buildOpenPlaySyncStamp } from "@/lib/sessions/live-stamp";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
+import { getSessionPollDelay } from "@/lib/sessions/adaptive-polling";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
 import { isStaleSessionError } from "@/lib/sessions/stale-session";
 import type {
@@ -80,7 +80,6 @@ import {
   PencilIcon,
   RotateCwIcon,
   UserPlusIcon,
-  UsersIcon,
   XIcon,
 } from "@/components/ui/icons";
 export { RATING_TICKS, type RatingTick };
@@ -701,24 +700,17 @@ export function OpenPlayManagerClient({
 
   // Live Sync polling effect to keep session state in sync across devices.
   // Polls a GET Route Handler so background sync never blocks Server Action mutations.
-  const openPlayStampRef = useRef<string>(
-    buildOpenPlaySyncStamp(session, players, attendance, startedRounds),
-  );
-
-  useEffect(() => {
-    openPlayStampRef.current = buildOpenPlaySyncStamp(
-      currentSession,
-      localPlayers,
-      localAttendance,
-      localStartedRounds,
-    );
-  }, [currentSession, localPlayers, localAttendance, localStartedRounds]);
+  // The server returns an opaque fingerprint after the first poll. Keeping it
+  // here avoids putting roster details in the request URL.
+  const openPlayStampRef = useRef<string>("");
+  const openPlaySyncTriggerRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!isSessionActive) return;
 
     let isSubscribed = true;
     let inFlight = false;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
     const baseSyncUrl = `/api/groups/${encodeURIComponent(groupId)}/sessions/${encodeURIComponent(session.id)}/open-play-sync`;
 
     const reviveDate = (value: Date | string | null | undefined): Date | null => {
@@ -727,7 +719,7 @@ export function OpenPlayManagerClient({
     };
 
     const performSync = async () => {
-      if (inFlight || (typeof document !== "undefined" && document.hidden)) return;
+      if (inFlight) return;
       inFlight = true;
       try {
         const stampParam = openPlayStampRef.current;
@@ -820,16 +812,32 @@ export function OpenPlayManagerClient({
       }
     };
 
-    const intervalId = setInterval(performSync, 5000);
+    const scheduleNext = () => {
+      if (!isSubscribed) return;
+      if (timeoutId !== null) clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        timeoutId = null;
+        void performSync().finally(scheduleNext);
+      }, getSessionPollDelay(typeof document !== "undefined" && document.hidden));
+    };
+    const syncNow = () => {
+      if (timeoutId !== null) clearTimeout(timeoutId);
+      timeoutId = null;
+      void performSync().finally(scheduleNext);
+    };
+    openPlaySyncTriggerRef.current = syncNow;
+    scheduleNext();
 
     const handleVisibilityChange = () => {
-      if (typeof document !== "undefined" && !document.hidden) {
-        void performSync();
-      }
+      if (typeof document !== "undefined" && document.hidden) scheduleNext();
+      else syncNow();
     };
 
     const handleOnline = () => {
-      void performSync();
+      if (typeof document === "undefined" || !document.hidden) syncNow();
+    };
+    const handleFocus = () => {
+      if (typeof document === "undefined" || !document.hidden) syncNow();
     };
 
     if (typeof document !== "undefined") {
@@ -837,19 +845,24 @@ export function OpenPlayManagerClient({
     }
     if (typeof window !== "undefined") {
       window.addEventListener("online", handleOnline);
+      window.addEventListener("focus", handleFocus);
     }
 
     return () => {
       isSubscribed = false;
-      clearInterval(intervalId);
+      if (timeoutId !== null) clearTimeout(timeoutId);
+      if (openPlaySyncTriggerRef.current === syncNow) openPlaySyncTriggerRef.current = null;
       if (typeof document !== "undefined") {
         document.removeEventListener("visibilitychange", handleVisibilityChange);
       }
       if (typeof window !== "undefined") {
         window.removeEventListener("online", handleOnline);
+        window.removeEventListener("focus", handleFocus);
       }
     };
   }, [groupId, session.id, isSessionActive, router, currentSession.status]);
+
+  const triggerOpenPlaySync = () => openPlaySyncTriggerRef.current?.();
 
   const showToast = (msg: string) => {
     if (guestPopupTimeoutRef.current !== null) {
@@ -887,6 +900,7 @@ export function OpenPlayManagerClient({
           });
         }
         showToast("You joined Open Play!");
+        triggerOpenPlaySync();
       } else {
         setError(res.error ?? "Failed to join session.");
       }
@@ -909,6 +923,7 @@ export function OpenPlayManagerClient({
           { sessionId: session.id, playerId, joinedRound: 1, leftRound: null },
         ];
       });
+      triggerOpenPlaySync();
       return { ok: true };
     } catch {
       return { ok: false, error: "An unexpected error occurred while adding player." };
@@ -957,6 +972,7 @@ export function OpenPlayManagerClient({
         ...prev.filter((a) => a.playerId !== guestPlayer.id),
         { sessionId: session.id, playerId: guestPlayer.id, joinedRound: 1, leftRound: null },
       ]);
+      triggerOpenPlaySync();
       if (guestPopupTimeoutRef.current !== null) clearTimeout(guestPopupTimeoutRef.current);
       setGuestAddedPopup(guestPlayer.name);
       guestPopupTimeoutRef.current = setTimeout(() => {
@@ -987,6 +1003,7 @@ export function OpenPlayManagerClient({
           prev.map((a) => (a.playerId === playerId ? { ...a, leftRound: 1, leftAt: leftNow } : a)),
         );
         showToast(playerId === currentViewerPlayerId ? "You left the session." : "Player removed from session.");
+        triggerOpenPlaySync();
       } else {
         setError(res.error ?? "Failed to remove player.");
       }
@@ -1295,6 +1312,7 @@ export function OpenPlayManagerClient({
           }))
         );
         showToast("Game submitted successfully!");
+        triggerOpenPlaySync();
         if (!isSessionActive) {
           setShowReviseSession(false);
         }
@@ -1501,6 +1519,7 @@ export function OpenPlayManagerClient({
         if (pickledGameId === editingMatchId) setPickledGameId(null);
         setEditingMatchId(null);
         showToast("Game updated successfully!");
+        triggerOpenPlaySync();
       } else {
         setError(res.error ?? "Failed to update game.");
       }
@@ -1526,6 +1545,7 @@ export function OpenPlayManagerClient({
       if (res.ok) {
         if (pickledGameId === matchId) setPickledGameId(null);
         showToast("Game deleted.");
+        triggerOpenPlaySync();
       } else {
         setDeletedMatchIds((prev) => {
           const next = new Set(prev);

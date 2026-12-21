@@ -57,7 +57,7 @@ import { endSessionWarning } from "@/components/groups/end-session-now-button";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
 import { isStaleSessionError } from "@/lib/sessions/stale-session";
 import { AddGuestForm } from "@/components/players/add-guest-form";
-import { Button, Badge, Toast } from "@/components/ui";
+import { Button, Badge, SearchBar, Toast } from "@/components/ui";
 import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { BackButton } from "@/components/ui/back-button";
 import {
@@ -66,7 +66,7 @@ import {
 } from "@/lib/domain/rating-display";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
-import { GearIcon, PencilIcon, PinIcon, SearchIcon } from "@/components/ui/icons";
+import { GearIcon, PencilIcon, PinIcon } from "@/components/ui/icons";
 import {
   sortPlayersWithPinned,
   togglePinnedPlayer,
@@ -3275,30 +3275,17 @@ export function SessionManagerClient({
               >
                 {/* Same-row Search + Add Guest Trigger */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative flex-1 min-w-[10rem]">
-                    <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-500">
-                      <SearchIcon className="w-4 h-4" />
-                    </span>
-                    <input
-                      type="text"
-                      value={attendanceSearchQuery}
-                      onChange={(e) => setAttendanceSearchQuery(e.target.value)}
-                      placeholder="Search attendance by name..."
-                      aria-label="Search attendance"
-                      data-testid="session-attendance-search"
-                      className="w-full min-h-10 py-2 pl-9 pr-8 bg-white border-[1.5px] border-black rounded-xl text-sm font-bold text-black placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-black/20"
-                    />
-                    {attendanceSearchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setAttendanceSearchQuery("")}
-                        aria-label="Clear attendance search"
-                        className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-xs font-black text-neutral-600 hover:text-black cursor-pointer"
-                      >
-                        ✕
-                      </button>
-                    )}
-                  </div>
+                  <SearchBar
+                    size="md"
+                    containerClassName="flex-1 min-w-[10rem]"
+                    value={attendanceSearchQuery}
+                    onChange={(e) => setAttendanceSearchQuery(e.target.value)}
+                    onClear={() => setAttendanceSearchQuery("")}
+                    clearAriaLabel="Clear attendance search"
+                    placeholder="Search attendance by name..."
+                    aria-label="Search attendance"
+                    data-testid="session-attendance-search"
+                  />
                   {canManage && (
                     <button
                       type="button"

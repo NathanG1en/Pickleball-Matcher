@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChallengeCard, type ChallengeCardProps } from "@/components/training/challenge-card";
 import { DrillPreviewDrawer, type DrawerDrillEntry } from "@/components/training/drill-preview-drawer";
-import { FilterIcon, SearchIcon, XIcon } from "@/components/ui/icons";
+import { SearchBar } from "@/components/ui/search-bar";
+import { FilterIcon } from "@/components/ui/icons";
 import {
   SKILL_LEVEL_OPTIONS,
   drillSkillLevelSearchText,
@@ -185,33 +186,20 @@ export function DrillLibrary({
         <div className="space-y-3">
           {/* Live Search Input with Filter Button */}
           <div className="flex items-center gap-2">
-            <div className="relative min-w-0 flex-1">
-              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-neutral-500">
-                <SearchIcon className="h-4 w-4" />
-              </span>
-              <input
-                id="drill-search"
-                name="q"
-                type="search"
-                value={searchQuery}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Search drills by name, skill, or level..."
-                aria-label="Search drills"
-                data-testid="drill-search-input"
-                className="w-full pl-10 pr-9 py-2.5 bg-white border-2 border-black rounded-xl text-sm font-bold text-black placeholder:text-neutral-500 shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:shadow-[4px_4px_0px_0px_#000] transition-shadow"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => handleSearchChange("")}
-                  aria-label="Clear drill search"
-                  data-testid="clear-drill-search"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-600 hover:text-black cursor-pointer"
-                >
-                  <XIcon className="h-4 w-4" />
-                </button>
-              )}
-            </div>
+            <SearchBar
+              id="drill-search"
+              name="q"
+              size="md"
+              containerClassName="min-w-0 flex-1"
+              value={searchQuery}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              onClear={() => handleSearchChange("")}
+              clearAriaLabel="Clear drill search"
+              clearTestId="clear-drill-search"
+              placeholder="Search drills by name, skill, or level..."
+              aria-label="Search drills"
+              data-testid="drill-search-input"
+            />
 
             {/* Compact Filter icon button */}
             <button

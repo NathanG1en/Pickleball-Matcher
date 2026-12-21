@@ -32,7 +32,7 @@ import { AddPlayerSheet, type AddGuestInput, type AddPlayerResult } from "@/comp
 import { ImportPlayersSheet } from "./import-players-sheet";
 import { checkSessionAndRedirectIfSignedOut } from "@/lib/auth/client-session-guard";
 import { usePlayerPreview } from "./player-preview-provider";
-import { ConfirmDialog, Toast, CustomDropdown } from "@/components/ui";
+import { ConfirmDialog, Toast, CustomDropdown, SearchBar } from "@/components/ui";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { formatDupr } from "@/lib/domain/rating-display";
@@ -518,28 +518,17 @@ export function GroupOrganizersPanel({
           <div className="space-y-2 pt-1">
           <div className="flex flex-col lg:flex-row lg:items-center gap-2">
           {/* Search bar */}
-          <div className="relative flex-1 min-w-0">
-            <input
-              type="text"
-              id="roster-search-input"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search name or @username"
-              aria-label="Search roster"
-              data-testid="roster-search-input"
-              className="w-full rounded-lg border-2 border-black bg-white px-3 py-1.5 text-base font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 placeholder:text-neutral-500"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-600 hover:text-black font-black text-sm cursor-pointer"
-              >
-                ×
-              </button>
-            )}
-          </div>
+          <SearchBar
+            id="roster-search-input"
+            size="sm"
+            containerClassName="flex-1 min-w-0"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onClear={() => setSearchQuery("")}
+            placeholder="Search name or username"
+            aria-label="Search roster"
+            data-testid="roster-search-input"
+          />
 
           {/* Filter & Sort controls row */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
