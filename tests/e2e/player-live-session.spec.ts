@@ -21,8 +21,8 @@ test("players follow a live session without reloading and always see where they 
   const visitorContext = await browser.newContext();
   const visitor = await visitorContext.newPage();
   await visitor.goto(`/g/${groupId}/join`);
-  await expect(visitor.getByRole("link", { name: "Sign in" })).toBeVisible();
-  await expect(visitor.getByRole("link", { name: "Create account" })).toBeVisible();
+  await expect(visitor.getByRole("main").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(visitor.getByRole("main").getByRole("link", { name: "Create account", exact: true })).toBeVisible();
   await expect(visitor.getByText("Quick Guest Join")).toHaveCount(0);
 
   // Roster has 8 players (host + 6 guests + player).
@@ -62,7 +62,7 @@ test("players follow a live session without reloading and always see where they 
   await expect(page.locator("[data-testid='court-match-1'] >> text=✓ Recorded")).toBeVisible();
   await expect(player.getByTestId("court-match-1").getByText("✓ Recorded")).toBeVisible({ timeout: 15_000 });
 
-  // Home is one tap from the court for the player, and signed-out guests see the welcome screen while their group dashboard retains live session access.
+  // Home is one tap from the court for the player, and signed-out visitors see the welcome screen and are sent to sign in when opening a private group.
   await player.goto("/");
   await dismissHomeRecapPortal(player);
   const liveLink = player.getByTestId("home-live-session");
@@ -72,7 +72,7 @@ test("players follow a live session without reloading and always see where they 
   await expect(visitor.getByRole("link", { name: "Sign In to Play →", exact: true })).toBeVisible();
   await expect(visitor.getByRole("heading", { name: "Your groups" })).toHaveCount(0);
   await visitor.goto(`/g/${groupId}`);
-  await expect(visitor).toHaveURL(new RegExp(`/g/${groupId}(/join)?$`));
+  await expect(visitor).toHaveURL(`/player-login?next=${encodeURIComponent(`/g/${groupId}`)}`);
 
   await playerContext.close();
   await visitorContext.close();
