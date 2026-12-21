@@ -1,3 +1,4 @@
+import { AppError } from "@/lib/errors/app-error";
 import { randomUUID } from "node:crypto";
 import type postgres from "postgres";
 import {
@@ -24,13 +25,11 @@ import {
   type SerializedCourtPollDetails,
 } from "./types";
 
-export class PollError extends Error {
-  readonly status: number;
-
+/** A poll error carrying the HTTP status its route answers with (`httpStatus`). */
+export class PollError extends AppError {
   constructor(message: string, status = 400) {
-    super(message);
+    super(message, status);
     this.name = "PollError";
-    this.status = status;
   }
 }
 

@@ -79,7 +79,7 @@ Requires a signed-in player account. The creator becomes the host and is added t
 
 This is the page the share/invite link opens.
 
-- **Already a member:** when opened directly, shows a way back to the group. When the link includes `?next=` to a destination inside the group, members continue there directly without another confirmation step. When joined as a guest on this device, the direct page also shows **Not you? Switch guest** (clears the guest cookie for this group and returns to the join form) and **Sign in**. Guest sessions last 24 hours; guests can also choose **Switch guest** or **Sign in** from the group's `···` menu.
+- **Already a member:** when opened directly, shows a way back to the group. When the link includes `?next=` to a destination inside the group, members continue there directly without another confirmation step. When joined as a guest on this device, the direct page also shows **Not you? Switch guest** (clears the guest cookie for this group and returns to the join form) and **Sign in**. Guest sessions last 24 hours; guests can also choose **Switch guest** or **Sign in** from the group's `···` menu. If switching fails on the server, the join page shows "Couldn't switch guest. Please try again." and the `···` menu leaves the guest signed in.
 - **Signed in:** greets the player by display name and offers **Join Group Now**.
 - **Continuing to a shared link:** when the page is opened with `?next=` pointing inside this group (a shared session link, for example), joining continues there. The sign-in and sign-up links carry it along. Links outside the group are ignored.
 - **Signed out:**

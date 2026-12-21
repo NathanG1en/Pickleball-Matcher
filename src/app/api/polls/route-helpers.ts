@@ -26,7 +26,7 @@ export async function withPollAuth(
     return await handler({ accountId, deps: getPollServiceDeps() });
   } catch (error) {
     if (error instanceof PollError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json({ error: error.message }, { status: error.httpStatus });
     }
     return NextResponse.json({ error: fallbackError }, { status: 500 });
   }

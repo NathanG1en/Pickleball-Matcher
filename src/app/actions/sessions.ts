@@ -1,6 +1,6 @@
 "use server";
 
-import { publicErrorMessage } from "@/lib/errors/public-error";
+import { guardAction, runAction } from "@/app/actions/action-result";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import {
@@ -64,19 +64,14 @@ async function requireSessionOrganizer(groupId: string, sessionId: string, round
 export async function startSessionAction(
   input: unknown,
 ): Promise<ActionResult<SessionRecord>> {
-  const parsed = startSessionSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Please select at least 2 players and choose court sizes that fit.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: startSessionSchema,
+    invalid: { message: "Please select at least 2 players and choose court sizes that fit.", fieldErrors: true },
+    fallback: "Failed to start session",
+  }, async (values) => {
+    await requireOrganizer(values.groupId);
     const repository = getActionRepository();
-    const existingSessions = await repository.listSessions(parsed.data.groupId);
+    const existingSessions = await repository.listSessions(values.groupId);
     const activeOpenPlay = existingSessions.find(
       (s) => s.status === "active" && s.type === "open_play",
     );
@@ -89,82 +84,62 @@ export async function startSessionAction(
     }
     const service = getActionSessionService();
     const session = await service.startSession({
-      groupId: parsed.data.groupId,
-      courtCount: parsed.data.courtCount,
-      courtPlayerCounts: parsed.data.courtPlayerCounts as (2 | 3 | 4)[] | undefined,
-      playerIds: parsed.data.playerIds,
-      stayTogetherPairs: parsed.data.stayTogetherPairs,
+      groupId: values.groupId,
+      courtCount: values.courtCount,
+      courtPlayerCounts: values.courtPlayerCounts as (2 | 3 | 4)[] | undefined,
+      playerIds: values.playerIds,
+      stayTogetherPairs: values.stayTogetherPairs,
     });
-    revalidatePath(`/g/${parsed.data.groupId}`);
+    revalidatePath(`/g/${values.groupId}`);
     return { ok: true, data: session };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to start session"),
-    };
-  }
+  });
 }
 
 export async function updateStayTogetherPairsAction(input: unknown): Promise<ActionResult<SessionRecord>> {
-  const parsed = updateStayTogetherPairsSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Choose valid Stay Together pairs." };
-  try {
+  return runAction(input, {
+    schema: updateStayTogetherPairsSchema,
+    invalid: "Choose valid Stay Together pairs.",
+    fallback: "Unable to save Stay Together pairs.",
+  }, async (values) => {
     const [session, authError] = await Promise.all([
-      getActionRepository().getSession(parsed.data.sessionId),
-      requireOrganizer(parsed.data.groupId).then(() => null, (err: unknown) => err),
+      getActionRepository().getSession(values.sessionId),
+      requireOrganizer(values.groupId).then(() => null, (err: unknown) => err),
     ]);
-    if (!session || session.groupId !== parsed.data.groupId) return { ok: false, error: "Session not found." };
+    if (!session || session.groupId !== values.groupId) return { ok: false, error: "Session not found." };
     if (authError) throw authError;
-    const updated = await getActionSessionService().updateStayTogetherPairs(parsed.data);
+    const updated = await getActionSessionService().updateStayTogetherPairs(values);
     revalidatePath(`/g/${session.groupId}/sessions/${session.id}`);
     return { ok: true, data: updated };
-  } catch (error) {
-    return { ok: false, error: publicErrorMessage(error, "Unable to save Stay Together pairs.") };
-  }
+  });
 }
 
 export async function changeAttendanceAction(input: unknown): Promise<ActionResult> {
-  const parsed = changeAttendanceSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid attendance parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireSessionOrganizer(parsed.data.groupId, parsed.data.sessionId);
+  return runAction(input, {
+    schema: changeAttendanceSchema,
+    invalid: { message: "Invalid attendance parameters", fieldErrors: true },
+    fallback: "Failed to change attendance",
+  }, async (values) => {
+    await requireSessionOrganizer(values.groupId, values.sessionId);
     const service = getActionSessionService();
     await service.changeAttendance({
-      sessionId: parsed.data.sessionId,
-      playerId: parsed.data.playerId,
-      present: parsed.data.present,
+      sessionId: values.sessionId,
+      playerId: values.playerId,
+      present: values.present,
     });
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${parsed.data.sessionId}`);
+    revalidatePath(`/g/${values.groupId}/sessions/${values.sessionId}`);
     return { ok: true, data: undefined };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to change attendance"),
-    };
-  }
+  });
 }
 
 export async function addSessionGuestAction(
   input: unknown,
 ): Promise<ActionResult<PlayerRecord>> {
-  const parsed = addSessionGuestSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    const session = await requireSessionOrganizer(parsed.data.groupId, parsed.data.sessionId);
+  return runAction(input, {
+    schema: addSessionGuestSchema,
+    invalid: { firstIssue: "Invalid parameters", fieldErrors: true },
+    fallback: "Failed to add guest to session",
+  }, async (values) => {
+    const session = await requireSessionOrganizer(values.groupId, values.sessionId);
     if (session.status !== "active") {
       return { ok: false, error: "Cannot add guest to an inactive session." };
     }
@@ -173,11 +148,11 @@ export async function addSessionGuestAction(
     const playerId = `p_${randomUUID().slice(0, 10)}`;
     const guestPlayer: PlayerRecord = {
       id: playerId,
-      groupId: parsed.data.groupId,
-      name: parsed.data.guestName,
-      gender: parsed.data.gender,
-      initialRating: parsed.data.initialRating,
-      rating: parsed.data.initialRating,
+      groupId: values.groupId,
+      name: values.guestName,
+      gender: values.gender,
+      initialRating: values.initialRating,
+      rating: values.initialRating,
       ratedGamesPlayed: 0,
       active: true,
     };
@@ -189,104 +164,74 @@ export async function addSessionGuestAction(
       present: true,
     });
 
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${session.id}`);
+    revalidatePath(`/g/${values.groupId}`);
+    revalidatePath(`/g/${values.groupId}/sessions/${session.id}`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
     return { ok: true, data: guestPlayer };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to add guest to session"),
-    };
-  }
+  });
 }
 
 export async function updateCourtConfigAction(
   input: unknown,
 ): Promise<ActionResult<{ session: SessionRecord; proposal?: RoundProposal }>> {
-  const parsed = updateCourtConfigSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid court configuration parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireSessionOrganizer(parsed.data.groupId, parsed.data.sessionId);
+  return runAction(input, {
+    schema: updateCourtConfigSchema,
+    invalid: { message: "Invalid court configuration parameters", fieldErrors: true },
+    fallback: "Failed to update court configuration",
+  }, async (values) => {
+    await requireSessionOrganizer(values.groupId, values.sessionId);
     const service = getActionSessionService();
     const result = await service.updateCourtConfig({
-      sessionId: parsed.data.sessionId,
-      courtCount: parsed.data.courtCount,
-      courtPlayerCounts: parsed.data.courtPlayerCounts as (2 | 3 | 4)[] | undefined,
+      sessionId: values.sessionId,
+      courtCount: values.courtCount,
+      courtPlayerCounts: values.courtPlayerCounts as (2 | 3 | 4)[] | undefined,
     });
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${parsed.data.sessionId}`);
+    revalidatePath(`/g/${values.groupId}/sessions/${values.sessionId}`);
     return { ok: true, data: result };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to update court configuration"),
-    };
-  }
+  });
 }
 
 export async function proposeRoundAction(
   input: unknown,
 ): Promise<ActionResult<RoundProposal>> {
-  const parsed = proposeRoundSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid round proposal request",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    const session = await requireSessionOrganizer(parsed.data.groupId, parsed.data.sessionId);
+  return runAction(input, {
+    schema: proposeRoundSchema,
+    invalid: { message: "Invalid round proposal request", fieldErrors: true },
+    fallback: "Failed to generate round proposal",
+  }, async (values) => {
+    const session = await requireSessionOrganizer(values.groupId, values.sessionId);
     const service = getActionSessionService();
     const proposal = await service.proposeRoundForSession(
       session,
-      parsed.data.seed,
-      parsed.data.temperature,
+      values.seed,
+      values.temperature,
     );
     return { ok: true, data: proposal };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to generate round proposal"),
-    };
-  }
+  });
 }
 
 export async function startRoundAction(
   input: unknown,
 ): Promise<ActionResult<RoundRecord>> {
-  const parsed = startRoundSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid round start parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    const session = await requireSessionOrganizer(parsed.data.groupId, parsed.data.sessionId);
+  return runAction(input, {
+    schema: startRoundSchema,
+    invalid: { message: "Invalid round start parameters", fieldErrors: true },
+    fallback: "Failed to start round",
+  }, async (values) => {
+    const session = await requireSessionOrganizer(values.groupId, values.sessionId);
     const service = getActionSessionService();
     let proposal: RoundProposal;
-    if (parsed.data.manualCourts && parsed.data.manualSitting) {
+    if (values.manualCourts && values.manualSitting) {
       proposal = {
-        courts: parsed.data.manualCourts.map((c) => ({
+        courts: values.manualCourts.map((c) => ({
           courtNumber: c.courtNumber,
           team1: c.team1.length === 2 ? ([c.team1[0], c.team1[1]] as const) : ([c.team1[0]] as const),
           team2: c.team2.length === 2 ? ([c.team2[0], c.team2[1]] as const) : ([c.team2[0]] as const),
           matchType: c.team1.length + c.team2.length === 3 ? "team-vs-one" : c.team1.length === 2 ? "doubles" : "singles",
         })),
-        sitting: parsed.data.manualSitting,
-        seed: parsed.data.seed,
+        sitting: values.manualSitting,
+        seed: values.seed,
         score: 0,
         scoreBreakdown: {
           playingTime: 0,
@@ -302,72 +247,52 @@ export async function startRoundAction(
       // Re-generate deterministic proposal using seed
       proposal = await service.proposeRoundForSession(
         session,
-        parsed.data.seed,
+        values.seed,
       );
     }
-    const started = await service.startRound(parsed.data.sessionId, proposal, parsed.data.sessionVersion);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${parsed.data.sessionId}`);
+    const started = await service.startRound(values.sessionId, proposal, values.sessionVersion);
+    revalidatePath(`/g/${values.groupId}/sessions/${values.sessionId}`);
     return { ok: true, data: started };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to start round"),
-    };
-  }
+  });
 }
 
 export async function completeRoundAction(
   input: unknown,
 ): Promise<ActionResult<RoundRecord>> {
-  const parsed = completeRoundSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid complete round parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireSessionOrganizer(parsed.data.groupId, parsed.data.sessionId, parsed.data.roundId);
+  return runAction(input, {
+    schema: completeRoundSchema,
+    invalid: { message: "Invalid complete round parameters", fieldErrors: true },
+    fallback: "Failed to complete round",
+  }, async (values) => {
+    await requireSessionOrganizer(values.groupId, values.sessionId, values.roundId);
     const service = getActionSessionService();
-    const completed = await service.completeRound(parsed.data.roundId);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${parsed.data.sessionId}`);
+    const completed = await service.completeRound(values.roundId);
+    revalidatePath(`/g/${values.groupId}/sessions/${values.sessionId}`);
     return { ok: true, data: completed };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to complete round"),
-    };
-  }
+  });
 }
 
 export async function saveAndStartNextRoundAction(
   input: unknown,
 ): Promise<ActionResult<{ completedRound: RoundRecord; startedRound: StartedRoundRecord }>> {
-  const parsed = saveAndStartNextRoundSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid save and start round parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireSessionOrganizer(parsed.data.groupId, parsed.data.sessionId, parsed.data.roundId);
+  return runAction(input, {
+    schema: saveAndStartNextRoundSchema,
+    invalid: { message: "Invalid save and start round parameters", fieldErrors: true },
+    fallback: "Failed to advance to next round",
+  }, async (values) => {
+    await requireSessionOrganizer(values.groupId, values.sessionId, values.roundId);
     const service = getActionSessionService();
     let nextProposal: RoundProposal | undefined;
-    if (parsed.data.manualCourts && parsed.data.manualSitting) {
+    if (values.manualCourts && values.manualSitting) {
       nextProposal = {
-        courts: parsed.data.manualCourts.map((c) => ({
+        courts: values.manualCourts.map((c) => ({
           courtNumber: c.courtNumber,
           team1: c.team1.length === 2 ? ([c.team1[0], c.team1[1]] as const) : ([c.team1[0]] as const),
           team2: c.team2.length === 2 ? ([c.team2[0], c.team2[1]] as const) : ([c.team2[0]] as const),
           matchType: c.team1.length + c.team2.length === 3 ? "team-vs-one" : c.team1.length === 2 ? "doubles" : "singles",
         })),
-        sitting: parsed.data.manualSitting,
-        seed: parsed.data.seed ?? Math.floor(Math.random() * 0xffff_ffff),
+        sitting: values.manualSitting,
+        seed: values.seed ?? Math.floor(Math.random() * 0xffff_ffff),
         score: 0,
         scoreBreakdown: {
           playingTime: 0,
@@ -381,118 +306,83 @@ export async function saveAndStartNextRoundAction(
       };
     }
     const result = await service.saveAndStartNextRound({
-      sessionId: parsed.data.sessionId,
-      roundId: parsed.data.roundId,
-      results: parsed.data.results.map((r) => ({
+      sessionId: values.sessionId,
+      roundId: values.roundId,
+      results: values.results.map((r) => ({
         matchId: r.matchId,
         team1Score: r.team1Score,
         team2Score: r.team2Score,
         matchVersion: r.matchVersion,
       })),
       nextProposal,
-      seed: parsed.data.seed,
-      expectedSessionVersion: parsed.data.sessionVersion,
-      expectedRoundVersion: parsed.data.roundVersion,
+      seed: values.seed,
+      expectedSessionVersion: values.sessionVersion,
+      expectedRoundVersion: values.roundVersion,
     });
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${parsed.data.sessionId}`);
+    revalidatePath(`/g/${values.groupId}/sessions/${values.sessionId}`);
     return { ok: true, data: result };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to advance to next round"),
-    };
-  }
+  });
 }
 
 export async function undoLatestRoundAction(
   input: unknown,
 ): Promise<ActionResult<RoundRecord>> {
-  const parsed = undoLatestRoundSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid undo round parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireSessionOrganizer(parsed.data.groupId, parsed.data.sessionId, parsed.data.roundId);
+  return runAction(input, {
+    schema: undoLatestRoundSchema,
+    invalid: { message: "Invalid undo round parameters", fieldErrors: true },
+    fallback: "Failed to undo round",
+  }, async (values) => {
+    await requireSessionOrganizer(values.groupId, values.sessionId, values.roundId);
     const service = getActionSessionService();
-    const undone = await service.undoLatestRound(parsed.data.sessionId);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${parsed.data.sessionId}`);
+    const undone = await service.undoLatestRound(values.sessionId);
+    revalidatePath(`/g/${values.groupId}/sessions/${values.sessionId}`);
     return { ok: true, data: undone };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to undo round"),
-    };
-  }
+  });
 }
 
 export async function reshuffleRoundAction(
   input: unknown,
 ): Promise<ActionResult<RoundProposal>> {
-  const parsed = reshuffleRoundSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid reshuffle round parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireSessionOrganizer(parsed.data.groupId, parsed.data.sessionId, parsed.data.roundId);
+  return runAction(input, {
+    schema: reshuffleRoundSchema,
+    invalid: { message: "Invalid reshuffle round parameters", fieldErrors: true },
+    fallback: "Failed to reshuffle matchups",
+  }, async (values) => {
+    await requireSessionOrganizer(values.groupId, values.sessionId, values.roundId);
     const service = getActionSessionService();
     const proposal = await service.reshuffleRound(
-      parsed.data.sessionId,
-      parsed.data.seed,
-      parsed.data.temperature,
+      values.sessionId,
+      values.seed,
+      values.temperature,
     );
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${parsed.data.sessionId}`);
+    revalidatePath(`/g/${values.groupId}/sessions/${values.sessionId}`);
     return { ok: true, data: proposal };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to reshuffle matchups"),
-    };
-  }
+  });
 }
 
 export async function endSessionAction(
   input: unknown,
 ): Promise<ActionResult<SessionRecord>> {
-  const parsed = endSessionSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid end session parameters",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireSessionOrganizer(parsed.data.groupId, parsed.data.sessionId);
+  return runAction(input, {
+    schema: endSessionSchema,
+    invalid: { message: "Invalid end session parameters", fieldErrors: true },
+    fallback: "Failed to end session",
+  }, async (values) => {
+    await requireSessionOrganizer(values.groupId, values.sessionId);
     const service = getActionSessionService();
-    const ended = await service.endSession(parsed.data.sessionId);
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${parsed.data.sessionId}`);
+    const ended = await service.endSession(values.sessionId);
+    revalidatePath(`/g/${values.groupId}`);
+    revalidatePath(`/g/${values.groupId}/sessions/${values.sessionId}`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
     return { ok: true, data: ended };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to end session"),
-    };
-  }
+  });
 }
 
 export async function recalculateGroupSynergiesAction(
   input: { groupId: string; sessionId?: string },
 ): Promise<ActionResult<{ success: boolean }>> {
-  try {
+  return guardAction({ fallback: "Failed to recalculate chemistry" }, async () => {
     await requireOrganizer(input.groupId);
     const service = getActionSessionService();
     await service.recalculateSynergies();
@@ -501,69 +391,50 @@ export async function recalculateGroupSynergiesAction(
       revalidatePath(`/g/${input.groupId}/sessions/${input.sessionId}`);
     }
     return { ok: true, data: { success: true } };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to recalculate chemistry"),
-    };
-  }
+  });
 }
 
 
 export async function updateSessionNameAction(
   input: unknown,
 ): Promise<{ ok: boolean; error?: string }> {
-  const parsed = updateSessionNameSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Enter a valid session name.",
-    };
-  }
-
-  try {
-    await requireSessionOrganizer(parsed.data.groupId, parsed.data.sessionId);
+  return runAction(input, {
+    schema: updateSessionNameSchema,
+    invalid: { firstIssue: "Enter a valid session name." },
+    fallback: "Unable to update session name.",
+  }, async (data) => {
+    await requireSessionOrganizer(data.groupId, data.sessionId);
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
-    if (!session || session.groupId !== parsed.data.groupId) {
+    const session = await repository.getSession(data.sessionId);
+    if (!session || session.groupId !== data.groupId) {
       return { ok: false, error: "Session not found." };
     }
 
-    const trimmed = parsed.data.name.trim();
+    const trimmed = data.name.trim();
     if (trimmed === (session.name ?? "").trim()) {
       return { ok: true };
     }
 
     await repository.updateSessionName(session.id, trimmed);
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${session.id}`);
+    revalidatePath(`/g/${data.groupId}`);
+    revalidatePath(`/g/${data.groupId}/sessions/${session.id}`);
     revalidatePath("/players");
     return { ok: true };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Unable to update session name."),
-    };
-  }
+  });
 }
 
 export async function deleteSessionAction(
   input: unknown,
 ): Promise<ActionResult> {
-  const parsed = deleteSessionSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid session delete request.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireSessionOrganizer(parsed.data.groupId, parsed.data.sessionId);
+  return runAction(input, {
+    schema: deleteSessionSchema,
+    invalid: { message: "Invalid session delete request.", fieldErrors: true },
+    fallback: "Failed to delete session",
+  }, async (values) => {
+    await requireSessionOrganizer(values.groupId, values.sessionId);
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
-    if (!session || session.groupId !== parsed.data.groupId) {
+    const session = await repository.getSession(values.sessionId);
+    if (!session || session.groupId !== values.groupId) {
       return { ok: false, error: "Session not found." };
     }
 
@@ -573,40 +444,30 @@ export async function deleteSessionAction(
       await replayRatingsAndSynergies(session.groupId, transaction);
     });
 
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${parsed.data.sessionId}`);
+    revalidatePath(`/g/${values.groupId}`);
+    revalidatePath(`/g/${values.groupId}/sessions/${values.sessionId}`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
     return { ok: true, data: undefined };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to delete session"),
-    };
-  }
+  });
 }
 
 export async function duplicateSessionAction(
   input: unknown,
 ): Promise<ActionResult<SessionRecord>> {
-  const parsed = duplicateSessionSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid session duplicate request.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireSessionOrganizer(parsed.data.groupId, parsed.data.sessionId);
+  return runAction(input, {
+    schema: duplicateSessionSchema,
+    invalid: { message: "Invalid session duplicate request.", fieldErrors: true },
+    fallback: "Failed to duplicate session",
+  }, async (values) => {
+    await requireSessionOrganizer(values.groupId, values.sessionId);
     const repository = getActionRepository();
-    const sourceSession = await repository.getSession(parsed.data.sessionId);
-    if (!sourceSession || sourceSession.groupId !== parsed.data.groupId) {
+    const sourceSession = await repository.getSession(values.sessionId);
+    if (!sourceSession || sourceSession.groupId !== values.groupId) {
       return { ok: false, error: "Session not found." };
     }
 
-    const existingSessions = await repository.listSessions(parsed.data.groupId);
+    const existingSessions = await repository.listSessions(values.groupId);
     const activeSession = existingSessions.find((s) => s.status === "active");
     if (activeSession) {
       return {
@@ -616,7 +477,7 @@ export async function duplicateSessionAction(
     }
 
     const sourceAttendance = await repository.listAttendance(sourceSession.id);
-    const groupPlayers = await repository.listPlayers(parsed.data.groupId, { includeInactive: false });
+    const groupPlayers = await repository.listPlayers(values.groupId, { includeInactive: false });
     const activePlayerIds = new Set(groupPlayers.filter((p) => p.active).map((p) => p.id));
 
     // Duplicate players who were attending / checked in at the end of the session
@@ -632,7 +493,7 @@ export async function duplicateSessionAction(
     if (isOp) {
       const session: SessionRecord = {
         id: sessionId,
-        groupId: parsed.data.groupId,
+        groupId: values.groupId,
         courtCount: sourceSession.courtCount || 1,
         courtPlayerCounts: sourceSession.courtPlayerCounts ?? [4],
         status: "active",
@@ -681,8 +542,8 @@ export async function duplicateSessionAction(
       };
       await repository.insertStartedRound(roundRecord);
 
-      revalidatePath(`/g/${parsed.data.groupId}`);
-      revalidatePath(`/g/${parsed.data.groupId}/sessions/${sessionId}`);
+      revalidatePath(`/g/${values.groupId}`);
+      revalidatePath(`/g/${values.groupId}/sessions/${sessionId}`);
       revalidatePath("/players");
       revalidatePath("/players/groups");
       return { ok: true, data: session };
@@ -715,7 +576,7 @@ export async function duplicateSessionAction(
 
       const session: SessionRecord = {
         id: sessionId,
-        groupId: parsed.data.groupId,
+        groupId: values.groupId,
         courtCount,
         courtPlayerCounts,
         status: "active",
@@ -736,45 +597,41 @@ export async function duplicateSessionAction(
 
       await repository.insertSession(session, attendance);
 
-      revalidatePath(`/g/${parsed.data.groupId}`);
-      revalidatePath(`/g/${parsed.data.groupId}/sessions/${sessionId}`);
+      revalidatePath(`/g/${values.groupId}`);
+      revalidatePath(`/g/${values.groupId}/sessions/${sessionId}`);
       revalidatePath("/players");
       revalidatePath("/players/groups");
       return { ok: true, data: session };
     }
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to duplicate session"),
-    };
-  }
+  });
 }
 
 export async function submitSessionPickupGameAction(
   input: unknown,
 ): Promise<ActionResult<{ match: MatchRecord; matchPlayers: readonly MatchPlayerRecord[] }>> {
-  const parsed = submitSessionPickupGameSchema.safeParse(input);
-  if (!parsed.success) {
-    const errorMap = parsed.error.flatten().fieldErrors;
-    const msg =
-      errorMap.team2Score?.[0] ??
-      errorMap.team1Score?.[0] ??
-      errorMap.team2PlayerIds?.[0] ??
-      parsed.error.issues[0]?.message ??
-      "Invalid pickup game submission.";
-    return { ok: false, error: msg, fieldErrors: errorMap };
-  }
-
-  try {
+  return runAction(input, {
+    schema: submitSessionPickupGameSchema,
+    invalid: (error) => {
+      const errorMap = error.flatten().fieldErrors;
+      const msg =
+        errorMap.team2Score?.[0] ??
+        errorMap.team1Score?.[0] ??
+        errorMap.team2PlayerIds?.[0] ??
+        error.issues[0]?.message ??
+        "Invalid pickup game submission.";
+      return { ok: false, error: msg, fieldErrors: errorMap };
+    },
+    fallback: "Failed to record pickup game.",
+  }, async (data) => {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
-    if (!session || session.groupId !== parsed.data.groupId) {
+    const session = await repository.getSession(data.sessionId);
+    if (!session || session.groupId !== data.groupId) {
       return { ok: false, error: "Session not found." };
     }
 
     const isCompleted = session.status === "completed";
     if (isCompleted) {
-      const revision = await canReviseCompletedSession(repository, parsed.data.groupId, session);
+      const revision = await canReviseCompletedSession(repository, data.groupId, session);
       if (!revision.allowed) {
         return {
           ok: false,
@@ -790,7 +647,7 @@ export async function submitSessionPickupGameAction(
       attendance.filter((a) => a.leftRound === null).map((a) => a.playerId),
     );
 
-    const allGamePlayerIds = [...parsed.data.team1PlayerIds, ...parsed.data.team2PlayerIds];
+    const allGamePlayerIds = [...data.team1PlayerIds, ...data.team2PlayerIds];
     for (const pid of allGamePlayerIds) {
       if (!presentPlayerIds.has(pid)) {
         return {
@@ -856,22 +713,22 @@ export async function submitSessionPickupGameAction(
         roundId: targetRound.id,
         courtNumber,
         status: "completed",
-        team1Score: parsed.data.team1Score,
-        team2Score: parsed.data.team2Score,
+        team1Score: data.team1Score,
+        team2Score: data.team2Score,
         completedAt: defaultDependencies.now(),
         version: 1,
-        rated: parsed.data.rated,
+        rated: data.rated,
       };
 
       const matchPlayers: MatchPlayerRecord[] = [
-        ...parsed.data.team1PlayerIds.map((playerId) => ({
+        ...data.team1PlayerIds.map((playerId) => ({
           matchId,
           playerId,
           team: 1 as const,
           ratingBefore: null,
           ratingAfter: null,
         })),
-        ...parsed.data.team2PlayerIds.map((playerId) => ({
+        ...data.team2PlayerIds.map((playerId) => ({
           matchId,
           playerId,
           team: 2 as const,
@@ -882,7 +739,7 @@ export async function submitSessionPickupGameAction(
 
       await repo.insertMatch(match, matchPlayers);
 
-      if (parsed.data.rated) {
+      if (data.rated) {
         await replayRatingsAndSynergies(session.groupId, repo);
       } else {
         await replaySynergies(repo);
@@ -891,15 +748,10 @@ export async function submitSessionPickupGameAction(
       return { match, matchPlayers };
     });
 
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${parsed.data.sessionId}`);
+    revalidatePath(`/g/${data.groupId}`);
+    revalidatePath(`/g/${data.groupId}/sessions/${data.sessionId}`);
     return { ok: true, data: saved };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to record pickup game."),
-    };
-  }
+  });
 }
 
 /**
@@ -908,22 +760,23 @@ export async function submitSessionPickupGameAction(
  * the whole session on every tick.
  */
 export async function getSessionLiveStampAction(input: unknown): Promise<ActionResult<{ stamp: string }>> {
-  const parsed = sessionLiveStampSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Invalid parameters" };
-  try {
+  return runAction(input, {
+    schema: sessionLiveStampSchema,
+    invalid: "Invalid parameters",
+    fallback: "Unable to check for session updates.",
+    hideErrorDetails: true,
+  }, async (data) => {
     const repository = getActionRepository();
     const [session, startedRounds, canView] = await Promise.all([
-      repository.getSession(parsed.data.sessionId),
-      repository.listLiveStampRounds(parsed.data.sessionId),
-      canViewGroupSession(parsed.data.groupId),
+      repository.getSession(data.sessionId),
+      repository.listLiveStampRounds(data.sessionId),
+      canViewGroupSession(data.groupId),
     ]);
-    if (!session || session.groupId !== parsed.data.groupId || !canView) {
+    if (!session || session.groupId !== data.groupId || !canView) {
       return { ok: false, error: "Session not found." };
     }
     return { ok: true, data: { stamp: buildSessionLiveStamp(session, startedRounds) } };
-  } catch {
-    return { ok: false, error: "Unable to check for session updates." };
-  }
+  });
 }
 
 /**
@@ -932,18 +785,21 @@ export async function getSessionLiveStampAction(input: unknown): Promise<ActionR
  * from; the player id is never taken from the client.
  */
 export async function setMyAttendanceAction(input: unknown): Promise<ActionResult<{ leftRound: number | null }>> {
-  const parsed = setMyAttendanceSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Invalid attendance request" };
-  try {
+  return runAction(input, {
+    schema: setMyAttendanceSchema,
+    invalid: "Invalid attendance request",
+    fallback: "Couldn't update your attendance. Please try again.",
+    hideErrorDetails: true,
+  }, async (data) => {
     const repository = getActionRepository();
     const [session, accountId, guestId, players, attendance] = await Promise.all([
-      repository.getSession(parsed.data.sessionId),
+      repository.getSession(data.sessionId),
       getActivePlayerAccountId(),
-      getActiveGuestPlayerId(parsed.data.groupId),
-      repository.listPlayers(parsed.data.groupId),
-      repository.listAttendance(parsed.data.sessionId),
+      getActiveGuestPlayerId(data.groupId),
+      repository.listPlayers(data.groupId),
+      repository.listAttendance(data.sessionId),
     ]);
-    if (!session || session.groupId !== parsed.data.groupId) return { ok: false, error: "Session not found." };
+    if (!session || session.groupId !== data.groupId) return { ok: false, error: "Session not found." };
     if (session.status !== "active") return { ok: false, error: "This session has ended." };
 
     let playerId: string | null = null;
@@ -960,12 +816,9 @@ export async function setMyAttendanceAction(input: unknown): Promise<ActionResul
     const updated = await getActionSessionService().changeAttendance({
       sessionId: session.id,
       playerId,
-      present: parsed.data.present,
+      present: data.present,
     });
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${parsed.data.sessionId}`);
+    revalidatePath(`/g/${data.groupId}/sessions/${data.sessionId}`);
     return { ok: true, data: { leftRound: updated.leftRound } };
-  } catch (err) {
-    console.error("setMyAttendanceAction failed", err);
-    return { ok: false, error: "Couldn't update your attendance. Please try again." };
-  }
+  });
 }
