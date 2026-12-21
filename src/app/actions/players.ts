@@ -1,6 +1,6 @@
 "use server";
 
-import { runAction } from "@/app/actions/action-result";
+import { guardAction, runAction } from "@/app/actions/action-result";
 import { publicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -262,7 +262,7 @@ async function buildSearchPlayerResults(
 export async function listSuggestedPlayersForGroupAction(
   groupId: string,
 ): Promise<ActionResult<readonly SearchPlayerResult[]>> {
-  try {
+  return guardAction({ fallback: "Failed to load suggested players" }, async () => {
     const repository = getActionRepository();
     const viewerAccountId = await getActivePlayerAccountId();
     const accounts = await repository.listPlayerAccounts("", 30);
@@ -271,10 +271,7 @@ export async function listSuggestedPlayersForGroupAction(
       .filter((r) => !r.alreadyInGroup && !r.isRestricted)
       .slice(0, 15);
     return { ok: true, data: available };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to load suggested players");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export async function searchPlayersByUsernameAction(
@@ -572,7 +569,7 @@ export async function resolveImportUsernamesAction(
 export async function listImportableGroupsAction(
   targetGroupId: string,
 ): Promise<ActionResult<readonly ImportableGroupSummary[]>> {
-  try {
+  return guardAction({ fallback: "Failed to load your groups" }, async () => {
     await requireOrganizer(targetGroupId);
     const accountId = await getActivePlayerAccountId();
     if (!accountId) {
@@ -588,10 +585,7 @@ export async function listImportableGroupsAction(
         playerCount: g.playerCount,
       }));
     return { ok: true, data: summaries };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to load your groups");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export async function getImportableGroupPlayersAction(
@@ -941,7 +935,7 @@ export interface ResolvedGuestProfileSummary {
 export async function listSharedGroupGuestsAction(
   groupId: string,
 ): Promise<ActionResult<readonly SharedGroupGuestSummary[]>> {
-  try {
+  return guardAction({ fallback: "Failed to load shared guests" }, async () => {
     await requireOrganizer(groupId);
     const callerAccountId = await getActivePlayerAccountId();
     if (!callerAccountId) {
@@ -950,10 +944,7 @@ export async function listSharedGroupGuestsAction(
     const repository = getActionRepository();
     const guests = await repository.listSharedGroupGuests(callerAccountId, groupId);
     return { ok: true, data: guests };
-  } catch (err) {
-    const message = publicErrorMessage(err, "Failed to load shared guests");
-    return { ok: false, error: message };
-  }
+  });
 }
 
 export async function resolveGuestShareLinkAction(

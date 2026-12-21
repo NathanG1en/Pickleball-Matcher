@@ -1,7 +1,6 @@
 "use server";
 
 import { isUniqueViolation } from "@/lib/errors/unique-violation";
-import { publicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 
@@ -14,70 +13,65 @@ import {
 } from "@/lib/auth/session";
 import { createAccountGroupSchema, createGroupSchema } from "@/lib/validation/group";
 
-import type { ActionResult } from "@/app/actions/action-result";
+import { runAction, whenUniqueViolation, type ActionResult } from "@/app/actions/action-result";
 export type { ActionResult };
 
 export async function createAccountGroupAction(input: unknown): Promise<ActionResult<{ groupId: string; name: string }>> {
-  const parsed = createAccountGroupSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Enter a valid group name.", fieldErrors: parsed.error.flatten().fieldErrors };
-  try {
+  return runAction(input, {
+    schema: createAccountGroupSchema,
+    invalid: { message: "Enter a valid group name.", fieldErrors: true },
+    fallback: "We couldn't create your group right now. Your details are still here, so try again in a moment.",
+    hideErrorDetails: true,
+    onError: (error) =>
+      isUniqueViolation(error)
+        ? { ok: false, error: "A group with this exact name already exists.", fieldErrors: { name: ["This group name is already taken."] } }
+        : error instanceof Error && error.message === "Not signed in"
+          ? { ok: false, error: "Sign in to your player account to create a group." }
+          : undefined,
+  }, async (data) => {
     const accountId = await requirePlayer();
     const repository = getActionRepository();
-    if ((await repository.getGroupsByName(parsed.data.name)).length > 0) {
+    if ((await repository.getGroupsByName(data.name)).length > 0) {
       return { ok: false, error: "A group with this exact name already exists.", fieldErrors: { name: ["This group name is already taken."] } };
     }
     const groupId = `grp_${randomUUID().slice(0, 10)}`;
     await repository.insertGroup({
       id: groupId,
-      name: parsed.data.name,
+      name: data.name,
       organizerPinHash: await hashPin(randomUUID()),
       createdAt: new Date(),
-      isPublic: parsed.data.isPublic,
+      isPublic: data.isPublic,
       ownerAccountId: accountId,
     });
-    return { ok: true, data: { groupId, name: parsed.data.name } };
-  } catch (error) {
-    if (isUniqueViolation(error)) {
-      return { ok: false, error: "A group with this exact name already exists.", fieldErrors: { name: ["This group name is already taken."] } };
-    }
-    if (error instanceof Error && error.message === "Not signed in") {
-      return { ok: false, error: "Sign in to your player account to create a group." };
-    }
-    console.error("createAccountGroupAction failed", error);
-    return { ok: false, error: "We couldn't create your group right now. Your details are still here, so try again in a moment." };
-  }
+    return { ok: true, data: { groupId, name: data.name } };
+  });
 }
 
 export async function createGroupAction(input: unknown): Promise<ActionResult<{ groupId: string; name: string }>> {
-  const parsed = createGroupSchema.safeParse(input);
-  if (!parsed.success) {
-    const errorMap = parsed.error.flatten().fieldErrors;
-    return {
-      ok: false,
-      error: "Please correct the errors in the form.",
-      fieldErrors: errorMap,
-    };
-  }
+  return runAction(input, {
+    schema: createGroupSchema,
+    invalid: { message: "Please correct the errors in the form.", fieldErrors: true },
+    fallback: "Failed to create group",
+    onError: whenUniqueViolation({ ok: false, error: "A group with this exact name already exists.", fieldErrors: { name: ["This group name is already taken."] } }),
+  }, async (data): Promise<ActionResult<{ groupId: string; name: string }>> => {
+    const expectedSetupToken = process.env.SETUP_TOKEN;
+    if (!expectedSetupToken || data.setupToken !== expectedSetupToken) {
+      return { ok: false, error: "Invalid or missing setup token", fieldErrors: { setupToken: ["Check the setup token and try again."] } };
+    }
 
-  const expectedSetupToken = process.env.SETUP_TOKEN;
-  if (!expectedSetupToken || parsed.data.setupToken !== expectedSetupToken) {
-    return { ok: false, error: "Invalid or missing setup token", fieldErrors: { setupToken: ["Check the setup token and try again."] } };
-  }
-
-  try {
     const repository = getActionRepository();
-    if ((await repository.getGroupsByName(parsed.data.name)).length > 0) {
+    if ((await repository.getGroupsByName(data.name)).length > 0) {
       return { ok: false, error: "A group with this exact name already exists.", fieldErrors: { name: ["This group name is already taken."] } };
     }
     const groupId = `grp_${randomUUID().slice(0, 10)}`;
-    const pinHash = await hashPin(parsed.data.pin);
+    const pinHash = await hashPin(data.pin);
 
     await repository.insertGroup({
       id: groupId,
-      name: parsed.data.name,
+      name: data.name,
       organizerPinHash: pinHash,
       createdAt: new Date(),
-      isPublic: parsed.data.isPublic,
+      isPublic: data.isPublic,
     });
 
     const session = await createOrganizerSession({
@@ -96,18 +90,10 @@ export async function createGroupAction(input: unknown): Promise<ActionResult<{ 
       ok: true,
       data: {
         groupId,
-        name: parsed.data.name,
+        name: data.name,
       },
     };
-  } catch (error) {
-    if (isUniqueViolation(error)) {
-      return { ok: false, error: "A group with this exact name already exists.", fieldErrors: { name: ["This group name is already taken."] } };
-    }
-    return {
-      ok: false,
-      error: publicErrorMessage(error, "Failed to create group"),
-    };
-  }
+  });
 }
 
 export async function organizerLogoutAction(): Promise<ActionResult> {

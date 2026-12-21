@@ -1,7 +1,6 @@
 "use server";
 
 import { runAction } from "@/app/actions/action-result";
-import { publicErrorMessage } from "@/lib/errors/public-error";
 import { revalidatePath } from "next/cache";
 import {
   getActionRepository,
@@ -20,40 +19,36 @@ import {
 export async function recordResultAction(
   input: unknown,
 ): Promise<ActionResult<MatchRecord>> {
-  const parsed = recordResultMutationSchema.safeParse(input);
-  if (!parsed.success) {
-    const errorMap = parsed.error.flatten().fieldErrors;
-    const tieMessage = errorMap.team2Score?.[0] ?? errorMap.team1Score?.[0];
-    return {
-      ok: false,
-      error: tieMessage ?? "Please enter valid scores for both teams (ties not allowed).",
-      fieldErrors: errorMap,
-    };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: recordResultMutationSchema,
+    invalid: (error) => {
+      const errorMap = error.flatten().fieldErrors;
+      const tieMessage = errorMap.team2Score?.[0] ?? errorMap.team1Score?.[0];
+      return {
+        ok: false,
+        error: tieMessage ?? "Please enter valid scores for both teams (ties not allowed).",
+        fieldErrors: errorMap,
+      };
+    },
+    fallback: "Failed to record match result",
+  }, async (data) => {
+    await requireOrganizer(data.groupId);
     const service = getActionSessionService();
     const match = await service.recordResult({
-      matchId: parsed.data.matchId,
-      team1Score: parsed.data.team1Score,
-      team2Score: parsed.data.team2Score,
-      matchVersion: parsed.data.matchVersion,
+      matchId: data.matchId,
+      team1Score: data.team1Score,
+      team2Score: data.team2Score,
+      matchVersion: data.matchVersion,
     });
     const sessionId =
-      parsed.data.sessionId ??
+      data.sessionId ??
       (await getActionRepository().getRound(match.roundId))?.sessionId;
-    revalidatePath(`/g/${parsed.data.groupId}`);
+    revalidatePath(`/g/${data.groupId}`);
     if (sessionId) {
-      revalidatePath(`/g/${parsed.data.groupId}/sessions/${sessionId}`);
+      revalidatePath(`/g/${data.groupId}/sessions/${sessionId}`);
     }
     return { ok: true, data: match };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to record match result"),
-    };
-  }
+  });
 }
 
 export async function cancelMatchAction(

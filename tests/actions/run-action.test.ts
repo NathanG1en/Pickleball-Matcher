@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { actionErrorResult, guardAction, invalidInputResult, runAction } from "@/app/actions/action-result";
+import { actionErrorResult, guardAction, invalidInputResult, runAction, whenUniqueViolation } from "@/app/actions/action-result";
 import { AuthorizationError } from "@/lib/auth/authorize";
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
 import { DomainError } from "@/lib/domain/errors";
@@ -87,6 +87,52 @@ describe("guardAction (#227)", () => {
     expect(await guardAction({ fallback: "Failed to save" }, async () => { throw dbError; }))
       .toEqual({ ok: false, error: "Failed to save" });
     spy.mockRestore();
+  });
+});
+
+describe("onError (#227) answers the errors an action knows before the usual handling", () => {
+  const taken = { ok: false as const, error: "A group with this exact name already exists.", fieldErrors: { name: ["This group name is already taken."] } };
+
+  it("answers a unique violation from Postgres or SQLite with the action's own message", () => {
+    for (const code of ["23505", "SQLITE_CONSTRAINT_UNIQUE"]) {
+      const error = Object.assign(new Error("duplicate key"), { code });
+      expect(actionErrorResult(error, { fallback: "Failed to create group", onError: whenUniqueViolation(taken) })).toEqual(taken);
+    }
+  });
+
+  it("falls through to the usual handling for any other error", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const onError = whenUniqueViolation(taken);
+    expect(actionErrorResult(new DomainError("INVALID_STATE", "Round already started."), { fallback: "Failed", onError }))
+      .toEqual({ ok: false, error: "Round already started." });
+    expect(actionErrorResult(Object.assign(new Error("connection refused"), { code: "ECONNREFUSED" }), { fallback: "Failed", onError }))
+      .toEqual({ ok: false, error: "Failed" });
+    spy.mockRestore();
+  });
+
+  it("is checked before hideErrorDetails, like the hand-written catch it replaces", () => {
+    const options = {
+      fallback: "We couldn't create your group right now.",
+      hideErrorDetails: true as const,
+      onError: (error: unknown) =>
+        error instanceof Error && error.message === "Not signed in"
+          ? { ok: false as const, error: "Sign in to your player account to create a group." }
+          : undefined,
+    };
+    expect(actionErrorResult(new Error("Not signed in"), options))
+      .toEqual({ ok: false, error: "Sign in to your player account to create a group." });
+    expect(actionErrorResult(new Error("Something else"), options))
+      .toEqual({ ok: false, error: "We couldn't create your group right now." });
+  });
+
+  it("gives an invalid-input function the schema's field names", async () => {
+    const result = await runAction({ name: "", count: 1 }, {
+      schema,
+      invalid: (error) => ({ ok: false, error: error.flatten().fieldErrors.name?.[0] ?? "none" }),
+      fallback: "Failed",
+    }, async () => ({ ok: true }));
+    expect(result.ok).toBe(false);
+    expect(result).not.toEqual({ ok: false, error: "none" });
   });
 });
 

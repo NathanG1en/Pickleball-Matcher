@@ -220,27 +220,28 @@ export async function transferGroupHostAction(input: unknown): Promise<{ ok: boo
 export async function setPlayerPinnedAction(
   input: unknown,
 ): Promise<{ ok: boolean; pinned?: boolean; error?: string }> {
-  const parsed = setPlayerPinnedSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Invalid pin request." };
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: setPlayerPinnedSchema,
+    invalid: "Invalid pin request.",
+    fallback: "Unable to update pinned player.",
+    hideErrorDetails: true,
+  }, async (data) => {
+    await requireOrganizer(data.groupId);
     const repository = getActionRepository();
-    const players = await repository.listPlayers(parsed.data.groupId, { includeInactive: true });
-    const target = players.find((p) => p.id === parsed.data.playerId);
+    const players = await repository.listPlayers(data.groupId, { includeInactive: true });
+    const target = players.find((p) => p.id === data.playerId);
     if (!target) return { ok: false, error: "Player not found." };
 
     await repository.updatePlayer({
-      id: parsed.data.playerId,
-      groupId: parsed.data.groupId,
-      pinned: parsed.data.pinned,
+      id: data.playerId,
+      groupId: data.groupId,
+      pinned: data.pinned,
     });
 
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/players`);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/new`);
-    return { ok: true, pinned: parsed.data.pinned };
-  } catch {
-    return { ok: false, error: "Unable to update pinned player." };
-  }
+    revalidatePath(`/g/${data.groupId}`);
+    revalidatePath(`/g/${data.groupId}/players`);
+    revalidatePath(`/g/${data.groupId}/sessions/new`);
+    return { ok: true, pinned: data.pinned };
+  });
 }
 

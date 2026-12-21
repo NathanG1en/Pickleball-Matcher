@@ -1,7 +1,6 @@
 "use server";
 
-import { runAction } from "@/app/actions/action-result";
-import { publicErrorMessage } from "@/lib/errors/public-error";
+import { guardAction, runAction } from "@/app/actions/action-result";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 
@@ -328,18 +327,13 @@ export async function updateTournamentStatusAction(
 export async function deleteTournamentAction(
   input: { tournamentId: string; groupId: string },
 ): Promise<ActionResult> {
-  try {
+  return guardAction({ fallback: "Failed to delete tournament" }, async () => {
     await requireOrganizer(input.groupId);
     const repo = getActionRepository();
     await repo.deleteTournament(input.tournamentId, input.groupId);
     revalidatePath(`/g/${input.groupId}`);
     return { ok: true, data: undefined };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to delete tournament"),
-    };
-  }
+  });
 }
 
 export async function createTeamTournamentAction(

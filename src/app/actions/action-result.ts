@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { publicErrorMessage } from "@/lib/errors/public-error";
+import { isUniqueViolation } from "@/lib/errors/unique-violation";
 
 export type ActionFailure = { ok: false; error: string; fieldErrors?: Record<string, string[]> };
 export type ActionResult<T = void> = { ok: true; data: T } | ActionFailure;
@@ -13,13 +14,13 @@ export type ActionResult<T = void> = { ok: true; data: T } | ActionFailure;
  *   (with `fieldErrors: true`, plus the field errors);
  * - a function: any other answer, built from the zod error.
  */
-export type InvalidInput =
+export type InvalidInput<T = unknown> =
   | string
   | { readonly message: string; readonly fieldErrors: true }
   | { readonly firstIssue: string; readonly fieldErrors?: true }
-  | ((error: z.ZodError) => ActionFailure);
+  | ((error: z.ZodError<T>) => ActionFailure);
 
-export function invalidInputResult(error: z.ZodError, invalid: InvalidInput): ActionFailure {
+export function invalidInputResult<T>(error: z.ZodError<T>, invalid: InvalidInput<T>): ActionFailure {
   if (typeof invalid === "string") return { ok: false, error: invalid };
   if (typeof invalid === "function") return invalid(error);
   const message = "firstIssue" in invalid ? error.issues[0]?.message ?? invalid.firstIssue : invalid.message;
@@ -33,20 +34,35 @@ export function invalidInputResult(error: z.ZodError, invalid: InvalidInput): Ac
  * - `fallback`: the message for database and system errors (always hidden from the browser).
  * - `unauthorized`: the message when an AuthorizationError is thrown, instead of "Not authorized".
  * - `hideErrorDetails: true`: answer `fallback` for every other error too, application errors
- *   included. Some actions were written this way before #227; this keeps their messages.
+ *   included, and log each one on the server. Some actions were written this way before
+ *   #227; this keeps their messages.
+ * - `onError`: checked before all of the above. Return an answer for an error this action
+ *   knows (such as a duplicate name), or undefined for the usual handling.
  */
 export type ActionErrorOptions = {
   readonly fallback: string;
   readonly unauthorized?: string;
   readonly hideErrorDetails?: true;
+  readonly onError?: (error: unknown) => ActionFailure | undefined;
 };
 
+/** An `onError` that answers a unique-constraint violation (a name or email taken in a race). */
+export function whenUniqueViolation(answer: ActionFailure): (error: unknown) => ActionFailure | undefined {
+  return (error) => (isUniqueViolation(error) ? answer : undefined);
+}
+
 export function actionErrorResult(error: unknown, options: ActionErrorOptions): ActionFailure {
+  const known = options.onError?.(error);
+  if (known) return known;
   if (options.unauthorized !== undefined && error instanceof Error && error.name === "AuthorizationError") {
     return { ok: false, error: options.unauthorized };
   }
-  const message = publicErrorMessage(error, options.fallback);
-  return { ok: false, error: options.hideErrorDetails ? options.fallback : message };
+  if (options.hideErrorDetails) {
+    // Every error is hidden in this mode, so log every one: none should vanish without a trace.
+    console.error("[server] Action failed:", error);
+    return { ok: false, error: options.fallback };
+  }
+  return { ok: false, error: publicErrorMessage(error, options.fallback) };
 }
 
 /**
@@ -58,7 +74,7 @@ export function actionErrorResult(error: unknown, options: ActionErrorOptions): 
  */
 export async function runAction<Schema extends z.ZodType, Result extends { ok: boolean }>(
   input: unknown,
-  options: { readonly schema: Schema; readonly invalid: InvalidInput } & ActionErrorOptions,
+  options: { readonly schema: Schema; readonly invalid: InvalidInput<z.output<Schema>> } & ActionErrorOptions,
   handler: (data: z.infer<Schema>) => Promise<Result>,
 ): Promise<Result | ActionFailure> {
   const parsed = options.schema.safeParse(input);

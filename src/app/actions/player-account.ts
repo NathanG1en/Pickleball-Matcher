@@ -1,8 +1,7 @@
 "use server";
 
-import { runAction } from "@/app/actions/action-result";
+import { guardAction, runAction, whenUniqueViolation } from "@/app/actions/action-result";
 import type { ActionResult } from "@/app/actions/action-result";
-import { isUniqueViolation } from "@/lib/errors/unique-violation";
 import { publicErrorMessage } from "@/lib/errors/public-error";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { compare, hash } from "bcryptjs";
@@ -121,7 +120,10 @@ export async function playerSignupAction(input: unknown): Promise<PlayerActionRe
   }
 
   const username = parsed.data.username.toLowerCase();
-  try {
+  return guardAction({
+    fallback: "Unable to create player account.",
+    onError: whenUniqueViolation({ ok: false, error: "That username or email is already taken.", fieldErrors: { username: ["That username is already taken."] } }),
+  }, async () => {
     if (usernameTaken || emailTaken) {
       const fieldErrors: Record<string, string[]> = {};
       if (usernameTaken) fieldErrors.username = ["That username is already taken."];
@@ -183,12 +185,7 @@ export async function playerSignupAction(input: unknown): Promise<PlayerActionRe
       // Non-request test contexts.
     }
     return { ok: true, data: { accountId } };
-  } catch (error) {
-    if (isUniqueViolation(error)) {
-      return { ok: false, error: "That username or email is already taken.", fieldErrors: { username: ["That username is already taken."] } };
-    }
-    return { ok: false, error: publicErrorMessage(error, "Unable to create player account.") };
-  }
+  });
 }
 
 /**
@@ -201,14 +198,16 @@ export async function completeGoogleSignupAction(input: unknown): Promise<Player
   if (!pending) {
     return { ok: false, error: "Your Google sign-in timed out. Go back and choose Continue with Google again." };
   }
-  const parsed = completeGoogleSignupSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Please check your player details and try again.", fieldErrors: parsed.error.flatten().fieldErrors };
-  }
+  return runAction(input, {
+    schema: completeGoogleSignupSchema,
+    invalid: { message: "Please check your player details and try again.", fieldErrors: true },
+    fallback: "Couldn't create your account. Please try again.",
+    hideErrorDetails: true,
+    onError: whenUniqueViolation({ ok: false, error: "That username is already taken.", fieldErrors: { username: ["That username is already taken."] } }),
+  }, async (data) => {
+    const repository = getActionRepository();
+    const username = data.username.toLowerCase();
 
-  const repository = getActionRepository();
-  const username = parsed.data.username.toLowerCase();
-  try {
     // Someone may have taken the email (or username) since Google sign-in started.
     const existingForEmail = await repository.getPlayerAccountByEmail(pending.email);
     if (existingForEmail) {
@@ -225,11 +224,11 @@ export async function completeGoogleSignupAction(input: unknown): Promise<Player
     await repository.createPlayerAccount({
       id: accountId,
       username,
-      name: parsed.data.name,
-      gender: parsed.data.gender,
+      name: data.name,
+      gender: data.gender,
       passwordHash: null,
-      skillLevel: parsed.data.skillLevel,
-      initialRating: parsed.data.initialRating,
+      skillLevel: data.skillLevel,
+      initialRating: data.initialRating,
       email: pending.email,
       emailVerified: true,
       createdAt: new Date(),
@@ -245,12 +244,7 @@ export async function completeGoogleSignupAction(input: unknown): Promise<Player
     const token = await createPlayerSession(accountId);
     (await cookies()).set(PLAYER_SESSION_COOKIE, token, playerSessionCookieOptions);
     return { ok: true, data: { accountId } };
-  } catch (error) {
-    if (isUniqueViolation(error)) {
-      return { ok: false, error: "That username is already taken.", fieldErrors: { username: ["That username is already taken."] } };
-    }
-    return { ok: false, error: "Couldn't create your account. Please try again." };
-  }
+  });
 }
 
 export async function playerLoginAction(input: unknown): Promise<PlayerActionResult<{ accountId: string }>> {
@@ -368,14 +362,15 @@ export async function updatePlayerAvatarAction(input: unknown): Promise<
     return { ok: false, error: "Select a valid avatar icon." };
   }
 
-  try {
+  return guardAction({
+    fallback: "Unable to update your avatar.",
+    hideErrorDetails: true,
+  }, async () => {
     const accountId = await requirePlayer();
     const repository = getActionRepository();
     await repository.updatePlayerAccountAvatar(accountId, avatarColor, avatarIcon);
     return { ok: true, data: { avatarColor, avatarIcon } };
-  } catch {
-    return { ok: false, error: "Unable to update your avatar." };
-  }
+  });
 }
 
 export async function updatePlayerUsernameAction(input: unknown): Promise<PlayerActionResult<{ username: string }>> {
@@ -385,12 +380,14 @@ export async function updatePlayerUsernameAction(input: unknown): Promise<Player
       : typeof input === "string"
       ? input.replace(/^@/, "").trim()
       : "";
-  const parsed = updatePlayerUsernameSchema.safeParse({ username: raw });
-  if (!parsed.success) {
-    return { ok: false, error: "Username must be 3 to 24 letters, numbers, or underscores." };
-  }
-  const username = parsed.data.username.toLowerCase();
-  try {
+  return runAction({ username: raw }, {
+    schema: updatePlayerUsernameSchema,
+    invalid: "Username must be 3 to 24 letters, numbers, or underscores.",
+    fallback: "Unable to update username.",
+    onError: whenUniqueViolation({ ok: false, error: "That username is already taken." }),
+  }, async (data) => {
+    const username = data.username.toLowerCase();
+
     const accountId = await requirePlayer();
     const repository = getActionRepository();
     const existing = await repository.getPlayerAccountByUsername(username);
@@ -399,12 +396,7 @@ export async function updatePlayerUsernameAction(input: unknown): Promise<Player
     }
     await repository.updatePlayerAccountUsername(accountId, username);
     return { ok: true, data: { username } };
-  } catch (error) {
-    if (isUniqueViolation(error)) {
-      return { ok: false, error: "That username is already taken." };
-    }
-    return { ok: false, error: publicErrorMessage(error, "Unable to update username.") };
-  }
+  });
 }
 
 export async function checkUsernameAvailabilityAction(input: unknown): Promise<{ available: boolean }> {
@@ -489,25 +481,29 @@ export async function joinGroupViaInviteAction(input: unknown): Promise<PlayerAc
 export async function clearGuestSessionAction(
   input: unknown,
 ): Promise<PlayerActionResult<{ groupId: string }>> {
-  const parsed = joinPublicGroupSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Choose a valid group." };
-  }
-  await clearGuestPlayer(parsed.data.groupId);
-  revalidatePath(`/g/${parsed.data.groupId}`);
-  revalidatePath(`/g/${parsed.data.groupId}/join`);
-  return { ok: true, data: { groupId: parsed.data.groupId } };
+  return runAction(input, {
+    schema: joinPublicGroupSchema,
+    invalid: "Choose a valid group.",
+    fallback: "Couldn't switch guest. Please try again.",
+  }, async (data) => {
+    await clearGuestPlayer(data.groupId);
+    revalidatePath(`/g/${data.groupId}`);
+    revalidatePath(`/g/${data.groupId}/join`);
+    return { ok: true, data: { groupId: data.groupId } };
+  });
 }
 
 export async function requestPasswordResetAction(
   input: unknown,
 ): Promise<PlayerActionResult<{ message: string; localDevUrl?: string }>> {
-  const parsed = requestPasswordResetSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Enter a valid username or email address." };
-  }
-  const identifier = parsed.data.identifier.toLowerCase();
-  try {
+  return runAction(input, {
+    schema: requestPasswordResetSchema,
+    invalid: "Enter a valid username or email address.",
+    fallback: "Unable to process password reset request right now.",
+    hideErrorDetails: true,
+  }, async (data) => {
+    const identifier = data.identifier.toLowerCase();
+
     const repository = getActionRepository();
     let account = await repository.getPlayerAccountByUsername(identifier);
     if (!account && identifier.includes("@")) {
@@ -554,29 +550,29 @@ export async function requestPasswordResetAction(
         localDevUrl,
       },
     };
-  } catch {
-    return { ok: false, error: "Unable to process password reset request right now." };
-  }
+  });
 }
 
 export async function resetPasswordAction(input: unknown): Promise<PlayerActionResult<{ success: boolean }>> {
-  const parsed = resetPasswordSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Password must be at least 10 characters." };
-  }
-  if (Buffer.byteLength(parsed.data.password, "utf8") > 72) {
-    return { ok: false, error: "Password must be 72 bytes or fewer." };
-  }
-  try {
+  return runAction(input, {
+    schema: resetPasswordSchema,
+    invalid: "Password must be at least 10 characters.",
+    fallback: "Unable to reset password. Please try again.",
+    hideErrorDetails: true,
+  }, async (data) => {
+    if (Buffer.byteLength(data.password, "utf8") > 72) {
+      return { ok: false, error: "Password must be 72 bytes or fewer." };
+    }
+
     const repository = getActionRepository();
-    const tokenHash = createHash("sha256").update(parsed.data.token).digest("hex");
+    const tokenHash = createHash("sha256").update(data.token).digest("hex");
     const tokenRecord = await repository.getPasswordResetToken(tokenHash);
 
     if (tokenRecord) {
       if (new Date() > tokenRecord.expiresAt) {
         return { ok: false, error: "This reset code or link is invalid or has expired. Please request a new one." };
       }
-      const newHash = await hash(parsed.data.password, PASSWORD_HASH_COST);
+      const newHash = await hash(data.password, PASSWORD_HASH_COST);
       const signedInAsTarget = (await getActivePlayerAccountId()) === tokenRecord.accountId;
       await repository.updatePlayerAccountPassword(tokenRecord.accountId, newHash);
       await repository.deletePasswordResetToken(tokenRecord.id);
@@ -586,7 +582,7 @@ export async function resetPasswordAction(input: unknown): Promise<PlayerActionR
     }
 
     if (isNeonAuthConfigured()) {
-      let targetEmail = parsed.data.email?.trim().toLowerCase();
+      let targetEmail = data.email?.trim().toLowerCase();
       let targetAccountId: string | undefined;
       if (targetEmail) {
         const acc = await repository.getPlayerAccountByEmail(targetEmail);
@@ -603,11 +599,11 @@ export async function resetPasswordAction(input: unknown): Promise<PlayerActionR
       if (targetEmail && targetAccountId) {
         const neonRes = await neonResetPasswordWithOtp({
           email: targetEmail,
-          otp: parsed.data.token,
-          password: parsed.data.password,
+          otp: data.token,
+          password: data.password,
         });
         if (neonRes.success) {
-          const newHash = await hash(parsed.data.password, PASSWORD_HASH_COST);
+          const newHash = await hash(data.password, PASSWORD_HASH_COST);
           const signedInAsTarget = (await getActivePlayerAccountId()) === targetAccountId;
           await repository.updatePlayerAccountPassword(targetAccountId, newHash);
           if (signedInAsTarget) await reissueSessionCookie(repository, targetAccountId);
@@ -622,24 +618,20 @@ export async function resetPasswordAction(input: unknown): Promise<PlayerActionR
     }
 
     return { ok: false, error: "This reset code or link is invalid or has expired. Please request a new one." };
-  } catch {
-    return { ok: false, error: "Unable to reset password. Please try again." };
-  }
+  });
 }
 
 export async function updatePlayerEmailAction(
   input: unknown,
 ): Promise<PlayerActionResult<{ email: string; verificationRequired?: boolean; verificationToken?: string; localDevUrl?: string }>> {
-  const parsed = updatePlayerEmailSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Enter a valid email address.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-  const email = parsed.data.email.trim().toLowerCase();
-  try {
+  return runAction(input, {
+    schema: updatePlayerEmailSchema,
+    invalid: { firstIssue: "Enter a valid email address.", fieldErrors: true },
+    fallback: "Unable to update email.",
+    onError: whenUniqueViolation({ ok: false, error: "That email is already registered to another account.", fieldErrors: { email: ["That email is already registered to another account."] } }),
+  }, async (data) => {
+    const email = data.email.trim().toLowerCase();
+
     const accountId = await requirePlayer();
     const repository = getActionRepository();
     const existing = await repository.getPlayerAccountByEmail(email);
@@ -712,16 +704,7 @@ export async function updatePlayerEmailAction(
         localDevUrl,
       },
     };
-  } catch (error) {
-    if (isUniqueViolation(error)) {
-      return {
-        ok: false,
-        error: "That email is already registered to another account.",
-        fieldErrors: { email: ["That email is already registered to another account."] },
-      };
-    }
-    return { ok: false, error: publicErrorMessage(error, "Unable to update email.") };
-  }
+  });
 }
 
 export const updateRecoveryEmailAction = updatePlayerEmailAction;
@@ -729,7 +712,7 @@ export const updateRecoveryEmailAction = updatePlayerEmailAction;
 export async function resendVerificationEmailAction(): Promise<
   PlayerActionResult<{ email: string; verificationToken?: string; localDevUrl?: string }>
 > {
-  try {
+  return guardAction({ fallback: "Unable to resend verification email." }, async () => {
     const accountId = await requirePlayer();
     const repository = getActionRepository();
     const account = await repository.getPlayerAccount(accountId);
@@ -770,21 +753,20 @@ export async function resendVerificationEmailAction(): Promise<
         localDevUrl,
       },
     };
-  } catch (error) {
-    return { ok: false, error: publicErrorMessage(error, "Unable to resend verification email.") };
-  }
+  });
 }
 
 export async function verifyEmailAction(
   input: unknown,
 ): Promise<PlayerActionResult<{ email: string }>> {
-  const parsed = verifyEmailSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Invalid verification link." };
-  }
-  try {
+  return runAction(input, {
+    schema: verifyEmailSchema,
+    invalid: "Invalid verification link.",
+    fallback: "Unable to verify email.",
+    hideErrorDetails: true,
+  }, async (data) => {
     const repository = getActionRepository();
-    const tokenHash = createHash("sha256").update(parsed.data.token).digest("hex");
+    const tokenHash = createHash("sha256").update(data.token).digest("hex");
     const tokenRecord = await repository.getEmailVerificationToken(tokenHash);
 
     if (tokenRecord && new Date() <= tokenRecord.expiresAt) {
@@ -802,7 +784,7 @@ export async function verifyEmailAction(
 
     // Fallback: Verify Neon Auth 6-digit OTP code
     if (isNeonAuthConfigured()) {
-      let targetEmail = parsed.data.email;
+      let targetEmail = data.email;
       let targetAccountId: string | undefined;
       if (targetEmail) {
         const acc = await repository.getPlayerAccountByEmail(targetEmail);
@@ -819,7 +801,7 @@ export async function verifyEmailAction(
       if (targetEmail) {
         const neonRes = await neonVerifyEmailOtp({
           email: targetEmail,
-          otp: parsed.data.token,
+          otp: data.token,
         });
         if (neonRes.success) {
           if (targetAccountId) {
@@ -839,30 +821,25 @@ export async function verifyEmailAction(
 
 
     return { ok: false, error: "This email verification link is invalid or has expired." };
-  } catch {
-    return { ok: false, error: "Unable to verify email." };
-  }
+  });
 }
 
 export async function updatePlayerPasswordAction(
   input: unknown,
 ): Promise<PlayerActionResult<void>> {
-  const parsed = updatePlayerPasswordSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Please check password requirements.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-  if (Buffer.byteLength(parsed.data.newPassword, "utf8") > 72) {
-    return {
-      ok: false,
-      error: "Password must be 72 bytes or fewer.",
-      fieldErrors: { newPassword: ["Password must be 72 bytes or fewer."] },
-    };
-  }
-  try {
+  return runAction(input, {
+    schema: updatePlayerPasswordSchema,
+    invalid: { firstIssue: "Please check password requirements.", fieldErrors: true },
+    fallback: "Unable to update password.",
+  }, async (data): Promise<PlayerActionResult<void>> => {
+    if (Buffer.byteLength(data.newPassword, "utf8") > 72) {
+      return {
+        ok: false,
+        error: "Password must be 72 bytes or fewer.",
+        fieldErrors: { newPassword: ["Password must be 72 bytes or fewer."] },
+      };
+    }
+
     const accountId = await requirePlayer();
     const repository = getActionRepository();
     const account = await repository.getPlayerAccount(accountId);
@@ -871,14 +848,14 @@ export async function updatePlayerPasswordAction(
     }
 
     if (account.passwordHash) {
-      if (!parsed.data.currentPassword) {
+      if (!data.currentPassword) {
         return {
           ok: false,
           error: "Current password is required.",
           fieldErrors: { currentPassword: ["Current password is required."] },
         };
       }
-      const isMatch = await compare(parsed.data.currentPassword, account.passwordHash);
+      const isMatch = await compare(data.currentPassword, account.passwordHash);
       if (!isMatch) {
         return {
           ok: false,
@@ -888,14 +865,12 @@ export async function updatePlayerPasswordAction(
       }
     }
 
-    const newHash = await hash(parsed.data.newPassword, PASSWORD_HASH_COST);
+    const newHash = await hash(data.newPassword, PASSWORD_HASH_COST);
     await repository.updatePlayerAccountPassword(accountId, newHash);
     // The change signs other devices out (#220); keep this device signed in.
     await reissueSessionCookie(repository, accountId);
     return { ok: true, data: undefined };
-  } catch (error) {
-    return { ok: false, error: publicErrorMessage(error, "Unable to update password.") };
-  }
+  });
 }
 
 export async function updateUiPreferencesAction(
@@ -904,11 +879,11 @@ export async function updateUiPreferencesAction(
   const { uiPreferencesPatchSchema, parseUiPreferences, mergeUiPreferences } = await import(
     "@/lib/preferences/ui-preferences"
   );
-  const parsed = uiPreferencesPatchSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Invalid UI preferences update." };
-  }
-  try {
+  return runAction(input, {
+    schema: uiPreferencesPatchSchema,
+    invalid: "Invalid UI preferences update.",
+    fallback: "Unable to update preferences.",
+  }, async (data) => {
     const accountId = await getActivePlayerAccountId();
     if (!accountId) {
       return { ok: false, error: "Not signed in." };
@@ -919,16 +894,11 @@ export async function updateUiPreferencesAction(
       return { ok: false, error: "Player account not found." };
     }
     const current = parseUiPreferences(account.uiPreferences);
-    const updated = mergeUiPreferences(current, parsed.data);
+    const updated = mergeUiPreferences(current, data);
     await repository.updatePlayerAccountUiPreferences(accountId, updated);
-    if (parsed.data.markRecapYearSeen !== undefined) {
+    if (data.markRecapYearSeen !== undefined) {
       revalidatePath("/");
     }
     return { ok: true, data: updated };
-  } catch (error) {
-    return {
-      ok: false,
-      error: publicErrorMessage(error, "Unable to update preferences."),
-    };
-  }
+  });
 }

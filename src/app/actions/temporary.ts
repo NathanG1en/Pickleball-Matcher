@@ -1,7 +1,6 @@
 "use server";
 
-import { isUniqueViolation } from "@/lib/errors/unique-violation";
-import { publicErrorMessage } from "@/lib/errors/public-error";
+import { runAction, whenUniqueViolation } from "@/app/actions/action-result";
 import { randomUUID } from "node:crypto";
 import { getActionRepository, requirePlayer } from "@/app/actions/action-context";
 import { hashPin } from "@/lib/auth/pin";
@@ -100,21 +99,24 @@ async function recordSessionRounds(
 }
 
 export async function saveTemporaryGroupAction(input: unknown): Promise<{ ok: boolean; groupId?: string; error?: string }> {
-  const parsed = saveTemporaryGroupSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "The quick session data is invalid. Review the group and scores, then try again." };
-  try {
+  return runAction(input, {
+    schema: saveTemporaryGroupSchema,
+    invalid: "The quick session data is invalid. Review the group and scores, then try again.",
+    fallback: "Unable to save the session.",
+    onError: whenUniqueViolation({ ok: false, error: "A group with this exact name already exists." }),
+  }, async (data) => {
     const accountId = await requirePlayer();
     const repository = getActionRepository();
     const now = new Date();
     const account = await repository.getPlayerAccount(accountId);
-    const roundsToImport = parsed.data.currentRound
-      ? [...parsed.data.rounds, parsed.data.currentRound]
-      : parsed.data.rounds;
-    const hasCurrentRound = parsed.data.currentRound !== null && parsed.data.currentRound !== undefined;
+    const roundsToImport = data.currentRound
+      ? [...data.rounds, data.currentRound]
+      : data.rounds;
+    const hasCurrentRound = data.currentRound !== null && data.currentRound !== undefined;
 
     // Path 1: Attach to an existing group
-    if (parsed.data.targetGroupId) {
-      const targetGroupId = parsed.data.targetGroupId;
+    if (data.targetGroupId) {
+      const targetGroupId = data.targetGroupId;
       const targetGroup = await repository.getGroup(targetGroupId);
       if (!targetGroup) return { ok: false, error: "The selected group was not found." };
       const isOrganizer = await repository.isGroupOrganizer(targetGroupId, accountId);
@@ -127,10 +129,10 @@ export async function saveTemporaryGroupAction(input: unknown): Promise<{ ok: bo
       }
 
       const playerIds = new Map<string, string>();
-      const mappings = parsed.data.playerMappings ?? {};
+      const mappings = data.playerMappings ?? {};
 
       await repository.transaction(async (transaction) => {
-        for (const player of parsed.data.players) {
+        for (const player of data.players) {
           const mappedTargetId = mappings[player.id];
           const existing = mappedTargetId ? existingById.get(mappedTargetId) : undefined;
           if (existing) {
@@ -155,8 +157,8 @@ export async function saveTemporaryGroupAction(input: unknown): Promise<{ ok: bo
         await recordSessionRounds(
           transaction,
           targetGroupId,
-          parsed.data.courtPlayerCounts,
-          parsed.data.players,
+          data.courtPlayerCounts,
+          data.players,
           roundsToImport,
           hasCurrentRound,
           playerIds,
@@ -168,23 +170,23 @@ export async function saveTemporaryGroupAction(input: unknown): Promise<{ ok: bo
     }
 
     // Path 2: Create a brand new group
-    if ((await repository.getGroupsByName(parsed.data.name)).length > 0) return { ok: false, error: "A group with this exact name already exists." };
+    if ((await repository.getGroupsByName(data.name)).length > 0) return { ok: false, error: "A group with this exact name already exists." };
     const groupId = `grp_${randomUUID().slice(0, 10)}`;
     const playerIds = new Map<string, string>();
-    const matchingHostPlayers = parsed.data.players.filter((player) => player.name === account?.name);
+    const matchingHostPlayers = data.players.filter((player) => player.name === account?.name);
     const hostPlayerId = matchingHostPlayers.length === 1 ? matchingHostPlayers[0].id : null;
 
     await repository.transaction(async (transaction) => {
       await transaction.insertGroup({
         id: groupId,
-        name: parsed.data.name,
+        name: data.name,
         organizerPinHash: await hashPin(randomUUID()),
         createdAt: now,
-        isPublic: parsed.data.isPublic,
+        isPublic: data.isPublic,
         ownerAccountId: accountId,
       });
 
-      for (const player of parsed.data.players) {
+      for (const player of data.players) {
         const playerId = `ply_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
         playerIds.set(player.id, playerId);
         await transaction.createPlayer({
@@ -202,8 +204,8 @@ export async function saveTemporaryGroupAction(input: unknown): Promise<{ ok: bo
       await recordSessionRounds(
         transaction,
         groupId,
-        parsed.data.courtPlayerCounts,
-        parsed.data.players,
+        data.courtPlayerCounts,
+        data.players,
         roundsToImport,
         hasCurrentRound,
         playerIds,
@@ -212,8 +214,5 @@ export async function saveTemporaryGroupAction(input: unknown): Promise<{ ok: bo
     });
 
     return { ok: true, groupId };
-  } catch (error) {
-    if (isUniqueViolation(error)) return { ok: false, error: "A group with this exact name already exists." };
-    return { ok: false, error: publicErrorMessage(error, "Unable to save the session.") };
-  }
+  });
 }
