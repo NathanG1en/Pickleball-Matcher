@@ -109,8 +109,15 @@ jobs:
   # Job 3: Build & End-to-End Acceptance Tests (Playwright)
   # -------------------------------------------------------------
   e2e:
-    name: Build & End-to-End Tests
+    # Sharded across runners (playwright.dev/docs/test-sharding) to keep the job
+    # under ~5 minutes. Every test still runs on Mobile and Desktop Chrome.
+    name: Build & End-to-End Tests (${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3, 4]
+        shardTotal: [4]
 
     services:
       postgres:
@@ -123,9 +130,9 @@ jobs:
           - 54322:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
-          --health-interval 10s
+          --health-interval 2s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 15
 
     env:
       DATABASE_URL: postgresql://postgres@127.0.0.1:54322/postgres
@@ -144,10 +151,18 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
 
-      - name: Install dependencies
-        run: npm install
+      # Restoring node_modules takes seconds; a fresh install takes ~45s.
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        id: node-modules-cache
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+
+      - name: Install dependencies (Cache Miss)
+        if: steps.node-modules-cache.outputs.cache-hit != 'true'
+        run: npm ci
 
       - name: Setup Test Database
         run: node scripts/create-test-db.js
@@ -172,11 +187,30 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
+      # Next.js reuses compiled output from .next/cache between builds.
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'next.config.*', 'tsconfig.json') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+
       - name: Production Build (Next.js)
         run: npm run build
 
       - name: End-to-End Acceptance & Accessibility Tests
-        run: npm run test:e2e
+        run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --workers=3
+
+      # Traces from failing tests (trace: on-first-retry), so CI failures can be opened
+      # with `npx playwright show-trace`.
+      - name: Upload failure traces
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results-${{ matrix.shardIndex }}
+          path: test-results
+          retention-days: 7
 
   # -------------------------------------------------------------
   # Job 4: Release Gate / Summary (Matches branch protection checks)
