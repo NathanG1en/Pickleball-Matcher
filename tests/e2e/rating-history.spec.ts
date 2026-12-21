@@ -9,6 +9,11 @@ test("joining a new session without playing does not reset the rating graph", as
   await expect(page).toHaveURL(/\/sessions\/session_/);
   const names = ["History Ally", "History Opponent A", "History Opponent B"];
   await addGuestsToSession(page, names);
+  // Host plus every guest is checked in.
+  await expect(page.getByRole("heading", { name: `Checked-in Players (${names.length + 1})` })).toBeVisible();
+  // On narrow screens the chip list caps at 3 rows and folds the rest into "+N more".
+  const moreChips = page.getByRole("button", { name: /^\+\d+ more$/ });
+  if (await moreChips.isVisible()) await moreChips.click();
   for (const name of names) {
     await expect(page.getByTestId("open-play-attendees").getByText(name, { exact: true })).toBeVisible();
   }
