@@ -27,7 +27,7 @@ import type { CourtPollDetails } from "@/lib/polls/types";
 import { BackButton } from "@/components/ui/back-button";
 import { StartOpenPlayButton, StartSessionModal } from "@/components/groups/start-session-modal";
 import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
-import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
+import { viewOpenPlaySession } from "@/lib/sessions/open-play-auto-close";
 import { getFirstServingTeam } from "@/lib/rounds/first-serve";
 import { GroupTabs } from "@/components/groups/group-tabs";
 import { GroupLeaderboard } from "@/components/groups/group-leaderboard";
@@ -80,15 +80,14 @@ export default async function GroupDashboardPage({
     (s) => s.status === "active" && s.type === "open_play",
   );
   if (initialActiveOpenPlay) {
-    const autoCloseResult = await autoCloseOpenPlaySessionIfInactive(
-      repository,
+    // Viewing never writes (#231): a session past the inactivity window is shown closed.
+    const viewed = viewOpenPlaySession(
       initialActiveOpenPlay,
+      await repository.listStartedRounds(initialActiveOpenPlay.id),
       defaultDependencies.now(),
-    );
-    if (autoCloseResult.closed) {
-      sessions = sessions.map((s) =>
-        s.id === autoCloseResult.session.id ? autoCloseResult.session : s,
-      );
+    ).session;
+    if (viewed !== initialActiveOpenPlay) {
+      sessions = sessions.map((s) => (s.id === viewed.id ? viewed : s));
     }
   }
   let players = initialPlayers;

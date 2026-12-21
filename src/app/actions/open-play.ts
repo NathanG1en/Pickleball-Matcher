@@ -26,7 +26,11 @@ import type {
 } from "@/lib/domain/types";
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import { normalizeInitialRating } from "@/lib/domain/rating-display";
-import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
+import {
+  autoCloseOpenPlaySessionIfInactive,
+  loadOpenPlaySessionForWrite,
+  viewOpenPlaySession,
+} from "@/lib/sessions/open-play-auto-close";
 import { canViewGroupSession } from "@/app/actions/session-access";
 
 const BACKDATE_THRESHOLD_MS = 18 * 60 * 60 * 1000;
@@ -217,7 +221,7 @@ export async function joinOpenPlaySessionAction(
       return { ok: false, error: "You must be a member of this group to join." };
     }
 
-    const session = await repository.getSession(parsed.data.sessionId);
+    const session = await loadOpenPlaySessionForWrite(repository, parsed.data.sessionId, defaultDependencies.now());
     if (!session || session.groupId !== parsed.data.groupId || session.status !== "active") {
       return { ok: false, error: "Active open play session not found." };
     }
@@ -262,7 +266,7 @@ export async function addOpenPlayPlayerAction(
 
   try {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
+    const session = await loadOpenPlaySessionForWrite(repository, parsed.data.sessionId, defaultDependencies.now());
     if (!session || session.groupId !== parsed.data.groupId) {
       return { ok: false, error: "Open play session not found." };
     }
@@ -343,7 +347,7 @@ export async function addOpenPlayGuestAction(
 
   try {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
+    const session = await loadOpenPlaySessionForWrite(repository, parsed.data.sessionId, defaultDependencies.now());
     if (!session || session.groupId !== parsed.data.groupId) {
       return { ok: false, error: "Open play session not found." };
     }
@@ -421,7 +425,7 @@ export async function removeOpenPlayPlayerAction(
 
   try {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
+    const session = await loadOpenPlaySessionForWrite(repository, parsed.data.sessionId, defaultDependencies.now());
     if (!session || session.groupId !== parsed.data.groupId || session.status !== "active") {
       return { ok: false, error: "Active open play session not found." };
     }
@@ -492,7 +496,7 @@ export async function submitOpenPlayGameAction(
 
   try {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
+    const session = await loadOpenPlaySessionForWrite(repository, parsed.data.sessionId, defaultDependencies.now());
     if (!session || session.groupId !== parsed.data.groupId) {
       return { ok: false, error: "Open play session not found." };
     }
@@ -666,7 +670,7 @@ export async function updateOpenPlayGameAction(
 
   try {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
+    const session = await loadOpenPlaySessionForWrite(repository, parsed.data.sessionId, defaultDependencies.now());
     if (!session || session.groupId !== parsed.data.groupId) {
       return { ok: false, error: "Open play session not found." };
     }
@@ -800,6 +804,8 @@ export async function endOpenPlaySessionAction(
   try {
     await requireOrganizer(parsed.data.groupId);
     const repository = getActionRepository();
+    // A session already past the inactivity window ends at its last game, as before (#231).
+    await loadOpenPlaySessionForWrite(repository, parsed.data.sessionId, defaultDependencies.now());
     const updatedSession = await repository.transaction(async transaction => {
       await transaction.lockSynergyState();
       const session = await transaction.getSession(parsed.data.sessionId);
@@ -985,7 +991,7 @@ export async function deleteOpenPlayGameAction(
 
   try {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
+    const session = await loadOpenPlaySessionForWrite(repository, parsed.data.sessionId, defaultDependencies.now());
     if (!session || session.groupId !== parsed.data.groupId) {
       return { ok: false, error: "Open play session not found." };
     }
@@ -1068,16 +1074,9 @@ export async function syncOpenPlaySessionAction(
       return { ok: false, error: "Open play session not found." };
     }
 
-    const autoCloseResult = await autoCloseOpenPlaySessionIfInactive(
-      repository,
-      session,
-      defaultDependencies.now(),
-      startedRounds,
-    );
-    const effectiveSession = autoCloseResult.session;
-    const effectiveRounds = autoCloseResult.closed
-      ? await repository.listStartedRounds(parsed.data.sessionId)
-      : startedRounds;
+    // Syncing never writes (#231): a session past the inactivity window is shown closed.
+    const { session: effectiveSession, startedRounds: effectiveRounds } =
+      viewOpenPlaySession(session, startedRounds, defaultDependencies.now());
 
     return {
       ok: true,
@@ -1122,6 +1121,7 @@ export async function updateOpenPlaySessionDateAction(
     }
 
     const repository = getActionRepository();
+    await loadOpenPlaySessionForWrite(repository, parsed.data.sessionId, defaultDependencies.now());
     const updatedSession = await repository.transaction(async (transaction) => {
       await transaction.lockSynergyState();
       const session = await transaction.getSession(parsed.data.sessionId);
