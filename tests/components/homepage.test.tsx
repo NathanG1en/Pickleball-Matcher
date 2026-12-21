@@ -107,6 +107,9 @@ describe("HomePage authentication states", () => {
 
     // Log out button should NOT be visible
     expect(html).not.toContain("Log Out");
+
+    // Signed-out main container expands to fill height and centers vertically
+    expect(html).toContain("flex-1 w-full flex flex-col justify-center");
   });
 
   it("renders logged-in home page with the account's groups above actions, and hides temporary group option and log out button", async () => {
@@ -268,6 +271,29 @@ describe("HomePage authentication states", () => {
     // The live banner is the way into the session; the group row just opens the group.
     expect(html).not.toContain("Live →");
     expect(html).toContain('href="/g/grp-1"');
+  });
+
+  it("auto-closes inactive open play sessions so they do not appear as live on the home page", async () => {
+    const staleStartedAt = new Date(Date.now() - 5 * 60 * 60 * 1000);
+    const repo = new InMemoryRepositories({
+      groups: [
+        { id: "grp-1", name: "Morning Dink Club", organizerPinHash: "pin-hash", createdAt: staleStartedAt, ownerAccountId: "usr-1" },
+      ],
+      playerAccounts: [
+        { id: "usr-1", username: "player1", name: "Player One", passwordHash: "hash", skillLevel: "intermediate", initialRating: 1000, createdAt: staleStartedAt },
+      ],
+      sessions: [
+        { id: "ses-stale", groupId: "grp-1", courtCount: 1, status: "active", type: "open_play", currentRoundNumber: 0, startedAt: staleStartedAt, endedAt: null, version: 1 },
+      ],
+    });
+    actionContext.setActionRepository(repo);
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr-1");
+
+    const html = renderToStaticMarkup(await HomePage());
+
+    expect(html).not.toContain("LIVE NOW");
+    expect(html).not.toContain("Open play running");
+    expect((await repo.getSession("ses-stale"))?.status).toBe("completed");
   });
 
   it("does not show groups to signed-out visitors even if guest groups exist", async () => {
