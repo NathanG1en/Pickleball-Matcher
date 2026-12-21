@@ -6,6 +6,8 @@ export interface EmptyStateProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   icon?: React.ReactNode;
   action?: React.ReactNode;
   dashed?: boolean;
+  /** Heading level for the title. Defaults to h4; full-page states use h1. */
+  titleAs?: "h1" | "h2" | "h3" | "h4";
 }
 
 export function EmptyState({
@@ -14,6 +16,7 @@ export function EmptyState({
   icon,
   action,
   dashed = true,
+  titleAs: Title = "h4",
   className = "",
   children,
   ...props
@@ -29,9 +32,9 @@ export function EmptyState({
     >
       {icon && <div className="flex justify-center text-3xl">{icon}</div>}
       {title && (
-        <h4 className="font-display text-lg font-black uppercase text-black">
+        <Title className="font-display text-lg font-black uppercase text-black">
           {title}
-        </h4>
+        </Title>
       )}
       {description && (
         <p className="text-sm font-bold text-neutral-600 max-w-sm mx-auto">

@@ -223,4 +223,4 @@ Configure the target database and authentication secrets in the deployment envir
 - [Organizer performance benchmarks](docs/benchmarks/2026-10-31-current-club-profile.md)
 
 ### User-facing page docs
-- [Home](docs/pages/home.md) · [Auth](docs/pages/auth.md) · [Groups](docs/pages/groups.md) · [Sessions](docs/pages/sessions.md) · [Profile](docs/pages/profile.md) · [Players](docs/pages/players.md) · [Training](docs/pages/training.md) · [Recap](docs/pages/recap.md) · [Tournaments](docs/pages/tournaments.md)
+- [Home](docs/pages/home.md) · [Auth](docs/pages/auth.md) · [Groups](docs/pages/groups.md) · [Sessions](docs/pages/sessions.md) · [Profile](docs/pages/profile.md) · [Players](docs/pages/players.md) · [Training](docs/pages/training.md) · [Recap](docs/pages/recap.md) · [Tournaments](docs/pages/tournaments.md) · [Error pages](docs/pages/errors.md)
