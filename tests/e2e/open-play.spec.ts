@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { sampleReplayMotion, checkAnimationReplay, createAndSignInPlayer, createTestGroup, addGuestPlayersToRoster, openAddPlayerModal, closeAddPlayerModal, addRegisteredPlayerToRoster, addGuestsToSession, addMemberToSession, openSessionAddSheet } from "./test-helpers";
+import { sampleReplayMotion, checkAnimationReplay, createAndSignInPlayer, createTestGroup, addGuestPlayersToRoster, openAddPlayerModal, closeAddPlayerModal, addRegisteredPlayerToRoster, addGuestsToSession, addMemberToSession, openSessionAddSheet, expectCheckedInPlayers } from "./test-helpers";
 
 test.describe("Open Play Workflow", () => {
   test("host starts open play session, adds guests and players, submits games, and views in profile", async ({
@@ -145,10 +145,12 @@ test.describe("Open Play Workflow", () => {
     await page.reload();
     await expect(page.locator("[data-testid='open-play-attendees'] > div")).toHaveCount(4);
 
-    // Verify attendee chips are ordered alphabetically
+    // The signed-in host's chip comes first; everyone else is alphabetical.
     const attendeeNames = await page.locator("[data-testid='open-play-attendees'] span.font-black.text-black").allInnerTexts();
-    const sortedAttendeeNames = [...attendeeNames].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-    expect(attendeeNames).toEqual(sortedAttendeeNames);
+    expect(attendeeNames[0]).toBe(hostName);
+    const otherAttendees = attendeeNames.slice(1);
+    const sortedOtherAttendees = [...otherAttendees].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    expect(otherAttendees).toEqual(sortedOtherAttendees);
 
     // 10. Submit a game (Doubles: Host & Bob vs Second Player & Guest Gary)
     const submitCard = page.locator("[data-testid='submit-game-card']");
@@ -790,11 +792,9 @@ test("Open Play chemistry corrections replace the game's contribution", async ({
   await closeAddPlayerModal(page);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-open-play-button").click();
-  for (const name of ["Blake Chemistry", "Casey Chemistry", "Drew Chemistry"]) {
-    await page.getByRole("combobox", { name: "Add Existing Group Member", exact: true }).click();
-    await page.getByRole("option").filter({ hasText: name }).click();
-    await expect(page.getByTestId("open-play-attendees").getByText(name, { exact: true })).toBeVisible();
-  }
+  const members = ["Blake Chemistry", "Casey Chemistry", "Drew Chemistry"];
+  for (const name of members) await addMemberToSession(page, name);
+  await expectCheckedInPlayers(page, members);
   for (const [label, name] of [["Team 1 Player 2", "Blake Chemistry"], ["Team 2 Player 1", "Casey Chemistry"], ["Team 2 Player 2", "Drew Chemistry"]]) {
     await page.getByRole("combobox", { name: label, exact: true }).click();
     await page.getByRole("option").filter({ hasText: name }).click();

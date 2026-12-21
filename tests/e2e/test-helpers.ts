@@ -242,6 +242,27 @@ export async function addGuestsToSession(page: Page, names: string[]) {
   await closeSessionAddSheet(page);
 }
 
+/**
+ * Asserts the host plus `names` are checked in to an Open Play session. On narrow screens the
+ * chip list caps at three rows and folds the rest into "+N more", so it is expanded first.
+ */
+export async function expectCheckedInPlayers(page: Page, names: string[]) {
+  await expect(page.getByRole("heading", { name: `Checked-in Players (${names.length + 1})` })).toBeVisible();
+  const attendees = page.getByTestId("open-play-attendees");
+  const overflow = page.getByTestId("toggle-checked-in-overflow");
+  const allVisible = async () => {
+    for (const name of names) if (!(await attendees.getByText(name, { exact: true }).isVisible())) return false;
+    return true;
+  };
+  // The chip list measures itself after render, so wait until it has either shown
+  // everyone or folded the rest behind the toggle.
+  await expect.poll(async () => (await overflow.isVisible()) || (await allVisible())).toBe(true);
+  if ((await overflow.isVisible()) && (await overflow.getAttribute("aria-expanded")) !== "true") await overflow.click();
+  for (const name of names) {
+    await expect(attendees.getByText(name, { exact: true })).toBeVisible();
+  }
+}
+
 /** Checks an existing group member into an Open Play session from the "In This Group" section. */
 export async function addMemberToSession(page: Page, name: string) {
   const sheet = await openSessionAddSheet(page);

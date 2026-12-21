@@ -3,7 +3,9 @@ import { createTestGroup, addGuestPlayersToRoster } from "./test-helpers";
 
 const lineupText = async (page: Page) => {
   await expect(page.locator(".court-card").first()).toBeVisible();
-  return (await page.locator(".court-card").allInnerTexts()).join(" | ").replace(/\s+/g, " ");
+  // textContent, not innerText: innerText depends on CSS (uppercase, line breaks), which can
+  // apply after a reload; the lineup itself (courts, teams, players, server) is in the DOM text.
+  return (await page.locator(".court-card").allTextContents()).join(" | ").replace(/\s+/g, " ");
 };
 
 test("the proposed lineup survives reloads, and a reshuffle is remembered until the round starts", async ({ page }) => {

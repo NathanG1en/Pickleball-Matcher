@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createTestGroup, addGuestsToSession } from "./test-helpers";
+import { createTestGroup, addGuestsToSession, expectCheckedInPlayers } from "./test-helpers";
 
 test("joining a new session without playing does not reset the rating graph", async ({ page }, testInfo) => {
   test.setTimeout(45_000);
@@ -9,14 +9,7 @@ test("joining a new session without playing does not reset the rating graph", as
   await expect(page).toHaveURL(/\/sessions\/session_/);
   const names = ["History Ally", "History Opponent A", "History Opponent B"];
   await addGuestsToSession(page, names);
-  // Host plus every guest is checked in.
-  await expect(page.getByRole("heading", { name: `Checked-in Players (${names.length + 1})` })).toBeVisible();
-  // On narrow screens the chip list caps at 3 rows and folds the rest into "+N more".
-  const moreChips = page.getByRole("button", { name: /^\+\d+ more$/ });
-  if (await moreChips.isVisible()) await moreChips.click();
-  for (const name of names) {
-    await expect(page.getByTestId("open-play-attendees").getByText(name, { exact: true })).toBeVisible();
-  }
+  await expectCheckedInPlayers(page, names);
   const card = page.getByTestId("submit-game-card");
   await expect(card.getByTestId("select-team-1-player-1")).toContainText(hostName);
   for (const [selector, name] of [["select-team-1-player-2", "History Ally"], ["select-team-2-player-1", "History Opponent A"], ["select-team-2-player-2", "History Opponent B"]]) {
