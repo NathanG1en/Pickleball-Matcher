@@ -117,7 +117,8 @@ test.describe("Permissions and Security Workflow", () => {
 
     // 5. Search for the public player
     await modal.locator("#link-player-search-input").fill(publicUser.username);
-    await modal.locator("button[type='submit']:has-text('Search')").click();
+    // The dialog searches as you type; Enter submits the same search immediately.
+    await modal.locator("#link-player-search-input").press("Enter");
 
     // Wait for the result to appear
     const resultItem = modal.locator(`[data-testid='link-target-${publicUser.username}']`);
@@ -192,7 +193,8 @@ test.describe("Permissions and Security Workflow", () => {
     await expect(modal.locator("#link-guest-title")).toContainText("Link Guest Jordan");
 
     await modal.locator("#link-player-search-input").fill(publicUser.username);
-    await modal.locator("button[type='submit']:has-text('Search')").click();
+    // The dialog searches as you type; Enter submits the same search immediately.
+    await modal.locator("#link-player-search-input").press("Enter");
 
     // 7. Verify "In Roster" label appears and "Merge" button is placed next to it
     await expect(modal.getByText("In Roster")).toBeVisible();
@@ -337,6 +339,8 @@ test.describe("Permissions and Security Workflow", () => {
     // Merge Guest Samantha into Guest Samuel
     const samuelRow = linkModal.locator("li").filter({ hasText: "Guest Samuel" });
     await expect(samuelRow).toBeVisible();
+    // Current rating, then the starting rating in brackets.
+    await expect(samuelRow).toContainText("3.5 (started 3.5)");
     await samuelRow.getByRole("button", { name: "Merge" }).click();
 
     // Modal closes and status confirms link/merge

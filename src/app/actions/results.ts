@@ -1,12 +1,13 @@
 "use server";
 
-import { publicErrorMessage } from "@/lib/errors/public-error";
+import { runAction } from "@/app/actions/action-result";
 import { revalidatePath } from "next/cache";
 import {
   getActionRepository,
   getActionSessionService,
   requireOrganizer,
 } from "@/app/actions/action-context";
+import { canReviseCompletedSession, SESSION_REVISION_WINDOW_CLOSED_ERROR } from "@/app/actions/session-revision";
 import type { ActionResult } from "@/app/actions/auth";
 import type { MatchRecord } from "@/lib/domain/types";
 import {
@@ -19,109 +20,117 @@ import {
 export async function recordResultAction(
   input: unknown,
 ): Promise<ActionResult<MatchRecord>> {
-  const parsed = recordResultMutationSchema.safeParse(input);
-  if (!parsed.success) {
-    const errorMap = parsed.error.flatten().fieldErrors;
-    const tieMessage = errorMap.team2Score?.[0] ?? errorMap.team1Score?.[0];
-    return {
-      ok: false,
-      error: tieMessage ?? "Please enter valid scores for both teams (ties not allowed).",
-      fieldErrors: errorMap,
-    };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: recordResultMutationSchema,
+    invalid: (error) => {
+      const errorMap = error.flatten().fieldErrors;
+      const tieMessage = errorMap.team2Score?.[0] ?? errorMap.team1Score?.[0];
+      return {
+        ok: false,
+        error: tieMessage ?? "Please enter valid scores for both teams (ties not allowed).",
+        fieldErrors: errorMap,
+      };
+    },
+    fallback: "Failed to record match result",
+  }, async (data) => {
+    const repository = getActionRepository();
+    const matchRecord = await repository.getMatch(data.matchId);
+    const roundRecord = matchRecord ? await repository.getRound(matchRecord.roundId) : null;
+    const sessionRecord = roundRecord ? await repository.getSession(roundRecord.sessionId) : null;
+    if (sessionRecord && sessionRecord.groupId === data.groupId && sessionRecord.status === "completed") {
+      const revision = await canReviseCompletedSession(repository, data.groupId, sessionRecord);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can edit match results.",
+        };
+      }
+    } else {
+      await requireOrganizer(data.groupId);
+    }
     const service = getActionSessionService();
     const match = await service.recordResult({
-      matchId: parsed.data.matchId,
-      team1Score: parsed.data.team1Score,
-      team2Score: parsed.data.team2Score,
-      matchVersion: parsed.data.matchVersion,
+      matchId: data.matchId,
+      team1Score: data.team1Score,
+      team2Score: data.team2Score,
+      matchVersion: data.matchVersion,
     });
     const sessionId =
-      parsed.data.sessionId ??
-      (await getActionRepository().getRound(match.roundId))?.sessionId;
-    revalidatePath(`/g/${parsed.data.groupId}`);
+      data.sessionId ??
+      (await repository.getRound(match.roundId))?.sessionId;
+    revalidatePath(`/g/${data.groupId}`);
     if (sessionId) {
-      revalidatePath(`/g/${parsed.data.groupId}/sessions/${sessionId}`);
+      revalidatePath(`/g/${data.groupId}/sessions/${sessionId}`);
     }
     return { ok: true, data: match };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to record match result"),
-    };
-  }
+  });
 }
 
 export async function cancelMatchAction(
   input: unknown,
 ): Promise<ActionResult<MatchRecord>> {
-  const parsed = cancelMatchSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Invalid match cancellation request",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: cancelMatchSchema,
+    invalid: { message: "Invalid match cancellation request", fieldErrors: true },
+    fallback: "Failed to cancel match",
+  }, async (values) => {
+    const repository = getActionRepository();
+    const matchRecord = await repository.getMatch(values.matchId);
+    const roundRecord = matchRecord ? await repository.getRound(matchRecord.roundId) : null;
+    const sessionRecord = roundRecord ? await repository.getSession(roundRecord.sessionId) : null;
+    if (sessionRecord && sessionRecord.groupId === values.groupId && sessionRecord.status === "completed") {
+      const revision = await canReviseCompletedSession(repository, values.groupId, sessionRecord);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can cancel matches.",
+        };
+      }
+    } else {
+      await requireOrganizer(values.groupId);
+    }
     const service = getActionSessionService();
-    const match = await service.cancelMatch(parsed.data.matchId);
+    const match = await service.cancelMatch(values.matchId);
     const sessionId =
-      parsed.data.sessionId ??
-      (await getActionRepository().getRound(match.roundId))?.sessionId;
-    revalidatePath(`/g/${parsed.data.groupId}`);
+      values.sessionId ??
+      (await repository.getRound(match.roundId))?.sessionId;
+    revalidatePath(`/g/${values.groupId}`);
     if (sessionId) {
-      revalidatePath(`/g/${parsed.data.groupId}/sessions/${sessionId}`);
+      revalidatePath(`/g/${values.groupId}/sessions/${sessionId}`);
     }
     return { ok: true, data: match };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to cancel match"),
-    };
-  }
+  });
 }
 
 export async function recordMultipleResultsAction(
   input: unknown,
 ): Promise<ActionResult<MatchRecord[]>> {
-  const parsed = recordMultipleResultsMutationSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Please enter valid scores for all matches (ties not allowed).",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: recordMultipleResultsMutationSchema,
+    invalid: { message: "Please enter valid scores for all matches (ties not allowed).", fieldErrors: true },
+    fallback: "Failed to record match results",
+  }, async (values) => {
+    await requireOrganizer(values.groupId);
     const service = getActionSessionService();
     const matches = await service.recordMultipleResults(
-      parsed.data.results.map((r) => ({
+      values.results.map((r) => ({
         matchId: r.matchId,
         team1Score: r.team1Score,
         team2Score: r.team2Score,
         matchVersion: r.matchVersion,
       })),
-      { groupId: parsed.data.groupId, sessionId: parsed.data.sessionId },
+      { groupId: values.groupId, sessionId: values.sessionId },
     );
-    const sessionId = parsed.data.sessionId;
-    revalidatePath(`/g/${parsed.data.groupId}`);
+    const sessionId = values.sessionId;
+    revalidatePath(`/g/${values.groupId}`);
     if (sessionId) {
-      revalidatePath(`/g/${parsed.data.groupId}/sessions/${sessionId}`);
+      revalidatePath(`/g/${values.groupId}/sessions/${sessionId}`);
     }
     return { ok: true, data: matches };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to record match results"),
-    };
-  }
+  });
 }
 

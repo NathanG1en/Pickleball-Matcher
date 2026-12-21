@@ -1,6 +1,8 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { formatDupr } from "@/lib/domain/rating-display";
+import { AddPlayerSheet } from "@/components/players/add-player-sheet";
 import {
   DuplicateWarningModal,
   OpenPlayManagerClient,
@@ -38,12 +40,23 @@ vi.mock("next/navigation", () => ({
 describe("OpenPlayManagerClient Component", () => {
   beforeEach(() => {
     storageMock.clear();
+    class MockResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    Object.defineProperty(globalThis, "ResizeObserver", {
+      value: MockResizeObserver,
+      writable: true,
+      configurable: true,
+    });
     Object.defineProperty(globalThis, "window", {
       value: {
         addEventListener: () => {},
         removeEventListener: () => {},
         dispatchEvent: () => true,
         localStorage: storageMock,
+        ResizeObserver: MockResizeObserver,
       },
       writable: true,
       configurable: true,
@@ -270,21 +283,14 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).not.toContain("rounded-2xl border-2 border-black bg-neutral-50 text-center");
   });
 
-  it("renders Add Existing Group Member dropdown directly without a separate submit button", () => {
-    // Attendance with Dave missing, so Dave is an available roster player
-    const attendanceWithoutDave: AttendanceRecord[] = [
-      { sessionId, playerId: "p1", joinedRound: 1, leftRound: null },
-      { sessionId, playerId: "p2", joinedRound: 1, leftRound: null },
-      { sessionId, playerId: "p3", joinedRound: 1, leftRound: null },
-    ];
-
+  it("opens the shared add sheet from a compact + Add button in the checked-in header", () => {
     const html = renderToStaticMarkup(
       <OpenPlayManagerClient
         groupId={groupId}
         groupName="Test Group"
         session={session}
         players={players}
-        attendance={attendanceWithoutDave}
+        attendance={attendance}
         startedRounds={[]}
         isOrganizer={true}
         isHost={true}
@@ -293,10 +299,10 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    expect(html).toContain("Add Existing Group Member");
-    expect(html).toContain('data-testid="roster-player-select"');
-    // Ensure there is no separate submit button for adding from roster
-    expect(html).not.toContain('disabled="" class="px-4 py-2 rounded-xl bg-black text-white font-display text-xs font-black uppercase tracking-wider shadow-[2px_2px_0px_0px_#000]');
+    expect(html).toContain('data-testid="open-add-player-sheet-button"');
+    expect(html).toContain('aria-label="Add player or guest"');
+    expect(html).not.toContain('data-testid="roster-player-select"');
+    expect(html).not.toContain("Add Existing Group Member");
   });
 
   it("renders game score inputs with large centered numeric styling", () => {
@@ -320,19 +326,17 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain("font-mono font-black text-2xl sm:text-3xl text-center");
   });
 
-  it("renders guest player form with gender select options", () => {
+  it("renders guest player form with gender select options in the shared sheet", () => {
     const html = renderToStaticMarkup(
-      <OpenPlayManagerClient
+      <AddPlayerSheet
+        isOpen
+        onClose={() => {}}
         groupId={groupId}
-        groupName="Test Group"
-        session={session}
-        players={players}
-        attendance={attendance}
-        startedRounds={[]}
-        isOrganizer={true}
-        isHost={true}
-        isMember={true}
-        currentViewerPlayerId="p1"
+        mode="session"
+        initialAddMode="guest"
+        onAddAccount={async () => ({ ok: true })}
+        onAddSharedGuest={async () => ({ ok: true })}
+        onAddGuest={async () => ({ ok: true })}
       />
     );
 
@@ -342,6 +346,29 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain('aria-label="Female"');
     expect(html).toContain("+ Add Guest");
     expect(html).toContain("Also saved to group roster.");
+    expect(html).not.toContain("Find registered accounts or add a quick guest.");
+    // Caption sits above the submit button
+    expect(html.indexOf("Also saved to group roster.")).toBeLessThan(html.indexOf("+ Add Guest"));
+  });
+
+  it("lists unchecked group members in an In This Group section of the shared sheet", () => {
+    const html = renderToStaticMarkup(
+      <AddPlayerSheet
+        isOpen
+        onClose={() => {}}
+        groupId={groupId}
+        mode="session"
+        rosterPlayers={players.slice(0, 7)}
+        onAddRosterPlayer={async () => ({ ok: true })}
+        onAddAccount={async () => ({ ok: true })}
+        onAddSharedGuest={async () => ({ ok: true })}
+        onAddGuest={async () => ({ ok: true })}
+      />
+    );
+
+    expect(html).toContain("In This Group");
+    expect(html).toContain('placeholder="Find player by username"');
+    expect(html).toContain('data-testid="add-sheet-group-members"');
   });
 
   it("renders general session info and personal session view with games won and lost in open play", () => {
@@ -579,10 +606,8 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    // 1. Check in: Evan is available on roster and is marked with isPinned: true (not emoji 📌)
-    expect(html).toContain("Evan (4)");
+    // 1. Check in: pinned roster players are not marked with an emoji
     expect(html).not.toContain("📌");
-    expect(html).toContain('&quot;name&quot;:&quot;Evan (4)&quot;,&quot;isPinned&quot;:true');
 
     // 2. In-game selection: Dave is pinned, but options in slot selection must NOT have pin icon
     // and must remain alphabetical (Alice, Bob, Charlie, Dave)
@@ -724,7 +749,7 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain('data-testid="team-2-winner-button"');
   });
 
-  it("renders a collapsible drawer toggle button to hide or show checked-in players", () => {
+  it("renders checked-in players without a collapse chevron", () => {
     const html = renderToStaticMarkup(
       <OpenPlayManagerClient
         groupId={groupId}
@@ -740,18 +765,60 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    // Verify drawer toggle button is rendered inside its own box
     expect(html).toContain('data-testid="checked-in-players-box"');
-    expect(html).toContain('data-testid="toggle-players-drawer-button"');
-    expect(html).toContain('aria-label="Hide players checked in"');
-    expect(html).not.toContain("Hide Players");
-    expect(html).not.toContain("Show Players");
-    expect(html).toContain('aria-controls="checked-in-players-drawer"');
+    expect(html).not.toContain('data-testid="toggle-players-drawer-button"');
+    expect(html).not.toContain("Hide players checked in");
     expect(html).toContain('data-testid="checked-in-players-drawer"');
     expect(html).toContain('data-testid="open-play-attendees"');
+    expect(html).not.toContain('data-testid="toggle-checked-in-overflow"');
   });
 
-  it("renders mode switch tabs matching roster style for adding existing members and guests", () => {
+  it("shows the signed-in player first in the checked-in players section", () => {
+    const html = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={session}
+        players={players}
+        attendance={attendance}
+        startedRounds={[]}
+        isOrganizer={true}
+        isHost={true}
+        isMember={true}
+        currentViewerPlayerId="p3"
+      />
+    );
+
+    const attendeeChips = html.slice(html.indexOf('data-testid="open-play-attendees"'));
+    expect(attendeeChips.indexOf(">Charlie<")).toBeGreaterThan(-1);
+    expect(attendeeChips.indexOf(">Charlie<")).toBeLessThan(attendeeChips.indexOf(">Alice<"));
+  });
+
+  it("hides ratings of private players on checked-in chips", () => {
+    const privatePlayers: PlayerRecord[] = players.map((p) =>
+      p.id === "p2" ? { ...p, accountId: "acc_p2", isPublic: false, rating: 1337 } : p
+    );
+    const html = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={session}
+        players={privatePlayers}
+        attendance={attendance}
+        startedRounds={[]}
+        isOrganizer={true}
+        isHost={true}
+        isMember={true}
+        currentViewerPlayerId="p1"
+      />
+    );
+    const chips = html.slice(html.indexOf('data-testid="open-play-attendees"'));
+    expect(chips).toContain("Bob");
+    expect(chips).not.toContain(formatDupr(1337));
+    expect(chips).toContain(formatDupr(players[0].rating));
+  });
+
+  it("renders no standalone Add Players card", () => {
     const html = renderToStaticMarkup(
       <OpenPlayManagerClient
         groupId={groupId}
@@ -767,13 +834,8 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    // Verify tabs are rendered inside add-players-box
-    expect(html).toContain('data-testid="add-players-box"');
-    expect(html).toContain('data-testid="tab-add-member"');
-    expect(html).toContain('data-testid="tab-add-guest"');
-    expect(html).toContain("Existing Member");
-    expect(html).toContain("Add Guest");
-    expect(html).toContain('role="tablist"');
+    expect(html).not.toContain('data-testid="add-players-box"');
+    expect(html).not.toContain(">Add Players<");
   });
 
   it("renders inline numeric score inputs beside each team's player dropdowns with clean placeholders", () => {
@@ -851,7 +913,7 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).not.toContain('data-testid="swap-sides-button"');
   });
 
-  it("does not render Players in Session header and places Add Players above Checked-in Players", () => {
+  it("does not render Players in Session header and has no separate Add Players card", () => {
     const html = renderToStaticMarkup(
       <OpenPlayManagerClient
         groupId={groupId}
@@ -867,19 +929,9 @@ describe("OpenPlayManagerClient Component", () => {
       />
     );
 
-    // Verify outer Players in Session header is removed
     expect(html).not.toContain("Players in Session");
-
-    // Verify both sections exist
-    expect(html).toContain('data-testid="add-players-box"');
+    expect(html).not.toContain('data-testid="add-players-box"');
     expect(html).toContain('data-testid="checked-in-players-box"');
-
-    // Verify Add Players appears before Checked-in Players in DOM order
-    const addPlayersIdx = html.indexOf('data-testid="add-players-box"');
-    const checkedInIdx = html.indexOf('data-testid="checked-in-players-box"');
-    expect(addPlayersIdx).toBeGreaterThan(-1);
-    expect(checkedInIdx).toBeGreaterThan(-1);
-    expect(addPlayersIdx).toBeLessThan(checkedInIdx);
   });
 
   it("renders prominent Join Open Play banner outside player boxes when member is not checked in", () => {
@@ -908,12 +960,12 @@ describe("OpenPlayManagerClient Component", () => {
     expect(html).toContain('data-testid="join-open-play-button"');
     expect(html).toContain("Join Open Play");
 
-    // The join open play button is rendered before the Add Players box
+    // The join open play button is rendered before the checked-in players box
     const joinBtnIdx = html.indexOf('data-testid="join-open-play-button"');
-    const addPlayersIdx = html.indexOf('data-testid="add-players-box"');
+    const checkedInIdx = html.indexOf('data-testid="checked-in-players-box"');
     expect(joinBtnIdx).toBeGreaterThan(-1);
-    expect(addPlayersIdx).toBeGreaterThan(-1);
-    expect(joinBtnIdx).toBeLessThan(addPlayersIdx);
+    expect(checkedInIdx).toBeGreaterThan(-1);
+    expect(joinBtnIdx).toBeLessThan(checkedInIdx);
   });
 
   it("does not allow recording games and shows check-in notice in submit game card when viewer is not checked in", () => {

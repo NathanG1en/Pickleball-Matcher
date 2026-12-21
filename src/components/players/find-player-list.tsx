@@ -3,9 +3,9 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { formatDupr } from "@/lib/domain/rating-display";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, SearchBar } from "@/components/ui";
 import { FIND_PLAYER_RATING_THRESHOLDS, type FindPlayerSummary } from "@/lib/players/find-player-summary";
-import { SearchIcon, XIcon, FilterIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { FilterIcon, ChevronRightIcon } from "@/components/ui/icons";
 
 interface FindPlayerListProps {
   readonly players: readonly FindPlayerSummary[];
@@ -73,31 +73,17 @@ export function FindPlayerList({
     <div className="space-y-3 sm:space-y-3.5">
       {/* Modernized Search Bar with Filter Button */}
       <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
-          <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-neutral-500">
-            <SearchIcon className="h-5 w-5" />
-          </span>
-          <input
-            id="player-search"
-            name="q"
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name or @username"
-            aria-label="Search players by name or @username"
-            className="w-full rounded-xl border-2 border-black bg-white pl-10 pr-9 py-2.5 sm:py-3 text-sm sm:text-base font-bold text-black placeholder:text-neutral-500 placeholder:font-medium shadow-[3px_3px_0px_0px_#000] focus:outline-none focus:bg-surface transition-colors"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              aria-label="Clear search"
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-neutral-600 hover:text-black cursor-pointer"
-            >
-              <XIcon className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+        <SearchBar
+          id="player-search"
+          name="q"
+          size="lg"
+          containerClassName="min-w-0 flex-1"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onClear={() => setSearchQuery("")}
+          placeholder="Search name or username"
+          aria-label="Search players by name or username"
+        />
 
         {/* Compact Filter icon button */}
         <button
@@ -129,7 +115,7 @@ export function FindPlayerList({
       {isFilterOpen && (
         <section
           data-testid="find-players-filter-panel"
-          className="rounded-2xl border-2 border-black bg-surface p-3.5 sm:p-4 space-y-3"
+          className="filter-panel-pop rounded-2xl border-2 border-black bg-surface p-3.5 sm:p-4 space-y-3"
         >
           <div className="flex items-center justify-between gap-2 border-b border-black/10 pb-2">
             <span className="text-xs font-black uppercase tracking-wider text-black">

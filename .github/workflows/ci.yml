@@ -31,7 +31,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Code Quality (ESLint)
         run: npm run lint
@@ -87,7 +87,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Maintenance CLI Permissions and Transaction Tests
         run: npm run test:maintenance
@@ -109,8 +109,15 @@ jobs:
   # Job 3: Build & End-to-End Acceptance Tests (Playwright)
   # -------------------------------------------------------------
   e2e:
-    name: Build & End-to-End Tests
+    # Sharded six ways (playwright.dev/docs/test-sharding) to keep the job
+    # under ~5 minutes. Every test still runs on Mobile and Desktop Chrome.
+    name: Build & End-to-End Tests (${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3, 4, 5, 6]
+        shardTotal: [6]
 
     services:
       postgres:
@@ -123,9 +130,9 @@ jobs:
           - 54322:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
-          --health-interval 10s
+          --health-interval 2s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 15
 
     env:
       DATABASE_URL: postgresql://postgres@127.0.0.1:54322/postgres
@@ -144,10 +151,23 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
 
-      - name: Install dependencies
-        run: npm install
+      # One lockfile hash for every cache key below.
+      - name: Hash lockfile
+        id: lockfile
+        run: echo "hash=${{ hashFiles('package-lock.json') }}" >> "$GITHUB_OUTPUT"
+
+      # Restoring node_modules takes seconds; a fresh install takes ~45s.
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        id: node-modules-cache
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ steps.lockfile.outputs.hash }}
+
+      - name: Install dependencies (Cache Miss)
+        if: steps.node-modules-cache.outputs.cache-hit != 'true'
+        run: npm ci
 
       - name: Setup Test Database
         run: node scripts/create-test-db.js
@@ -157,12 +177,18 @@ jobs:
           npm run db:migrate
           DATABASE_URL="$TEST_DATABASE_URL" npm run db:migrate
 
+      # Keyed on the installed Playwright version (playwright.dev/docs/ci), which only
+      # changes when Playwright does.
+      - name: Read Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
       - name: Cache Playwright Browsers
         uses: actions/cache@v4
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-ubuntu-24.04-${{ hashFiles('package-lock.json') }}
+          key: playwright-chromium-ubuntu-24.04-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright Browsers (Cache Miss)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -172,11 +198,30 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
+      # Next.js reuses compiled output from .next/cache between builds.
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ steps.lockfile.outputs.hash }}-${{ hashFiles('src/**', 'next.config.*', 'tsconfig.json') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ steps.lockfile.outputs.hash }}-
+
       - name: Production Build (Next.js)
         run: npm run build
 
       - name: End-to-End Acceptance & Accessibility Tests
-        run: npm run test:e2e
+        run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --workers=3
+
+      # Traces from failing tests (trace: on-first-retry), so CI failures can be opened
+      # with `npx playwright show-trace`.
+      - name: Upload failure traces
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results-${{ matrix.shardIndex }}
+          path: test-results
+          retention-days: 7
 
   # -------------------------------------------------------------
   # Job 4: Release Gate / Summary (Matches branch protection checks)

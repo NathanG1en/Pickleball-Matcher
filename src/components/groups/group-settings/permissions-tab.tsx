@@ -11,6 +11,7 @@ import {
 import {
   GROUP_MEMBER_PERMISSION_DEFINITIONS,
   GROUP_ORGANIZER_PERMISSION_DEFINITIONS,
+  SESSION_REVISION_WINDOW_PRESETS,
   parseGroupOrganizerPermissions,
   type PermissionDefinition,
 } from "@/lib/auth/group-permissions";
@@ -50,6 +51,7 @@ export function PermissionsTab({
     permissions.manage_member_permissions !== committedPermissions.manage_member_permissions ||
     permissions.delete_group !== committedPermissions.delete_group ||
     permissions.members_revise_session !== committedPermissions.members_revise_session ||
+    permissions.members_revise_session_window_hours !== committedPermissions.members_revise_session_window_hours ||
     permissions.members_start_open_play !== committedPermissions.members_start_open_play
   );
 
@@ -95,57 +97,109 @@ export function PermissionsTab({
     const isEnabled = permissions[def.key];
     const inputId = `permission-toggle-${def.key}`;
 
+    const isRevisionRow = def.key === "members_revise_session";
+    const windowHours = permissions.members_revise_session_window_hours;
+    const windowPresetLabel =
+      SESSION_REVISION_WINDOW_PRESETS.find((preset) => preset.value === windowHours)?.label ??
+      (windowHours === null ? "No limit" : `${windowHours} hours`);
+
     return (
       <div
         key={def.key}
-        className="flex items-start justify-between gap-4 p-3.5 rounded-xl border-2 border-black bg-white"
+        className="p-3.5 rounded-xl border-2 border-ink bg-surface space-y-3"
       >
-        <div className="space-y-1 min-w-0 flex-1">
-          <label
-            htmlFor={inputId}
-            className="text-xs sm:text-sm font-bold text-black block cursor-pointer select-none"
-          >
-            {def.label}
-          </label>
-          <p className="text-xs font-medium text-neutral-600 leading-snug">
-            {def.description}
-          </p>
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1 min-w-0 flex-1">
+            <label
+              htmlFor={inputId}
+              className="text-xs sm:text-sm font-bold text-ink block cursor-pointer select-none"
+            >
+              {def.label}
+            </label>
+            <p className="text-xs font-medium text-neutral-600 leading-snug">
+              {def.description}
+            </p>
+          </div>
+
+          <div className="shrink-0 pt-0.5">
+            {(def.scope === "organizer" ? canEditOrganizerPermissions : canEditMemberPermissions) ? (
+              <button
+                type="button"
+                id={inputId}
+                role="switch"
+                aria-checked={isEnabled}
+                aria-label={def.label}
+                data-testid={`permission-toggle-${def.key}`}
+                onClick={() => handleToggle(def.key, def.scope)}
+                disabled={saving}
+                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-ink transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-1 ${
+                  isEnabled ? "bg-accent" : "bg-neutral-200"
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full border border-ink bg-surface shadow-[1px_1px_0px_0px_var(--ink)] transition duration-200 ease-in-out ${
+                    isEnabled ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
+            ) : (
+              <span
+                data-testid={`permission-status-${def.key}`}
+                className={`inline-flex items-center px-2 py-0.5 rounded-md border-2 border-ink text-xs font-bold ${
+                  isEnabled
+                    ? "bg-accent text-ink"
+                    : "bg-neutral-200 text-neutral-600"
+                }`}
+              >
+                {isEnabled ? "Enabled" : "Disabled"}
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className="shrink-0 pt-0.5">
-          {(def.scope === "organizer" ? canEditOrganizerPermissions : canEditMemberPermissions) ? (
-            <button
-              type="button"
-              id={inputId}
-              role="switch"
-              aria-checked={isEnabled}
-              aria-label={def.label}
-              data-testid={`permission-toggle-${def.key}`}
-              onClick={() => handleToggle(def.key, def.scope)}
-              disabled={saving}
-              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-black transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-1 ${
-                isEnabled ? "bg-accent" : "bg-neutral-200"
-              }`}
+        {isRevisionRow && isEnabled && (
+          <div className="pt-2.5 border-t border-neutral-200 flex items-center justify-between gap-3">
+            <label
+              htmlFor="permission-window-members_revise_session"
+              className="text-xs font-bold text-ink"
             >
+              Editing window after session ends
+            </label>
+            {canEditMemberPermissions ? (
+              <select
+                id="permission-window-members_revise_session"
+                data-testid="permission-select-members_revise_session_window_hours"
+                value={windowHours === null ? "unlimited" : String(windowHours)}
+                disabled={saving}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setStatusMessage(null);
+                  setPermissions((prev) => ({
+                    ...prev,
+                    members_revise_session_window_hours: raw === "unlimited" ? null : Number(raw),
+                  }));
+                }}
+                className="rounded-lg border-2 border-ink bg-surface px-2.5 py-1 text-xs font-bold text-ink cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+              >
+                {SESSION_REVISION_WINDOW_PRESETS.map((preset) => (
+                  <option
+                    key={preset.value === null ? "unlimited" : preset.value}
+                    value={preset.value === null ? "unlimited" : String(preset.value)}
+                  >
+                    {preset.label}
+                  </option>
+                ))}
+              </select>
+            ) : (
               <span
-                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full border border-black bg-white shadow-[1px_1px_0px_0px_#000] transition duration-200 ease-in-out ${
-                  isEnabled ? "translate-x-6" : "translate-x-1"
-                }`}
-              />
-            </button>
-          ) : (
-            <span
-              data-testid={`permission-status-${def.key}`}
-              className={`inline-flex items-center px-2 py-0.5 rounded-md border-2 border-black text-xs font-bold ${
-                isEnabled
-                  ? "bg-accent text-black"
-                  : "bg-neutral-200 text-neutral-600"
-              }`}
-            >
-              {isEnabled ? "Enabled" : "Disabled"}
-            </span>
-          )}
-        </div>
+                data-testid="permission-status-members_revise_session_window_hours"
+                className="text-xs font-bold text-neutral-700"
+              >
+                {windowPresetLabel}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     );
   };

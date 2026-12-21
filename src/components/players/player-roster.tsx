@@ -2,7 +2,7 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
-import { Button, ConfirmDialog, Input, Label, CustomDropdown } from "@/components/ui";
+import { Button, ConfirmDialog, Input, Label, CustomDropdown, SearchBar } from "@/components/ui";
 import { formatDupr, duprToElo } from "@/lib/domain/rating-display";
 import type { PlayerRecord } from "@/lib/domain/types";
 import { PinIcon, ChevronRightIcon } from "@/components/ui/icons";
@@ -236,27 +236,15 @@ export function PlayerRoster({
 
         {players.length > 0 && (
           <div className="space-y-2">
-            <div className="relative">
-              <input
-                type="text"
-                id="player-roster-search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search roster by name or @username..."
-                aria-label="Search roster"
-                className="w-full rounded-lg border-2 border-black bg-white px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 placeholder:text-neutral-500"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-600 hover:text-black font-black text-sm cursor-pointer"
-                >
-                  ×
-                </button>
-              )}
-            </div>
+            <SearchBar
+              id="player-roster-search"
+              size="sm"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onClear={() => setSearchQuery("")}
+              placeholder="Search roster by name or @username..."
+              aria-label="Search roster"
+            />
 
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-1.5">

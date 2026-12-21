@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createTestGroup } from "./test-helpers";
+import { createTestGroup, addGuestsToSession, expectCheckedInPlayers } from "./test-helpers";
 
 test("joining a new session without playing does not reset the rating graph", async ({ page }, testInfo) => {
   test.setTimeout(45_000);
@@ -7,14 +7,9 @@ test("joining a new session without playing does not reset the rating graph", as
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-open-play-button").click();
   await expect(page).toHaveURL(/\/sessions\/session_/);
-  for (const name of ["History Ally", "History Opponent A", "History Opponent B"]) {
-    await page.locator("#guest-name-input").fill(name);
-    await page.locator("form").filter({ has: page.locator("#guest-name-input") }).locator("button[type='submit']").click();
-    const popup = page.getByTestId("guest-added-popup");
-    await expect(popup).toBeVisible();
-    await popup.getByRole("button", { name: "Dismiss", exact: true }).click();
-    await expect(page.getByTestId("open-play-attendees").getByText(name, { exact: true })).toBeVisible();
-  }
+  const names = ["History Ally", "History Opponent A", "History Opponent B"];
+  await addGuestsToSession(page, names);
+  await expectCheckedInPlayers(page, names);
   const card = page.getByTestId("submit-game-card");
   await expect(card.getByTestId("select-team-1-player-1")).toContainText(hostName);
   for (const [selector, name] of [["select-team-1-player-2", "History Ally"], ["select-team-2-player-1", "History Opponent A"], ["select-team-2-player-2", "History Opponent B"]]) {

@@ -265,6 +265,84 @@ describe("Scoped Guest Accounts", () => {
     expect(await repo.listPlayers("g1")).toHaveLength(1);
   });
 
+  it("merges every group occurrence of a guest profile and removes it from later merge search", async () => {
+    const repo = new InMemoryRepositories({
+      groups: [
+        makeGroup("g1", "Group 1", "acc_host"),
+        makeGroup("g2", "Group 2", "acc_host"),
+        makeGroup("g3", "Group 3", "acc_host"),
+      ],
+    });
+
+    await repo.createPlayer({
+      id: "p_source_g1",
+      groupId: "g1",
+      name: "Source Guest",
+      initialRating: 1000,
+      rating: 1000,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+    });
+    const sourceInG2 = await repo.addGuestAccountToGroup("guest_p_source_g1", "g2");
+    for (const [id, name] of [
+      ["p_partner", "Partner"],
+      ["p_opponent_1", "Opponent One"],
+      ["p_opponent_2", "Opponent Two"],
+    ]) {
+      await repo.createPlayer({
+        id,
+        groupId: "g2",
+        name,
+        initialRating: 1000,
+        rating: 1000,
+        ratedGamesPlayed: 0,
+        active: true,
+        accountId: null,
+      });
+    }
+    await repo.createPlayer({
+      id: "p_target_g3",
+      groupId: "g3",
+      name: "Target Guest",
+      initialRating: 1200,
+      rating: 1200,
+      ratedGamesPlayed: 0,
+      active: true,
+      accountId: null,
+    });
+    repo.state.replayMatches.push({
+      id: "m_source_g2",
+      groupId: "g2",
+      status: "completed",
+      completedAt: new Date("2026-02-01T00:00:00Z"),
+      team1: [sourceInG2!.id, "p_partner"],
+      team2: ["p_opponent_1", "p_opponent_2"],
+      team1Score: 11,
+      team2Score: 5,
+      synergyEligible: true,
+    });
+
+    const merged = await repo.linkGuestToGuestAccount("g1", "p_source_g1", "guest_p_target_g3", {
+      startingRatingSource: "source",
+    });
+
+    expect(merged?.guestAccountId).toBe("guest_p_target_g3");
+    expect(await repo.getGuestAccount("guest_p_source_g1")).toBeNull();
+    const g1Merged = (await repo.listPlayers("g1")).find((player) => player.guestAccountId === "guest_p_target_g3");
+    const g2Merged = (await repo.listPlayers("g2")).find((player) => player.guestAccountId === "guest_p_target_g3");
+    const g3Merged = (await repo.listPlayers("g3")).find((player) => player.id === "p_target_g3");
+    expect(g2Merged).toMatchObject({
+      guestAccountId: "guest_p_target_g3",
+      initialRating: 1000,
+    });
+    expect(g1Merged?.rating).toBeGreaterThan(1000);
+    expect(g2Merged?.rating).toBe(g1Merged?.rating);
+    expect(g3Merged?.rating).toBe(g1Merged?.rating);
+    expect(g3Merged?.initialRating).toBe(1000);
+    expect(await repo.listSharedGroupGuests("acc_host", "g2")).toEqual([]);
+  });
+
   it("rejects linking a guest to a claimed account if they played in the same match", async () => {
     const repo = new InMemoryRepositories({
       groups: [makeGroup("g1", "Group 1", "acc_host")],

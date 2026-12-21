@@ -33,7 +33,7 @@ The application features an Instagram-inspired responsive navigation system shar
 
 ## Live Now
 
-When any group the viewer belongs to has a session in progress, a single compact grouped banner appears at the top of the page so the hero section stays visible above the fold on mobile (and is hidden completely when 0 sessions are active):
+When any group the viewer belongs to has a session in progress, a single compact grouped banner appears at the top of the page so the hero section stays visible above the fold on mobile (and is hidden completely when 0 sessions are active). Inactive Open Play sessions that have passed the auto-close threshold are finalized before rendering so finished sessions never appear as live:
 
 - **Header:** A slim top bar with a pulsing lime indicator dot and muted uppercase `LIVE NOW (<count>)` label.
 - **Session rows:** Each active session renders as a horizontal, fully tappable row separated by thin 1px dividers showing the group name in bold display text (wrapping gracefully without truncation), a short muted status subtitle (`Round N in play`, `Lineup being set`, or `Open play running`), and a compact black **Court →** pill on the right.
@@ -87,7 +87,7 @@ Three primary action cards provide fast, direct access to core features across b
   - Three main action cards (**Find Groups**, **Find Players**, and **Create A Group**).
   - Account logout is available via the Profile page and the desktop top navigation account dropdown.
 - **Signed Out:**
-  - Visitors see a single unified welcome hero section with "FAIR ROUNDS. FRESH PARTNERS." and integrated sign-in / registration options (**Sign In to Play →**, **Create an Account**, and **Start a Quick Session**).
+  - Visitors see a single unified, vertically centered welcome hero section filling the available viewport height with "FAIR ROUNDS. FRESH PARTNERS." and integrated sign-in / registration options (**Sign In to Play →**, **Create an Account**, and **Start a Quick Session**).
   - Groups, player lists, action cards, and profiles are hidden from unauthenticated visitors.
   - Protected routes (`/players/groups`, `/players/find`, `/players`, `/players/[username]`, `/setup`) automatically redirect unauthenticated visitors to `/player-login`.
 

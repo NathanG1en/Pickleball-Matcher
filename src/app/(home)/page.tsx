@@ -3,11 +3,13 @@ import { HomePickleball } from "@/components/home/home-pickleball";
 import { buttonVariants } from "@/components/ui/button";
 import { HomeRecapCard, HomeRecapPortal } from "@/components/home/home-recap-portal";
 import {
+  defaultDependencies,
   getActiveOrganizerSession,
   getActivePlayerAccountId,
   getCachedPlayerAccount,
   getActionRepository,
 } from "@/app/actions/action-context";
+import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
 import {
   LiveSessionsHome,
   YourGroupsHome,
@@ -63,9 +65,14 @@ async function loadHomeGroups(
   );
   if (excludeGroupId) byId.delete(excludeGroupId);
 
+  const now = defaultDependencies.now();
   const groups = await Promise.all(
     [...byId].map(async ([id, name]): Promise<HomeGroupSummary> => {
-      const active = (await repo.listSessions(id)).find((session) => session.status === "active");
+      let active = (await repo.listSessions(id)).find((session) => session.status === "active");
+      if (active?.type === "open_play") {
+        const autoCloseResult = await autoCloseOpenPlaySessionIfInactive(repo, active, now);
+        active = autoCloseResult.session.status === "active" ? autoCloseResult.session : undefined;
+      }
       return {
         id,
         name,
@@ -191,7 +198,7 @@ export default async function HomePage({
 
   if (!playerAccount) {
     return (
-      <main className="min-h-full px-4 py-6 sm:py-12 max-w-2xl mx-auto">
+      <main className="flex-1 w-full flex flex-col justify-center px-4 py-6 sm:py-12 max-w-2xl mx-auto">
         {/* Welcome / Hero Section with combined Sign In & Registration actions */}
         <section
           className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-surface p-5 sm:p-8"

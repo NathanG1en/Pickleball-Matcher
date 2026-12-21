@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
 import { formatWeekOf, getWeekNumberFromDate } from "@/lib/domain/training-calculator";
 import { drillSkillLevelSearchText } from "@/lib/domain/drill-skill-levels";
-import { CheckIcon, SearchIcon, XIcon } from "@/components/ui/icons";
+import { SearchBar } from "@/components/ui/search-bar";
+import { CheckIcon } from "@/components/ui/icons";
 
 const CATEGORY_LABELS: Record<string, string> = {
   dinking: "Dinking",
@@ -314,30 +315,16 @@ export function WeeklyPlanForm({
         </div>
 
         {/* Search Drills Input */}
-        <div className="relative">
-          <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-600">
-            <SearchIcon className="w-4 h-4" />
-          </span>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search drills by name or skill..."
-            aria-label="Search drills"
-            data-testid="search-drills-input"
-            className="w-full pl-9 pr-8 py-2 bg-neutral-50 border-2 border-black rounded-xl text-base sm:text-sm font-bold text-black placeholder-neutral-500 shadow-[2px_2px_0px_0px_#000] focus:bg-white focus:outline-none focus:shadow-[4px_4px_0px_0px_#000] transition-shadow"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              aria-label="Clear drill search"
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-600 hover:text-black cursor-pointer"
-            >
-              <XIcon className="w-4 h-4" />
-            </button>
-          )}
-        </div>
+        <SearchBar
+          size="md"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onClear={() => setSearchQuery("")}
+          clearAriaLabel="Clear drill search"
+          placeholder="Search drills by name or skill..."
+          aria-label="Search drills"
+          data-testid="search-drills-input"
+        />
 
         {/* Category Filter Pills */}
         <div className="flex flex-wrap items-center gap-1.5">

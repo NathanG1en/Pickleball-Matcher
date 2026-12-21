@@ -1,6 +1,5 @@
 "use server";
 
-import { publicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -12,9 +11,10 @@ import {
   getActivePlayerAccountId,
   requireOrganizer,
 } from "@/app/actions/action-context";
+import { canReviseCompletedSession, SESSION_REVISION_WINDOW_CLOSED_ERROR } from "@/app/actions/session-revision";
 import { getGuestPlayerIdForGroup } from "@/lib/auth/guest-session";
 import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
-import type { ActionResult } from "@/app/actions/auth";
+import { runAction, type ActionResult } from "@/app/actions/action-result";
 import type {
   AttendanceRecord,
   MatchPlayerRecord,
@@ -25,35 +25,17 @@ import type {
 } from "@/lib/domain/types";
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import { normalizeInitialRating } from "@/lib/domain/rating-display";
-import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
+import {
+  autoCloseOpenPlaySessionIfInactive,
+  loadOpenPlaySessionForWrite,
+  viewOpenPlaySession,
+} from "@/lib/sessions/open-play-auto-close";
 import { canViewGroupSession } from "@/app/actions/session-access";
 
 const BACKDATE_THRESHOLD_MS = 18 * 60 * 60 * 1000;
 
 function isBackdatedOpenPlaySession(session: SessionRecord, now: Date): boolean {
   return now.getTime() - session.startedAt.getTime() > BACKDATE_THRESHOLD_MS;
-}
-
-async function canReviseCompletedOpenPlaySession(
-  repository: ReturnType<typeof getActionRepository>,
-  groupId: string,
-): Promise<boolean> {
-  const accountId = await getActivePlayerAccountId();
-  const isOrganizer = accountId ? await repository.isGroupOrganizer(groupId, accountId) : false;
-  const organizerSession = await getActiveOrganizerSession();
-  const hasOrgSession = organizerSession?.groupId === groupId;
-  if (isOrganizer || hasOrgSession) return true;
-  if (!accountId) return false;
-
-  const group = await repository.getGroup(groupId);
-  if (!group) return false;
-  if (group.ownerAccountId === accountId) return true;
-
-  const perms = parseGroupOrganizerPermissions(group.organizerPermissions);
-  if (!perms.members_revise_session) return false;
-
-  const groupPlayers = await repository.listPlayers(groupId, { includeInactive: false });
-  return groupPlayers.some((p) => p.accountId === accountId && p.active);
 }
 
 async function canStartOpenPlaySession(
@@ -88,25 +70,24 @@ const startOpenPlaySessionSchema = z.object({
 export async function startOpenPlaySessionAction(
   input: unknown,
 ): Promise<ActionResult<SessionRecord>> {
-  const parsed = startOpenPlaySessionSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Invalid group identifier" };
-  }
-
-  try {
+  return runAction(input, {
+    schema: startOpenPlaySessionSchema,
+    invalid: "Invalid group identifier",
+    fallback: "Failed to start open play session",
+  }, async (data) => {
     const repository = getActionRepository();
-    const startAccess = await canStartOpenPlaySession(repository, parsed.data.groupId);
+    const startAccess = await canStartOpenPlaySession(repository, data.groupId);
     if (!startAccess.allowed) {
       return { ok: false, error: "Only group organizers can start an open play session." };
     }
 
     const now = defaultDependencies.now();
     let sessionStartedAt = now;
-    if (parsed.data.startedAt) {
+    if (data.startedAt) {
       if (!startAccess.isOrganizer) {
         return { ok: false, error: "Only organizers can backdate an open play session." };
       }
-      const parsedDate = new Date(parsed.data.startedAt);
+      const parsedDate = new Date(data.startedAt);
       if (Number.isNaN(parsedDate.getTime())) {
         return { ok: false, error: "Invalid session date." };
       }
@@ -120,8 +101,8 @@ export async function startOpenPlaySessionAction(
     // lock (#225), so a failure can't leave a session without its round and two
     // concurrent starts can't both pass the active-session check.
     const session = await repository.transaction(async (transaction) => {
-      await transaction.lockGroupSessionStart(parsed.data.groupId);
-      const existingSessions = await transaction.listSessions(parsed.data.groupId);
+      await transaction.lockGroupSessionStart(data.groupId);
+      const existingSessions = await transaction.listSessions(data.groupId);
       const activeSession = existingSessions.find((s) => s.status === "active");
       if (activeSession) {
         if (activeSession.type === "open_play") {
@@ -139,7 +120,7 @@ export async function startOpenPlaySessionAction(
       }
 
       const callerAccountId = await getActivePlayerAccountId();
-      const groupPlayers = await transaction.listPlayers(parsed.data.groupId, { includeInactive: false });
+      const groupPlayers = await transaction.listPlayers(data.groupId, { includeInactive: false });
       const callerPlayer = callerAccountId
         ? groupPlayers.find((p) => p.accountId === callerAccountId)
         : null;
@@ -148,8 +129,8 @@ export async function startOpenPlaySessionAction(
 
       const session: SessionRecord = {
         id: sessionId,
-        groupId: parsed.data.groupId,
-        name: parsed.data.name?.trim() ? parsed.data.name.trim() : null,
+        groupId: data.groupId,
+        name: data.name?.trim() ? data.name.trim() : null,
         courtCount: 1,
         courtPlayerCounts: [4],
         status: "active",
@@ -199,14 +180,9 @@ export async function startOpenPlaySessionAction(
       return { ok: false, error: "An active session is already in progress for this group." };
     }
 
-    revalidatePath(`/g/${parsed.data.groupId}`);
+    revalidatePath(`/g/${data.groupId}`);
     return { ok: true, data: session };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to start open play session"),
-    };
-  }
+  });
 }
 
 const joinOpenPlaySessionSchema = z.object({
@@ -217,19 +193,18 @@ const joinOpenPlaySessionSchema = z.object({
 export async function joinOpenPlaySessionAction(
   input: unknown,
 ): Promise<ActionResult<void>> {
-  const parsed = joinOpenPlaySessionSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Invalid parameters" };
-  }
-
-  try {
+  return runAction(input, {
+    schema: joinOpenPlaySessionSchema,
+    invalid: "Invalid parameters",
+    fallback: "Failed to join open play session",
+  }, async (data) => {
     const repository = getActionRepository();
     const [accountId, guestPlayerId] = await Promise.all([
       getActivePlayerAccountId(),
-      getGuestPlayerIdForGroup(parsed.data.groupId),
+      getGuestPlayerIdForGroup(data.groupId),
     ]);
 
-    const groupPlayers = await repository.listPlayers(parsed.data.groupId, { includeInactive: false });
+    const groupPlayers = await repository.listPlayers(data.groupId, { includeInactive: false });
     const player = accountId
       ? groupPlayers.find((p) => p.accountId === accountId)
       : (guestPlayerId ? groupPlayers.find((p) => p.id === guestPlayerId) : null);
@@ -238,8 +213,8 @@ export async function joinOpenPlaySessionAction(
       return { ok: false, error: "You must be a member of this group to join." };
     }
 
-    const session = await repository.getSession(parsed.data.sessionId);
-    if (!session || session.groupId !== parsed.data.groupId || session.status !== "active") {
+    const session = await loadOpenPlaySessionForWrite(repository, data.sessionId, defaultDependencies.now());
+    if (!session || session.groupId !== data.groupId || session.status !== "active") {
       return { ok: false, error: "Active open play session not found." };
     }
 
@@ -256,15 +231,10 @@ export async function joinOpenPlaySessionAction(
       leftAt: null,
     });
 
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${session.id}`);
+    revalidatePath(`/g/${data.groupId}`);
+    revalidatePath(`/g/${data.groupId}/sessions/${session.id}`);
     return { ok: true, data: undefined };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to join open play session"),
-    };
-  }
+  });
 }
 
 const addOpenPlayPlayerSchema = z.object({
@@ -276,15 +246,14 @@ const addOpenPlayPlayerSchema = z.object({
 export async function addOpenPlayPlayerAction(
   input: unknown,
 ): Promise<ActionResult<void>> {
-  const parsed = addOpenPlayPlayerSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Invalid parameters" };
-  }
-
-  try {
+  return runAction(input, {
+    schema: addOpenPlayPlayerSchema,
+    invalid: "Invalid parameters",
+    fallback: "Failed to add player to session",
+  }, async (data) => {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
-    if (!session || session.groupId !== parsed.data.groupId) {
+    const session = await loadOpenPlaySessionForWrite(repository, data.sessionId, defaultDependencies.now());
+    if (!session || session.groupId !== data.groupId) {
       return { ok: false, error: "Open play session not found." };
     }
     const isCompleted = session.status === "completed";
@@ -294,19 +263,24 @@ export async function addOpenPlayPlayerAction(
 
     // Only people who can open this session may change its attendance (#226). The
     // session page applies the same rule, so its controls never hit this.
-    if (session.status === "active" && !(await canViewGroupSession(parsed.data.groupId))) {
+    if (session.status === "active" && !(await canViewGroupSession(data.groupId))) {
       return { ok: false, error: "Open play session not found." };
     }
 
     if (isCompleted) {
-      const allowed = await canReviseCompletedOpenPlaySession(repository, parsed.data.groupId);
-      if (!allowed) {
-        return { ok: false, error: "Only organizers can add players to an ended session." };
+      const revision = await canReviseCompletedSession(repository, data.groupId, session);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can add players to an ended session.",
+        };
       }
     }
 
-    const groupPlayers = await repository.listPlayers(parsed.data.groupId, { includeInactive: false });
-    const player = groupPlayers.find((p) => p.id === parsed.data.playerId);
+    const groupPlayers = await repository.listPlayers(data.groupId, { includeInactive: false });
+    const player = groupPlayers.find((p) => p.id === data.playerId);
     if (!player) {
       return { ok: false, error: "Player not found in group." };
     }
@@ -324,14 +298,9 @@ export async function addOpenPlayPlayerAction(
       leftAt: null,
     });
 
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${session.id}`);
+    revalidatePath(`/g/${data.groupId}/sessions/${session.id}`);
     return { ok: true, data: undefined };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to add player to session"),
-    };
-  }
+  });
 }
 
 const addOpenPlayGuestSchema = z.object({
@@ -352,15 +321,14 @@ const addOpenPlayGuestSchema = z.object({
 export async function addOpenPlayGuestAction(
   input: unknown,
 ): Promise<ActionResult<PlayerRecord>> {
-  const parsed = addOpenPlayGuestSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid parameters" };
-  }
-
-  try {
+  return runAction(input, {
+    schema: addOpenPlayGuestSchema,
+    invalid: { firstIssue: "Invalid parameters" },
+    fallback: "Failed to add guest to session",
+  }, async (data) => {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
-    if (!session || session.groupId !== parsed.data.groupId) {
+    const session = await loadOpenPlaySessionForWrite(repository, data.sessionId, defaultDependencies.now());
+    if (!session || session.groupId !== data.groupId) {
       return { ok: false, error: "Open play session not found." };
     }
     const isCompleted = session.status === "completed";
@@ -370,24 +338,29 @@ export async function addOpenPlayGuestAction(
 
     // Only people who can open this session may change its attendance (#226). The
     // session page applies the same rule, so its controls never hit this.
-    if (session.status === "active" && !(await canViewGroupSession(parsed.data.groupId))) {
+    if (session.status === "active" && !(await canViewGroupSession(data.groupId))) {
       return { ok: false, error: "Open play session not found." };
     }
 
     if (isCompleted) {
-      const allowed = await canReviseCompletedOpenPlaySession(repository, parsed.data.groupId);
-      if (!allowed) {
-        return { ok: false, error: "Only organizers can add guests to an ended session." };
+      const revision = await canReviseCompletedSession(repository, data.groupId, session);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can add guests to an ended session.",
+        };
       }
     }
 
     const playerId = `p_${randomUUID().slice(0, 10)}`;
-    const initialRating = parsed.data.initialRating ?? 1000;
+    const initialRating = data.initialRating ?? 1000;
     const guestPlayer: PlayerRecord = {
       id: playerId,
-      groupId: parsed.data.groupId,
-      name: parsed.data.guestName,
-      gender: parsed.data.gender,
+      groupId: data.groupId,
+      name: data.guestName,
+      gender: data.gender,
       initialRating,
       rating: initialRating,
       ratedGamesPlayed: 0,
@@ -405,15 +378,10 @@ export async function addOpenPlayGuestAction(
       leftAt: null,
     });
 
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${session.id}`);
+    revalidatePath(`/g/${data.groupId}`);
+    revalidatePath(`/g/${data.groupId}/sessions/${session.id}`);
     return { ok: true, data: guestPlayer };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to add guest to session"),
-    };
-  }
+  });
 }
 
 const removeOpenPlayPlayerSchema = z.object({
@@ -425,44 +393,38 @@ const removeOpenPlayPlayerSchema = z.object({
 export async function removeOpenPlayPlayerAction(
   input: unknown,
 ): Promise<ActionResult<void>> {
-  const parsed = removeOpenPlayPlayerSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Invalid parameters" };
-  }
-
-  try {
+  return runAction(input, {
+    schema: removeOpenPlayPlayerSchema,
+    invalid: "Invalid parameters",
+    fallback: "Failed to remove player from session",
+  }, async (data) => {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
-    if (!session || session.groupId !== parsed.data.groupId || session.status !== "active") {
+    const session = await loadOpenPlaySessionForWrite(repository, data.sessionId, defaultDependencies.now());
+    if (!session || session.groupId !== data.groupId || session.status !== "active") {
       return { ok: false, error: "Active open play session not found." };
     }
     // Only people who can open this session may change its attendance (#226). The
     // session page applies the same rule, so its controls never hit this.
-    if (!(await canViewGroupSession(parsed.data.groupId))) {
+    if (!(await canViewGroupSession(data.groupId))) {
       return { ok: false, error: "Open play session not found." };
     }
 
     const now = defaultDependencies.now();
     const existingAttendance = await repository.listAttendance(session.id);
-    const existingForPlayer = existingAttendance.find((a) => a.playerId === parsed.data.playerId);
+    const existingForPlayer = existingAttendance.find((a) => a.playerId === data.playerId);
 
     await repository.saveAttendance({
       sessionId: session.id,
-      playerId: parsed.data.playerId,
+      playerId: data.playerId,
       joinedRound: 1,
       leftRound: 1,
       joinedAt: existingForPlayer?.joinedAt ?? session.startedAt,
       leftAt: now,
     });
 
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${session.id}`);
+    revalidatePath(`/g/${data.groupId}/sessions/${session.id}`);
     return { ok: true, data: undefined };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to remove player from session"),
-    };
-  }
+  });
 }
 
 function resolveOpenPlayMatchType(team1Count: number, team2Count: number): "doubles" | "singles" | "2v1" {
@@ -495,16 +457,14 @@ const submitOpenPlayGameSchema = z
 export async function submitOpenPlayGameAction(
   input: unknown,
 ): Promise<ActionResult<MatchRecord>> {
-  const parsed = submitOpenPlayGameSchema.safeParse(input);
-  if (!parsed.success) {
-    const msg = parsed.error.issues[0]?.message ?? "Invalid game submission.";
-    return { ok: false, error: msg };
-  }
-
-  try {
+  return runAction(input, {
+    schema: submitOpenPlayGameSchema,
+    invalid: { firstIssue: "Invalid game submission." },
+    fallback: "Failed to submit game score",
+  }, async (data) => {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
-    if (!session || session.groupId !== parsed.data.groupId) {
+    const session = await loadOpenPlaySessionForWrite(repository, data.sessionId, defaultDependencies.now());
+    if (!session || session.groupId !== data.groupId) {
       return { ok: false, error: "Open play session not found." };
     }
     const isCompleted = session.status === "completed";
@@ -512,20 +472,28 @@ export async function submitOpenPlayGameAction(
       return { ok: false, error: "Active open play session not found." };
     }
 
-    if (isCompleted && !(await canReviseCompletedOpenPlaySession(repository, parsed.data.groupId))) {
-      return { ok: false, error: "Only organizers can add games to an ended session." };
+    if (isCompleted) {
+      const revision = await canReviseCompletedSession(repository, data.groupId, session);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can add games to an ended session.",
+        };
+      }
     }
 
     const [attendance, groupPlayers] = await Promise.all([
       repository.listAttendance(session.id),
-      repository.listPlayers(parsed.data.groupId, { includeInactive: false }),
+      repository.listPlayers(data.groupId, { includeInactive: false }),
     ]);
     const activePlayerIds = new Set(groupPlayers.map((p) => p.id));
     const presentPlayerIds = new Set(
       attendance.filter((a) => a.leftRound === null && activePlayerIds.has(a.playerId)).map((a) => a.playerId),
     );
 
-    const allGamePlayerIds = [...parsed.data.team1PlayerIds, ...parsed.data.team2PlayerIds];
+    const allGamePlayerIds = [...data.team1PlayerIds, ...data.team2PlayerIds];
     for (const pid of allGamePlayerIds) {
       if (!presentPlayerIds.has(pid)) {
         return {
@@ -575,7 +543,7 @@ export async function submitOpenPlayGameAction(
 
       const existingMatches = startedRounds.find((r) => r.round.id === targetRound.id)?.matches ?? [];
       const maxCourt = existingMatches.reduce((max, m) => Math.max(max, m.courtNumber), 0);
-      const courtNumber = parsed.data.courtNumber ?? (maxCourt + 1);
+      const courtNumber = data.courtNumber ?? (maxCourt + 1);
 
       const matchCompletedAt = useSessionAnchor
         ? new Date(
@@ -592,22 +560,22 @@ export async function submitOpenPlayGameAction(
         roundId: targetRound.id,
         courtNumber,
         status: "completed",
-        team1Score: parsed.data.team1Score,
-        team2Score: parsed.data.team2Score,
+        team1Score: data.team1Score,
+        team2Score: data.team2Score,
         completedAt: matchCompletedAt,
         version: 1,
-        rated: parsed.data.team1PlayerIds.length === 2 && parsed.data.team2PlayerIds.length === 2,
+        rated: data.team1PlayerIds.length === 2 && data.team2PlayerIds.length === 2,
       };
 
       const matchPlayers: MatchPlayerRecord[] = [
-        ...parsed.data.team1PlayerIds.map((playerId) => ({
+        ...data.team1PlayerIds.map((playerId) => ({
           matchId,
           playerId,
           team: 1 as const,
           ratingBefore: null,
           ratingAfter: null,
         })),
-        ...parsed.data.team2PlayerIds.map((playerId) => ({
+        ...data.team2PlayerIds.map((playerId) => ({
           matchId,
           playerId,
           team: 2 as const,
@@ -618,23 +586,18 @@ export async function submitOpenPlayGameAction(
 
       await repository.insertMatch(match, matchPlayers);
 
-      await replayRatingsAndSynergies(parsed.data.groupId, repository);
+      await replayRatingsAndSynergies(data.groupId, repository);
       return match;
     });
 
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${session.id}`);
+    revalidatePath(`/g/${data.groupId}`);
+    revalidatePath(`/g/${data.groupId}/sessions/${session.id}`);
     if (isCompleted) {
       revalidatePath("/players");
       revalidatePath("/players/groups");
     }
     return { ok: true, data: saved };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to submit game score"),
-    };
-  }
+  });
 }
 
 const updateOpenPlayGameSchema = z
@@ -661,16 +624,14 @@ const updateOpenPlayGameSchema = z
 export async function updateOpenPlayGameAction(
   input: unknown,
 ): Promise<ActionResult<MatchRecord>> {
-  const parsed = updateOpenPlayGameSchema.safeParse(input);
-  if (!parsed.success) {
-    const msg = parsed.error.issues[0]?.message ?? "Invalid game edit submission.";
-    return { ok: false, error: msg };
-  }
-
-  try {
+  return runAction(input, {
+    schema: updateOpenPlayGameSchema,
+    invalid: { firstIssue: "Invalid game edit submission." },
+    fallback: "Failed to update game",
+  }, async (data) => {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
-    if (!session || session.groupId !== parsed.data.groupId) {
+    const session = await loadOpenPlaySessionForWrite(repository, data.sessionId, defaultDependencies.now());
+    if (!session || session.groupId !== data.groupId) {
       return { ok: false, error: "Open play session not found." };
     }
     const isCompleted = session.status === "completed";
@@ -679,19 +640,25 @@ export async function updateOpenPlayGameAction(
     }
 
     const accountId = await getActivePlayerAccountId();
-    const isOrganizer = accountId ? await repository.isGroupOrganizer(parsed.data.groupId, accountId) : false;
+    const isOrganizer = accountId ? await repository.isGroupOrganizer(data.groupId, accountId) : false;
     const organizerSession = await getActiveOrganizerSession();
-    const hasOrgSession = organizerSession?.groupId === parsed.data.groupId;
+    const hasOrgSession = organizerSession?.groupId === data.groupId;
     const isOrganizerOrHost = isOrganizer || hasOrgSession;
 
     if (isCompleted) {
-      if (!(await canReviseCompletedOpenPlaySession(repository, parsed.data.groupId))) {
-        return { ok: false, error: "Only organizers can edit games in an ended session." };
+      const revision = await canReviseCompletedSession(repository, data.groupId, session);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can edit games in an ended session.",
+        };
       }
     } else {
       if (!isOrganizerOrHost) {
         const attendance = await repository.listAttendance(session.id);
-        const groupPlayers = await repository.listPlayers(parsed.data.groupId, { includeInactive: false });
+        const groupPlayers = await repository.listPlayers(data.groupId, { includeInactive: false });
         const callerPlayer = accountId ? groupPlayers.find((p) => p.accountId === accountId) : null;
         const isCheckedIn = callerPlayer && attendance.some((a) => a.playerId === callerPlayer.id && a.leftRound === null);
         if (!isCheckedIn) {
@@ -700,14 +667,14 @@ export async function updateOpenPlayGameAction(
       }
     }
 
-    const match = await repository.getMatch(parsed.data.matchId);
+    const match = await repository.getMatch(data.matchId);
     if (!match) {
       return { ok: false, error: "Match not found." };
     }
 
     const [attendance, groupPlayers, startedRounds] = await Promise.all([
       repository.listAttendance(session.id),
-      repository.listPlayers(parsed.data.groupId, { includeInactive: false }),
+      repository.listPlayers(data.groupId, { includeInactive: false }),
       repository.listStartedRounds(session.id),
     ]);
     const activePlayerIds = new Set(groupPlayers.map((p) => p.id));
@@ -721,7 +688,7 @@ export async function updateOpenPlayGameAction(
       .map((mp) => mp.playerId);
     const existingMatchPlayerIds = new Set(existingMatchPlayers);
 
-    const allGamePlayerIds = [...parsed.data.team1PlayerIds, ...parsed.data.team2PlayerIds];
+    const allGamePlayerIds = [...data.team1PlayerIds, ...data.team2PlayerIds];
     for (const pid of allGamePlayerIds) {
       if (!presentPlayerIds.has(pid) && !existingMatchPlayerIds.has(pid)) {
         return {
@@ -735,24 +702,24 @@ export async function updateOpenPlayGameAction(
       await repository.lockSynergyState();
       const updatedMatch: MatchRecord = {
         ...match,
-        team1Score: parsed.data.team1Score,
-        team2Score: parsed.data.team2Score,
+        team1Score: data.team1Score,
+        team2Score: data.team2Score,
         status: "completed",
         version: match.version + 1,
         completedAt: match.completedAt ?? defaultDependencies.now(),
-        rated: parsed.data.team1PlayerIds.length === 2 && parsed.data.team2PlayerIds.length === 2,
+        rated: data.team1PlayerIds.length === 2 && data.team2PlayerIds.length === 2,
       };
       await repository.updateMatch(updatedMatch);
 
       const matchPlayers: MatchPlayerRecord[] = [
-        ...parsed.data.team1PlayerIds.map((playerId) => ({
+        ...data.team1PlayerIds.map((playerId) => ({
           matchId: match.id,
           playerId,
           team: 1 as const,
           ratingBefore: null,
           ratingAfter: null,
         })),
-        ...parsed.data.team2PlayerIds.map((playerId) => ({
+        ...data.team2PlayerIds.map((playerId) => ({
           matchId: match.id,
           playerId,
           team: 2 as const,
@@ -762,23 +729,18 @@ export async function updateOpenPlayGameAction(
       ];
       await repository.updateMatchPlayers(match.id, matchPlayers);
 
-      await replayRatingsAndSynergies(parsed.data.groupId, repository);
+      await replayRatingsAndSynergies(data.groupId, repository);
       return updatedMatch;
     });
 
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${session.id}`);
+    revalidatePath(`/g/${data.groupId}`);
+    revalidatePath(`/g/${data.groupId}/sessions/${session.id}`);
     if (isCompleted) {
       revalidatePath("/players");
       revalidatePath("/players/groups");
     }
     return { ok: true, data: saved };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to update game"),
-    };
-  }
+  });
 }
 
 const endOpenPlaySessionSchema = z.object({
@@ -789,18 +751,19 @@ const endOpenPlaySessionSchema = z.object({
 export async function endOpenPlaySessionAction(
   input: unknown,
 ): Promise<ActionResult<SessionRecord>> {
-  const parsed = endOpenPlaySessionSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Invalid parameters" };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
+  return runAction(input, {
+    schema: endOpenPlaySessionSchema,
+    invalid: "Invalid parameters",
+    fallback: "Failed to end open play session",
+  }, async (data) => {
+    await requireOrganizer(data.groupId);
     const repository = getActionRepository();
+    // A session already past the inactivity window ends at its last game, as before (#231).
+    await loadOpenPlaySessionForWrite(repository, data.sessionId, defaultDependencies.now());
     const updatedSession = await repository.transaction(async transaction => {
       await transaction.lockSynergyState();
-      const session = await transaction.getSession(parsed.data.sessionId);
-      if (!session || session.groupId !== parsed.data.groupId) {
+      const session = await transaction.getSession(data.sessionId);
+      if (!session || session.groupId !== data.groupId) {
         throw new Error("Session not found.");
       }
       if (session.status === "completed") {
@@ -844,22 +807,17 @@ export async function endOpenPlaySessionAction(
       };
       await transaction.updateSession(updatedSession);
 
-      await replayRatingsAndSynergies(parsed.data.groupId, transaction);
+      await replayRatingsAndSynergies(data.groupId, transaction);
 
       return updatedSession;
     });
 
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${updatedSession.id}`);
+    revalidatePath(`/g/${data.groupId}`);
+    revalidatePath(`/g/${data.groupId}/sessions/${updatedSession.id}`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
     return { ok: true, data: updatedSession };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to end open play session"),
-    };
-  }
+  });
 }
 
 const getPlayerLastOpenPlayGameSchema = z.object({
@@ -875,16 +833,15 @@ export async function getPlayerLastOpenPlayGameAction(
   team1PlayerIds: string[];
   team2PlayerIds: string[];
 } | null>> {
-  const parsed = getPlayerLastOpenPlayGameSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Invalid parameters" };
-  }
-
-  try {
+  return runAction(input, {
+    schema: getPlayerLastOpenPlayGameSchema,
+    invalid: "Invalid parameters",
+    fallback: "Failed to find player's last game",
+  }, async (data) => {
     const repository = getActionRepository();
 
     // 1. Check current session's started rounds first
-    const startedRounds = await repository.listStartedRounds(parsed.data.sessionId);
+    const startedRounds = await repository.listStartedRounds(data.sessionId);
     const sessionMatches: { match: MatchRecord; matchPlayers: MatchPlayerRecord[] }[] = [];
     for (const sr of startedRounds) {
       for (const m of sr.matches) {
@@ -902,7 +859,7 @@ export async function getPlayerLastOpenPlayGameAction(
     });
 
     const currentMatch = sessionMatches.find((sm) =>
-      sm.matchPlayers.some((mp) => mp.playerId === parsed.data.playerId),
+      sm.matchPlayers.some((mp) => mp.playerId === data.playerId),
     );
 
     if (currentMatch) {
@@ -919,9 +876,9 @@ export async function getPlayerLastOpenPlayGameAction(
     }
 
     // 2. Check previous open play sessions for the group
-    const allSessions = await repository.listSessions(parsed.data.groupId);
+    const allSessions = await repository.listSessions(data.groupId);
     const prevSessions = allSessions
-      .filter((s) => s.type === "open_play" && s.id !== parsed.data.sessionId)
+      .filter((s) => s.type === "open_play" && s.id !== data.sessionId)
       .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
 
     for (const prevSession of prevSessions) {
@@ -941,7 +898,7 @@ export async function getPlayerLastOpenPlayGameAction(
         return tB - tA;
       });
       const matchFound = prevMatches.find((sm) =>
-        sm.matchPlayers.some((mp) => mp.playerId === parsed.data.playerId),
+        sm.matchPlayers.some((mp) => mp.playerId === data.playerId),
       );
       if (matchFound) {
         const t1 = matchFound.matchPlayers.filter((mp) => mp.team === 1).map((mp) => mp.playerId);
@@ -958,12 +915,7 @@ export async function getPlayerLastOpenPlayGameAction(
     }
 
     return { ok: true, data: null };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to find player's last game"),
-    };
-  }
+  });
 }
 
 const deleteOpenPlayGameSchema = z.object({
@@ -975,15 +927,14 @@ const deleteOpenPlayGameSchema = z.object({
 export async function deleteOpenPlayGameAction(
   input: unknown,
 ): Promise<ActionResult<{ id: string }>> {
-  const parsed = deleteOpenPlayGameSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Invalid parameters" };
-  }
-
-  try {
+  return runAction(input, {
+    schema: deleteOpenPlayGameSchema,
+    invalid: "Invalid parameters",
+    fallback: "Failed to delete game",
+  }, async (data) => {
     const repository = getActionRepository();
-    const session = await repository.getSession(parsed.data.sessionId);
-    if (!session || session.groupId !== parsed.data.groupId) {
+    const session = await loadOpenPlaySessionForWrite(repository, data.sessionId, defaultDependencies.now());
+    if (!session || session.groupId !== data.groupId) {
       return { ok: false, error: "Open play session not found." };
     }
     const isCompleted = session.status === "completed";
@@ -992,19 +943,25 @@ export async function deleteOpenPlayGameAction(
     }
 
     const accountId = await getActivePlayerAccountId();
-    const isOrganizer = accountId ? await repository.isGroupOrganizer(parsed.data.groupId, accountId) : false;
+    const isOrganizer = accountId ? await repository.isGroupOrganizer(data.groupId, accountId) : false;
     const organizerSession = await getActiveOrganizerSession();
-    const hasOrgSession = organizerSession?.groupId === parsed.data.groupId;
+    const hasOrgSession = organizerSession?.groupId === data.groupId;
     const isOrganizerOrHost = isOrganizer || hasOrgSession;
 
     if (isCompleted) {
-      if (!(await canReviseCompletedOpenPlaySession(repository, parsed.data.groupId))) {
-        return { ok: false, error: "Only organizers can delete games from an ended session." };
+      const revision = await canReviseCompletedSession(repository, data.groupId, session);
+      if (!revision.allowed) {
+        return {
+          ok: false,
+          error: revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can delete games from an ended session.",
+        };
       }
     } else {
       if (!isOrganizerOrHost) {
         const attendance = await repository.listAttendance(session.id);
-        const groupPlayers = await repository.listPlayers(parsed.data.groupId, { includeInactive: false });
+        const groupPlayers = await repository.listPlayers(data.groupId, { includeInactive: false });
         const callerPlayer = accountId ? groupPlayers.find((p) => p.accountId === accountId) : null;
         const isCheckedIn = callerPlayer && attendance.some((a) => a.playerId === callerPlayer.id && a.leftRound === null);
         if (!isCheckedIn) {
@@ -1014,19 +971,14 @@ export async function deleteOpenPlayGameAction(
     }
 
     const service = getActionSessionService();
-    await service.deleteMatch(parsed.data.matchId);
+    await service.deleteMatch(data.matchId);
 
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${session.id}`);
+    revalidatePath(`/g/${data.groupId}`);
+    revalidatePath(`/g/${data.groupId}/sessions/${session.id}`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
-    return { ok: true, data: { id: parsed.data.matchId } };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to delete game"),
-    };
-  }
+    return { ok: true, data: { id: data.matchId } };
+  });
 }
 
 const syncOpenPlaySessionSchema = z.object({
@@ -1042,33 +994,25 @@ export async function syncOpenPlaySessionAction(
   attendance: readonly AttendanceRecord[];
   startedRounds: readonly StartedRoundRecord[];
 }>> {
-  const parsed = syncOpenPlaySessionSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Invalid parameters" };
-  }
-
-  try {
+  return runAction(input, {
+    schema: syncOpenPlaySessionSchema,
+    invalid: "Invalid parameters",
+    fallback: "Failed to sync open play session",
+  }, async (data) => {
     const repository = getActionRepository();
     const [session, players, attendance, startedRounds] = await Promise.all([
-      repository.getSession(parsed.data.sessionId),
-      repository.listPlayers(parsed.data.groupId, { includeInactive: false }),
-      repository.listAttendance(parsed.data.sessionId),
-      repository.listStartedRounds(parsed.data.sessionId),
+      repository.getSession(data.sessionId),
+      repository.listPlayers(data.groupId, { includeInactive: false }),
+      repository.listAttendance(data.sessionId),
+      repository.listStartedRounds(data.sessionId),
     ]);
-    if (!session || session.groupId !== parsed.data.groupId) {
+    if (!session || session.groupId !== data.groupId) {
       return { ok: false, error: "Open play session not found." };
     }
 
-    const autoCloseResult = await autoCloseOpenPlaySessionIfInactive(
-      repository,
-      session,
-      defaultDependencies.now(),
-      startedRounds,
-    );
-    const effectiveSession = autoCloseResult.session;
-    const effectiveRounds = autoCloseResult.closed
-      ? await repository.listStartedRounds(parsed.data.sessionId)
-      : startedRounds;
+    // Syncing never writes (#231): a session past the inactivity window is shown closed.
+    const { session: effectiveSession, startedRounds: effectiveRounds } =
+      viewOpenPlaySession(session, startedRounds, defaultDependencies.now());
 
     return {
       ok: true,
@@ -1079,12 +1023,7 @@ export async function syncOpenPlaySessionAction(
         startedRounds: effectiveRounds,
       },
     };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to sync open play session"),
-    };
-  }
+  });
 }
 
 const updateOpenPlaySessionDateSchema = z.object({
@@ -1096,14 +1035,13 @@ const updateOpenPlaySessionDateSchema = z.object({
 export async function updateOpenPlaySessionDateAction(
   input: unknown,
 ): Promise<ActionResult<SessionRecord>> {
-  const parsed = updateOpenPlaySessionDateSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "Invalid parameters" };
-  }
-
-  try {
-    await requireOrganizer(parsed.data.groupId);
-    const newStartedAt = new Date(parsed.data.startedAt);
+  return runAction(input, {
+    schema: updateOpenPlaySessionDateSchema,
+    invalid: "Invalid parameters",
+    fallback: "Failed to update session date",
+  }, async (data) => {
+    await requireOrganizer(data.groupId);
+    const newStartedAt = new Date(data.startedAt);
     if (Number.isNaN(newStartedAt.getTime())) {
       return { ok: false, error: "Invalid session date." };
     }
@@ -1113,10 +1051,11 @@ export async function updateOpenPlaySessionDateAction(
     }
 
     const repository = getActionRepository();
+    await loadOpenPlaySessionForWrite(repository, data.sessionId, defaultDependencies.now());
     const updatedSession = await repository.transaction(async (transaction) => {
       await transaction.lockSynergyState();
-      const session = await transaction.getSession(parsed.data.sessionId);
-      if (!session || session.groupId !== parsed.data.groupId) {
+      const session = await transaction.getSession(data.sessionId);
+      if (!session || session.groupId !== data.groupId) {
         throw new Error("Open play session not found.");
       }
       if (session.type !== "open_play") {
@@ -1158,20 +1097,15 @@ export async function updateOpenPlaySessionDateAction(
         }
       }
 
-      await replayRatingsAndSynergies(parsed.data.groupId, transaction);
+      await replayRatingsAndSynergies(data.groupId, transaction);
       return nextSession;
     });
 
-    revalidatePath(`/g/${parsed.data.groupId}`);
-    revalidatePath(`/g/${parsed.data.groupId}/sessions/${updatedSession.id}`);
+    revalidatePath(`/g/${data.groupId}`);
+    revalidatePath(`/g/${data.groupId}/sessions/${updatedSession.id}`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
     return { ok: true, data: updatedSession };
-  } catch (err) {
-    return {
-      ok: false,
-      error: publicErrorMessage(err, "Failed to update session date"),
-    };
-  }
+  });
 }
 

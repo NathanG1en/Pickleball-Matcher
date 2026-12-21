@@ -75,6 +75,7 @@ describe("DrillLibrary", () => {
   it("renders filter pills as pressed/unpressed buttons when filter panel is open", () => {
     const html = render("", true);
     expect(html).toContain('data-testid="drill-filter-panel"');
+    expect(html).toContain("filter-panel-pop");
     expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*>All Drills<\/button>/);
     expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*>Dinking<\/button>/);
     expect(html).not.toContain('href="/training?category=');

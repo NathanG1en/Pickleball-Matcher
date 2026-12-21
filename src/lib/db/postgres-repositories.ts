@@ -1,3 +1,4 @@
+import { AppError } from "@/lib/errors/app-error";
 import { randomBytes } from "node:crypto";
 import type postgres from "postgres";
 
@@ -65,9 +66,9 @@ import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import { calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
 import { normalizeDrillSkillLevels } from "@/lib/domain/drill-skill-levels";
 
-export class RepositoryConflictError extends Error {
+export class RepositoryConflictError extends AppError {
   constructor(message = "The record changed before this update was saved.") {
-    super(message);
+    super(message, 409);
     this.name = "RepositoryConflictError";
   }
 }
@@ -1710,179 +1711,136 @@ export class PostgresRepositories implements DomainRepository {
         };
       }
 
-      // Guard against merging two guests who played in the exact same match.
+      const sourcePlayerRows = oldGuestAccountId
+        ? await txRepo.query<PlayerRow[]>`
+            select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, initial_rating_edited
+            from players
+            where guest_account_id = ${oldGuestAccountId}
+            order by group_id, id
+          `
+        : sourceRows;
+
+      // Guard against any roster entries for these profiles having played together.
       const collision = await txRepo.query<{ has_collision: boolean }[]>`
         select exists (
           select 1
           from match_players mp1
+          join players p1 on p1.id = mp1.player_id
           join match_players mp2 on mp2.match_id = mp1.match_id
           join players p2 on p2.id = mp2.player_id
-          where mp1.player_id = ${playerId}
+          where ${oldGuestAccountId
+            ? txRepo.query`p1.guest_account_id = ${oldGuestAccountId}`
+            : txRepo.query`p1.id = ${playerId}`}
             and p2.guest_account_id = ${targetGuestAccountId}
-            and mp2.player_id <> ${playerId}
+            and mp2.player_id <> mp1.player_id
         ) as has_collision
       `;
       if (collision[0]?.has_collision) {
         throw new Error("Cannot link: these players played in the same match.");
       }
 
-      const existingInGroup = await txRepo.query<PlayerRow[]>`
-        select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
-        from players
-        where group_id = ${groupId} and guest_account_id = ${targetGuestAccountId}
-      `;
-
-      if (existingInGroup.length > 0) {
-        const targetPlayerId = existingInGroup[0].id;
-
-        const sAttendances = await txRepo.query<AttendanceRow[]>`
-          select session_id, player_id, joined_round, left_round
-          from session_attendance
-          where player_id = ${playerId}
+      let resultPlayerId = playerId;
+      for (const sourcePlayer of sourcePlayerRows) {
+        const existingInGroup = await txRepo.query<PlayerRow[]>`
+          select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
+          from players
+          where group_id = ${sourcePlayer.group_id} and guest_account_id = ${targetGuestAccountId}
+          limit 1
         `;
-        for (const sa of sAttendances) {
-          const targetAtt = await txRepo.query<AttendanceRow[]>`
+
+        if (existingInGroup[0]) {
+          const targetPlayerId = existingInGroup[0].id;
+          if (sourcePlayer.id === playerId) resultPlayerId = targetPlayerId;
+
+          const sAttendances = await txRepo.query<AttendanceRow[]>`
             select session_id, player_id, joined_round, left_round
             from session_attendance
-            where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
+            where player_id = ${sourcePlayer.id}
           `;
-          if (targetAtt[0]) {
-            const minJoined = Math.min(targetAtt[0].joined_round, sa.joined_round);
-            const mergedLeft =
-              targetAtt[0].left_round === null || sa.left_round === null
-                ? null
-                : Math.max(targetAtt[0].left_round, sa.left_round);
-            await txRepo.query`
-              update session_attendance
-              set joined_round = ${minJoined}, left_round = ${mergedLeft}
+          for (const sa of sAttendances) {
+            const targetAtt = await txRepo.query<AttendanceRow[]>`
+              select session_id, player_id, joined_round, left_round
+              from session_attendance
               where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
             `;
-            await txRepo.query`
-              delete from session_attendance
-              where session_id = ${sa.session_id} and player_id = ${playerId}
-            `;
-          } else {
-            await txRepo.query`
-              update session_attendance
-              set player_id = ${targetPlayerId}
-              where session_id = ${sa.session_id} and player_id = ${playerId}
-            `;
+            if (targetAtt[0]) {
+              const minJoined = Math.min(targetAtt[0].joined_round, sa.joined_round);
+              const mergedLeft =
+                targetAtt[0].left_round === null || sa.left_round === null
+                  ? null
+                  : Math.max(targetAtt[0].left_round, sa.left_round);
+              await txRepo.query`
+                update session_attendance
+                set joined_round = ${minJoined}, left_round = ${mergedLeft}
+                where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
+              `;
+              await txRepo.query`
+                delete from session_attendance
+                where session_id = ${sa.session_id} and player_id = ${sourcePlayer.id}
+              `;
+            } else {
+              await txRepo.query`
+                update session_attendance
+                set player_id = ${targetPlayerId}
+                where session_id = ${sa.session_id} and player_id = ${sourcePlayer.id}
+              `;
+            }
           }
-        }
 
-        const sMatches = await txRepo.query<MatchPlayerRow[]>`
-          select match_id, player_id, team, rating_before, rating_after
-          from match_players
-          where player_id = ${playerId}
-        `;
-        for (const sm of sMatches) {
-          const targetMp = await txRepo.query<MatchPlayerRow[]>`
-            select match_id, player_id
-            from match_players
-            where match_id = ${sm.match_id} and player_id = ${targetPlayerId}
+          await txRepo.query`
+            update match_players
+            set player_id = ${targetPlayerId}
+            where player_id = ${sourcePlayer.id}
           `;
-          if (targetMp[0]) {
-            await txRepo.query`
-              delete from match_players
-              where match_id = ${sm.match_id} and player_id = ${playerId}
-            `;
-          } else {
-            await txRepo.query`
-              update match_players
-              set player_id = ${targetPlayerId}
-              where match_id = ${sm.match_id} and player_id = ${playerId}
-            `;
-          }
-        }
 
-        const sSits = await txRepo.query<SitRow[]>`
-          select round_id, player_id
-          from round_sits
-          where player_id = ${playerId}
-        `;
-        for (const ss of sSits) {
-          const targetSit = await txRepo.query<SitRow[]>`
+          const sSits = await txRepo.query<SitRow[]>`
             select round_id, player_id
             from round_sits
-            where round_id = ${ss.round_id} and player_id = ${targetPlayerId}
+            where player_id = ${sourcePlayer.id}
           `;
-          if (targetSit[0]) {
-            await txRepo.query`
-              delete from round_sits
-              where round_id = ${ss.round_id} and player_id = ${playerId}
+          for (const ss of sSits) {
+            const targetSit = await txRepo.query<SitRow[]>`
+              select round_id, player_id
+              from round_sits
+              where round_id = ${ss.round_id} and player_id = ${targetPlayerId}
             `;
-          } else {
-            await txRepo.query`
-              update round_sits
-              set player_id = ${targetPlayerId}
-              where round_id = ${ss.round_id} and player_id = ${playerId}
-            `;
+            if (targetSit[0]) {
+              await txRepo.query`
+                delete from round_sits
+                where round_id = ${ss.round_id} and player_id = ${sourcePlayer.id}
+              `;
+            } else {
+              await txRepo.query`
+                update round_sits
+                set player_id = ${targetPlayerId}
+                where round_id = ${ss.round_id} and player_id = ${sourcePlayer.id}
+              `;
+            }
           }
-        }
 
-        await txRepo.query`
-          delete from players
-          where id = ${playerId} and group_id = ${groupId} and account_id is null
-        `;
-
-        await txRepo.query`
-          update players
-          set active = true,
-              gender = coalesce(players.gender, ${sourceRows[0].gender ?? null}, ${targetGuest.gender ?? null}),
-              name = ${targetGuest.name}
-          where id = ${targetPlayerId} and group_id = ${groupId}
-        `;
-
-        await txRepo.query`
-          update guest_accounts
-          set initial_rating = ${chosenInitialRating}
-          where id = ${targetGuestAccountId}
-        `;
-        await txRepo.query`
-          update players
-          set initial_rating = ${chosenInitialRating},
-              initial_rating_edited = ${combinedInitialRatingEdited}
-          where guest_account_id = ${targetGuestAccountId}
-        `;
-
-        if (oldGuestAccountId) {
           await txRepo.query`
-            delete from guest_accounts
-            where id = ${oldGuestAccountId}
-              and not exists (select 1 from players where guest_account_id = ${oldGuestAccountId})
+            delete from players
+            where id = ${sourcePlayer.id} and account_id is null
+          `;
+          await txRepo.query`
+            update players
+            set active = true,
+                gender = coalesce(players.gender, ${sourcePlayer.gender ?? null}, ${targetGuest.gender ?? null}),
+                name = ${targetGuest.name}
+            where id = ${targetPlayerId}
+          `;
+        } else {
+          await txRepo.query`
+            update players
+            set guest_account_id = ${targetGuestAccountId},
+                name = ${targetGuest.name},
+                gender = coalesce(players.gender, ${targetGuest.gender ?? null}),
+                initial_rating = ${chosenInitialRating},
+                initial_rating_edited = ${combinedInitialRatingEdited}
+            where id = ${sourcePlayer.id} and account_id is null
           `;
         }
-
-        await replayRatings(groupId, txRepo);
-
-        const finalRows = await txRepo.query<PlayerRow[]>`
-          select p.id, p.group_id, coalesce(ga.name, p.name) as name, coalesce(p.gender, ga.gender) as gender,
-                 coalesce(ga.initial_rating, p.initial_rating) as initial_rating,
-                 coalesce(ga.rating, p.rating) as rating,
-                 coalesce(ga.rated_games_played, p.rated_games_played) as rated_games_played,
-                 p.active, p.account_id, p.guest_account_id, ga.share_token as guest_share_token,
-                 p.pinned, p.initial_rating_edited
-          from players p
-          left join guest_accounts ga on ga.id = p.guest_account_id
-          where p.id = ${targetPlayerId} and p.group_id = ${groupId}
-        `;
-        return finalRows[0] ? mapPlayer(finalRows[0]) : null;
       }
-
-      const updatedRows = await txRepo.query<PlayerRow[]>`
-        update players
-        set guest_account_id = ${targetGuestAccountId},
-            name = ${targetGuest.name},
-            gender = coalesce(players.gender, ${targetGuest.gender ?? null}),
-            initial_rating = ${chosenInitialRating},
-            initial_rating_edited = ${combinedInitialRatingEdited},
-            rating = ${targetGuest.rating},
-            rated_games_played = ${targetGuest.ratedGamesPlayed},
-            active = true
-        where id = ${playerId} and group_id = ${groupId} and account_id is null
-        returning id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
-      `;
-      if (!updatedRows[0]) return null;
 
       await txRepo.query`
         update guest_accounts
@@ -1915,7 +1873,7 @@ export class PostgresRepositories implements DomainRepository {
                p.pinned, p.initial_rating_edited
         from players p
         left join guest_accounts ga on ga.id = p.guest_account_id
-        where p.id = ${playerId} and p.group_id = ${groupId}
+        where p.id = ${resultPlayerId} and p.group_id = ${groupId}
       `;
       return finalRows[0] ? mapPlayer(finalRows[0]) : null;
     })) ?? null;
