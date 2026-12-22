@@ -9,6 +9,7 @@ import {
 } from "./court-location-autocomplete";
 import { buildWeatherQueryItems, toLocalDateTimeInput } from "./poll-client-utils";
 import { usePollWeather } from "./use-poll-weather";
+import { addCourtPollOptionAction } from "@/app/actions/polls";
 
 const EMPTY_LOCATION: CourtLocationValue = {
   courtName: "",
@@ -105,35 +106,28 @@ export function SuggestCourtForm({
     }
     setSubmitting(true);
     try {
-      const response = await fetch(`/api/polls/${pollId}/options`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          courtName: trimmedName,
-          address: suggestLocation.address,
-          latitude: suggestLocation.latitude,
-          longitude: suggestLocation.longitude,
-          ...(slotPlayAtIso ? { playAt: slotPlayAtIso } : {}),
-        }),
+      const result = await addCourtPollOptionAction(pollId, {
+        courtName: trimmedName,
+        address: suggestLocation.address,
+        latitude: suggestLocation.latitude,
+        longitude: suggestLocation.longitude,
+        ...(slotPlayAtIso ? { playAt: slotPlayAtIso } : {}),
       });
-      const payload = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        poll?: SerializedCourtPollDetails;
-      };
-      if (!response.ok || !payload.poll) {
-        onError(payload.error || "Could not add court option.");
+      if (!result.ok) {
+        onError(result.error || "Could not add court option.");
         return;
       }
+      const updatedPoll = result.data.poll;
       const addedOption =
-        payload.poll.options.find(
+        updatedPoll.options.find(
           (opt) =>
             opt.courtName.trim().toLowerCase() === trimmedName.toLowerCase() &&
             (!slotPlayAtIso || opt.playAt === slotPlayAtIso),
-        ) ?? payload.poll.options.at(-1);
+        ) ?? updatedPoll.options.at(-1);
 
       setSuggestLocation(EMPTY_LOCATION);
       setShowSuggestForm(false);
-      onOptionAdded(payload.poll, addedOption?.id ?? null, trimmedName);
+      onOptionAdded(updatedPoll, addedOption?.id ?? null, trimmedName);
     } catch {
       onError("Network error while adding court option.");
     } finally {

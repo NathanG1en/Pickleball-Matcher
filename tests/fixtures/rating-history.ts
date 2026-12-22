@@ -5,7 +5,7 @@ export async function seedRatingHistory(repository: DomainRepository) {
   await repository.createPlayerAccount({ id: "history-account", username: "history_player", name: "History Player", initialRating: 1000, rating: 1120, ratedGamesPlayed: 2,
     passwordHash: "fixture", skillLevel: "intermediate", createdAt: new Date("2026-10-01T00:00:00Z") });
   for (const groupId of ["history-a", "history-b"]) {
-    await repository.insertGroup({ id: groupId, name: groupId, organizerPinHash: "fixture", createdAt: new Date("2026-10-01T00:00:00Z") });
+    await repository.insertGroup({ id: groupId, name: groupId, createdAt: new Date("2026-10-01T00:00:00Z") });
     await repository.createPlayer({ id: `${groupId}-player`, groupId, accountId: "history-account", name: "History Player", initialRating: 1000, rating: 1120, ratedGamesPlayed: 2, active: true });
     for (let i = 1; i <= 3; i++) await repository.createPlayer({ id: `${groupId}-guest-${i}`, groupId, name: `Guest ${i}`, initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true });
   }

@@ -70,7 +70,6 @@ export default defineConfig({
       ORGANIZER_SESSION_SECRET: process.env.ORGANIZER_SESSION_SECRET ?? "test-organizer-session-secret-at-least-32-chars",
       ORGANIZER_FINGERPRINT_SECRET: process.env.ORGANIZER_FINGERPRINT_SECRET ?? "test-fingerprint-secret-at-least-32-chars",
       SESSION_COOKIE_SECURE: "false",
-      SETUP_TOKEN: process.env.SETUP_TOKEN ?? "test-setup-token",
     },
   },
 });

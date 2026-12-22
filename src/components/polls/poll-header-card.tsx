@@ -11,6 +11,7 @@ import type { SerializedCourtPollDetails } from "@/lib/polls/types";
 import { AlternateTimesSection } from "./alternate-times-section";
 import { PollNotificationPreferencesCard } from "./poll-notification-preferences-card";
 import { PollTimeDate } from "./poll-time-date";
+import { deleteCourtPollAction } from "@/app/actions/polls";
 
 export function PollHeaderCard({
   data,
@@ -76,12 +77,9 @@ export function PollHeaderCard({
     onClearFeedback();
     setDeleting(true);
     try {
-      const response = await fetch(`/api/polls/${data.poll.id}`, {
-        method: "DELETE",
-      });
-      const payload = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) {
-        onError(payload.error || "Could not delete poll.");
+      const result = await deleteCourtPollAction(data.poll.id);
+      if (!result.ok) {
+        onError(result.error || "Could not delete poll.");
         return;
       }
       router.push(`/g/${data.poll.groupId}?tab=polls`);

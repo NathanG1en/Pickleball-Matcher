@@ -4,7 +4,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { HomeRecapCard, HomeRecapPortal } from "@/components/home/home-recap-portal";
 import {
   defaultDependencies,
-  getActiveOrganizerSession,
   getActivePlayerAccountId,
   getCachedPlayerAccount,
   getActionRepository,
@@ -25,7 +24,7 @@ import {
   selectActiveVotablePollsForAccount,
 } from "@/lib/polls/active";
 import type { DomainRepository } from "@/lib/domain/repositories";
-import type { GroupRecord, PlayerAccountRecord } from "@/lib/domain/types";
+import type { PlayerAccountRecord } from "@/lib/domain/types";
 import { hasSeenRecapYear } from "@/lib/preferences/ui-preferences";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
 import { ChevronRightIcon, UsersIcon, SearchIcon, ZapIcon } from "@/components/ui/icons";
@@ -143,24 +142,18 @@ export default async function HomePage({
   const resolvedSearchParams = await (searchParams ?? Promise.resolve<{ recapPortal?: string }>({}));
   const forcePortalPreview =
     process.env.NODE_ENV === "development" && resolvedSearchParams.recapPortal === "1";
-  const session = await getActiveOrganizerSession();
   const playerAccountId = await getActivePlayerAccountId();
-  let activeGroup: GroupRecord | null = null;
   let playerAccount: PlayerAccountRecord | null = null;
   let homeGroups: HomeGroupSummary[] = [];
   let homePolls: HomeCourtPollSummary[] = [];
 
   try {
     const repo = getActionRepository();
-    if (session?.groupId) activeGroup = await repo.getGroup(session.groupId);
     if (playerAccountId) {
       playerAccount = await getCachedPlayerAccount(playerAccountId);
       if (playerAccount) {
-        homeGroups = await loadHomeGroups(repo, playerAccountId, activeGroup?.id);
-        const pollGroups = activeGroup
-          ? [{ id: activeGroup.id, name: activeGroup.name }, ...homeGroups]
-          : homeGroups;
-        homePolls = await loadHomeCourtPolls(pollGroups, playerAccountId);
+        homeGroups = await loadHomeGroups(repo, playerAccountId, undefined);
+        homePolls = await loadHomeCourtPolls(homeGroups, playerAccountId);
       }
     }
   } catch {
@@ -257,37 +250,6 @@ export default async function HomePage({
 
       {/* 1b. Active Court Polls Banner (only open polls the viewer can vote in) */}
       <HomeCourtPolls polls={homePolls} />
-
-      {/* 2. Active Organizer Session (if signed in as group organizer) */}
-      {activeGroup && (
-        <section
-          aria-label="Active organizer session"
-          className="p-4 sm:p-5 rounded-2xl bg-green-100 border-2 border-black flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        >
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-accent border border-black">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 motion-safe:animate-ping" />
-                Organizer Session
-              </span>
-            </div>
-
-            <h2 className="font-display text-2xl font-black text-black leading-tight truncate">
-              {activeGroup.name}
-            </h2>
-            <p className="text-xs font-bold text-neutral-700">
-              You are currently signed in on this device.
-            </p>
-          </div>
-
-          <Link
-            href={`/g/${activeGroup.id}`}
-            className="inline-flex items-center justify-center py-3 px-5 rounded-xl bg-black hover:bg-neutral-900 text-accent font-bold text-sm border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,0.25)] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] shrink-0"
-          >
-            Resume Group Dashboard →
-          </Link>
-        </section>
-      )}
 
       {/* Recovery Email Prompt for Users without a connected or verified email */}
 

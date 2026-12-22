@@ -15,8 +15,8 @@ describe("player account group membership and history", () => {
   it("lets accounts join public groups with their starting rating, and rejects private groups", async () => {
     const repository = new InMemoryRepositories({
       groups: [
-        { id: "public", name: "Public Group", organizerPinHash: "hash", createdAt: new Date(), isPublic: true },
-        { id: "private", name: "Private Group", organizerPinHash: "hash", createdAt: new Date(), isPublic: false },
+        { id: "public", name: "Public Group", createdAt: new Date(), isPublic: true },
+        { id: "private", name: "Private Group", createdAt: new Date(), isPublic: false },
       ],
       playerAccounts: [account],
     });
@@ -31,8 +31,8 @@ describe("player account group membership and history", () => {
   it("inherits current rating when joining subsequent groups", async () => {
     const repository = new InMemoryRepositories({
       groups: [
-        { id: "group-1", name: "Group 1", organizerPinHash: "hash", createdAt: new Date(), isPublic: true },
-        { id: "group-2", name: "Group 2", organizerPinHash: "hash", createdAt: new Date(), isPublic: true },
+        { id: "group-1", name: "Group 1", createdAt: new Date(), isPublic: true },
+        { id: "group-2", name: "Group 2", createdAt: new Date(), isPublic: true },
       ],
       playerAccounts: [{ ...account, rating: 1150, ratedGamesPlayed: 5 }],
     });
@@ -46,7 +46,7 @@ describe("player account group membership and history", () => {
 
   it("updates a player name across memberships and retains per-session results", async () => {
     const repository = new InMemoryRepositories({
-      groups: [{ id: "public", name: "Public Group", organizerPinHash: "hash", createdAt: new Date(), isPublic: true }],
+      groups: [{ id: "public", name: "Public Group", createdAt: new Date(), isPublic: true }],
       playerAccounts: [account],
     });
     const player = await repository.joinPublicGroup(account.id, "public");
@@ -69,8 +69,8 @@ describe("player account group membership and history", () => {
   it("prevents hosts from leaving their own group while allowing other members to leave", async () => {
     const repository = new InMemoryRepositories({
       groups: [
-        { id: "hosted", name: "Hosted Group", organizerPinHash: "hash", createdAt: new Date(), isPublic: true, ownerAccountId: account.id },
-        { id: "other", name: "Other Group", organizerPinHash: "hash", createdAt: new Date(), isPublic: true, ownerAccountId: "other-owner" },
+        { id: "hosted", name: "Hosted Group", createdAt: new Date(), isPublic: true, ownerAccountId: account.id },
+        { id: "other", name: "Other Group", createdAt: new Date(), isPublic: true, ownerAccountId: "other-owner" },
       ],
       playerAccounts: [account],
     });

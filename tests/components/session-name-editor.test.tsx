@@ -47,7 +47,6 @@ describe("SessionNameEditor and updateSessionNameAction", () => {
         {
           id: "g1",
           name: "Test Group",
-          organizerPinHash: "hash",
           createdAt: new Date(),
           isPublic: true,
           ownerAccountId: hostAccountId,

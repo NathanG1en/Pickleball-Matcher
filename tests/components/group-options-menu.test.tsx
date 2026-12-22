@@ -68,7 +68,6 @@ describe("Group Navigation and Options Menu", () => {
         {
           id: "g1",
           name: "Friday Night Picklers",
-          organizerPinHash: "hash",
           createdAt: new Date(),
           isPublic: true,
           ownerAccountId: hostAccountId,

@@ -10,7 +10,6 @@ afterAll(async () => { await sql.end(); });
 const group = (label: string): GroupRecord => ({
   id: `grp_nested_${label}_${randomUUID()}`,
   name: `Nested transaction ${label} ${randomUUID()}`,
-  organizerPinHash: "not-a-real-hash",
   createdAt: new Date("2026-12-20T12:00:00Z"),
 });
 

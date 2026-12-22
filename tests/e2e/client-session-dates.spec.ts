@@ -10,7 +10,7 @@ for (const [timezoneId, localDate] of [["America/New_York", "Oct 28, 2026"], ["P
       test.setTimeout(45_000);
       const hydrationErrors: string[] = [];
       page.on("pageerror", error => { if (/hydration|server rendered/i.test(error.message)) hydrationErrors.push(error.message); });
-      const { groupId, hostUsername } = await createTestGroup(page, `Local dates ${Date.now()}`);
+      const { groupId, hostUsername } = await createTestGroup(page, `Local dates ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
       const sql = postgres(process.env.TEST_DATABASE_URL!, { max: 1, prepare: false });
       const sessions: { id: string; name: string | null }[] = [];
       try {

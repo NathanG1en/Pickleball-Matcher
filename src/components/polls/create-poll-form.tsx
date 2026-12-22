@@ -16,6 +16,7 @@ import { buildWeatherQueryItems, getBrowserTimeZone } from "./poll-client-utils"
 import { useViewerLocation } from "./use-viewer-location";
 import { usePollWeather } from "./use-poll-weather";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
+import { createCourtPollAction } from "@/app/actions/polls";
 
 interface AudienceOption {
   readonly accountId: string;
@@ -229,20 +230,12 @@ export function CreatePollForm({
 
     setSubmittingMode(publishImmediately ? "publish" : "draft");
     try {
-      const response = await fetch("/api/polls", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody),
-      });
-      const data = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        poll?: { poll: { id: string } };
-      };
-      if (!response.ok || !data.poll?.poll?.id) {
-        setError(data.error || "Could not create court poll.");
+      const result = await createCourtPollAction(requestBody);
+      if (!result.ok) {
+        setError(result.error || "Could not create court poll.");
         return;
       }
-      router.push(`/g/${groupId}/polls/${data.poll.poll.id}`);
+      router.push(`/g/${groupId}/polls/${result.data.poll.poll.id}`);
       router.refresh();
     } catch {
       setError("Network error while creating court poll.");

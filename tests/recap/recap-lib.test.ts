@@ -488,7 +488,7 @@ describe("InMemoryRepositories.listPlayerRecapMatches & loadPlayerRecap", () => 
         account("usr_b", "lob_wizard", "Jordan"),
       ],
       groups: [
-        { id: "grp_1", name: "Sunday Dinkers", organizerPinHash: "h", createdAt: new Date("2026-01-01T00:00:00Z") },
+        { id: "grp_1", name: "Sunday Dinkers", createdAt: new Date("2026-01-01T00:00:00Z") },
       ],
       players: [
         { id: "p_a", groupId: "grp_1", name: "Robin", initialRating: 1000, rating: 1020, ratedGamesPlayed: 1, active: true, accountId: "usr_a" },

@@ -1,9 +1,9 @@
 "use server";
+import { can, getGroupAccess } from "@/app/actions/group-access";
 
 import { runAction, whenUniqueViolation } from "@/app/actions/action-result";
 import { randomUUID } from "node:crypto";
 import { getActionRepository, requirePlayer } from "@/app/actions/action-context";
-import { hashPin } from "@/lib/auth/pin";
 import { replayRatings } from "@/lib/domain/rating-replay";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { AttendanceRecord, MatchPlayerRecord, MatchRecord, PlayerRecord, RoundRecord, RoundSitRecord, SessionRecord, StartedRoundRecord } from "@/lib/domain/types";
@@ -119,8 +119,8 @@ export async function saveTemporaryGroupAction(input: unknown): Promise<{ ok: bo
       const targetGroupId = data.targetGroupId;
       const targetGroup = await repository.getGroup(targetGroupId);
       if (!targetGroup) return { ok: false, error: "The selected group was not found." };
-      const isOrganizer = await repository.isGroupOrganizer(targetGroupId, accountId);
-      if (!isOrganizer) return { ok: false, error: "You do not have permission to add sessions to this group." };
+      const access = await getGroupAccess(targetGroupId, { group: targetGroup, accountId });
+      if (!(await can(access, "organize")).allowed) return { ok: false, error: "You do not have permission to add sessions to this group." };
 
       const existingPlayers = await repository.listPlayers(targetGroupId);
       const existingById = new Map<string, PlayerRecord>();
@@ -180,7 +180,6 @@ export async function saveTemporaryGroupAction(input: unknown): Promise<{ ok: bo
       await transaction.insertGroup({
         id: groupId,
         name: data.name,
-        organizerPinHash: await hashPin(randomUUID()),
         createdAt: now,
         isPublic: data.isPublic,
         ownerAccountId: accountId,

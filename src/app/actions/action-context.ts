@@ -6,21 +6,14 @@ import { cookies } from "next/headers";
 import { PLAYER_SESSION_COOKIE, readPlayerSession, type PlayerSessionClaims } from "@/lib/auth/player-session";
 import { InMemoryLoginThrottle, PostgresLoginThrottle, type LoginThrottle } from "@/lib/auth/login-throttle";
 
-import { AuthorizationError, requireGroupOrganizer } from "@/lib/auth/authorize";
-import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
-import {
-  getOrganizerSessionSecret,
-  ORGANIZER_SESSION_COOKIE,
-  readOrganizerSession,
-  type OrganizerSession,
-} from "@/lib/auth/session";
+import { AuthorizationError } from "@/lib/auth/authorize";
+import { can, GroupAccess, type OrganizerPermission } from "@/lib/auth/group-access";
 import { PostgresRepositories } from "@/lib/db/postgres-repositories";
 import { getDatabase } from "@/lib/db/server-database";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import { SessionService } from "@/lib/domain/session-service";
 import type {
   GroupRecord,
-  GroupOrganizerPermissionKey,
   PlayerAccountRecord,
   SessionServiceDependencies,
 } from "@/lib/domain/types";
@@ -55,72 +48,50 @@ export function getActionSessionService(): SessionService {
   return new SessionService(getActionRepository(), defaultDependencies);
 }
 
-export const getActiveOrganizerSession = cache(async (): Promise<OrganizerSession | null> => {
-  try {
-    const secret = getOrganizerSessionSecret();
-    const cookieStore = await cookies();
-    const token = cookieStore.get(ORGANIZER_SESSION_COOKIE)?.value;
-    if (!token) return null;
-    return await readOrganizerSession(token, { secret });
-  } catch {
-    return null;
-  }
-});
-
-export async function requireOrganizer(groupId: string): Promise<OrganizerSession | null> {
-  const [accountId, session] = await Promise.all([
-    getActivePlayerAccountId(),
-    getActiveOrganizerSession(),
-  ]);
-  if (session && session.groupId === groupId) return session;
-  if (accountId && (await getActionRepository().isGroupOrganizer(groupId, accountId))) return null;
-  return requireGroupOrganizer(groupId, session);
+/**
+ * The guards below are the policy in lib/auth/group-access.ts (#226) applied to the current
+ * request. Code outside this module should use getGroupAccess from ./group-access.
+ */
+function requestGroupAccess(groupId: string, accountId: string | null, group?: GroupRecord | null): GroupAccess {
+  return new GroupAccess(
+    getActionRepository(),
+    groupId,
+    { accountId, guestPlayerId: () => getActiveGuestPlayerId(groupId) },
+    group === undefined ? {} : { group },
+  );
 }
 
+/** Throws AuthorizationError unless the signed-in player hosts or organizes the group. */
+export async function requireOrganizer(groupId: string): Promise<void> {
+  const access = requestGroupAccess(groupId, await getActivePlayerAccountId());
+  if (!(await can(access, "organize")).allowed) throw new AuthorizationError();
+}
+
+/** Throws unless the player is the host, or an organizer the group grants `permission` to. */
 export async function requireGroupPermission(
   groupId: string,
-  permission: GroupOrganizerPermissionKey,
+  permission: OrganizerPermission,
 ): Promise<{ group: GroupRecord; accountId: string | null; isHost: boolean }> {
-  const repository = getActionRepository();
-  const [group, accountId, session] = await Promise.all([
-    repository.getGroup(groupId),
+  const [group, accountId] = await Promise.all([
+    getActionRepository().getGroup(groupId),
     getActivePlayerAccountId().catch(() => null),
-    getActiveOrganizerSession(),
   ]);
   if (!group) throw new Error("Group not found");
-
-  const isHost = Boolean(accountId && group.ownerAccountId === accountId);
-  if (isHost) {
-    return { group, accountId, isHost: true };
-  }
-
-  const isSessionOrg = Boolean(session && session.groupId === groupId);
-  const isAccountOrg = isSessionOrg
-    ? false
-    : Boolean(accountId && (await repository.isGroupOrganizer(groupId, accountId)));
-
-  if (!isAccountOrg && !isSessionOrg) {
-    throw new AuthorizationError();
-  }
-
-  const perms = parseGroupOrganizerPermissions(group.organizerPermissions);
-  if (!perms[permission]) {
-    throw new AuthorizationError();
-  }
-
-  return { group, accountId, isHost: false };
+  const access = requestGroupAccess(groupId, accountId, group);
+  if (!(await can(access, permission)).allowed) throw new AuthorizationError();
+  return { group, accountId, isHost: await access.isHost() };
 }
 
+/** Throws unless the signed-in player hosts the group. */
 export async function requireGroupHost(
   groupId: string,
 ): Promise<{ group: GroupRecord; accountId: string }> {
-  const repository = getActionRepository();
   const [accountId, group] = await Promise.all([
     requirePlayer(),
-    repository.getGroup(groupId),
+    getActionRepository().getGroup(groupId),
   ]);
   if (!group) throw new Error("Group not found");
-  if (group.ownerAccountId !== accountId) {
+  if (!(await can(requestGroupAccess(groupId, accountId, group), "host")).allowed) {
     throw new AuthorizationError();
   }
   return { group, accountId };

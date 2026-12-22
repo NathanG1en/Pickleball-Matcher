@@ -1,5 +1,6 @@
 "use client";
 
+import { deletePushSubscriptionAction, savePushSubscriptionAction } from "@/app/actions/push";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { PollNotificationPreferences } from "@/lib/polls/types";
 
@@ -216,22 +217,17 @@ export function useDevicePush(initialEnabled = false): DevicePushState {
         throw new Error("Browser returned an incomplete push subscription.");
       }
 
-      const response = await fetch("/api/push/subscriptions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          endpoint: json.endpoint,
-          keys: {
-            p256dh: json.keys.p256dh,
-            auth: json.keys.auth,
-          },
-          deviceLabel: isIOS ? "iPhone Home Screen" : undefined,
-        }),
+      const result = await savePushSubscriptionAction({
+        endpoint: json.endpoint,
+        keys: {
+          p256dh: json.keys.p256dh,
+          auth: json.keys.auth,
+        },
+        deviceLabel: isIOS ? "iPhone Home Screen" : undefined,
       });
 
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(payload.error || "Could not save alert settings.");
+      if (!result.ok) {
+        throw new Error(result.error || "Could not save alert settings.");
       }
 
       setEnabled(true);
@@ -260,14 +256,9 @@ export function useDevicePush(initialEnabled = false): DevicePushState {
         }
       }
 
-      const response = await fetch("/api/push/subscriptions", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(endpoint ? { endpoint } : {}),
-      });
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(payload.error || "Could not turn off court alerts.");
+      const result = await deletePushSubscriptionAction(endpoint ? { endpoint } : {});
+      if (!result.ok) {
+        throw new Error(result.error || "Could not turn off court alerts.");
       }
 
       setEnabled(false);

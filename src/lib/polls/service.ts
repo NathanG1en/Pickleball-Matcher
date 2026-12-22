@@ -1,3 +1,4 @@
+import { actorOf, can, GroupAccess } from "@/lib/auth/group-access";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import {
   buildConfirmNotificationCopy,
@@ -30,10 +31,9 @@ export async function isGroupPollHost(
   groupId: string,
   accountId: string,
 ): Promise<boolean> {
-  const group = await domainRepo.getGroup(groupId);
-  if (!group) return false;
-  if (group.ownerAccountId === accountId) return true;
-  return domainRepo.isGroupOrganizer(groupId, accountId);
+  const access = new GroupAccess(domainRepo, groupId, actorOf(accountId));
+  if (!(await access.group())) return false;
+  return (await can(access, "organize")).allowed;
 }
 
 export async function isGroupPollMember(
@@ -41,9 +41,9 @@ export async function isGroupPollMember(
   groupId: string,
   accountId: string,
 ): Promise<boolean> {
-  if (await isGroupPollHost(domainRepo, groupId, accountId)) return true;
-  const players = await domainRepo.listPlayers(groupId);
-  return players.some((p) => p.active && p.accountId === accountId);
+  const access = new GroupAccess(domainRepo, groupId, actorOf(accountId));
+  if (!(await access.group())) return false;
+  return (await can(access, "belong")).allowed;
 }
 
 export async function getEligibleGroupAccountIds(

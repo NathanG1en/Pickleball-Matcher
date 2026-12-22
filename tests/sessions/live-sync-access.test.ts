@@ -11,7 +11,6 @@ vi.mock("@/app/actions/action-context", async (importOriginal) => {
     ...actual,
     getActivePlayerAccountId: vi.fn(),
     getActiveGuestPlayerId: vi.fn(),
-    getActiveOrganizerSession: vi.fn(),
   };
 });
 
@@ -21,6 +20,7 @@ const player = (id: string, accountId: string | null, active = true) => ({
 
 function repository() {
   const repo = new InMemoryRepositories({
+    groups: [{ id: "grp_1", name: "Live Sync Group", createdAt: new Date(), ownerAccountId: "acc_host" }],
     players: [player("ply_member", "acc_member"), player("ply_guest", null), player("ply_left", "acc_left", false)],
   });
   repo.state.sessions.push({
@@ -33,12 +33,9 @@ function repository() {
 const params = { params: Promise.resolve({ groupId: "grp_1", sessionId: "ses_1" }) };
 const request = (path: string) => new NextRequest(`http://localhost/api/groups/grp_1/sessions/ses_1/${path}`);
 
-function signIn(accountId: string | null, guestPlayerId: string | null = null, organizerGroupId: string | null = null) {
+function signIn(accountId: string | null, guestPlayerId: string | null = null) {
   vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(accountId);
   vi.mocked(actionContext.getActiveGuestPlayerId).mockResolvedValue(guestPlayerId);
-  vi.mocked(actionContext.getActiveOrganizerSession).mockResolvedValue(
-    organizerGroupId ? { groupId: organizerGroupId, expiresAt: new Date(Date.now() + 60_000) } : null,
-  );
 }
 
 describe("live session poll endpoints only answer people who can open the session (#219)", () => {
@@ -50,10 +47,9 @@ describe("live session poll endpoints only answer people who can open the sessio
     ["signed-in non-member", ["acc_stranger"]],
     ["former (inactive) member", ["acc_left"]],
     ["guest cookie for another player", [null, "ply_unknown"]],
-    ["organizer session for another group", [null, null, "grp_other"]],
   ] as const) {
     it(`returns 404 with no session data to a ${label}`, async () => {
-      signIn(...(who as unknown as [string | null, (string | null)?, (string | null)?]));
+      signIn(...(who as unknown as [string | null, (string | null)?]));
       const stamp = await liveStampGET(request("live-stamp"), params);
       expect(stamp.status).toBe(404);
       expect(await stamp.json()).toEqual({ ok: false, error: "Session not found." });
@@ -68,10 +64,10 @@ describe("live session poll endpoints only answer people who can open the sessio
   for (const [label, who] of [
     ["member", ["acc_member"]],
     ["guest member", [null, "ply_guest"]],
-    ["organizer session for this group", [null, null, "grp_1"]],
+    ["host who is not on the roster", ["acc_host"]],
   ] as const) {
     it(`still answers a ${label}`, async () => {
-      signIn(...(who as unknown as [string | null, (string | null)?, (string | null)?]));
+      signIn(...(who as unknown as [string | null, (string | null)?]));
       const stamp = await liveStampGET(request("live-stamp"), params);
       expect(stamp.status).toBe(200);
       expect((await stamp.json()).data.stamp).toContain("active|0|1|");

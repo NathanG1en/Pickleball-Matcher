@@ -58,7 +58,7 @@ describe("Open Play Server Actions", () => {
     mockActiveAccountId = "acc-host";
     mockGuestPlayerId = null;
     repository = new InMemoryRepositories({
-      groups: [{ id: "g1", name: "Pickle Champions", organizerPinHash: "pin", createdAt: new Date(), ownerAccountId: "acc-host" }],
+      groups: [{ id: "g1", name: "Pickle Champions", createdAt: new Date(), ownerAccountId: "acc-host" }],
       players: samplePlayers,
       playerAccounts: [
         { id: "acc-host", username: "hostplayer", name: "Host Player", skillLevel: "advanced", initialRating: 1200, rating: 1200, ratedGamesPlayed: 0, passwordHash: "h", createdAt: new Date() },

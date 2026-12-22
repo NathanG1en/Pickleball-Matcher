@@ -71,7 +71,6 @@ describe("PlayerProfilePage and Group Leaving", () => {
         {
           id: "grp_hosted",
           name: "Hosted League",
-          organizerPinHash: "hash",
           createdAt: new Date(),
           isPublic: true,
           ownerAccountId: testAccountId,
@@ -79,7 +78,6 @@ describe("PlayerProfilePage and Group Leaving", () => {
         {
           id: "grp_member",
           name: "Regular League",
-          organizerPinHash: "hash",
           createdAt: new Date(),
           isPublic: true,
           ownerAccountId: "usr_other",
@@ -146,7 +144,6 @@ describe("PlayerProfilePage and Group Leaving", () => {
         {
           id: "grp_org",
           name: "Co-Organized League",
-          organizerPinHash: "hash",
           createdAt: new Date(),
           isPublic: true,
           ownerAccountId: "usr_actual_host",
@@ -193,7 +190,6 @@ describe("PlayerProfilePage and Group Leaving", () => {
         {
           id: "grp_hosted",
           name: "Hosted League",
-          organizerPinHash: "hash",
           createdAt: new Date(),
           isPublic: true,
           ownerAccountId: testAccountId,
@@ -224,7 +220,6 @@ describe("PlayerProfilePage and Group Leaving", () => {
         {
           id: "grp_member",
           name: "Regular League",
-          organizerPinHash: "hash",
           createdAt: new Date(),
           isPublic: true,
           ownerAccountId: "usr_other",
@@ -630,8 +625,8 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
       groups: [
-        { id: "grp-1", name: "Group One", organizerPinHash: "hash", createdAt: new Date(), isPublic: true },
-        { id: "grp-2", name: "Group Two", organizerPinHash: "hash", createdAt: new Date(), isPublic: true },
+        { id: "grp-1", name: "Group One", createdAt: new Date(), isPublic: true },
+        { id: "grp-2", name: "Group Two", createdAt: new Date(), isPublic: true },
       ],
       players: [
         { id: "p1", groupId: "grp-1", accountId: testAccountId, name: "Chart User", initialRating: 1000, rating: 1050, ratedGamesPlayed: 4, active: true },
@@ -682,7 +677,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
       groups: [
-        { id: "grp-1", name: "Metro Club", organizerPinHash: "hash", createdAt: new Date(), isPublic: true },
+        { id: "grp-1", name: "Metro Club", createdAt: new Date(), isPublic: true },
       ],
       players: [
         { id: "p1", groupId: "grp-1", accountId: testAccountId, name: "OpenPlay User", initialRating: 1000, rating: 1050, ratedGamesPlayed: 2, active: true },
@@ -743,7 +738,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
       groups: [
-        { id: "grp-named", name: "Metro Club", organizerPinHash: "hash", createdAt: new Date(), isPublic: true },
+        { id: "grp-named", name: "Metro Club", createdAt: new Date(), isPublic: true },
       ],
       players: [
         { id: "p1", groupId: "grp-named", accountId: testAccountId, name: "Named Session Player", initialRating: 1000, rating: 1025, ratedGamesPlayed: 1, active: true },
@@ -824,7 +819,6 @@ describe("PlayerProfilePage and Group Leaving", () => {
         {
           id: "g1",
           name: "Shadow Group",
-          organizerPinHash: "hash",
           createdAt: new Date(),
           isPublic: true,
           ownerAccountId: testAccountId,
@@ -871,7 +865,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
       groups: [
-        { id: "g1", name: "Test League", organizerPinHash: "hash", createdAt: new Date() },
+        { id: "g1", name: "Test League", createdAt: new Date() },
       ],
       players: [
         {

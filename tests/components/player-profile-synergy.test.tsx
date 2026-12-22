@@ -323,7 +323,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
           },
         ],
         groups: [
-          { id: "grp-1", name: "Metro Club", organizerPinHash: "hash", createdAt: new Date(), isPublic: true },
+          { id: "grp-1", name: "Metro Club", createdAt: new Date(), isPublic: true },
         ],
         players: [
           { id: "p-charlie", groupId: "grp-1", accountId: "target_public_user", name: "Charlie Pickle", initialRating: 1000, rating: 1050, ratedGamesPlayed: 1, active: true },
@@ -415,7 +415,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
           },
         ],
         groups: [
-          { id: "grp-1", name: "Metro Club", organizerPinHash: "hash", createdAt: new Date(), isPublic: true },
+          { id: "grp-1", name: "Metro Club", createdAt: new Date(), isPublic: true },
         ],
         players: [
           { id: "p-charlie", groupId: "grp-1", accountId: "target_public_user", name: "Charlie Pickle", initialRating: 1000, rating: 1050, ratedGamesPlayed: 1, active: true },
@@ -524,7 +524,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
           },
         ],
         groups: [
-          { id: "grp-shared", name: "Shared Club", organizerPinHash: "hash", createdAt: new Date(), isPublic: true },
+          { id: "grp-shared", name: "Shared Club", createdAt: new Date(), isPublic: true },
         ],
         players: [
           { id: "p-target", groupId: "grp-shared", accountId: "target_group_user", name: "Member Ace", initialRating: 1200, rating: 1250, ratedGamesPlayed: 5, active: true },

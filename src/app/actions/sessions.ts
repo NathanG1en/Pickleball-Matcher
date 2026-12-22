@@ -631,7 +631,7 @@ export async function submitSessionPickupGameAction(
 
     const isCompleted = session.status === "completed";
     if (isCompleted) {
-      const revision = await canReviseCompletedSession(repository, data.groupId, session);
+      const revision = await canReviseCompletedSession(data.groupId, session);
       if (!revision.allowed) {
         return {
           ok: false,

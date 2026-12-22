@@ -743,7 +743,6 @@ describe("GroupOrganizersPanel and Actions", () => {
           {
             id: "g1",
             name: "Test Group",
-            organizerPinHash: "hash",
             createdAt: new Date(),
             isPublic: true,
             ownerAccountId: hostAccountId,
@@ -836,7 +835,6 @@ describe("GroupOrganizersPanel and Actions", () => {
           {
             id: "g1",
             name: "Test Group",
-            organizerPinHash: "hash",
             createdAt: new Date(),
             isPublic: true,
             ownerAccountId: hostAccountId,
@@ -1055,7 +1053,6 @@ describe("GroupOrganizersPanel and Actions", () => {
           {
             id: "priv_g1",
             name: "Private Group",
-            organizerPinHash: "hash",
             createdAt: new Date(),
             isPublic: false,
             ownerAccountId: hostAccountId,
@@ -1251,7 +1248,6 @@ describe("GroupOrganizersPanel and Actions", () => {
           {
             id: "g1",
             name: "Test Group",
-            organizerPinHash: "hash",
             createdAt: new Date(),
             isPublic: false,
             ownerAccountId: hostAccountId,
@@ -1474,7 +1470,6 @@ describe("GroupOrganizersPanel and Actions", () => {
           {
             id: "g1",
             name: "Test Group",
-            organizerPinHash: "hash",
             createdAt: new Date(),
             isPublic: true,
             ownerAccountId: hostAccountId,

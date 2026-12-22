@@ -27,6 +27,7 @@ import { usePollWeather } from "./use-poll-weather";
 import { useViewerLocation } from "./use-viewer-location";
 import { VoterAvatarStack, VoterListSheet } from "./voter-avatar-stack";
 import { WeatherPill } from "./weather-pill";
+import { publishCourtPollAction, submitCourtPollResponseAction } from "@/app/actions/polls";
 
 const emptySubscribe = () => () => {};
 
@@ -147,23 +148,15 @@ export function CourtPollClient({
 
     setBusyAction("vote");
     try {
-      const response = await fetch(`/api/polls/${data.poll.id}/response`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          cantMakeIt,
-          selectedOptionIds: cantMakeIt ? [] : selectedOptionIds,
-        }),
+      const result = await submitCourtPollResponseAction(data.poll.id, {
+        cantMakeIt,
+        selectedOptionIds: cantMakeIt ? [] : selectedOptionIds,
       });
-      const payload = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        poll?: SerializedCourtPollDetails;
-      };
-      if (!response.ok || !payload.poll) {
-        setError(payload.error || "Could not save your response.");
+      if (!result.ok) {
+        setError(result.error || "Could not save your response.");
         return;
       }
-      setData(payload.poll);
+      setData(result.data.poll);
     } catch {
       setError("Network error while saving your response.");
     } finally {
@@ -177,22 +170,13 @@ export function CourtPollClient({
     setBusyAction("publish");
     try {
       const timeZone = getBrowserTimeZone();
-      const response = await fetch(`/api/polls/${data.poll.id}/publish`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ timeZone }),
-      });
-      const payload = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        poll?: SerializedCourtPollDetails;
-        notification?: NotificationDispatchSummary | null;
-      };
-      if (!response.ok || !payload.poll) {
-        setError(payload.error || "Could not publish poll.");
+      const result = await publishCourtPollAction(data.poll.id, { timeZone });
+      if (!result.ok) {
+        setError(result.error || "Could not publish poll.");
         return;
       }
-      setData(payload.poll);
-      setFeedback(`Poll is live.${formatNotificationSummary(payload.notification ?? null)}`);
+      setData(result.data.poll);
+      setFeedback(`Poll is live.${formatNotificationSummary(result.data.notification)}`);
     } catch {
       setError("Network error while publishing poll.");
     } finally {

@@ -64,7 +64,6 @@ describe("setPlayerPinnedAction", () => {
       id: "g-1",
       name: "Test Group",
       ownerAccountId: "acc-host",
-      organizerPinHash: "hash",
       isPublic: false,
       createdAt: new Date("2026-01-01T00:00:00Z"),
     });

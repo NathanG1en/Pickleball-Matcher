@@ -3,7 +3,7 @@ import { createTestGroup, addGuestPlayersToRoster } from "./test-helpers";
 
 test("Save All persists every court and rejects a stale tab without replacing newer scores", async ({ page }) => {
   test.setTimeout(45_000);
-  await createTestGroup(page, `Bulk scoring ${Date.now()}`);
+  await createTestGroup(page, `Bulk scoring ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   await addGuestPlayersToRoster(page, Array.from({ length: 7 }, (_, i) => `Batch Guest ${i + 1}`));
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();

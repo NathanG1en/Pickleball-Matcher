@@ -19,7 +19,7 @@ beforeAll(async () => {
   await createReplayTables(sql);
   await seedReplayHistory(repository);
   // A shared account in another group remains part of global replay outputs.
-  await repository.insertGroup({ id: "shared-group", name: "Shared", organizerPinHash: "fixture", createdAt: batchNow });
+  await repository.insertGroup({ id: "shared-group", name: "Shared", createdAt: batchNow });
   const original = (await repository.listPlayers("batch-group"))[0];
   await repository.createPlayer({ ...original, id: "shared-roster-player", groupId: "shared-group", active: false });
 }, 30_000);

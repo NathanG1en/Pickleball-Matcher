@@ -764,7 +764,6 @@ function createFakeDomainRepo(): DomainRepository {
   const group: GroupRecord = {
     id: "grp_1",
     name: "Riverfront Crew",
-    organizerPinHash: "hash",
     createdAt: new Date("2026-12-01T00:00:00Z"),
     ownerAccountId: "acc_host",
   };

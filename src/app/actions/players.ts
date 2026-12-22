@@ -1,5 +1,6 @@
 "use server";
 
+import { can, getGroupAccess } from "@/app/actions/group-access";
 import { guardAction, runAction } from "@/app/actions/action-result";
 import { publicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
@@ -8,7 +9,6 @@ import { z } from "zod";
 
 import {
   getActionRepository,
-  getActiveOrganizerSession,
   getActivePlayerAccountId,
   requireOrganizer,
 } from "@/app/actions/action-context";
@@ -361,17 +361,8 @@ export async function linkGuestPlayerAction(
     const group = await repository.getGroup(values.groupId);
     if (!group) return { ok: false, error: "Group not found." };
 
-    const callerAccountId = await getActivePlayerAccountId();
-    const isHost = Boolean(callerAccountId && group.ownerAccountId === callerAccountId);
-    const isAccountOrganizer = Boolean(
-      callerAccountId && (await repository.isGroupOrganizer(values.groupId, callerAccountId)),
-    );
-    const organizerSession = await getActiveOrganizerSession();
-    const isSessionOrganizer = Boolean(
-      organizerSession && organizerSession.groupId === values.groupId,
-    );
-
-    if (!isHost && !isAccountOrganizer && !isSessionOrganizer) {
+    const access = await getGroupAccess(values.groupId, { group });
+    if (!(await can(access, "organize")).allowed) {
       return { ok: false, error: "Only the host or a group organizer can link players." };
     }
 
@@ -425,17 +416,8 @@ export async function mergeGuestPlayersAction(
     const group = await repository.getGroup(values.groupId);
     if (!group) return { ok: false, error: "Group not found." };
 
-    const callerAccountId = await getActivePlayerAccountId();
-    const isHost = Boolean(callerAccountId && group.ownerAccountId === callerAccountId);
-    const isAccountOrganizer = Boolean(
-      callerAccountId && (await repository.isGroupOrganizer(values.groupId, callerAccountId)),
-    );
-    const organizerSession = await getActiveOrganizerSession();
-    const isSessionOrganizer = Boolean(
-      organizerSession && organizerSession.groupId === values.groupId,
-    );
-
-    if (!isHost && !isAccountOrganizer && !isSessionOrganizer) {
+    const access = await getGroupAccess(values.groupId, { group });
+    if (!(await can(access, "organize")).allowed) {
       return { ok: false, error: "Only the host or a group organizer can merge guest players." };
     }
 
@@ -603,23 +585,22 @@ export async function getImportableGroupPlayersAction(
     }
 
     const repository = getActionRepository();
-    const [sourceGroup, sourcePlayers, targetPlayers, isSourceOrganizer] = await Promise.all([
+    const [sourceGroup, sourcePlayers, targetPlayers] = await Promise.all([
       repository.getGroup(values.sourceGroupId),
       repository.listPlayers(values.sourceGroupId),
       repository.listPlayers(values.targetGroupId),
-      repository.isGroupOrganizer(values.sourceGroupId, callerAccountId),
     ]);
 
     if (!sourceGroup) {
       return { ok: false, error: "Source group not found." };
     }
 
-    const isSourceMember =
-      isSourceOrganizer ||
-      sourceGroup.ownerAccountId === callerAccountId ||
-      sourcePlayers.some((p) => p.accountId === callerAccountId && p.active);
-
-    if (!isSourceMember) {
+    const source = await getGroupAccess(values.sourceGroupId, {
+      group: sourceGroup,
+      roster: sourcePlayers,
+      accountId: callerAccountId,
+    });
+    if (!(await can(source, "belong")).allowed) {
       return { ok: false, error: "You can only import players from groups you belong to." };
     }
 

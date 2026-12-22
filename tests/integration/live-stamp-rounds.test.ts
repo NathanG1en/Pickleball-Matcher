@@ -12,7 +12,7 @@ it("builds the same live-session fingerprint from the narrow query as from full 
   await sql.begin(async (transaction) => {
     // TransactionSql isn't callable in postgres.js types; it is at runtime.
     const tx = transaction as unknown as postgres.Sql;
-    await tx`insert into groups (id, name, organizer_pin_hash) values ('grp_stamp', 'Stamp group', 'x')`;
+    await tx`insert into groups (id, name) values ('grp_stamp', 'Stamp group')`;
     await tx`insert into sessions (id, group_id, court_count, status) values ('ses_stamp', 'grp_stamp', 3, 'active')`;
     await tx`insert into rounds (id, session_id, round_number, status, seed, score_breakdown, started_at, completed_at) values
       ('rnd_stamp_2', 'ses_stamp', 2, 'started', 2, '{}', now(), null),

@@ -669,7 +669,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
         if (event.animationName === "session-signoff-roll") document.documentElement.dataset.sessionRolls = String(Number(document.documentElement.dataset.sessionRolls ?? "0") + 1);
       });
     });
-    const { groupId } = await createTestGroup(page, `Open Play sign-off ${Date.now()}`);
+    const { groupId } = await createTestGroup(page, `Open Play sign-off ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-open-play-button").click();
     await page.waitForURL(/\/sessions\/session_/);
@@ -724,7 +724,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.addInitScript(() => document.addEventListener("animationstart", event => {
       if (event.animationName === "pickle-victory-wiggle") document.documentElement.dataset.pickleWiggles = String(Number(document.documentElement.dataset.pickleWiggles ?? "0") + 1);
     }));
-    await createTestGroup(page, `Open Play pickle ${Date.now()}`);
+    await createTestGroup(page, `Open Play pickle ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-open-play-button").click();
     await page.waitForURL(/\/sessions\/session_/);
@@ -776,7 +776,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 
 test("Open Play chemistry corrections replace the game's contribution", async ({ page, browser }) => {
   test.setTimeout(45_000);
-  await createTestGroup(page, `Open chemistry correction ${Date.now()}`);
+  await createTestGroup(page, `Open chemistry correction ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   const sheet = await openAddPlayerModal(page);
   for (const name of ["Blake Chemistry", "Casey Chemistry", "Drew Chemistry"]) {
     const context = await browser.newContext();

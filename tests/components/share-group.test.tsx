@@ -48,7 +48,6 @@ describe("Share Group and Join Feature", () => {
         {
           id: "grp_private1",
           name: "Secret Picklers",
-          organizerPinHash: "hash",
           createdAt: new Date(),
           isPublic: false,
           ownerAccountId: hostAccountId,

@@ -3,9 +3,8 @@ import { redirect } from "next/navigation";
 
 import {
   getActionRepository,
-  getActiveOrganizerSession,
-  getActivePlayerAccountId,
 } from "@/app/actions/action-context";
+import { can, getGroupAccess } from "@/app/actions/group-access";
 import { TournamentBracketManager } from "@/components/tournaments/tournament-bracket-manager";
 import { TeamTournamentManager } from "@/components/tournaments/team-tournament-manager";
 
@@ -27,15 +26,7 @@ export default async function TournamentDetailPage({
     redirect(`/g/${groupId}`);
   }
 
-  const accountId = await getActivePlayerAccountId();
-  const isAccountOrganizer = Boolean(
-    accountId && (await repository.isGroupOrganizer(groupId, accountId)),
-  );
-  const organizerSession = await getActiveOrganizerSession();
-  const isSessionOrganizer = Boolean(
-    organizerSession && organizerSession.groupId === groupId,
-  );
-  const isOrganizer = isAccountOrganizer || isSessionOrganizer;
+  const isOrganizer = (await can(await getGroupAccess(groupId, { group }), "organize")).allowed;
 
   return (
     <main className="min-h-dvh p-4 sm:p-6 max-w-4xl mx-auto space-y-6 text-black">

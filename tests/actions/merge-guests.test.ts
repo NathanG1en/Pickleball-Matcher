@@ -28,7 +28,6 @@ describe("mergeGuestPlayersAction", () => {
   const group: GroupRecord = {
     id: groupId,
     name: "Pickle Champions",
-    organizerPinHash: "hash123",
     createdAt: new Date(),
     isPublic: true,
     ownerAccountId: hostAccountId,

@@ -33,7 +33,6 @@ describe("members_revise_session permission on completed open-play sessions", ()
         {
           id: "grp_1",
           name: "Open Play Crew",
-          organizerPinHash: "pin",
           createdAt: new Date(),
           isPublic: true,
           ownerAccountId: "acc_host",
