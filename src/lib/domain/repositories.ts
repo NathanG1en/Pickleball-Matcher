@@ -159,8 +159,7 @@ export interface GroupRepository {
   sharedAGame(playerIds: readonly string[], owner: RosterOwner): Promise<boolean>;
   /**
    * Moves a guest row's attendance (earliest join, latest leave), games and sit-outs onto
-   * another roster row, dropping duplicates and any sit-out in a round the target now plays,
-   * then deletes the guest row.
+   * another roster row, dropping duplicates, then deletes the guest row.
    */
   foldPlayerInto(sourcePlayerId: string, targetPlayerId: string): Promise<void>;
   /**

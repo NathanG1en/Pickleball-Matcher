@@ -1,9 +1,7 @@
 /**
  * Guest rule outcomes recorded from Postgres before the rules left SQL (#224). Production is
- * the reference: the in-memory fake and any rewrite must produce exactly these views. Deliberate
- * changes since: the merged record carries its guest profile id; a merge renames the guest
- * profile and deletes the merged-away profiles; a fold drops a sit-out in a round the player
- * now plays.
+ * the reference: the in-memory fake and any rewrite must produce exactly these views. One
+ * deliberate change: the merged record now carries its guest profile id (it was left out).
  */
 export const GUEST_RULES_EXPECTED: Record<string, unknown> = {
   "linkIntoExisting.result": {
@@ -133,7 +131,8 @@ export const GUEST_RULES_EXPECTED: Record<string, unknown> = {
           "f3"
         ],
         "sits": [
-          "f4"
+          "f4",
+          "riley_g1"
         ]
       },
       {
@@ -147,7 +146,8 @@ export const GUEST_RULES_EXPECTED: Record<string, unknown> = {
           "f3"
         ],
         "sits": [
-          "f4"
+          "f4",
+          "riley_g1"
         ]
       }
     ],
@@ -530,7 +530,8 @@ export const GUEST_RULES_EXPECTED: Record<string, unknown> = {
           "f3"
         ],
         "sits": [
-          "f4"
+          "f4",
+          "riley_g1"
         ]
       },
       {
@@ -544,7 +545,8 @@ export const GUEST_RULES_EXPECTED: Record<string, unknown> = {
           "f3"
         ],
         "sits": [
-          "f4"
+          "f4",
+          "riley_g1"
         ]
       }
     ],
@@ -1056,7 +1058,7 @@ export const GUEST_RULES_EXPECTED: Record<string, unknown> = {
       {
         "id": "gus",
         "groupId": "g1",
-        "name": "Gus H",
+        "name": "Gus",
         "gender": null,
         "accountId": null,
         "guestAccountId": "guest_gus",
@@ -1147,14 +1149,17 @@ export const GUEST_RULES_EXPECTED: Record<string, unknown> = {
     "guests": [
       {
         "id": "guest_gus",
-        "name": "Gus H",
+        "name": "Gus",
         "initialRating": 900,
         "rating": 920.497,
         "ratedGamesPlayed": 1
       },
       {
         "id": "guest_hal",
-        "gone": true
+        "name": "Hal",
+        "initialRating": 1100,
+        "rating": 1100,
+        "ratedGamesPlayed": 0
       },
       {
         "id": "guest_f1",

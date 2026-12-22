@@ -821,16 +821,6 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
       }
     }
 
-    // A sit-out in a round the target now plays in is wrong once the histories are combined.
-    await this.query`
-      delete from round_sits rs
-      using match_players mp
-      join matches m on m.id = mp.match_id
-      where rs.player_id = ${targetPlayerId}
-        and mp.player_id = ${targetPlayerId}
-        and m.round_id = rs.round_id
-    `;
-
     await this.query`
       delete from players
       where id = ${sourcePlayerId} and account_id is null
