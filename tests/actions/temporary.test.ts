@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveTemporaryGroupAction } from "@/app/actions/temporary";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type { GroupRecord, PlayerAccountRecord, PlayerRecord } from "@/lib/domain/types";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 const mockGetActivePlayerAccountId = vi.fn();
 
@@ -60,12 +60,12 @@ describe("saveTemporaryGroupAction", () => {
       groups: [existingGroup],
       players: [existingPlayerAlice],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
     mockGetActivePlayerAccountId.mockReturnValue(hostAccountId);
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.clearAllMocks();
   });
 

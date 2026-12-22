@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { submitSessionPickupGameAction } from "@/app/actions/sessions";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type {
   SessionRecord,
@@ -8,6 +7,7 @@ import type {
   RoundRecord,
   AttendanceRecord,
 } from "@/lib/domain/types";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -100,7 +100,7 @@ describe("submitSessionPickupGameAction", () => {
         { matchId: "m_1", playerId: "p4", team: 2, ratingBefore: 1000, ratingAfter: null },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   it("successfully creates a completed pickup game during an active round", async () => {

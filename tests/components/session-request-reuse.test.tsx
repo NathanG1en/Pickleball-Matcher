@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import ActiveSessionPage from "@/app/g/[groupId]/sessions/[sessionId]/page";
-import { setActionRepository } from "@/app/actions/action-context";
 import { seedSessionRequest, SessionRequestRepository } from "../fixtures/session-request";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }), redirect: (url: string) => { throw new Error(`REDIRECT:${url}`); } }));
 vi.mock("@/app/actions/action-context", async importOriginal => ({ ...await importOriginal<typeof import("@/app/actions/action-context")>(),
   getActivePlayerAccountId: async () => "batch-account-0", getActiveOrganizerSession: async () => null }));
 let repository: SessionRequestRepository;
-beforeEach(async () => { repository = new SessionRequestRepository(); await seedSessionRequest(repository); setActionRepository(repository); });
-afterEach(() => setActionRepository(null));
+beforeEach(async () => { repository = new SessionRequestRepository(); await seedSessionRequest(repository); setTestDependencies({ repository }); });
+afterEach(() => setTestDependencies(null));
 const renderPage = async () => renderToStaticMarkup(await ActiveSessionPage({ params: Promise.resolve({ groupId: "batch-group", sessionId: "batch-session" }) }));
 
 it("builds the organizer proposal from data already loaded once by the page", async () => {

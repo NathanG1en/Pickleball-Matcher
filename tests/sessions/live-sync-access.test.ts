@@ -4,6 +4,7 @@ import * as actionContext from "@/app/actions/action-context";
 import { GET as liveStampGET } from "@/app/api/groups/[groupId]/sessions/[sessionId]/live-stamp/route";
 import { GET as openPlaySyncGET } from "@/app/api/groups/[groupId]/sessions/[sessionId]/open-play-sync/route";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("@/app/actions/action-context", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/app/actions/action-context")>();
@@ -39,8 +40,8 @@ function signIn(accountId: string | null, guestPlayerId: string | null = null) {
 }
 
 describe("live session poll endpoints only answer people who can open the session (#219)", () => {
-  beforeEach(() => actionContext.setActionRepository(repository()));
-  afterEach(() => actionContext.setActionRepository(null));
+  beforeEach(() => setTestDependencies({ repository: repository() }));
+  afterEach(() => setTestDependencies(null));
 
   for (const [label, who] of [
     ["signed-out visitor", [null]],
@@ -82,8 +83,8 @@ describe("live session poll endpoints only answer people who can open the sessio
 });
 
 describe("getSessionLiveStampAction applies the same rule (#219)", () => {
-  beforeEach(() => actionContext.setActionRepository(repository()));
-  afterEach(() => actionContext.setActionRepository(null));
+  beforeEach(() => setTestDependencies({ repository: repository() }));
+  afterEach(() => setTestDependencies(null));
 
   it("refuses a non-member and answers a member", async () => {
     const { getSessionLiveStampAction } = await import("@/app/actions/sessions");

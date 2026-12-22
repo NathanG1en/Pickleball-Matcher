@@ -13,12 +13,12 @@ import {
   createPlayerAction,
   linkGuestPlayerAction,
 } from "@/app/actions/players";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import * as actionContext from "@/app/actions/action-context";
 import type { GroupOrganizerPermissionKey, GroupOrganizerRecord, PlayerRecord } from "@/lib/domain/types";
 import { AuthorizationError } from "@/lib/auth/authorize";
 import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -207,7 +207,7 @@ describe("GroupOrganizersPanel and Actions", () => {
   ];
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.clearAllMocks();
   });
 
@@ -796,7 +796,7 @@ describe("GroupOrganizersPanel and Actions", () => {
           },
         ],
       });
-      setActionRepository(repository);
+      setTestDependencies({ repository });
     });
 
     it("allows the host to remove a delegated group organizer", async () => {
@@ -908,7 +908,7 @@ describe("GroupOrganizersPanel and Actions", () => {
           },
         ],
       });
-      setActionRepository(repository);
+      setTestDependencies({ repository });
     });
 
     it("allows the host to remove a regular player", async () => {
@@ -1124,7 +1124,7 @@ describe("GroupOrganizersPanel and Actions", () => {
           },
         ],
       });
-      setActionRepository(repository);
+      setTestDependencies({ repository });
     });
 
     it("allows host to add a public user by username to a private group", async () => {
@@ -1331,7 +1331,7 @@ describe("GroupOrganizersPanel and Actions", () => {
           },
         ],
       });
-      setActionRepository(repository);
+      setTestDependencies({ repository });
     });
 
     it("allows host to link a guest player to a public player account", async () => {
@@ -1553,7 +1553,7 @@ describe("GroupOrganizersPanel and Actions", () => {
           },
         ],
       });
-      setActionRepository(repository);
+      setTestDependencies({ repository });
     });
 
     it("allows the host to transfer host privileges to another organizer with matching group name confirmation", async () => {

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignJWT } from "jose";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 // A per-test cookie jar and request headers standing in for next/headers.
 const jar = new Map<string, string>();
@@ -13,7 +14,7 @@ vi.mock("next/headers", () => ({
   headers: async () => requestHeaders,
 }));
 
-import { getActivePlayerAccountId, setActionRepository } from "@/app/actions/action-context";
+import { getActivePlayerAccountId } from "@/app/actions/action-context";
 import {
   playerLoginAction,
   playerSignupAction,
@@ -27,7 +28,7 @@ import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 const SECRET = "player-session-secret-for-auth-tests-32-bytes";
 
 async function signUp(repository: InMemoryRepositories, username = "rally_player", password = "original-password-1") {
-  setActionRepository(repository);
+  setTestDependencies({ repository });
   const result = await playerSignupAction({
     username, name: "Rally Player", password, skillLevel: "beginner", customRating: false, initialRating: 900,
   });
@@ -43,7 +44,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  setActionRepository(null);
+  setTestDependencies(null);
   vi.unstubAllEnvs();
 });
 

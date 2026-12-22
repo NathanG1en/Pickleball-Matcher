@@ -10,8 +10,8 @@ import {
   verifyEmailAction,
 } from "@/app/actions/player-account";
 import * as actionContext from "@/app/actions/action-context";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("@/app/actions/action-context", async (importOriginal) => {
   const actual = await importOriginal<typeof actionContext>();
@@ -23,7 +23,7 @@ vi.mock("@/app/actions/action-context", async (importOriginal) => {
 
 describe("Password recovery and email verification layer", () => {
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.unstubAllEnvs();
     vi.clearAllMocks();
   });
@@ -31,7 +31,7 @@ describe("Password recovery and email verification layer", () => {
   it("creates account with recovery email and creates a verification token", async () => {
     vi.stubEnv("PLAYER_SESSION_SECRET", "player-session-secret-for-auth-tests-32-bytes");
     const repository = new InMemoryRepositories();
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const result = await playerSignupAction({
       username: "pickle_ace",
@@ -58,7 +58,7 @@ describe("Password recovery and email verification layer", () => {
   it("handles password reset request and successfully updates password", async () => {
     vi.stubEnv("PLAYER_SESSION_SECRET", "player-session-secret-for-auth-tests-32-bytes");
     const repository = new InMemoryRepositories();
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     await playerSignupAction({
       username: "reset_tester",
@@ -120,7 +120,7 @@ describe("Password recovery and email verification layer", () => {
   it("allows existing users to add a recovery email and verify it", async () => {
     vi.stubEnv("PLAYER_SESSION_SECRET", "player-session-secret-for-auth-tests-32-bytes");
     const repository = new InMemoryRepositories();
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     // Existing user signs up with no email
     const signup = await playerSignupAction({
@@ -175,7 +175,7 @@ describe("Password recovery and email verification layer", () => {
     vi.stubEnv("PLAYER_SESSION_SECRET", "player-session-secret-for-auth-tests-32-bytes");
     vi.stubEnv("NEON_AUTH_BASE_URL", "https://ep-test.neonauth.aws.neon.tech/neondb/auth");
     const repository = new InMemoryRepositories();
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const signup = await playerSignupAction({
       username: "neon_user",
@@ -225,7 +225,7 @@ describe("Password recovery and email verification layer", () => {
     vi.stubEnv("PLAYER_SESSION_SECRET", "player-session-secret-for-auth-tests-32-bytes");
     vi.stubEnv("NEON_AUTH_BASE_URL", "https://ep-test.neonauth.aws.neon.tech/neondb/auth");
     const repository = new InMemoryRepositories();
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     await playerSignupAction({
       username: "neon_reset_user",

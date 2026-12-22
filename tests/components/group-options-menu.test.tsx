@@ -3,11 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { BackButton } from "@/components/ui/back-button";
 import { GroupOptionsMenu } from "@/components/groups/group-options-menu";
 import { deleteGroupAction } from "@/app/actions/group-settings";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import { AuthorizationError } from "@/lib/auth/authorize";
 import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
 import type { GroupOrganizerPermissionKey } from "@/lib/domain/types";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 let currentAccountId: string | null = null;
 
@@ -118,11 +118,11 @@ describe("Group Navigation and Options Menu", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     currentAccountId = null;
     vi.clearAllMocks();
   });

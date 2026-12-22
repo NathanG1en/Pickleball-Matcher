@@ -19,9 +19,9 @@ import { AccountOptionsMenu, LeaveGroupButton, PlayerProfileHeader, UserSettings
 import { AvatarPickerSheet } from "@/components/players/avatar-picker-sheet";
 import { validateEmailFormat } from "@/components/players/user-settings-modal";
 import { PushAlertsControl } from "@/components/polls/push-alerts-control";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import * as actionContext from "@/app/actions/action-context";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -50,7 +50,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.clearAllMocks();
   });
 
@@ -106,7 +106,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const pageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(pageElement);
@@ -168,7 +168,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const pageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(pageElement);
@@ -208,7 +208,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const result = await leavePublicGroupAction({ groupId: "grp_hosted" });
     expect(result).toEqual({ ok: false, error: "Hosts cannot leave their own group." });
@@ -238,7 +238,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const result = await leavePublicGroupAction({ groupId: "grp_member" });
     expect(result).toEqual({ ok: true, data: { groupId: "grp_member" } });
@@ -259,7 +259,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const pageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(pageElement);
@@ -343,7 +343,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
       groups: [],
       players: [],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const pageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(pageElement);
@@ -373,7 +373,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
       groups: [],
       players: [],
     });
-    setActionRepository(intermediateRepo);
+    setTestDependencies({ repository: intermediateRepo });
 
     const pageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(pageElement);
@@ -406,7 +406,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     // Another player's username -> unavailable (taken)
     const takenResult = await checkUsernameAvailabilityAction("taken_user");
@@ -448,7 +448,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     // Reject taken username
     const failResult = await updatePlayerUsernameAction({ username: "existing_user" });
@@ -490,7 +490,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     // Updating display name to match another user's display name succeeds
     const result = await updatePlayerProfileAction({ name: "Duplicate Name" });
@@ -514,7 +514,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const updateSpy = vi.spyOn(repository, "updatePlayerAccountName");
 
@@ -538,7 +538,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const result = await updatePlayerGenderAction({ gender: "female" });
     expect(result).toEqual({ ok: true, data: { gender: "female" } });
@@ -562,7 +562,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const updateSpy = vi.spyOn(repository, "updatePlayerAccountGender");
 
@@ -586,7 +586,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const result = await updatePlayerGenderAction({ gender: "other" });
     expect(result).toEqual({ ok: false, error: "Select a valid gender." });
@@ -653,7 +653,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
       { matchId: "m1", playerId: "p1", team: 1, ratingBefore: 1000, ratingAfter: 1025 },
       { matchId: "m2", playerId: "p2", team: 1, ratingBefore: 1025, ratingAfter: 1050 },
     );
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const pageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(pageElement);
@@ -704,7 +704,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
       { matchId: "m-open", playerId: "p1", team: 1, ratingBefore: 1000, ratingAfter: 1025 },
       { matchId: "m-regular", playerId: "p1", team: 1, ratingBefore: 1025, ratingAfter: 1050 },
     );
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const pageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(pageElement);
@@ -792,7 +792,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
       ratingBefore: 1000,
       ratingAfter: 1025,
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const pageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(pageElement);
@@ -837,7 +837,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const pageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(pageElement);
@@ -880,7 +880,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const pageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(pageElement);
@@ -954,7 +954,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
       groups: [],
       players: [],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const pageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(pageElement);
@@ -1279,7 +1279,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     // Rejects invalid email
     const invalidRes = await updatePlayerEmailAction({ email: "not-an-email" });
@@ -1333,7 +1333,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     // Resend fails when no email is attached yet
     const failResend = await resendVerificationEmailAction();
@@ -1389,7 +1389,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     // Rejects when new passwords don't match
     const mismatchRes = await updatePlayerPasswordAction({
@@ -1449,7 +1449,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const res = await updatePlayerPasswordAction({
       newPassword: "first-password-123",
@@ -1517,7 +1517,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const badColor = await updatePlayerAvatarAction({ avatarColor: "neon-red", avatarIcon: "paddle" });
     expect(badColor).toEqual({ ok: false, error: "Select a valid background color." });

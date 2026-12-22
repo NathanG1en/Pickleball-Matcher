@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteSessionAction } from "@/app/actions/sessions";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type { SessionRecord, PlayerRecord, StartedRoundRecord } from "@/lib/domain/types";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -94,7 +94,7 @@ describe("deleteSessionAction", () => {
         { sessionId: "ses_1", playerId: "p2", joinedRound: 1, leftRound: null },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   it("deletes a session and its associated rounds, matches, and attendance", async () => {

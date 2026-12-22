@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "crypto";
 
-import { setActionRepository } from "@/app/actions/action-context";
 import { updateGroupOrganizersAction } from "@/app/actions/group-organizers";
 import {
   playerSignupAction,
@@ -14,6 +13,7 @@ import { createTournamentAction } from "@/app/actions/tournaments";
 import { recordTrainingResultAction } from "@/app/actions/training";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type { PlayerRecord } from "@/lib/domain/types";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 /**
  * #225: each of these actions makes several writes that must land together. Every test
@@ -69,11 +69,11 @@ describe("multi-write actions are single transactions (#225)", () => {
         higherIsBetter: true, isActive: true, createdAt: new Date(), updatedAt: new Date(),
       }],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });

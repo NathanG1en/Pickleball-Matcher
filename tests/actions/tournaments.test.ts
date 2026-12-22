@@ -14,8 +14,8 @@ import {
   updateTournamentStatusAction,
 } from "@/app/actions/tournaments";
 import { generateBracket, setMatchWinner } from "@/lib/tournament/bracket";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -45,7 +45,7 @@ describe("Tournament Server Actions", () => {
       players: samplePlayers,
       tournaments: [],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   it("creates a tournament with selected divisions and randomized brackets", async () => {

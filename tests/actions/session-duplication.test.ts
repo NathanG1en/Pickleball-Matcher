@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { duplicateSessionAction, changeAttendanceAction } from "@/app/actions/sessions";
 import { addOpenPlayPlayerAction, removeOpenPlayPlayerAction } from "@/app/actions/open-play";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type { SessionRecord, PlayerRecord } from "@/lib/domain/types";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -94,7 +94,7 @@ describe("duplicateSessionAction", () => {
         { sessionId: "ses_open_play", playerId: "p3", joinedRound: 1, leftRound: 1 },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   it("duplicates a normal session with attendance from the end of the session and no stored date-based custom name", async () => {

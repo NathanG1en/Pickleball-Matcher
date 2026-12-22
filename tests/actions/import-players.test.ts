@@ -7,8 +7,8 @@ import {
   resolveImportUsernamesAction,
 } from "@/app/actions/players";
 import * as actionContext from "@/app/actions/action-context";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -168,12 +168,12 @@ describe("player import server actions", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("acc_host");
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.clearAllMocks();
   });
 
