@@ -1,4 +1,4 @@
-import type { DomainRepository } from "@/lib/domain/repositories";
+import type { ReplayRepository } from "@/lib/domain/repositories";
 import type { PlayerRecord, PlayerSynergyRecord, RatingSnapshot, ReplayMatch } from "@/lib/domain/types";
 import { calculateRatingReplay } from "@/lib/domain/rating-replay";
 import { expectedScore } from "@/lib/matchmaking/rating";
@@ -43,7 +43,7 @@ export function calculateSynergyReplay(
  * Rebuild last in the mutation's transaction. The caller must acquire the same
  * reentrant lock before source/rating writes so concurrent replays lock in order.
  */
-export async function replaySynergies(repository: DomainRepository): Promise<void> {
+export async function replaySynergies(repository: ReplayRepository): Promise<void> {
   await repository.lockSynergyState();
   const { players, history, replay } = await loadGlobalReplay(repository);
   await repository.replaceSynergyState(calculateSynergyReplay(players, history, replay.snapshots));
@@ -54,14 +54,14 @@ export async function replaySynergies(repository: DomainRepository): Promise<voi
  * Callers must hold the chemistry lock before changing source matches, just as
  * for replaySynergies. Keep this last, after every source mutation in the tx.
  */
-export async function replayRatingsAndSynergies(groupId: string, repository: DomainRepository): Promise<void> {
+export async function replayRatingsAndSynergies(groupId: string, repository: ReplayRepository): Promise<void> {
   await repository.lockSynergyState();
   const { players, history, replay } = await loadGlobalReplay(repository);
   await repository.replaceRatingState(groupId, replay.players, replay.snapshots);
   await repository.replaceSynergyState(calculateSynergyReplay(players, history, replay.snapshots));
 }
 
-async function loadGlobalReplay(repository: DomainRepository) {
+async function loadGlobalReplay(repository: ReplayRepository) {
   const players = await repository.listPlayers(undefined, { includeInactive: true });
   const history = await repository.listReplayMatches();
   return { players, history, replay: calculateRatingReplay(players, history) };

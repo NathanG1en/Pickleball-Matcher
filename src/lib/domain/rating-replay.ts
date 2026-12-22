@@ -1,4 +1,4 @@
-import type { DomainRepository } from "@/lib/domain/repositories";
+import type { ReplayRepository } from "@/lib/domain/repositories";
 import type { PlayerRecord, ReplayMatch, RatingReplayResult, RatingSnapshot } from "@/lib/domain/types";
 import { rateMatch } from "@/lib/matchmaking/rating";
 
@@ -106,7 +106,7 @@ export function calculateRatingReplay(
 
 export async function replayRatings(
   groupId: string,
-  repository: DomainRepository,
+  repository: ReplayRepository,
 ): Promise<RatingReplayResult> {
   const players = await repository.listPlayers(undefined, { includeInactive: true });
   const matches = await repository.listReplayMatches();

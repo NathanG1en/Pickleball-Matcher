@@ -1,5 +1,5 @@
 import { isWithinRevisionWindow, parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
-import type { DomainRepository } from "@/lib/domain/repositories";
+import type { GroupRepository } from "@/lib/domain/repositories";
 import type {
   GroupOrganizerPermissionKey,
   GroupOrganizerPermissions,
@@ -20,7 +20,7 @@ export function actorOf(accountId: string | null, guestPlayerId: string | null =
   return { accountId, guestPlayerId: async () => guestPlayerId };
 }
 
-type GroupAccessRepository = Pick<DomainRepository, "getGroup" | "isGroupOrganizer" | "listPlayers">;
+type GroupAccessRepository = Pick<GroupRepository, "getGroup" | "isGroupOrganizer" | "listPlayers">;
 
 /**
  * What an actor is to one group. Each fact is loaded the first time a rule asks for it and

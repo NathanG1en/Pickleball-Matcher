@@ -1,4 +1,4 @@
-import type { DomainRepository } from "@/lib/domain/repositories";
+import type { GroupRepository, IdentityRepository, RatingRepository, RecapQueries } from "@/lib/domain/repositories";
 import type { PlayerAccountRecord } from "@/lib/domain/types";
 import { toSynergyPercent } from "@/lib/synergy/display";
 import { buildPlayerRecap, type PlayerRecapData } from "./recap-engine";
@@ -17,7 +17,7 @@ export interface RecapChemistryPartner {
  * profile's Chemistry Spotlight (`getBestPartner`).
  */
 export async function loadRecapChemistryPartner(
-  repository: Pick<DomainRepository, "getBestPartner" | "getPlayerAccount">,
+  repository: Pick<RatingRepository, "getBestPartner"> & Pick<IdentityRepository, "getPlayerAccount">,
   accountId: string,
 ): Promise<RecapChemistryPartner | null> {
   const best = await repository.getBestPartner(accountId);
@@ -34,10 +34,8 @@ export async function loadRecapChemistryPartner(
 }
 
 export async function loadPlayerRecap(
-  repository: Pick<
-    DomainRepository,
-    "getBestPartner" | "getPlayerAccount" | "listPlayerRecapMatches" | "listGroupRecapMatches" | "listPlayers"
-  >,
+  repository: Pick<RatingRepository, "getBestPartner"> & Pick<IdentityRepository, "getPlayerAccount">
+    & RecapQueries & Pick<GroupRepository, "listPlayers">,
   account: Pick<PlayerAccountRecord, "id" | "name">,
   year: number,
 ): Promise<PlayerRecapData> {

@@ -53,22 +53,8 @@ export interface VersionedUpdate<T> {
   readonly expectedVersion: number;
 }
 
-export interface DomainRepository {
-  /**
-   * Run `operation` atomically. Nested calls act as savepoints: the inner work
-   * sees the outer transaction's writes, and an inner failure rolls back only
-   * the inner work (#228).
-   */
-  transaction<T>(operation: (repository: DomainRepository) => Promise<T>): Promise<T>;
-  getGroup(groupId: string): Promise<GroupRecord | null>;
-  getGroupsByName(name: string): Promise<readonly GroupRecord[]>;
-  listPublicGroups(search: string, accountId?: string): Promise<readonly PublicGroupRecord[]>;
-  listAccountGroups(accountId: string): Promise<readonly PublicGroupRecord[]>;
-  isGroupOrganizer(groupId: string, accountId: string): Promise<boolean>;
-  addGroupOrganizer(groupId: string, accountId: string): Promise<void>;
-  removeGroupOrganizer(groupId: string, accountId: string): Promise<void>;
-  listGroupOrganizers(groupId: string): Promise<readonly GroupOrganizerRecord[]>;
-  transferGroupHost(groupId: string, newHostAccountId: string): Promise<void>;
+/** Player accounts, sign-in tokens and OAuth links. */
+export interface IdentityRepository {
   getPlayerAccount(accountId: string): Promise<PlayerAccountRecord | null>;
   getPlayerAccountByUsername(username: string): Promise<PlayerAccountRecord | null>;
   getPlayerAccountByEmail(email: string): Promise<PlayerAccountRecord | null>;
@@ -100,15 +86,39 @@ export interface DomainRepository {
   getOAuthAccount(provider: string, providerUserId: string): Promise<OAuthAccountRecord | null>;
   listOAuthAccountsForPlayer(accountId: string): Promise<readonly OAuthAccountRecord[]>;
   updatePlayerPrivacy(accountId: string, isPublic: boolean, visibilitySettings?: ProfileVisibilitySettings): Promise<void>;
-  listPairSynergies(accountIds: readonly string[]): Promise<readonly PlayerSynergyRecord[]>;
-  getPairSynergy(accountIdA: string, accountIdB: string): Promise<PlayerSynergyRecord | null>;
-  getBestPartner(accountId: string): Promise<{ partnerAccountId: string; username: string; synergyScore: number; matchesPlayed: number } | null>;
-  recordMatchesSynergy(pairResults: readonly PairMatchSynergyResult[]): Promise<void>;
-  /** Acquire before result/session mutations and rating writes to serialize chemistry writers. */
-  lockSynergyState(): Promise<void>;
-  replaceSynergyState(records: readonly PlayerSynergyRecord[]): Promise<void>;
   searchPlayerAccounts(query: string, limit?: number): Promise<readonly PlayerAccountRecord[]>;
   listPlayerAccounts(search?: string, limit?: number): Promise<readonly PlayerAccountRecord[]>;
+}
+
+/** Groups, organizers, the roster and guest profiles. */
+export interface GroupRepository {
+  getGroup(groupId: string): Promise<GroupRecord | null>;
+  getGroupsByName(name: string): Promise<readonly GroupRecord[]>;
+  listPublicGroups(search: string, accountId?: string): Promise<readonly PublicGroupRecord[]>;
+  listAccountGroups(accountId: string): Promise<readonly PublicGroupRecord[]>;
+  insertGroup(group: GroupRecord): Promise<void>;
+  updateGroupVisibility(groupId: string, isPublic: boolean): Promise<void>;
+  updateGroupName(groupId: string, name: string): Promise<void>;
+  updateGroupOrganizerPermissions(groupId: string, permissions: GroupOrganizerPermissions): Promise<void>;
+  deleteGroup(groupId: string): Promise<void>;
+  isGroupOrganizer(groupId: string, accountId: string): Promise<boolean>;
+  addGroupOrganizer(groupId: string, accountId: string): Promise<void>;
+  removeGroupOrganizer(groupId: string, accountId: string): Promise<void>;
+  listGroupOrganizers(groupId: string): Promise<readonly GroupOrganizerRecord[]>;
+  transferGroupHost(groupId: string, newHostAccountId: string): Promise<void>;
+  joinPublicGroup(accountId: string, groupId: string): Promise<PlayerRecord | null>;
+  leavePublicGroup(accountId: string, groupId: string): Promise<boolean>;
+  listPlayers(groupId?: string, options?: { includeInactive?: boolean }): Promise<readonly PlayerRecord[]>;
+  createPlayer(player: PlayerRecord): Promise<void>;
+  updatePlayer(player: Partial<PlayerRecord> & { id: string; groupId: string }): Promise<void>;
+  deletePlayer(playerId: string, groupId: string): Promise<void>;
+  removePlayerFromGroup(playerId: string, groupId: string): Promise<boolean>;
+  mergeGuestPlayers(
+    groupId: string,
+    targetPlayerId: string,
+    sourcePlayerIds: readonly string[],
+    mergedName: string,
+  ): Promise<PlayerRecord>;
   addPlayerToGroup(accountId: string, groupId: string): Promise<PlayerRecord | null>;
   linkGuestPlayer(groupId: string, playerId: string, accountId: string): Promise<PlayerRecord | null>;
   getGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null>;
@@ -135,39 +145,20 @@ export interface DomainRepository {
     accountId: string,
   ): Promise<{ username: string; mergedGroupIds: readonly string[] } | null>;
   countGuestAccountRatedGroups(guestAccountId: string): Promise<number>;
-  joinPublicGroup(accountId: string, groupId: string): Promise<PlayerRecord | null>;
-  leavePublicGroup(accountId: string, groupId: string): Promise<boolean>;
-  updateGroupVisibility(groupId: string, isPublic: boolean): Promise<void>;
-  updateGroupName(groupId: string, name: string): Promise<void>;
-  updateGroupOrganizerPermissions(groupId: string, permissions: GroupOrganizerPermissions): Promise<void>;
-  deleteGroup(groupId: string): Promise<void>;
-  listPlayerSessionHistory(accountId: string): Promise<readonly PlayerSessionHistoryRecord[]>;
-  listPlayerRecapMatches(accountId: string, year: number): Promise<readonly PlayerRecapMatch[]>;
-  listGroupRecapMatches(groupId: string, year: number): Promise<readonly GroupRecapMatch[]>;
-  insertGroup(group: GroupRecord): Promise<void>;
-  lockPartnerRequests(sessionId: string): Promise<void>;
+}
+
+/** Sessions, attendance, rounds, games and partner requests. */
+export interface PlayRepository {
   /** Serialize session starts for one group inside a transaction (#225). */
   lockGroupSessionStart(groupId: string): Promise<void>;
-  listPartnerRequests(sessionId: string): Promise<readonly PartnerRequestRecord[]>;
-  getPartnerRequest(requestId: string): Promise<PartnerRequestRecord | null>;
-  insertPartnerRequest(request: PartnerRequestRecord): Promise<void>;
-  updatePartnerRequest(request: PartnerRequestRecord, expectedVersion: number): Promise<PartnerRequestRecord>;
   getSession(sessionId: string): Promise<SessionRecord | null>;
   listSessions(groupId: string): Promise<readonly SessionRecord[]>;
+  insertSession(session: SessionRecord, attendance: readonly AttendanceRecord[]): Promise<void>;
+  updateSession(session: SessionRecord, expectedVersion: number): Promise<SessionRecord>;
   updateSessionName(sessionId: string, name: string): Promise<void>;
   deleteSession(sessionId: string, groupId: string): Promise<void>;
-  listPlayers(groupId?: string, options?: { includeInactive?: boolean }): Promise<readonly PlayerRecord[]>;
-  createPlayer(player: PlayerRecord): Promise<void>;
-  updatePlayer(player: Partial<PlayerRecord> & { id: string; groupId: string }): Promise<void>;
-  deletePlayer(playerId: string, groupId: string): Promise<void>;
-  removePlayerFromGroup(playerId: string, groupId: string): Promise<boolean>;
-  mergeGuestPlayers(
-    groupId: string,
-    targetPlayerId: string,
-    sourcePlayerIds: readonly string[],
-    mergedName: string,
-  ): Promise<PlayerRecord>;
   listAttendance(sessionId: string): Promise<readonly AttendanceRecord[]>;
+  saveAttendance(attendance: AttendanceRecord): Promise<void>;
   listStartedRounds(sessionId: string): Promise<readonly StartedRoundRecord[]>;
   /**
    * Just the round and match fields the live-session fingerprint reads, in round
@@ -178,22 +169,30 @@ export interface DomainRepository {
   listOpenPlaySyncRounds(sessionId: string): Promise<readonly OpenPlaySyncRound[]>;
   getRound(roundId: string): Promise<RoundRecord | null>;
   getRoundCompletionContext(roundId: string): Promise<RoundCompletionContext | null>;
-  getMatch(matchId: string): Promise<MatchRecord | null>;
-  getMatchResultContexts(matchIds: readonly string[]): Promise<readonly MatchResultContext[]>;
-  insertSession(session: SessionRecord, attendance: readonly AttendanceRecord[]): Promise<void>;
-  updateSession(session: SessionRecord, expectedVersion: number): Promise<SessionRecord>;
-  saveAttendance(attendance: AttendanceRecord): Promise<void>;
+  insertStartedRound(record: StartedRoundRecord): Promise<void>;
+  updateRound(round: RoundRecord, expectedVersion: number): Promise<RoundRecord>;
+  deleteRound(roundId: string): Promise<void>;
   addRoundSit(roundId: string, playerId: string): Promise<void>;
   removeRoundSit(roundId: string, playerId: string): Promise<void>;
-  insertStartedRound(record: StartedRoundRecord): Promise<void>;
+  getMatch(matchId: string): Promise<MatchRecord | null>;
+  getMatchResultContexts(matchIds: readonly string[]): Promise<readonly MatchResultContext[]>;
   insertMatch(match: MatchRecord, matchPlayers: readonly MatchPlayerRecord[]): Promise<void>;
   updateMatch(match: MatchRecord, expectedVersion: number): Promise<MatchRecord>;
   /** Update all matches in a transaction; any conflict must abort that transaction. */
   updateMatches(updates: readonly VersionedUpdate<MatchRecord>[]): Promise<readonly MatchRecord[]>;
   updateMatchPlayers(matchId: string, matchPlayers: readonly MatchPlayerRecord[]): Promise<void>;
   deleteMatch(matchId: string): Promise<void>;
-  updateRound(round: RoundRecord, expectedVersion: number): Promise<RoundRecord>;
-  deleteRound(roundId: string): Promise<void>;
+  lockPartnerRequests(sessionId: string): Promise<void>;
+  listPartnerRequests(sessionId: string): Promise<readonly PartnerRequestRecord[]>;
+  getPartnerRequest(requestId: string): Promise<PartnerRequestRecord | null>;
+  insertPartnerRequest(request: PartnerRequestRecord): Promise<void>;
+  updatePartnerRequest(request: PartnerRequestRecord, expectedVersion: number): Promise<PartnerRequestRecord>;
+}
+
+/** Ratings and chemistry, rebuilt by replay. */
+export interface RatingRepository {
+  /** Acquire before result/session mutations and rating writes to serialize chemistry writers. */
+  lockSynergyState(): Promise<void>;
   listReplayMatches(groupId?: string): Promise<readonly ReplayMatch[]>;
   replaceRatingState(
     groupId: string,
@@ -203,11 +202,24 @@ export interface DomainRepository {
     })[],
     snapshots: ReadonlyMap<string, readonly RatingSnapshot[]>,
   ): Promise<void>;
+  replaceSynergyState(records: readonly PlayerSynergyRecord[]): Promise<void>;
+  recordMatchesSynergy(pairResults: readonly PairMatchSynergyResult[]): Promise<void>;
+  listPairSynergies(accountIds: readonly string[]): Promise<readonly PlayerSynergyRecord[]>;
+  getPairSynergy(accountIdA: string, accountIdB: string): Promise<PlayerSynergyRecord | null>;
+  getBestPartner(accountId: string): Promise<{ partnerAccountId: string; username: string; synergyScore: number; matchesPlayed: number } | null>;
+}
+
+/** Tournaments and their brackets. */
+export interface TournamentRepository {
   getTournament(tournamentId: string): Promise<TournamentRecord | null>;
   listTournaments(groupId: string): Promise<readonly TournamentRecord[]>;
   createTournament(tournament: TournamentRecord): Promise<void>;
   updateTournament(tournament: TournamentRecord): Promise<void>;
   deleteTournament(tournamentId: string, groupId: string): Promise<void>;
+}
+
+/** Drills, training plans and results. */
+export interface TrainingRepository {
   listChallengeTemplates(groupId?: string): Promise<readonly ChallengeTemplateRecord[]>;
   getChallengeTemplate(id: string): Promise<ChallengeTemplateRecord | null>;
   getWeeklyTrainingPlan(groupId: string, year: number, weekNumber: number): Promise<{ plan: GroupTrainingPlanRecord; items: readonly GroupTrainingPlanItemRecord[] } | null>;
@@ -248,3 +260,27 @@ export interface DomainRepository {
   ): Promise<boolean>;
 }
 
+/** Read-only history and recap queries across sessions. */
+export interface RecapQueries {
+  listPlayerSessionHistory(accountId: string): Promise<readonly PlayerSessionHistoryRecord[]>;
+  listPlayerRecapMatches(accountId: string, year: number): Promise<readonly PlayerRecapMatch[]>;
+  listGroupRecapMatches(groupId: string, year: number): Promise<readonly GroupRecapMatch[]>;
+}
+
+/** What a rating and chemistry replay reads and writes: the roster plus the rating area. */
+export type ReplayRepository = Pick<GroupRepository, "listPlayers"> & RatingRepository;
+
+/**
+ * The whole persistence boundary (#224): one interface per area, so a service can ask
+ * for only the area it uses. Implementations still provide all of them.
+ */
+export interface DomainRepository
+  extends IdentityRepository, GroupRepository, PlayRepository, RatingRepository,
+    TournamentRepository, TrainingRepository, RecapQueries {
+  /**
+   * Run `operation` atomically. Nested calls act as savepoints: the inner work
+   * sees the outer transaction's writes, and an inner failure rolls back only
+   * the inner work (#228).
+   */
+  transaction<T>(operation: (repository: DomainRepository) => Promise<T>): Promise<T>;
+}

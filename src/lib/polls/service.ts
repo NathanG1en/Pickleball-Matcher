@@ -1,5 +1,8 @@
 import { actorOf, can, GroupAccess } from "@/lib/auth/group-access";
-import type { DomainRepository } from "@/lib/domain/repositories";
+import type { GroupRepository, IdentityRepository } from "@/lib/domain/repositories";
+
+/** What polls read from the domain: groups and the roster, plus player accounts (#224). */
+type PollDomainRepository = GroupRepository & Pick<IdentityRepository, "getPlayerAccount">;
 import {
   buildConfirmNotificationCopy,
   buildPublishNotificationCopy,
@@ -20,14 +23,14 @@ import {
 } from "./validation";
 
 export interface PollServiceDeps {
-  readonly domainRepo: DomainRepository;
+  readonly domainRepo: PollDomainRepository;
   readonly pollRepo: CourtPollRepository;
   readonly pushTransport: PushTransport;
   readonly now?: () => Date;
 }
 
 export async function isGroupPollHost(
-  domainRepo: DomainRepository,
+  domainRepo: PollDomainRepository,
   groupId: string,
   accountId: string,
 ): Promise<boolean> {
@@ -37,7 +40,7 @@ export async function isGroupPollHost(
 }
 
 export async function isGroupPollMember(
-  domainRepo: DomainRepository,
+  domainRepo: PollDomainRepository,
   groupId: string,
   accountId: string,
 ): Promise<boolean> {
@@ -47,7 +50,7 @@ export async function isGroupPollMember(
 }
 
 export async function getEligibleGroupAccountIds(
-  domainRepo: DomainRepository,
+  domainRepo: PollDomainRepository,
   groupId: string,
 ): Promise<{
   readonly groupName: string;
