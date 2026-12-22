@@ -192,7 +192,10 @@ export class GuestIdentityService {
     });
   }
 
-  /** Folds guest duplicates into one guest roster row and renames it. Throws for account rows. */
+  /**
+   * Folds guest duplicates into one guest roster row, renames it and its guest profile, and
+   * deletes the merged-away profiles nothing else uses. Throws for account rows.
+   */
   mergeGuestPlayers(
     groupId: string,
     targetPlayerId: string,
@@ -203,15 +206,21 @@ export class GuestIdentityService {
       const target = await tx.getRosterEntry(groupId, targetPlayerId);
       if (!target || target.accountId) throw new Error("Target player is not a valid guest player in this group.");
       const sources = sourcePlayerIds.filter((id) => id !== targetPlayerId);
+      const sourceProfileIds = new Set<string>();
       for (const id of sources) {
         const entry = await tx.getRosterEntry(groupId, id);
         if (!entry || entry.accountId) {
           throw new Error("One or more players to merge are not valid guest players in this group.");
         }
+        if (entry.guestAccountId && entry.guestAccountId !== target.guestAccountId) sourceProfileIds.add(entry.guestAccountId);
       }
 
       for (const id of sources) await tx.foldPlayerInto(id, targetPlayerId);
-      await tx.updateRosterEntry(targetPlayerId, { name: mergedName.trim() });
+      // The roster shows the guest profile's name, so rename through the profile (as editing a
+      // guest does), not just this row.
+      await tx.updatePlayer({ id: targetPlayerId, groupId, name: mergedName.trim() });
+      // A merged-away guest's profile goes too, unless it still has a row in another group.
+      for (const id of sourceProfileIds) await tx.deleteGuestAccount(id, { onlyIfUnused: true });
       await replayRatings(groupId, tx);
 
       const merged = await tx.getRosterEntry(groupId, targetPlayerId);
