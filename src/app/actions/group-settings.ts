@@ -47,11 +47,6 @@ export async function updateGroupNameAction(input: unknown): Promise<{ ok: boole
     const trimmed = data.name.trim();
     if (trimmed === group.name.trim()) return { ok: true };
 
-    const existing = await repository.getGroupsByName(trimmed);
-    if (existing.some((g) => g.id !== group.id)) {
-      return { ok: false, error: "A group with this exact name already exists." };
-    }
-
     await repository.updateGroupName(group.id, trimmed);
     revalidatePath(`/g/${group.id}`);
     revalidatePath("/players");

@@ -136,7 +136,8 @@ describe("Reusable UI Components", () => {
       expect(html).toContain("View active courts and players");
       expect(html).toContain("Modal Body");
       expect(html).toContain('aria-label="Close dialog"');
-      expect(html).toContain("h-11 w-11");
+      expect(html).toContain("h-9 w-9");
+      expect(html).toContain("before:-inset-1");
       expect(html).toContain("<svg");
       expect(html).not.toContain("shadow-[8px_8px_0px_0px_#000]");
     });
@@ -393,7 +394,7 @@ describe("Reusable UI Components", () => {
   });
 
   describe("CloseButton", () => {
-    it("renders canonical 44x44 bordered white close button with XIcon", () => {
+    it("renders canonical 36x36 bordered white close button with 44x44 touch target and XIcon", () => {
       const html = renderToStaticMarkup(
         <CloseButton
           onClick={() => {}}
@@ -405,12 +406,21 @@ describe("Reusable UI Components", () => {
 
       expect(html).toContain('aria-label="Close test dialog"');
       expect(html).toContain('data-testid="test-close-btn"');
-      expect(html).toContain("h-11 w-11");
+      expect(html).toContain("h-9 w-9");
+      expect(html).toContain("before:-inset-1");
       expect(html).toContain("rounded-full");
       expect(html).toContain("border-2 border-black bg-white");
       expect(html).toContain("shadow-[2px_2px_0px_0px_#000]");
       expect(html).toContain("absolute top-4 right-4");
       expect(html).toContain("<svg");
+    });
+
+    it("adds relative positioning when no position class is passed", () => {
+      const html = renderToStaticMarkup(
+        <CloseButton onClick={() => {}} ariaLabel="Close" />
+      );
+
+      expect(html).toContain("relative flex h-9 w-9");
     });
   });
 });

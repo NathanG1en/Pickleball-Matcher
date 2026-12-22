@@ -51,4 +51,17 @@ describe("createAccountGroupAction error recovery", () => {
 
     expect(result).toEqual({ ok: false, error: "Sign in to your player account to create a group." });
   });
+
+  it("allows creating multiple groups with the exact same name", async () => {
+    const first = await createAccountGroupAction({ name: "Tuesday Doubles", isPublic: false });
+    const second = await createAccountGroupAction({ name: "Tuesday Doubles", isPublic: true });
+
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+    if (first.ok && second.ok) {
+      expect(first.data.groupId).not.toBe(second.data.groupId);
+      expect(first.data.name).toBe("Tuesday Doubles");
+      expect(second.data.name).toBe("Tuesday Doubles");
+    }
+  });
 });
