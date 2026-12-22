@@ -35,17 +35,15 @@ export class PostgresRecapQueries extends PostgresArea implements RecapQueries {
         from memberships p
         join match_players mp on mp.player_id = p.id
         join matches m on m.id = mp.match_id and m.status = 'completed'
-        join rounds r on r.id = m.round_id
-        join sessions s on s.id = r.session_id
+        join sessions s on s.id = m.session_id
         group by mp.player_id, s.id
       ), player_sessions as (
         select sa.player_id, sa.session_id
         from session_attendance sa
         union
-        select mp.player_id, r.session_id
+        select mp.player_id, m.session_id
         from match_players mp
         join matches m on m.id = mp.match_id
-        join rounds r on r.id = m.round_id
       )
       select s.id as session_id, g.id as group_id, g.name as group_name,
         s.started_at, coalesce(res.wins, 0)::int as wins,
@@ -115,8 +113,7 @@ export class PostgresRecapQueries extends PostgresArea implements RecapQueries {
       from players p
       join match_players mp_self on mp_self.player_id = p.id
       join matches m on m.id = mp_self.match_id and m.status = 'completed'
-      join rounds r on r.id = m.round_id
-      join sessions s on s.id = r.session_id
+      join sessions s on s.id = m.session_id
       join groups g on g.id = s.group_id
       where p.account_id = ${accountId}
         and m.team1_score is not null
@@ -208,8 +205,7 @@ export class PostgresRecapQueries extends PostgresArea implements RecapQueries {
         m.team1_score,
         m.team2_score
       from matches m
-      join rounds r on r.id = m.round_id
-      join sessions s on s.id = r.session_id
+      join sessions s on s.id = m.session_id
       where s.group_id = ${groupId}
         and m.status = 'completed'
         and m.team1_score is not null

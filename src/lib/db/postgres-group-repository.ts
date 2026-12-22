@@ -191,7 +191,7 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
       { sessions: string | number; wins: string | number; losses: string | number }[]
     >`
       select
-        count(distinct r.session_id) as sessions,
+        count(distinct m.session_id) as sessions,
         count(*) filter (
           where (mp.team = 1 and m.team1_score > m.team2_score)
              or (mp.team = 2 and m.team2_score > m.team1_score)
@@ -203,7 +203,6 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
       from players p
       join match_players mp on mp.player_id = p.id
       join matches m on m.id = mp.match_id
-      join rounds r on r.id = m.round_id
       where p.guest_account_id = ${guestAccountId}
         and m.status = 'completed'
         and m.team1_score is not null

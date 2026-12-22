@@ -263,8 +263,8 @@ export class PostgresPlayRepository extends PostgresArea implements PlayReposito
              m.completed_at, m.version, m.rated, s.group_id, s.id as session_id,
              r.status as round_status, s.status as session_status
       from matches m
+      join sessions s on s.id = m.session_id
       join rounds r on r.id = m.round_id
-      join sessions s on s.id = r.session_id
       where m.id = any(${[...matchIds]}::text[])
     `;
     return rows.map(row => ({ match: mapMatch(row), groupId: row.group_id,
@@ -370,11 +370,12 @@ export class PostgresPlayRepository extends PostgresArea implements PlayReposito
         ) returning id
       ), inserted_matches as (
         insert into matches (
-          id, round_id, court_number, status, team1_score, team2_score, completed_at, version, rated
+          id, round_id, session_id, court_number, status, team1_score, team2_score, completed_at, version, rated
         )
         select v.* from unnest(
           ${matches.map(match => match.id)}::text[],
           ${matches.map(match => match.roundId)}::text[],
+          ${matches.map(() => round.sessionId)}::text[],
           ${matches.map(match => match.courtNumber)}::int[],
           ${matches.map(match => match.status)}::text[],
           ${matches.map(match => match.team1Score)}::int[],
@@ -382,7 +383,7 @@ export class PostgresPlayRepository extends PostgresArea implements PlayReposito
           ${matches.map(match => match.completedAt?.toISOString() ?? null)}::timestamptz[],
           ${matches.map(match => match.version)}::int[],
           ${this.query.array(matches.map(match => match.rated ?? true), 16)}::boolean[]
-        ) as v(id, round_id, court_number, status, team1_score, team2_score, completed_at, version, rated)
+        ) as v(id, round_id, session_id, court_number, status, team1_score, team2_score, completed_at, version, rated)
         where exists (select 1 from inserted_round)
         returning id
       ), inserted_members as (
@@ -411,10 +412,10 @@ export class PostgresPlayRepository extends PostgresArea implements PlayReposito
   async insertMatch(match: MatchRecord, matchPlayers: readonly MatchPlayerRecord[]): Promise<void> {
     await this.query`
       insert into matches (
-        id, round_id, court_number, status, team1_score, team2_score, completed_at, version, rated
+        id, round_id, session_id, court_number, status, team1_score, team2_score, completed_at, version, rated
       ) values (
-        ${match.id}, ${match.roundId}, ${match.courtNumber}, ${match.status},
-        ${match.team1Score}, ${match.team2Score}, ${match.completedAt}, ${match.version}, ${match.rated ?? true}
+        ${match.id}, ${match.roundId}, (select session_id from rounds where id = ${match.roundId}), ${match.courtNumber},
+        ${match.status}, ${match.team1Score}, ${match.team2Score}, ${match.completedAt}, ${match.version}, ${match.rated ?? true}
       )
     `;
     if (matchPlayers.length > 0) {
