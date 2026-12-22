@@ -85,7 +85,6 @@ const mapPartnerRequest = (row: PartnerRequestRow): PartnerRequestRecord => ({
 type GroupRow = {
   id: string;
   name: string;
-  organizer_pin_hash: string;
   created_at: Date;
   is_public: boolean;
   owner_account_id: string | null;
@@ -507,7 +506,6 @@ const mapTrainingResult = (row: TrainingResultRow): TrainingResultRecord => ({
 const mapGroup = (row: GroupRow): GroupRecord => ({
   id: row.id,
   name: row.name,
-  organizerPinHash: row.organizer_pin_hash,
   createdAt: row.created_at,
   isPublic: row.is_public,
   ownerAccountId: row.owner_account_id,
@@ -702,7 +700,7 @@ export class PostgresRepositories implements DomainRepository {
 
   async getGroup(groupId: string): Promise<GroupRecord | null> {
     const rows = await this.query<GroupRow[]>`
-      select id, name, organizer_pin_hash, created_at, is_public, owner_account_id, organizer_permissions
+      select id, name, created_at, is_public, owner_account_id, organizer_permissions
       from groups where id = ${groupId}
     `;
     return rows[0] ? mapGroup(rows[0]) : null;
@@ -710,7 +708,7 @@ export class PostgresRepositories implements DomainRepository {
 
   async getGroupsByName(name: string): Promise<readonly GroupRecord[]> {
     const rows = await this.query<GroupRow[]>`
-      select id, name, organizer_pin_hash, created_at, is_public, owner_account_id, organizer_permissions
+      select id, name, created_at, is_public, owner_account_id, organizer_permissions
       from groups where name = ${name.trim()}
     `;
     return rows.map(mapGroup);
@@ -2417,8 +2415,8 @@ export class PostgresRepositories implements DomainRepository {
   async insertGroup(group: GroupRecord): Promise<void> {
     const permissions = JSON.stringify(group.organizerPermissions ?? DEFAULT_GROUP_ORGANIZER_PERMISSIONS);
     await this.query`
-      insert into groups (id, name, organizer_pin_hash, created_at, is_public, owner_account_id, organizer_permissions)
-      values (${group.id}, ${group.name}, ${group.organizerPinHash}, ${group.createdAt}, ${group.isPublic ?? false}, ${group.ownerAccountId ?? null}, ${permissions}::jsonb)
+      insert into groups (id, name, created_at, is_public, owner_account_id, organizer_permissions)
+      values (${group.id}, ${group.name}, ${group.createdAt}, ${group.isPublic ?? false}, ${group.ownerAccountId ?? null}, ${permissions}::jsonb)
     `;
   }
 

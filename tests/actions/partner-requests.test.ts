@@ -11,7 +11,7 @@ let repository: InMemoryRepositories;
 const base = { groupId: "g", sessionId: "s" };
 beforeEach(() => {
   accountId = "account-a"; guestId = null;
-  repository = new InMemoryRepositories({ groups: [{ id: "g", name: "Club", ownerAccountId: "host", organizerPinHash: "fixture", createdAt: new Date() }], groupOrganizers: [{ groupId: "g", accountId: "secondary" }],
+  repository = new InMemoryRepositories({ groups: [{ id: "g", name: "Club", ownerAccountId: "host", createdAt: new Date() }], groupOrganizers: [{ groupId: "g", accountId: "secondary" }],
     players: ["a", "b", "c", "d"].map(id => ({ id, groupId: "g", name: id, accountId: `account-${id}`, active: true, initialRating: 1000, rating: 1000, ratedGamesPlayed: 0 })),
     sessions: [{ id: "s", groupId: "g", courtCount: 1, currentRoundNumber: 0, status: "active", version: 1, startedAt: new Date(), endedAt: null }],
     attendance: ["a", "b", "c", "d"].map(playerId => ({ sessionId: "s", playerId, joinedRound: 1, leftRound: null })),

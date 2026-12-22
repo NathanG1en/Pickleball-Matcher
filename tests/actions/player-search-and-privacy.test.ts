@@ -33,7 +33,7 @@ describe("searchPlayersByUsernameAction and updatePlayerPrivacyAction", () => {
 
   beforeEach(() => {
     repository = new InMemoryRepositories({
-      groups: [{ id: "grp_1", name: "Pickle Club", organizerPinHash: "pin", createdAt: new Date(), isPublic: true }],
+      groups: [{ id: "grp_1", name: "Pickle Club", createdAt: new Date(), isPublic: true }],
       playerAccounts: [
         {
           id: "acc_pub",
@@ -109,7 +109,6 @@ describe("searchPlayersByUsernameAction and updatePlayerPrivacyAction", () => {
     const privGroup = {
       id: "grp_priv",
       name: "Private Pickle Club",
-      organizerPinHash: "pin",
       createdAt: new Date(),
       isPublic: false,
       ownerAccountId: "acc_pub",

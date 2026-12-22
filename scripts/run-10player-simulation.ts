@@ -273,7 +273,6 @@ async function runSimulation() {
   await repository.insertGroup({
     id: groupId,
     name: "10-Player Benchmark League",
-    organizerPinHash: "sim-pin-hash",
     createdAt: simDate,
   });
 

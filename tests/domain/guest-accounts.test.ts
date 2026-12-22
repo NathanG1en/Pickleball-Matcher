@@ -8,7 +8,6 @@ function makeGroup(id: string, name: string, ownerAccountId: string): GroupRecor
   return {
     id,
     name,
-    organizerPinHash: "hash",
     createdAt: new Date("2026-01-01T00:00:00Z"),
     isPublic: false,
     ownerAccountId,

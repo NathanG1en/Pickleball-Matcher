@@ -35,7 +35,6 @@ describe("one-time guest starting rating edit in updatePlayerAction", () => {
         {
           id: "grp_1",
           name: "Pickle Club",
-          organizerPinHash: "pin",
           createdAt: new Date(),
           isPublic: true,
           ownerAccountId: "acc_host",

@@ -51,7 +51,7 @@ try {
   const playerIds=Array.from({length:12},(_,i)=>`ply_club_profile_${i}`);
   await raw.transaction(async repository=>{
     for(let i=0;i<12;i++)await repository.createPlayerAccount({id:`usr_club_profile_${i}`,username:`club_profile_${i}`,name:`Profile Player ${i}`,passwordHash:hash,skillLevel:'intermediate',initialRating:1000+(i%5)*25,createdAt:new Date(),isPublic:false});
-    await repository.insertGroup({id:groupId,name:'Current Club Profiling',ownerAccountId:'usr_club_profile_0',organizerPinHash:hash,createdAt:new Date(),isPublic:false});
+    await repository.insertGroup({id:groupId,name:'Current Club Profiling',ownerAccountId:'usr_club_profile_0',createdAt:new Date(),isPublic:false});
     for(let i=0;i<12;i++)await repository.createPlayer({id:playerIds[i],accountId:`usr_club_profile_${i}`,groupId,name:`Profile Player ${i}`,initialRating:1000+(i%5)*25,rating:1000+(i%5)*25,ratedGamesPlayed:0,active:true});
   });
   // Warm a single ordinary connection, not ten simultaneously.

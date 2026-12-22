@@ -61,7 +61,7 @@ beforeEach(async () => {
     ('alice-account', 'alice', 'Alice', 'not-a-real-password', 'intermediate', 1000, 1000),
     ('bob-account', 'bobby', 'Bob', 'not-a-real-password', 'intermediate', 1000, 1000),
     ('dormant-account', 'dormant', 'Dormant', 'not-a-real-password', 'intermediate', 1000, 1000)`;
-  await admin`insert into groups (id, name, organizer_pin_hash) values ('g1', 'One', 'unused'), ('g2', 'Two', 'unused')`;
+  await admin`insert into groups (id, name) values ('g1', 'One'), ('g2', 'Two')`;
   const players = [
     ["a1", "g1", "Alice", "alice-account"], ["a2", "g2", "Alice", "alice-account"],
     ["b1", "g1", "Bob", "bob-account"], ["b2", "g2", "Bob", "bob-account"],

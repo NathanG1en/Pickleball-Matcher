@@ -45,7 +45,7 @@ it("persists shared accounts, guests, and snapshots in one statement without rew
 });
 
 it("preserves last supplied account precedence, propagates to inactive aliases, and updates guests independently", async () => {
-  await repository.insertGroup({ id: "other-group", name: "Other", organizerPinHash: "fixture", createdAt: batchNow });
+  await repository.insertGroup({ id: "other-group", name: "Other", createdAt: batchNow });
   await repository.createPlayer({ id: "alias", accountId: "batch-account-0", groupId: "other-group", name: "Alias", initialRating: 1000, rating: 900, ratedGamesPlayed: 0, active: false });
   await repository.createPlayer({ id: "guest", groupId: "other-group", name: "Guest", initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true });
   const players = [

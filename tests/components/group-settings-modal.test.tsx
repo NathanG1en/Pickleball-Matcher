@@ -143,7 +143,6 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
         {
           id: "g1",
           name: "Metro Picklers",
-          organizerPinHash: "hash",
           createdAt: new Date(),
           isPublic: false,
           ownerAccountId: hostAccountId,

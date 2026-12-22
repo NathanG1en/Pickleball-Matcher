@@ -2,10 +2,17 @@ import type { DomainRepository } from "@/lib/domain/repositories";
 import type { MatchRecord, RoundRecord } from "@/lib/domain/types";
 
 export const batchNow = new Date("2026-10-31T12:00:00Z");
+
+/**
+ * session-action-equivalence replays these seeds through a frozen copy of the app (88655f2),
+ * whose insertGroup still writes the retired organizer_pin_hash column (#226). Current code
+ * ignores the field.
+ */
+export const LEGACY_GROUP_FIELDS = { organizerPinHash: "fixture" };
 const breakdown = { playingTime: 0, consecutiveSit: 0, partnerRepeat: 0, skillBalance: 0, opponentRepeat: 0, tieBreak: 0, total: 0 };
 
 export async function seedBatchScores(repository: DomainRepository, courts = 4) {
-  await repository.insertGroup({ id: "batch-group", name: "Batch Scores", organizerPinHash: "fixture", createdAt: batchNow });
+  await repository.insertGroup({ id: "batch-group", name: "Batch Scores", createdAt: batchNow, ...LEGACY_GROUP_FIELDS });
   const playerIds = Array.from({ length: courts * 4 }, (_, i) => `batch-player-${i}`);
   for (const [i, id] of playerIds.entries()) {
     await repository.createPlayerAccount({ id: `batch-account-${i}`, username: `batch_${i}`, name: id, passwordHash: "fixture", initialRating: 1000, skillLevel: "intermediate", createdAt: batchNow });
@@ -21,7 +28,7 @@ export async function seedBatchScores(repository: DomainRepository, courts = 4) 
 
 export async function addOtherSessionMatch(repository: DomainRepository, foreignGroup = false) {
   const groupId = foreignGroup ? "other-group" : "batch-group";
-  if (foreignGroup) await repository.insertGroup({ id: groupId, name: groupId, organizerPinHash: "fixture", createdAt: batchNow });
+  if (foreignGroup) await repository.insertGroup({ id: groupId, name: groupId, createdAt: batchNow, ...LEGACY_GROUP_FIELDS });
   await repository.insertSession({ id: "other-session", groupId, courtCount: 1, status: "active", currentRoundNumber: 1, startedAt: batchNow, endedAt: null, version: 1 }, []);
   await repository.insertStartedRound({ round: { id: "other-round", sessionId: "other-session", roundNumber: 1, status: "started", seed: 1, scoreBreakdown: breakdown, createdAt: batchNow, startedAt: batchNow, completedAt: null, version: 1 }, matches: [{ id: "other-match", roundId: "other-round", courtNumber: 1, status: "pending", team1Score: null, team2Score: null, completedAt: null, version: 1, rated: true }], matchPlayers: [], sits: [] });
 }
