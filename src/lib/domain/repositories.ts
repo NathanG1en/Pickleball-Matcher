@@ -39,6 +39,7 @@ import type {
   PartnerTrainingRequest,
   TrainingProgressSummary,
   LiveStampRound,
+  OpenPlaySyncRound,
 } from "@/lib/domain/types";
 
 export interface DomainRepository {
@@ -162,6 +163,8 @@ export interface DomainRepository {
    * order (#234). Cheap enough to poll; use listStartedRounds for anything else.
    */
   listLiveStampRounds(sessionId: string): Promise<readonly LiveStampRound[]>;
+  /** Only the round, game and team fields the Open Play sync poll reads (#234). */
+  listOpenPlaySyncRounds(sessionId: string): Promise<readonly OpenPlaySyncRound[]>;
   getRound(roundId: string): Promise<RoundRecord | null>;
   getRoundCompletionContext(roundId: string): Promise<RoundCompletionContext | null>;
   getMatch(matchId: string): Promise<MatchRecord | null>;

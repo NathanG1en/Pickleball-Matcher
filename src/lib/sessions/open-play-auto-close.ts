@@ -1,4 +1,10 @@
-import type { SessionRecord, StartedRoundRecord } from "@/lib/domain/types";
+import type { MatchRecord, RoundRecord, SessionRecord, StartedRoundRecord } from "@/lib/domain/types";
+
+/** The parts of a round the inactivity rules read; a full StartedRoundRecord fits (#234). */
+type ActivityRound = {
+  readonly round: Pick<RoundRecord, "status" | "createdAt" | "completedAt" | "version">;
+  readonly matches: readonly Pick<MatchRecord, "status" | "completedAt">[];
+};
 import type { DomainRepository } from "@/lib/domain/repositories";
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 
@@ -16,7 +22,7 @@ export const OPEN_PLAY_INACTIVITY_TIMEOUT_MS = 4 * 60 * 60 * 1000;
  */
 export function getOpenPlayLastActivityAt(
   session: SessionRecord,
-  startedRounds: readonly StartedRoundRecord[],
+  startedRounds: readonly ActivityRound[],
 ): Date {
   let latestMs = session.startedAt.getTime();
   for (const sr of startedRounds) {
@@ -36,7 +42,7 @@ export function getOpenPlayLastActivityAt(
 
 export function shouldAutoCloseOpenPlay(
   session: SessionRecord,
-  startedRounds: readonly StartedRoundRecord[],
+  startedRounds: readonly ActivityRound[],
   now: Date,
 ): boolean {
   if (session.type !== "open_play" || session.status !== "active") {
@@ -53,7 +59,7 @@ export function shouldAutoCloseOpenPlay(
  */
 export function computeOpenPlayAutoCloseEndedAt(
   session: SessionRecord,
-  startedRounds: readonly StartedRoundRecord[],
+  startedRounds: readonly ActivityRound[],
   now: Date,
 ): Date {
   let latestMatchMs = 0;
@@ -77,11 +83,11 @@ export function computeOpenPlayAutoCloseEndedAt(
  * completed at `endedAt`, and every started round completed with it. Pure; the
  * persisted close below writes exactly this.
  */
-function closedOpenPlayState(
+function closedOpenPlayState<R extends ActivityRound>(
   session: SessionRecord,
-  startedRounds: readonly StartedRoundRecord[],
+  startedRounds: readonly R[],
   now: Date,
-): { session: SessionRecord; startedRounds: StartedRoundRecord[] } {
+): { session: SessionRecord; startedRounds: R[] } {
   const endedAt = computeOpenPlayAutoCloseEndedAt(session, startedRounds, now);
   return {
     session: { ...session, status: "completed", endedAt, version: session.version + 1 },
@@ -98,11 +104,11 @@ function closedOpenPlayState(
  * closed by the next write that touches the session (see `loadOpenPlaySessionForWrite`)
  * or the group's next session start.
  */
-export function viewOpenPlaySession(
+export function viewOpenPlaySession<R extends ActivityRound>(
   session: SessionRecord,
-  startedRounds: readonly StartedRoundRecord[],
+  startedRounds: readonly R[],
   now: Date,
-): { session: SessionRecord; startedRounds: readonly StartedRoundRecord[] } {
+): { session: SessionRecord; startedRounds: readonly R[] } {
   if (!shouldAutoCloseOpenPlay(session, startedRounds, now)) {
     return { session, startedRounds };
   }
