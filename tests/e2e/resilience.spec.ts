@@ -109,6 +109,22 @@ test("guest roster form has accessible names and passes an accessibility audit",
   }
 });
 
+test("a bottom sheet reopened during its close animation stays open", async ({ page }) => {
+  await createTestGroup(page, `Sheet reopen ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
+  const sheet = await openAddPlayerModal(page);
+  await sheet.getByRole("button", { name: "Close add player dialog", exact: true }).click();
+  // Reopen while the close animation still runs: wait two frames so the close
+  // has started, then dispatch the click, which skips Playwright's wait for the
+  // fading backdrop and so lands inside the animation.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.getByTestId("open-add-player-modal-button").dispatchEvent("click");
+  await expect(sheet).toBeVisible();
+  // The close animation's end must not hide the sheet that is open again.
+  await page.waitForTimeout(1500);
+  expect(await sheet.isVisible()).toBe(true);
+  await expect(sheet.locator("#roster-player-username")).toBeEditable();
+});
+
 test("home pickleball bounces once per browser session and leaves navigation usable", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Sheet } from "react-modal-sheet";
 import { CloseButton } from "@/components/ui/close-button";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
@@ -49,6 +49,10 @@ export function BottomSheet({
   const [shouldRender, setShouldRender] = useState(isOpen);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const containerRef = useRef<HTMLDivElement>(null);
+  // react-modal-sheet calls the onCloseEnd it captured when the sheet closed,
+  // after the close animation. If the sheet was reopened meanwhile, that
+  // callback must see the current open state, not the one it closed with.
+  const isOpenRef = useRef(isOpen);
   const isDesktop = useSyncExternalStore(
     subscribeMediaQuery,
     getIsDesktopSnapshot,
@@ -79,12 +83,16 @@ export function BottomSheet({
     };
   }, [isOpen, onClose]);
 
+  useLayoutEffect(() => {
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
+
   const handleCloseEnd = useCallback(() => {
-    if (!isOpen) {
+    if (!isOpenRef.current) {
       setShouldRender(false);
     }
     onCloseEnd?.();
-  }, [isOpen, onCloseEnd]);
+  }, [onCloseEnd]);
 
   if (!shouldRender) {
     return null;
