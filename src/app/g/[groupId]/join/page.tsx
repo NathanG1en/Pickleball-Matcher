@@ -3,9 +3,8 @@ import { notFound, redirect } from "next/navigation";
 
 import {
   getActionRepository,
-  getActivePlayerAccountId,
 } from "@/app/actions/action-context";
-import { getGuestPlayerIdForGroup } from "@/lib/auth/guest-session";
+import { getGroupAccess } from "@/app/actions/group-access";
 import { JoinGroupClient } from "./join-group-client";
 
 /** Only same-group paths are honoured, so a crafted link can't bounce players elsewhere. */
@@ -30,17 +29,15 @@ export default async function JoinGroupPage({
     notFound();
   }
 
-  const [players, accountId, guestPlayerId] = await Promise.all([
-    repository.listPlayers(groupId),
-    getActivePlayerAccountId(),
-    getGuestPlayerIdForGroup(groupId),
-  ]);
+  // Who the viewer is to this group, decided by the group policy (#226).
+  const players = await repository.listPlayers(groupId);
+  const access = await getGroupAccess(groupId, { group, roster: players });
+  const { accountId } = access;
 
   const account = accountId ? await repository.getPlayerAccount(accountId) : null;
-  const isAccountOrganizer = Boolean(accountId && (await repository.isGroupOrganizer(groupId, accountId)));
-  const isOrganizer = isAccountOrganizer;
-  const isAccountMember = Boolean(accountId && players.some((p) => p.accountId === accountId && p.active));
-  const guestPlayer = guestPlayerId ? players.find((p) => p.id === guestPlayerId && p.active) : null;
+  const isOrganizer = await access.isOrganizer();
+  const isAccountMember = Boolean(await access.accountPlayer());
+  const guestPlayer = await access.guestPlayer();
 
   // A member returning from sign-in should continue to the shared destination without another confirmation screen.
   if (continueTo && (isOrganizer || isAccountMember || guestPlayer)) {

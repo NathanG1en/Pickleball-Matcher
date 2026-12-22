@@ -87,7 +87,7 @@ test.describe("Resilience and Safe Drafts", () => {
 });
 
 test("guest roster form has accessible names and passes an accessibility audit", async ({ page }) => {
-  await createTestGroup(page, `Guest accessibility ${Date.now()}`);
+  await createTestGroup(page, `Guest accessibility ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   await expect(page.getByRole("heading", { name: "Roster (1)" })).toBeVisible();
   const sheet = await openAddPlayerModal(page);
   await sheet.getByRole("tab", { name: "Add Guest", exact: true }).click();

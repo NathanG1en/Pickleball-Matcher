@@ -320,7 +320,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
 
 test("tournament final waits for both semifinal qualifiers", async ({ page }) => {
   test.setTimeout(45_000);
-  await createTestGroup(page, `Tournament readiness ${Date.now()}`);
+  await createTestGroup(page, `Tournament readiness ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   await addGuestPlayersToRoster(page, ["Qualifier A", "Qualifier B"]);
   await page.getByRole("tab", { name: "Activity" }).click();
   await page.getByRole("link", { name: "+ Create Tournament", exact: true }).click();
@@ -387,7 +387,7 @@ test("restored temporary group calculates capacity from saved courts without a s
 test("round generation indicator follows pending requests and clears on success or failure", async ({ page }, testInfo) => {
   test.setTimeout(45_000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await createTestGroup(page, `Generation feedback ${Date.now()}`);
+  await createTestGroup(page, `Generation feedback ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   await addGuestPlayersToRoster(page, ["Generation Blake", "Generation Casey", "Generation Drew"]);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
@@ -470,7 +470,7 @@ test("session setup court settles once without replaying during attendance or co
       }
     });
   });
-  await createTestGroup(page, `Court illustration ${Date.now()}`);
+  await createTestGroup(page, `Court illustration ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   await addGuestPlayersToRoster(page, ["Court Canvas Blake", "Court Canvas Casey", "Court Canvas Drew"]);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
@@ -519,7 +519,7 @@ test("session setup court respects reduced motion and allows manual replay with 
     });
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await createTestGroup(page, `Static court ${Date.now()}`);
+  await createTestGroup(page, `Static court ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
 await page.getByRole("button", { name: "Select All", exact: true }).click();
@@ -543,7 +543,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
 
 test("mobile group dashboard puts Start New Session above the roster", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await createTestGroup(page, `Mobile Start League ${Date.now()}`);
+  await createTestGroup(page, `Mobile Start League ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
 
   const startButton = page.getByTestId("start-new-session-button");
   const rosterHeading = page.getByRole("heading", { name: /Roster \(/ });

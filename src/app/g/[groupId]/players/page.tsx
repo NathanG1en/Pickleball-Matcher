@@ -4,8 +4,8 @@ import { BackButton } from "@/components/ui/back-button";
 
 import {
   getActionRepository,
-  getActivePlayerAccountId,
 } from "@/app/actions/action-context";
+import { getGroupAccess } from "@/app/actions/group-access";
 import { PlayersClient } from "./players-client";
 
 export default async function GroupPlayersPage({
@@ -22,14 +22,11 @@ export default async function GroupPlayersPage({
 
   if (!group) redirect("/setup");
 
-  const [accountId, guestPlayerId] = await Promise.all([
-    getActivePlayerAccountId(),
-    (await import("@/lib/auth/guest-session")).getGuestPlayerIdForGroup(groupId),
-  ]);
-  const isOrganizer = Boolean(accountId && await repository.isGroupOrganizer(groupId, accountId));
-  const isGuestMember = Boolean(guestPlayerId && players.some((player) => player.id === guestPlayerId && player.active));
-  const isMember = Boolean(accountId && players.some((player) => player.accountId === accountId && player.active)) || isGuestMember;
-  const isPartOfGroup = isOrganizer || isMember;
+  // Who the viewer is to this group, decided by the group policy (#226).
+  const access = await getGroupAccess(groupId, { group, roster: players });
+  const { accountId } = access;
+  const isOrganizer = await access.isOrganizer();
+  const isPartOfGroup = isOrganizer || (await access.isMember());
 
   if (!isPartOfGroup && !group.isPublic) {
     if (!accountId) {

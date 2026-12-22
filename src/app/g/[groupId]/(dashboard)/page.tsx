@@ -7,6 +7,7 @@ import {
   getActionRepository,
   getActivePlayerAccountId,
 } from "@/app/actions/action-context";
+import { can, getGroupAccess } from "@/app/actions/group-access";
 import { RecentGroupTracker } from "@/components/groups/recent-group-tracker";
 import { HomeScreenTip } from "@/components/groups/home-screen-tip";
 import { GroupOrganizersPanel } from "@/components/groups/group-organizers-panel";
@@ -25,7 +26,6 @@ import { selectActiveOrUpcomingPolls } from "@/lib/polls/active";
 import type { CourtPollDetails } from "@/lib/polls/types";
 import { BackButton } from "@/components/ui/back-button";
 import { StartOpenPlayButton, StartSessionModal } from "@/components/groups/start-session-modal";
-import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
 import { viewOpenPlaySession } from "@/lib/sessions/open-play-auto-close";
 import { getFirstServingTeam } from "@/lib/rounds/first-serve";
 import { GroupTabs } from "@/components/groups/group-tabs";
@@ -33,7 +33,6 @@ import { GroupLeaderboard } from "@/components/groups/group-leaderboard";
 import { PlayerPreviewProvider } from "@/components/groups/player-preview-provider";
 import { RecentSessionSummaryStrip } from "@/components/groups/recent-session-summary-strip";
 import { GroupHeaderTitle } from "@/components/groups/group-header-title";
-import { getGuestPlayerIdForGroup } from "@/lib/auth/guest-session";
 import type { MatchRecord } from "@/lib/domain/types";
 import { getWeekNumberFromDate } from "@/lib/domain/training-calculator";
 import { toLastResultRecord } from "@/lib/domain/training-history";
@@ -90,29 +89,22 @@ export default async function GroupDashboardPage({
     }
   }
   let players = initialPlayers;
-  const [accountId, guestPlayerId] = await Promise.all([
-    getActivePlayerAccountId(),
-    getGuestPlayerIdForGroup(groupId),
-  ]);
-  const isAccountOrganizer = Boolean(accountId && await repository.isGroupOrganizer(groupId, accountId));
-  const isOrganizer = isAccountOrganizer;
-  const isHost = Boolean(accountId && group.ownerAccountId === accountId);
+  const accountId = await getActivePlayerAccountId();
+  const isHost = (await can(await getGroupAccess(groupId, { group, accountId }), "host")).allowed;
   if (isHost && accountId && !players.some((player) => player.accountId === accountId)) {
     await repository.addPlayerToGroup(accountId, groupId);
     players = await repository.listPlayers(groupId);
   }
 
-  const isGuestMember = Boolean(guestPlayerId && players.some((p) => p.id === guestPlayerId && p.active));
-  const isMember = Boolean(accountId && players.some((player) => player.accountId === accountId && player.active)) || isGuestMember;
+  // Who the viewer is to this group, decided by the group policy (#226).
+  const access = await getGroupAccess(groupId, { group, roster: players, accountId });
+  const isAccountOrganizer = await access.isOrganizer();
+  const isOrganizer = isAccountOrganizer;
+  const isGuestMember = Boolean(await access.guestPlayer());
+  const isMember = await access.isMember();
   const isPartOfGroup = isOrganizer || isMember;
-  const groupPermissions = parseGroupOrganizerPermissions(group.organizerPermissions);
-  const canStartOpenPlay =
-    isOrganizer || isHost || Boolean(isMember && accountId && groupPermissions.members_start_open_play);
-  const viewerPlayerId = accountId
-    ? players.find((player) => player.accountId === accountId && player.active)?.id ?? null
-    : isGuestMember
-      ? guestPlayerId
-      : null;
+  const canStartOpenPlay = (await can(access, "start_open_play")).allowed;
+  const viewerPlayerId = (await access.actingPlayer())?.id ?? null;
 
   if (!isPartOfGroup && !group.isPublic) {
     if (!accountId) {

@@ -3,7 +3,7 @@ import { createTestGroup, createAndSignInPlayer, openAddPlayerModal, closeAddPla
 
 test("a member requests a friend and an organizer approves it for future rounds", async ({ page, browser }, testInfo) => {
   test.setTimeout(45_000);
-  const { groupId } = await createTestGroup(page, `Partner requests ${Date.now()}`);
+  const { groupId } = await createTestGroup(page, `Partner requests ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   const memberContext = await browser.newContext();
   try {
     const memberPage = await memberContext.newPage();

@@ -1,4 +1,5 @@
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
+import { can, getGroupAccess } from "@/app/actions/group-access";
 import { TemporaryGroupClient } from "@/components/temporary/temporary-group-client";
 
 export default async function TemporaryGroupPage() {
@@ -11,8 +12,8 @@ export default async function TemporaryGroupPage() {
       const groups = await repository.listAccountGroups(accountId);
       const organized = await Promise.all(
         groups.map(async (g) => {
-          const isOrg = await repository.isGroupOrganizer(g.id, accountId);
-          if (!isOrg) return null;
+          const access = await getGroupAccess(g.id, { accountId });
+          if (!(await can(access, "organize")).allowed) return null;
           const players = await repository.listPlayers(g.id);
           return {
             id: g.id,

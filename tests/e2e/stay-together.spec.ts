@@ -3,7 +3,7 @@ import { createTestGroup, addGuestPlayersToRoster } from "./test-helpers";
 
 test("organizer saves and refreshes session partners before starting a paired round", async ({ page }, testInfo) => {
   test.setTimeout(45_000);
-  await createTestGroup(page, `Stay Together ${Date.now()}`);
+  await createTestGroup(page, `Stay Together ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   await addGuestPlayersToRoster(page, ["Alex Friend", "Sam Friend", "Casey Friend", "Drew Friend"]);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();

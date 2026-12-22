@@ -7,6 +7,7 @@ import {
   getActivePlayerAccountId,
   getActiveGuestPlayerId,
 } from "@/app/actions/action-context";
+import { can, getGroupAccess } from "@/app/actions/group-access";
 import { DrillLibrary, type DrillLibraryItem } from "@/components/training/drill-library";
 import { PersonalTrainingPlanCard } from "@/components/training/personal-training-plan-card";
 import { GroupWeeklyPlanCard } from "@/components/training/group-weekly-plan-card";
@@ -58,9 +59,8 @@ export default async function TrainingHubPage({
     group = fetchedGroup;
     selectedGroupPlan = fetchedPlan;
     if (accountId && group) {
-      isGroupOrganizer =
-        group.ownerAccountId === accountId ||
-        (await repo.isGroupOrganizer(selectedGroupId, accountId));
+      const access = await getGroupAccess(selectedGroupId, { group, accountId });
+      isGroupOrganizer = (await can(access, "organize")).allowed;
     }
   }
 
