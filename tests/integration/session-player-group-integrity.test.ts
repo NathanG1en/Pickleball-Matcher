@@ -18,8 +18,8 @@ async function inRolledBackTransaction(body: (tx: postgres.Sql) => Promise<void>
 
 it("rejects attendance, match players and sits for a player from another group (#218)", async () => {
   await inRolledBackTransaction(async (tx) => {
-    await tx`insert into groups (id, name, organizer_pin_hash) values
-      ('grp_int_a', 'Integrity A', 'x'), ('grp_int_b', 'Integrity B', 'x')`;
+    await tx`insert into groups (id, name) values
+      ('grp_int_a', 'Integrity A'), ('grp_int_b', 'Integrity B')`;
     await tx`insert into players (id, group_id, name) values
       ('ply_int_a', 'grp_int_a', 'In Group'), ('ply_int_b', 'grp_int_b', 'Other Group')`;
     await tx`insert into sessions (id, group_id, court_count, status) values ('ses_int_a', 'grp_int_a', 1, 'active')`;

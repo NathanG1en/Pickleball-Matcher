@@ -70,7 +70,7 @@ describe("duplicateSessionAction", () => {
   beforeEach(() => {
     mockOrganizerAllowed = true;
     repository = new InMemoryRepositories({
-      groups: [{ id: "g1", name: "Pickle Club", organizerPinHash: "pin", createdAt: new Date() }],
+      groups: [{ id: "g1", name: "Pickle Club", createdAt: new Date() }],
       players: samplePlayers,
       sessions: [
         structuredClone(sampleRegularSession),

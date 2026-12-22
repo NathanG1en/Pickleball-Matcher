@@ -36,7 +36,6 @@ export const DEFAULT_GROUP_ORGANIZER_PERMISSIONS: GroupOrganizerPermissions = {
 export interface GroupRecord {
   readonly id: string;
   readonly name: string;
-  readonly organizerPinHash: string;
   readonly createdAt: Date;
   readonly isPublic?: boolean;
   readonly ownerAccountId?: string | null;

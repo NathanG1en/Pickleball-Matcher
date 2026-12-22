@@ -156,7 +156,7 @@ const ENDED_AT: readonly (Date | null)[] = [null, new Date(NOW.getTime() - HOUR)
 
 function repository(options: { groupExists: boolean; hostOnRoster: boolean; permissions: GroupOrganizerPermissions }) {
   const group: GroupRecord = {
-    id: GROUP, name: "Policy Group", organizerPinHash: "not-a-real-hash", createdAt: NOW,
+    id: GROUP, name: "Policy Group", createdAt: NOW,
     ownerAccountId: options.hostOnRoster ? "acc_host" : "acc_host_off_roster",
     organizerPermissions: options.permissions,
   };

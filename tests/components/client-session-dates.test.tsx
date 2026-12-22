@@ -26,7 +26,7 @@ it("does not expose a server-local calendar date or clock time before hydration"
 for (const profile of ["own", "public"] as const) {
   it(`defers ${profile} profile session dates to the browser while preserving custom names and timestamps`, async () => {
     setActionRepository(new InMemoryRepositories({
-      groups: [{ id: "g", name: "Club", isPublic: true, organizerPinHash: "fixture", createdAt: new Date(instant) }],
+      groups: [{ id: "g", name: "Club", isPublic: true, createdAt: new Date(instant) }],
       playerAccounts: [{ id: "account", username: "date_player", name: "Date Player", passwordHash: "fixture", skillLevel: "intermediate", initialRating: 1000, isPublic: true, createdAt: new Date(instant) }],
       players: [{ id: "p", groupId: "g", accountId: "account", name: "Date Player", initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true }],
       sessions: [{ id: "s", groupId: "g", name: "Evening Club", courtCount: 1, status: "completed", currentRoundNumber: 1, version: 1, startedAt: new Date(instant), endedAt: new Date(instant) }],

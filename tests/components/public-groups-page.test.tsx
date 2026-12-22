@@ -41,7 +41,6 @@ describe("PublicGroupsPage", () => {
         {
           id: "grp-1",
           name: "Metro Pickleball Club",
-          organizerPinHash: "hash",
           createdAt: new Date(),
           isPublic: true,
         },

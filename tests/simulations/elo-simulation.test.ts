@@ -91,7 +91,6 @@ describe("Pickleball Elo Simulation Test", () => {
     await repository.insertGroup({
       id: groupId,
       name: "Pickleball Simulation League",
-      organizerPinHash: "sim-pin-hash",
       createdAt: new Date("2026-10-06T09:00:00Z"),
     });
 

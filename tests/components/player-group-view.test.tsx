@@ -59,7 +59,6 @@ describe("Player View for Groups and Sessions", () => {
         {
           id: groupId,
           name: "Pickleball Squad",
-          organizerPinHash: "hash",
           createdAt: new Date(),
           isPublic: options?.isPublic ?? true,
           ownerAccountId: hostAccountId,
@@ -592,7 +591,6 @@ describe("Player View for Groups and Sessions", () => {
           {
             id: groupId,
             name: "Pickleball Squad",
-            organizerPinHash: "hash",
             createdAt: new Date(),
             isPublic: true,
             ownerAccountId: hostAccountId,

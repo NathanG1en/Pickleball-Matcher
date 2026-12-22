@@ -20,7 +20,7 @@ const player = (id: string, accountId: string | null, active = true) => ({
 
 function repository() {
   const repo = new InMemoryRepositories({
-    groups: [{ id: "grp_1", name: "Live Sync Group", organizerPinHash: "not-a-real-hash", createdAt: new Date(), ownerAccountId: "acc_host" }],
+    groups: [{ id: "grp_1", name: "Live Sync Group", createdAt: new Date(), ownerAccountId: "acc_host" }],
     players: [player("ply_member", "acc_member"), player("ply_guest", null), player("ply_left", "acc_left", false)],
   });
   repo.state.sessions.push({

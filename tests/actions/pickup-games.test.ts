@@ -76,7 +76,7 @@ describe("submitSessionPickupGameAction", () => {
   beforeEach(() => {
     mockOrganizerAllowed = true;
     repository = new InMemoryRepositories({
-      groups: [{ id: "g1", name: "Test Group", organizerPinHash: "hash", createdAt: new Date() }],
+      groups: [{ id: "g1", name: "Test Group", createdAt: new Date() }],
       players: samplePlayers,
       sessions: [sampleSession],
       rounds: [sampleRound],

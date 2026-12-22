@@ -45,7 +45,6 @@ describe("Training Server Actions", () => {
         {
           id: "group-1",
           name: "Tuesday Picklers",
-          organizerPinHash: "hash",
           createdAt: new Date(),
         },
       ],

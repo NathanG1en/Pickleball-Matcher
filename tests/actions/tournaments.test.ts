@@ -41,7 +41,7 @@ describe("Tournament Server Actions", () => {
 
   beforeEach(() => {
     repository = new InMemoryRepositories({
-      groups: [{ id: "g1", name: "Summer Club", organizerPinHash: "pin", createdAt: new Date() }],
+      groups: [{ id: "g1", name: "Summer Club", createdAt: new Date() }],
       players: samplePlayers,
       tournaments: [],
     });

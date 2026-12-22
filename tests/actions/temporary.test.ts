@@ -38,7 +38,6 @@ describe("saveTemporaryGroupAction", () => {
   const existingGroup: GroupRecord = {
     id: existingGroupId,
     name: "Sunset Club",
-    organizerPinHash: "pin_hash",
     createdAt: new Date(),
     isPublic: true,
     ownerAccountId: hostAccountId,

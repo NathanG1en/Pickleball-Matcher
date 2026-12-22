@@ -19,8 +19,8 @@ async function seedGroupAndAccounts() {
       ('acc_outsider', 'pollout', 'Outside Player', 'hash', 'intermediate', 1000, 1000)
   `;
   await sql`
-    insert into groups (id, name, organizer_pin_hash, owner_account_id)
-    values ('grp_poll', 'Poll Club', 'hash', 'acc_host')
+    insert into groups (id, name, owner_account_id)
+    values ('grp_poll', 'Poll Club', 'acc_host')
   `;
 }
 

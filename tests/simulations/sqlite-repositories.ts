@@ -50,7 +50,6 @@ import { replayRatings } from "@/lib/domain/rating-replay";
 interface GroupRow {
   id: string;
   name: string;
-  organizer_pin_hash: string;
   created_at: string;
   is_public: number;
   owner_account_id: string | null;
@@ -222,7 +221,6 @@ export class SqliteDomainRepository implements DomainRepository {
       CREATE TABLE IF NOT EXISTS groups (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL UNIQUE,
-        organizer_pin_hash TEXT NOT NULL,
         created_at TEXT NOT NULL,
         is_public INTEGER NOT NULL DEFAULT 0,
         owner_account_id TEXT REFERENCES player_accounts(id) ON DELETE SET NULL,
@@ -402,7 +400,6 @@ export class SqliteDomainRepository implements DomainRepository {
     return {
       id: row.id,
       name: row.name,
-      organizerPinHash: row.organizer_pin_hash,
       createdAt: new Date(row.created_at),
       isPublic: Boolean(row.is_public),
       ownerAccountId: row.owner_account_id,
@@ -417,7 +414,6 @@ export class SqliteDomainRepository implements DomainRepository {
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
-      organizerPinHash: row.organizer_pin_hash,
       createdAt: new Date(row.created_at),
       isPublic: Boolean(row.is_public),
       ownerAccountId: row.owner_account_id,
@@ -1013,12 +1009,11 @@ export class SqliteDomainRepository implements DomainRepository {
   async insertGroup(group: GroupRecord): Promise<void> {
     this.db
       .prepare(
-        "INSERT INTO groups (id, name, organizer_pin_hash, created_at, is_public, owner_account_id, organizer_permissions) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO groups (id, name, created_at, is_public, owner_account_id, organizer_permissions) VALUES (?, ?, ?, ?, ?, ?)",
       )
       .run(
         group.id,
         group.name,
-        group.organizerPinHash,
         group.createdAt.toISOString(),
         group.isPublic ? 1 : 0,
         group.ownerAccountId ?? null,

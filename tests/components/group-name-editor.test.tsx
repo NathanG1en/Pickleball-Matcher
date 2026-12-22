@@ -66,7 +66,6 @@ describe("GroupNameEditor and updateGroupNameAction", () => {
         {
           id: "g1",
           name: "Original Group Name",
-          organizerPinHash: "hash",
           createdAt: new Date(),
           isPublic: true,
           ownerAccountId: hostAccountId,
@@ -74,7 +73,6 @@ describe("GroupNameEditor and updateGroupNameAction", () => {
         {
           id: "g2",
           name: "Existing Another Group",
-          organizerPinHash: "hash",
           createdAt: new Date(),
           isPublic: true,
           ownerAccountId: "acc_other",

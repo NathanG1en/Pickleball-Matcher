@@ -28,7 +28,6 @@ describe("SqliteDomainRepository", () => {
     await repository.insertGroup({
       id: "public-group",
       name: "Public Pickleball",
-      organizerPinHash: "hash",
       createdAt: new Date("2026-10-06T10:00:00Z"),
       isPublic: true,
     });
@@ -88,7 +87,6 @@ describe("SqliteDomainRepository", () => {
     await repository.insertGroup({
       id: "group-1",
       name: "Test Group",
-      organizerPinHash: "hash",
       createdAt: new Date("2026-10-06T10:00:00Z"),
     });
 
@@ -158,7 +156,6 @@ describe("SqliteDomainRepository", () => {
     await repository.insertGroup({
       id: "group-1",
       name: "Test Group",
-      organizerPinHash: "hash",
       createdAt: new Date(),
     });
 
@@ -221,7 +218,6 @@ describe("SqliteDomainRepository", () => {
     await repository.insertGroup({
       id: "group-1",
       name: "Test Group",
-      organizerPinHash: "hash",
       createdAt: new Date(),
     });
 

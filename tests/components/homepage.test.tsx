@@ -117,7 +117,6 @@ describe("HomePage authentication states", () => {
         {
           id: "grp-1",
           name: "Sunset Pickleballers",
-          organizerPinHash: "pin-hash",
           createdAt: new Date(),
           ownerAccountId: "usr-1",
         },
@@ -203,7 +202,6 @@ describe("HomePage authentication states", () => {
         {
           id: "grp-other",
           name: "Other Pickleballers",
-          organizerPinHash: "pin-hash",
           createdAt: new Date(),
           ownerAccountId: "someone-else",
           isPublic: true,
@@ -234,8 +232,8 @@ describe("HomePage authentication states", () => {
   it("puts live sessions first in a single compact grouped banner with one-tap links to each court", async () => {
     const repo = new InMemoryRepositories({
       groups: [
-        { id: "grp-1", name: "Sunset Pickleballers", organizerPinHash: "pin-hash", createdAt: new Date(), ownerAccountId: "usr-1" },
-        { id: "grp-2", name: "Morning Dink Club", organizerPinHash: "pin-hash", createdAt: new Date(), ownerAccountId: "usr-1" },
+        { id: "grp-1", name: "Sunset Pickleballers", createdAt: new Date(), ownerAccountId: "usr-1" },
+        { id: "grp-2", name: "Morning Dink Club", createdAt: new Date(), ownerAccountId: "usr-1" },
       ],
       playerAccounts: [
         { id: "usr-1", username: "player1", name: "Player One", passwordHash: "hash", skillLevel: "intermediate", initialRating: 1000, createdAt: new Date() },
@@ -275,7 +273,7 @@ describe("HomePage authentication states", () => {
     const staleStartedAt = new Date(Date.now() - 5 * 60 * 60 * 1000);
     const repo = new InMemoryRepositories({
       groups: [
-        { id: "grp-1", name: "Morning Dink Club", organizerPinHash: "pin-hash", createdAt: staleStartedAt, ownerAccountId: "usr-1" },
+        { id: "grp-1", name: "Morning Dink Club", createdAt: staleStartedAt, ownerAccountId: "usr-1" },
       ],
       playerAccounts: [
         { id: "usr-1", username: "player1", name: "Player One", passwordHash: "hash", skillLevel: "intermediate", initialRating: 1000, createdAt: staleStartedAt },
@@ -297,8 +295,8 @@ describe("HomePage authentication states", () => {
   it("does not show groups to signed-out visitors even if guest groups exist", async () => {
     const repo = new InMemoryRepositories({
       groups: [
-        { id: "grp-1", name: "Sunset Pickleballers", organizerPinHash: "pin-hash", createdAt: new Date(), ownerAccountId: "usr-1" },
-        { id: "grp-2", name: "Left Behind", organizerPinHash: "pin-hash", createdAt: new Date(), ownerAccountId: "usr-1" },
+        { id: "grp-1", name: "Sunset Pickleballers", createdAt: new Date(), ownerAccountId: "usr-1" },
+        { id: "grp-2", name: "Left Behind", createdAt: new Date(), ownerAccountId: "usr-1" },
       ],
       players: [
         { id: "ply-guest", groupId: "grp-1", name: "Alice", initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true, accountId: null },

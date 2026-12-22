@@ -39,7 +39,6 @@ describe("player import server actions", () => {
         {
           id: "grp_target",
           name: "Thursday 4.0+",
-          organizerPinHash: "pin",
           createdAt: new Date(),
           isPublic: true,
           ownerAccountId: "acc_host",
@@ -47,7 +46,6 @@ describe("player import server actions", () => {
         {
           id: "grp_source",
           name: "Main Club",
-          organizerPinHash: "pin",
           createdAt: new Date(),
           isPublic: false,
           ownerAccountId: "acc_host",
@@ -55,7 +53,6 @@ describe("player import server actions", () => {
         {
           id: "grp_stranger",
           name: "Secret Club",
-          organizerPinHash: "pin",
           createdAt: new Date(),
           isPublic: false,
           ownerAccountId: "acc_other",

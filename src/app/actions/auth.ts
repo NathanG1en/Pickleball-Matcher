@@ -4,7 +4,6 @@ import { isUniqueViolation } from "@/lib/errors/unique-violation";
 import { randomUUID } from "node:crypto";
 
 import { getActionRepository, requirePlayer } from "@/app/actions/action-context";
-import { hashPin } from "@/lib/auth/pin";
 import { createAccountGroupSchema } from "@/lib/validation/group";
 
 import { runAction, type ActionResult } from "@/app/actions/action-result";
@@ -32,7 +31,6 @@ export async function createAccountGroupAction(input: unknown): Promise<ActionRe
     await repository.insertGroup({
       id: groupId,
       name: data.name,
-      organizerPinHash: await hashPin(randomUUID()),
       createdAt: new Date(),
       isPublic: data.isPublic,
       ownerAccountId: accountId,

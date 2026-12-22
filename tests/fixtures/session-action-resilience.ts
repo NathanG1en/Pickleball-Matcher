@@ -61,8 +61,8 @@ export async function createResilienceFixture(page: Page, sql: postgres.Sql): Pr
           1000, 1000, 0, true, ${fixtureTime})`;
     }
     // Separate group aliases exercise account-wide propagation, including inactive roster rows.
-    await tx`insert into groups (id, name, organizer_pin_hash, owner_account_id, created_at)
-      values (${shadowGroupId}, ${`Action resilience shadow ${suffix}`}, ${passwordHash},
+    await tx`insert into groups (id, name, owner_account_id, created_at)
+      values (${shadowGroupId}, ${`Action resilience shadow ${suffix}`},
         ${host.id}, ${fixtureTime})`;
     for (let i = 0; i < accountIds.length; i++) {
       await tx`insert into players (id, group_id, account_id, name, initial_rating, rating, rated_games_played, active, created_at)

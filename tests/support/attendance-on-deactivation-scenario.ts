@@ -14,7 +14,6 @@ export async function expectDeactivationClosesAttendance(repository: DomainRepos
   await repository.insertGroup({
     id: groupId,
     name: `Deactivation ${suffix}`,
-    organizerPinHash: "not-a-real-hash",
     createdAt: new Date("2026-12-20T12:00:00Z"),
   });
   const playerIds = [`ply_deact_a_${suffix}`, `ply_deact_b_${suffix}`];
