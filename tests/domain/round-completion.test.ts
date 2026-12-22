@@ -22,7 +22,7 @@ describe.each(["memory", "sqlite"] as const)("focused round completion (%s)", ad
   it("returns pending match counts, excludes resolved/other-round matches, and preserves the round", async () => {
     const { round, matches } = fixture;
     const original = (await repository.listStartedRounds(round.sessionId))[0];
-    await repository.updateMatch({ ...matches[0], status: "cancelled", version: 2 });
+    await repository.updateMatch({ ...matches[0], status: "cancelled" }, 1);
     await repository.insertStartedRound({ ...original, round: { ...round, id: "later-round", roundNumber: 2 }, matches: [{ ...matches[0], id: "later-match", roundId: "later-round" }], matchPlayers: [], sits: [] });
     expect(await repository.getRoundCompletionContext(round.id)).toEqual({ round, pendingMatches: [{ match: matches[1], playerCount: 4 }] });
     expect(await repository.getRoundCompletionContext("missing")).toBeNull();

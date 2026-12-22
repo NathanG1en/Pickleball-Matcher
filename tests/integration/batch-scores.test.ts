@@ -23,13 +23,13 @@ beforeEach(async () => {
 
 it("rolls back partial bulk version/missing-row conflicts and preserves nullable fields and rated flags", async () => {
   const { matches } = await seedBatchScores(repository, 2);
-  const updates = matches.map(match => ({ ...match, status: "completed" as const, team1Score: 11, team2Score: 7, completedAt: batchNow, version: 2 }));
-  await expect(repository.updateMatches([updates[0], { ...updates[1], version: 3 }])).rejects.toBeInstanceOf(RepositoryConflictError);
+  const updates = matches.map(match => ({ record: { ...match, status: "completed" as const, team1Score: 11, team2Score: 7, completedAt: batchNow }, expectedVersion: 1 }));
+  await expect(repository.updateMatches([updates[0], { ...updates[1], expectedVersion: 2 }])).rejects.toBeInstanceOf(RepositoryConflictError);
   expect((await repository.getMatch(matches[0].id))?.version).toBe(1);
   expect((await repository.getMatch(matches[1].id))?.status).toBe("pending");
-  await expect(repository.updateMatches([updates[0], { ...updates[1], id: "missing" }])).rejects.toBeInstanceOf(RepositoryConflictError);
+  await expect(repository.updateMatches([updates[0], { ...updates[1], record: { ...updates[1].record, id: "missing" } }])).rejects.toBeInstanceOf(RepositoryConflictError);
   expect((await repository.getMatch(matches[0].id))?.version).toBe(1);
-  await repository.updateMatches([{ ...updates[0], status: "cancelled", team1Score: null, team2Score: null, completedAt: null, rated: false }, updates[1]]);
+  await repository.updateMatches([{ ...updates[0], record: { ...updates[0].record, status: "cancelled", team1Score: null, team2Score: null, completedAt: null, rated: false } }, updates[1]]);
   expect(await repository.getMatch(matches[0].id)).toMatchObject({ status: "cancelled", rated: false, team1Score: null, team2Score: null, completedAt: null, version: 2 });
   expect(await repository.getMatch(matches[1].id)).toMatchObject({ status: "completed", rated: true, team1Score: 11, completedAt: batchNow, version: 2 });
 });
@@ -75,7 +75,7 @@ it("rolls scores, account ratings, and match snapshots back if replay fails afte
 
 it("rebuilds historical chemistry once while preserving timestamps and unrated court ratings", async () => {
   const { inputs, matches } = await seedBatchScores(repository, 2);
-  await repository.updateMatch({ ...matches[1], rated: false, version: 2 });
+  await repository.updateMatch({ ...matches[1], rated: false }, 1);
   const service = new SessionService(repository, { now: () => batchNow, nextId: kind => kind, nextSeed: () => 1 });
   const saved = await service.recordMultipleResults(inputs.map((input, i) => ({ ...input, matchVersion: i === 1 ? 2 : 1 })));
   await service.completeRound("batch-round");

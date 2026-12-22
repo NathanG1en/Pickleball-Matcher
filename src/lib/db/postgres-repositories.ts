@@ -2,7 +2,7 @@ import { AppError } from "@/lib/errors/app-error";
 import { randomBytes } from "node:crypto";
 import type postgres from "postgres";
 
-import type { DomainRepository } from "@/lib/domain/repositories";
+import type { DomainRepository, VersionedUpdate } from "@/lib/domain/repositories";
 import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
 import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
 import { parseUiPreferences, type ResolvedUiPreferences } from "@/lib/preferences/ui-preferences";
@@ -2785,10 +2785,12 @@ export class PostgresRepositories implements DomainRepository {
     await this.query`insert into session_partner_requests (id, session_id, requester_player_id, partner_player_id, status, created_at, resolved_at, version)
       values (${request.id}, ${request.sessionId}, ${request.requesterPlayerId}, ${request.partnerPlayerId}, ${request.status}, ${request.createdAt}, ${request.resolvedAt}, ${request.version})`;
   }
-  async updatePartnerRequest(request: PartnerRequestRecord): Promise<void> {
-    const rows = await this.query`update session_partner_requests set status = ${request.status}, resolved_at = ${request.resolvedAt}, version = ${request.version}
-      where id = ${request.id} and session_id = ${request.sessionId} and version = ${request.version - 1} returning id`;
+  async updatePartnerRequest(request: PartnerRequestRecord, expectedVersion: number): Promise<PartnerRequestRecord> {
+    const version = expectedVersion + 1;
+    const rows = await this.query`update session_partner_requests set status = ${request.status}, resolved_at = ${request.resolvedAt}, version = ${version}
+      where id = ${request.id} and session_id = ${request.sessionId} and version = ${expectedVersion} returning id`;
     if (!rows.length) throw new RepositoryConflictError("The request changed. Refresh and try again.");
+    return { ...request, version };
   }
 
   async getSession(sessionId: string): Promise<SessionRecord | null> {
@@ -3047,16 +3049,18 @@ export class PostgresRepositories implements DomainRepository {
     }
   }
 
-  async updateSession(session: SessionRecord) {
+  async updateSession(session: SessionRecord, expectedVersion: number): Promise<SessionRecord> {
+    const version = expectedVersion + 1;
     const rows = await this.query<{ id: string }[]>`
       update sessions set
         court_count = ${session.courtCount}, court_player_counts = ${session.courtPlayerCounts ?? []}, stay_together_pairs = ${this.query.json((session.stayTogetherPairs ?? []).map(pair => [...pair]))}, status = ${session.status},
         current_round_number = ${session.currentRoundNumber}, started_at = ${session.startedAt}, ended_at = ${session.endedAt},
-        version = ${session.version}, name = ${session.name ?? null}
-      where id = ${session.id} and version = ${session.version - 1}
+        version = ${version}, name = ${session.name ?? null}
+      where id = ${session.id} and version = ${expectedVersion}
       returning id
     `;
     if (rows.length === 0) throw new RepositoryConflictError();
+    return { ...session, version };
   }
 
   async saveAttendance(attendance: AttendanceRecord) {
@@ -3181,28 +3185,30 @@ export class PostgresRepositories implements DomainRepository {
     }
   }
 
-  async updateMatch(match: MatchRecord) {
+  async updateMatch(match: MatchRecord, expectedVersion: number): Promise<MatchRecord> {
+    const version = expectedVersion + 1;
     const rows = await this.query<{ id: string }[]>`
       update matches set
         status = ${match.status}, team1_score = ${match.team1Score},
         team2_score = ${match.team2Score}, completed_at = ${match.completedAt},
         rated = ${match.rated ?? true},
-        version = ${match.version}
-      where id = ${match.id} and version = ${match.version - 1}
+        version = ${version}
+      where id = ${match.id} and version = ${expectedVersion}
       returning id
     `;
     if (rows.length === 0) throw new RepositoryConflictError();
+    return { ...match, version };
   }
 
-  async updateMatches(matches: readonly MatchRecord[]): Promise<void> {
-    if (matches.length === 0) return;
-    if (new Set(matches.map(match => match.id)).size !== matches.length) throw new RepositoryConflictError();
+  async updateMatches(updates: readonly VersionedUpdate<MatchRecord>[]): Promise<readonly MatchRecord[]> {
+    if (updates.length === 0) return [];
+    if (new Set(updates.map(update => update.record.id)).size !== updates.length) throw new RepositoryConflictError();
     // A partial version conflict must roll back the rows that did match too.
     // Transactional callers must let the conflict escape their callback.
     if (!this.inTransaction) {
-      await this.transaction(repository => repository.updateMatches(matches));
-      return;
+      return this.transaction(repository => repository.updateMatches(updates));
     }
+    const matches = updates.map(update => ({ ...update.record, version: update.expectedVersion + 1 }));
     const rows = await this.query<{ id: string }[]>`
       update matches as m
       set status = v.status, team1_score = v.team1_score, team2_score = v.team2_score,
@@ -3214,12 +3220,14 @@ export class PostgresRepositories implements DomainRepository {
         ${matches.map(match => match.team2Score)}::int[],
         ${matches.map(match => match.completedAt?.toISOString() ?? null)}::timestamptz[],
         ${matches.map(match => match.version)}::int[],
-        ${this.query.array(matches.map(match => match.rated ?? true), 16)}::boolean[]
-      ) as v(id, status, team1_score, team2_score, completed_at, version, rated)
-      where m.id = v.id and m.version = v.version - 1
+        ${this.query.array(matches.map(match => match.rated ?? true), 16)}::boolean[],
+        ${updates.map(update => update.expectedVersion)}::int[]
+      ) as v(id, status, team1_score, team2_score, completed_at, version, rated, expected_version)
+      where m.id = v.id and m.version = v.expected_version
       returning m.id
     `;
     if (rows.length !== matches.length) throw new RepositoryConflictError();
+    return matches;
   }
 
   async updateMatchPlayers(matchId: string, matchPlayers: readonly MatchPlayerRecord[]): Promise<void> {
@@ -3250,14 +3258,16 @@ export class PostgresRepositories implements DomainRepository {
     await this.query`delete from matches where id = ${matchId}`;
   }
 
-  async updateRound(round: RoundRecord) {
+  async updateRound(round: RoundRecord, expectedVersion: number): Promise<RoundRecord> {
+    const version = expectedVersion + 1;
     const rows = await this.query<{ id: string }[]>`
       update rounds set
-        status = ${round.status}, created_at = ${round.createdAt}, started_at = ${round.startedAt}, completed_at = ${round.completedAt}, version = ${round.version}
-      where id = ${round.id} and version = ${round.version - 1}
+        status = ${round.status}, created_at = ${round.createdAt}, started_at = ${round.startedAt}, completed_at = ${round.completedAt}, version = ${version}
+      where id = ${round.id} and version = ${expectedVersion}
       returning id
     `;
     if (rows.length === 0) throw new RepositoryConflictError();
+    return { ...round, version };
   }
 
   async deleteRound(roundId: string) {

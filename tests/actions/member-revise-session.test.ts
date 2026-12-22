@@ -381,7 +381,7 @@ describe("members_revise_session permission on completed open-play sessions", ()
       startedAt: new Date(threeHoursAgo.getTime() - 60 * 60 * 1000),
       endedAt: threeHoursAgo,
       version: 2,
-    });
+    }, (await repository.getSession("sess_sched"))!.version);
 
     const expiredEditRes = await recordResultAction({
       groupId: "grp_1",

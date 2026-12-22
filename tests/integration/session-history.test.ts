@@ -46,7 +46,7 @@ it("retains a round without matches, participants, or sitters", async () => {
 it("reads uncommitted history through the transaction connection and preserves rollback", async () => {
   const rollback = new Error("Rollback fixture edit");
   await expect(repository.transaction(async transaction => {
-    await transaction.updateMatch({ ...expectedSessionHistory[0].matches[0], team2Score: 9, version: 4 });
+    await transaction.updateMatch({ ...expectedSessionHistory[0].matches[0], team2Score: 9 }, 3);
     const history = await transaction.listStartedRounds("history-main");
     expect(history[0].matches[0]).toMatchObject({ team2Score: 9, version: 4 });
     expect(history[0].matchPlayers).toEqual(expectedSessionHistory[0].matchPlayers);

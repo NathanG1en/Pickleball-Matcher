@@ -4,6 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
 import { PostgresRepositories } from "@/lib/db/postgres-repositories";
 import type { StartedRoundRecord, TournamentRecord } from "@/lib/domain/types";
+import { versionedUpdateContract } from "../fixtures/versioned-update-contract";
 
 const testDbUrl = process.env.TEST_DATABASE_URL;
 if (!testDbUrl) {
@@ -77,6 +78,10 @@ describe("PostgresRepositories", () => {
     await seedPlayers();
   });
 
+  describe("versioned updates", () => {
+    versionedUpdateContract(() => repository);
+  });
+
   afterAll(async () => {
     await sql.end();
   });
@@ -123,10 +128,10 @@ describe("PostgresRepositories", () => {
       version: 1,
     };
     await repository.insertSession(session, []);
-    await repository.updateSession({ ...session, currentRoundNumber: 1, version: 2 });
+    await repository.updateSession({ ...session, currentRoundNumber: 1 }, 1);
 
     await expect(
-      repository.updateSession({ ...session, currentRoundNumber: 2, version: 2 }),
+      repository.updateSession({ ...session, currentRoundNumber: 2 }, 1),
     ).rejects.toBeInstanceOf(RepositoryConflictError);
     await expect(repository.getSession("session-1")).resolves.toMatchObject({
       currentRoundNumber: 1,

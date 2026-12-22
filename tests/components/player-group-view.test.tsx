@@ -318,7 +318,7 @@ describe("Player View for Groups and Sessions", () => {
       const repo = createTestRepository({ activeSession: true, activeRound: true });
       const session = await repo.getSession(activeSessionId);
       if (session) {
-        await repo.updateSession({ ...session, type: "open_play" });
+        await repo.updateSession({ ...session, type: "open_play" }, session.version);
       }
       setActionRepository(repo);
 
@@ -351,7 +351,7 @@ describe("Player View for Groups and Sessions", () => {
       const repo = createTestRepository({ activeSession: true, activeRound: true });
       const session = await repo.getSession(activeSessionId);
       if (session) {
-        await repo.updateSession({ ...session, type: "open_play" });
+        await repo.updateSession({ ...session, type: "open_play" }, session.version);
       }
       const firstMatch = await repo.getMatch("m_1");
       if (firstMatch) {
@@ -361,7 +361,7 @@ describe("Player View for Groups and Sessions", () => {
           team1Score: 11,
           team2Score: 7,
           completedAt: new Date("2026-04-01T10:15:00Z"),
-        });
+        }, firstMatch.version);
       }
       await repo.insertMatch(
         {
@@ -397,7 +397,7 @@ describe("Player View for Groups and Sessions", () => {
       const repo = createTestRepository({ activeSession: true, activeRound: true });
       const session = await repo.getSession(activeSessionId);
       if (session) {
-        await repo.updateSession({ ...session, type: "open_play", name: "Friday Night Open Play" });
+        await repo.updateSession({ ...session, type: "open_play", name: "Friday Night Open Play" }, session.version);
       }
       setActionRepository(repo);
 
@@ -427,7 +427,7 @@ describe("Player View for Groups and Sessions", () => {
       const repo = createTestRepository({ activeSession: true, activeRound: true });
       const session = await repo.getSession(activeSessionId);
       if (session) {
-        await repo.updateSession({ ...session, type: "open_play" });
+        await repo.updateSession({ ...session, type: "open_play" }, session.version);
       }
       setActionRepository(repo);
 

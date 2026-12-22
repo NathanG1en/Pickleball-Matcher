@@ -13,8 +13,8 @@ it("migrates isolated session storage and round-trips pair settings with default
     const session = { id: "stay-fixture", groupId: "group-fixture", courtCount: 1, status: "active" as const, currentRoundNumber: 0, version: 1, startedAt: new Date(), endedAt: null };
     await repository.insertSession(session, []);
     expect((await repository.getSession(session.id))?.stayTogetherPairs).toEqual([]);
-    await repository.updateSession({ ...session, version: 2, stayTogetherPairs: [["a", "b"]] });
+    await repository.updateSession({ ...session, stayTogetherPairs: [["a", "b"]] }, 1);
     expect((await repository.listSessions(session.groupId))[0].stayTogetherPairs).toEqual([["a", "b"]]);
-    await expect(repository.updateSession({ ...session, version: 2, stayTogetherPairs: [] })).rejects.toThrow(/changed/i);
+    await expect(repository.updateSession({ ...session, stayTogetherPairs: [] }, 1)).rejects.toThrow(/changed/i);
   });
 });

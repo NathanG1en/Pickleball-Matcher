@@ -695,11 +695,7 @@ export async function submitSessionPickupGameAction(
           sits: [],
         };
         await repo.insertStartedRound(newRound);
-        await repo.updateSession({
-          ...session,
-          currentRoundNumber: 1,
-          version: session.version + 1,
-        });
+        await repo.updateSession({ ...session, currentRoundNumber: 1 }, session.version);
         targetRound = newRound.round;
       }
 
