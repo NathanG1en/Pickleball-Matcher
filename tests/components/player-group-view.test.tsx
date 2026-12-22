@@ -8,6 +8,8 @@ import { PublicGroupList } from "@/components/players/public-group-list";
 import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import * as actionContext from "@/app/actions/action-context";
+import { getGuestPlayerIdForGroup } from "@/lib/auth/guest-session";
+import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -28,6 +30,11 @@ vi.mock("@/app/actions/action-context", async (importOriginal) => {
     requireOrganizer: vi.fn(),
     requirePlayer: vi.fn(),
   };
+});
+
+vi.mock("@/lib/auth/guest-session", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/auth/guest-session")>();
+  return { ...actual, getGuestPlayerIdForGroup: vi.fn(async () => null) };
 });
 
 describe("Player View for Groups and Sessions", () => {
@@ -849,5 +856,35 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).not.toContain("View Group");
     });
   });
-});
 
+  describe("start open play follows the group policy (#226)", () => {
+    async function dashboardFor(accountId: string | null, guestPlayerId: string | null) {
+      const repo = createTestRepository({ isPublic: true });
+      repo.state.groups = repo.state.groups.map((group) => ({
+        ...group,
+        organizerPermissions: { ...parseGroupOrganizerPermissions(null), members_start_open_play: true },
+      }));
+      repo.state.players.push({
+        id: "p_guest", groupId, name: "Guest Gus", initialRating: 1000, rating: 1000,
+        ratedGamesPlayed: 0, active: true, accountId: null,
+      });
+      setActionRepository(repo);
+      vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(accountId);
+      vi.mocked(getGuestPlayerIdForGroup).mockResolvedValue(guestPlayerId);
+      return renderToStaticMarkup(await GroupDashboardPage({ params: Promise.resolve({ groupId }) }));
+    }
+
+    it("offers it to a member when the group allows members to start open play", async () => {
+      expect(await dashboardFor(memberAccountId, null)).toContain('data-testid="start-open-play-member-button"');
+    });
+
+    it("does not offer it to an account off the roster just because the device holds a guest cookie", async () => {
+      // The server refuses this account (it is not a member), so the page no longer shows a button that cannot work.
+      expect(await dashboardFor(nonMemberAccountId, "p_guest")).not.toContain('data-testid="start-open-play-member-button"');
+    });
+
+    it("does not offer it to a guest, who has no account to start it with", async () => {
+      expect(await dashboardFor(null, "p_guest")).not.toContain('data-testid="start-open-play-member-button"');
+    });
+  });
+});

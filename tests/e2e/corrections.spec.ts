@@ -284,7 +284,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
 
 test("host synergy follows current partners after manual swaps and new proposals", async ({ page, browser }) => {
   test.setTimeout(45000);
-  const { hostName } = await createTestGroup(page, `Pair synergy ${Date.now()}`);
+  const { hostName } = await createTestGroup(page, `Pair synergy ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   const names = [hostName];
   const otherContext = await browser.newContext();
   const sheet = await openAddPlayerModal(page);
@@ -361,7 +361,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
 
 test("Edit Lineup sends a started round back to setup with the same matchups", async ({ page }) => {
   test.setTimeout(60000);
-  await createTestGroup(page, `Edit lineup ${Date.now()}`);
+  await createTestGroup(page, `Edit lineup ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   await addGuestPlayersToRoster(page, ["Edit Blake", "Edit Casey", "Edit Drew"]);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
@@ -407,7 +407,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
 
 test("custom lineup survives refresh and starts with the saved assignments", async ({ page }) => {
   test.setTimeout(45000);
-  await createTestGroup(page, `Lineup draft ${Date.now()}`);
+  await createTestGroup(page, `Lineup draft ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   await addGuestPlayersToRoster(page, ["Draft Blake", "Draft Casey", "Draft Drew"]);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-normal-session-button").click();
@@ -462,7 +462,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
         if (event.animationName === "session-signoff-roll") document.documentElement.dataset.sessionRolls = String(Number(document.documentElement.dataset.sessionRolls ?? "0") + 1);
       });
     });
-    const { groupId } = await createTestGroup(page, `Sign-off ${Date.now()}`);
+    const { groupId } = await createTestGroup(page, `Sign-off ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
     await addGuestPlayersToRoster(page, ["Signoff Guest"]);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
@@ -525,7 +525,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.addInitScript(() => document.addEventListener("animationstart", event => {
       if (event.animationName === "pickle-victory-wiggle") document.documentElement.dataset.pickleWiggles = String(Number(document.documentElement.dataset.pickleWiggles ?? "0") + 1);
     }));
-    await createTestGroup(page, `Pickle score ${Date.now()}`);
+    await createTestGroup(page, `Pickle score ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
     await addGuestPlayersToRoster(page, ["Pickle Guest"]);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-normal-session-button").click();
@@ -654,7 +654,7 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
 
 test("normal score corrections refresh chemistry without adding shared games", async ({ page, browser }, testInfo) => {
   test.setTimeout(45_000);
-  await createTestGroup(page, `Chemistry correction ${Date.now()}`);
+  await createTestGroup(page, `Chemistry correction ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   const sheet = await openAddPlayerModal(page);
   for (const name of ["Blake Chemistry", "Casey Chemistry", "Drew Chemistry"]) {
     const context = await browser.newContext();

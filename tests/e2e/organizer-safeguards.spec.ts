@@ -10,7 +10,7 @@ const lineupText = async (page: Page) => {
 
 test("the proposed lineup survives reloads, and a reshuffle is remembered until the round starts", async ({ page }) => {
   test.setTimeout(90_000);
-  await createTestGroup(page, `Stable Lineup ${Date.now()}`);
+  await createTestGroup(page, `Stable Lineup ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   await addGuestPlayersToRoster(page, ["Alex", "Blake", "Casey", "Drew", "Ellis", "Finley", "Glenn", "Harper", "Jamie"]);
 
   await page.getByTestId("start-new-session-button").click();
@@ -36,7 +36,7 @@ test("the proposed lineup survives reloads, and a reshuffle is remembered until 
 
 test("tournament setup starts with no divisions and blocks divisions without eligible players", async ({ page }) => {
   test.setTimeout(45_000);
-  await createTestGroup(page, `Division Guard ${Date.now()}`);
+  await createTestGroup(page, `Division Guard ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   await addGuestPlayersToRoster(page, ["Blake", "Casey", "Drew"]); // all default to male, like the host
 
   await page.getByRole("tab", { name: "Activity" }).click();
@@ -55,7 +55,7 @@ test("tournament setup starts with no divisions and blocks divisions without eli
 
 test("attendance rows stay put, typed scores survive a reload, and the tally and summary are there", async ({ page }) => {
   test.setTimeout(120_000);
-  const { groupId } = await createTestGroup(page, `Courtside Comforts ${Date.now()}`);
+  const { groupId } = await createTestGroup(page, `Courtside Comforts ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   await addGuestPlayersToRoster(page, ["Alex", "Blake", "Casey", "Drew", "Ellis", "Finley", "Glenn"]);
 
   await page.getByTestId("start-new-session-button").click();

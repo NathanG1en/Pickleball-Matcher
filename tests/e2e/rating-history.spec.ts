@@ -3,7 +3,7 @@ import { createTestGroup, addGuestsToSession, expectCheckedInPlayers } from "./t
 
 test("joining a new session without playing does not reset the rating graph", async ({ page }, testInfo) => {
   test.setTimeout(45_000);
-  const { groupId, hostName, hostUsername } = await createTestGroup(page, `History carry-forward ${Date.now()}`);
+  const { groupId, hostName, hostUsername } = await createTestGroup(page, `History carry-forward ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   await page.getByTestId("start-new-session-button").click();
   await page.getByTestId("select-open-play-button").click();
   await expect(page).toHaveURL(/\/sessions\/session_/);

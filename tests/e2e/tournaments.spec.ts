@@ -3,7 +3,7 @@ import { createTestGroup, addGuestPlayersToRoster } from "./test-helpers";
 
 test("semifinal corrections clear the final and champion, including after refresh", async ({ page }, testInfo) => {
   test.setTimeout(45_000);
-  await createTestGroup(page, `Bracket corrections ${Date.now()}`);
+  await createTestGroup(page, `Bracket corrections ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   await addGuestPlayersToRoster(page, ["Blake", "Casey", "Drew"]);
   await page.getByRole("tab", { name: "Activity" }).click();
   await page.getByRole("link", { name: "+ Create Tournament", exact: true }).click();

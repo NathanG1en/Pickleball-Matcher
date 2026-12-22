@@ -4,7 +4,7 @@ import { createTestGroup } from "./test-helpers";
 for (const surface of ["session", "dashboard"] as const) {
   test(`Open Play completion from ${surface} succeeds without a chemistry replay error`, async ({ page }, testInfo) => {
     test.setTimeout(45_000);
-    const { groupId } = await createTestGroup(page, `Completion regression ${Date.now()}`);
+    const { groupId } = await createTestGroup(page, `Completion regression ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
     await page.getByTestId("start-new-session-button").click();
     await page.getByTestId("select-open-play-button").click();
     await expect(page).toHaveURL(/\/sessions\/session_/);

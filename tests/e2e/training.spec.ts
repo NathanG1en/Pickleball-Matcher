@@ -3,7 +3,7 @@ import { createTestGroup } from "./test-helpers";
 
 test("records solo and group challenge attempts and displays personal bests", async ({ page }) => {
   test.setTimeout(45_000);
-  const { groupId } = await createTestGroup(page, `Training Group ${Date.now()}`);
+  const { groupId } = await createTestGroup(page, `Training Group ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
 
   // Navigate to training via nav link
   await page.getByRole("link", { name: "Training", exact: true }).first().click();

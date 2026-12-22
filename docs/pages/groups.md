@@ -52,7 +52,7 @@ Requires a signed-in player account. The creator becomes the host and is added t
     - **Open Play:** drop-in format where players self-organize games, with an optional **Session Date** picker (defaulting to today, max today) to backdate the session before tapping **Start Open Play →** to create and open the Open Play manager page directly.
   - When a recent completed session exists, a subtle footer strip inside the header card (`Last session · [Date]` / `See summary →`) opens the **Session Summary** bottom sheet on mobile (or centered modal on desktop) showing Players, Games, Court Time, Top Duo, Closest Matches, and a link to the full session page.
   - When no session is active and the viewer is not an organizer:
-    - If the host has enabled **Start open play sessions** under Group Settings → Permissions, regular signed-in group members see a full-width lime **Start Open Play** button that immediately creates and opens a live Open Play session.
+    - If the host has enabled **Start open play sessions** under Group Settings → Permissions, regular signed-in group members (on the roster under their own account; a guest player saved on the same device does not count) see a full-width lime **Start Open Play** button that immediately creates and opens a live Open Play session.
     - Otherwise, a clean "No Active Session" card explains that games will appear when an organizer starts play.
   - When the viewer is not a group member, the **Join Group** card is shown.
 - **Active Court Poll Banner / Create a Poll CTA:** directly below the Primary Session CTA / Active Session card (in the left column on desktop and above the tabs on mobile):

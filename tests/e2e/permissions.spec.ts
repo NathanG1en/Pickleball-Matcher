@@ -3,7 +3,7 @@ import { createAndSignInPlayer, createTestGroup, setGroupVisibilityViaSettings, 
 
 test.describe("Permissions and Security Workflow", () => {
   test("organizers can rename guests but cannot inject a starting-rating correction", async ({ page }) => {
-    const { groupId } = await createTestGroup(page, `Maintenance boundary ${Date.now()}`);
+    const { groupId } = await createTestGroup(page, `Maintenance boundary ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
     await addGuestPlayersToRoster(page, ["Maintenance Guest"]);
     const guest = page.getByRole("list", { name: "Roster players" }).locator("li").filter({ hasText: "Maintenance Guest" });
     await expect(guest).toBeVisible();
