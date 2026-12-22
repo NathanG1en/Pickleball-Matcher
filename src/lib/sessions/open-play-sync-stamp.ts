@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import type {
   AttendanceRecord,
+  LiveStampRound,
+  MatchPlayerRecord,
   PlayerRecord,
   SessionRecord,
-  StartedRoundRecord,
 } from "@/lib/domain/types";
 import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
 
@@ -15,7 +16,7 @@ export function buildOpenPlaySyncStamp(
   session: Pick<SessionRecord, "status" | "currentRoundNumber" | "version" | "name">,
   players: readonly Pick<PlayerRecord, "id" | "name" | "active" | "rating">[],
   attendance: readonly Pick<AttendanceRecord, "playerId" | "joinedRound" | "leftRound">[],
-  startedRounds: readonly Pick<StartedRoundRecord, "round" | "matches" | "matchPlayers">[],
+  startedRounds: readonly (LiveStampRound & { readonly matchPlayers: readonly Pick<MatchPlayerRecord, "matchId" | "team" | "playerId">[] })[],
 ): string {
   const base = buildSessionLiveStamp(session, startedRounds);
   const playerParts = [...players]

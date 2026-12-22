@@ -15,6 +15,7 @@ import type {
   PlayerSynergyRecord,
   MatchPlayerRecord,
   LiveStampRound,
+  OpenPlaySyncRound,
   MatchRecord,
   MatchResultContext,
   OAuthAccountRecord,
@@ -1370,6 +1371,10 @@ export class SqliteDomainRepository implements DomainRepository {
 
   async listLiveStampRounds(sessionId: string): Promise<readonly LiveStampRound[]> {
     return (await this.listStartedRounds(sessionId)).map(({ round, matches }) => ({ round, matches }));
+  }
+
+  async listOpenPlaySyncRounds(sessionId: string): Promise<readonly OpenPlaySyncRound[]> {
+    return (await this.listStartedRounds(sessionId)).map(({ round, matches, matchPlayers }) => ({ round, matches, matchPlayers }));
   }
 
   async listStartedRounds(sessionId: string): Promise<readonly StartedRoundRecord[]> {
