@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAccountGroupAction } from "@/app/actions/auth";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 const mockAccountId = vi.fn<() => string | null>();
 
@@ -22,12 +22,12 @@ describe("createAccountGroupAction error recovery", () => {
 
   beforeEach(() => {
     repository = new InMemoryRepositories();
-    setActionRepository(repository);
+    setTestDependencies({ repository });
     mockAccountId.mockReturnValue("acc_host");
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.restoreAllMocks();
   });
 

@@ -7,10 +7,10 @@ import {
   updateOpenPlayGameAction,
 } from "@/app/actions/open-play";
 import { startSessionAction } from "@/app/actions/sessions";
-import { setActionRepository } from "@/app/actions/action-context";
 import { OPEN_PLAY_INACTIVITY_TIMEOUT_MS } from "@/lib/sessions/open-play-auto-close";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type { MatchRecord, PlayerRecord, SessionRecord } from "@/lib/domain/types";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 /**
  * #225: every open play change is one transaction that checks and writes together. Each test
@@ -81,7 +81,7 @@ describe("open play changes are single transactions (#225)", () => {
     await repository.insertMatch(foreign, ["g2-host", "g2-b", "g2-c", "g2-d"].map((playerId, i) => ({
       matchId: foreign.id, playerId, team: (i < 2 ? 1 : 2) as 1 | 2, ratingBefore: null, ratingAfter: null,
     })));
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   it("adds a guest to the roster only if their check-in is saved too", async () => {

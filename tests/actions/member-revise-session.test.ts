@@ -8,8 +8,8 @@ import {
 } from "@/app/actions/open-play";
 import { recordResultAction } from "@/app/actions/results";
 import * as actionContext from "@/app/actions/action-context";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -107,11 +107,11 @@ describe("members_revise_session permission on completed open-play sessions", ()
         { sessionId: "sess_1", playerId: "p4", joinedRound: 1, leftRound: null },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.clearAllMocks();
   });
 

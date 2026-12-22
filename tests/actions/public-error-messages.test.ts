@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import postgres from "postgres";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("@/app/actions/action-context", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/app/actions/action-context")>();
   return { ...actual, requireOrganizer: vi.fn(async () => null) };
 });
 
-import { setActionRepository } from "@/app/actions/action-context";
 import { startSessionAction } from "@/app/actions/sessions";
 import { AuthorizationError } from "@/lib/auth/authorize";
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
@@ -60,7 +60,7 @@ describe("publicErrorMessage (#221)", () => {
 });
 
 describe("server actions never return raw database errors (#221)", () => {
-  afterEach(() => setActionRepository(null));
+  afterEach(() => setTestDependencies(null));
 
   const input = { groupId: "grp_1", courtCount: 1, playerIds: ["p1", "p2", "p3", "p4"], idempotencyKey: "11111111-1111-4111-8111-111111111111" };
 
@@ -68,7 +68,7 @@ describe("server actions never return raw database errors (#221)", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const repository = new InMemoryRepositories();
     vi.spyOn(repository, "listPlayers").mockRejectedValue(postgresError());
-    setActionRepository(repository);
+    setTestDependencies({ repository });
     const result = await startSessionAction(input);
     expect(result).toEqual({ ok: false, error: "Failed to start session" });
     expect(JSON.stringify(result)).not.toContain("player_accounts_username_key");
@@ -77,7 +77,7 @@ describe("server actions never return raw database errors (#221)", () => {
   it("still returns intentional messages verbatim", async () => {
     const repository = new InMemoryRepositories();
     vi.spyOn(repository, "listPlayers").mockRejectedValue(new Error("Group not found"));
-    setActionRepository(repository);
+    setTestDependencies({ repository });
     expect(await startSessionAction(input)).toEqual({ ok: false, error: "Group not found" });
   });
 });

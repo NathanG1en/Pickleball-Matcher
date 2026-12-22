@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { startSessionAction } from "@/app/actions/sessions";
 import { recordResultAction } from "@/app/actions/results";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
-import { setActionRepository } from "@/app/actions/action-context";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 describe("Server Actions Security and Validation", () => {
   let repository: InMemoryRepositories;
@@ -24,7 +24,7 @@ describe("Server Actions Security and Validation", () => {
         { id: "p4", groupId: "group-1", name: "Diana", initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   it("rejects unauthorized organizer mutations without session cookie", async () => {

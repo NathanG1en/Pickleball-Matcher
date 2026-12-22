@@ -5,8 +5,8 @@ import {
   updatePlayerAction,
 } from "@/app/actions/players";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
-import { setActionRepository } from "@/app/actions/action-context";
 import * as actionContext from "@/app/actions/action-context";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -69,11 +69,11 @@ describe("searchPlayersByUsernameAction and updatePlayerPrivacyAction", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.clearAllMocks();
   });
 

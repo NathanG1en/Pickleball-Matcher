@@ -3,9 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ShareGroupButton, ShareGroupModal } from "@/components/groups/share-group-modal";
 import { JoinGroupClient } from "@/app/g/[groupId]/join/join-group-client";
 import { joinGroupViaInviteAction } from "@/app/actions/player-account";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import { createGuestSessionToken, readGuestSession } from "@/lib/auth/guest-session";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 let mockAccountId: string | null = null;
 
@@ -86,11 +86,11 @@ describe("Share Group and Join Feature", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     mockAccountId = null;
     vi.unstubAllEnvs();
     vi.clearAllMocks();

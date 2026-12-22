@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import PublicGroupsPage from "@/app/players/groups/page";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import * as actionContext from "@/app/actions/action-context";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 const mockRedirect = vi.fn((url: string) => {
   throw new Error(`REDIRECT:${url}`);
@@ -46,7 +47,7 @@ describe("PublicGroupsPage", () => {
         },
       ],
     });
-    actionContext.setActionRepository(repo);
+    setTestDependencies({ repository: repo });
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr-1");
 
     const jsx = await PublicGroupsPage({ searchParams: Promise.resolve({}) });
@@ -63,7 +64,7 @@ describe("PublicGroupsPage", () => {
     expect(html).not.toContain(">Search<");
     expect(html).not.toContain("Want to run your own sessions?");
 
-    actionContext.setActionRepository(null);
+    setTestDependencies(null);
   });
 });
 

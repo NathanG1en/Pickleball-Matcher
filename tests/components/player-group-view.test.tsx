@@ -5,11 +5,11 @@ import GroupPlayersPage from "@/app/g/[groupId]/players/page";
 import ActiveSessionPage from "@/app/g/[groupId]/sessions/[sessionId]/page";
 import NewSessionPage from "@/app/g/[groupId]/sessions/new/page";
 import { PublicGroupList } from "@/components/players/public-group-list";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import * as actionContext from "@/app/actions/action-context";
 import { getGuestPlayerIdForGroup } from "@/lib/auth/guest-session";
 import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -49,7 +49,7 @@ describe("Player View for Groups and Sessions", () => {
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.clearAllMocks();
   });
 
@@ -203,7 +203,7 @@ describe("Player View for Groups and Sessions", () => {
   describe("GroupDashboardPage", () => {
     it("allows a group member to view the dashboard with read-only permissions", async () => {
       const repo = createTestRepository();
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -241,7 +241,7 @@ describe("Player View for Groups and Sessions", () => {
     it("allows organizers to see organizer controls and start sessions", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(hostAccountId);
       const repo = createTestRepository();
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -259,7 +259,7 @@ describe("Player View for Groups and Sessions", () => {
 
     it("displays compact active session and current matchups to members", async () => {
       const repo = createTestRepository({ activeSession: true, activeRound: true });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -280,7 +280,7 @@ describe("Player View for Groups and Sessions", () => {
 
     it("renders current matchups above the card overlay link and marks the viewer's own court", async () => {
       const repo = createTestRepository({ activeSession: true, activeRound: true });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -299,7 +299,7 @@ describe("Player View for Groups and Sessions", () => {
     it("renders compact regular active session card matching Open Play for organizers", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(hostAccountId);
       const repo = createTestRepository({ activeSession: true, activeRound: true });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -320,7 +320,7 @@ describe("Player View for Groups and Sessions", () => {
       if (session) {
         await repo.updateSession({ ...session, type: "open_play" }, session.version);
       }
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -379,7 +379,7 @@ describe("Player View for Groups and Sessions", () => {
           { matchId: "m_2", playerId: "p_other", team: 2, ratingBefore: null, ratingAfter: null },
         ],
       );
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -399,7 +399,7 @@ describe("Player View for Groups and Sessions", () => {
       if (session) {
         await repo.updateSession({ ...session, type: "open_play", name: "Friday Night Open Play" }, session.version);
       }
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -410,7 +410,7 @@ describe("Player View for Groups and Sessions", () => {
 
     it("makes the active session in progress card clickable anywhere to open the session", async () => {
       const repo = createTestRepository({ activeSession: true, activeRound: true });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -429,7 +429,7 @@ describe("Player View for Groups and Sessions", () => {
       if (session) {
         await repo.updateSession({ ...session, type: "open_play" }, session.version);
       }
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -443,7 +443,7 @@ describe("Player View for Groups and Sessions", () => {
 
     it("does not render non-button drop shadows on the group dashboard sections or header", async () => {
       const repo = createTestRepository({ activeSession: true, activeRound: true });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -459,7 +459,7 @@ describe("Player View for Groups and Sessions", () => {
     it("allows non-members to view a public group but hides active/past sessions and shows join card", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(nonMemberAccountId);
       const repo = createTestRepository({ activeSession: true, activeRound: true, isPublic: true });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -483,7 +483,7 @@ describe("Player View for Groups and Sessions", () => {
     it("allows unauthenticated visitors to view a public group with sign in prompt", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(null);
       const repo = createTestRepository({ activeSession: true, isPublic: true });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupDashboardPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -497,7 +497,7 @@ describe("Player View for Groups and Sessions", () => {
     it("redirects non-members of private groups to /players", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(nonMemberAccountId);
       const repo = createTestRepository({ isPublic: false });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       await expect(
         GroupDashboardPage({ params: Promise.resolve({ groupId }) })
@@ -507,7 +507,7 @@ describe("Player View for Groups and Sessions", () => {
     it("redirects unauthenticated visitors of private groups to /player-login", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(null);
       const repo = createTestRepository({ isPublic: false });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       await expect(
         GroupDashboardPage({ params: Promise.resolve({ groupId }) })
@@ -518,7 +518,7 @@ describe("Player View for Groups and Sessions", () => {
   describe("ActiveSessionPage", () => {
     it("allows group members to view live session without management controls", async () => {
       const repo = createTestRepository({ activeSession: true, activeRound: true });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await ActiveSessionPage({
         params: Promise.resolve({ groupId, sessionId: activeSessionId }),
@@ -560,7 +560,7 @@ describe("Player View for Groups and Sessions", () => {
           updatedAt: new Date(),
         },
       ]);
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await ActiveSessionPage({
         params: Promise.resolve({ groupId, sessionId: activeSessionId }),
@@ -575,7 +575,7 @@ describe("Player View for Groups and Sessions", () => {
     it("sends signed-in non-members to the join page, then on to the shared session", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(nonMemberAccountId);
       const repo = createTestRepository({ activeSession: true });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       await expect(
         ActiveSessionPage({
@@ -691,7 +691,7 @@ describe("Player View for Groups and Sessions", () => {
           { matchId: "m_c1", playerId: "p_member", team: 2, ratingBefore: 1000, ratingAfter: 992 },
         ],
       });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await ActiveSessionPage({
         params: Promise.resolve({ groupId, sessionId: completedSessionId }),
@@ -728,7 +728,7 @@ describe("Player View for Groups and Sessions", () => {
   describe("GroupPlayersPage", () => {
     it("renders roster in read-only mode for members", async () => {
       const repo = createTestRepository();
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupPlayersPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -748,7 +748,7 @@ describe("Player View for Groups and Sessions", () => {
     it("allows non-members to view the roster of a public group in read-only mode", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(nonMemberAccountId);
       const repo = createTestRepository({ isPublic: true });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       const pageJsx = await GroupPlayersPage({ params: Promise.resolve({ groupId }) });
       const html = renderToStaticMarkup(pageJsx);
@@ -761,7 +761,7 @@ describe("Player View for Groups and Sessions", () => {
     it("redirects non-members of private groups trying to view roster", async () => {
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(nonMemberAccountId);
       const repo = createTestRepository({ isPublic: false });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
 
       await expect(
         GroupPlayersPage({ params: Promise.resolve({ groupId }) })
@@ -772,7 +772,7 @@ describe("Player View for Groups and Sessions", () => {
   describe("NewSessionPage", () => {
     it("redirects non-organizer player back to group dashboard", async () => {
       const repo = createTestRepository();
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
       vi.mocked(actionContext.requireOrganizer).mockRejectedValue(new Error("Unauthorized"));
 
       await expect(
@@ -866,7 +866,7 @@ describe("Player View for Groups and Sessions", () => {
         id: "p_guest", groupId, name: "Guest Gus", initialRating: 1000, rating: 1000,
         ratedGamesPlayed: 0, active: true, accountId: null,
       });
-      setActionRepository(repo);
+      setTestDependencies({ repository: repo });
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(accountId);
       vi.mocked(getGuestPlayerIdForGroup).mockResolvedValue(guestPlayerId);
       return renderToStaticMarkup(await GroupDashboardPage({ params: Promise.resolve({ groupId }) }));

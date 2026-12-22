@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import { updateSessionNameAction } from "@/app/actions/sessions";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 let currentAccountId: string | null = null;
 
@@ -99,11 +99,11 @@ describe("SessionNameEditor and updateSessionNameAction", () => {
         { groupId: "g1", accountId: orgAccountId },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     currentAccountId = null;
     vi.clearAllMocks();
   });

@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as playerAccountActions from "@/app/actions/player-account";
 import { playerLoginAction, playerSignupAction } from "@/app/actions/player-account";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 describe("player account authentication", () => {
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.unstubAllEnvs();
   });
 
   it("creates accounts with a hashed password and the selected preset rating", async () => {
     vi.stubEnv("PLAYER_SESSION_SECRET", "player-session-secret-for-auth-tests-32-bytes");
     const repository = new InMemoryRepositories();
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const result = await playerSignupAction({
       username: "Court_Player",
@@ -34,7 +34,7 @@ describe("player account authentication", () => {
   it("authenticates usernames without regard to capitalization and rejects a wrong password", async () => {
     vi.stubEnv("PLAYER_SESSION_SECRET", "player-session-secret-for-auth-tests-32-bytes");
     const repository = new InMemoryRepositories();
-    setActionRepository(repository);
+    setTestDependencies({ repository });
     await playerSignupAction({
       username: "rally_player",
       name: "Rally Player",
@@ -55,7 +55,7 @@ describe("player account authentication", () => {
   it("authenticates with registered email address and rejects wrong passwords or unregistered emails", async () => {
     vi.stubEnv("PLAYER_SESSION_SECRET", "player-session-secret-for-auth-tests-32-bytes");
     const repository = new InMemoryRepositories();
-    setActionRepository(repository);
+    setTestDependencies({ repository });
     await playerSignupAction({
       username: "smash_ace",
       name: "Smash Ace",
@@ -121,7 +121,7 @@ describe("player account authentication", () => {
   it("reports a duplicate username alongside other signup field errors", async () => {
     vi.stubEnv("PLAYER_SESSION_SECRET", "player-session-secret-for-auth-tests-32-bytes");
     const repository = new InMemoryRepositories();
-    setActionRepository(repository);
+    setTestDependencies({ repository });
     await playerSignupAction({
       username: "court_player",
       name: "Court Player",
@@ -152,7 +152,7 @@ describe("player account authentication", () => {
   it("rejects signup with an invalid or unselected gender", async () => {
     vi.stubEnv("PLAYER_SESSION_SECRET", "player-session-secret-for-auth-tests-32-bytes");
     const repository = new InMemoryRepositories();
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const result = await playerSignupAction({
       username: "valid_user",

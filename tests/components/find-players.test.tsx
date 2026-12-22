@@ -7,6 +7,7 @@ import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import * as actionContext from "@/app/actions/action-context";
 import type { PlayerAccountRecord } from "@/lib/domain/types";
 import { toFindPlayerSummaries } from "@/lib/players/find-player-summary";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 const mockRedirect = vi.fn((url: string) => {
   throw new Error(`REDIRECT:${url}`);
@@ -136,7 +137,7 @@ describe("Find Players", () => {
     const repo = new InMemoryRepositories({
       playerAccounts: [publicPlayer, privatePlayer],
     });
-    actionContext.setActionRepository(repo);
+    setTestDependencies({ repository: repo });
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_pub");
 
     // Test with empty query
@@ -163,7 +164,7 @@ describe("Find Players", () => {
     expect(htmlFiltered).toContain("Sam Secret");
     expect(htmlFiltered).not.toContain("Alex Champion");
 
-    actionContext.setActionRepository(null);
+    setTestDependencies(null);
   });
 
   it("redirects FindPlayersPage to /player-login when signed out", async () => {
@@ -178,7 +179,7 @@ describe("Find Players", () => {
     const repo = new InMemoryRepositories({
       playerAccounts: [publicPlayer, privatePlayer],
     });
-    actionContext.setActionRepository(repo);
+    setTestDependencies({ repository: repo });
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_pub");
 
     // Viewing private player as another user
@@ -200,21 +201,21 @@ describe("Find Players", () => {
     expect(html).not.toContain("My Groups");
     expect(html).not.toContain("current rating");
 
-    actionContext.setActionRepository(null);
+    setTestDependencies(null);
   });
 
   it("redirects PlayerPublicProfilePage to /player-login when signed out", async () => {
     const repo = new InMemoryRepositories({
       playerAccounts: [publicPlayer],
     });
-    actionContext.setActionRepository(repo);
+    setTestDependencies({ repository: repo });
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(null);
 
     await expect(
       PlayerPublicProfilePage({ params: Promise.resolve({ username: "pickle_ace" }) })
     ).rejects.toThrow("REDIRECT:/player-login?next=%2Fplayers%2Fpickle_ace");
 
-    actionContext.setActionRepository(null);
+    setTestDependencies(null);
   });
 });
 

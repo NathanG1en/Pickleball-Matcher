@@ -24,9 +24,9 @@ import {
 } from "@/lib/preferences/ui-preferences";
 import { shareRecapWrapSlide } from "@/lib/recap/share-card";
 import * as actionContext from "@/app/actions/action-context";
-import { setActionRepository } from "@/app/actions/action-context";
 import { buildPlayerRecap } from "@/lib/recap/recap-engine";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 class NotFoundError extends Error {}
 
@@ -61,8 +61,7 @@ const account = (id: string, username: string, name: string) => ({
 });
 
 function seed() {
-  setActionRepository(
-    new InMemoryRepositories({
+  setTestDependencies({ repository: new InMemoryRepositories({
       playerAccounts: [
         account("usr_preview", "kitchen_queen", "Robin"),
         account("usr_other", "baseline_bandit", "Taylor"),
@@ -71,15 +70,14 @@ function seed() {
       synergies: [
         { accountId1: "usr_partner", accountId2: "usr_preview", matchesPlayed: 9, wins: 7, synergyScore: 21, updatedAt: new Date() },
       ],
-    }),
-  );
+    }), });
 }
 
 describe("Pickleball Recap", () => {
   beforeEach(seed);
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.clearAllMocks();
     vi.unstubAllEnvs();
   });

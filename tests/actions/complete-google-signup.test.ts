@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setActionRepository } from "@/app/actions/action-context";
 import { completeGoogleSignupAction } from "@/app/actions/player-account";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 const pending = vi.fn<() => Promise<{ email: string; name: string | null } | null>>();
 const clearPending = vi.fn(async () => {});
@@ -21,13 +21,13 @@ describe("completeGoogleSignupAction", () => {
   beforeEach(() => {
     vi.stubEnv("PLAYER_SESSION_SECRET", "player-session-secret-for-auth-tests-32-bytes");
     repo = new InMemoryRepositories();
-    setActionRepository(repo);
+    setTestDependencies({ repository: repo });
     cookieJar.clear();
     clearPending.mockClear();
     pending.mockResolvedValue({ email: "nathan@example.com", name: "Nathan G" });
   });
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.unstubAllEnvs();
   });
 

@@ -6,11 +6,11 @@ import {
   updateGroupVisibilityAction,
 } from "@/app/actions/group-settings";
 import { updateGroupOrganizersAction } from "@/app/actions/group-organizers";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type { GroupOrganizerPermissionKey, GroupOrganizerRecord, PlayerRecord } from "@/lib/domain/types";
 import { AuthorizationError } from "@/lib/auth/authorize";
 import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 let currentAccountId: string | null = null;
 
@@ -201,11 +201,11 @@ describe("GroupSettingsModal and Permissions Workflows", () => {
       ],
       players: testPlayers,
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     currentAccountId = null;
     vi.clearAllMocks();
   });
