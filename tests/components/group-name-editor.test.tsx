@@ -203,7 +203,7 @@ describe("GroupNameEditor and updateGroupNameAction", () => {
       expect(result.error).toContain("You do not have permission to edit the group name");
     });
 
-    it("rejects duplicate group name taken by another group", async () => {
+    it("allows renaming to a name already used by another group", async () => {
       currentAccountId = hostAccountId;
 
       const result = await updateGroupNameAction({
@@ -211,8 +211,9 @@ describe("GroupNameEditor and updateGroupNameAction", () => {
         name: "Existing Another Group",
       });
 
-      expect(result.ok).toBe(false);
-      expect(result.error).toContain("A group with this exact name already exists");
+      expect(result.ok).toBe(true);
+      const updated = await repository.getGroup("g1");
+      expect(updated?.name).toBe("Existing Another Group");
     });
 
     it("rejects empty group name", async () => {

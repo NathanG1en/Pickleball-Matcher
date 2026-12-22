@@ -1,7 +1,7 @@
 "use server";
 import { can, getGroupAccess } from "@/app/actions/group-access";
 
-import { runAction, whenUniqueViolation } from "@/app/actions/action-result";
+import { runAction } from "@/app/actions/action-result";
 import { randomUUID } from "node:crypto";
 import { getActionRepository, requirePlayer } from "@/app/actions/action-context";
 import { replayRatings } from "@/lib/domain/rating-replay";
@@ -103,7 +103,6 @@ export async function saveTemporaryGroupAction(input: unknown): Promise<{ ok: bo
     schema: saveTemporaryGroupSchema,
     invalid: "The quick session data is invalid. Review the group and scores, then try again.",
     fallback: "Unable to save the session.",
-    onError: whenUniqueViolation({ ok: false, error: "A group with this exact name already exists." }),
   }, async (data) => {
     const accountId = await requirePlayer();
     const repository = getActionRepository();
@@ -170,7 +169,6 @@ export async function saveTemporaryGroupAction(input: unknown): Promise<{ ok: bo
     }
 
     // Path 2: Create a brand new group
-    if ((await repository.getGroupsByName(data.name)).length > 0) return { ok: false, error: "A group with this exact name already exists." };
     const groupId = `grp_${randomUUID().slice(0, 10)}`;
     const playerIds = new Map<string, string>();
     const matchingHostPlayers = data.players.filter((player) => player.name === account?.name);

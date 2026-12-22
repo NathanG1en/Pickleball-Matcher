@@ -46,7 +46,6 @@ export function CreateGroupForm() {
       <FormField
         id="group-name"
         label="Group name"
-        hint="Names are case-sensitive and must be unique."
       >
         <Input
           id="group-name"
