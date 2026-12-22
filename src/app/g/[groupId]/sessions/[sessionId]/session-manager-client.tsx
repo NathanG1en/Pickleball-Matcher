@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef, useTransition, useSyncExternalStore } from "react";
+import React, { useState, useEffect, useMemo, useReducer, useRef, useTransition, useSyncExternalStore } from "react";
 import { SessionGroupBadge } from "@/components/sessions/session-summary-parts";
 import { canonicalPairs } from "@/lib/matchmaking/stay-together";
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
@@ -56,23 +56,7 @@ import type {
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
 import { CompletedSessionView } from "@/components/sessions/completed-session-view";
-import {
-  addPickupMatch,
-  addSitOut,
-  cancelMatch,
-  clampAttendanceToRound,
-  completeRound,
-  draftsAfterServerUpdate,
-  optimisticNextRound,
-  reconcileServerRounds,
-  recordScores,
-  removeRound,
-  replaceAdvancedRounds,
-  updateAttendance,
-  updateSitsForAttendance,
-  withDraftScore,
-  withoutDrafts,
-} from "@/lib/rounds/round-updates";
+import { liveSessionReducer } from "@/lib/rounds/live-session-reducer";
 import { useSessionUiPreferences } from "@/components/sessions/use-session-ui-preferences";
 import { useStickyBelowNav } from "@/components/ui/use-sticky-below-nav";
 import {
@@ -219,11 +203,23 @@ export function SessionManagerClient({
   }, [sortedPlayers, attendanceSearchQuery]);
 
   const [prevSession, setPrevSession] = useState(session);
-  const [currentSession, setCurrentSession] = useState(session);
+  // The round lifecycle: session, rounds, attendance, next lineup and unsaved scores (#233).
+  const [live, dispatch] = useReducer(liveSessionReducer, null, () => ({
+    session,
+    rounds: startedRounds,
+    attendance,
+    proposal: null,
+    drafts: {},
+  }));
+  const currentSession = live.session;
+  const localStartedRounds = live.rounds;
+  const currentAttendance = live.attendance;
+  const regeneratedProposal = live.proposal;
+  const scoreDrafts: ScoreDrafts = live.drafts;
   const [sessionName, setSessionName] = useState(session.name ?? null);
   if (session !== prevSession) {
     setPrevSession(session);
-    setCurrentSession(session);
+    dispatch({ type: "serverSessionArrived", session });
     setSessionName(session.name ?? null);
   }
 
@@ -231,32 +227,26 @@ export function SessionManagerClient({
   const initialSessionName = sessionName || formattedDate;
 
   const [prevInitialProposal, setPrevInitialProposal] = useState(initialProposal);
-  const [regeneratedProposal, setRegeneratedProposal] = useState<RoundProposal | null>(null);
   if (initialProposal !== prevInitialProposal) {
     setPrevInitialProposal(initialProposal);
-    setRegeneratedProposal(null);
+    dispatch({ type: "serverProposalArrived" });
   }
 
   const [savingMatchIds, setSavingMatchIds] = useState<Set<string>>(() => new Set());
   const [prevAttendance, setPrevAttendance] = useState(attendance);
-  const [currentAttendance, setCurrentAttendance] = useState(attendance);
   // Set when the server rejected a stale lineup; cleared once fresh attendance arrives.
   const [isAwaitingFreshLineup, setIsAwaitingFreshLineup] = useState(false);
   if (attendance !== prevAttendance) {
     setPrevAttendance(attendance);
-    setCurrentAttendance(attendance);
+    dispatch({ type: "serverAttendanceArrived", attendance });
     setIsAwaitingFreshLineup(false);
   }
 
 
-  const [scoreDrafts, setScoreDrafts] = useState<ScoreDrafts>({});
   const [prevStartedRounds, setPrevStartedRounds] = useState(startedRounds);
-  const [localStartedRounds, setLocalStartedRounds] = useState<readonly StartedRoundRecord[]>(startedRounds);
   if (startedRounds !== prevStartedRounds) {
-    const nextDrafts = draftsAfterServerUpdate(scoreDrafts, prevStartedRounds, startedRounds);
-    if (nextDrafts !== scoreDrafts) setScoreDrafts(nextDrafts);
+    dispatch({ type: "serverRoundsArrived", previous: prevStartedRounds, rounds: startedRounds, savingMatchIds });
     setPrevStartedRounds(startedRounds);
-    setLocalStartedRounds(reconcileServerRounds(startedRounds, localStartedRounds, savingMatchIds));
   }
 
   const [pickledMatchId, setPickledMatchId] = useState<string | null>(null);
@@ -270,7 +260,7 @@ export function SessionManagerClient({
   const setError = (message: string | null) => {
     if (message && isStaleSessionError(message)) {
       setRawError(null);
-      setScoreDrafts({});
+      dispatch({ type: "draftsCleared" });
       setFieldErrors({});
       showToast("Session updated — syncing latest changes…");
       router.refresh();
@@ -322,18 +312,9 @@ export function SessionManagerClient({
   } = useSessionUiPreferences(groupId, initialUiPreferences);
 
   const handlePickupGameAdded = (match: MatchRecord, matchPlayers: readonly MatchPlayerRecord[]) => {
-    let hadNoRound = false;
-    setLocalStartedRounds((prev) => {
-      const next = addPickupMatch(prev, match, matchPlayers, currentSession.id, new Date());
-      hadNoRound = next.addedRound;
-      return next.rounds;
-    });
+    const hadNoRound = !localStartedRounds.some((sr) => sr.round.id === match.roundId);
+    dispatch({ type: "pickupMatchAdded", match, matchPlayers, sessionId: currentSession.id, now: new Date() });
     if (hadNoRound) {
-      setCurrentSession((prev) => ({
-        ...prev,
-        currentRoundNumber: Math.max(prev.currentRoundNumber, 1),
-        version: prev.version + 1,
-      }));
       if (canManage) {
         handleRegenerate();
       }
@@ -444,11 +425,7 @@ export function SessionManagerClient({
 
     setError(null);
     setCourtSetup({ courts: nextCourtCount, sizes: nextCourtPlayerCounts });
-    setCurrentSession((prev) => ({
-      ...prev,
-      courtCount: nextCourtCount,
-      courtPlayerCounts: nextCourtPlayerCounts,
-    }));
+    dispatch({ type: "courtsChanged", courtCount: nextCourtCount, courtPlayerCounts: nextCourtPlayerCounts });
     setShowAttendanceRebalancePrompt(false);
     setDismissedOverCapacityKey(null);
 
@@ -463,22 +440,18 @@ export function SessionManagerClient({
           idempotencyKey: createIdempotencyKey(idempotencyPrefix),
         });
         if (res.ok) {
-          setCurrentSession(res.data.session);
+          dispatch({ type: "sessionReplaced", session: res.data.session });
           setCourtSetup({ courts: nextCourtCount, sizes: nextCourtPlayerCounts });
           clearLineupDraft(lineupDraftKey(prevSession.id));
-          if (res.data.proposal) {
-            setRegeneratedProposal(res.data.proposal);
-          } else {
-            setRegeneratedProposal(null);
-          }
+          dispatch({ type: "proposalReplaced", proposal: res.data.proposal ?? null });
         } else {
-          setCurrentSession(prevSession);
+          dispatch({ type: "restored", session: prevSession });
           setCourtSetup(prevCourtSetup);
           setShowAttendanceRebalancePrompt(prevShowRebalance);
           setError(res.error);
         }
       } catch {
-        setCurrentSession(prevSession);
+        dispatch({ type: "restored", session: prevSession });
         setCourtSetup(prevCourtSetup);
         setShowAttendanceRebalancePrompt(prevShowRebalance);
         setError("Failed to update court configuration.");
@@ -490,9 +463,9 @@ export function SessionManagerClient({
     data: { session: SessionRecord; proposal?: RoundProposal | null },
     closeSettings = false,
   ) => {
-    setCurrentSession(data.session);
+    dispatch({ type: "sessionReplaced", session: data.session });
     clearLineupDraft(lineupDraftKey(currentSession.id));
-    setRegeneratedProposal(data.proposal ?? null);
+    dispatch({ type: "proposalReplaced", proposal: data.proposal ?? null });
     showToast("Court configuration updated successfully.");
     if (closeSettings) {
       setPendingMidRoundReturnToSetup(false);
@@ -506,16 +479,8 @@ export function SessionManagerClient({
     clearDrafts: boolean,
   ) => {
     const nextRound = Math.max(0, currentSession.currentRoundNumber - 1) + 1;
-    setRegeneratedProposal(proposal);
-    setLocalStartedRounds((prev) => removeRound(prev, roundId));
-    setCurrentAttendance((prev) => clampAttendanceToRound(prev, nextRound));
+    dispatch({ type: "roundRemoved", roundId, proposal, nextRound, clearDrafts });
     setPendingMidRoundReturnToSetup(false);
-    setCurrentSession((prev) => ({
-      ...prev,
-      currentRoundNumber: Math.max(0, prev.currentRoundNumber - 1),
-      version: prev.version + 1,
-    }));
-    if (clearDrafts) setScoreDrafts({});
   };
 
   const collectValidScoreDrafts = () => {
@@ -540,9 +505,7 @@ export function SessionManagerClient({
     errorMessage: string,
     useReportStartError = false,
   ) => {
-    setLocalStartedRounds(previousRounds);
-    setCurrentSession(previousSession);
-    setScoreDrafts(previousDrafts);
+    dispatch({ type: "restored", rounds: previousRounds, session: previousSession, drafts: previousDrafts });
     if (useReportStartError) {
       reportStartError(errorMessage);
     } else {
@@ -621,7 +584,7 @@ export function SessionManagerClient({
     setRestoredScoreDraftsFor(scoreDraftStorageKey);
     const pendingIds = new Set(latestStarted.matches.filter((m) => m.status === "pending").map((m) => m.id));
     const restored = readScoreDrafts(scoreDraftStorageKey, pendingIds);
-    if (restored) setScoreDrafts((prev) => ({ ...restored, ...prev }));
+    if (restored) dispatch({ type: "draftsRestored", drafts: restored });
   }
   useEffect(() => {
     if (scoreDraftStorageKey && restoredScoreDraftsFor === scoreDraftStorageKey) {
@@ -679,10 +642,10 @@ export function SessionManagerClient({
   }, [currentSession, sessionPlayers, currentAttendance, localStartedRounds, latestStarted, matchmakingVariety, upcomingSeedOffset]);
 
   const applyPartnerSession = async (updated: SessionRecord) => {
-    setCurrentSession(updated);
+    dispatch({ type: "sessionReplaced", session: updated });
     clearLineupDraft(lineupDraftKey(updated.id));
     clearLineupChoice(updated.id);
-    setRegeneratedProposal(null);
+    dispatch({ type: "proposalReplaced", proposal: null });
     if (canManage && updated.status === "active" && !isRoundInProgress) {
       const generated = await proposeRoundAction({
         groupId,
@@ -691,7 +654,7 @@ export function SessionManagerClient({
         seed: defaultLineupSeed(updated.id, proposalRoundNumber),
         temperature: matchmakingVariety,
       });
-      if (generated.ok) setRegeneratedProposal(generated.data);
+      if (generated.ok) dispatch({ type: "proposalReplaced", proposal: generated.data });
       else setError(generated.error);
     }
   };
@@ -759,7 +722,7 @@ export function SessionManagerClient({
             seed: res.data.seed,
             temperature: variety,
           });
-          setRegeneratedProposal(res.data);
+          dispatch({ type: "proposalReplaced", proposal: res.data });
         } else {
           setError(res.error);
         }
@@ -856,12 +819,7 @@ export function SessionManagerClient({
           clearLineupDraft(lineupDraftKey(currentSession.id));
           clearLineupChoice(currentSession.id);
           startGeneratingRound(() => {
-            setRegeneratedProposal(null);
-            setCurrentSession((prev) => ({
-              ...prev,
-              currentRoundNumber: res.data.roundNumber,
-              version: prev.version + 1,
-            }));
+            dispatch({ type: "roundStarted", roundNumber: res.data.roundNumber });
             // The revalidating action already returns the fresh server tree.
           });
         } else {
@@ -895,8 +853,7 @@ export function SessionManagerClient({
         idempotencyKey: createIdempotencyKey("save_all"),
       });
       if (res.ok) {
-        setLocalStartedRounds((prev) => recordScores(prev, entriesToSave, new Date()));
-        setScoreDrafts((prev) => withoutDrafts(prev, entriesToSave.map((entry) => entry.matchId)));
+        dispatch({ type: "scoresRecorded", scores: entriesToSave, now: new Date(), clearDrafts: true });
         const pickle = entriesToSave.find((e) => isPickleScore(e.team1Score, e.team2Score));
         setPickledMatchId(pickle ? pickle.matchId : null);
       } else {
@@ -926,13 +883,7 @@ export function SessionManagerClient({
 
     if (confirmMatchups) {
       // Optimistically advance to the proposed round screen (CurrentRoundView for matchup review and manual edit)
-      setLocalStartedRounds((prev) =>
-        completeRound(recordScores(prev, entriesToSave), latestStarted.round.id, latestStarted.round.startedAt),
-      );
-      if (proposalToUse) {
-        setRegeneratedProposal(proposalToUse);
-      }
-      setScoreDrafts({});
+      dispatch({ type: "advancedForReview", latest: latestStarted, scores: entriesToSave, proposal: proposalToUse ?? null });
 
       startGeneratingRound(async () => {
         try {
@@ -967,7 +918,7 @@ export function SessionManagerClient({
                 temperature: matchmakingVariety,
               });
               if (generated.ok) {
-                setRegeneratedProposal(generated.data);
+                dispatch({ type: "proposalReplaced", proposal: generated.data });
               }
             }
           } else {
@@ -982,17 +933,13 @@ export function SessionManagerClient({
 
     // Optimistically advance UI immediately on click
     if (proposalToUse) {
-      const nextRoundNumber = latestStarted.round.roundNumber + 1;
-      setLocalStartedRounds((prev) => [
-        ...completeRound(recordScores(prev, entriesToSave), latestStarted.round.id, latestStarted.round.startedAt),
-        optimisticNextRound(proposalToUse, currentSession.id, latestStarted),
-      ]);
-      setCurrentSession((prev) => ({
-        ...prev,
-        currentRoundNumber: nextRoundNumber,
-        version: prev.version + 1,
-      }));
-      setScoreDrafts({});
+      dispatch({
+        type: "advancedOptimistically",
+        latest: latestStarted,
+        scores: entriesToSave,
+        proposal: proposalToUse,
+        sessionId: currentSession.id,
+      });
     }
 
     startGeneratingRound(async () => {
@@ -1021,24 +968,19 @@ export function SessionManagerClient({
 
         if (res.ok) {
           clearLineupDraft(lineupDraftKey(currentSession.id));
-          setLocalStartedRounds((prev) =>
-            replaceAdvancedRounds(prev, latestStarted, res.data.completedRound, res.data.startedRound, entriesToSave),
-          );
-          setCurrentSession((prev) => ({
-            ...prev,
-            currentRoundNumber: res.data.startedRound.round.roundNumber,
-            version: prev.version + 1,
-          }));
+          dispatch({
+            type: "advancedOnServer",
+            latest: latestStarted,
+            completedRound: res.data.completedRound,
+            startedRound: res.data.startedRound,
+            scores: entriesToSave,
+          });
         } else {
-          setLocalStartedRounds(previousRounds);
-          setCurrentSession(previousSession);
-          setScoreDrafts(previousDrafts);
+          dispatch({ type: "restored", rounds: previousRounds, session: previousSession, drafts: previousDrafts });
           reportStartError(res.error);
         }
       } catch {
-        setLocalStartedRounds(previousRounds);
-        setCurrentSession(previousSession);
-        setScoreDrafts(previousDrafts);
+        dispatch({ type: "restored", rounds: previousRounds, session: previousSession, drafts: previousDrafts });
         setError("Failed to advance to next round.");
       }
     });
@@ -1069,10 +1011,12 @@ export function SessionManagerClient({
         idempotencyKey: createIdempotencyKey(`res_${matchId}`),
       });
       if (res.ok) {
-        setLocalStartedRounds((prev) =>
-          recordScores(prev, [{ matchId, team1Score, team2Score, completedAt: res.data?.completedAt }], new Date()),
-        );
-        setScoreDrafts((prev) => withoutDrafts(prev, [matchId]));
+        dispatch({
+          type: "scoresRecorded",
+          scores: [{ matchId, team1Score, team2Score, completedAt: res.data?.completedAt }],
+          now: new Date(),
+          clearDrafts: true,
+        });
         setPickledMatchId(isPickleScore(team1Score, team2Score) ? matchId : null);
       } else if (isStaleSessionError(res.error)) {
         setError(res.error);
@@ -1109,8 +1053,7 @@ export function SessionManagerClient({
 
     // Optimistically mark as cancelled immediately
     const previousRounds = localStartedRounds;
-    setLocalStartedRounds((prev) => cancelMatch(prev, matchId));
-    setScoreDrafts((prev) => withoutDrafts(prev, [matchId]));
+    dispatch({ type: "matchCancelled", matchId, clearDraft: true });
 
     setSavingMatchIds((prev) => new Set([...prev, matchId]));
     try {
@@ -1122,11 +1065,11 @@ export function SessionManagerClient({
         idempotencyKey: createIdempotencyKey(`cancel_${matchId}`),
       });
       if (!res.ok) {
-        setLocalStartedRounds(previousRounds);
+        dispatch({ type: "restored", rounds: previousRounds });
         setError(res.error);
       }
     } catch {
-      setLocalStartedRounds(previousRounds);
+      dispatch({ type: "restored", rounds: previousRounds });
       setError("Failed to cancel match.");
     } finally {
       setSavingMatchIds((prev) => {
@@ -1142,10 +1085,12 @@ export function SessionManagerClient({
     setError(null);
     const proposalToUse = preGeneratedProposal;
     const previousRounds = localStartedRounds;
-    if (proposalToUse) {
-      setRegeneratedProposal(proposalToUse);
-    }
-    setLocalStartedRounds((prev) => completeRound(prev, latestStarted.round.id, latestStarted.round.startedAt));
+    dispatch({
+      type: "roundCompleted",
+      roundId: latestStarted.round.id,
+      completedAt: latestStarted.round.startedAt,
+      proposal: proposalToUse ?? null,
+    });
     startGeneratingRound(async () => {
       try {
         const res = await completeRoundAction({
@@ -1158,14 +1103,14 @@ export function SessionManagerClient({
         });
         if (res.ok) {
           if (!proposalToUse) {
-            setRegeneratedProposal(null);
+            dispatch({ type: "proposalReplaced", proposal: null });
           }
         } else {
-          setLocalStartedRounds(previousRounds);
+          dispatch({ type: "restored", rounds: previousRounds });
           setError(res.error);
         }
       } catch {
-        setLocalStartedRounds(previousRounds);
+        dispatch({ type: "restored", rounds: previousRounds });
         setError("Failed to advance to next round.");
       }
     });
@@ -1288,8 +1233,7 @@ export function SessionManagerClient({
       });
       if (res.ok) {
         markSessionEnded(groupId, currentSession.id);
-        setCurrentSession((prev) => ({ ...prev, status: "completed", endedAt: new Date() }));
-        setScoreDrafts({});
+        dispatch({ type: "sessionEnded", endedAt: new Date() });
         setJustEndedSession(true);
         return;
       } else {
@@ -1368,9 +1312,7 @@ export function SessionManagerClient({
         setMyAttendanceError(res.error);
         return;
       }
-      setCurrentAttendance((prev) =>
-        prev.map((record) => (record.playerId === currentViewerPlayerId ? { ...record, leftRound: res.data.leftRound } : record)),
-      );
+      dispatch({ type: "ownAttendanceChanged", playerId: currentViewerPlayerId, leftRound: res.data.leftRound });
     } catch {
       setMyAttendanceError("Couldn't update your attendance. Please try again.");
     } finally {
@@ -1429,13 +1371,16 @@ export function SessionManagerClient({
           ) {
             setPendingMidRoundReturnToSetup(true);
           }
-          setLocalStartedRounds((prev) =>
-            updateSitsForAttendance(prev, latestStarted.round.id, playerId, currentlyPresent, existingRecord),
-          );
         }
-        setCurrentAttendance((prev) =>
-          updateAttendance(prev, currentSession.id, playerId, currentlyPresent, currentSession.currentRoundNumber),
-        );
+        dispatch({
+          type: "attendanceChanged",
+          playerId,
+          wasPresent: currentlyPresent,
+          existingRecord,
+          inProgressRoundId: isRoundInProgress && latestStarted ? latestStarted.round.id : null,
+          sessionId: currentSession.id,
+          currentRoundNumber: currentSession.currentRoundNumber,
+        });
       } else {
         setError(res.error);
       }
@@ -1470,17 +1415,14 @@ export function SessionManagerClient({
           if (canManage && latestRoundSavedScores === 0 && !hasUnsavedScores && latestRoundPickupGames === 0) {
             setPendingMidRoundReturnToSetup(true);
           }
-          setLocalStartedRounds((prev) => addSitOut(prev, latestStarted.round.id, newPlayer.id));
         }
-        setCurrentAttendance((prev) => [
-          ...prev,
-          {
-            sessionId: currentSession.id,
-            playerId: newPlayer.id,
-            joinedRound: currentSession.currentRoundNumber + 1,
-            leftRound: null,
-          },
-        ]);
+        dispatch({
+          type: "guestJoined",
+          playerId: newPlayer.id,
+          inProgressRoundId: isRoundInProgress && latestStarted ? latestStarted.round.id : null,
+          sessionId: currentSession.id,
+          currentRoundNumber: currentSession.currentRoundNumber,
+        });
         setGuestName("");
         setGuestGender("male");
         setGuestRating(3.5);
@@ -1513,9 +1455,12 @@ export function SessionManagerClient({
         idempotencyKey: createIdempotencyKey(`hist_${matchId}`),
       });
       if (res.ok) {
-        setLocalStartedRounds((prev) =>
-          recordScores(prev, [{ matchId, team1Score: t1, team2Score: t2, completedAt: res.data?.completedAt }], new Date()),
-        );
+        dispatch({
+          type: "scoresRecorded",
+          scores: [{ matchId, team1Score: t1, team2Score: t2, completedAt: res.data?.completedAt }],
+          now: new Date(),
+          clearDrafts: false,
+        });
         setEditingHistoricalMatchId(null);
       } else {
         setError(res.error);
@@ -1539,7 +1484,7 @@ export function SessionManagerClient({
         idempotencyKey: createIdempotencyKey(`hist_cancel_${matchId}`),
       });
       if (res.ok) {
-        setLocalStartedRounds((prev) => cancelMatch(prev, matchId));
+        dispatch({ type: "matchCancelled", matchId, clearDraft: false });
         setEditingHistoricalMatchId(null);
       } else {
         setError(res.error);
@@ -1594,7 +1539,7 @@ export function SessionManagerClient({
   const handleScoreChange = (matchId: string, team: "team1" | "team2", value: string) => {
     const match = scoreEntries.find((entry) => entry.id === matchId);
     if (!match) return;
-    setScoreDrafts((previous) => withDraftScore(previous, match, team, value));
+    dispatch({ type: "draftChanged", match, team, value });
   };
 
   const isCompletedSession = currentSession.status === "completed";
