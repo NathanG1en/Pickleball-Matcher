@@ -1,13 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useTransition, useSyncExternalStore } from "react";
-import {
-  CompletedMatchTeamRow,
-  PersonalSessionSummaryCard,
-  SessionGroupBadge,
-  SessionStandingsCard,
-  SessionTimeRange,
-} from "@/components/sessions/session-summary-parts";
+import { SessionGroupBadge } from "@/components/sessions/session-summary-parts";
 import { canonicalPairs } from "@/lib/matchmaking/stay-together";
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import { useRouter } from "next/navigation";
@@ -50,13 +44,10 @@ import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
 import { isStaleSessionError } from "@/lib/sessions/stale-session";
-import { Button, Badge, Toast } from "@/components/ui";
-import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
+import { Button, Toast } from "@/components/ui";
+import { ClientDate } from "@/components/ui/client-date-time";
 import { BackButton } from "@/components/ui/back-button";
-import {
-  computeViewerRatingChange,
-} from "@/lib/domain/rating-display";
-import { GearIcon, PencilIcon } from "@/components/ui/icons";
+import { GearIcon } from "@/components/ui/icons";
 import {
   sortPlayersWithPinned,
   usePinnedPlayerIds,
@@ -73,7 +64,9 @@ import type {
 } from "@/lib/domain/types";
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
-import { SessionHighlights } from "@/components/sessions/session-highlights";
+import { CompletedSessionView } from "@/components/sessions/completed-session-view";
+import { HistoricalMatchCard } from "@/components/sessions/historical-match-card";
+import { PastRoundsSection } from "@/components/sessions/past-rounds-section";
 import { SessionAttendanceTab } from "@/components/sessions/settings/session-attendance-tab";
 import { SessionCourtsTab } from "@/components/sessions/settings/session-courts-tab";
 import { SessionPartnersTab } from "@/components/sessions/settings/session-partners-tab";
@@ -93,7 +86,6 @@ import { editLineupWarning, keptLineupFromRound, proposalFromKeptLineup } from "
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
 import type { PairSynergiesMap } from "@/lib/synergy/lineup";
 import { formatSessionDate } from "@/lib/utils/date";
-import { toTitleCase } from "@/lib/utils/format-name";
 import { useHydrated } from "@/lib/utils/hydration";
 import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
 import { readScoreDrafts, scoreDraftsKey, writeScoreDrafts } from "@/lib/rounds/score-drafts";
@@ -2081,306 +2073,37 @@ export function SessionManagerClient({
   };
 
   const isCompletedSession = currentSession.status === "completed";
-  const allSessionRounds = localStartedRounds;
-  const countedSessionRounds = allSessionRounds.filter(
-    (sr) =>
-      sr.round.status !== "cancelled" &&
-      sr.matches.some((m) => m.status !== "cancelled"),
-  );
-  const completedSessionMatches = allSessionRounds.reduce(
-    (acc, r) => acc + r.matches.filter((m) => m.status === "completed").length,
-    0,
-  );
-  const cancelledSessionMatches = allSessionRounds.reduce(
-    (acc, r) => acc + r.matches.filter((m) => m.status === "cancelled").length,
-    0,
-  );
-  const [roundsFilter, setRoundsFilter] = useState<"all" | "my_games">("all");
-  const [showAllRounds, setShowAllRounds] = useState(false);
 
-  // Calculate participating player statistics for the session
-  const attendeePlayerIds = new Set<string>();
-  for (const att of currentAttendance) {
-    const player = sessionPlayers.find((p) => p.id === att.playerId);
-    if (player && !player.active) continue;
-    attendeePlayerIds.add(att.playerId);
-  }
-  for (const sr of allSessionRounds) {
-    for (const mp of sr.matchPlayers ?? []) {
-      attendeePlayerIds.add(mp.playerId);
-    }
-    for (const sit of sr.sits ?? []) {
-      attendeePlayerIds.add(sit.playerId);
-    }
-  }
-
-  const sessionPlayerStats = Array.from(attendeePlayerIds)
-    .map((pId) => {
-      const player = sessionPlayers.find((p) => p.id === pId);
-      let gamesPlayed = 0;
-      let wins = 0;
-      let losses = 0;
-
-      for (const sr of allSessionRounds) {
-        for (const m of sr.matches) {
-          if (m.status !== "completed" || m.team1Score === null || m.team2Score === null) continue;
-          const mp = (sr.matchPlayers ?? []).find((entry) => entry.matchId === m.id && entry.playerId === pId);
-          if (!mp) continue;
-          gamesPlayed += 1;
-          if (
-            (mp.team === 1 && m.team1Score > m.team2Score) ||
-            (mp.team === 2 && m.team2Score > m.team1Score)
-          ) {
-            wins += 1;
-          } else if (
-            (mp.team === 1 && m.team1Score < m.team2Score) ||
-            (mp.team === 2 && m.team2Score < m.team1Score)
-          ) {
-            losses += 1;
-          }
-        }
-      }
-
-      const winRate = gamesPlayed > 0 ? Math.round((wins / gamesPlayed) * 100) : 0;
-
-      return {
-        id: pId,
-        name: player?.name ?? playerNames[pId] ?? pId,
-        gamesPlayed,
-        wins,
-        losses,
-        winRate,
-      };
-    })
-    .sort((a, b) => b.wins - a.wins || b.winRate - a.winRate || a.name.localeCompare(b.name));
-
-  const viewerSessionStats = currentViewerPlayerId
-    ? sessionPlayerStats.find((stat) => stat.id === currentViewerPlayerId) ?? {
-        id: currentViewerPlayerId,
-        name: sessionPlayers.find((p) => p.id === currentViewerPlayerId)?.name ?? playerNames[currentViewerPlayerId] ?? "You",
-        gamesPlayed: 0,
-        wins: 0,
-        losses: 0,
-        winRate: 0,
-      }
-    : null;
-
-  // The viewer's rating before their first rated game and after their last one this session.
-  const viewerRatingChange = computeViewerRatingChange(localStartedRounds, currentViewerPlayerId);
-
-  let durationFormatted: string | null = null;
-  if (session.endedAt && session.startedAt) {
-    const startMs = new Date(session.startedAt).getTime();
-    const endMs = new Date(session.endedAt).getTime();
-    const diffMinutes = Math.max(1, Math.round((endMs - startMs) / (1000 * 60)));
-    const hours = Math.floor(diffMinutes / 60);
-    const mins = diffMinutes % 60;
-    if (hours > 0) {
-      durationFormatted = `${hours}h ${mins}m`;
-    } else {
-      durationFormatted = `${mins}m`;
-    }
-  }
-
-  const pastRounds = localStartedRounds.filter((r) => r.round.status === "completed");
   const canEditSessionName = Boolean(canManage || isOrganizer || isHost);
 
-  const renderHistoricalMatchCard = (
-    sr: StartedRoundRecord,
-    m: StartedRoundRecord["matches"][number],
-  ) => {
-    const t1 = (sr.matchPlayers ?? [])
-      .filter((mp) => mp.matchId === m.id && mp.team === 1)
-      .map((mp) => ({
-        id: mp.playerId,
-        name: toTitleCase(playerNames[mp.playerId] ?? mp.playerId),
-      }));
-    const t2 = (sr.matchPlayers ?? [])
-      .filter((mp) => mp.matchId === m.id && mp.team === 2)
-      .map((mp) => ({
-        id: mp.playerId,
-        name: toTitleCase(playerNames[mp.playerId] ?? mp.playerId),
-      }));
-    const isEditing = editingHistoricalMatchId === m.id;
-    const isT1Winner =
-      m.team1Score !== null &&
-      m.team2Score !== null &&
-      m.team1Score > m.team2Score;
-    const isT2Winner =
-      m.team1Score !== null &&
-      m.team2Score !== null &&
-      m.team2Score > m.team1Score;
-
-    const matchEndAt = m.completedAt ?? sr.round.completedAt;
-    let matchDurationStr: string | null = null;
-    if (sr.round.startedAt && matchEndAt) {
-      const diffMins = Math.max(
-        1,
-        Math.round(
-          (new Date(matchEndAt).getTime() - new Date(sr.round.startedAt).getTime()) /
-            60000,
-        ),
-      );
-      const h = Math.floor(diffMins / 60);
-      const mins = diffMins % 60;
-      matchDurationStr = h > 0 ? `${h}h ${mins}m` : `${mins}m`;
-    }
-
-    if (m.status === "cancelled" && !isEditing) {
-      return (
-        <div
-          key={m.id}
-          className="px-3.5 py-2.5 rounded-xl bg-neutral-100 border-2 border-black/20 text-xs font-bold text-neutral-600 flex items-center justify-between gap-2"
-          data-testid={`completed-match-${m.id}`}
-        >
-          <span>
-            Court {m.courtNumber}
-            {m.courtNumber > session.courtCount ? " · Pickup" : ""}
-            {" — Cancelled"}
-          </span>
-          {canManage && (
-            <button
-              type="button"
-              aria-label="Edit Result"
-              title="Edit Result"
-              onClick={() => {
-                setEditingHistoricalMatchId(m.id);
-                setHistoricalScores({
-                  team1: m.team1Score !== null ? String(m.team1Score) : "",
-                  team2: m.team2Score !== null ? String(m.team2Score) : "",
-                });
-              }}
-              className="p-1 text-neutral-500 hover:text-black rounded-lg transition-colors cursor-pointer shrink-0"
-            >
-              <PencilIcon className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-      );
-    }
-
-    return (
-      <div
-        key={m.id}
-        className="p-3.5 rounded-2xl bg-white border-2 border-black text-xs space-y-2.5"
-        data-testid={`completed-match-${m.id}`}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <span className="font-black text-black">Court {m.courtNumber}</span>
-            {m.courtNumber > session.courtCount && (
-              <Badge variant="muted" className="text-[10px] py-0 px-1.5">
-                Pickup
-              </Badge>
-            )}
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {m.status === "completed" && (sr.round.startedAt || matchEndAt) ? (
-              <span className="text-[11px] font-bold text-neutral-500">
-                {sr.round.startedAt && <ClientTime date={sr.round.startedAt} />}
-                {sr.round.startedAt && matchEndAt && " – "}
-                {matchEndAt && <ClientTime date={matchEndAt} />}
-                {matchDurationStr && ` · ${matchDurationStr}`}
-              </span>
-            ) : m.status !== "completed" ? (
-              <span className="text-[11px] font-black text-neutral-600">
-                In Play
-              </span>
-            ) : null}
-            {(canManage || (isCompletedSession && canReviseCompletedSession)) && !isEditing && (
-              <button
-                type="button"
-                aria-label="Edit Result"
-                title="Edit Result"
-                onClick={() => {
-                  setEditingHistoricalMatchId(m.id);
-                  setHistoricalScores({
-                    team1: m.team1Score !== null ? String(m.team1Score) : "",
-                    team2: m.team2Score !== null ? String(m.team2Score) : "",
-                  });
-                }}
-                className="p-1 text-neutral-600 hover:text-black hover:bg-black/5 rounded-lg transition-colors cursor-pointer"
-              >
-                <PencilIcon className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <CompletedMatchTeamRow
-            players={t1}
-            viewerPlayerId={currentViewerPlayerId}
-            fallbackLabel="Team 1"
-            score={m.team1Score ?? 0}
-            isWinner={isT1Winner}
-          />
-          <CompletedMatchTeamRow
-            players={t2}
-            viewerPlayerId={currentViewerPlayerId}
-            fallbackLabel="Team 2"
-            score={m.team2Score ?? 0}
-            isWinner={isT2Winner}
-          />
-        </div>
-
-        {isEditing && (
-          <div className="pt-2 border-t-2 border-neutral-100 flex flex-wrap items-center gap-2">
-            <input
-              type="number"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              min={0}
-              value={historicalScores.team1}
-              onChange={(e) => setHistoricalScores((prev) => ({ ...prev, team1: e.target.value }))}
-              placeholder="T1"
-              className="w-16 bg-white border-2 border-black rounded-lg px-2 py-1 text-black font-black text-center text-base shadow-[1px_1px_0px_0px_#000]"
-            />
-            <span className="font-black text-black">–</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              min={0}
-              value={historicalScores.team2}
-              onChange={(e) => setHistoricalScores((prev) => ({ ...prev, team2: e.target.value }))}
-              placeholder="T2"
-              className="w-16 bg-white border-2 border-black rounded-lg px-2 py-1 text-black font-black text-center text-base shadow-[1px_1px_0px_0px_#000]"
-            />
-            <Button
-              type="button"
-              size="sm"
-              variant="primary"
-              onClick={() => handleHistoricalSaveResult(m.id, m.version)}
-              disabled={isPending}
-              className="text-sm"
-            >
-              Save Score
-            </Button>
-            {m.status !== "cancelled" && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => handleHistoricalCancelMatch(m.id, m.version)}
-                disabled={isPending}
-                className="text-sm"
-              >
-                Cancel Match
-              </Button>
-            )}
-            <button
-              type="button"
-              onClick={() => setEditingHistoricalMatchId(null)}
-              className="text-sm font-bold text-neutral-600 hover:text-black underline ml-auto cursor-pointer"
-            >
-              Close
-            </button>
-          </div>
-        )}
-      </div>
-    );
+  const startEditingHistoricalMatch = (match: StartedRoundRecord["matches"][number]) => {
+    setEditingHistoricalMatchId(match.id);
+    setHistoricalScores({
+      team1: match.team1Score !== null ? String(match.team1Score) : "",
+      team2: match.team2Score !== null ? String(match.team2Score) : "",
+    });
   };
+
+  const renderHistoricalMatch = (round: StartedRoundRecord, match: StartedRoundRecord["matches"][number]) => (
+    <HistoricalMatchCard
+      key={match.id}
+      round={round}
+      match={match}
+      courtCount={session.courtCount}
+      playerNames={playerNames}
+      currentViewerPlayerId={currentViewerPlayerId}
+      canManage={canManage}
+      canRevise={isCompletedSession && canReviseCompletedSession}
+      isPending={isPending}
+      isEditing={editingHistoricalMatchId === match.id}
+      scores={historicalScores}
+      onScoresChange={setHistoricalScores}
+      onStartEdit={() => startEditingHistoricalMatch(match)}
+      onSave={() => handleHistoricalSaveResult(match.id, match.version)}
+      onCancelMatch={() => handleHistoricalCancelMatch(match.id, match.version)}
+      onClose={() => setEditingHistoricalMatchId(null)}
+    />
+  );
 
   return (
     <div className={`space-y-6 text-black min-w-0 w-full ${!isCompletedSession && canManage ? "pb-16 md:pb-20" : ""}`}>
@@ -2617,235 +2340,21 @@ export function SessionManagerClient({
 
       {/* Main Mode: Completed Session Full View OR Active Round Flow */}
       {isCompletedSession ? (
-        <div className="space-y-6" data-testid="completed-session-full-view">
-          {/* Unboxed Header */}
-          <header className="min-w-0 space-y-1.5">
-            {groupName && <SessionGroupBadge groupName={groupName} />}
-            <SessionNameEditor
-              groupId={groupId}
-              sessionId={session.id}
-              initialName={initialSessionName}
-              canEdit={canEditSessionName}
-              headingTag="h1"
-              className="font-display text-3xl sm:text-4xl font-black uppercase text-black tracking-tight leading-none"
-              onRenamed={(newName) => setSessionName(newName)}
-            />
-            {sessionName && (
-              <p className="text-sm font-bold text-neutral-800">
-                <ClientDate
-                  date={session.startedAt}
-                  options={{
-                    weekday: "long",
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  }}
-                />
-              </p>
-            )}
-            <SessionTimeRange
-              startedAt={session.startedAt}
-              endedAt={session.endedAt}
-              durationFormatted={durationFormatted}
-            />
-          </header>
-
-          {/* Compact 4-Column Stat Bar */}
-          <div className="grid grid-cols-4 rounded-2xl border-2 border-black bg-white divide-x-2 divide-black/10 overflow-hidden text-center py-3">
-            <div className="px-2">
-              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                {session.courtCount}
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                {session.courtCount === 1 ? "Court" : "Courts"}
-              </span>
-            </div>
-            <div className="px-2">
-              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                {countedSessionRounds.length}
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                {countedSessionRounds.length === 1 ? "Round" : "Rounds"}
-              </span>
-            </div>
-            <div className="px-2">
-              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                {completedSessionMatches}
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                {completedSessionMatches === 1 ? "Game" : "Games"}
-              </span>
-              {cancelledSessionMatches > 0 && (
-                <span className="text-[10px] font-bold text-neutral-500 block mt-0.5">
-                  {cancelledSessionMatches} cancelled
-                </span>
-              )}
-            </div>
-            <div className="px-2">
-              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                {sessionPlayerStats.length}
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                {sessionPlayerStats.length === 1 ? "Player" : "Players"}
-              </span>
-            </div>
-          </div>
-
-          {/* Personal Session View (when a player is signed in) */}
-          {viewerSessionStats && (
-            <PersonalSessionSummaryCard
-              stats={viewerSessionStats}
-              ratingChange={viewerRatingChange}
-            />
-          )}
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-            {/* Sidebar Column (Right on desktop, first in mobile flow: Highlights & Standings) */}
-            <div className="lg:col-span-5 xl:col-span-4 min-w-0 space-y-6 order-1 lg:order-2">
-              <SessionHighlights rounds={localStartedRounds} players={sessionPlayers} />
-
-              {/* Standings Card */}
-              <SessionStandingsCard
-                stats={sessionPlayerStats}
-                className="bg-white border-2 border-black rounded-2xl sm:rounded-3xl p-5 sm:p-6 space-y-4"
-              />
-            </div>
-
-            {/* Primary Column (Left on desktop: Flattened Rounds) */}
-            <div className="lg:col-span-7 xl:col-span-8 min-w-0 space-y-6 order-2 lg:order-1">
-              {(() => {
-                const INITIAL_VISIBLE_ROUNDS = 3;
-                const filteredRounds =
-                  roundsFilter === "my_games" && currentViewerPlayerId
-                    ? allSessionRounds
-                        .map((sr) => ({
-                          ...sr,
-                          matches: sr.matches.filter(
-                            (m) =>
-                              m.status !== "cancelled" &&
-                              (sr.matchPlayers ?? []).some(
-                                (mp) => mp.matchId === m.id && mp.playerId === currentViewerPlayerId,
-                              ),
-                          ),
-                        }))
-                        .filter((sr) => sr.matches.length > 0)
-                    : allSessionRounds;
-                const visibleRounds = showAllRounds
-                  ? filteredRounds
-                  : filteredRounds.slice(0, INITIAL_VISIBLE_ROUNDS);
-                const hasMoreRounds = filteredRounds.length > INITIAL_VISIBLE_ROUNDS;
-
-                return (
-                  <section className="space-y-5" data-testid="session-rounds-section">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className="inline-block w-1.5 h-6 rounded-full bg-accent border border-black shrink-0"
-                            aria-hidden="true"
-                          />
-                          <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
-                            Rounds
-                          </h2>
-                        </div>
-                        <p className="text-xs font-bold text-neutral-700 pl-4">
-                          {completedSessionMatches} completed game{completedSessionMatches === 1 ? "" : "s"} across {countedSessionRounds.length} round{countedSessionRounds.length === 1 ? "" : "s"}
-                        </p>
-                      </div>
-                      {allSessionRounds.length > 0 && currentViewerPlayerId && (
-                        <div
-                          className="inline-flex rounded-xl border-2 border-black bg-white p-0.5"
-                          role="group"
-                          aria-label="Filter rounds"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setRoundsFilter("all");
-                              setShowAllRounds(false);
-                            }}
-                            aria-pressed={roundsFilter === "all"}
-                            className={`px-3 py-1 rounded-lg text-xs font-black transition-colors cursor-pointer ${
-                              roundsFilter === "all"
-                                ? "bg-black text-white"
-                                : "text-neutral-600 hover:text-black"
-                            }`}
-                          >
-                            All ({countedSessionRounds.length})
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setRoundsFilter("my_games");
-                              setShowAllRounds(false);
-                            }}
-                            aria-pressed={roundsFilter === "my_games"}
-                            className={`px-3 py-1 rounded-lg text-xs font-black transition-colors cursor-pointer ${
-                              roundsFilter === "my_games"
-                                ? "bg-black text-white"
-                                : "text-neutral-600 hover:text-black"
-                            }`}
-                          >
-                            My Games
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {allSessionRounds.length === 0 ? (
-                      <p className="text-sm font-bold text-neutral-600">No rounds played in this session.</p>
-                    ) : filteredRounds.length === 0 ? (
-                      <p className="text-sm font-bold text-neutral-600">
-                        You didn&apos;t play in any rounds this session.
-                      </p>
-                    ) : (
-                      <div className="space-y-6">
-                        {visibleRounds.map((sr) => (
-                          <div key={sr.round.id} className="space-y-3">
-                            <div className="flex items-center gap-3">
-                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-black text-white font-display text-sm font-black uppercase tracking-wider shrink-0">
-                                Round {sr.round.roundNumber}
-                              </span>
-                              <div className="h-[2px] flex-1 bg-black/20" aria-hidden="true" />
-                              {sr.round.status !== "completed" && (
-                                <Badge variant="warning">In Progress</Badge>
-                              )}
-                            </div>
-
-                            {roundsFilter === "all" && (sr.sits ?? []).length > 0 && (
-                              <p className="text-xs font-bold text-neutral-600">
-                                Sitting out:{" "}
-                                {(sr.sits ?? [])
-                                  .map((s) => toTitleCase(playerNames[s.playerId] ?? s.playerId))
-                                  .join(", ")}
-                              </p>
-                            )}
-
-                            <div className="space-y-2.5">
-                              {sr.matches.map((m) => renderHistoricalMatchCard(sr, m))}
-                            </div>
-                          </div>
-                        ))}
-
-                        {hasMoreRounds && (
-                          <button
-                            type="button"
-                            onClick={() => setShowAllRounds((prev) => !prev)}
-                            className="w-full py-3 px-4 rounded-2xl border-2 border-black bg-white font-display text-sm font-black uppercase tracking-wider text-black shadow-[3px_3px_0_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
-                          >
-                            {showAllRounds
-                              ? "Show Fewer Rounds"
-                              : `Show All ${filteredRounds.length} Rounds`}
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </section>
-                );
-              })()}
-            </div>
-          </div>
-        </div>
+        <CompletedSessionView
+          groupId={groupId}
+          groupName={groupName}
+          session={session}
+          attendance={currentAttendance}
+          players={sessionPlayers}
+          rounds={localStartedRounds}
+          playerNames={playerNames}
+          currentViewerPlayerId={currentViewerPlayerId}
+          initialSessionName={initialSessionName}
+          sessionName={sessionName}
+          canEditSessionName={canEditSessionName}
+          onRenamed={setSessionName}
+          renderMatch={renderHistoricalMatch}
+        />
       ) : (
         <>
           {/* Main Mode: Round In Progress (Score Entry) OR Proposed Round */}
@@ -2977,42 +2486,7 @@ export function SessionManagerClient({
           )}
 
           {/* Past Rounds */}
-          {pastRounds.length > 0 && (
-            <section aria-label="Past Rounds" className="space-y-4">
-              <div className="flex items-center gap-2.5">
-                <span
-                  className="inline-block w-1.5 h-6 rounded-full bg-accent border border-black shrink-0"
-                  aria-hidden="true"
-                />
-                <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
-                  Past Rounds
-                </h2>
-              </div>
-              <div className="space-y-6">
-                {pastRounds.map((past) => (
-                  <div key={past.round.id} className="space-y-3">
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-black text-white font-display text-sm font-black uppercase tracking-wider shrink-0">
-                        Round {past.round.roundNumber}
-                      </span>
-                      <div className="h-[2px] flex-1 bg-black/20" aria-hidden="true" />
-                    </div>
-                    {(past.sits ?? []).length > 0 && (
-                      <p className="text-xs font-bold text-neutral-600">
-                        Sitting out:{" "}
-                        {(past.sits ?? [])
-                          .map((s) => toTitleCase(playerNames[s.playerId] ?? s.playerId))
-                          .join(", ")}
-                      </p>
-                    )}
-                    <div className="space-y-2.5">
-                      {past.matches.map((m) => renderHistoricalMatchCard(past, m))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+          <PastRoundsSection rounds={localStartedRounds} playerNames={playerNames} renderMatch={renderHistoricalMatch} />
         </>
       )}
 
