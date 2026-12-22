@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { DomainRepository } from "@/lib/domain/repositories";
+import type { IdentityRepository } from "@/lib/domain/repositories";
 
 /**
  * A free username based on the part of an email before the @, for pre-filling the "Finish your
@@ -17,7 +17,7 @@ export function usernameBaseFromEmail(email: string): string {
 }
 
 export async function suggestUsernameForEmail(
-  repository: Pick<DomainRepository, "getPlayerAccountByUsername">,
+  repository: Pick<IdentityRepository, "getPlayerAccountByUsername">,
   email: string,
 ): Promise<string> {
   const base = usernameBaseFromEmail(email);

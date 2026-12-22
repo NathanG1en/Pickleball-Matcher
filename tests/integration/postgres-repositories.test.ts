@@ -4,6 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
 import { PostgresRepositories } from "@/lib/db/postgres-repositories";
 import type { StartedRoundRecord, TournamentRecord } from "@/lib/domain/types";
+import { identityRepositoryContract } from "../fixtures/identity-repository-contract";
 import { versionedUpdateContract } from "../fixtures/versioned-update-contract";
 
 const testDbUrl = process.env.TEST_DATABASE_URL;
@@ -80,6 +81,10 @@ describe("PostgresRepositories", () => {
 
   describe("versioned updates", () => {
     versionedUpdateContract(() => repository);
+  });
+
+  describe("identity area (#224)", () => {
+    identityRepositoryContract(() => repository);
   });
 
   afterAll(async () => {
