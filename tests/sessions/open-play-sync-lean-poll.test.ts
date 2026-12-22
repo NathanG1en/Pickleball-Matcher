@@ -53,8 +53,8 @@ describe("Open Play sync only loads the full round history when something change
     expect(unchanged).toEqual({ ok: true, unchanged: true, stamp: first.stamp });
     expect(fullHistory).not.toHaveBeenCalled();
 
-    const match = (await repo.getMatch("mat_1"))!;
-    await repo.updateMatch({ ...match, team2Score: 9, version: match.version + 1 });
+    // Another device edits the score (written straight to state, independent of the update API).
+    repo.state.matches = repo.state.matches.map((m) => (m.id === "mat_1" ? { ...m, team2Score: 9, version: m.version + 1 } : m));
     const changed = await (await poll(first.stamp)).json();
     expect(changed.unchanged).toBe(false);
     expect(changed.stamp).not.toBe(first.stamp);
