@@ -1,5 +1,6 @@
 "use client";
 
+import { resetNotificationOverrideAction, saveNotificationPreferencesAction } from "@/app/actions/push";
 import React, { useEffect, useState } from "react";
 import { BellOffIcon, LockIcon } from "@/components/ui/icons";
 import { HomeScreenInstallSteps } from "@/components/notifications/device-push-card";
@@ -104,24 +105,15 @@ export function PollNotificationPreferencesCard({
     setScopedPreferences(next);
     setSavingPrefs(true);
     try {
-      const response = await fetch("/api/push/preferences", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...next,
-          ...(groupId ? { groupId } : {}),
-          ...(pollId ? { pollId } : {}),
-        }),
+      const result = await saveNotificationPreferencesAction({
+        ...next,
+        ...(groupId ? { groupId } : {}),
+        ...(pollId ? { pollId } : {}),
       });
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(payload.error || "Could not save notification preferences.");
+      if (!result.ok) {
+        throw new Error(result.error || "Could not save notification preferences.");
       }
-      const data = (await response.json()) as {
-        preferences?: PollNotificationPreferences;
-        source?: PollNotificationPreferenceSource;
-        hasOverride?: boolean;
-      };
+      const data = result.data;
       if (data.preferences) {
         setScopedPreferences(data.preferences);
         setPrefSource(data.source ?? prefSource);
@@ -142,21 +134,14 @@ export function PollNotificationPreferencesCard({
     setPrefError(null);
     setSavingPrefs(true);
     try {
-      const params = new URLSearchParams();
-      if (pollId) params.set("pollId", pollId);
-      if (groupId) params.set("groupId", groupId);
-      const response = await fetch(`/api/push/preferences?${params.toString()}`, {
-        method: "DELETE",
+      const result = await resetNotificationOverrideAction({
+        ...(pollId ? { pollId } : {}),
+        ...(groupId ? { groupId } : {}),
       });
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(payload.error || "Could not reset notification override.");
+      if (!result.ok) {
+        throw new Error(result.error || "Could not reset notification override.");
       }
-      const data = (await response.json()) as {
-        preferences?: PollNotificationPreferences;
-        source?: PollNotificationPreferenceSource;
-        hasOverride?: boolean;
-      };
+      const data = result.data;
       if (data.preferences) {
         setScopedPreferences(data.preferences);
         setPrefSource(data.source ?? "default");
