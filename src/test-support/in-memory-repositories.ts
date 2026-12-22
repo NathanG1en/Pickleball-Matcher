@@ -1441,7 +1441,8 @@ export class InMemoryRepositories implements DomainRepository {
     await replayRatings(groupId, this);
 
     this.writeCount += 1;
-    return this.state.players.find((p) => p.id === targetPlayerId)!;
+    // Postgres returns the raw roster row without its guest profile id; match it (#224).
+    return { ...this.state.players.find((p) => p.id === targetPlayerId)!, guestAccountId: null };
   }
 
 
