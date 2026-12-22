@@ -14,7 +14,6 @@ import {
   updateOpenPlayGameAction,
   updateOpenPlaySessionDateAction,
 } from "@/app/actions/open-play";
-import { setActionRepository } from "@/app/actions/action-context";
 import { replaySynergies } from "@/lib/domain/synergy-replay";
 import {
   autoCloseOpenPlaySessionIfInactive,
@@ -23,6 +22,7 @@ import {
 } from "@/lib/sessions/open-play-auto-close";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type { PlayerRecord } from "@/lib/domain/types";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -70,7 +70,7 @@ describe("Open Play Server Actions", () => {
       matches: [],
       matchPlayers: [],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   it("starts an open play session with the host checked in", async () => {

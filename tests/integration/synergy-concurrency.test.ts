@@ -110,7 +110,7 @@ it("serializes a normal correction behind an Open Play edit before taking player
 }, 30_000);
 
 it("finishes Open Play and replays chemistry inside the same transaction", async () => {
-  await repository.insertGroup({ id: "completion", name: "Completion fixture", createdAt: new Date() });
+  await repository.insertGroup({ id: "completion", name: "Completion fixture", ownerAccountId: "account-a", createdAt: new Date() });
   await repository.insertSession({ id: "completion-session", groupId: "completion", type: "open_play", status: "active", courtCount: 1,
     currentRoundNumber: 1, version: 1, startedAt: new Date(), endedAt: null }, []);
   await repository.insertStartedRound({ round: { id: "completion-round", sessionId: "completion-session", roundNumber: 1, status: "started", seed: 1,

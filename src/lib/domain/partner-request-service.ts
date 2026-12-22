@@ -51,7 +51,7 @@ export class PartnerRequestService {
       await this.activeSession(repository, sessionId);
       const request = await this.pending(repository, sessionId, requestId);
       if (request.requesterPlayerId !== requesterPlayerId) return invalid("You can cancel only your own request.");
-      await repository.updatePartnerRequest({ ...request, status: "cancelled", resolvedAt: this.dependencies.now(), version: request.version + 1 });
+      await repository.updatePartnerRequest({ ...request, status: "cancelled", resolvedAt: this.dependencies.now() }, request.version);
     });
   }
   async decide(sessionId: string, requestId: string, decision: "approved" | "declined"): Promise<SessionRecord> {
@@ -63,15 +63,14 @@ export class PartnerRequestService {
       const resolvedAt = this.dependencies.now();
       if (decision === "approved") {
         await this.eligible(repository, session, request.requesterPlayerId, request.partnerPlayerId);
-        updated = { ...session, stayTogetherPairs: canonicalPairs([...(session.stayTogetherPairs ?? []), [request.requesterPlayerId, request.partnerPlayerId]]), version: session.version + 1 };
-        await repository.updateSession(updated);
+        updated = await repository.updateSession({ ...session, stayTogetherPairs: canonicalPairs([...(session.stayTogetherPairs ?? []), [request.requesterPlayerId, request.partnerPlayerId]]) }, session.version);
       }
-      await repository.updatePartnerRequest({ ...request, status: decision, resolvedAt, version: request.version + 1 });
+      await repository.updatePartnerRequest({ ...request, status: decision, resolvedAt }, request.version);
       if (decision === "approved") {
         const paired = new Set([request.requesterPlayerId, request.partnerPlayerId]);
         for (const other of await repository.listPartnerRequests(sessionId)) {
           if (other.status === "pending" && (paired.has(other.requesterPlayerId) || paired.has(other.partnerPlayerId))) {
-            await repository.updatePartnerRequest({ ...other, status: "declined", resolvedAt, version: other.version + 1 });
+            await repository.updatePartnerRequest({ ...other, status: "declined", resolvedAt }, other.version);
           }
         }
       }

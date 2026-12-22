@@ -4,7 +4,7 @@ import { defaultDependencies } from "@/app/actions/action-context";
 import { can, getGroupAccess } from "@/app/actions/group-access";
 import type { SessionRecord } from "@/lib/domain/types";
 
-export const SESSION_REVISION_WINDOW_CLOSED_ERROR = "The editing window for this session has closed.";
+export { SESSION_REVISION_WINDOW_CLOSED_ERROR } from "@/lib/domain/open-play-service";
 
 /**
  * Whether the current visitor may log, edit or delete games in an ended session: organizers,

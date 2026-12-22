@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { updateStayTogetherPairsAction, startRoundAction, changeAttendanceAction, updateCourtConfigAction, reshuffleRoundAction } from "@/app/actions/sessions";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 let allowed = true;
 vi.mock("@/app/actions/action-context", async original => ({ ...await original<typeof import("@/app/actions/action-context")>(), requireOrganizer: async () => { if (!allowed) throw new Error("Organizer required"); return null; } }));
@@ -12,7 +12,7 @@ beforeEach(() => {
   repository = new InMemoryRepositories({ sessions: [{ id: "s1", groupId: "g1", courtCount: 1, status: "active", currentRoundNumber: 0, version: 1, startedAt: new Date(), endedAt: null }],
     players: ["p1", "p2", "p3", "p4"].map(id => ({ id, name: id, groupId: "g1", initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true })),
     attendance: ["p1", "p2", "p3", "p4"].map(playerId => ({ playerId, sessionId: "s1", joinedRound: 1, leftRound: null })) });
-  setActionRepository(repository);
+  setTestDependencies({ repository });
 });
 it("allows organizer pair edits and rejects stale editors", async () => {
   expect(await updateStayTogetherPairsAction(input)).toMatchObject({ ok: true, data: { stayTogetherPairs: [["p1", "p2"]], version: 2 } });

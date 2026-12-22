@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { duplicateSessionAction, changeAttendanceAction } from "@/app/actions/sessions";
 import { addOpenPlayPlayerAction, removeOpenPlayPlayerAction } from "@/app/actions/open-play";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type { SessionRecord, PlayerRecord } from "@/lib/domain/types";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -15,6 +15,8 @@ vi.mock("@/app/actions/action-context", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/app/actions/action-context")>();
   return {
     ...actual,
+    // The organizer of g1 (see the seed); open play attendance asks the group policy (#225).
+    getActivePlayerAccountId: vi.fn(async () => "acc_organizer"),
     requireOrganizer: vi.fn(async () => {
       if (!mockOrganizerAllowed) {
         throw new Error("Organizer authorization required.");
@@ -24,9 +26,6 @@ vi.mock("@/app/actions/action-context", async (importOriginal) => {
   };
 });
 
-// Changing open play attendance requires session access (#226). That rule is tested in
-// tests/actions/open-play.test.ts; this file is about duplication, so allow it here.
-vi.mock("@/app/actions/session-access", () => ({ canViewGroupSession: vi.fn(async () => true) }));
 
 describe("duplicateSessionAction", () => {
   let repository: InMemoryRepositories;
@@ -70,7 +69,7 @@ describe("duplicateSessionAction", () => {
   beforeEach(() => {
     mockOrganizerAllowed = true;
     repository = new InMemoryRepositories({
-      groups: [{ id: "g1", name: "Pickle Club", createdAt: new Date() }],
+      groups: [{ id: "g1", name: "Pickle Club", createdAt: new Date(), ownerAccountId: "acc_organizer" }],
       players: samplePlayers,
       sessions: [
         structuredClone(sampleRegularSession),
@@ -95,7 +94,7 @@ describe("duplicateSessionAction", () => {
         { sessionId: "ses_open_play", playerId: "p3", joinedRound: 1, leftRound: 1 },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   it("duplicates a normal session with attendance from the end of the session and no stored date-based custom name", async () => {

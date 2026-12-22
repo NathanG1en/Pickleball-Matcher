@@ -8,14 +8,14 @@ import { ScoreHistoryChart } from "@/components/players/score-history-chart";
 import { PastSessionsList } from "@/components/groups/past-sessions-list";
 import { SessionManagerClient } from "@/app/g/[groupId]/sessions/[sessionId]/session-manager-client";
 import { OpenPlayManagerClient } from "@/app/g/[groupId]/sessions/[sessionId]/open-play-manager-client";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("@/lib/utils/hydration", () => ({ useHydrated: () => false }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {} }), redirect: vi.fn(), notFound: vi.fn() }));
 vi.mock("@/app/actions/action-context", async original => ({ ...await original<typeof import("@/app/actions/action-context")>(), getActivePlayerAccountId: async () => "account" }));
 const instant = "2026-10-29T03:55:00.000Z";
-afterEach(() => setActionRepository(null));
+afterEach(() => setTestDependencies(null));
 
 it("does not expose a server-local calendar date or clock time before hydration", () => {
   const html = renderToStaticMarkup(<><ClientDate date={instant} /><ClientTime date={instant} /></>);
@@ -25,13 +25,13 @@ it("does not expose a server-local calendar date or clock time before hydration"
 
 for (const profile of ["own", "public"] as const) {
   it(`defers ${profile} profile session dates to the browser while preserving custom names and timestamps`, async () => {
-    setActionRepository(new InMemoryRepositories({
+    setTestDependencies({ repository: new InMemoryRepositories({
       groups: [{ id: "g", name: "Club", isPublic: true, createdAt: new Date(instant) }],
       playerAccounts: [{ id: "account", username: "date_player", name: "Date Player", passwordHash: "fixture", skillLevel: "intermediate", initialRating: 1000, isPublic: true, createdAt: new Date(instant) }],
       players: [{ id: "p", groupId: "g", accountId: "account", name: "Date Player", initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true }],
       sessions: [{ id: "s", groupId: "g", name: "Evening Club", courtCount: 1, status: "completed", currentRoundNumber: 1, version: 1, startedAt: new Date(instant), endedAt: new Date(instant) }],
       attendance: [{ sessionId: "s", playerId: "p", joinedRound: 1, leftRound: null }],
-    }));
+    }) });
     const page = profile === "own" ? await PlayerProfilePage() : await PublicProfilePage({ params: Promise.resolve({ username: "date_player" }) });
     const html = renderToStaticMarkup(page);
     const article = html.match(/<article[^>]*data-testid="player-session-s"[\s\S]*?<\/article>/)?.[0];

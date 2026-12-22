@@ -4,9 +4,9 @@ import React from "react";
 import PlayerProfilePage from "@/app/players/(own)/page";
 import PlayerPublicProfilePage from "@/app/players/[username]/page";
 import { PlayerProfileHeader } from "@/components/players/player-profile-controls";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import * as actionContext from "@/app/actions/action-context";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -36,7 +36,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.clearAllMocks();
   });
 
@@ -105,7 +105,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const PageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(PageElement);
@@ -131,7 +131,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
 
     const PageElement = await PlayerProfilePage();
     const html = renderToStaticMarkup(PageElement);
@@ -179,7 +179,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
           },
         ],
       });
-      setActionRepository(repository);
+      setTestDependencies({ repository });
 
       // Viewer is another user
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("viewer_other");
@@ -218,7 +218,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
           },
         ],
       });
-      setActionRepository(repository);
+      setTestDependencies({ repository });
 
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("viewer_other");
 
@@ -248,7 +248,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
           },
         ],
       });
-      setActionRepository(repository);
+      setTestDependencies({ repository });
 
       // Viewer is another user
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("viewer_other");
@@ -289,7 +289,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
           },
         ],
       });
-      setActionRepository(repository);
+      setTestDependencies({ repository });
 
       // Viewer is the owner
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("owner_private_acc");
@@ -378,7 +378,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
         ratingAfter: 1050,
       });
 
-      setActionRepository(repository);
+      setTestDependencies({ repository });
 
       // Viewer is another user (not the owner)
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("viewer_other_user");
@@ -470,7 +470,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
         ratingAfter: 1050,
       });
 
-      setActionRepository(repository);
+      setTestDependencies({ repository });
 
       // Viewer IS the owner
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("target_public_user");
@@ -532,7 +532,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
         ],
       });
 
-      setActionRepository(repository);
+      setTestDependencies({ repository });
 
       // Viewer is fellow group member
       vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("viewer_fellow_user");

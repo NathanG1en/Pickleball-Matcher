@@ -46,7 +46,6 @@ import {
   setMyAttendanceSchema,
 } from "@/lib/validation/session";
 import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
-import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
 
 async function requireSessionOrganizer(groupId: string, sessionId: string, roundId?: string): Promise<SessionRecord> {
   const repository = getActionRepository();
@@ -70,18 +69,6 @@ export async function startSessionAction(
     fallback: "Failed to start session",
   }, async (values) => {
     await requireOrganizer(values.groupId);
-    const repository = getActionRepository();
-    const existingSessions = await repository.listSessions(values.groupId);
-    const activeOpenPlay = existingSessions.find(
-      (s) => s.status === "active" && s.type === "open_play",
-    );
-    if (activeOpenPlay) {
-      await autoCloseOpenPlaySessionIfInactive(
-        repository,
-        activeOpenPlay,
-        defaultDependencies.now(),
-      );
-    }
     const service = getActionSessionService();
     const session = await service.startSession({
       groupId: values.groupId,
@@ -467,14 +454,23 @@ export async function duplicateSessionAction(
       return { ok: false, error: "Session not found." };
     }
 
+    const activeSessionRefusal = {
+      ok: false as const,
+      error: "An active session is already in progress for this group. Please complete or delete it first.",
+    };
     const existingSessions = await repository.listSessions(values.groupId);
-    const activeSession = existingSessions.find((s) => s.status === "active");
-    if (activeSession) {
-      return {
-        ok: false,
-        error: "An active session is already in progress for this group. Please complete or delete it first.",
-      };
-    }
+    if (existingSessions.some((s) => s.status === "active")) return activeSessionRefusal;
+
+    // Check again and insert under the group's start lock in one transaction (#225),
+    // so two starts cannot both pass the check and a copy is never left half-written.
+    const insertIfNoActiveSession = (write: (transaction: typeof repository) => Promise<void>) =>
+      repository.transaction(async (transaction) => {
+        await transaction.lockGroupSessionStart(values.groupId);
+        const sessions = await transaction.listSessions(values.groupId);
+        if (sessions.some((s) => s.status === "active")) return false;
+        await write(transaction);
+        return true;
+      });
 
     const sourceAttendance = await repository.listAttendance(sourceSession.id);
     const groupPlayers = await repository.listPlayers(values.groupId, { includeInactive: false });
@@ -512,8 +508,6 @@ export async function duplicateSessionAction(
         leftRound: null,
       }));
 
-      await repository.insertSession(session, attendance);
-
       const roundId = defaultDependencies.nextId("round");
       const roundRecord: StartedRoundRecord = {
         round: {
@@ -540,7 +534,11 @@ export async function duplicateSessionAction(
         matchPlayers: [],
         sits: [],
       };
-      await repository.insertStartedRound(roundRecord);
+      const inserted = await insertIfNoActiveSession(async (transaction) => {
+        await transaction.insertSession(session, attendance);
+        await transaction.insertStartedRound(roundRecord);
+      });
+      if (!inserted) return activeSessionRefusal;
 
       revalidatePath(`/g/${values.groupId}`);
       revalidatePath(`/g/${values.groupId}/sessions/${sessionId}`);
@@ -595,7 +593,9 @@ export async function duplicateSessionAction(
         leftRound: null,
       }));
 
-      await repository.insertSession(session, attendance);
+      const inserted = await insertIfNoActiveSession((transaction) =>
+        transaction.insertSession(session, attendance));
+      if (!inserted) return activeSessionRefusal;
 
       revalidatePath(`/g/${values.groupId}`);
       revalidatePath(`/g/${values.groupId}/sessions/${sessionId}`);
@@ -695,11 +695,7 @@ export async function submitSessionPickupGameAction(
           sits: [],
         };
         await repo.insertStartedRound(newRound);
-        await repo.updateSession({
-          ...session,
-          currentRoundNumber: 1,
-          version: session.version + 1,
-        });
+        await repo.updateSession({ ...session, currentRoundNumber: 1 }, session.version);
         targetRound = newRound.round;
       }
 

@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { submitPartnerRequestAction, cancelPartnerRequestAction, decidePartnerRequestAction, listPartnerRequestsAction } from "@/app/actions/partner-requests";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 let accountId: string | null = "account-a";
 let guestId: string | null = null;
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -16,7 +16,7 @@ beforeEach(() => {
     sessions: [{ id: "s", groupId: "g", courtCount: 1, currentRoundNumber: 0, status: "active", version: 1, startedAt: new Date(), endedAt: null }],
     attendance: ["a", "b", "c", "d"].map(playerId => ({ sessionId: "s", playerId, joinedRound: 1, leftRound: null })),
   });
-  setActionRepository(repository);
+  setTestDependencies({ repository });
 });
 it("derives requester identity, permits secondary organizer approval, and returns the new pair", async () => {
   const result = await submitPartnerRequestAction({ ...base, partnerPlayerId: "b" });

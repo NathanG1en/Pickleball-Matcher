@@ -680,3 +680,13 @@ export interface LiveStampRound {
   readonly round: Pick<RoundRecord, "id" | "status">;
   readonly matches: readonly Pick<MatchRecord, "id" | "courtNumber" | "status" | "team1Score" | "team2Score">[];
 }
+
+/**
+ * The fields of a round the Open Play sync poll reads (#234): what its stamp and the
+ * inactivity check use. A full StartedRoundRecord satisfies it.
+ */
+export interface OpenPlaySyncRound {
+  readonly round: Pick<RoundRecord, "id" | "status" | "createdAt" | "startedAt" | "completedAt" | "version">;
+  readonly matches: readonly Pick<MatchRecord, "id" | "courtNumber" | "status" | "team1Score" | "team2Score" | "completedAt">[];
+  readonly matchPlayers: readonly Pick<MatchPlayerRecord, "matchId" | "team" | "playerId">[];
+}

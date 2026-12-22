@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { updatePlayerAction } from "@/app/actions/players";
 import * as actionContext from "@/app/actions/action-context";
-import { setActionRepository } from "@/app/actions/action-context";
 import { duprToElo } from "@/lib/domain/rating-display";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -76,12 +76,12 @@ describe("one-time guest starting rating edit in updatePlayerAction", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("acc_host");
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
     vi.clearAllMocks();
   });
 

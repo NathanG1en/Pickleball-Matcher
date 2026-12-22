@@ -1,6 +1,7 @@
 import { canonicalPairs, validateStayTogetherPairs, validateStayTogetherLineup } from "@/lib/matchmaking/stay-together";
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import { DomainError } from "@/lib/domain/errors";
+import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import { replayRatings } from "@/lib/domain/rating-replay";
 import { replayRatingsAndSynergies, replaySynergies } from "@/lib/domain/synergy-replay";
@@ -95,6 +96,12 @@ export class SessionService {
       leftRound: null,
     }));
     return this.repository.transaction(async (repository) => {
+      // A stale open play session closes in the same transaction, behind the lock open play
+      // starts take (#225), instead of in a separate write before this one.
+      await repository.lockGroupSessionStart(input.groupId);
+      const activeOpenPlay = (await repository.listSessions(input.groupId))
+        .find((existing) => existing.status === "active" && existing.type === "open_play");
+      if (activeOpenPlay) await autoCloseOpenPlaySessionIfInactive(repository, activeOpenPlay, now);
       await repository.insertSession(session, attendance);
       return session;
     });
@@ -167,8 +174,7 @@ export class SessionService {
           throw new DomainError("INVALID_STATE", "New Stay Together partners must be currently attending this session.");
         }
       }
-      const updated = { ...session, stayTogetherPairs: pairs, version: session.version + 1 };
-      await repository.updateSession(updated);
+      const updated = await repository.updateSession({ ...session, stayTogetherPairs: pairs }, session.version);
       return updated;
     });
   }
@@ -203,14 +209,11 @@ export class SessionService {
         }
       }
 
-      const updatedSession: SessionRecord = {
+      const updatedSession = await repository.updateSession({
         ...session,
         courtCount: input.courtCount,
         courtPlayerCounts: input.courtPlayerCounts ? [...input.courtPlayerCounts] : undefined,
-        version: session.version + 1,
-      };
-
-      await repository.updateSession(updatedSession);
+      }, session.version);
 
       const latestStarted = rounds.at(-1);
       const isRoundInProgress = latestStarted && latestStarted.round.status === "started";
@@ -368,8 +371,7 @@ export class SessionService {
       await repository.updateSession({
         ...session,
         currentRoundNumber: round.roundNumber,
-        version: session.version + 1,
-      });
+      }, session.version);
       return round;
     });
   }
@@ -392,15 +394,13 @@ export class SessionService {
       }
       const round = await requiredRound(repository, match.roundId);
       const session = await requiredSession(repository, round.sessionId);
-      const updated: MatchRecord = {
+      const updated = await repository.updateMatch({
         ...match,
         status: "completed",
         team1Score: input.team1Score,
         team2Score: input.team2Score,
         completedAt: match.completedAt ?? this.dependencies.now(),
-        version: match.version + 1,
-      };
-      await repository.updateMatch(updated);
+      }, match.version);
       if (round.status === "completed" || session.status === "completed") {
         await replayRatingsAndSynergies(session.groupId, repository);
       } else {
@@ -446,24 +446,25 @@ export class SessionService {
           throw new DomainError("INVALID_STATE", "A match changed. Refresh the session before saving these scores.");
         }
       }
-      const updatedMatches = inputs.map((input): MatchRecord => {
+      const updatedMatches = await repository.updateMatches(inputs.map((input) => {
         const match = byId.get(input.matchId)!.match;
         return {
-          ...match,
-          status: "completed",
-          team1Score: input.team1Score,
-          team2Score: input.team2Score,
-          completedAt: match.completedAt ?? this.dependencies.now(),
-          version: match.version + 1,
+          record: {
+            ...match,
+            status: "completed" as const,
+            team1Score: input.team1Score,
+            team2Score: input.team2Score,
+            completedAt: match.completedAt ?? this.dependencies.now(),
+          },
+          expectedVersion: match.version,
         };
-      });
-      await repository.updateMatches(updatedMatches);
+      }));
       if (contexts.some(context => context.roundStatus === "completed" || context.sessionStatus === "completed")) {
         await replayRatingsAndSynergies(first.groupId, repository);
       } else {
         await replayRatings(first.groupId, repository);
       }
-      return updatedMatches;
+      return [...updatedMatches];
     });
   }
 
@@ -480,15 +481,13 @@ export class SessionService {
       const match = await requiredMatch(repository, matchId);
       const round = await requiredRound(repository, match.roundId);
       const session = await requiredSession(repository, round.sessionId);
-      const updated: MatchRecord = {
+      const updated = await repository.updateMatch({
         ...match,
         status: "cancelled",
         team1Score: null,
         team2Score: null,
         completedAt: match.completedAt ?? this.dependencies.now(),
-        version: match.version + 1,
-      };
-      await repository.updateMatch(updated);
+      }, match.version);
       await replayRatingsAndSynergies(session.groupId, repository);
       return updated;
     });
@@ -517,19 +516,16 @@ export class SessionService {
           await repository.updateMatch({
             ...match,
             status: "cancelled",
-            version: match.version + 1,
-          });
+          }, match.version);
         } else {
           throw new DomainError("UNRESOLVED_MATCHES", "Resolve every court before continuing.");
         }
       }
-      const updated = {
+      const updated = await repository.updateRound({
         ...round,
         status: "completed" as const,
         completedAt: this.dependencies.now(),
-        version: round.version + 1,
-      };
-      await repository.updateRound(updated);
+      }, round.version);
 
       await replaySynergies(repository);
 
@@ -594,18 +590,19 @@ export class SessionService {
             throw new DomainError("INVALID_STATE", "A match changed. Refresh before saving.");
           }
         }
-        const updatedMatches = input.results.map((r): MatchRecord => {
+        await repository.updateMatches(input.results.map((r) => {
           const match = byId.get(r.matchId)!.match;
           return {
-            ...match,
-            status: "completed",
-            team1Score: r.team1Score,
-            team2Score: r.team2Score,
-            completedAt: match.completedAt ?? this.dependencies.now(),
-            version: match.version + 1,
+            record: {
+              ...match,
+              status: "completed" as const,
+              team1Score: r.team1Score,
+              team2Score: r.team2Score,
+              completedAt: match.completedAt ?? this.dependencies.now(),
+            },
+            expectedVersion: match.version,
           };
-        });
-        await repository.updateMatches(updatedMatches);
+        }));
       }
 
       // 2. Complete current round
@@ -616,19 +613,16 @@ export class SessionService {
           await repository.updateMatch({
             ...match,
             status: "cancelled",
-            version: match.version + 1,
-          });
+          }, match.version);
         } else {
           throw new DomainError("UNRESOLVED_MATCHES", "Resolve every court before continuing.");
         }
       }
-      const completedRound: RoundRecord = {
+      const completedRound = await repository.updateRound({
         ...roundContext.round,
         status: "completed",
         completedAt: this.dependencies.now(),
-        version: roundContext.round.version + 1,
-      };
-      await repository.updateRound(completedRound);
+      }, roundContext.round.version);
 
       // 3. Replay ratings and synergies
       await replayRatingsAndSynergies(session.groupId, repository);
@@ -710,8 +704,7 @@ export class SessionService {
       await repository.updateSession({
         ...session,
         currentRoundNumber: nextRound.roundNumber,
-        version: session.version + 1,
-      });
+      }, session.version);
 
       return { completedRound, startedRound: startedRoundRecord };
     });
@@ -742,8 +735,7 @@ export class SessionService {
       await repository.updateSession({
         ...session,
         currentRoundNumber: nextCurrentRoundNumber,
-        version: session.version + 1,
-      });
+      }, session.version);
       await replayRatingsAndSynergies(session.groupId, repository);
       return latest.round;
     });
@@ -844,12 +836,10 @@ export class SessionService {
       }
 
       await repository.deleteRound(latest.round.id);
-      const updatedSession = {
+      await repository.updateSession({
         ...session,
         currentRoundNumber: targetRoundNumber,
-        version: session.version + 1,
-      };
-      await repository.updateSession(updatedSession);
+      }, session.version);
       await replayRatingsAndSynergies(session.groupId, repository);
 
       return proposal;
@@ -877,26 +867,22 @@ export class SessionService {
                 team1Score: null,
                 team2Score: null,
                 completedAt: this.dependencies.now(),
-                version: match.version + 1,
-              });
+              }, match.version);
             }
           }
           await repository.updateRound({
             ...sr.round,
             status: "completed",
             completedAt: this.dependencies.now(),
-            version: sr.round.version + 1,
-          });
+          }, sr.round.version);
         }
       }
 
-      const updated = {
+      const updated = await repository.updateSession({
         ...session,
         status: "completed" as const,
         endedAt: this.dependencies.now(),
-        version: session.version + 1,
-      };
-      await repository.updateSession(updated);
+      }, session.version);
       if (hadUnfinishedMatches) {
         await replayRatingsAndSynergies(session.groupId, repository);
       } else {

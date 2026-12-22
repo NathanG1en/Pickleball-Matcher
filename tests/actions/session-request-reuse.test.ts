@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { proposeRoundAction, saveAndStartNextRoundAction, startRoundAction } from "@/app/actions/sessions";
-import { setActionRepository } from "@/app/actions/action-context";
 import { manualRequestCourts, seedSessionRequest, sessionStartInput, SessionRequestRepository } from "../fixtures/session-request";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/app/actions/action-context", async importOriginal => ({ ...await importOriginal<typeof import("@/app/actions/action-context")>(), requireOrganizer: async (groupId: string) => { if (groupId !== "batch-group") throw new Error("Not authorized"); } }));
 let repository: SessionRequestRepository;
-beforeEach(async () => { repository = new SessionRequestRepository(); await seedSessionRequest(repository); setActionRepository(repository); });
-afterEach(() => setActionRepository(null));
+beforeEach(async () => { repository = new SessionRequestRepository(); await seedSessionRequest(repository); setTestDependencies({ repository }); });
+afterEach(() => setTestDependencies(null));
 
 it("reuses the authorized session while loading proposal inputs once", async () => {
   const result = await proposeRoundAction({ groupId: "batch-group", sessionId: "batch-session", sessionVersion: 1, seed: 42, temperature: 0 });

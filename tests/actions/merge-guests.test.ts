@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mergeGuestPlayersAction } from "@/app/actions/players";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type { GroupRecord, PlayerRecord, SessionRecord } from "@/lib/domain/types";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -110,11 +110,11 @@ describe("mergeGuestPlayersAction", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   afterEach(() => {
-    setActionRepository(null);
+    setTestDependencies(null);
   });
 
   it("fails if caller is not an organizer or host", async () => {

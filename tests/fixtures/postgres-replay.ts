@@ -30,15 +30,15 @@ export async function seedReplayHistory(repository: DomainRepository, roundCount
     });
     const updatedRound = { ...round, id: roundId, roundNumber: index + 1, status: "completed" as const, completedAt: time, version: 2 };
     if (index === 0) {
-      await repository.updateMatches(saved);
-      await repository.updateRound(updatedRound);
+      await repository.updateMatches(saved.map(match => ({ record: match, expectedVersion: 1 })));
+      await repository.updateRound(updatedRound, 1);
     } else {
       await repository.insertStartedRound({ round: updatedRound, matches: saved,
         matchPlayers: first[0].matchPlayers.map(member => ({ ...member, matchId: saved[matches.findIndex(match => match.id === member.matchId)].id })), sits: [] });
     }
   }
   const session = await repository.getSession("batch-session");
-  await repository.updateSession({ ...session!, currentRoundNumber: roundCount, version: 2 });
+  await repository.updateSession({ ...session!, currentRoundNumber: roundCount }, 1);
 }
 
 /** Full persisted replay outputs/source matches, sorted deterministically. No data is logged. */

@@ -18,6 +18,9 @@ async function runScenario(prepare: boolean) {
   const sql = postgres(uri, { prepare, max: 1, idle_timeout: 20, connect_timeout: 15, onnotice: () => {} });
   try {
     await createReplayTables(sql);
+    // The frozen source (88655f2) still reads and writes groups.organizer_pin_hash, which
+    // #226 dropped; restore it on this connection's shadow table for both runs.
+    await sql`alter table pg_temp.groups add column organizer_pin_hash text`;
     const repository = new PostgresRepositories(sql);
     const { inputs } = await seedBatchScores(repository, 3);
     await sql`update groups set owner_account_id='batch-account-0' where id='batch-group'`;

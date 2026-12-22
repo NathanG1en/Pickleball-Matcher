@@ -1,16 +1,14 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { PLAYER_SESSION_COOKIE, readPlayerSession, type PlayerSessionClaims } from "@/lib/auth/player-session";
-import { InMemoryLoginThrottle, PostgresLoginThrottle, type LoginThrottle } from "@/lib/auth/login-throttle";
+import type { LoginThrottle } from "@/lib/auth/login-throttle";
 
 import { AuthorizationError } from "@/lib/auth/authorize";
 import { can, GroupAccess, type OrganizerPermission } from "@/lib/auth/group-access";
-import { PostgresRepositories } from "@/lib/db/postgres-repositories";
-import { getDatabase } from "@/lib/db/server-database";
 import type { DomainRepository } from "@/lib/domain/repositories";
+import { serverDependencies } from "@/lib/server/dependencies";
 import { SessionService } from "@/lib/domain/session-service";
 import type {
   GroupRecord,
@@ -18,30 +16,22 @@ import type {
   SessionServiceDependencies,
 } from "@/lib/domain/types";
 
-let testRepository: DomainRepository | null = null;
-let testLoginThrottle: InMemoryLoginThrottle | null = null;
-
-export function setActionRepository(repo: DomainRepository | null): void {
-  testRepository = repo;
-  // Tests running on an in-memory repository get a fresh in-memory sign-in throttle too.
-  testLoginThrottle = repo ? new InMemoryLoginThrottle() : null;
-}
+// Dependencies are chosen in the composition root (#232); these are views of it.
 
 /** Where failed player sign-ins are counted (#220). */
 export function getLoginThrottle(): LoginThrottle {
-  if (testLoginThrottle) return testLoginThrottle;
-  return new PostgresLoginThrottle(getDatabase());
+  return serverDependencies().loginThrottle();
 }
 
 export function getActionRepository(): DomainRepository {
-  if (testRepository) return testRepository;
-  return new PostgresRepositories(getDatabase());
+  return serverDependencies().repository();
 }
 
+/** Clock, ids and seeds for the domain services; reads the root on every call. */
 export const defaultDependencies: SessionServiceDependencies = {
-  now: () => new Date(),
-  nextId: (kind) => `${kind}_${randomUUID().slice(0, 12)}`,
-  nextSeed: () => Math.floor(Math.random() * 0xffff_ffff),
+  now: () => serverDependencies().session.now(),
+  nextId: (kind) => serverDependencies().session.nextId(kind),
+  nextSeed: () => serverDependencies().session.nextSeed(),
 };
 
 export function getActionSessionService(): SessionService {

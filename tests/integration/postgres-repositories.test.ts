@@ -3,7 +3,10 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
 import { PostgresRepositories } from "@/lib/db/postgres-repositories";
+import { PostgresIdentityRepository } from "@/lib/db/postgres-identity-repository";
 import type { StartedRoundRecord, TournamentRecord } from "@/lib/domain/types";
+import { identityRepositoryContract } from "../fixtures/identity-repository-contract";
+import { versionedUpdateContract } from "../fixtures/versioned-update-contract";
 
 const testDbUrl = process.env.TEST_DATABASE_URL;
 if (!testDbUrl) {
@@ -77,6 +80,18 @@ describe("PostgresRepositories", () => {
     await seedPlayers();
   });
 
+  describe("versioned updates", () => {
+    versionedUpdateContract(() => repository);
+  });
+
+  describe("identity area (#224)", () => {
+    identityRepositoryContract(() => repository);
+  });
+
+  describe("identity area on its own (#224)", () => {
+    identityRepositoryContract(() => new PostgresIdentityRepository(sql));
+  });
+
   afterAll(async () => {
     await sql.end();
   });
@@ -123,10 +138,10 @@ describe("PostgresRepositories", () => {
       version: 1,
     };
     await repository.insertSession(session, []);
-    await repository.updateSession({ ...session, currentRoundNumber: 1, version: 2 });
+    await repository.updateSession({ ...session, currentRoundNumber: 1 }, 1);
 
     await expect(
-      repository.updateSession({ ...session, currentRoundNumber: 2, version: 2 }),
+      repository.updateSession({ ...session, currentRoundNumber: 2 }, 1),
     ).rejects.toBeInstanceOf(RepositoryConflictError);
     await expect(repository.getSession("session-1")).resolves.toMatchObject({
       currentRoundNumber: 1,

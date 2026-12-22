@@ -7,6 +7,7 @@ import { PostgresRepositories } from "@/lib/db/postgres-repositories";
 import { replayRatings } from "@/lib/domain/rating-replay";
 import { parseCorrectionArgs, maintenanceTarget } from "../../scripts/maintenance/options";
 import { runRatingMaintenance } from "../../scripts/maintenance/service";
+import { GuestIdentityService } from "@/lib/domain/guest-identity-service";
 
 const databaseUrl = process.env.MAINTENANCE_INTEGRATION_DATABASE_URL;
 if (!databaseUrl) throw new Error("Use a fresh disposable local MAINTENANCE_INTEGRATION_DATABASE_URL.");
@@ -202,7 +203,7 @@ describe("real maintenance database boundary", () => {
         })));
       },
     });
-    const linking = new PostgresRepositories(linkingDatabase).linkGuestPlayer("g1", "c1", "dormant-account");
+    const linking = new GuestIdentityService(new PostgresRepositories(linkingDatabase)).linkGuestPlayer("g1", "c1", "dormant-account");
     await ready;
     try {
       await expect(runRatingMaintenance(person1, request(true, "dormant"), target)).rejects.toThrow(/busy|write/i);

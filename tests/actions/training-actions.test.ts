@@ -14,7 +14,7 @@ import {
 } from "@/app/actions/training";
 import { getWeekNumberFromDate } from "@/lib/domain/training-calculator";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
-import { setActionRepository } from "@/app/actions/action-context";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 // Mock next/cache
 vi.mock("next/cache", () => ({
@@ -132,7 +132,7 @@ describe("Training Server Actions", () => {
         },
       ],
     });
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   it("records a solo individual attempt and sets personal best", async () => {

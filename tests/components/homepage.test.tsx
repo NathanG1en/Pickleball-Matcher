@@ -4,6 +4,7 @@ import HomePage from "@/app/(home)/page";
 import * as actionContext from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import { saveRecentGroup } from "@/lib/storage/recent-groups";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 // Mock router
 vi.mock("next/navigation", () => ({
@@ -70,7 +71,7 @@ describe("HomePage authentication states", () => {
   });
 
   afterEach(() => {
-    actionContext.setActionRepository(null);
+    setTestDependencies(null);
     vi.clearAllMocks();
   });
 
@@ -133,7 +134,7 @@ describe("HomePage authentication states", () => {
         },
       ],
     });
-    actionContext.setActionRepository(repo);
+    setTestDependencies({ repository: repo });
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr-1");
 
     const jsx = await HomePage();
@@ -219,7 +220,7 @@ describe("HomePage authentication states", () => {
         },
       ],
     });
-    actionContext.setActionRepository(repo);
+    setTestDependencies({ repository: repo });
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr-1");
 
     const jsx = await HomePage();
@@ -243,7 +244,7 @@ describe("HomePage authentication states", () => {
         { id: "ses-2", groupId: "grp-2", courtCount: 1, status: "active", type: "open_play", currentRoundNumber: 0, startedAt: new Date(), endedAt: null, version: 1 },
       ],
     });
-    actionContext.setActionRepository(repo);
+    setTestDependencies({ repository: repo });
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr-1");
 
     const html = renderToStaticMarkup(await HomePage());
@@ -282,7 +283,7 @@ describe("HomePage authentication states", () => {
         { id: "ses-stale", groupId: "grp-1", courtCount: 1, status: "active", type: "open_play", currentRoundNumber: 0, startedAt: staleStartedAt, endedAt: null, version: 1 },
       ],
     });
-    actionContext.setActionRepository(repo);
+    setTestDependencies({ repository: repo });
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr-1");
 
     const html = renderToStaticMarkup(await HomePage());
@@ -303,7 +304,7 @@ describe("HomePage authentication states", () => {
         { id: "ply-gone", groupId: "grp-2", name: "Alice", initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: false, accountId: null },
       ],
     });
-    actionContext.setActionRepository(repo);
+    setTestDependencies({ repository: repo });
     mockGuestGroups.mockResolvedValue({ "grp-1": "ply-guest", "grp-2": "ply-gone" });
 
     const html = renderToStaticMarkup(await HomePage());

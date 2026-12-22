@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reshuffleRoundAction } from "@/app/actions/sessions";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type { SessionRecord, PlayerRecord, RoundRecord, MatchRecord, MatchPlayerRecord } from "@/lib/domain/types";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -97,7 +97,7 @@ describe("reshuffleRoundAction", () => {
         leftRound: null,
       });
     }
-    setActionRepository(repository);
+    setTestDependencies({ repository });
   });
 
   it("reshuffles round matchups when user is an organizer", async () => {

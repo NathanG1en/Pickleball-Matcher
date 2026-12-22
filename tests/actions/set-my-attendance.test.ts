@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setMyAttendanceAction } from "@/app/actions/sessions";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type { AttendanceRecord, PlayerRecord, SessionRecord } from "@/lib/domain/types";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 const mockAccountId = vi.fn<() => Promise<string | null>>();
 const mockGuestId = vi.fn<() => Promise<string | null>>();
@@ -31,11 +31,11 @@ describe("setMyAttendanceAction", () => {
       sessions: [session],
       attendance,
     });
-    setActionRepository(repo);
+    setTestDependencies({ repository: repo });
     mockAccountId.mockResolvedValue(null);
     mockGuestId.mockResolvedValue(null);
   });
-  afterEach(() => setActionRepository(null));
+  afterEach(() => setTestDependencies(null));
 
   it("lets a signed-in player leave after the current round and come back", async () => {
     mockAccountId.mockResolvedValue("acc-jordan");

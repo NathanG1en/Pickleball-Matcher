@@ -5,9 +5,9 @@ import { buildOpenPlaySyncStamp } from "@/lib/sessions/open-play-sync-stamp";
 import { getSessionLiveStampAction } from "@/app/actions/sessions";
 import { GET as getLiveStampRoute } from "@/app/api/groups/[groupId]/sessions/[sessionId]/live-stamp/route";
 import { GET as getOpenPlaySyncRoute } from "@/app/api/groups/[groupId]/sessions/[sessionId]/open-play-sync/route";
-import { setActionRepository } from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import type { MatchRecord, PlayerRecord, RoundRecord, SessionRecord } from "@/lib/domain/types";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 // These tests cover stamps and payloads for a viewer who may open the session; who may is
 // covered in live-sync-access.test.ts.
@@ -57,11 +57,11 @@ describe("buildOpenPlaySyncStamp", () => {
 });
 
 describe("getSessionLiveStampAction", () => {
-  afterEach(() => setActionRepository(null));
+  afterEach(() => setTestDependencies(null));
 
   it("returns the same stamp the page computes from its own data", async () => {
     const repo = new InMemoryRepositories({ sessions: [session] });
-    setActionRepository(repo);
+    setTestDependencies({ repository: repo });
 
     const result = await getSessionLiveStampAction({ groupId: "grp-1", sessionId: "ses-1" });
 
@@ -69,18 +69,18 @@ describe("getSessionLiveStampAction", () => {
   });
 
   it("refuses a session from another group", async () => {
-    setActionRepository(new InMemoryRepositories({ sessions: [session] }));
+    setTestDependencies({ repository: new InMemoryRepositories({ sessions: [session] }) });
     const result = await getSessionLiveStampAction({ groupId: "grp-other", sessionId: "ses-1" });
     expect(result.ok).toBe(false);
   });
 });
 
 describe("GET live-stamp route handler", () => {
-  afterEach(() => setActionRepository(null));
+  afterEach(() => setTestDependencies(null));
 
   it("returns the live stamp with no-store headers", async () => {
     const repo = new InMemoryRepositories({ sessions: [session] });
-    setActionRepository(repo);
+    setTestDependencies({ repository: repo });
 
     const res = await getLiveStampRoute(
       new NextRequest("http://localhost/api/groups/grp-1/sessions/ses-1/live-stamp"),
@@ -96,7 +96,7 @@ describe("GET live-stamp route handler", () => {
   });
 
   it("returns 404 for a session from another group", async () => {
-    setActionRepository(new InMemoryRepositories({ sessions: [session] }));
+    setTestDependencies({ repository: new InMemoryRepositories({ sessions: [session] }) });
     const res = await getLiveStampRoute(
       new NextRequest("http://localhost/api/groups/grp-other/sessions/ses-1/live-stamp"),
       { params: Promise.resolve({ groupId: "grp-other", sessionId: "ses-1" }) },
@@ -106,7 +106,7 @@ describe("GET live-stamp route handler", () => {
 });
 
 describe("GET open-play-sync route handler", () => {
-  afterEach(() => setActionRepository(null));
+  afterEach(() => setTestDependencies(null));
 
   it("returns full payload when no stamp is sent and short-circuits when stamp matches", async () => {
     const repo = new InMemoryRepositories({
@@ -114,7 +114,7 @@ describe("GET open-play-sync route handler", () => {
       players: [player],
       attendance: [{ sessionId: "ses-1", playerId: "pl-1", joinedRound: 1, leftRound: null }],
     });
-    setActionRepository(repo);
+    setTestDependencies({ repository: repo });
 
     const first = await getOpenPlaySyncRoute(
       new NextRequest("http://localhost/api/groups/grp-1/sessions/ses-1/open-play-sync"),
@@ -139,7 +139,7 @@ describe("GET open-play-sync route handler", () => {
   });
 
   it("returns 404 for a session from another group", async () => {
-    setActionRepository(new InMemoryRepositories({ sessions: [session] }));
+    setTestDependencies({ repository: new InMemoryRepositories({ sessions: [session] }) });
     const res = await getOpenPlaySyncRoute(
       new NextRequest("http://localhost/api/groups/grp-other/sessions/ses-1/open-play-sync"),
       { params: Promise.resolve({ groupId: "grp-other", sessionId: "ses-1" }) },

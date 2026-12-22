@@ -5,8 +5,8 @@ export const batchNow = new Date("2026-10-31T12:00:00Z");
 
 /**
  * session-action-equivalence replays these seeds through a frozen copy of the app (88655f2),
- * whose insertGroup still writes the retired organizer_pin_hash column (#226). Current code
- * ignores the field.
+ * whose insertGroup still writes organizer_pin_hash. #226 dropped that column; the oracle
+ * runner adds it back to its temporary groups table. Current code ignores the field.
  */
 export const LEGACY_GROUP_FIELDS = { organizerPinHash: "fixture" };
 const breakdown = { playingTime: 0, consecutiveSit: 0, partnerRepeat: 0, skillBalance: 0, opponentRepeat: 0, tieBreak: 0, total: 0 };

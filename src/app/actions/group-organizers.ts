@@ -104,17 +104,19 @@ export async function updateGroupOrganizersAction(input: unknown): Promise<{ ok:
       return { ok: false, error: "The host cannot be removed as an organizer." };
     }
 
-    for (const accountId of data.removeAccountIds) {
-      if (accountId !== group.ownerAccountId) {
-        await repository.removeGroupOrganizer(group.id, accountId);
+    // Apply the whole change or none of it (#225).
+    await repository.transaction(async (transaction) => {
+      for (const accountId of data.removeAccountIds) {
+        if (accountId !== group.ownerAccountId) {
+          await transaction.removeGroupOrganizer(group.id, accountId);
+        }
       }
-    }
-
-    for (const accountId of data.addAccountIds) {
-      if (accountId !== group.ownerAccountId) {
-        await repository.addGroupOrganizer(group.id, accountId);
+      for (const accountId of data.addAccountIds) {
+        if (accountId !== group.ownerAccountId) {
+          await transaction.addGroupOrganizer(group.id, accountId);
+        }
       }
-    }
+    });
 
     revalidatePath(`/g/${group.id}`);
     revalidatePath("/players");

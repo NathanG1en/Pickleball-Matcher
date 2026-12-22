@@ -11,8 +11,8 @@ describe("SqliteDomainRepository", () => {
     try {
       const repository = new SqliteDomainRepository(db);
       const { inputs, matches } = await seedBatchScores(repository, 2);
-      const updates = matches.map(match => ({ ...match, status: "completed" as const, team1Score: 11, team2Score: 7, completedAt: batchNow, version: 2 }));
-      await expect(repository.updateMatches([updates[0], { ...updates[1], version: 3 }])).rejects.toBeInstanceOf(RepositoryConflictError);
+      const updates = matches.map(match => ({ record: { ...match, status: "completed" as const, team1Score: 11, team2Score: 7, completedAt: batchNow }, expectedVersion: 1 }));
+      await expect(repository.updateMatches([updates[0], { ...updates[1], expectedVersion: 2 }])).rejects.toBeInstanceOf(RepositoryConflictError);
       expect((await repository.getMatch(matches[0].id))?.version).toBe(1);
       const service = new SessionService(repository, { now: () => batchNow, nextId: kind => kind, nextSeed: () => 1 });
       await service.recordMultipleResults(inputs);

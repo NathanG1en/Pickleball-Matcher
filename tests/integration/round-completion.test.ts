@@ -21,10 +21,10 @@ const service = () => new SessionService(repository, { now: () => batchNow, next
 
 it("loads only the selected round's pending matches with counts in one statement", async () => {
   const { round, matches } = await seedBatchScores(repository, 3);
-  await repository.updateMatch({ ...matches[0], status: "cancelled", version: 2 });
+  await repository.updateMatch({ ...matches[0], status: "cancelled" }, 1);
   const members = (await repository.listStartedRounds("batch-session"))[0].matchPlayers;
   await repository.updateMatchPlayers(matches[1].id, members.filter(p => p.matchId === matches[1].id).slice(0, 2));
-  await repository.updateMatch({ ...matches[1], rated: false, version: 2 });
+  await repository.updateMatch({ ...matches[1], rated: false }, 1);
   await repository.insertStartedRound({ round: { ...round, id: "other-round", roundNumber: 2 }, matches: [{ ...matches[0], id: "other-match", roundId: "other-round" }], matchPlayers: [], sits: [] });
   queries = 0; capture = true;
   const context = await repository.getRoundCompletionContext(round.id);
@@ -49,7 +49,7 @@ it("uses the pinned transaction for fresh context reads and rolls changes back",
   const { round, matches } = await seedBatchScores(repository, 1);
   const rollback = new Error("rollback context");
   await expect(repository.transaction(async transaction => {
-    await transaction.updateMatch({ ...matches[0], status: "cancelled", version: 2 });
+    await transaction.updateMatch({ ...matches[0], status: "cancelled" }, 1);
     expect(await transaction.getRoundCompletionContext(round.id)).toEqual({ round, pendingMatches: [] });
     throw rollback;
   })).rejects.toBe(rollback);
