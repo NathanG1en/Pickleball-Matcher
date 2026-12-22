@@ -1,18 +1,13 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useTransition, useSyncExternalStore } from "react";
-import { PartnerRequests } from "@/components/sessions/partner-requests";
 import {
   CompletedMatchTeamRow,
-  CourtCountStepper,
-  CourtPresetList,
-  CourtSizeRows,
   PersonalSessionSummaryCard,
   SessionGroupBadge,
   SessionStandingsCard,
   SessionTimeRange,
 } from "@/components/sessions/session-summary-parts";
-import { StayTogetherEditor } from "@/components/attendance/stay-together-editor";
 import { canonicalPairs } from "@/lib/matchmaking/stay-together";
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import { useRouter } from "next/navigation";
@@ -50,26 +45,20 @@ import { RoundGenerationIndicator } from "@/components/rounds/round-generation-i
 import { CurrentRoundView } from "@/components/rounds/current-round";
 import { CourtAdjustmentModal } from "@/components/rounds/court-adjustment-modal";
 import { ResultsEntryView, cancelMatchWarning, type MatchScoreEntry, type ScoreDrafts } from "@/components/results/results-entry";
-import { CloseButton } from "@/components/ui/close-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
 import { isStaleSessionError } from "@/lib/sessions/stale-session";
-import { AddGuestForm } from "@/components/players/add-guest-form";
-import { Button, Badge, SearchBar, Toast } from "@/components/ui";
+import { Button, Badge, Toast } from "@/components/ui";
 import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { BackButton } from "@/components/ui/back-button";
 import {
   computeViewerRatingChange,
-  formatDupr,
 } from "@/lib/domain/rating-display";
-import { AvatarContent } from "@/components/players/avatar-content";
-import { getAvatarBgClass } from "@/lib/domain/avatar";
-import { GearIcon, PencilIcon, PinIcon } from "@/components/ui/icons";
+import { GearIcon, PencilIcon } from "@/components/ui/icons";
 import {
   sortPlayersWithPinned,
-  togglePinnedPlayer,
   usePinnedPlayerIds,
 } from "@/components/players/pinned-players";
 import type {
@@ -85,6 +74,11 @@ import type {
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
 import { SessionHighlights } from "@/components/sessions/session-highlights";
+import { SessionAttendanceTab } from "@/components/sessions/settings/session-attendance-tab";
+import { SessionCourtsTab } from "@/components/sessions/settings/session-courts-tab";
+import { SessionPartnersTab } from "@/components/sessions/settings/session-partners-tab";
+import { SessionPreferencesTab } from "@/components/sessions/settings/session-preferences-tab";
+import { SessionSettingsModal, type SessionSettingsTab } from "@/components/sessions/settings/session-settings-modal";
 import { AddPickupGameModal } from "@/components/sessions/add-pickup-game-modal";
 import { clearLineupDraft, lineupDraftKey } from "@/lib/rounds/lineup-draft";
 import {
@@ -106,7 +100,7 @@ import { readScoreDrafts, scoreDraftsKey, writeScoreDrafts } from "@/lib/rounds/
 import { buildPlayCounts } from "@/lib/sessions/play-count";
 import { useLiveSessionSync } from "@/lib/sessions/use-live-session-sync";
 
-export type SessionSettingsTab = "attendance" | "court_config" | "partners" | "stay_together" | "preferences";
+export type { SessionSettingsTab } from "@/components/sessions/settings/session-settings-modal";
 
 const CONFIRM_MATCHUPS_STORAGE_KEY = "pickleball_confirm_matchups";
 const SHOW_FIRST_SERVER_STORAGE_KEY = "pickleball_show_first_server";
@@ -3024,597 +3018,98 @@ export function SessionManagerClient({
 
       {/* Session Settings Modal */}
       {showSessionSettingsModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="session-settings-modal-title"
-          className="fixed inset-0 bg-black/55 backdrop-blur-[2px] z-50 flex items-center justify-center p-3 sm:p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !isPending) {
-              closeSessionSettingsModal();
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !isPending) {
-              e.stopPropagation();
-              closeSessionSettingsModal();
-            }
-          }}
+        <SessionSettingsModal
+          tab={modalTab}
+          canManage={canManage}
+          isPending={isPending}
+          dialogRef={sessionSettingsDialogRef}
+          presentCount={presentCount}
+          courtCount={courtConfigCourts}
+          configCapacity={configCapacity}
+          configSitting={configSitting}
+          isOverCapacity={isOverCapacity}
+          hasDirtyCourtConfig={hasDirtyCourtConfig}
+          onTabChange={setModalTab}
+          onClose={closeSessionSettingsModal}
+          onSaveCourtConfig={handleSaveCourtConfig}
         >
-          <div
-            ref={sessionSettingsDialogRef}
-            tabIndex={-1}
-            className="bg-surface border-[3px] border-black rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden text-black focus:outline-none"
-          >
-            {/* Modal Header & Tabs (Static to box) */}
-            <div className="pt-5 px-5 pb-0 shrink-0 bg-surface">
-              <div className="flex items-center justify-between pb-3">
-                <h3
-                  id="session-settings-modal-title"
-                  className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-black flex items-center gap-2"
-                >
-                  <GearIcon className="h-5 w-5 text-black shrink-0" />
-                  <span>Session Settings</span>
-                </h3>
-                <CloseButton
-                  onClick={closeSessionSettingsModal}
-                  ariaLabel="Close"
-                />
-              </div>
-
-              {/* 4-Tab Full-Width Underline Navigation */}
-              <div
-                className={`grid ${canManage ? "grid-cols-4" : "grid-cols-2"} border-b border-divider -mx-5 px-2`}
-                role="tablist"
-                aria-label="Session settings modal tabs"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  id="tab-attendance"
-                  aria-controls="tabpanel-attendance"
-                  aria-selected={modalTab === "attendance"}
-                  onClick={() => setModalTab("attendance")}
-                  className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
-                    modalTab === "attendance"
-                      ? "border-black text-black font-black"
-                      : "border-transparent text-neutral-500 font-bold hover:text-black"
-                  }`}
-                >
-                  Attendance
-                </button>
-                {canManage && (
-                  <button
-                    type="button"
-                    role="tab"
-                    id="tab-court-config"
-                    aria-controls="tabpanel-court-config"
-                    aria-selected={modalTab === "court_config"}
-                    onClick={() => setModalTab("court_config")}
-                    className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
-                      modalTab === "court_config"
-                        ? "border-black text-black font-black"
-                        : "border-transparent text-neutral-500 font-bold hover:text-black"
-                    }`}
-                  >
-                    Courts
-                  </button>
-                )}
-                <button
-                  type="button"
-                  role="tab"
-                  id="tab-partners"
-                  aria-controls="tabpanel-partners"
-                  aria-selected={modalTab === "partners" || modalTab === "stay_together"}
-                  onClick={() => setModalTab("partners")}
-                  className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
-                    modalTab === "partners" || modalTab === "stay_together"
-                      ? "border-black text-black font-black"
-                      : "border-transparent text-neutral-500 font-bold hover:text-black"
-                  }`}
-                >
-                  Partners
-                </button>
-                {canManage && (
-                  <button
-                    type="button"
-                    role="tab"
-                    id="tab-preferences"
-                    aria-controls="tabpanel-preferences"
-                    aria-selected={modalTab === "preferences"}
-                    onClick={() => setModalTab("preferences")}
-                    className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
-                      modalTab === "preferences"
-                        ? "border-black text-black font-black"
-                        : "border-transparent text-neutral-500 font-bold hover:text-black"
-                    }`}
-                  >
-                    Prefs
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Pinned Live Capacity Status Bar for Courts Tab */}
-            {modalTab === "court_config" && canManage && (
-              <div
-                data-testid="courts-live-capacity-banner"
-                className={`px-5 py-2.5 text-xs font-bold border-b shrink-0 flex items-center gap-1.5 ${
-                  isOverCapacity
-                    ? "bg-rose-50 border-rose-200 text-rose-900"
-                    : "bg-accent/25 border-divider text-black"
-                }`}
-              >
-                {isOverCapacity ? (
-                  <span>
-                    ⚠ {configCapacity} court spots vs. {presentCount} present — {configCapacity - presentCount} over
-                  </span>
-                ) : configSitting > 0 ? (
-                  <span>
-                    ✓ {configCapacity} court spots · {configSitting} rotating
-                  </span>
-                ) : (
-                  <span>
-                    ✓ {configCapacity} court spots · everyone plays
-                  </span>
-                )}
-              </div>
-            )}
-
-            {/* Scrollable Tab Content */}
-            <div className="p-5 pt-4 flex-1 overflow-y-auto space-y-4">
-              {modalTab === "attendance" && (() => {
-                const renderAttendanceRow = (p: (typeof displayedAttendancePlayers)[number], muted = false) => {
-                  const rec = currentAttendance.find((a) => a.playerId === p.id);
-                  const isPresent = rec ? rec.leftRound === null : false;
-                  const isPinned = pinnedPlayerIds.has(p.id);
-                  const avatarBgClass = getAvatarBgClass(p.name, p.avatarColor);
-
-                  return (
-                    <div
-                      key={p.id}
-                      data-testid={`attendance-row-${p.name}`}
-                      className="flex items-center justify-between gap-2 min-h-[44px] py-1.5"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        {canManage ? (
-                          <button
-                            type="button"
-                            onClick={() => togglePinnedPlayer(groupId, p.id)}
-                            aria-label={isPinned ? `Unpin ${p.name}` : `Pin ${p.name} to top`}
-                            title={isPinned ? "Unpin player" : "Pin player to top"}
-                            data-testid={`pin-player-${p.name}`}
-                            className={`relative w-8 h-8 rounded-full border-2 border-black ${avatarBgClass} flex items-center justify-center text-xs font-black text-black shrink-0 cursor-pointer transition-transform active:scale-95 select-none before:absolute before:-inset-1.5 before:content-['']`}
-                          >
-                            <AvatarContent
-                              name={p.name}
-                              avatarIcon={p.avatarIcon}
-                              iconClassName="w-4 h-4 text-black"
-                            />
-                            {isPinned && (
-                              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-black text-accent flex items-center justify-center border border-white">
-                                <PinIcon className="w-2 h-2" filled={true} />
-                              </span>
-                            )}
-                          </button>
-                        ) : (
-                          <div className={`relative w-8 h-8 rounded-full border-2 border-black ${avatarBgClass} flex items-center justify-center text-xs font-black text-black shrink-0 select-none`}>
-                            <AvatarContent
-                              name={p.name}
-                              avatarIcon={p.avatarIcon}
-                              iconClassName="w-4 h-4 text-black"
-                            />
-                          </div>
-                        )}
-                        <div className="flex items-baseline gap-1.5 min-w-0">
-                          <span className={`font-bold text-sm truncate ${muted ? "text-neutral-600" : "text-black"}`}>
-                            {p.name}
-                          </span>
-                          <span className="text-xs font-semibold text-neutral-500 shrink-0">
-                            · {formatDupr(p.rating)}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex items-center shrink-0">
-                        {canManage ? (
-                          <div
-                            role="group"
-                            aria-label={`Attendance for ${p.name}`}
-                            data-testid={`attendance-toggle-${p.name}`}
-                            className="inline-flex items-center rounded-lg border-[1.5px] border-black bg-neutral-100 p-0.5"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (!isPresent) void handleToggleAttendance(p.id, false);
-                              }}
-                              disabled={isPending}
-                              aria-pressed={isPresent}
-                              title="Mark Present"
-                              data-testid={`attendance-present-${p.name}`}
-                              className={`relative rounded-md px-2 py-0.5 text-xs font-bold transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${
-                                isPresent
-                                  ? "bg-accent text-black border border-black"
-                                  : "border border-transparent text-neutral-600 hover:text-black"
-                              } disabled:opacity-50 disabled:cursor-not-allowed`}
-                            >
-                              Present
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (isPresent) void handleToggleAttendance(p.id, true);
-                              }}
-                              disabled={isPending}
-                              aria-pressed={!isPresent}
-                              title="Mark as not playing"
-                              data-testid={`attendance-left-${p.name}`}
-                              className={`relative rounded-md px-2 py-0.5 text-xs font-bold transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${
-                                !isPresent
-                                  ? "bg-neutral-300 text-black border border-black"
-                                  : "border border-transparent text-neutral-600 hover:text-black"
-                              } disabled:opacity-50 disabled:cursor-not-allowed`}
-                            >
-                              {rec ? "Left" : "Not here"}
-                            </button>
-                          </div>
-                        ) : (
-                          <Badge variant={isPresent ? "success" : "muted"}>
-                            {isPresent ? "Present" : rec ? "Left" : "Not here"}
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  );
-                };
-
-                return (
-              <div
-                role="tabpanel"
-                id="tabpanel-attendance"
-                aria-labelledby="tab-attendance"
-                className="space-y-4"
-              >
-                {/* Same-row Search + Add Guest Trigger */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <SearchBar
-                    size="md"
-                    containerClassName="flex-1 min-w-[10rem]"
-                    value={attendanceSearchQuery}
-                    onChange={(e) => setAttendanceSearchQuery(e.target.value)}
-                    onClear={() => setAttendanceSearchQuery("")}
-                    clearAriaLabel="Clear attendance search"
-                    placeholder="Search attendance by name..."
-                    aria-label="Search attendance"
-                    data-testid="session-attendance-search"
-                  />
-                  {canManage && (
-                    <button
-                      type="button"
-                      onClick={() => setIsAddGuestOpen((prev) => !prev)}
-                      aria-expanded={isAddGuestOpen}
-                      aria-controls="session-add-guest-form"
-                      data-testid="toggle-session-add-guest"
-                      className={`min-h-10 py-2 px-3 rounded-xl border-[1.5px] border-black text-xs font-bold leading-tight shrink-0 cursor-pointer transition-colors ${
-                        isAddGuestOpen ? "bg-accent text-black" : "bg-white text-black hover:bg-neutral-50"
-                      }`}
-                    >
-                      + Guest
-                    </button>
-                  )}
-                </div>
-
-                {canManage && isAddGuestOpen && (
-                  <AddGuestForm
-                    id="session-add-guest-form"
-                    guestName={guestName}
-                    onGuestNameChange={setGuestName}
-                    guestGender={guestGender}
-                    onGuestGenderChange={setGuestGender}
-                    guestRating={guestRating}
-                    onGuestRatingChange={setGuestRating}
-                    onSubmit={handleAddMidSessionGuest}
-                    isSubmitting={isAddingGuest}
-                    showRosterNote={true}
-                    nameInputId="session-guest-name"
-                    ratingId="session-guest-rating"
-                    ratingTestId="session-guest-rating"
-                    className="pb-4 border-b border-divider"
-                  />
-                )}
-
-                {displayedAttendancePlayers.length === 0 ? (
-                  <div className="p-6 text-center rounded-xl border border-dashed border-neutral-300">
-                    <p className="text-sm font-bold text-neutral-600">
-                      No players match &ldquo;{attendanceSearchQuery}&rdquo;
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setAttendanceSearchQuery("")}
-                      className="mt-2 text-sm font-bold text-black underline cursor-pointer"
-                    >
-                      Clear search
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {shouldShowRebalancePrompt && canManage && (
-                      <div
-                        data-testid="guided-court-choice-card"
-                        className="pb-4 border-b border-divider space-y-2"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-neutral-800 block">
-                            Quick Presets ({presentCount} Present)
-                          </span>
-                          {!isOverCapacity && (
-                            <button
-                              type="button"
-                              onClick={() => setShowAttendanceRebalancePrompt(false)}
-                              className="text-neutral-600 hover:text-black font-black text-xs p-1 cursor-pointer"
-                              aria-label="Dismiss court recommendation"
-                            >
-                              ✕
-                            </button>
-                          )}
-                        </div>
-                        <CourtPresetList
-                          choices={rebalanceChoices}
-                          presentCount={presentCount}
-                          courtCount={courtConfigCourts}
-                          isChoiceCurrent={isChoiceCurrent}
-                          isChoiceDisabled={(_choice, isCurrent) => isPending || isCourtConfigPending || isCurrent}
-                          testIdPrefix="guided-choice"
-                          onApplyChoice={handleApplyCourtChoice}
-                        />
-                      </div>
-                    )}
-
-                    {/* Present Section */}
-                    <div>
-                      <div className="flex items-center justify-between pb-2 border-b border-divider">
-                        <h4 className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-black">
-                          Present ({displayedAttendancePlayers.filter((p) => isPresentNow(p.id)).length})
-                        </h4>
-                        <span className="text-xs font-semibold text-neutral-500">
-                          Active in matchmaking
-                        </span>
-                      </div>
-
-                      {presentAttendancePlayers.length === 0 ? (
-                        <p className="text-xs font-bold text-neutral-600 italic py-3">
-                          No players currently marked present.
-                        </p>
-                      ) : (
-                        <div className="divide-y divide-divider" data-testid="attendance-present-list">
-                          {presentAttendancePlayers.map((p) => renderAttendanceRow(p, false))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Not Present / Left Section */}
-                    <div className="pt-2 border-t border-divider">
-                      <div className="flex items-center justify-between pb-2 border-b border-divider">
-                        <h4 className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-neutral-700">
-                          Not here / Left ({displayedAttendancePlayers.filter((p) => !isPresentNow(p.id)).length})
-                        </h4>
-                        <span className="text-xs font-semibold text-neutral-500">
-                          Sitting out
-                        </span>
-                      </div>
-
-                      {notPresentAttendancePlayers.length === 0 ? (
-                        <p className="text-xs font-bold text-neutral-600 italic py-3">
-                          All players are currently present.
-                        </p>
-                      ) : (
-                        <div className="divide-y divide-divider" data-testid="attendance-not-present-list">
-                          {notPresentAttendancePlayers.map((p) => renderAttendanceRow(p, true))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-                );
-              })()}
-
-            {modalTab === "court_config" && canManage && (
-              <div
-                role="tabpanel"
-                id="tabpanel-court-config"
-                aria-labelledby="tab-court-config"
-                className="space-y-4"
-              >
-                {/* Quick Presets */}
-                {rebalanceChoices.length > 0 && (
-                  <div className="space-y-2">
-                    <span className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-neutral-800 block">
-                      Quick Presets ({presentCount} Present)
-                    </span>
-                    <CourtPresetList
-                      choices={rebalanceChoices}
-                      presentCount={presentCount}
-                      courtCount={courtConfigCourts}
-                      isChoiceCurrent={isChoiceCurrent}
-                      isChoiceDisabled={() => isPending || isCourtConfigPending}
-                      testIdPrefix="preset-choice"
-                      onApplyChoice={handleApplyCourtChoice}
-                    />
-                  </div>
-                )}
-
-                {/* Active Courts Counter */}
-                <div className="flex items-center justify-between gap-3 pt-4 border-t border-divider">
-                  <div className="min-w-0">
-                    <span className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-black block">
-                      Active Courts
-                    </span>
-                    <span className="text-xs font-semibold text-neutral-500 block">
-                      3p (2v1) &amp; 2p (1v1) are unrated
-                    </span>
-                  </div>
-                  <CourtCountStepper
-                    courts={courtConfigCourts}
-                    canDecrease={courtConfigCourts > 1 && !isPending}
-                    canIncrease={courtConfigCourts < Math.min(32, Math.max(1, Math.floor(presentCount / 2))) && !isPending}
-                    onDecrease={decreaseCourts}
-                    onIncrease={increaseCourts}
-                  />
-                </div>
-
-                {/* Individual Court Rows */}
-                <CourtSizeRows
-                  courtPlayerCounts={courtConfigPlayerCounts}
-                  courts={courtConfigCourts}
-                  disabled={isPending}
-                  onChange={(index, size) => handleCourtSizeChange(index, size)}
-                />
-              </div>
-            )}
-
-            {modalTab === "preferences" && canManage && (
-              <div
-                role="tabpanel"
-                id="tabpanel-preferences"
-                aria-labelledby="tab-preferences"
-                className="divide-y divide-divider"
-              >
-                <div className="py-3.5 first:pt-0 flex items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="matchup-confirmation-toggle-pref"
-                      className="text-base font-black text-black block cursor-pointer"
-                    >
-                      Matchup Confirmation
-                    </label>
-                    <p className="text-xs font-semibold text-neutral-600">
-                      Require confirmation before starting rounds. When disabled, hitting Start immediately locks in lineups without extra confirmation prompts.
-                    </p>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
-                    <input
-                      id="matchup-confirmation-toggle-pref"
-                      type="checkbox"
-                      checked={confirmMatchups}
-                      onChange={(e) => handleToggleConfirmMatchups(e.target.checked)}
-                      data-testid="confirm-matchups-toggle-pref"
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-accent rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
-                  </label>
-                </div>
-                <div className="py-3.5 flex items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="show-first-server-toggle-pref"
-                      className="text-base font-black text-black block cursor-pointer"
-                    >
-                      First Server Indicator
-                    </label>
-                    <p className="text-xs font-semibold text-neutral-600">
-                      Show which team serves first on proposed matchups and active scorecards. When turned off, the Serves first label is hidden.
-                    </p>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
-                    <input
-                      id="show-first-server-toggle-pref"
-                      type="checkbox"
-                      checked={showFirstServer}
-                      onChange={(e) => handleToggleShowFirstServer(e.target.checked)}
-                      data-testid="show-first-server-toggle"
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-accent rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
-                  </label>
-                </div>
-                <div className="py-3.5 flex items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="manual-edit-prompts-toggle-pref"
-                      className="text-base font-black text-black block cursor-pointer"
-                    >
-                      Manual Edit Prompts
-                    </label>
-                    <p className="text-xs font-semibold text-neutral-600">
-                      Ask before unlocking Manual Edit or starting a custom lineup. Turn off to swap players and start custom lineups without extra prompts.
-                    </p>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
-                    <input
-                      id="manual-edit-prompts-toggle-pref"
-                      type="checkbox"
-                      checked={!skipManualEditPrompts}
-                      onChange={(e) => handleToggleManualEditPrompts(e.target.checked)}
-                      data-testid="manual-edit-prompts-toggle"
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-accent rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
-                  </label>
-                </div>
-              </div>
-            )}
-
-            {(modalTab === "partners" || modalTab === "stay_together") && (
-              <div
-                role="tabpanel"
-                id="tabpanel-partners"
-                aria-labelledby="tab-partners"
-                className="space-y-5"
-              >
-                {Boolean(currentSession.status === "active" || (currentSession.stayTogetherPairs?.length ?? 0) > 0) && (
-                  <StayTogetherEditor
-                    players={sessionPlayers}
-                    pairs={currentSession.stayTogetherPairs ?? []}
-                    eligibleIds={currentAttendance.filter(a => a.leftRound === null && sessionPlayers.some(p => p.id === a.playerId && p.active)).map(a => a.playerId)}
-                    onChange={canManage && currentSession.status === "active" ? handleSavePairs : undefined}
-                    disabled={isPending}
-                    pending={isActionPending}
-                    flat={true}
-                  />
-                )}
-                <PartnerRequests
-                  groupId={groupId}
-                  session={currentSession}
-                  players={sessionPlayers}
-                  presentPlayerIds={currentAttendance.filter(a => a.leftRound === null && a.joinedRound <= currentSession.currentRoundNumber + 1 && sessionPlayers.some(p => p.id === a.playerId && p.active)).map(a => a.playerId)}
-                  currentViewerPlayerId={currentViewerPlayerId}
-                  canManage={canManage}
-                  initialRequests={partnerRequests}
-                  disabled={isPending}
-                  onBusyChange={setRequestPending}
-                  onSessionUpdated={applyPartnerSession}
-                />
-              </div>
-            )}
-            </div>
-
-            {/* Sticky Modal Footer */}
-            <div className="px-5 py-3 border-t border-divider bg-surface shrink-0 flex items-center justify-between gap-3">
-              <span className="text-xs font-bold text-neutral-600">
-                {presentCount} present · {courtConfigCourts} {courtConfigCourts === 1 ? "court" : "courts"}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  if (canManage && (modalTab === "court_config" || hasDirtyCourtConfig)) {
-                    void handleSaveCourtConfig();
-                  } else {
-                    closeSessionSettingsModal();
-                  }
-                }}
-                disabled={
-                  canManage &&
-                  (modalTab === "court_config" || hasDirtyCourtConfig) &&
-                  (isPending || isOverCapacity || courtConfigCourts < 1)
-                }
-                className="px-5 py-2 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:shadow-none cursor-pointer transition-[transform,background-color,box-shadow,border-color,color,opacity]"
-              >
-                {isPending && (modalTab === "court_config" || hasDirtyCourtConfig) ? "Saving..." : "Done"}
-              </button>
-            </div>
-          </div>
-        </div>
+          {modalTab === "attendance" && (
+            <SessionAttendanceTab
+              groupId={groupId}
+              canManage={canManage}
+              isPending={isPending}
+              isCourtConfigPending={isCourtConfigPending}
+              attendance={currentAttendance}
+              pinnedPlayerIds={pinnedPlayerIds}
+              searchQuery={attendanceSearchQuery}
+              displayedPlayers={displayedAttendancePlayers}
+              presentPlayers={presentAttendancePlayers}
+              absentPlayers={notPresentAttendancePlayers}
+              isPresentNow={isPresentNow}
+              onSearchQueryChange={setAttendanceSearchQuery}
+              onToggleAttendance={handleToggleAttendance}
+              isAddGuestOpen={isAddGuestOpen}
+              onAddGuestOpenChange={setIsAddGuestOpen}
+              guestName={guestName}
+              guestGender={guestGender}
+              guestRating={guestRating}
+              onGuestNameChange={setGuestName}
+              onGuestGenderChange={setGuestGender}
+              onGuestRatingChange={setGuestRating}
+              onAddGuest={handleAddMidSessionGuest}
+              isAddingGuest={isAddingGuest}
+              showRebalancePrompt={shouldShowRebalancePrompt}
+              isOverCapacity={isOverCapacity}
+              presentCount={presentCount}
+              courtCount={courtConfigCourts}
+              choices={rebalanceChoices}
+              isChoiceCurrent={isChoiceCurrent}
+              onApplyChoice={handleApplyCourtChoice}
+              onDismissRebalancePrompt={() => setShowAttendanceRebalancePrompt(false)}
+            />
+          )}
+          {modalTab === "court_config" && canManage && (
+            <SessionCourtsTab
+              isPending={isPending}
+              isCourtConfigPending={isCourtConfigPending}
+              presentCount={presentCount}
+              courtCount={courtConfigCourts}
+              courtPlayerCounts={courtConfigPlayerCounts}
+              choices={rebalanceChoices}
+              isChoiceCurrent={isChoiceCurrent}
+              onApplyChoice={handleApplyCourtChoice}
+              onDecrease={decreaseCourts}
+              onIncrease={increaseCourts}
+              onCourtSizeChange={handleCourtSizeChange}
+            />
+          )}
+          {modalTab === "preferences" && canManage && (
+            <SessionPreferencesTab
+              confirmMatchups={confirmMatchups}
+              showFirstServer={showFirstServer}
+              skipManualEditPrompts={skipManualEditPrompts}
+              onConfirmMatchupsChange={handleToggleConfirmMatchups}
+              onShowFirstServerChange={handleToggleShowFirstServer}
+              onManualEditPromptsChange={handleToggleManualEditPrompts}
+            />
+          )}
+          {(modalTab === "partners" || modalTab === "stay_together") && (
+            <SessionPartnersTab
+              groupId={groupId}
+              session={currentSession}
+              players={sessionPlayers}
+              attendance={currentAttendance}
+              currentViewerPlayerId={currentViewerPlayerId}
+              canManage={canManage}
+              partnerRequests={partnerRequests}
+              isPending={isPending}
+              isActionPending={isActionPending}
+              onSavePairs={handleSavePairs}
+              onBusyChange={setRequestPending}
+              onSessionUpdated={applyPartnerSession}
+            />
+          )}
+        </SessionSettingsModal>
       )}
 
       {canManage && (
