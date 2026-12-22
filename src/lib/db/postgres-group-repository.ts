@@ -1,11 +1,7 @@
-import type { PostgresRepositories } from "@/lib/db/postgres-repositories";
 import { PostgresArea } from "@/lib/db/postgres-area";
-import type { GroupRepository } from "@/lib/domain/repositories";
+import type { GroupRepository, RosterEntryChanges, RosterOwner } from "@/lib/domain/repositories";
 import { randomBytes } from "node:crypto";
-import { mapPlayerAccount, type PlayerAccountRow } from "@/lib/db/postgres-identity-repository";
 import { type GroupRecord, type GroupOrganizerPermissions, type GroupOrganizerRecord, type GuestAccountRecord, type SharedGroupGuestSummary, DEFAULT_GROUP_ORGANIZER_PERMISSIONS, type PlayerRecord, type PublicGroupRecord } from "@/lib/domain/types";
-import { replayRatings } from "@/lib/domain/rating-replay";
-import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import { type GroupRow, type PlayerRow, type GuestAccountRow, type AttendanceRow, type MatchPlayerRow, type SitRow, mapGroup, mapPlayer, mapGuestAccount } from "@/lib/db/postgres-rows";
 
 /** Groups, organizers, the roster and guest profiles in Postgres (#224). */
@@ -166,215 +162,6 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
       where p.account_id = ${accountId} and p.group_id = ${groupId}
     `;
     return existing[0] ? mapPlayer(existing[0]) : null;
-  }
-
-  async linkGuestPlayer(groupId: string, playerId: string, accountId: string): Promise<PlayerRecord | null> {
-    return (await this.transaction(async (tx) => {
-      const txRepo = tx as PostgresRepositories;
-      await txRepo.lockSynergyState();
-      // Keep the baseline stable through linking/replay, including maintenance corrections.
-      const accountRows = await txRepo.query<PlayerAccountRow[]>`
-        select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
-        from player_accounts
-        where id = ${accountId}
-        for update
-      `;
-      if (!accountRows[0]) return null;
-      const account = mapPlayerAccount(accountRows[0]);
-
-      const guestRows = await txRepo.query<PlayerRow[]>`
-        select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
-        from players
-        where id = ${playerId} and group_id = ${groupId}
-      `;
-      if (!guestRows[0] || guestRows[0].account_id !== null) {
-        return null;
-      }
-      const oldGuestAccountId = guestRows[0].guest_account_id ?? null;
-
-      // Guard against merging two players who played in the exact same match.
-      const collision = await txRepo.query<{ has_collision: boolean }[]>`
-        select exists (
-          select 1
-          from match_players mp1
-          join match_players mp2 on mp2.match_id = mp1.match_id
-          join players p2 on p2.id = mp2.player_id
-          where mp1.player_id = ${playerId}
-            and p2.account_id = ${accountId}
-            and mp2.player_id <> ${playerId}
-        ) as has_collision
-      `;
-      if (collision[0]?.has_collision) {
-        throw new Error("Cannot link: these players played in the same match.");
-      }
-
-      const existingInGroup = await txRepo.query<PlayerRow[]>`
-        select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id
-        from players
-        where group_id = ${groupId} and account_id = ${accountId}
-      `;
-
-      if (existingInGroup.length > 0) {
-        const targetPlayerId = existingInGroup[0].id;
-
-        // Merge session_attendance
-        const sAttendances = await txRepo.query<AttendanceRow[]>`
-          select session_id, player_id, joined_round, left_round
-          from session_attendance
-          where player_id = ${playerId}
-        `;
-        for (const sa of sAttendances) {
-          const targetAtt = await txRepo.query<AttendanceRow[]>`
-            select session_id, player_id, joined_round, left_round
-            from session_attendance
-            where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
-          `;
-          if (targetAtt[0]) {
-            const minJoined = Math.min(targetAtt[0].joined_round, sa.joined_round);
-            const mergedLeft =
-              targetAtt[0].left_round === null || sa.left_round === null
-                ? null
-                : Math.max(targetAtt[0].left_round, sa.left_round);
-            await txRepo.query`
-              update session_attendance
-              set joined_round = ${minJoined}, left_round = ${mergedLeft}
-              where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
-            `;
-            await txRepo.query`
-              delete from session_attendance
-              where session_id = ${sa.session_id} and player_id = ${playerId}
-            `;
-          } else {
-            await txRepo.query`
-              update session_attendance
-              set player_id = ${targetPlayerId}
-              where session_id = ${sa.session_id} and player_id = ${playerId}
-            `;
-          }
-        }
-
-        // Merge match_players
-        const sMatches = await txRepo.query<MatchPlayerRow[]>`
-          select match_id, player_id, team, rating_before, rating_after
-          from match_players
-          where player_id = ${playerId}
-        `;
-        for (const sm of sMatches) {
-          const targetMp = await txRepo.query<MatchPlayerRow[]>`
-            select match_id, player_id
-            from match_players
-            where match_id = ${sm.match_id} and player_id = ${targetPlayerId}
-          `;
-          if (targetMp[0]) {
-            await txRepo.query`
-              delete from match_players
-              where match_id = ${sm.match_id} and player_id = ${playerId}
-            `;
-          } else {
-            await txRepo.query`
-              update match_players
-              set player_id = ${targetPlayerId}
-              where match_id = ${sm.match_id} and player_id = ${playerId}
-            `;
-          }
-        }
-
-        // Merge round_sits
-        const sSits = await txRepo.query<SitRow[]>`
-          select round_id, player_id
-          from round_sits
-          where player_id = ${playerId}
-        `;
-        for (const ss of sSits) {
-          const targetSit = await txRepo.query<SitRow[]>`
-            select round_id, player_id
-            from round_sits
-            where round_id = ${ss.round_id} and player_id = ${targetPlayerId}
-          `;
-          if (targetSit[0]) {
-            await txRepo.query`
-              delete from round_sits
-              where round_id = ${ss.round_id} and player_id = ${playerId}
-            `;
-          } else {
-            await txRepo.query`
-              update round_sits
-              set player_id = ${targetPlayerId}
-              where round_id = ${ss.round_id} and player_id = ${playerId}
-            `;
-          }
-        }
-
-        // Delete guest player
-        await txRepo.query`
-          delete from players
-          where id = ${playerId} and group_id = ${groupId} and account_id is null
-        `;
-
-        // Update target player record
-        await txRepo.query`
-          update players
-          set active = true,
-              gender = coalesce(players.gender, ${guestRows[0].gender ?? null}, ${account.gender ?? null}),
-              name = ${account.name}
-          where id = ${targetPlayerId} and group_id = ${groupId}
-        `;
-
-        if (oldGuestAccountId) {
-          await txRepo.query`
-            delete from guest_accounts
-            where id = ${oldGuestAccountId}
-              and not exists (select 1 from players where guest_account_id = ${oldGuestAccountId})
-          `;
-        }
-
-        await replayRatingsAndSynergies(groupId, txRepo);
-
-        const finalRows = await txRepo.query<PlayerRow[]>`
-          select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
-          from players
-          where id = ${targetPlayerId} and group_id = ${groupId}
-        `;
-        if (!finalRows[0]) return null;
-
-        return {
-          ...mapPlayer(finalRows[0]),
-          username: account.username,
-        };
-      }
-
-      const updatedRows = await txRepo.query<PlayerRow[]>`
-        update players
-        set account_id = ${accountId},
-            guest_account_id = null,
-            name = ${account.name},
-            gender = coalesce(players.gender, ${account.gender ?? null}),
-            initial_rating = ${account.initialRating},
-            rating = coalesce(${account.rating ?? null}, initial_rating),
-            rated_games_played = ${account.ratedGamesPlayed ?? 0},
-            active = true
-        where id = ${playerId} and group_id = ${groupId} and account_id is null
-        returning id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
-      `;
-      if (!updatedRows[0]) return null;
-
-      if (oldGuestAccountId) {
-        await txRepo.query`
-          delete from guest_accounts
-          where id = ${oldGuestAccountId}
-            and not exists (select 1 from players where guest_account_id = ${oldGuestAccountId})
-        `;
-      }
-
-      await replayRatingsAndSynergies(groupId, txRepo);
-
-      return {
-        ...mapPlayer(updatedRows[0]),
-        username: account.username,
-        isPublic: account.isPublic,
-        visibilitySettings: account.visibilitySettings,
-      };
-    })) ?? null;
   }
 
   async getGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null> {
@@ -575,422 +362,6 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
       pinned: false,
       initialRatingEdited: false,
     };
-  }
-
-  async linkGuestToGuestAccount(
-    groupId: string,
-    playerId: string,
-    targetGuestAccountId: string,
-    options?: { startingRatingSource?: "source" | "target" },
-  ): Promise<PlayerRecord | null> {
-    return (await this.transaction(async (tx) => {
-      const txRepo = tx as PostgresRepositories;
-
-      const sourceRows = await txRepo.query<PlayerRow[]>`
-        select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, initial_rating_edited
-        from players
-        where id = ${playerId} and group_id = ${groupId}
-      `;
-      if (!sourceRows[0] || sourceRows[0].account_id !== null) {
-        return null;
-      }
-      const oldGuestAccountId = sourceRows[0].guest_account_id ?? null;
-
-      // Lock both guest accounts in canonical order.
-      const lockIds = [targetGuestAccountId, ...(oldGuestAccountId ? [oldGuestAccountId] : [])]
-        .filter((v, i, arr) => arr.indexOf(v) === i)
-        .sort();
-      for (const lockId of lockIds) {
-        await txRepo.query`select id from guest_accounts where id = ${lockId} for update`;
-      }
-
-      const targetGuestRows = await txRepo.query<GuestAccountRow[]>`
-        select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
-        from guest_accounts
-        where id = ${targetGuestAccountId}
-      `;
-      if (!targetGuestRows[0]) return null;
-      const targetGuest = mapGuestAccount(targetGuestRows[0]);
-
-      const sourceGuestRows = oldGuestAccountId
-        ? await txRepo.query<GuestAccountRow[]>`
-            select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
-            from guest_accounts
-            where id = ${oldGuestAccountId}
-          `
-        : [];
-      const sourceInitialRating = sourceGuestRows[0]?.initial_rating ?? sourceRows[0].initial_rating;
-      const chosenInitialRating =
-        options?.startingRatingSource === "source" ? sourceInitialRating : targetGuest.initialRating;
-
-      const editedRows = await txRepo.query<{ any_edited: boolean }[]>`
-        select coalesce(bool_or(initial_rating_edited), false) as any_edited
-        from players
-        where id = ${playerId}
-           or guest_account_id = ${targetGuestAccountId}
-           ${oldGuestAccountId ? txRepo.query`or guest_account_id = ${oldGuestAccountId}` : txRepo.query``}
-      `;
-      const combinedInitialRatingEdited = Boolean(editedRows[0]?.any_edited);
-
-      if (oldGuestAccountId === targetGuestAccountId) {
-        return {
-          ...mapPlayer(sourceRows[0]),
-          guestShareToken: targetGuest.shareToken,
-        };
-      }
-
-      const sourcePlayerRows = oldGuestAccountId
-        ? await txRepo.query<PlayerRow[]>`
-            select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, initial_rating_edited
-            from players
-            where guest_account_id = ${oldGuestAccountId}
-            order by group_id, id
-          `
-        : sourceRows;
-
-      // Guard against any roster entries for these profiles having played together.
-      const collision = await txRepo.query<{ has_collision: boolean }[]>`
-        select exists (
-          select 1
-          from match_players mp1
-          join players p1 on p1.id = mp1.player_id
-          join match_players mp2 on mp2.match_id = mp1.match_id
-          join players p2 on p2.id = mp2.player_id
-          where ${oldGuestAccountId
-            ? txRepo.query`p1.guest_account_id = ${oldGuestAccountId}`
-            : txRepo.query`p1.id = ${playerId}`}
-            and p2.guest_account_id = ${targetGuestAccountId}
-            and mp2.player_id <> mp1.player_id
-        ) as has_collision
-      `;
-      if (collision[0]?.has_collision) {
-        throw new Error("Cannot link: these players played in the same match.");
-      }
-
-      let resultPlayerId = playerId;
-      for (const sourcePlayer of sourcePlayerRows) {
-        const existingInGroup = await txRepo.query<PlayerRow[]>`
-          select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
-          from players
-          where group_id = ${sourcePlayer.group_id} and guest_account_id = ${targetGuestAccountId}
-          limit 1
-        `;
-
-        if (existingInGroup[0]) {
-          const targetPlayerId = existingInGroup[0].id;
-          if (sourcePlayer.id === playerId) resultPlayerId = targetPlayerId;
-
-          const sAttendances = await txRepo.query<AttendanceRow[]>`
-            select session_id, player_id, joined_round, left_round
-            from session_attendance
-            where player_id = ${sourcePlayer.id}
-          `;
-          for (const sa of sAttendances) {
-            const targetAtt = await txRepo.query<AttendanceRow[]>`
-              select session_id, player_id, joined_round, left_round
-              from session_attendance
-              where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
-            `;
-            if (targetAtt[0]) {
-              const minJoined = Math.min(targetAtt[0].joined_round, sa.joined_round);
-              const mergedLeft =
-                targetAtt[0].left_round === null || sa.left_round === null
-                  ? null
-                  : Math.max(targetAtt[0].left_round, sa.left_round);
-              await txRepo.query`
-                update session_attendance
-                set joined_round = ${minJoined}, left_round = ${mergedLeft}
-                where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
-              `;
-              await txRepo.query`
-                delete from session_attendance
-                where session_id = ${sa.session_id} and player_id = ${sourcePlayer.id}
-              `;
-            } else {
-              await txRepo.query`
-                update session_attendance
-                set player_id = ${targetPlayerId}
-                where session_id = ${sa.session_id} and player_id = ${sourcePlayer.id}
-              `;
-            }
-          }
-
-          await txRepo.query`
-            update match_players
-            set player_id = ${targetPlayerId}
-            where player_id = ${sourcePlayer.id}
-          `;
-
-          const sSits = await txRepo.query<SitRow[]>`
-            select round_id, player_id
-            from round_sits
-            where player_id = ${sourcePlayer.id}
-          `;
-          for (const ss of sSits) {
-            const targetSit = await txRepo.query<SitRow[]>`
-              select round_id, player_id
-              from round_sits
-              where round_id = ${ss.round_id} and player_id = ${targetPlayerId}
-            `;
-            if (targetSit[0]) {
-              await txRepo.query`
-                delete from round_sits
-                where round_id = ${ss.round_id} and player_id = ${sourcePlayer.id}
-              `;
-            } else {
-              await txRepo.query`
-                update round_sits
-                set player_id = ${targetPlayerId}
-                where round_id = ${ss.round_id} and player_id = ${sourcePlayer.id}
-              `;
-            }
-          }
-
-          await txRepo.query`
-            delete from players
-            where id = ${sourcePlayer.id} and account_id is null
-          `;
-          await txRepo.query`
-            update players
-            set active = true,
-                gender = coalesce(players.gender, ${sourcePlayer.gender ?? null}, ${targetGuest.gender ?? null}),
-                name = ${targetGuest.name}
-            where id = ${targetPlayerId}
-          `;
-        } else {
-          await txRepo.query`
-            update players
-            set guest_account_id = ${targetGuestAccountId},
-                name = ${targetGuest.name},
-                gender = coalesce(players.gender, ${targetGuest.gender ?? null}),
-                initial_rating = ${chosenInitialRating},
-                initial_rating_edited = ${combinedInitialRatingEdited}
-            where id = ${sourcePlayer.id} and account_id is null
-          `;
-        }
-      }
-
-      await txRepo.query`
-        update guest_accounts
-        set initial_rating = ${chosenInitialRating}
-        where id = ${targetGuestAccountId}
-      `;
-      await txRepo.query`
-        update players
-        set initial_rating = ${chosenInitialRating},
-            initial_rating_edited = ${combinedInitialRatingEdited}
-        where guest_account_id = ${targetGuestAccountId}
-      `;
-
-      if (oldGuestAccountId) {
-        await txRepo.query`
-          delete from guest_accounts
-          where id = ${oldGuestAccountId}
-            and not exists (select 1 from players where guest_account_id = ${oldGuestAccountId})
-        `;
-      }
-
-      await replayRatings(groupId, txRepo);
-
-      const finalRows = await txRepo.query<PlayerRow[]>`
-        select p.id, p.group_id, coalesce(ga.name, p.name) as name, coalesce(p.gender, ga.gender) as gender,
-               coalesce(ga.initial_rating, p.initial_rating) as initial_rating,
-               coalesce(ga.rating, p.rating) as rating,
-               coalesce(ga.rated_games_played, p.rated_games_played) as rated_games_played,
-               p.active, p.account_id, p.guest_account_id, ga.share_token as guest_share_token,
-               p.pinned, p.initial_rating_edited
-        from players p
-        left join guest_accounts ga on ga.id = p.guest_account_id
-        where p.id = ${resultPlayerId} and p.group_id = ${groupId}
-      `;
-      return finalRows[0] ? mapPlayer(finalRows[0]) : null;
-    })) ?? null;
-  }
-
-  async claimGuestAccount(
-    guestAccountId: string,
-    accountId: string,
-  ): Promise<{ username: string; mergedGroupIds: readonly string[] } | null> {
-    return (await this.transaction(async (tx) => {
-      const txRepo = tx as PostgresRepositories;
-      await txRepo.lockSynergyState();
-
-      const accountRows = await txRepo.query<PlayerAccountRow[]>`
-        select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
-        from player_accounts
-        where id = ${accountId}
-        for update
-      `;
-      if (!accountRows[0]) return null;
-      const account = mapPlayerAccount(accountRows[0]);
-
-      const guestRows = await txRepo.query<GuestAccountRow[]>`
-        select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
-        from guest_accounts
-        where id = ${guestAccountId}
-        for update
-      `;
-      if (!guestRows[0]) return null;
-
-      const guestPlayers = await txRepo.query<PlayerRow[]>`
-        select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id
-        from players
-        where guest_account_id = ${guestAccountId} and account_id is null
-      `;
-
-      // Guard against claiming if the guest and this account ever played in the exact same match.
-      const collision = await txRepo.query<{ has_collision: boolean }[]>`
-        select exists (
-          select 1
-          from players gp
-          join match_players mp1 on mp1.player_id = gp.id
-          join match_players mp2 on mp2.match_id = mp1.match_id
-          join players ap on ap.id = mp2.player_id
-          where gp.guest_account_id = ${guestAccountId}
-            and ap.account_id = ${accountId}
-            and mp2.player_id <> mp1.player_id
-        ) as has_collision
-      `;
-      if (collision[0]?.has_collision) {
-        throw new Error("Cannot claim: this guest and your account played in the same match.");
-      }
-
-      const mergedGroupIds: string[] = [];
-      for (const gp of guestPlayers) {
-        mergedGroupIds.push(gp.group_id);
-        const existingInGroup = await txRepo.query<PlayerRow[]>`
-          select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id
-          from players
-          where group_id = ${gp.group_id} and account_id = ${accountId}
-        `;
-
-        if (existingInGroup[0]) {
-          const targetPlayerId = existingInGroup[0].id;
-
-          const sAttendances = await txRepo.query<AttendanceRow[]>`
-            select session_id, player_id, joined_round, left_round
-            from session_attendance
-            where player_id = ${gp.id}
-          `;
-          for (const sa of sAttendances) {
-            const targetAtt = await txRepo.query<AttendanceRow[]>`
-              select session_id, player_id, joined_round, left_round
-              from session_attendance
-              where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
-            `;
-            if (targetAtt[0]) {
-              const minJoined = Math.min(targetAtt[0].joined_round, sa.joined_round);
-              const mergedLeft =
-                targetAtt[0].left_round === null || sa.left_round === null
-                  ? null
-                  : Math.max(targetAtt[0].left_round, sa.left_round);
-              await txRepo.query`
-                update session_attendance
-                set joined_round = ${minJoined}, left_round = ${mergedLeft}
-                where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
-              `;
-              await txRepo.query`
-                delete from session_attendance
-                where session_id = ${sa.session_id} and player_id = ${gp.id}
-              `;
-            } else {
-              await txRepo.query`
-                update session_attendance
-                set player_id = ${targetPlayerId}
-                where session_id = ${sa.session_id} and player_id = ${gp.id}
-              `;
-            }
-          }
-
-          const sMatches = await txRepo.query<MatchPlayerRow[]>`
-            select match_id, player_id, team, rating_before, rating_after
-            from match_players
-            where player_id = ${gp.id}
-          `;
-          for (const sm of sMatches) {
-            const targetMp = await txRepo.query<MatchPlayerRow[]>`
-              select match_id, player_id
-              from match_players
-              where match_id = ${sm.match_id} and player_id = ${targetPlayerId}
-            `;
-            if (targetMp[0]) {
-              await txRepo.query`
-                delete from match_players
-                where match_id = ${sm.match_id} and player_id = ${gp.id}
-              `;
-            } else {
-              await txRepo.query`
-                update match_players
-                set player_id = ${targetPlayerId}
-                where match_id = ${sm.match_id} and player_id = ${gp.id}
-              `;
-            }
-          }
-
-          const sSits = await txRepo.query<SitRow[]>`
-            select round_id, player_id
-            from round_sits
-            where player_id = ${gp.id}
-          `;
-          for (const ss of sSits) {
-            const targetSit = await txRepo.query<SitRow[]>`
-              select round_id, player_id
-              from round_sits
-              where round_id = ${ss.round_id} and player_id = ${targetPlayerId}
-            `;
-            if (targetSit[0]) {
-              await txRepo.query`
-                delete from round_sits
-                where round_id = ${ss.round_id} and player_id = ${gp.id}
-              `;
-            } else {
-              await txRepo.query`
-                update round_sits
-                set player_id = ${targetPlayerId}
-                where round_id = ${ss.round_id} and player_id = ${gp.id}
-              `;
-            }
-          }
-
-          await txRepo.query`
-            delete from players
-            where id = ${gp.id} and group_id = ${gp.group_id} and account_id is null
-          `;
-          await txRepo.query`
-            update players
-            set active = true,
-                gender = coalesce(players.gender, ${gp.gender ?? null}, ${account.gender ?? null}),
-                name = ${account.name}
-            where id = ${targetPlayerId} and group_id = ${gp.group_id}
-          `;
-        } else {
-          await txRepo.query`
-            update players
-            set account_id = ${accountId},
-                guest_account_id = null,
-                name = ${account.name},
-                gender = coalesce(players.gender, ${account.gender ?? null}),
-                initial_rating = ${account.initialRating},
-                rating = coalesce(${account.rating ?? null}, initial_rating),
-                rated_games_played = ${account.ratedGamesPlayed ?? 0},
-                active = true
-            where id = ${gp.id} and group_id = ${gp.group_id} and account_id is null
-          `;
-        }
-      }
-
-      await txRepo.query`
-        delete from guest_accounts
-        where id = ${guestAccountId}
-      `;
-
-      await replayRatingsAndSynergies(mergedGroupIds[0] ?? "", txRepo);
-
-      return {
-        username: account.username,
-        mergedGroupIds,
-      };
-    })) ?? null;
   }
 
   async countGuestAccountRatedGroups(guestAccountId: string): Promise<number> {
@@ -1261,152 +632,6 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
     await this.removePlayerFromGroup(playerId, groupId);
   }
 
-  async mergeGuestPlayers(
-    groupId: string,
-    targetPlayerId: string,
-    sourcePlayerIds: readonly string[],
-    mergedName: string,
-  ): Promise<PlayerRecord> {
-    return (await this.transaction(async (tx) => {
-      const txRepo = tx as PostgresRepositories;
-      const targetRows = await txRepo.query<PlayerRow[]>`
-        select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id
-        from players
-        where id = ${targetPlayerId} and group_id = ${groupId}
-      `;
-      if (!targetRows[0] || targetRows[0].account_id !== null) {
-        throw new Error("Target player is not a valid guest player in this group.");
-      }
-
-      for (const sId of sourcePlayerIds) {
-        if (sId === targetPlayerId) continue;
-        const sRows = await txRepo.query<PlayerRow[]>`
-          select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id
-          from players
-          where id = ${sId} and group_id = ${groupId}
-        `;
-        if (!sRows[0] || sRows[0].account_id !== null) {
-          throw new Error("One or more players to merge are not valid guest players in this group.");
-        }
-      }
-
-      for (const sId of sourcePlayerIds) {
-        if (sId === targetPlayerId) continue;
-
-        // session_attendance
-        const sAttendances = await txRepo.query<AttendanceRow[]>`
-          select session_id, player_id, joined_round, left_round
-          from session_attendance
-          where player_id = ${sId}
-        `;
-        for (const sa of sAttendances) {
-          const targetAtt = await txRepo.query<AttendanceRow[]>`
-            select session_id, player_id, joined_round, left_round
-            from session_attendance
-            where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
-          `;
-          if (targetAtt[0]) {
-            const minJoined = Math.min(targetAtt[0].joined_round, sa.joined_round);
-            const mergedLeft =
-              targetAtt[0].left_round === null || sa.left_round === null
-                ? null
-                : Math.max(targetAtt[0].left_round, sa.left_round);
-            await txRepo.query`
-              update session_attendance
-              set joined_round = ${minJoined}, left_round = ${mergedLeft}
-              where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
-            `;
-            await txRepo.query`
-              delete from session_attendance
-              where session_id = ${sa.session_id} and player_id = ${sId}
-            `;
-          } else {
-            await txRepo.query`
-              update session_attendance
-              set player_id = ${targetPlayerId}
-              where session_id = ${sa.session_id} and player_id = ${sId}
-            `;
-          }
-        }
-
-        // match_players
-        const sMatches = await txRepo.query<MatchPlayerRow[]>`
-          select match_id, player_id, team, rating_before, rating_after
-          from match_players
-          where player_id = ${sId}
-        `;
-        for (const sm of sMatches) {
-          const targetMp = await txRepo.query<MatchPlayerRow[]>`
-            select match_id, player_id
-            from match_players
-            where match_id = ${sm.match_id} and player_id = ${targetPlayerId}
-          `;
-          if (targetMp[0]) {
-            await txRepo.query`
-              delete from match_players
-              where match_id = ${sm.match_id} and player_id = ${sId}
-            `;
-          } else {
-            await txRepo.query`
-              update match_players
-              set player_id = ${targetPlayerId}
-              where match_id = ${sm.match_id} and player_id = ${sId}
-            `;
-          }
-        }
-
-        // round_sits
-        const sSits = await txRepo.query<SitRow[]>`
-          select round_id, player_id
-          from round_sits
-          where player_id = ${sId}
-        `;
-        for (const ss of sSits) {
-          const targetSit = await txRepo.query<SitRow[]>`
-            select round_id, player_id
-            from round_sits
-            where round_id = ${ss.round_id} and player_id = ${targetPlayerId}
-          `;
-          if (targetSit[0]) {
-            await txRepo.query`
-              delete from round_sits
-              where round_id = ${ss.round_id} and player_id = ${sId}
-            `;
-          } else {
-            await txRepo.query`
-              update round_sits
-              set player_id = ${targetPlayerId}
-              where round_id = ${ss.round_id} and player_id = ${sId}
-            `;
-          }
-        }
-
-        // delete source guest player row
-        await txRepo.query`
-          delete from players
-          where id = ${sId} and group_id = ${groupId} and account_id is null
-        `;
-      }
-
-      // Update target player name
-      await txRepo.query`
-        update players
-        set name = ${mergedName.trim()}
-        where id = ${targetPlayerId} and group_id = ${groupId}
-      `;
-
-      await replayRatings(groupId, txRepo);
-
-      const finalRows = await txRepo.query<PlayerRow[]>`
-        select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id
-        from players
-        where id = ${targetPlayerId} and group_id = ${groupId}
-      `;
-      if (!finalRows[0]) throw new Error("Failed to retrieve merged player.");
-      return mapPlayer(finalRows[0]);
-    })) as PlayerRecord;
-  }
-
   async listPlayers(groupId?: string, options?: { includeInactive?: boolean }): Promise<readonly PlayerRecord[]> {
     const rows = options?.includeInactive
       ? await this.query<PlayerRow[]>`
@@ -1449,5 +674,210 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
           order by p.created_at, p.id
         `;
     return rows.map(mapPlayer);
+  }
+
+  // Guest rule steps (#224): plain loads and saves. GuestIdentityService decides what to do.
+
+  async getRosterEntry(groupId: string, playerId: string): Promise<PlayerRecord | null> {
+    const rows = await this.query<PlayerRow[]>`
+      select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, pinned, initial_rating_edited
+      from players
+      where id = ${playerId} and group_id = ${groupId}
+    `;
+    return rows[0] ? mapPlayer(rows[0]) : null;
+  }
+
+  async findRosterEntry(groupId: string, owner: RosterOwner): Promise<PlayerRecord | null> {
+    const rows = await this.query<PlayerRow[]>`
+      select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, pinned, initial_rating_edited
+      from players
+      where group_id = ${groupId}
+        and ${"accountId" in owner ? this.query`account_id = ${owner.accountId}` : this.query`guest_account_id = ${owner.guestAccountId}`}
+      order by id
+      limit 1
+    `;
+    return rows[0] ? mapPlayer(rows[0]) : null;
+  }
+
+  async listGuestProfileEntries(guestAccountId: string): Promise<readonly PlayerRecord[]> {
+    const rows = await this.query<PlayerRow[]>`
+      select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, pinned, initial_rating_edited
+      from players
+      where guest_account_id = ${guestAccountId}
+      order by group_id, id
+    `;
+    return rows.map(mapPlayer);
+  }
+
+  async lockGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null> {
+    const rows = await this.query<GuestAccountRow[]>`
+      select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
+      from guest_accounts
+      where id = ${guestAccountId}
+      for update
+    `;
+    return rows[0] ? mapGuestAccount(rows[0]) : null;
+  }
+
+  async sharedAGame(playerIds: readonly string[], owner: RosterOwner): Promise<boolean> {
+    if (playerIds.length === 0) return false;
+    const rows = await this.query<{ has_collision: boolean }[]>`
+      select exists (
+        select 1
+        from match_players mp1
+        join match_players mp2 on mp2.match_id = mp1.match_id
+        join players p2 on p2.id = mp2.player_id
+        where mp1.player_id = any(${[...playerIds]}::text[])
+          and ${"accountId" in owner ? this.query`p2.account_id = ${owner.accountId}` : this.query`p2.guest_account_id = ${owner.guestAccountId}`}
+          and mp2.player_id <> mp1.player_id
+      ) as has_collision
+    `;
+    return Boolean(rows[0]?.has_collision);
+  }
+
+  async foldPlayerInto(sourcePlayerId: string, targetPlayerId: string): Promise<void> {
+    const sAttendances = await this.query<AttendanceRow[]>`
+      select session_id, player_id, joined_round, left_round
+      from session_attendance
+      where player_id = ${sourcePlayerId}
+    `;
+    for (const sa of sAttendances) {
+      const targetAtt = await this.query<AttendanceRow[]>`
+        select session_id, player_id, joined_round, left_round
+        from session_attendance
+        where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
+      `;
+      if (targetAtt[0]) {
+        const minJoined = Math.min(targetAtt[0].joined_round, sa.joined_round);
+        const mergedLeft =
+          targetAtt[0].left_round === null || sa.left_round === null
+            ? null
+            : Math.max(targetAtt[0].left_round, sa.left_round);
+        await this.query`
+          update session_attendance
+          set joined_round = ${minJoined}, left_round = ${mergedLeft}
+          where session_id = ${sa.session_id} and player_id = ${targetPlayerId}
+        `;
+        await this.query`
+          delete from session_attendance
+          where session_id = ${sa.session_id} and player_id = ${sourcePlayerId}
+        `;
+      } else {
+        await this.query`
+          update session_attendance
+          set player_id = ${targetPlayerId}
+          where session_id = ${sa.session_id} and player_id = ${sourcePlayerId}
+        `;
+      }
+    }
+
+    const sMatches = await this.query<MatchPlayerRow[]>`
+      select match_id, player_id, team, rating_before, rating_after
+      from match_players
+      where player_id = ${sourcePlayerId}
+    `;
+    for (const sm of sMatches) {
+      const targetMp = await this.query<MatchPlayerRow[]>`
+        select match_id, player_id
+        from match_players
+        where match_id = ${sm.match_id} and player_id = ${targetPlayerId}
+      `;
+      if (targetMp[0]) {
+        await this.query`
+          delete from match_players
+          where match_id = ${sm.match_id} and player_id = ${sourcePlayerId}
+        `;
+      } else {
+        await this.query`
+          update match_players
+          set player_id = ${targetPlayerId}
+          where match_id = ${sm.match_id} and player_id = ${sourcePlayerId}
+        `;
+      }
+    }
+
+    const sSits = await this.query<SitRow[]>`
+      select round_id, player_id
+      from round_sits
+      where player_id = ${sourcePlayerId}
+    `;
+    for (const ss of sSits) {
+      const targetSit = await this.query<SitRow[]>`
+        select round_id, player_id
+        from round_sits
+        where round_id = ${ss.round_id} and player_id = ${targetPlayerId}
+      `;
+      if (targetSit[0]) {
+        await this.query`
+          delete from round_sits
+          where round_id = ${ss.round_id} and player_id = ${sourcePlayerId}
+        `;
+      } else {
+        await this.query`
+          update round_sits
+          set player_id = ${targetPlayerId}
+          where round_id = ${ss.round_id} and player_id = ${sourcePlayerId}
+        `;
+      }
+    }
+
+    await this.query`
+      delete from players
+      where id = ${sourcePlayerId} and account_id is null
+    `;
+  }
+
+  async updateRosterEntry(
+    playerId: string,
+    changes: RosterEntryChanges,
+    options?: { onlyIfGuest?: boolean },
+  ): Promise<PlayerRecord | null> {
+    // One statement, so `onlyIfGuest` is checked against the row as it stands once locked.
+    const has = (field: keyof RosterEntryChanges) => field in changes;
+    const rows = await this.query<PlayerRow[]>`
+      update players set
+        name = case when ${has("name")} then ${changes.name ?? null}::text else name end,
+        gender = case when ${has("gender")} then ${changes.gender ?? null}::text else gender end,
+        active = case when ${has("active")} then ${changes.active ?? null}::boolean else active end,
+        account_id = case when ${has("accountId")} then ${changes.accountId ?? null}::text else account_id end,
+        guest_account_id = case when ${has("guestAccountId")} then ${changes.guestAccountId ?? null}::text else guest_account_id end,
+        initial_rating = case when ${has("initialRating")} then ${changes.initialRating ?? null}::double precision else initial_rating end,
+        rating = case when ${has("rating")} then ${changes.rating ?? null}::double precision else rating end,
+        rated_games_played = case when ${has("ratedGamesPlayed")} then ${changes.ratedGamesPlayed ?? null}::integer else rated_games_played end,
+        initial_rating_edited = case when ${has("initialRatingEdited")} then ${changes.initialRatingEdited ?? null}::boolean else initial_rating_edited end
+      where id = ${playerId}
+        ${options?.onlyIfGuest ? this.query`and account_id is null` : this.query``}
+      returning id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, pinned, initial_rating_edited
+    `;
+    return rows[0] ? mapPlayer(rows[0]) : null;
+  }
+
+  async deleteGuestAccount(guestAccountId: string, options?: { onlyIfUnused?: boolean }): Promise<void> {
+    if (options?.onlyIfUnused) {
+      await this.query`
+        delete from guest_accounts
+        where id = ${guestAccountId}
+          and not exists (select 1 from players where guest_account_id = ${guestAccountId})
+      `;
+      return;
+    }
+    await this.query`
+      delete from guest_accounts
+      where id = ${guestAccountId}
+    `;
+  }
+
+  async setGuestProfileStartingRating(guestAccountId: string, initialRating: number, initialRatingEdited: boolean): Promise<void> {
+    await this.query`
+      update guest_accounts
+      set initial_rating = ${initialRating}
+      where id = ${guestAccountId}
+    `;
+    await this.query`
+      update players
+      set initial_rating = ${initialRating},
+          initial_rating_edited = ${initialRatingEdited}
+      where guest_account_id = ${guestAccountId}
+    `;
   }
 }

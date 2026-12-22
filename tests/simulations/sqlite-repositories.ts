@@ -46,7 +46,6 @@ import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
 import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
 import type { ScoreBreakdown } from "@/lib/matchmaking/types";
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
-import { replayRatings } from "@/lib/domain/rating-replay";
 
 interface GroupRow {
   id: string;
@@ -719,128 +718,6 @@ export class SqliteDomainRepository implements DomainRepository {
     return player;
   }
 
-  async linkGuestPlayer(groupId: string, playerId: string, accountId: string): Promise<PlayerRecord | null> {
-    const account = await this.getPlayerAccount(accountId);
-    if (!account) return null;
-
-    const guest = this.db.prepare("SELECT * FROM players WHERE id = ? AND group_id = ?").get(playerId, groupId) as PlayerRow | undefined;
-    if (!guest || guest.account_id !== null) return null;
-
-    const existing = this.db.prepare("SELECT id FROM players WHERE group_id = ? AND account_id = ?").get(groupId, accountId) as { id: string } | undefined;
-
-    if (existing) {
-      const targetPlayerId = existing.id;
-
-      // session_attendance
-      const sAttendances = this.db
-        .prepare("SELECT * FROM session_attendance WHERE player_id = ?")
-        .all(playerId) as unknown as AttendanceRow[];
-      for (const sa of sAttendances) {
-        const targetAtt = this.db
-          .prepare("SELECT * FROM session_attendance WHERE session_id = ? AND player_id = ?")
-          .get(sa.session_id, targetPlayerId) as AttendanceRow | undefined;
-        if (targetAtt) {
-          const minJoined = Math.min(targetAtt.joined_round, sa.joined_round);
-          const mergedLeft =
-            targetAtt.left_round === null || sa.left_round === null
-              ? null
-              : Math.max(targetAtt.left_round, sa.left_round);
-          this.db
-            .prepare("UPDATE session_attendance SET joined_round = ?, left_round = ? WHERE session_id = ? AND player_id = ?")
-            .run(minJoined, mergedLeft, sa.session_id, targetPlayerId);
-          this.db
-            .prepare("DELETE FROM session_attendance WHERE session_id = ? AND player_id = ?")
-            .run(sa.session_id, playerId);
-        } else {
-          this.db
-            .prepare("UPDATE session_attendance SET player_id = ? WHERE session_id = ? AND player_id = ?")
-            .run(targetPlayerId, sa.session_id, playerId);
-        }
-      }
-
-      // match_players
-      const sMatches = this.db
-        .prepare("SELECT * FROM match_players WHERE player_id = ?")
-        .all(playerId) as unknown as MatchPlayerRow[];
-      for (const sm of sMatches) {
-        const targetMp = this.db
-          .prepare("SELECT * FROM match_players WHERE match_id = ? AND player_id = ?")
-          .get(sm.match_id, targetPlayerId);
-        if (targetMp) {
-          this.db
-            .prepare("DELETE FROM match_players WHERE match_id = ? AND player_id = ?")
-            .run(sm.match_id, playerId);
-        } else {
-          this.db
-            .prepare("UPDATE match_players SET player_id = ? WHERE match_id = ? AND player_id = ?")
-            .run(targetPlayerId, sm.match_id, playerId);
-        }
-      }
-
-      // round_sits
-      const sSits = this.db
-        .prepare("SELECT * FROM round_sits WHERE player_id = ?")
-        .all(playerId) as unknown as RoundSitRow[];
-      for (const ss of sSits) {
-        const targetSit = this.db
-          .prepare("SELECT * FROM round_sits WHERE round_id = ? AND player_id = ?")
-          .get(ss.round_id, targetPlayerId) as RoundSitRow | undefined;
-        if (targetSit) {
-          this.db
-            .prepare("DELETE FROM round_sits WHERE round_id = ? AND player_id = ?")
-            .run(ss.round_id, playerId);
-        } else {
-          this.db
-            .prepare("UPDATE round_sits SET player_id = ? WHERE round_id = ? AND player_id = ?")
-            .run(targetPlayerId, ss.round_id, playerId);
-        }
-      }
-
-      // delete guest player
-      this.db.prepare("DELETE FROM players WHERE id = ? AND group_id = ? AND account_id IS NULL").run(playerId, groupId);
-
-      // update target existing player
-      this.db.prepare(`
-        UPDATE players
-        SET active = 1,
-            gender = COALESCE(gender, ?, ?),
-            name = ?
-        WHERE id = ? AND group_id = ?
-      `).run(guest.gender ?? null, account.gender ?? null, account.name, targetPlayerId, groupId);
-
-      await replayRatings(groupId, this);
-
-      const finalTarget = this.db.prepare("SELECT * FROM players WHERE id = ?").get(targetPlayerId) as PlayerRow | undefined;
-      return finalTarget ? { ...this.mapPlayerRecord(finalTarget), username: account.username } : null;
-    }
-
-    this.db.prepare(`
-      UPDATE players
-      SET account_id = ?,
-          name = ?,
-          gender = COALESCE(gender, ?),
-          initial_rating = ?,
-          rating = COALESCE(?, initial_rating),
-          rated_games_played = ?,
-          active = 1
-      WHERE id = ? AND group_id = ? AND account_id IS NULL
-    `).run(
-      accountId,
-      account.name,
-      account.gender ?? null,
-      account.initialRating,
-      account.rating ?? null,
-      account.ratedGamesPlayed ?? 0,
-      playerId,
-      groupId,
-    );
-
-    await replayRatings(groupId, this);
-
-    const updated = this.db.prepare("SELECT * FROM players WHERE id = ?").get(playerId) as PlayerRow | undefined;
-    return updated ? { ...this.mapPlayerRecord(updated), username: account.username } : null;
-  }
-
   async getGuestAccount(): Promise<null> {
     return null;
   }
@@ -862,14 +739,6 @@ export class SqliteDomainRepository implements DomainRepository {
   }
 
   async addGuestAccountToGroup(): Promise<PlayerRecord | null> {
-    return null;
-  }
-
-  async linkGuestToGuestAccount(): Promise<PlayerRecord | null> {
-    return null;
-  }
-
-  async claimGuestAccount(): Promise<null> {
     return null;
   }
 
@@ -1247,113 +1116,6 @@ export class SqliteDomainRepository implements DomainRepository {
 
   async deletePlayer(playerId: string, groupId: string): Promise<void> {
     await this.removePlayerFromGroup(playerId, groupId);
-  }
-
-  async mergeGuestPlayers(
-    groupId: string,
-    targetPlayerId: string,
-    sourcePlayerIds: readonly string[],
-    mergedName: string,
-  ): Promise<PlayerRecord> {
-    const target = this.db
-      .prepare("SELECT * FROM players WHERE id = ? AND group_id = ?")
-      .get(targetPlayerId, groupId) as PlayerRow | undefined;
-    if (!target || target.account_id !== null) {
-      throw new Error("Target player is not a valid guest player in this group.");
-    }
-
-    for (const sId of sourcePlayerIds) {
-      if (sId === targetPlayerId) continue;
-      const sPlayer = this.db
-        .prepare("SELECT * FROM players WHERE id = ? AND group_id = ?")
-        .get(sId, groupId) as PlayerRow | undefined;
-      if (!sPlayer || sPlayer.account_id !== null) {
-        throw new Error("One or more players to merge are not valid guest players in this group.");
-      }
-
-      // session_attendance
-      const sAttendances = this.db
-        .prepare("SELECT * FROM session_attendance WHERE player_id = ?")
-        .all(sId) as unknown as AttendanceRow[];
-      for (const sa of sAttendances) {
-        const targetAtt = this.db
-          .prepare("SELECT * FROM session_attendance WHERE session_id = ? AND player_id = ?")
-          .get(sa.session_id, targetPlayerId) as AttendanceRow | undefined;
-        if (targetAtt) {
-          const minJoined = Math.min(targetAtt.joined_round, sa.joined_round);
-          const mergedLeft =
-            targetAtt.left_round === null || sa.left_round === null
-              ? null
-              : Math.max(targetAtt.left_round, sa.left_round);
-          this.db
-            .prepare("UPDATE session_attendance SET joined_round = ?, left_round = ? WHERE session_id = ? AND player_id = ?")
-            .run(minJoined, mergedLeft, sa.session_id, targetPlayerId);
-          this.db
-            .prepare("DELETE FROM session_attendance WHERE session_id = ? AND player_id = ?")
-            .run(sa.session_id, sId);
-        } else {
-          this.db
-            .prepare("UPDATE session_attendance SET player_id = ? WHERE session_id = ? AND player_id = ?")
-            .run(targetPlayerId, sa.session_id, sId);
-        }
-      }
-
-      // match_players
-      const sMatches = this.db
-        .prepare("SELECT * FROM match_players WHERE player_id = ?")
-        .all(sId) as unknown as MatchPlayerRow[];
-      for (const sm of sMatches) {
-        const targetMp = this.db
-          .prepare("SELECT * FROM match_players WHERE match_id = ? AND player_id = ?")
-          .get(sm.match_id, targetPlayerId) as MatchPlayerRow | undefined;
-        if (targetMp) {
-          this.db
-            .prepare("DELETE FROM match_players WHERE match_id = ? AND player_id = ?")
-            .run(sm.match_id, sId);
-        } else {
-          this.db
-            .prepare("UPDATE match_players SET player_id = ? WHERE match_id = ? AND player_id = ?")
-            .run(targetPlayerId, sm.match_id, sId);
-        }
-      }
-
-      // round_sits
-      const sSits = this.db
-        .prepare("SELECT * FROM round_sits WHERE player_id = ?")
-        .all(sId) as unknown as RoundSitRow[];
-      for (const ss of sSits) {
-        const targetSit = this.db
-          .prepare("SELECT * FROM round_sits WHERE round_id = ? AND player_id = ?")
-          .get(ss.round_id, targetPlayerId) as RoundSitRow | undefined;
-        if (targetSit) {
-          this.db
-            .prepare("DELETE FROM round_sits WHERE round_id = ? AND player_id = ?")
-            .run(ss.round_id, sId);
-        } else {
-          this.db
-            .prepare("UPDATE round_sits SET player_id = ? WHERE round_id = ? AND player_id = ?")
-            .run(targetPlayerId, ss.round_id, sId);
-        }
-      }
-
-      // delete source player
-      this.db
-        .prepare("DELETE FROM players WHERE id = ? AND group_id = ? AND account_id IS NULL")
-        .run(sId, groupId);
-    }
-
-    // update target player name
-    this.db
-      .prepare("UPDATE players SET name = ? WHERE id = ? AND group_id = ?")
-      .run(mergedName.trim(), targetPlayerId, groupId);
-
-    await replayRatings(groupId, this);
-
-    const updated = this.db
-      .prepare("SELECT * FROM players WHERE id = ? AND group_id = ?")
-      .get(targetPlayerId, groupId) as PlayerRow | undefined;
-    if (!updated) throw new Error("Failed to retrieve merged player.");
-    return this.mapPlayerRecord(updated);
   }
 
 
@@ -2119,5 +1881,46 @@ export class SqliteDomainRepository implements DomainRepository {
     void accountId;
     void limit;
     return [];
+  }
+
+  // Guest rule steps (#224) are never used by the simulation.
+  async lockPlayerAccount(): Promise<never> {
+    throw new Error("lockPlayerAccount is not used in the simulation.");
+  }
+
+  async getRosterEntry(): Promise<never> {
+    throw new Error("getRosterEntry is not used in the simulation.");
+  }
+
+  async findRosterEntry(): Promise<never> {
+    throw new Error("findRosterEntry is not used in the simulation.");
+  }
+
+  async listGuestProfileEntries(): Promise<never> {
+    throw new Error("listGuestProfileEntries is not used in the simulation.");
+  }
+
+  async lockGuestAccount(): Promise<never> {
+    throw new Error("lockGuestAccount is not used in the simulation.");
+  }
+
+  async sharedAGame(): Promise<never> {
+    throw new Error("sharedAGame is not used in the simulation.");
+  }
+
+  async foldPlayerInto(): Promise<never> {
+    throw new Error("foldPlayerInto is not used in the simulation.");
+  }
+
+  async updateRosterEntry(): Promise<never> {
+    throw new Error("updateRosterEntry is not used in the simulation.");
+  }
+
+  async deleteGuestAccount(): Promise<never> {
+    throw new Error("deleteGuestAccount is not used in the simulation.");
+  }
+
+  async setGuestProfileStartingRating(): Promise<never> {
+    throw new Error("setGuestProfileStartingRating is not used in the simulation.");
   }
 }

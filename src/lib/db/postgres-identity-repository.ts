@@ -135,6 +135,16 @@ export class PostgresIdentityRepository implements IdentityRepository {
     return rows[0] ? mapPlayerAccount(rows[0]) : null;
   }
 
+  async lockPlayerAccount(accountId: string): Promise<PlayerAccountRecord | null> {
+    const rows = await this.query<PlayerAccountRow[]>`
+      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
+      from player_accounts
+      where id = ${accountId}
+      for update
+    `;
+    return rows[0] ? mapPlayerAccount(rows[0]) : null;
+  }
+
   async createPlayerAccount(account: PlayerAccountRecord): Promise<void> {
     const visibilityJson = account.visibilitySettings ? JSON.stringify(account.visibilitySettings) : null;
     await this.query`

@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { PlayerAccountRecord, PlayerRecord } from "@/lib/domain/types";
 import { GUEST_RULES_EXPECTED } from "./guest-rules-expected";
+import { GuestIdentityService } from "@/lib/domain/guest-identity-service";
 
 /**
  * What linking, claiming and merging guests does today (#224), pinned before the rules
@@ -125,33 +126,33 @@ export function guestRulesContract(repository: () => DomainRepository | Promise<
 
   it("links a guest to an account already on the roster by folding their history in", async () => {
     const repo = await seed();
-    await check("linkIntoExisting.result", await brief(await repo.linkGuestPlayer("g1", "gus", "acc_riley")));
+    await check("linkIntoExisting.result", await brief(await new GuestIdentityService(repo).linkGuestPlayer("g1", "gus", "acc_riley")));
     await check("linkIntoExisting.view", await view(repo));
   });
 
   it("links a guest to an account not on the roster by converting the roster entry", async () => {
     const repo = await seed();
-    await check("linkConvert.result", await brief(await repo.linkGuestPlayer("g1", "hal", "acc_sam")));
+    await check("linkConvert.result", await brief(await new GuestIdentityService(repo).linkGuestPlayer("g1", "hal", "acc_sam")));
     await check("linkConvert.view", await view(repo));
   });
 
   it("refuses to link a guest who played in the same game as the account, changing nothing", async () => {
     const repo = await seed();
     const before = await view(repo);
-    await expect(repo.linkGuestPlayer("g1", "f1", "acc_riley")).rejects.toThrow("Cannot link: these players played in the same match.");
+    await expect(new GuestIdentityService(repo).linkGuestPlayer("g1", "f1", "acc_riley")).rejects.toThrow("Cannot link: these players played in the same match.");
     expect(await view(repo)).toEqual(before);
   });
 
   it("returns null when linking an account player or an unknown account", async () => {
     const repo = await seed();
-    expect(await repo.linkGuestPlayer("g1", "riley_g1", "acc_sam")).toBeNull();
-    expect(await repo.linkGuestPlayer("g1", "hal", "acc_missing")).toBeNull();
+    expect(await new GuestIdentityService(repo).linkGuestPlayer("g1", "riley_g1", "acc_sam")).toBeNull();
+    expect(await new GuestIdentityService(repo).linkGuestPlayer("g1", "hal", "acc_missing")).toBeNull();
   });
 
   it("claims a guest profile across groups, folding where the account plays and converting elsewhere", async () => {
     const repo = await seed();
     await repo.addGuestAccountToGroup("guest_gus", "g2");
-    const result = await repo.claimGuestAccount("guest_gus", "acc_riley");
+    const result = await new GuestIdentityService(repo).claimGuestAccount("guest_gus", "acc_riley");
     await check("claim.result", result && { username: result.username, mergedGroupIds: [...result.mergedGroupIds].sort() });
     await check("claim.view", await view(repo));
   });
@@ -159,43 +160,43 @@ export function guestRulesContract(repository: () => DomainRepository | Promise<
   it("refuses to claim a guest who played in the same game as the account", async () => {
     const repo = await seed();
     const before = await view(repo);
-    await expect(repo.claimGuestAccount("guest_f1", "acc_riley")).rejects.toThrow("Cannot claim: this guest and your account played in the same match.");
+    await expect(new GuestIdentityService(repo).claimGuestAccount("guest_f1", "acc_riley")).rejects.toThrow("Cannot claim: this guest and your account played in the same match.");
     expect(await view(repo)).toEqual(before);
-    expect(await repo.claimGuestAccount("guest_missing", "acc_riley")).toBeNull();
+    expect(await new GuestIdentityService(repo).claimGuestAccount("guest_missing", "acc_riley")).toBeNull();
   });
 
   it("links a guest to another guest profile in the same group, keeping the source starting rating when asked", async () => {
     const repo = await seed();
-    await check("guestLinkSource.result", await brief(await repo.linkGuestToGuestAccount("g1", "hal", "guest_gus", { startingRatingSource: "source" })));
+    await check("guestLinkSource.result", await brief(await new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "hal", "guest_gus", { startingRatingSource: "source" })));
     await check("guestLinkSource.view", await view(repo));
   });
 
   it("links a guest from another group to a guest profile, keeping the target starting rating by default", async () => {
     const repo = await seed();
     await repo.createPlayer(player("kim", "g2", "Kim", 1300, { gender: "female" }));
-    await check("guestLinkTarget.result", await brief(await repo.linkGuestToGuestAccount("g2", "kim", "guest_gus")));
+    await check("guestLinkTarget.result", await brief(await new GuestIdentityService(repo).linkGuestToGuestAccount("g2", "kim", "guest_gus")));
     await check("guestLinkTarget.view", await view(repo));
   });
 
   it("refuses to link guest profiles that played together, and treats the same profile as a no-op", async () => {
     const repo = await seed();
     const before = await view(repo);
-    await expect(repo.linkGuestToGuestAccount("g1", "f1", "guest_gus")).rejects.toThrow("Cannot link: these players played in the same match.");
+    await expect(new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "f1", "guest_gus")).rejects.toThrow("Cannot link: these players played in the same match.");
     expect(await view(repo)).toEqual(before);
-    expect((await repo.linkGuestToGuestAccount("g1", "gus", "guest_gus"))?.id).toBe("gus");
+    expect((await new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "gus", "guest_gus"))?.id).toBe("gus");
     expect(await view(repo)).toEqual(before);
-    expect(await repo.linkGuestToGuestAccount("g1", "riley_g1", "guest_gus")).toBeNull();
+    expect(await new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "riley_g1", "guest_gus")).toBeNull();
   });
 
   it("merges guest duplicates into one roster entry under a trimmed name", async () => {
     const repo = await seed();
-    await check("merge.result", await brief(await repo.mergeGuestPlayers("g1", "gus", ["hal", "gus"], "  Gus H  ")));
+    await check("merge.result", await brief(await new GuestIdentityService(repo).mergeGuestPlayers("g1", "gus", ["hal", "gus"], "  Gus H  ")));
     await check("merge.view", await view(repo));
   });
 
   it("refuses to merge account players", async () => {
     const repo = await seed();
-    await expect(repo.mergeGuestPlayers("g1", "riley_g1", ["hal"], "X")).rejects.toThrow("Target player is not a valid guest player in this group.");
-    await expect(repo.mergeGuestPlayers("g1", "gus", ["riley_g1"], "X")).rejects.toThrow("One or more players to merge are not valid guest players in this group.");
+    await expect(new GuestIdentityService(repo).mergeGuestPlayers("g1", "riley_g1", ["hal"], "X")).rejects.toThrow("Target player is not a valid guest player in this group.");
+    await expect(new GuestIdentityService(repo).mergeGuestPlayers("g1", "gus", ["riley_g1"], "X")).rejects.toThrow("One or more players to merge are not valid guest players in this group.");
   });
 }

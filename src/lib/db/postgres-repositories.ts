@@ -70,6 +70,7 @@ export class PostgresRepositories implements DomainRepository {
   getPlayerAccount(...args: Parameters<IdentityRepository["getPlayerAccount"]>) { return this.identity.getPlayerAccount(...args); }
   getPlayerAccountByUsername(...args: Parameters<IdentityRepository["getPlayerAccountByUsername"]>) { return this.identity.getPlayerAccountByUsername(...args); }
   getPlayerAccountByEmail(...args: Parameters<IdentityRepository["getPlayerAccountByEmail"]>) { return this.identity.getPlayerAccountByEmail(...args); }
+  lockPlayerAccount(...args: Parameters<IdentityRepository["lockPlayerAccount"]>) { return this.identity.lockPlayerAccount(...args); }
   createPlayerAccount(...args: Parameters<IdentityRepository["createPlayerAccount"]>) { return this.identity.createPlayerAccount(...args); }
   updatePlayerAccountEmail(...args: Parameters<IdentityRepository["updatePlayerAccountEmail"]>) { return this.identity.updatePlayerAccountEmail(...args); }
   updatePlayerAccountPassword(...args: Parameters<IdentityRepository["updatePlayerAccountPassword"]>) { return this.identity.updatePlayerAccountPassword(...args); }
@@ -116,18 +117,23 @@ export class PostgresRepositories implements DomainRepository {
   updatePlayer(...args: Parameters<GroupRepository["updatePlayer"]>) { return this.groups.updatePlayer(...args); }
   deletePlayer(...args: Parameters<GroupRepository["deletePlayer"]>) { return this.groups.deletePlayer(...args); }
   removePlayerFromGroup(...args: Parameters<GroupRepository["removePlayerFromGroup"]>) { return this.groups.removePlayerFromGroup(...args); }
-  mergeGuestPlayers(...args: Parameters<GroupRepository["mergeGuestPlayers"]>) { return this.groups.mergeGuestPlayers(...args); }
   addPlayerToGroup(...args: Parameters<GroupRepository["addPlayerToGroup"]>) { return this.groups.addPlayerToGroup(...args); }
-  linkGuestPlayer(...args: Parameters<GroupRepository["linkGuestPlayer"]>) { return this.groups.linkGuestPlayer(...args); }
   getGuestAccount(...args: Parameters<GroupRepository["getGuestAccount"]>) { return this.groups.getGuestAccount(...args); }
   getGuestAccountByShareToken(...args: Parameters<GroupRepository["getGuestAccountByShareToken"]>) { return this.groups.getGuestAccountByShareToken(...args); }
   getGuestAccountStats(...args: Parameters<GroupRepository["getGuestAccountStats"]>) { return this.groups.getGuestAccountStats(...args); }
   listGuestAccountGroups(...args: Parameters<GroupRepository["listGuestAccountGroups"]>) { return this.groups.listGuestAccountGroups(...args); }
   listSharedGroupGuests(...args: Parameters<GroupRepository["listSharedGroupGuests"]>) { return this.groups.listSharedGroupGuests(...args); }
   addGuestAccountToGroup(...args: Parameters<GroupRepository["addGuestAccountToGroup"]>) { return this.groups.addGuestAccountToGroup(...args); }
-  linkGuestToGuestAccount(...args: Parameters<GroupRepository["linkGuestToGuestAccount"]>) { return this.groups.linkGuestToGuestAccount(...args); }
-  claimGuestAccount(...args: Parameters<GroupRepository["claimGuestAccount"]>) { return this.groups.claimGuestAccount(...args); }
   countGuestAccountRatedGroups(...args: Parameters<GroupRepository["countGuestAccountRatedGroups"]>) { return this.groups.countGuestAccountRatedGroups(...args); }
+  getRosterEntry(...args: Parameters<GroupRepository["getRosterEntry"]>) { return this.groups.getRosterEntry(...args); }
+  findRosterEntry(...args: Parameters<GroupRepository["findRosterEntry"]>) { return this.groups.findRosterEntry(...args); }
+  listGuestProfileEntries(...args: Parameters<GroupRepository["listGuestProfileEntries"]>) { return this.groups.listGuestProfileEntries(...args); }
+  lockGuestAccount(...args: Parameters<GroupRepository["lockGuestAccount"]>) { return this.groups.lockGuestAccount(...args); }
+  sharedAGame(...args: Parameters<GroupRepository["sharedAGame"]>) { return this.groups.sharedAGame(...args); }
+  foldPlayerInto(...args: Parameters<GroupRepository["foldPlayerInto"]>) { return this.groups.foldPlayerInto(...args); }
+  updateRosterEntry(...args: Parameters<GroupRepository["updateRosterEntry"]>) { return this.groups.updateRosterEntry(...args); }
+  deleteGuestAccount(...args: Parameters<GroupRepository["deleteGuestAccount"]>) { return this.groups.deleteGuestAccount(...args); }
+  setGuestProfileStartingRating(...args: Parameters<GroupRepository["setGuestProfileStartingRating"]>) { return this.groups.setGuestProfileStartingRating(...args); }
 
   // Play area (#224): PostgresPlayRepository.
   lockGroupSessionStart(...args: Parameters<PlayRepository["lockGroupSessionStart"]>) { return this.play.lockGroupSessionStart(...args); }

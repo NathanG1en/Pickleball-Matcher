@@ -1,6 +1,7 @@
 /**
  * Guest rule outcomes recorded from Postgres before the rules left SQL (#224). Production is
- * the reference: the in-memory fake and any rewrite must produce exactly these views.
+ * the reference: the in-memory fake and any rewrite must produce exactly these views. One
+ * deliberate change: the merged record now carries its guest profile id (it was left out).
  */
 export const GUEST_RULES_EXPECTED: Record<string, unknown> = {
   "linkIntoExisting.result": {
@@ -997,7 +998,7 @@ export const GUEST_RULES_EXPECTED: Record<string, unknown> = {
     "id": "gus",
     "name": "Gus H",
     "accountId": null,
-    "guestAccountId": null,
+    "guestAccountId": "guest_gus",
     "username": null
   },
   "merge.view": {

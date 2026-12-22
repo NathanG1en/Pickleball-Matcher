@@ -36,6 +36,7 @@ import {
   resolveImportUsernamesSchema,
   updatePlayerSchema,
 } from "@/lib/validation/group";
+import { GuestIdentityService } from "@/lib/domain/guest-identity-service";
 
 export interface SearchPlayerResult extends SanitizedProfileView {
   readonly alreadyInGroup: boolean;
@@ -379,7 +380,7 @@ export async function linkGuestPlayerAction(
       return { ok: false, error: "Player account not found." };
     }
 
-    const linked = await repository.linkGuestPlayer(
+    const linked = await new GuestIdentityService(repository).linkGuestPlayer(
       values.groupId,
       values.playerId,
       values.targetAccountId,
@@ -441,7 +442,7 @@ export async function mergeGuestPlayersAction(
       }
     }
 
-    const merged = await repository.mergeGuestPlayers(
+    const merged = await new GuestIdentityService(repository).mergeGuestPlayers(
       values.groupId,
       values.targetPlayerId,
       values.sourcePlayerIds,
@@ -1025,7 +1026,7 @@ export async function linkGuestToGuestAccountAction(
       for (const group of groups) affectedGroupIds.add(group.groupId);
     }
 
-    const linked = await repository.linkGuestToGuestAccount(
+    const linked = await new GuestIdentityService(repository).linkGuestToGuestAccount(
       values.groupId,
       values.playerId,
       values.targetGuestAccountId,
@@ -1072,7 +1073,7 @@ export async function claimGuestProfileAction(
       return { ok: false, error: "This guest profile has already been claimed or no longer exists." };
     }
 
-    const result = await repository.claimGuestAccount(guest.id, callerAccountId);
+    const result = await new GuestIdentityService(repository).claimGuestAccount(guest.id, callerAccountId);
     if (!result) {
       return { ok: false, error: "Unable to claim this guest profile." };
     }
