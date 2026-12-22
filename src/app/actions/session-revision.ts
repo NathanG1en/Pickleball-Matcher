@@ -1,35 +1,21 @@
 import "server-only";
 
-import { defaultDependencies, getActivePlayerAccountId } from "@/app/actions/action-context";
-import { isWithinRevisionWindow, parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
-import type { DomainRepository } from "@/lib/domain/repositories";
+import { defaultDependencies } from "@/app/actions/action-context";
+import { can, getGroupAccess } from "@/app/actions/group-access";
 import type { SessionRecord } from "@/lib/domain/types";
 
 export const SESSION_REVISION_WINDOW_CLOSED_ERROR = "The editing window for this session has closed.";
 
+/**
+ * Whether the current visitor may log, edit or delete games in an ended session: organizers,
+ * and active account members when the group allows it, within its revision window (#226).
+ */
 export async function canReviseCompletedSession(
-  repository: DomainRepository,
   groupId: string,
   session: Pick<SessionRecord, "endedAt">,
 ): Promise<{ allowed: boolean; reason: "window_closed" | "forbidden" | null }> {
-  const accountId = await getActivePlayerAccountId();
-  const isOrganizer = accountId ? await repository.isGroupOrganizer(groupId, accountId) : false;
-  if (isOrganizer) return { allowed: true, reason: null };
-  if (!accountId) return { allowed: false, reason: "forbidden" };
-
-  const group = await repository.getGroup(groupId);
-  if (!group) return { allowed: false, reason: "forbidden" };
-  if (group.ownerAccountId === accountId) return { allowed: true, reason: null };
-
-  const perms = parseGroupOrganizerPermissions(group.organizerPermissions);
-  if (!perms.members_revise_session) return { allowed: false, reason: "forbidden" };
-
-  const groupPlayers = await repository.listPlayers(groupId, { includeInactive: false });
-  const isActiveMember = groupPlayers.some((p) => p.accountId === accountId && p.active);
-  if (!isActiveMember) return { allowed: false, reason: "forbidden" };
-
-  if (!isWithinRevisionWindow(session.endedAt, perms.members_revise_session_window_hours, defaultDependencies.now())) {
-    return { allowed: false, reason: "window_closed" };
-  }
-  return { allowed: true, reason: null };
+  return can(await getGroupAccess(groupId), "revise_completed_session", {
+    endedAt: session.endedAt,
+    now: defaultDependencies.now(),
+  });
 }

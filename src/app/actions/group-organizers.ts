@@ -1,10 +1,10 @@
 "use server";
 
+import { can, getGroupAccess } from "@/app/actions/group-access";
 import { runAction } from "@/app/actions/action-result";
 import { revalidatePath } from "next/cache";
 import {
   getActionRepository,
-  getActivePlayerAccountId,
   requireGroupPermission,
   requireOrganizer,
   requirePlayer,
@@ -30,11 +30,8 @@ export async function addGroupPlayerByUsernameAction(input: unknown): Promise<{ 
     const group = await repository.getGroup(data.groupId);
     if (!group) return { ok: false, error: "Group not found." };
 
-    const accountId = await getActivePlayerAccountId();
-    const isHost = Boolean(accountId && group.ownerAccountId === accountId);
-    const isAccountOrganizer = Boolean(accountId && (await repository.isGroupOrganizer(data.groupId, accountId)));
-
-    if (!isHost && !isAccountOrganizer) {
+    const access = await getGroupAccess(data.groupId, { group });
+    if (!(await can(access, "organize")).allowed) {
       return { ok: false, error: "Only the host or a group organizer can add players." };
     }
 
@@ -136,11 +133,8 @@ export async function removeGroupPlayerAction(input: unknown): Promise<{ ok: boo
     const group = await repository.getGroup(data.groupId);
     if (!group) return { ok: false, error: "Group not found." };
 
-    const accountId = await getActivePlayerAccountId();
-    const isHost = Boolean(accountId && group.ownerAccountId === accountId);
-    const isAccountOrganizer = Boolean(accountId && (await repository.isGroupOrganizer(data.groupId, accountId)));
-
-    if (!isHost && !isAccountOrganizer) {
+    const access = await getGroupAccess(data.groupId, { group });
+    if (!(await can(access, "organize")).allowed) {
       return { ok: false, error: "Only the host or a group organizer can remove players." };
     }
 
@@ -153,7 +147,7 @@ export async function removeGroupPlayerAction(input: unknown): Promise<{ ok: boo
       return { ok: false, error: "The host cannot be removed from the group." };
     }
 
-    if (!isHost) {
+    if (!(await access.isHost())) {
       const isTargetOrganizer = Boolean(
         player.accountId && (await repository.isGroupOrganizer(data.groupId, player.accountId)),
       );
@@ -184,7 +178,7 @@ export async function transferGroupHostAction(input: unknown): Promise<{ ok: boo
     const repository = getActionRepository();
     const group = await repository.getGroup(data.groupId);
     if (!group) return { ok: false, error: "Group not found." };
-    if (group.ownerAccountId !== accountId) {
+    if (!(await can(await getGroupAccess(group.id, { group, accountId }), "host")).allowed) {
       return { ok: false, error: "Only the host can transfer host privileges." };
     }
     if (group.name.trim() !== data.confirmationName.trim()) {

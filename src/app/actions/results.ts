@@ -38,7 +38,7 @@ export async function recordResultAction(
     const roundRecord = matchRecord ? await repository.getRound(matchRecord.roundId) : null;
     const sessionRecord = roundRecord ? await repository.getSession(roundRecord.sessionId) : null;
     if (sessionRecord && sessionRecord.groupId === data.groupId && sessionRecord.status === "completed") {
-      const revision = await canReviseCompletedSession(repository, data.groupId, sessionRecord);
+      const revision = await canReviseCompletedSession(data.groupId, sessionRecord);
       if (!revision.allowed) {
         return {
           ok: false,
@@ -81,7 +81,7 @@ export async function cancelMatchAction(
     const roundRecord = matchRecord ? await repository.getRound(matchRecord.roundId) : null;
     const sessionRecord = roundRecord ? await repository.getSession(roundRecord.sessionId) : null;
     if (sessionRecord && sessionRecord.groupId === values.groupId && sessionRecord.status === "completed") {
-      const revision = await canReviseCompletedSession(repository, values.groupId, sessionRecord);
+      const revision = await canReviseCompletedSession(values.groupId, sessionRecord);
       if (!revision.allowed) {
         return {
           ok: false,
