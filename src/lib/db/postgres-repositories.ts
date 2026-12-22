@@ -903,8 +903,9 @@ export class PostgresRepositories implements DomainRepository {
     return rows[0] ? mapPasswordResetToken(rows[0]) : null;
   }
 
-  async deletePasswordResetToken(id: string): Promise<void> {
-    await this.query`delete from password_reset_tokens where id = ${id}`;
+  async deletePasswordResetToken(id: string): Promise<boolean> {
+    const rows = await this.query<{ id: string }[]>`delete from password_reset_tokens where id = ${id} returning id`;
+    return rows.length > 0;
   }
 
   async deletePasswordResetTokensForAccount(accountId: string): Promise<void> {
@@ -927,8 +928,9 @@ export class PostgresRepositories implements DomainRepository {
     return rows[0] ? mapEmailVerificationToken(rows[0]) : null;
   }
 
-  async deleteEmailVerificationToken(id: string): Promise<void> {
-    await this.query`delete from email_verification_tokens where id = ${id}`;
+  async deleteEmailVerificationToken(id: string): Promise<boolean> {
+    const rows = await this.query<{ id: string }[]>`delete from email_verification_tokens where id = ${id} returning id`;
+    return rows.length > 0;
   }
 
   async deleteEmailVerificationTokensForAccount(accountId: string): Promise<void> {

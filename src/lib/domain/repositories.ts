@@ -76,11 +76,13 @@ export interface DomainRepository {
   getPlayerSessionVersion(accountId: string): Promise<number | null>;
   createPasswordResetToken(token: PasswordResetTokenRecord): Promise<void>;
   getPasswordResetToken(tokenHash: string): Promise<PasswordResetTokenRecord | null>;
-  deletePasswordResetToken(id: string): Promise<void>;
+  /** Deletes the token; true only for the call that actually removed it (a token is single-use). */
+  deletePasswordResetToken(id: string): Promise<boolean>;
   deletePasswordResetTokensForAccount(accountId: string): Promise<void>;
   createEmailVerificationToken(token: EmailVerificationTokenRecord): Promise<void>;
   getEmailVerificationToken(tokenHash: string): Promise<EmailVerificationTokenRecord | null>;
-  deleteEmailVerificationToken(id: string): Promise<void>;
+  /** Deletes the token; true only for the call that actually removed it (a token is single-use). */
+  deleteEmailVerificationToken(id: string): Promise<boolean>;
   deleteEmailVerificationTokensForAccount(accountId: string): Promise<void>;
   createOAuthAccount(account: OAuthAccountRecord): Promise<void>;
   getOAuthAccount(provider: string, providerUserId: string): Promise<OAuthAccountRecord | null>;

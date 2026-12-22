@@ -149,7 +149,23 @@ export async function playerSignupAction(input: unknown): Promise<PlayerActionRe
       emailVerified: false,
       createdAt: new Date(),
     };
-    await repository.createPlayerAccount(account);
+    const rawToken = randomBytes(32).toString("hex");
+    const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+    // The account and its first verification link are created together (#225).
+    await repository.transaction(async (transaction) => {
+      await transaction.createPlayerAccount(account);
+      if (emailToSave) {
+        await transaction.createEmailVerificationToken({
+            id: `evt_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
+            accountId,
+            email: emailToSave,
+            tokenHash,
+            expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+            createdAt: new Date(),
+          });
+      }
+    });
+    // Best effort, outside the transaction: a failed write here must not undo the signup.
     const { DEFAULT_UI_PREFERENCES } = await import("@/lib/preferences/ui-preferences");
     await repository
       .updatePlayerAccountUiPreferences(accountId, {
@@ -159,16 +175,6 @@ export async function playerSignupAction(input: unknown): Promise<PlayerActionRe
       .catch(() => {});
 
     if (emailToSave) {
-      const rawToken = randomBytes(32).toString("hex");
-      const tokenHash = createHash("sha256").update(rawToken).digest("hex");
-      await repository.createEmailVerificationToken({
-        id: `evt_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
-        accountId,
-        email: emailToSave,
-        tokenHash,
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
-        createdAt: new Date(),
-      });
 
       if (isNeonAuthConfigured()) {
         await neonTriggerEmailVerification({
@@ -317,12 +323,15 @@ export async function updatePlayerProfileAction(input: unknown): Promise<PlayerA
     const accountId = await requirePlayer();
     const repository = getActionRepository();
     const existing = await repository.getPlayerAccount(accountId);
-    if (values.name !== undefined && (!existing || existing.name !== values.name)) {
-      await repository.updatePlayerAccountName(accountId, values.name);
-    }
-    if (values.gender !== undefined && (!existing || existing.gender !== values.gender)) {
-      await repository.updatePlayerAccountGender(accountId, values.gender);
-    }
+    // Save the whole profile or none of it (#225).
+    await repository.transaction(async (transaction) => {
+      if (values.name !== undefined && (!existing || existing.name !== values.name)) {
+        await transaction.updatePlayerAccountName(accountId, values.name);
+      }
+      if (values.gender !== undefined && (!existing || existing.gender !== values.gender)) {
+        await transaction.updatePlayerAccountGender(accountId, values.gender);
+      }
+    });
     return { ok: true, data: undefined };
   });
 }
@@ -524,15 +533,19 @@ export async function requestPasswordResetAction(
         }
       }
 
-      await repository.deletePasswordResetTokensForAccount(account.id);
       const rawToken = randomBytes(32).toString("hex");
       const tokenHash = createHash("sha256").update(rawToken).digest("hex");
-      await repository.createPasswordResetToken({
-        id: `rst_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
-        accountId: account.id,
-        tokenHash,
-        expiresAt: new Date(Date.now() + 60 * 60 * 1000), // 1 hour
-        createdAt: new Date(),
+      const accountIdForReset = account.id;
+      // Replace older links with the new one in one step (#225).
+      await repository.transaction(async (transaction) => {
+        await transaction.deletePasswordResetTokensForAccount(accountIdForReset);
+        await transaction.createPasswordResetToken({
+          id: `rst_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
+          accountId: accountIdForReset,
+          tokenHash,
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000), // 1 hour
+          createdAt: new Date(),
+        });
       });
 
       if (process.env.NODE_ENV !== "production") {
@@ -575,8 +588,16 @@ export async function resetPasswordAction(input: unknown): Promise<PlayerActionR
       }
       const newHash = await hash(data.password, PASSWORD_HASH_COST);
       const signedInAsTarget = (await getActivePlayerAccountId()) === tokenRecord.accountId;
-      await repository.updatePlayerAccountPassword(tokenRecord.accountId, newHash);
-      await repository.deletePasswordResetToken(tokenRecord.id);
+      // Spend the link and change the password together (#225): only the request that
+      // actually deletes the token changes the password, and a failure undoes both.
+      const used = await repository.transaction(async (transaction) => {
+        if (!(await transaction.deletePasswordResetToken(tokenRecord.id))) return false;
+        await transaction.updatePlayerAccountPassword(tokenRecord.accountId, newHash);
+        return true;
+      });
+      if (!used) {
+        return { ok: false, error: "This reset code or link is invalid or has expired. Please request a new one." };
+      }
       // A reset signs every other device out (#220); a device already signed in to this account stays in.
       if (signedInAsTarget) await reissueSessionCookie(repository, tokenRecord.accountId);
       return { ok: true, data: { success: true } };
@@ -653,19 +674,22 @@ export async function updatePlayerEmailAction(
       };
     }
 
-    // Delete existing verification tokens for this account
-    await repository.deleteEmailVerificationTokensForAccount(accountId);
-
-    // Generate a fresh email verification token
     const rawToken = randomBytes(32).toString("hex");
     const tokenHash = createHash("sha256").update(rawToken).digest("hex");
-    await repository.createEmailVerificationToken({
-      id: `evt_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
-      accountId,
-      email,
-      tokenHash,
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
-      createdAt: new Date(),
+    // Replace the verification links and change the email in one step (#225), and
+    // send the email only after it commits: a taken address leaves nothing behind.
+    await repository.transaction(async (transaction) => {
+      await transaction.deleteEmailVerificationTokensForAccount(accountId);
+      await transaction.createEmailVerificationToken({
+        id: `evt_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
+        accountId,
+        email,
+        tokenHash,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+        createdAt: new Date(),
+      });
+      // Update email and reset verification status to false (must be re-verified)
+      await transaction.updatePlayerAccountEmail(accountId, email, false);
     });
 
     // Dispatch Neon recovery / verification email
@@ -675,13 +699,6 @@ export async function updatePlayerEmailAction(
         name: currentAccount?.name,
       }).catch(() => {});
     }
-
-    // Update email and reset verification status to false (must be re-verified)
-    await repository.updatePlayerAccountEmail(
-      accountId,
-      email,
-      false,
-    );
     try {
       revalidatePath("/players");
       if (currentAccount?.username) {
@@ -721,16 +738,20 @@ export async function resendVerificationEmailAction(): Promise<
       return { ok: false, error: "No recovery email attached to this account." };
     }
 
-    await repository.deleteEmailVerificationTokensForAccount(accountId);
     const rawToken = randomBytes(32).toString("hex");
     const tokenHash = createHash("sha256").update(rawToken).digest("hex");
-    await repository.createEmailVerificationToken({
-      id: `evt_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
-      accountId,
-      email: account.email,
-      tokenHash,
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
-      createdAt: new Date(),
+    const verificationEmail = account.email;
+    // Replace older links with the new one in one step (#225).
+    await repository.transaction(async (transaction) => {
+      await transaction.deleteEmailVerificationTokensForAccount(accountId);
+      await transaction.createEmailVerificationToken({
+        id: `evt_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
+        accountId,
+        email: verificationEmail,
+        tokenHash,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+        createdAt: new Date(),
+      });
     });
 
     // Dispatch Neon verification / recovery email
@@ -770,9 +791,14 @@ export async function verifyEmailAction(
     const tokenHash = createHash("sha256").update(data.token).digest("hex");
     const tokenRecord = await repository.getEmailVerificationToken(tokenHash);
 
-    if (tokenRecord && new Date() <= tokenRecord.expiresAt) {
-      await repository.updatePlayerAccountEmail(tokenRecord.accountId, tokenRecord.email, true);
-      await repository.deleteEmailVerificationToken(tokenRecord.id);
+    // Spend the link and verify the email together (#225), so a link works once.
+    const verified = tokenRecord && new Date() <= tokenRecord.expiresAt &&
+      await repository.transaction(async (transaction) => {
+        if (!(await transaction.deleteEmailVerificationToken(tokenRecord.id))) return false;
+        await transaction.updatePlayerAccountEmail(tokenRecord.accountId, tokenRecord.email, true);
+        return true;
+      });
+    if (tokenRecord && verified) {
 
       try {
         revalidatePath("/players");

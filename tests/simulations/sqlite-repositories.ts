@@ -545,8 +545,8 @@ export class SqliteDomainRepository implements DomainRepository {
     };
   }
 
-  async deletePasswordResetToken(id: string): Promise<void> {
-    this.db.prepare("DELETE FROM password_reset_tokens WHERE id = ?").run(id);
+  async deletePasswordResetToken(id: string): Promise<boolean> {
+    return this.db.prepare("DELETE FROM password_reset_tokens WHERE id = ?").run(id).changes > 0;
   }
 
   async deletePasswordResetTokensForAccount(accountId: string): Promise<void> {
@@ -570,8 +570,8 @@ export class SqliteDomainRepository implements DomainRepository {
     };
   }
 
-  async deleteEmailVerificationToken(id: string): Promise<void> {
-    this.db.prepare("DELETE FROM email_verification_tokens WHERE id = ?").run(id);
+  async deleteEmailVerificationToken(id: string): Promise<boolean> {
+    return this.db.prepare("DELETE FROM email_verification_tokens WHERE id = ?").run(id).changes > 0;
   }
 
   async deleteEmailVerificationTokensForAccount(accountId: string): Promise<void> {

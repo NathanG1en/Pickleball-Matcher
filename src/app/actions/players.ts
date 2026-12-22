@@ -850,17 +850,22 @@ export async function importPlayersAction(
           active: true,
         };
         try {
-          await repository.createPlayer(newPlayer);
+          // Add the guest and check them in together (#225), so a failed check-in
+          // reports an error without leaving the guest on the roster.
+          const sessionIdForGuest = targetSessionId;
+          await repository.transaction(async (transaction) => {
+            await transaction.createPlayer(newPlayer);
+            if (sessionIdForGuest) {
+              await transaction.saveAttendance({
+                sessionId: sessionIdForGuest,
+                playerId: newPlayer.id,
+                joinedRound: 1,
+                leftRound: null,
+              });
+            }
+          });
           existingGuestByNameKey.set(nameKey, newPlayer);
-          if (targetSessionId) {
-            await repository.saveAttendance({
-              sessionId: targetSessionId,
-              playerId: newPlayer.id,
-              joinedRound: 1,
-              leftRound: null,
-            });
-            checkedInPlayerIds.add(newPlayer.id);
-          }
+          if (targetSessionId) checkedInPlayerIds.add(newPlayer.id);
           addedPlayers.push(newPlayer);
         } catch (err) {
           errors.push(

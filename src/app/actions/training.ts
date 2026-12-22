@@ -217,11 +217,14 @@ export async function recordTrainingResultAction(
       }
     }
 
-    await repo.recordTrainingResult(result, participants);
-
-    if (!groupId && accountId) {
-      await ensureDrillInPersonalTrainingWeek(repo, accountId, challenge, recordedAt);
-    }
+    // The result and the drill it adds to the training week save together (#225), so
+    // a failure never leaves a result that a retry would record a second time.
+    await repo.transaction(async (transaction) => {
+      await transaction.recordTrainingResult(result, participants);
+      if (!groupId && accountId) {
+        await ensureDrillInPersonalTrainingWeek(transaction, accountId, challenge, recordedAt);
+      }
+    });
 
     revalidatePath("/training");
     revalidatePath(`/training/drills/${challenge.id}`);
