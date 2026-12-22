@@ -3,6 +3,7 @@ import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import { replayRatings } from "@/lib/domain/rating-replay";
 import { calculateSynergyReplay } from "@/lib/domain/synergy-replay";
 import type { GroupRecord, PlayerAccountRecord, PlayerRecord } from "@/lib/domain/types";
+import { GuestIdentityService } from "@/lib/domain/guest-identity-service";
 
 function makeGroup(id: string, name: string, ownerAccountId: string): GroupRecord {
   return {
@@ -250,12 +251,12 @@ describe("Scoped Guest Accounts", () => {
     );
 
     await expect(
-      repo.linkGuestToGuestAccount("g1", "p_ga", "guest_p_gb"),
+      new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "p_ga", "guest_p_gb"),
     ).rejects.toThrow("Cannot link: these players played in the same match.");
 
     // Clear the collision and merge cleanly
     repo.state.matchPlayers = [];
-    const merged = await repo.linkGuestToGuestAccount("g1", "p_ga", "guest_p_gb");
+    const merged = await new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "p_ga", "guest_p_gb");
     expect(merged?.id).toBe("p_gb");
     expect(merged?.guestAccountId).toBe("guest_p_gb");
 
@@ -322,7 +323,7 @@ describe("Scoped Guest Accounts", () => {
       synergyEligible: true,
     });
 
-    const merged = await repo.linkGuestToGuestAccount("g1", "p_source_g1", "guest_p_target_g3", {
+    const merged = await new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "p_source_g1", "guest_p_target_g3", {
       startingRatingSource: "source",
     });
 
@@ -376,7 +377,7 @@ describe("Scoped Guest Accounts", () => {
       { matchId: "m_same", playerId: "p_guest", team: 2, ratingBefore: 1000, ratingAfter: 990 },
     );
 
-    await expect(repo.linkGuestPlayer("g1", "p_guest", "acc_host")).rejects.toThrow(
+    await expect(new GuestIdentityService(repo).linkGuestPlayer("g1", "p_guest", "acc_host")).rejects.toThrow(
       "Cannot link: these players played in the same match.",
     );
   });
@@ -542,7 +543,7 @@ describe("Scoped Guest Accounts", () => {
     });
     await repo.addGuestAccountToGroup("guest_p_guest_g1", "g2");
 
-    const claimed = await repo.claimGuestAccount("guest_p_guest_g1", "acc_claimer");
+    const claimed = await new GuestIdentityService(repo).claimGuestAccount("guest_p_guest_g1", "acc_claimer");
     expect(claimed?.username).toBe("jordan_real");
     expect(claimed?.mergedGroupIds).toEqual(["g1", "g2"]);
 
@@ -593,7 +594,7 @@ describe("Scoped Guest Accounts", () => {
       { matchId: "m_same", playerId: "p_guest", team: 2, ratingBefore: 1000, ratingAfter: 990 },
     );
 
-    await expect(repo.claimGuestAccount("guest_p_guest", "acc_claimer")).rejects.toThrow(
+    await expect(new GuestIdentityService(repo).claimGuestAccount("guest_p_guest", "acc_claimer")).rejects.toThrow(
       "Cannot claim: this guest and your account played in the same match.",
     );
   });
@@ -627,7 +628,7 @@ describe("Scoped Guest Accounts", () => {
       initialRatingEdited: false,
     });
 
-    const merged = await repo.linkGuestToGuestAccount("g1", "p_source", "guest_p_target", {
+    const merged = await new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "p_source", "guest_p_target", {
       startingRatingSource: "source",
     });
 

@@ -53,11 +53,29 @@ export interface VersionedUpdate<T> {
   readonly expectedVersion: number;
 }
 
+/** Who owns a roster row: a player account or a guest profile. */
+export type RosterOwner = { readonly accountId: string } | { readonly guestAccountId: string };
+
+/** Roster row fields a guest rule may write; a field left out is not touched. */
+export interface RosterEntryChanges {
+  readonly name?: string;
+  readonly gender?: PlayerGender | null;
+  readonly active?: boolean;
+  readonly accountId?: string | null;
+  readonly guestAccountId?: string | null;
+  readonly initialRating?: number;
+  readonly rating?: number;
+  readonly ratedGamesPlayed?: number;
+  readonly initialRatingEdited?: boolean;
+}
+
 /** Player accounts, sign-in tokens and OAuth links. */
 export interface IdentityRepository {
   getPlayerAccount(accountId: string): Promise<PlayerAccountRecord | null>;
   getPlayerAccountByUsername(username: string): Promise<PlayerAccountRecord | null>;
   getPlayerAccountByEmail(email: string): Promise<PlayerAccountRecord | null>;
+  /** Reads the account and locks it for the rest of the transaction. */
+  lockPlayerAccount(accountId: string): Promise<PlayerAccountRecord | null>;
   createPlayerAccount(account: PlayerAccountRecord): Promise<void>;
   updatePlayerAccountName(accountId: string, name: string): Promise<void>;
   updatePlayerAccountUsername(accountId: string, username: string): Promise<void>;
@@ -113,14 +131,7 @@ export interface GroupRepository {
   updatePlayer(player: Partial<PlayerRecord> & { id: string; groupId: string }): Promise<void>;
   deletePlayer(playerId: string, groupId: string): Promise<void>;
   removePlayerFromGroup(playerId: string, groupId: string): Promise<boolean>;
-  mergeGuestPlayers(
-    groupId: string,
-    targetPlayerId: string,
-    sourcePlayerIds: readonly string[],
-    mergedName: string,
-  ): Promise<PlayerRecord>;
   addPlayerToGroup(accountId: string, groupId: string): Promise<PlayerRecord | null>;
-  linkGuestPlayer(groupId: string, playerId: string, accountId: string): Promise<PlayerRecord | null>;
   getGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null>;
   getGuestAccountByShareToken(shareToken: string): Promise<GuestAccountRecord | null>;
   getGuestAccountStats(
@@ -134,17 +145,36 @@ export interface GroupRepository {
     excludeGroupId: string,
   ): Promise<readonly SharedGroupGuestSummary[]>;
   addGuestAccountToGroup(guestAccountId: string, groupId: string): Promise<PlayerRecord | null>;
-  linkGuestToGuestAccount(
-    groupId: string,
-    playerId: string,
-    targetGuestAccountId: string,
-    options?: { startingRatingSource?: "source" | "target" },
-  ): Promise<PlayerRecord | null>;
-  claimGuestAccount(
-    guestAccountId: string,
-    accountId: string,
-  ): Promise<{ username: string; mergedGroupIds: readonly string[] } | null>;
   countGuestAccountRatedGroups(guestAccountId: string): Promise<number>;
+  // Guest rule steps (#224): plain loads and saves. GuestIdentityService decides what to do.
+  /** The roster row as stored, without the account or guest profile overlay listPlayers applies. */
+  getRosterEntry(groupId: string, playerId: string): Promise<PlayerRecord | null>;
+  /** The group's roster row owned by this account or guest profile, as stored (lowest id first). */
+  findRosterEntry(groupId: string, owner: RosterOwner): Promise<PlayerRecord | null>;
+  /** Every roster row that uses this guest profile, as stored, ordered by group then id. */
+  listGuestProfileEntries(guestAccountId: string): Promise<readonly PlayerRecord[]>;
+  /** Reads the guest profile and locks it for the rest of the transaction. */
+  lockGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null>;
+  /** True when one of these players shared a game with a different roster row owned by `owner`. */
+  sharedAGame(playerIds: readonly string[], owner: RosterOwner): Promise<boolean>;
+  /**
+   * Moves a guest row's attendance (earliest join, latest leave), games and sit-outs onto
+   * another roster row, dropping duplicates, then deletes the guest row.
+   */
+  foldPlayerInto(sourcePlayerId: string, targetPlayerId: string): Promise<void>;
+  /**
+   * Writes exactly the given fields and returns the stored row. With `onlyIfGuest`, writes only
+   * while the row still has no account, and returns null otherwise.
+   */
+  updateRosterEntry(
+    playerId: string,
+    changes: RosterEntryChanges,
+    options?: { onlyIfGuest?: boolean },
+  ): Promise<PlayerRecord | null>;
+  /** Deletes the guest profile; with `onlyIfUnused`, only when no roster row still uses it. */
+  deleteGuestAccount(guestAccountId: string, options?: { onlyIfUnused?: boolean }): Promise<void>;
+  /** Sets the starting rating on the guest profile and on every roster row that uses it. */
+  setGuestProfileStartingRating(guestAccountId: string, initialRating: number, initialRatingEdited: boolean): Promise<void>;
 }
 
 /** Sessions, attendance, rounds, games and partner requests. */
