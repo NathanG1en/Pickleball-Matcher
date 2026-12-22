@@ -2,8 +2,6 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BackButton } from "@/components/ui/back-button";
-import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
-import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { Toast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -13,35 +11,19 @@ import {
   type AddPlayerResult,
 } from "@/components/players/add-player-sheet";
 import { canViewGroupPlayerDetails } from "@/lib/players/roster-helpers";
-import { ShowMoreToggle } from "@/components/ui/show-more-toggle";
 import { addPlayerByAccountIdAction, addGuestAccountToGroupAction, type SearchPlayerResult } from "@/app/actions/players";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
-import { PickleCelebration, isPickleScore } from "@/components/results/pickle-celebration";
-import { SessionNameEditor } from "@/components/sessions/session-name-editor";
+import { isPickleScore } from "@/components/results/pickle-celebration";
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
-import { FilterablePlayerSelect } from "@/components/groups/filterable-player-select";
 import { ImportPlayersPanel } from "@/components/groups/import-players-panel";
-import {
-  computeViewerRatingChange,
-  formatDupr,
-} from "@/lib/domain/rating-display";
-import { toTitleCase } from "@/lib/utils/format-name";
+import { computeViewerRatingChange } from "@/lib/domain/rating-display";
 import { SessionHighlights } from "@/components/sessions/session-highlights";
-import {
-  CompletedMatchTeamRow,
-  PersonalSessionSummaryCard,
-  SessionGroupBadge,
-  SessionStandingsCard,
-  SessionTimeRange,
-} from "@/components/sessions/session-summary-parts";
+import { SessionStandingsCard } from "@/components/sessions/session-summary-parts";
 import {
   sortPlayersWithPinned,
   usePinnedPlayerIds,
 } from "@/components/players/pinned-players";
-import {
-  dismissDuplicateWarning,
-  useDismissedDuplicates,
-} from "@/lib/storage/dismissed-duplicates";
+import { useDismissedDuplicates } from "@/lib/storage/dismissed-duplicates";
 import { areGamesDuplicate } from "@/lib/sessions/duplicate-games";
 import {
   duplicateGamePairs,
@@ -55,6 +37,15 @@ import {
   viewerTimeRange as viewerTimeRangeIn,
 } from "@/lib/open-play/open-play-games";
 import { useRouter } from "next/navigation";
+import { ReviseSessionContainer } from "@/components/sessions/open-play/revise-session-container";
+import { DuplicateWarningModal } from "@/components/sessions/open-play/duplicate-warning-modal";
+import { OpenPlaySessionHeader } from "@/components/sessions/open-play/open-play-session-header";
+import { CheckedInPlayersSection } from "@/components/sessions/open-play/checked-in-players-section";
+import { SubmitGameCard } from "@/components/sessions/open-play/submit-game-card";
+import { OpenPlayGameEditForm } from "@/components/sessions/open-play/open-play-game-edit-form";
+import { OpenPlayGameCard } from "@/components/sessions/open-play/open-play-game-card";
+
+export { DuplicateWarningModal, type DuplicateWarningModalProps } from "@/components/sessions/open-play/duplicate-warning-modal";
 import {
   addOpenPlayGuestAction,
   addOpenPlayPlayerAction,
@@ -80,16 +71,9 @@ import type {
 } from "@/lib/domain/types";
 
 import { RATING_TICKS, type RatingTick } from "@/components/ui/rating-slider";
-import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { formatSessionDate } from "@/lib/utils/date";
 import { useHydrated } from "@/lib/utils/hydration";
-import {
-  CrownIcon,
-  PencilIcon,
-  RotateCwIcon,
-  UserPlusIcon,
-  XIcon,
-} from "@/components/ui/icons";
+import { PencilIcon } from "@/components/ui/icons";
 export { RATING_TICKS, type RatingTick };
 
 export interface OpenPlayManagerClientProps {
@@ -106,126 +90,6 @@ export interface OpenPlayManagerClientProps {
   readonly currentViewerPlayerId?: string | null;
   readonly isFromProfile?: boolean;
   readonly initialMatchType?: "doubles" | "singles" | "2v1";
-}
-
-function ReviseSessionContainer({
-  inSheet,
-  isOpen,
-  onClose,
-  reviseTab,
-  onSelectTab,
-  playerCount,
-  children,
-}: {
-  readonly inSheet: boolean;
-  readonly isOpen: boolean;
-  readonly onClose: () => void;
-  readonly reviseTab: "game" | "players";
-  readonly onSelectTab: (tab: "game" | "players") => void;
-  readonly playerCount: number;
-  readonly children: React.ReactNode;
-}) {
-  if (!inSheet) {
-    return <>{children}</>;
-  }
-
-  return (
-    <BottomSheet
-      isOpen={isOpen}
-      onClose={onClose}
-      ariaLabel="Revise Session"
-      dataTestId="revise-session-sheet"
-      className="md:max-w-xl"
-    >
-      <div className="space-y-4">
-        <div className="space-y-3">
-          <h2 className="pr-14 font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
-            Revise Session
-          </h2>
-          <SegmentedTabs
-            ariaLabel="Revise session sections"
-            size="sm"
-            value={reviseTab}
-            onChange={(next) => onSelectTab(next)}
-            items={[
-              { value: "game", label: "Add Game", testId: "revise-tab-game" },
-              { value: "players", label: `Players (${playerCount})`, testId: "revise-tab-players" },
-            ]}
-          />
-        </div>
-        {children}
-      </div>
-    </BottomSheet>
-  );
-}
-
-export interface DuplicateWarningModalProps {
-  readonly team1Score: number;
-  readonly team2Score: number;
-  readonly onCancel: () => void;
-  readonly onConfirm: () => void;
-}
-
-export function DuplicateWarningModal({
-  team1Score,
-  team2Score,
-  onCancel,
-  onConfirm,
-}: DuplicateWarningModalProps) {
-  const dialogRef = useRef<HTMLElement>(null);
-  useDialogFocusTrap(dialogRef, true);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCancel();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onCancel]);
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-4"
-      role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onCancel();
-      }}
-    >
-      <section
-        ref={dialogRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="duplicate-game-title"
-        className="w-full max-w-md space-y-4 rounded-2xl border-[3px] border-black bg-surface p-6 sm:p-7 focus:outline-none"
-      >
-        <h2 id="duplicate-game-title" className="font-display text-2xl font-black uppercase tracking-tight">
-          Same game?
-        </h2>
-        <p className="text-sm font-bold text-neutral-700 leading-relaxed">
-          A game with these players and score ({team1Score}–{team2Score}) is already in this session.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            data-testid="duplicate-modal-cancel-button"
-            className="rounded-2xl border-2 border-black bg-white hover:bg-neutral-100 px-4 py-3 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
-          >
-            It&apos;s a Duplicate
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            data-testid="duplicate-modal-confirm-button"
-            className="rounded-2xl border-2 border-black bg-accent hover:bg-accent-hover px-4 py-3 text-center text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
-          >
-            It&apos;s a New Game
-          </button>
-        </div>
-      </section>
-    </div>
-  );
 }
 
 const MAX_CHIP_ROWS = 3;
@@ -1464,6 +1328,33 @@ export function OpenPlayManagerClient({
     }
   };
 
+  const handleChangeMatchType = (nextType: "doubles" | "singles" | "2v1") => {
+    setMatchType(nextType);
+    if (nextType === "singles") {
+      setT1p2("");
+      setT2p2("");
+    } else if (nextType === "2v1" && matchType !== "2v1") {
+      setT2p2("");
+    }
+  };
+  const celebratePickleId =
+    pickledGameId && allMatches.some(match => match.id === pickledGameId && isPickleScore(match.team1Score, match.team2Score))
+      ? pickledGameId
+      : null;
+  const handlePickEditDoubles = () => setEditMatchType("doubles");
+  const handlePickEditSingles = () => {
+    setEditMatchType("singles");
+    setEditT1p2("");
+    setEditT2p2("");
+  };
+  const handlePickEdit2v1 = () => {
+    if (editMatchType !== "2v1") {
+      setEditMatchType("2v1");
+      setEditTwoVOneSoloTeam(2);
+      setEditT2p2("");
+    }
+  };
+
   return (
     <div className="space-y-6 min-w-0 w-full">
       {/* Dismissable Guest Added Popup */}
@@ -1532,120 +1423,25 @@ export function OpenPlayManagerClient({
       </div>
 
       {/* Session Header Card / Unboxed Completed Header */}
-      {!isSessionActive ? (
-        <div className="space-y-6" data-testid="completed-session-full-view">
-          <header className="min-w-0 space-y-1.5">
-            {groupName && <SessionGroupBadge groupName={groupName} />}
-            <SessionNameEditor
-              groupId={groupId}
-              sessionId={session.id}
-              initialName={initialSessionName}
-              canEdit={isOrganizer || isHost}
-              headingTag="h1"
-              className="font-display text-3xl sm:text-4xl font-black uppercase text-black tracking-tight leading-none"
-              onRenamed={(newName) => setSessionName(newName)}
-            />
-            {sessionName && (
-              <p className="text-sm font-bold text-neutral-800">
-                <ClientDate
-                  date={currentSession.startedAt}
-                  options={{
-                    weekday: "long",
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  }}
-                />
-              </p>
-            )}
-            <SessionTimeRange
-              startedAt={currentSession.startedAt}
-              endedAt={currentSession.endedAt}
-              durationFormatted={durationFormatted}
-            />
-          </header>
-
-          {/* Quick Stats Grid */}
-          <div
-            data-testid="open-play-summary-stats"
-            className={`grid ${durationFormatted ? "grid-cols-3" : "grid-cols-2"} rounded-2xl border-2 border-black bg-white divide-x-2 divide-black/10 overflow-hidden text-center py-3`}
-          >
-            {durationFormatted && (
-              <div className="px-2" data-testid="open-play-summary-duration">
-                <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                  {durationFormatted}
-                </span>
-                <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                  Duration
-                </span>
-              </div>
-            )}
-            <div className="px-2">
-              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                {completedMatches.length}
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                {completedMatches.length === 1 ? "Game" : "Games"}
-              </span>
-            </div>
-            <div className="px-2">
-              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                {openPlayPlayerStats.length}
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                {openPlayPlayerStats.length === 1 ? "Player" : "Players"}
-              </span>
-            </div>
-          </div>
-
-          {/* Personal Session View (when a player is signed in) */}
-          {viewerSessionStats && (
-            <PersonalSessionSummaryCard
-              stats={viewerSessionStats}
-              ratingChange={viewerRatingChange}
-              timeRange={viewerTimeRange}
-            />
-          )}
-
-          {error && (
-            <div role="alert" className="p-3 bg-red-100 border-2 border-red-500 rounded-xl text-red-700 text-xs font-bold">
-              {error}
-            </div>
-          )}
-        </div>
-      ) : (
-        <header className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1 space-y-1">
-              <SessionNameEditor
-                groupId={groupId}
-                sessionId={session.id}
-                initialName={initialSessionName}
-                canEdit={isOrganizer || isHost}
-                headingTag="h1"
-                className="font-display text-2xl sm:text-3xl font-black uppercase text-black"
-                onRenamed={(newName) => setSessionName(newName)}
-              />
-              <p className="text-xs font-bold text-neutral-600">
-                {groupName ?? "Group"}
-                {sessionName ? (
-                  <>
-                    {" · Started "}
-                    <ClientDate date={currentSession.startedAt} />
-                  </>
-                ) : null}
-                {" · Auto-ends after 4 hrs of inactivity"}
-              </p>
-            </div>
-          </div>
-
-          {error && (
-            <div role="alert" className="p-3 bg-red-100 border-2 border-red-500 rounded-xl text-red-700 text-xs font-bold">
-              {error}
-            </div>
-          )}
-        </header>
-      )}
+      <OpenPlaySessionHeader
+        isSessionActive={isSessionActive}
+        groupId={groupId}
+        sessionId={session.id}
+        groupName={groupName}
+        initialSessionName={initialSessionName}
+        sessionName={sessionName}
+        canEditName={isOrganizer || isHost}
+        startedAt={currentSession.startedAt}
+        endedAt={currentSession.endedAt}
+        durationFormatted={durationFormatted}
+        gameCount={completedMatches.length}
+        playerCount={openPlayPlayerStats.length}
+        viewerSessionStats={viewerSessionStats}
+        viewerRatingChange={viewerRatingChange}
+        viewerTimeRange={viewerTimeRange}
+        error={error}
+        onRenamed={(newName) => setSessionName(newName)}
+      />
 
       {session.status === "completed" && (
         <SessionHighlights rounds={localStartedRounds} players={players} excludedMatchIds={deletedMatchIds} />
@@ -1713,103 +1509,21 @@ export function OpenPlayManagerClient({
       {(isSessionActive || reviseTab === "players") && (
       <div className={isSessionActive ? "grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start" : "space-y-6"}>
       {/* Checked-in Players Section */}
-      <section
-        data-testid="checked-in-players-box"
-        className={
-          isSessionActive
-            ? `bg-surface border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4 ${
-                !(isSessionActive || canRevise) ? "lg:col-span-2" : ""
-              }`
-            : "space-y-3 pt-4 border-t-2 border-black/10"
-        }
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {/* <div className="h-8 w-8 flex items-center justify-center rounded-xl border-2 border-black bg-accent shrink-0">
-              <UsersIcon className="h-4 w-4 text-black" />
-            </div> */}
-            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
-              Checked-in Players ({checkedInPlayers.length})
-            </h2>
-          </div>
-          {(isSessionActive || canRevise) && (
-            <button
-              type="button"
-              onClick={() => setIsAddSheetOpen(true)}
-              data-testid="open-add-player-sheet-button"
-              aria-label="Add player or guest"
-              className="shrink-0 inline-flex items-center gap-1 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover px-3 py-1.5 text-xs sm:text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation"
-            >
-              <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
-              Add
-            </button>
-          )}
-        </div>
-
-        <div
-          data-testid="checked-in-players-drawer"
-          className="space-y-2 pt-2 border-t-2 border-neutral-200"
-        >
-          {checkedInPlayers.length === 0 ? (
-            <p className="text-xs font-bold text-neutral-600 italic py-1">
-              No players checked in yet. Join or tap + Add to check players in!
-            </p>
-          ) : (
-            <div
-              ref={chipsRef}
-              className="relative flex flex-wrap items-center gap-2"
-              data-testid="open-play-attendees"
-              id="open-play-attendees"
-            >
-              {visibleChipPlayers.map((p) => {
-                const isViewer = p.id === currentViewerPlayerId;
-                return (
-                  <div
-                    key={p.id}
-                    data-chip
-                    className={`inline-flex items-center gap-1.5 pl-3 pr-3 py-1 rounded-full border-2 border-black text-sm leading-none ${
-                      isViewer ? "bg-accent" : "bg-white"
-                    }`}
-                  >
-                    <span className="font-black text-black">{p.name}</span>
-                    {canViewPlayerRating(p) && (
-                      <span className="text-xs font-bold text-neutral-600 tabular-nums">{formatDupr(p.rating)}</span>
-                    )}
-                    {isViewer && (
-                      <span className="text-xs font-black bg-black text-white px-2 py-1 rounded-full leading-none">You</span>
-                    )}
-                    {isSessionActive && isOrganizer && !isViewer && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRemovePlayer(p.id);
-                        }}
-                        title="Remove from session"
-                        aria-label={`Remove ${p.name} from session`}
-                        className="relative -mr-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-neutral-500 hover:text-black cursor-pointer touch-manipulation before:absolute before:-inset-2 before:content-['']"
-                      >
-                        <XIcon className="h-3.5 w-3.5 stroke-[3]" aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-              {chipOverflowed && (
-                <span data-chip-toggle className="inline-flex">
-                  <ShowMoreToggle
-                    expanded={chipsExpanded}
-                    onToggle={() => setChipsExpanded((prev) => !prev)}
-                    collapsedLabel={`+${checkedInPlayers.length - visibleChipPlayers.length} more`}
-                    ariaControls="open-play-attendees"
-                    testId="toggle-checked-in-overflow"
-                  />
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
+      <CheckedInPlayersSection
+        isSessionActive={isSessionActive}
+        canRevise={canRevise}
+        isOrganizer={isOrganizer}
+        checkedInCount={checkedInPlayers.length}
+        visibleChipPlayers={visibleChipPlayers}
+        viewerPlayerId={currentViewerPlayerId}
+        canViewPlayerRating={canViewPlayerRating}
+        chipsRef={chipsRef}
+        chipOverflowed={chipOverflowed}
+        chipsExpanded={chipsExpanded}
+        onToggleChips={() => setChipsExpanded((prev) => !prev)}
+        onOpenAddSheet={() => setIsAddSheetOpen(true)}
+        onRemovePlayer={handleRemovePlayer}
+      />
       </div>
       )}
 
@@ -1818,241 +1532,37 @@ export function OpenPlayManagerClient({
       <div className="space-y-6">
         {/* Submit Game Section */}
           {(isSessionActive || canRevise) && (
-            <section
-              className={
-                isSessionActive
-                  ? "bg-surface border-2 border-black rounded-2xl p-4 sm:p-5 space-y-3"
-                  : "space-y-3"
-              }
-              data-testid="submit-game-card"
-            >
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
-              {isSessionActive ? "Submit Game" : "Add Game"}
-            </h2>
-
-            {isViewerCheckedIn &&
-              selectableGamePlayers.length >= (matchType === "doubles" ? 4 : matchType === "2v1" ? 3 : 2) && (
-                <button
-                  type="button"
-                  onClick={handleClearSlots}
-                  data-testid="clear-slots-button"
-                  title="Clear all player selections and scores"
-                  className="text-xs sm:text-sm font-bold text-neutral-600 hover:text-black underline underline-offset-4 cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  Clear
-                </button>
-              )}
-          </div>
-
-          {/* Format Tabs + Rotate Row */}
-          {isViewerCheckedIn && (
-            <div className="flex items-center gap-2">
-              <SegmentedTabs
-                ariaLabel="Match format"
-                size="sm"
-                className="flex-1"
-                value={matchType}
-                onChange={(nextType) => {
-                  setMatchType(nextType);
-                  if (nextType === "singles") {
-                    setT1p2("");
-                    setT2p2("");
-                  } else if (nextType === "2v1" && matchType !== "2v1") {
-                    setT2p2("");
-                  }
-                }}
-                items={[
-                  { value: "doubles", label: "2v2" },
-                  { value: "singles", label: "1v1" },
-                  { value: "2v1", label: "2v1" },
-                ]}
-              />
-
-              {matchType === "doubles" &&
-                selectableGamePlayers.length >= 4 && (
-                  <button
-                    type="button"
-                    onClick={handleRotatePartners}
-                    disabled={!canRotate}
-                    data-testid="rotate-partners-button"
-                    title="Split and switch partners between the 4 players"
-                    className="inline-flex items-center justify-center gap-1.5 self-stretch px-3 sm:px-3.5 rounded-2xl border-2 border-black bg-white hover:bg-neutral-100 text-black text-xs sm:text-sm font-bold disabled:border-neutral-300 disabled:bg-neutral-50 disabled:text-neutral-600 disabled:hover:bg-neutral-50 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <RotateCwIcon className="h-3.5 w-3.5 shrink-0" />
-                    <span>Rotate</span>
-                  </button>
-                )}
-            </div>
-          )}
-
-          {!isViewerCheckedIn ? (
-            <div className="py-2 text-center space-y-3">
-              <p className="text-xs sm:text-sm font-bold text-neutral-700">
-                You must be checked in to this session to record games.
-              </p>
-              {isSessionActive && isMember && (
-                <button
-                  type="button"
-                  onClick={handleJoin}
-                  disabled={isJoining}
-                  data-testid="join-open-play-submit-button"
-                  className="py-2.5 px-5 rounded-xl bg-accent hover:bg-accent-hover text-black text-sm font-bold border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
-                >
-                  {isJoining ? "Joining..." : "Join Open Play to Record Games"}
-                </button>
-              )}
-            </div>
-          ) : selectableGamePlayers.length < (matchType === "doubles" ? 4 : matchType === "2v1" ? 3 : 2) ? (
-            <p className="text-xs font-bold text-neutral-600 bg-neutral-100 p-3 rounded-xl border border-neutral-300">
-              Need at least {matchType === "doubles" ? "4 players" : matchType === "2v1" ? "3 players" : "2 players"} to record a {matchType} game. Add or join players above!
-            </p>
-          ) : (
-            <form onSubmit={handleSubmitGame} className="space-y-3">
-              <div className="space-y-2.5">
-                {/* Team 1 / Player 1 Block */}
-                <div className="p-3 sm:p-3.5 bg-accent/15 border-2 border-black rounded-2xl space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display text-lg sm:text-xl font-black uppercase tracking-wide text-black">
-                      {matchType === "singles" ? "Player 1" : "Team 1"}
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectWinner(1)}
-                      aria-pressed={isT1Winner}
-                      data-testid="team-1-winner-button"
-                      aria-label={matchType === "singles" ? "Select Player 1 as Winner" : "Select Team 1 as Winner"}
-                      className={`relative inline-flex min-h-8 py-1 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-black text-xs font-bold leading-tight transition-colors cursor-pointer whitespace-nowrap shrink-0 before:absolute before:-inset-y-1.5 before:-inset-x-1 before:content-[''] ${
-                        isT1Winner
-                          ? "bg-black text-accent"
-                          : "bg-warning hover:bg-yellow-400 text-black"
-                      }`}
-                    >
-                      <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isT1Winner ? "fill-current" : ""}`} />
-                      <span>{isT1Winner ? "Won" : "Win"}</span>
-                    </button>
-                  </div>
-                  <div className="flex items-stretch gap-2.5">
-                    <div className="flex-1 min-w-0 space-y-2">
-                      <FilterablePlayerSelect
-                        ariaLabel={matchType === "singles" ? "Player 1" : "Team 1 Player 1"}
-                        placeholder="Player 1"
-                        value={t1p1}
-                        onChange={(val) => handleSelectGamePlayer("t1p1", val)}
-                        options={getSlotOptions("t1p1")}
-                        sizeVariant="sm"
-                        dataTestId="select-team-1-player-1"
-                      />
-
-                      {hasT1P2 && (
-                        <FilterablePlayerSelect
-                          ariaLabel="Team 1 Player 2"
-                          placeholder="Player 2"
-                          value={t1p2}
-                          onChange={(val) => handleSelectGamePlayer("t1p2", val)}
-                          options={getSlotOptions("t1p2")}
-                          sizeVariant="sm"
-                          dataTestId="select-team-1-player-2"
-                        />
-                      )}
-                    </div>
-                    <div className="w-20 sm:w-24 shrink-0 flex">
-                      <input
-                        id="open-play-t1-score"
-                        type="number"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        min="0"
-                        placeholder="0"
-                        value={t1Score}
-                        onChange={(e) => setT1Score(e.target.value)}
-                        aria-label={matchType === "singles" ? "Player 1 Score" : "Team 1 Score"}
-                        className="w-full h-full min-h-[42px] px-2 rounded-2xl border-2 border-black bg-white font-mono font-black text-2xl sm:text-3xl text-center text-black placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-black"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Team 2 / Player 2 Block */}
-                <div className="p-3 sm:p-3.5 bg-amber-100/60 border-2 border-black rounded-2xl space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display text-lg sm:text-xl font-black uppercase tracking-wide text-black">
-                      {matchType === "singles" ? "Player 2" : "Team 2"}
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectWinner(2)}
-                      aria-pressed={isT2Winner}
-                      data-testid="team-2-winner-button"
-                      aria-label={matchType === "singles" ? "Select Player 2 as Winner" : "Select Team 2 as Winner"}
-                      className={`relative inline-flex min-h-8 py-1 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-black text-xs font-bold leading-tight transition-colors cursor-pointer whitespace-nowrap shrink-0 before:absolute before:-inset-y-1.5 before:-inset-x-1 before:content-[''] ${
-                        isT2Winner
-                          ? "bg-black text-accent"
-                          : "bg-warning hover:bg-yellow-400 text-black"
-                      }`}
-                    >
-                      <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isT2Winner ? "fill-current" : ""}`} />
-                      <span>{isT2Winner ? "Won" : "Win"}</span>
-                    </button>
-                  </div>
-                  <div className="flex items-stretch gap-2.5">
-                    <div className="flex-1 min-w-0 space-y-2">
-                      <FilterablePlayerSelect
-                        ariaLabel={matchType === "singles" ? "Player 2" : "Team 2 Player 1"}
-                        placeholder={matchType === "singles" ? "Player 2" : "Player 1"}
-                        value={t2p1}
-                        onChange={(val) => handleSelectGamePlayer("t2p1", val)}
-                        options={getSlotOptions("t2p1")}
-                        sizeVariant="sm"
-                        dataTestId="select-team-2-player-1"
-                      />
-
-                      {hasT2P2 && (
-                        <FilterablePlayerSelect
-                          ariaLabel="Team 2 Player 2"
-                          placeholder="Player 2"
-                          value={t2p2}
-                          onChange={(val) => handleSelectGamePlayer("t2p2", val)}
-                          options={getSlotOptions("t2p2")}
-                          sizeVariant="sm"
-                          dataTestId="select-team-2-player-2"
-                        />
-                      )}
-                    </div>
-                    <div className="w-20 sm:w-24 shrink-0 flex">
-                      <input
-                        id="open-play-t2-score"
-                        type="number"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        min="0"
-                        placeholder="0"
-                        value={t2Score}
-                        onChange={(e) => setT2Score(e.target.value)}
-                        aria-label={matchType === "singles" ? "Player 2 Score" : "Team 2 Score"}
-                        className="w-full h-full min-h-[42px] px-2 rounded-2xl border-2 border-black bg-white font-mono font-black text-2xl sm:text-3xl text-center text-black placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-black"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmittingGame}
-                data-testid="submit-game-button"
-                className="w-full min-h-12 py-3.5 px-6 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-black text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] disabled:opacity-60 cursor-pointer touch-manipulation transition-[transform,background-color,box-shadow,border-color,color,opacity]"
-              >
-                {isSubmittingGame ? "Recording Game..." : isSessionActive ? "Record Game Result" : "Add Game Result"}
-              </button>
-            </form>
-          )}
-          {pickledGameId && allMatches.some(match => match.id === pickledGameId && isPickleScore(match.team1Score, match.team2Score)) && (
-            <div className="pt-2">
-              <PickleCelebration key={pickledGameId} />
-            </div>
-          )}
-        </section>
+            <SubmitGameCard
+              isSessionActive={isSessionActive}
+              isMember={isMember}
+              isViewerCheckedIn={isViewerCheckedIn}
+              isJoining={isJoining}
+              selectablePlayerCount={selectableGamePlayers.length}
+              matchType={matchType}
+              canRotate={canRotate}
+              t1p1={t1p1}
+              t1p2={t1p2}
+              t2p1={t2p1}
+              t2p2={t2p2}
+              hasT1P2={hasT1P2}
+              hasT2P2={hasT2P2}
+              t1Score={t1Score}
+              t2Score={t2Score}
+              isT1Winner={isT1Winner}
+              isT2Winner={isT2Winner}
+              isSubmittingGame={isSubmittingGame}
+              celebratePickleId={celebratePickleId}
+              getSlotOptions={getSlotOptions}
+              onChangeMatchType={handleChangeMatchType}
+              onClearSlots={handleClearSlots}
+              onRotatePartners={handleRotatePartners}
+              onJoin={handleJoin}
+              onSubmit={handleSubmitGame}
+              onSelectWinner={handleSelectWinner}
+              onSelectPlayer={handleSelectGamePlayer}
+              onT1ScoreChange={setT1Score}
+              onT2ScoreChange={setT2Score}
+            />
       )}
       </div>
       )}
@@ -2121,292 +1631,50 @@ export function OpenPlayManagerClient({
         ) : (
           <div className="space-y-2.5" data-testid="open-play-matches-list">
             {visibleMatches.map(({ match: m, gameNumber }) => {
-              const isT1Winner = (m.team1Score ?? 0) > (m.team2Score ?? 0);
-              const isCompleted = m.status === "completed";
-              const isCancelled = m.status === "cancelled";
-              const isEditing = editingMatchId === m.id;
-
-              if (isEditing) {
+              if (editingMatchId === m.id) {
                 return (
-                  <form
+                  <OpenPlayGameEditForm
                     key={m.id}
+                    match={m}
+                    gameNumber={gameNumber}
+                    editMatchType={editMatchType}
+                    editT1p1={editT1p1}
+                    editT1p2={editT1p2}
+                    editT2p1={editT2p1}
+                    editT2p2={editT2p2}
+                    editHasT1P2={editHasT1P2}
+                    editHasT2P2={editHasT2P2}
+                    editT1Score={editT1Score}
+                    editT2Score={editT2Score}
+                    isSavingEdit={isSavingEdit}
+                    getSlotOptions={getEditSlotOptions}
+                    onPickDoubles={handlePickEditDoubles}
+                    onPickSingles={handlePickEditSingles}
+                    onPick2v1={handlePickEdit2v1}
+                    onSelectPlayer={handleSelectEditPlayer}
+                    onT1ScoreChange={setEditT1Score}
+                    onT2ScoreChange={setEditT2Score}
                     onSubmit={handleSaveEdit}
-                    data-testid={`edit-game-form-${m.id}`}
-                    className="p-4 bg-surface border-2 border-black rounded-2xl space-y-4"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-bold text-black">
-                          Edit Game {gameNumber}
-                        </span>
-                        {m.completedAt && (
-                          <span className="text-xs font-bold text-neutral-600 flex items-center gap-1">
-                            <span>•</span>
-                            <ClientTime date={m.completedAt} />
-                          </span>
-                        )}
-                      </div>
-                      {/* ui-audit-ignore-next-line: interactive match-type toggle group */}
-                      <div className="flex border-2 border-black rounded-xl overflow-hidden shadow-[1px_1px_0px_0px_#000] shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setEditMatchType("doubles")}
-                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold whitespace-nowrap cursor-pointer ${
-                            editMatchType === "doubles" ? "bg-accent text-black" : "bg-white text-neutral-600"
-                          }`}
-                        >
-                          Doubles
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditMatchType("singles");
-                            setEditT1p2("");
-                            setEditT2p2("");
-                          }}
-                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
-                            editMatchType === "singles" ? "bg-accent text-black" : "bg-white text-neutral-600"
-                          }`}
-                        >
-                          Singles
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (editMatchType !== "2v1") {
-                              setEditMatchType("2v1");
-                              setEditTwoVOneSoloTeam(2);
-                              setEditT2p2("");
-                            }
-                          }}
-                          className={`py-0.5 px-2 text-xs sm:text-xs font-bold border-l-2 border-black whitespace-nowrap cursor-pointer ${
-                            editMatchType === "2v1" ? "bg-accent text-black" : "bg-white text-neutral-600"
-                          }`}
-                        >
-                          2v1
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {/* Team 1 / Player 1 */}
-                      <div className="p-3 bg-accent/20 border-2 border-black rounded-xl space-y-2">
-                        <span className="text-xs font-bold text-black block">
-                          {editMatchType === "singles" ? "Player 1" : "Team 1"}
-                        </span>
-                        <FilterablePlayerSelect
-                          ariaLabel={editMatchType === "singles" ? "Edit Player 1" : "Edit Team 1 Player 1"}
-                          placeholder="Select Player 1..."
-                          value={editT1p1}
-                          onChange={(val) => handleSelectEditPlayer("t1p1", val)}
-                          options={getEditSlotOptions("t1p1")}
-                          sizeVariant="sm"
-                          dataTestId={`select-edit-team-1-player-1-${m.id}`}
-                        />
-                        {editHasT1P2 && (
-                          <FilterablePlayerSelect
-                            ariaLabel="Edit Team 1 Player 2"
-                            placeholder="Select Player 2..."
-                            value={editT1p2}
-                            onChange={(val) => handleSelectEditPlayer("t1p2", val)}
-                            options={getEditSlotOptions("t1p2")}
-                            sizeVariant="sm"
-                            dataTestId={`select-edit-team-1-player-2-${m.id}`}
-                          />
-                        )}
-                        <div>
-                          <label className="block text-xs font-bold text-black mb-0.5">Score</label>
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            min="0"
-                            aria-label={editMatchType === "singles" ? "Edit Player 1 Score" : "Edit Team 1 Score"}
-                            value={editT1Score}
-                            onChange={(e) => setEditT1Score(e.target.value)}
-                            className="w-full p-1.5 rounded-lg border-2 border-black bg-white font-mono font-black text-center text-base"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Team 2 / Player 2 */}
-                      <div className="p-3 bg-warning/20 border-2 border-black rounded-xl space-y-2">
-                        <span className="text-xs font-bold text-black block">
-                          {editMatchType === "singles" ? "Player 2" : "Team 2"}
-                        </span>
-                        <FilterablePlayerSelect
-                          ariaLabel={editMatchType === "singles" ? "Edit Player 2" : "Edit Team 2 Player 1"}
-                          placeholder={editMatchType === "singles" ? "Select Player 2..." : "Select Player 1..."}
-                          value={editT2p1}
-                          onChange={(val) => handleSelectEditPlayer("t2p1", val)}
-                          options={getEditSlotOptions("t2p1")}
-                          sizeVariant="sm"
-                          dataTestId={`select-edit-team-2-player-1-${m.id}`}
-                        />
-                        {editHasT2P2 && (
-                          <FilterablePlayerSelect
-                            ariaLabel="Edit Team 2 Player 2"
-                            placeholder="Select Player 2..."
-                            value={editT2p2}
-                            onChange={(val) => handleSelectEditPlayer("t2p2", val)}
-                            options={getEditSlotOptions("t2p2")}
-                            sizeVariant="sm"
-                            dataTestId={`select-edit-team-2-player-2-${m.id}`}
-                          />
-                        )}
-                        <div>
-                          <label className="block text-xs font-bold text-black mb-0.5">Score</label>
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            min="0"
-                            aria-label={editMatchType === "singles" ? "Edit Player 2 Score" : "Edit Team 2 Score"}
-                            value={editT2Score}
-                            onChange={(e) => setEditT2Score(e.target.value)}
-                            className="w-full p-1.5 rounded-lg border-2 border-black bg-white font-mono font-black text-center text-base"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={handleCancelEdit}
-                        disabled={isSavingEdit}
-                        data-testid={`cancel-edit-game-button-${m.id}`}
-                        className="py-1 px-3 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 text-sm font-bold cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={isSavingEdit}
-                        data-testid={`save-edit-game-button-${m.id}`}
-                        className="py-1 px-4 rounded-xl border-2 border-black bg-black text-white hover:bg-neutral-900 text-sm font-bold shadow-[2px_2px_0px_0px_#000] disabled:opacity-60 cursor-pointer"
-                      >
-                        {isSavingEdit ? "Saving..." : "Save Changes"}
-                      </button>
-                    </div>
-                  </form>
+                    onCancel={handleCancelEdit}
+                  />
                 );
               }
-
-              const isOrganizerOrHost = isOrganizer || isHost;
-              const dupInfo = duplicateMatchPairs.get(m.id);
-              const isDismissed =
-                dupInfo &&
-                (dismissedDuplicates.has(m.id) ||
-                  dismissedDuplicates.has(dupInfo.otherMatchId));
-              const showDuplicateAlert =
-                isOrganizerOrHost && Boolean(dupInfo) && !isDismissed;
-
-              if (isCancelled) {
-                return (
-                  <article
-                    key={m.id}
-                    className="px-3.5 py-2.5 rounded-xl bg-neutral-100 border-2 border-black/20 text-xs font-bold text-neutral-600 flex items-center justify-between gap-2"
-                  >
-                    <span>Game {gameNumber} — Deleted</span>
-                  </article>
-                );
-              }
-
-                const isT2Winner = isCompleted && (m.team2Score ?? 0) > (m.team1Score ?? 0);
-                const t1Won = isCompleted && isT1Winner;
-                const t1Players = m.team1PlayerIds.map((id, playerIdx) => ({
-                  id,
-                  name: toTitleCase(m.team1Names[playerIdx] ?? id),
-                }));
-                const t2Players = m.team2PlayerIds.map((id, playerIdx) => ({
-                  id,
-                  name: toTitleCase(m.team2Names[playerIdx] ?? id),
-                }));
-
-                return (
-                  <article
-                    key={m.id}
-                    className="p-3.5 rounded-2xl bg-white border-2 border-black text-xs space-y-2.5"
-                  >
-                    {showDuplicateAlert && dupInfo && (
-                      <div
-                        role="alert"
-                        data-testid={`duplicate-warning-${m.id}`}
-                        className="p-2.5 bg-amber-50 border-2 border-amber-400 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-bold text-amber-900"
-                      >
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span aria-hidden="true">⚠️</span>
-                          <span>
-                            <strong>Potential duplicate:</strong> Matches Game {dupInfo.duplicateOfGameNumber} with the same players and score.
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              dismissDuplicateWarning(session.id, m.id, dupInfo.otherMatchId)
-                            }
-                            data-testid={`dismiss-duplicate-button-${m.id}`}
-                            className="px-2.5 py-1 rounded-lg border-2 border-black bg-white hover:bg-neutral-100 text-xs font-bold shadow-[1px_1px_0px_0px_#000] cursor-pointer"
-                          >
-                            Dismiss
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-black text-black">Game {gameNumber}</span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {isCompleted && m.completedAt ? (
-                          <ClientTime date={m.completedAt} className="text-[11px] font-bold text-neutral-500" />
-                        ) : !isCompleted ? (
-                          <span className="text-[11px] font-black text-neutral-600">In Play</span>
-                        ) : null}
-                        {canEditOrDelete && isCompleted && (
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleStartEdit(m)}
-                              data-testid={`edit-game-button-${m.id}`}
-                              aria-label="Edit"
-                              title="Edit"
-                              className="relative inline-flex h-8 w-8 items-center justify-center text-neutral-600 hover:text-black hover:bg-black/5 rounded-lg transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-1.5 before:content-['']"
-                            >
-                              <PencilIcon className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteMatch(m.id)}
-                              data-testid={`delete-game-button-${m.id}`}
-                              className="relative min-h-8 px-2 py-1 text-xs font-bold text-red-700 hover:underline cursor-pointer touch-manipulation before:absolute before:-inset-y-1.5 before:-inset-x-0.5 before:content-['']"
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <CompletedMatchTeamRow
-                        players={t1Players}
-                        viewerPlayerId={currentViewerPlayerId}
-                        fallbackLabel="Team 1"
-                        score={m.team1Score ?? 0}
-                        isWinner={t1Won}
-                      />
-                      <CompletedMatchTeamRow
-                        players={t2Players}
-                        viewerPlayerId={currentViewerPlayerId}
-                        fallbackLabel="Team 2"
-                        score={m.team2Score ?? 0}
-                        isWinner={isT2Winner}
-                      />
-                    </div>
-              </article>
-            );
+              return (
+                <OpenPlayGameCard
+                  key={m.id}
+                  match={m}
+                  gameNumber={gameNumber}
+                  sessionId={session.id}
+                  isOrganizer={isOrganizer}
+                  isHost={isHost}
+                  canEditOrDelete={canEditOrDelete}
+                  currentViewerPlayerId={currentViewerPlayerId}
+                  duplicateMatchPairs={duplicateMatchPairs}
+                  dismissedDuplicates={dismissedDuplicates}
+                  onEdit={handleStartEdit}
+                  onDelete={handleDeleteMatch}
+                />
+              );
           })}
           </div>
         )}
