@@ -8,20 +8,6 @@ export const entityIdSchema = z
   .max(128)
   .regex(/^[A-Za-z0-9_-]+$/, "Invalid identifier");
 
-export const organizerPinSchema = z
-  .string()
-  .trim()
-  .regex(/^\d{4,12}$/, "PIN must contain 4 to 12 digits");
-
-export const createGroupSchema = z
-  .object({
-    name: z.string().trim().min(1).max(80),
-    pin: organizerPinSchema,
-    setupToken: z.string().min(1).max(512),
-    isPublic: z.boolean().default(false),
-  })
-  .strict();
-
 export const createAccountGroupSchema = z.object({
   name: z.string().trim().min(1).max(80),
   isPublic: z.boolean().default(false),

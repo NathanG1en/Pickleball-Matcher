@@ -79,7 +79,7 @@ Three primary action cards provide fast, direct access to core features across b
 ## User States & Actions
 
 - **Signed In:**
-  - Active live session status cards and organizer session indicators (if in progress).
+  - Active live session status cards (if in progress).
   - **Recovery email banner**: not shown on the home page; it lives on the player's own profile (see [profile.md](profile.md)), so the home page stays focused on playing. On the profile it appears while the player has no verified recovery email. It's one compact strip. With an unverified email it shows a yellow envelope tile, **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →** on the right (on a phone, the links and button share a row). With no email it reads **Add a recovery email** with **Add email →** and **Not now**. See [auth.md](auth.md).
   - Refined hero section containing "FAIR ROUNDS. FRESH PARTNERS.", subtitle, pickleball divider, and the compact profile footer row (**Playing as @username** and **View Profile →**).
   - **Your 2026 Recap** entry card (and on first launch when unseen, the home screen slams in the Recap portal first).

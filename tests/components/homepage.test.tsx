@@ -18,7 +18,6 @@ vi.mock("@/app/actions/action-context", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/app/actions/action-context")>();
   return {
     ...actual,
-    getActiveOrganizerSession: vi.fn(),
     getActivePlayerAccountId: vi.fn(),
   };
 });
@@ -66,7 +65,6 @@ describe("HomePage authentication states", () => {
       writable: true,
       configurable: true,
     });
-    vi.mocked(actionContext.getActiveOrganizerSession).mockResolvedValue(null);
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(null);
     mockGuestGroups.mockResolvedValue({});
   });

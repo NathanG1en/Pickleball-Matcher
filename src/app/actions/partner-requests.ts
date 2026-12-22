@@ -1,8 +1,9 @@
 "use server";
+import { can, getGroupAccess } from "@/app/actions/group-access";
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { getActionRepository, getActivePlayerAccountId, getActiveGuestPlayerId, getActiveOrganizerSession } from "./action-context";
+import { getActionRepository } from "./action-context";
 import type { ActionResult } from "./auth";
 import { DomainError } from "@/lib/domain/errors";
 import { PartnerRequestService } from "@/lib/domain/partner-request-service";
@@ -16,11 +17,9 @@ async function resolveContext(groupId: string, sessionId: string): Promise<Reque
   const session = await repository.getSession(sessionId);
   if (!session || session.groupId !== groupId) throw new DomainError("NOT_FOUND", "Session not found.");
   if (session.type === "open_play") throw new DomainError("INVALID_STATE", "Partner requests are available in normal sessions only.");
-  const [accountId, guestId, organizerSession, players] = await Promise.all([
-    getActivePlayerAccountId(), getActiveGuestPlayerId(groupId), getActiveOrganizerSession(), repository.listPlayers(groupId),
-  ]);
-  const player = accountId ? players.find(p => p.accountId === accountId && p.active) : players.find(p => p.id === guestId && p.active);
-  const canManage = Boolean((accountId && await repository.isGroupOrganizer(groupId, accountId)) || organizerSession?.groupId === groupId);
+  const access = await getGroupAccess(groupId, { roster: await repository.listPlayers(groupId) });
+  const player = await access.actingPlayer();
+  const canManage = (await can(access, "organize")).allowed;
   if (!player && !canManage) throw new DomainError("INVALID_STATE", "You must belong to this group to view partner requests.");
   return { repository, session, playerId: player?.id ?? null, canManage };
 }

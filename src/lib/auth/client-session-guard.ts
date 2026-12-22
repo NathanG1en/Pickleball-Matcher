@@ -36,12 +36,9 @@ export async function checkSessionAndRedirectIfSignedOut(): Promise<boolean> {
       credentials: "same-origin",
     });
     if (!res.ok) return false;
-    const data = (await res.json()) as {
-      signedIn?: boolean;
-      hasOrganizerSession?: boolean;
-    };
+    const data = (await res.json()) as { signedIn?: boolean };
 
-    if (!data.signedIn && !data.hasOrganizerSession) {
+    if (!data.signedIn) {
       redirectInFlight = true;
       window.location.replace(
         buildLoginRedirectUrl(window.location.pathname, window.location.search),

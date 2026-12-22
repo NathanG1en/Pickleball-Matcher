@@ -1,4 +1,5 @@
 "use server";
+import { can, getGroupAccess } from "@/app/actions/group-access";
 
 import { guardAction, runAction, whenUniqueViolation } from "@/app/actions/action-result";
 import type { ActionResult } from "@/app/actions/action-result";
@@ -447,7 +448,7 @@ export async function leavePublicGroupAction(input: unknown): Promise<PlayerActi
     const accountId = await requirePlayer();
     const repository = getActionRepository();
     const group = await repository.getGroup(values.groupId);
-    if (group?.ownerAccountId === accountId) {
+    if ((await can(await getGroupAccess(values.groupId, { group, accountId }), "host")).allowed) {
       return { ok: false, error: "Hosts cannot leave their own group." };
     }
     const left = await repository.leavePublicGroup(accountId, values.groupId);

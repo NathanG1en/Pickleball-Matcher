@@ -7,13 +7,11 @@ import {
   defaultDependencies,
   getActionRepository,
   getActionSessionService,
-  getActiveOrganizerSession,
   getActivePlayerAccountId,
   requireOrganizer,
 } from "@/app/actions/action-context";
 import { canReviseCompletedSession, SESSION_REVISION_WINDOW_CLOSED_ERROR } from "@/app/actions/session-revision";
 import { getGuestPlayerIdForGroup } from "@/lib/auth/guest-session";
-import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
 import { runAction, type ActionResult } from "@/app/actions/action-result";
 import type {
   AttendanceRecord,
@@ -31,34 +29,12 @@ import {
   viewOpenPlaySession,
 } from "@/lib/sessions/open-play-auto-close";
 import { canViewGroupSession } from "@/app/actions/session-access";
+import { can, getGroupAccess } from "@/app/actions/group-access";
 
 const BACKDATE_THRESHOLD_MS = 18 * 60 * 60 * 1000;
 
 function isBackdatedOpenPlaySession(session: SessionRecord, now: Date): boolean {
   return now.getTime() - session.startedAt.getTime() > BACKDATE_THRESHOLD_MS;
-}
-
-async function canStartOpenPlaySession(
-  repository: ReturnType<typeof getActionRepository>,
-  groupId: string,
-): Promise<{ allowed: boolean; isOrganizer: boolean }> {
-  const accountId = await getActivePlayerAccountId();
-  const isOrganizer = accountId ? await repository.isGroupOrganizer(groupId, accountId) : false;
-  const organizerSession = await getActiveOrganizerSession();
-  const hasOrgSession = organizerSession?.groupId === groupId;
-  if (isOrganizer || hasOrgSession) return { allowed: true, isOrganizer: true };
-  if (!accountId) return { allowed: false, isOrganizer: false };
-
-  const group = await repository.getGroup(groupId);
-  if (!group) return { allowed: false, isOrganizer: false };
-  if (group.ownerAccountId === accountId) return { allowed: true, isOrganizer: true };
-
-  const perms = parseGroupOrganizerPermissions(group.organizerPermissions);
-  if (!perms.members_start_open_play) return { allowed: false, isOrganizer: false };
-
-  const groupPlayers = await repository.listPlayers(groupId, { includeInactive: false });
-  const isActiveMember = groupPlayers.some((p) => p.accountId === accountId && p.active);
-  return { allowed: isActiveMember, isOrganizer: false };
 }
 
 const startOpenPlaySessionSchema = z.object({
@@ -76,15 +52,15 @@ export async function startOpenPlaySessionAction(
     fallback: "Failed to start open play session",
   }, async (data) => {
     const repository = getActionRepository();
-    const startAccess = await canStartOpenPlaySession(repository, data.groupId);
-    if (!startAccess.allowed) {
+    const access = await getGroupAccess(data.groupId);
+    if (!(await can(access, "start_open_play")).allowed) {
       return { ok: false, error: "Only group organizers can start an open play session." };
     }
 
     const now = defaultDependencies.now();
     let sessionStartedAt = now;
     if (data.startedAt) {
-      if (!startAccess.isOrganizer) {
+      if (!(await access.isOrganizer())) {
         return { ok: false, error: "Only organizers can backdate an open play session." };
       }
       const parsedDate = new Date(data.startedAt);
@@ -268,7 +244,7 @@ export async function addOpenPlayPlayerAction(
     }
 
     if (isCompleted) {
-      const revision = await canReviseCompletedSession(repository, data.groupId, session);
+      const revision = await canReviseCompletedSession(data.groupId, session);
       if (!revision.allowed) {
         return {
           ok: false,
@@ -343,7 +319,7 @@ export async function addOpenPlayGuestAction(
     }
 
     if (isCompleted) {
-      const revision = await canReviseCompletedSession(repository, data.groupId, session);
+      const revision = await canReviseCompletedSession(data.groupId, session);
       if (!revision.allowed) {
         return {
           ok: false,
@@ -473,7 +449,7 @@ export async function submitOpenPlayGameAction(
     }
 
     if (isCompleted) {
-      const revision = await canReviseCompletedSession(repository, data.groupId, session);
+      const revision = await canReviseCompletedSession(data.groupId, session);
       if (!revision.allowed) {
         return {
           ok: false,
@@ -639,14 +615,10 @@ export async function updateOpenPlayGameAction(
       return { ok: false, error: "Active open play session not found." };
     }
 
-    const accountId = await getActivePlayerAccountId();
-    const isOrganizer = accountId ? await repository.isGroupOrganizer(data.groupId, accountId) : false;
-    const organizerSession = await getActiveOrganizerSession();
-    const hasOrgSession = organizerSession?.groupId === data.groupId;
-    const isOrganizerOrHost = isOrganizer || hasOrgSession;
+    const access = await getGroupAccess(data.groupId);
 
     if (isCompleted) {
-      const revision = await canReviseCompletedSession(repository, data.groupId, session);
+      const revision = await canReviseCompletedSession(data.groupId, session);
       if (!revision.allowed) {
         return {
           ok: false,
@@ -656,10 +628,9 @@ export async function updateOpenPlayGameAction(
         };
       }
     } else {
-      if (!isOrganizerOrHost) {
+      if (!(await access.isOrganizer())) {
         const attendance = await repository.listAttendance(session.id);
-        const groupPlayers = await repository.listPlayers(data.groupId, { includeInactive: false });
-        const callerPlayer = accountId ? groupPlayers.find((p) => p.accountId === accountId) : null;
+        const callerPlayer = await access.accountPlayer();
         const isCheckedIn = callerPlayer && attendance.some((a) => a.playerId === callerPlayer.id && a.leftRound === null);
         if (!isCheckedIn) {
           return { ok: false, error: "You must be an organizer or checked into this session to edit games." };
@@ -942,14 +913,10 @@ export async function deleteOpenPlayGameAction(
       return { ok: false, error: "Active open play session not found." };
     }
 
-    const accountId = await getActivePlayerAccountId();
-    const isOrganizer = accountId ? await repository.isGroupOrganizer(data.groupId, accountId) : false;
-    const organizerSession = await getActiveOrganizerSession();
-    const hasOrgSession = organizerSession?.groupId === data.groupId;
-    const isOrganizerOrHost = isOrganizer || hasOrgSession;
+    const access = await getGroupAccess(data.groupId);
 
     if (isCompleted) {
-      const revision = await canReviseCompletedSession(repository, data.groupId, session);
+      const revision = await canReviseCompletedSession(data.groupId, session);
       if (!revision.allowed) {
         return {
           ok: false,
@@ -959,10 +926,9 @@ export async function deleteOpenPlayGameAction(
         };
       }
     } else {
-      if (!isOrganizerOrHost) {
+      if (!(await access.isOrganizer())) {
         const attendance = await repository.listAttendance(session.id);
-        const groupPlayers = await repository.listPlayers(data.groupId, { includeInactive: false });
-        const callerPlayer = accountId ? groupPlayers.find((p) => p.accountId === accountId) : null;
+        const callerPlayer = await access.accountPlayer();
         const isCheckedIn = callerPlayer && attendance.some((a) => a.playerId === callerPlayer.id && a.leftRound === null);
         if (!isCheckedIn) {
           return { ok: false, error: "You must be an organizer or checked into this session to delete games." };

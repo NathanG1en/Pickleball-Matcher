@@ -7,7 +7,6 @@ import {
   getActionRepository,
   getActionSessionService,
   getActiveGuestPlayerId,
-  getActiveOrganizerSession,
   getActivePlayerAccountId,
   getCachedPlayerAccount,
 } from "@/app/actions/action-context";
@@ -30,19 +29,17 @@ export default async function ActiveSessionPage({
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const isFromProfile = resolvedSearchParams?.from === "profile";
   const repository = getActionRepository();
-  const [accountId, guestPlayerId, organizerSession] = await Promise.all([
+  const [accountId, guestPlayerId] = await Promise.all([
     getActivePlayerAccountId(),
     getActiveGuestPlayerId(groupId),
-    getActiveOrganizerSession(),
   ]);
-  const isSessionOrganizer = Boolean(organizerSession && organizerSession.groupId === groupId);
   const [group, sessionRecord, players, startedRounds, attendance, isAccountOrganizer] = await Promise.all([
     repository.getGroup(groupId),
     repository.getSession(sessionId),
     repository.listPlayers(groupId, { includeInactive: true }),
     repository.listStartedRounds(sessionId),
     repository.listAttendance(sessionId),
-    !isSessionOrganizer && accountId
+    accountId
       ? repository.isGroupOrganizer(groupId, accountId)
       : Promise.resolve(false),
   ]);
@@ -51,7 +48,7 @@ export default async function ActiveSessionPage({
     redirect(`/g/${groupId}`);
   }
 
-  const isOrganizer = isAccountOrganizer || isSessionOrganizer;
+  const isOrganizer = isAccountOrganizer;
   const isGuestMember = Boolean(guestPlayerId && players.some((player) => player.id === guestPlayerId && player.active));
   const isMember = Boolean(accountId && players.some((player) => player.accountId === accountId && player.active)) || isGuestMember;
   const viewerPlayer = accountId
