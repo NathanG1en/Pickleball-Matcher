@@ -56,6 +56,23 @@ import type {
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
 import { CompletedSessionView } from "@/components/sessions/completed-session-view";
+import {
+  addPickupMatch,
+  addSitOut,
+  cancelMatch,
+  clampAttendanceToRound,
+  completeRound,
+  draftsAfterServerUpdate,
+  optimisticNextRound,
+  reconcileServerRounds,
+  recordScores,
+  removeRound,
+  replaceAdvancedRounds,
+  updateAttendance,
+  updateSitsForAttendance,
+  withDraftScore,
+  withoutDrafts,
+} from "@/lib/rounds/round-updates";
 import { useSessionUiPreferences } from "@/components/sessions/use-session-ui-preferences";
 import { useStickyBelowNav } from "@/components/ui/use-sticky-below-nav";
 import {
@@ -236,47 +253,10 @@ export function SessionManagerClient({
   const [prevStartedRounds, setPrevStartedRounds] = useState(startedRounds);
   const [localStartedRounds, setLocalStartedRounds] = useState<readonly StartedRoundRecord[]>(startedRounds);
   if (startedRounds !== prevStartedRounds) {
-    const prevMatchVersions = new Map<string, number>();
-    for (const sr of prevStartedRounds) {
-      for (const m of sr.matches) {
-        prevMatchVersions.set(m.id, m.version);
-      }
-    }
-    const updatedMatchIds: string[] = [];
-    for (const sr of startedRounds) {
-      for (const m of sr.matches) {
-        const prevVer = prevMatchVersions.get(m.id);
-        if (prevVer !== undefined && m.version > prevVer) {
-          updatedMatchIds.push(m.id);
-        }
-      }
-    }
-    if (updatedMatchIds.length > 0 && Object.keys(scoreDrafts).some((id) => updatedMatchIds.includes(id))) {
-      const nextDrafts = { ...scoreDrafts };
-      for (const id of updatedMatchIds) {
-        delete nextDrafts[id];
-      }
-      setScoreDrafts(nextDrafts);
-    }
+    const nextDrafts = draftsAfterServerUpdate(scoreDrafts, prevStartedRounds, startedRounds);
+    if (nextDrafts !== scoreDrafts) setScoreDrafts(nextDrafts);
     setPrevStartedRounds(startedRounds);
-    setLocalStartedRounds(
-      startedRounds.map((sr) => {
-        const localSr = localStartedRounds.find((l) => l.round.id === sr.round.id);
-        return {
-          ...sr,
-          matches: sr.matches.map((serverMatch) => {
-            if (serverMatch.status !== "pending") return serverMatch;
-            const localMatch =
-              localSr?.matches.find((lm) => lm.id === serverMatch.id) ??
-              localStartedRounds.flatMap((r) => r.matches).find((lm) => lm.id === serverMatch.id);
-            if (localMatch && (localMatch.status !== "pending" || savingMatchIds.has(serverMatch.id))) {
-              return localMatch;
-            }
-            return serverMatch;
-          }),
-        };
-      })
-    );
+    setLocalStartedRounds(reconcileServerRounds(startedRounds, localStartedRounds, savingMatchIds));
   }
 
   const [pickledMatchId, setPickledMatchId] = useState<string | null>(null);
@@ -344,54 +324,9 @@ export function SessionManagerClient({
   const handlePickupGameAdded = (match: MatchRecord, matchPlayers: readonly MatchPlayerRecord[]) => {
     let hadNoRound = false;
     setLocalStartedRounds((prev) => {
-      const target = prev.find((sr) => sr.round.id === match.roundId);
-      if (!target) {
-        hadNoRound = true;
-        const newRoundNumber = prev.length + 1;
-        const completedDate =
-          match.completedAt instanceof Date
-            ? match.completedAt
-            : match.completedAt
-              ? new Date(match.completedAt)
-              : new Date();
-        const newRoundRecord: StartedRoundRecord = {
-          round: {
-            id: match.roundId,
-            sessionId: currentSession.id,
-            roundNumber: newRoundNumber,
-            status: "completed",
-            seed: 0,
-            scoreBreakdown: {
-              playingTime: 0,
-              consecutiveSit: 0,
-              partnerRepeat: 0,
-              skillBalance: 0,
-              opponentRepeat: 0,
-              tieBreak: 0,
-              total: 0,
-            },
-            createdAt: completedDate,
-            startedAt: completedDate,
-            completedAt: completedDate,
-            version: 1,
-          },
-          matches: [match],
-          matchPlayers: [...matchPlayers],
-          sits: [],
-        };
-        return [...prev, newRoundRecord];
-      }
-      return prev.map((sr) => {
-        if (sr.round.id !== match.roundId) return sr;
-        return {
-          ...sr,
-          matches: [...sr.matches.filter((m) => m.id !== match.id), match],
-          matchPlayers: [
-            ...(sr.matchPlayers ?? []).filter((mp) => mp.matchId !== match.id),
-            ...matchPlayers,
-          ],
-        };
-      });
+      const next = addPickupMatch(prev, match, matchPlayers, currentSession.id, new Date());
+      hadNoRound = next.addedRound;
+      return next.rounds;
     });
     if (hadNoRound) {
       setCurrentSession((prev) => ({
@@ -572,14 +507,8 @@ export function SessionManagerClient({
   ) => {
     const nextRound = Math.max(0, currentSession.currentRoundNumber - 1) + 1;
     setRegeneratedProposal(proposal);
-    setLocalStartedRounds((prev) => prev.filter((r) => r.round.id !== roundId));
-    setCurrentAttendance((prev) =>
-      prev.map((a) => ({
-        ...a,
-        joinedRound: Math.min(a.joinedRound, nextRound),
-        leftRound: a.leftRound !== null ? Math.min(a.leftRound, nextRound) : null,
-      })),
-    );
+    setLocalStartedRounds((prev) => removeRound(prev, roundId));
+    setCurrentAttendance((prev) => clampAttendanceToRound(prev, nextRound));
     setPendingMidRoundReturnToSetup(false);
     setCurrentSession((prev) => ({
       ...prev,
@@ -966,31 +895,8 @@ export function SessionManagerClient({
         idempotencyKey: createIdempotencyKey("save_all"),
       });
       if (res.ok) {
-        setLocalStartedRounds((prev) =>
-          prev.map((sr) => ({
-            ...sr,
-            matches: sr.matches.map((m) => {
-              const saved = entriesToSave.find((e) => e.matchId === m.id);
-              return saved
-                ? {
-                    ...m,
-                    status: "completed" as const,
-                    team1Score: saved.team1Score,
-                    team2Score: saved.team2Score,
-                    completedAt: m.completedAt ?? new Date(),
-                    version: m.version + 1,
-                  }
-                : m;
-            }),
-          }))
-        );
-        setScoreDrafts((prev) => {
-          const next = { ...prev };
-          for (const entry of entriesToSave) {
-            delete next[entry.matchId];
-          }
-          return next;
-        });
+        setLocalStartedRounds((prev) => recordScores(prev, entriesToSave, new Date()));
+        setScoreDrafts((prev) => withoutDrafts(prev, entriesToSave.map((entry) => entry.matchId)));
         const pickle = entriesToSave.find((e) => isPickleScore(e.team1Score, e.team2Score));
         setPickledMatchId(pickle ? pickle.matchId : null);
       } else {
@@ -1021,31 +927,7 @@ export function SessionManagerClient({
     if (confirmMatchups) {
       // Optimistically advance to the proposed round screen (CurrentRoundView for matchup review and manual edit)
       setLocalStartedRounds((prev) =>
-        prev.map((sr) =>
-          sr.round.id === latestStarted.round.id
-            ? {
-                ...sr,
-                round: {
-                  ...sr.round,
-                  status: "completed" as const,
-                  completedAt: latestStarted.round.startedAt,
-                  version: sr.round.version + 1,
-                },
-                matches: sr.matches.map((m) => {
-                  const saved = entriesToSave.find((e) => e.matchId === m.id);
-                  return saved
-                    ? {
-                        ...m,
-                        status: "completed" as const,
-                        team1Score: saved.team1Score,
-                        team2Score: saved.team2Score,
-                        version: m.version + 1,
-                      }
-                    : m;
-                }),
-              }
-            : sr
-        )
+        completeRound(recordScores(prev, entriesToSave), latestStarted.round.id, latestStarted.round.startedAt),
       );
       if (proposalToUse) {
         setRegeneratedProposal(proposalToUse);
@@ -1101,60 +983,9 @@ export function SessionManagerClient({
     // Optimistically advance UI immediately on click
     if (proposalToUse) {
       const nextRoundNumber = latestStarted.round.roundNumber + 1;
-      const roundSeed = proposalToUse.seed;
-      const tempRoundId = `temp_round_${currentSession.id}_${nextRoundNumber}_${roundSeed}`;
-      const optimisticMatches: MatchRecord[] = proposalToUse.courts.map((court, i) => ({
-        id: `temp_match_${currentSession.id}_${nextRoundNumber}_${i}`,
-        roundId: tempRoundId,
-        courtNumber: court.courtNumber,
-        rated: court.team1.length === 2 && court.team2.length === 2,
-        status: "pending",
-        team1Score: null,
-        team2Score: null,
-        completedAt: null,
-        version: 1,
-      }));
-      const optimisticMatchPlayers: MatchPlayerRecord[] = proposalToUse.courts.flatMap((court, i) => {
-        const matchId = `temp_match_${currentSession.id}_${nextRoundNumber}_${i}`;
-        return [
-          ...court.team1.map((pId) => ({ matchId, playerId: pId, team: 1 as const, ratingBefore: null, ratingAfter: null })),
-          ...court.team2.map((pId) => ({ matchId, playerId: pId, team: 2 as const, ratingBefore: null, ratingAfter: null })),
-        ];
-      });
-      const optimisticStartedRound: StartedRoundRecord = {
-        round: {
-          id: tempRoundId,
-          sessionId: currentSession.id,
-          roundNumber: nextRoundNumber,
-          status: "started",
-          seed: proposalToUse.seed,
-          scoreBreakdown: proposalToUse.scoreBreakdown,
-          createdAt: latestStarted.round.createdAt,
-          startedAt: latestStarted.round.createdAt,
-          completedAt: null,
-          version: 1,
-        },
-        matches: optimisticMatches,
-        matchPlayers: optimisticMatchPlayers,
-        sits: proposalToUse.sitting.map((pId) => ({ roundId: tempRoundId, playerId: pId })),
-      };
-
       setLocalStartedRounds((prev) => [
-        ...prev.map((sr) =>
-          sr.round.id === latestStarted.round.id
-            ? {
-                ...sr,
-                round: { ...sr.round, status: "completed" as const, completedAt: latestStarted.round.startedAt, version: sr.round.version + 1 },
-                matches: sr.matches.map((m) => {
-                  const saved = entriesToSave.find((e) => e.matchId === m.id);
-                  return saved
-                    ? { ...m, status: "completed" as const, team1Score: saved.team1Score, team2Score: saved.team2Score, version: m.version + 1 }
-                    : m;
-                }),
-              }
-            : sr
-        ),
-        optimisticStartedRound,
+        ...completeRound(recordScores(prev, entriesToSave), latestStarted.round.id, latestStarted.round.startedAt),
+        optimisticNextRound(proposalToUse, currentSession.id, latestStarted),
       ]);
       setCurrentSession((prev) => ({
         ...prev,
@@ -1190,20 +1021,9 @@ export function SessionManagerClient({
 
         if (res.ok) {
           clearLineupDraft(lineupDraftKey(currentSession.id));
-          setLocalStartedRounds((prev) => [
-            ...prev.filter((sr) => sr.round.id !== latestStarted.round.id && !sr.round.id.startsWith("temp_")),
-            {
-              ...latestStarted,
-              round: res.data.completedRound,
-              matches: latestStarted.matches.map((m) => {
-                const saved = entriesToSave.find((e) => e.matchId === m.id);
-                return saved
-                  ? { ...m, status: "completed" as const, team1Score: saved.team1Score, team2Score: saved.team2Score, version: m.version + 1 }
-                  : m;
-              }),
-            },
-            res.data.startedRound,
-          ]);
+          setLocalStartedRounds((prev) =>
+            replaceAdvancedRounds(prev, latestStarted, res.data.completedRound, res.data.startedRound, entriesToSave),
+          );
           setCurrentSession((prev) => ({
             ...prev,
             currentRoundNumber: res.data.startedRound.round.roundNumber,
@@ -1250,27 +1070,9 @@ export function SessionManagerClient({
       });
       if (res.ok) {
         setLocalStartedRounds((prev) =>
-          prev.map((sr) => ({
-            ...sr,
-            matches: sr.matches.map((m) =>
-              m.id === matchId
-                ? {
-                    ...m,
-                    status: "completed" as const,
-                    team1Score,
-                    team2Score,
-                    completedAt: res.data?.completedAt ?? m.completedAt ?? new Date(),
-                    version: m.version + 1,
-                  }
-                : m
-            ),
-          }))
+          recordScores(prev, [{ matchId, team1Score, team2Score, completedAt: res.data?.completedAt }], new Date()),
         );
-        setScoreDrafts((prev) => {
-          const next = { ...prev };
-          delete next[matchId];
-          return next;
-        });
+        setScoreDrafts((prev) => withoutDrafts(prev, [matchId]));
         setPickledMatchId(isPickleScore(team1Score, team2Score) ? matchId : null);
       } else if (isStaleSessionError(res.error)) {
         setError(res.error);
@@ -1307,19 +1109,8 @@ export function SessionManagerClient({
 
     // Optimistically mark as cancelled immediately
     const previousRounds = localStartedRounds;
-    setLocalStartedRounds((prev) =>
-      prev.map((sr) => ({
-        ...sr,
-        matches: sr.matches.map((m) =>
-          m.id === matchId ? { ...m, status: "cancelled" as const, version: m.version + 1 } : m
-        ),
-      }))
-    );
-    setScoreDrafts((prev) => {
-      const next = { ...prev };
-      delete next[matchId];
-      return next;
-    });
+    setLocalStartedRounds((prev) => cancelMatch(prev, matchId));
+    setScoreDrafts((prev) => withoutDrafts(prev, [matchId]));
 
     setSavingMatchIds((prev) => new Set([...prev, matchId]));
     try {
@@ -1354,21 +1145,7 @@ export function SessionManagerClient({
     if (proposalToUse) {
       setRegeneratedProposal(proposalToUse);
     }
-    setLocalStartedRounds((prev) =>
-      prev.map((sr) =>
-        sr.round.id === latestStarted.round.id
-          ? {
-              ...sr,
-              round: {
-                ...sr.round,
-                status: "completed" as const,
-                completedAt: latestStarted.round.startedAt,
-                version: sr.round.version + 1,
-              },
-            }
-          : sr
-      )
-    );
+    setLocalStartedRounds((prev) => completeRound(prev, latestStarted.round.id, latestStarted.round.startedAt));
     startGeneratingRound(async () => {
       try {
         const res = await completeRoundAction({
@@ -1653,53 +1430,12 @@ export function SessionManagerClient({
             setPendingMidRoundReturnToSetup(true);
           }
           setLocalStartedRounds((prev) =>
-            prev.map((sr) => {
-              if (sr.round.id !== latestStarted.round.id) return sr;
-              const playingInSr = sr.matchPlayers.some((mp) => mp.playerId === playerId);
-              if (!currentlyPresent && !playingInSr) {
-                if (sr.sits.some((s) => s.playerId === playerId)) return sr;
-                return {
-                  ...sr,
-                  sits: [...sr.sits, { roundId: sr.round.id, playerId }],
-                };
-              }
-              if (currentlyPresent && existingRecord && existingRecord.joinedRound > sr.round.roundNumber) {
-                return {
-                  ...sr,
-                  sits: sr.sits.filter((s) => s.playerId !== playerId),
-                };
-              }
-              return sr;
-            }),
+            updateSitsForAttendance(prev, latestStarted.round.id, playerId, currentlyPresent, existingRecord),
           );
         }
-        setCurrentAttendance((prev) => {
-          const exists = prev.find((a) => a.playerId === playerId);
-          if (!exists) {
-            return [
-              ...prev,
-              {
-                sessionId: currentSession.id,
-                playerId,
-                joinedRound: currentSession.currentRoundNumber + 1,
-                leftRound: !currentlyPresent ? null : currentSession.currentRoundNumber + 1,
-              },
-            ];
-          }
-          return prev.map((a) =>
-            a.playerId === playerId
-              ? {
-                  ...a,
-                  joinedRound: !currentlyPresent
-                    ? a.leftRound === null
-                      ? Math.min(a.joinedRound, currentSession.currentRoundNumber + 1)
-                      : currentSession.currentRoundNumber + 1
-                    : a.joinedRound,
-                  leftRound: !currentlyPresent ? null : currentSession.currentRoundNumber + 1,
-                }
-              : a,
-          );
-        });
+        setCurrentAttendance((prev) =>
+          updateAttendance(prev, currentSession.id, playerId, currentlyPresent, currentSession.currentRoundNumber),
+        );
       } else {
         setError(res.error);
       }
@@ -1734,13 +1470,7 @@ export function SessionManagerClient({
           if (canManage && latestRoundSavedScores === 0 && !hasUnsavedScores && latestRoundPickupGames === 0) {
             setPendingMidRoundReturnToSetup(true);
           }
-          setLocalStartedRounds((prev) =>
-            prev.map((sr) =>
-              sr.round.id === latestStarted.round.id && !sr.sits.some((s) => s.playerId === newPlayer.id)
-                ? { ...sr, sits: [...sr.sits, { roundId: sr.round.id, playerId: newPlayer.id }] }
-                : sr,
-            ),
-          );
+          setLocalStartedRounds((prev) => addSitOut(prev, latestStarted.round.id, newPlayer.id));
         }
         setCurrentAttendance((prev) => [
           ...prev,
@@ -1784,21 +1514,7 @@ export function SessionManagerClient({
       });
       if (res.ok) {
         setLocalStartedRounds((prev) =>
-          prev.map((sr) => ({
-            ...sr,
-            matches: sr.matches.map((m) =>
-              m.id === matchId
-                ? {
-                    ...m,
-                    team1Score: t1,
-                    team2Score: t2,
-                    status: "completed" as const,
-                    completedAt: res.data?.completedAt ?? m.completedAt ?? new Date(),
-                    version: m.version + 1,
-                  }
-                : m
-            ),
-          }))
+          recordScores(prev, [{ matchId, team1Score: t1, team2Score: t2, completedAt: res.data?.completedAt }], new Date()),
         );
         setEditingHistoricalMatchId(null);
       } else {
@@ -1823,14 +1539,7 @@ export function SessionManagerClient({
         idempotencyKey: createIdempotencyKey(`hist_cancel_${matchId}`),
       });
       if (res.ok) {
-        setLocalStartedRounds((prev) =>
-          prev.map((sr) => ({
-            ...sr,
-            matches: sr.matches.map((m) =>
-              m.id === matchId ? { ...m, status: "cancelled" as const, version: m.version + 1 } : m
-            ),
-          }))
-        );
+        setLocalStartedRounds((prev) => cancelMatch(prev, matchId));
         setEditingHistoricalMatchId(null);
       } else {
         setError(res.error);
@@ -1885,16 +1594,7 @@ export function SessionManagerClient({
   const handleScoreChange = (matchId: string, team: "team1" | "team2", value: string) => {
     const match = scoreEntries.find((entry) => entry.id === matchId);
     if (!match) return;
-    setScoreDrafts((previous) => ({
-      ...previous,
-      [matchId]: {
-        ...(previous[matchId] ?? {
-          team1: match.team1Score !== null ? String(match.team1Score) : "",
-          team2: match.team2Score !== null ? String(match.team2Score) : "",
-        }),
-        [team]: value,
-      },
-    }));
+    setScoreDrafts((previous) => withDraftScore(previous, match, team, value));
   };
 
   const isCompletedSession = currentSession.status === "completed";
