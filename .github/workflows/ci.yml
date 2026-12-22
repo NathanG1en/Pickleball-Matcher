@@ -59,8 +59,9 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_DB: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
+        # Port below Linux's ephemeral range (32768-60999) to avoid runner socket collisions.
         ports:
-          - 54322:5432
+          - 15432:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 10s
@@ -68,8 +69,8 @@ jobs:
           --health-retries 5
 
     env:
-      DATABASE_URL: postgresql://postgres@127.0.0.1:54322/postgres
-      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:54322/test_db
+      DATABASE_URL: postgresql://postgres@127.0.0.1:15432/postgres
+      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:15432/test_db
       DISPOSABLE_POSTGRES_TESTS: "1"
       ORGANIZER_SESSION_SECRET: ci-secret-that-is-at-least-thirty-two-bytes-long-now
       ORGANIZER_FINGERPRINT_SECRET: ci-fingerprint-secret-at-least-thirty-two-bytes
@@ -91,7 +92,7 @@ jobs:
       - name: Maintenance CLI Permissions and Transaction Tests
         run: npm run test:maintenance
         env:
-          MAINTENANCE_TEST_ADMIN_URL: postgresql://postgres@127.0.0.1:54322/postgres
+          MAINTENANCE_TEST_ADMIN_URL: postgresql://postgres@127.0.0.1:15432/postgres
 
       - name: Setup Test Database
         run: node scripts/create-test-db.js
@@ -125,8 +126,9 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_DB: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
+        # Port below Linux's ephemeral range (32768-60999) to avoid runner socket collisions.
         ports:
-          - 54322:5432
+          - 15432:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 2s
@@ -134,8 +136,8 @@ jobs:
           --health-retries 15
 
     env:
-      DATABASE_URL: postgresql://postgres@127.0.0.1:54322/postgres
-      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:54322/test_db
+      DATABASE_URL: postgresql://postgres@127.0.0.1:15432/postgres
+      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:15432/test_db
       DISPOSABLE_POSTGRES_TESTS: "1"
       ORGANIZER_SESSION_SECRET: ci-secret-that-is-at-least-thirty-two-bytes-long-now
       ORGANIZER_FINGERPRINT_SECRET: ci-fingerprint-secret-at-least-thirty-two-bytes
