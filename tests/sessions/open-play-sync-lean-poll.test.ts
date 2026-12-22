@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import * as actionContext from "@/app/actions/action-context";
 import { GET } from "@/app/api/groups/[groupId]/sessions/[sessionId]/open-play-sync/route";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("@/app/actions/action-context", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/app/actions/action-context")>();
@@ -39,9 +39,9 @@ describe("Open Play sync only loads the full round history when something change
         ({ matchId: "mat_1", playerId: playerId as string, team: team as 1 | 2, ratingBefore: null, ratingAfter: null })),
       sits: [],
     });
-    actionContext.setActionRepository(repo);
+    setTestDependencies({ repository: repo });
   });
-  afterEach(() => { actionContext.setActionRepository(null); vi.restoreAllMocks(); });
+  afterEach(() => { setTestDependencies(null); vi.restoreAllMocks(); });
 
   it("answers an unchanged poll without loading the full history, and a changed one with the new state", async () => {
     const first = await (await poll()).json();
