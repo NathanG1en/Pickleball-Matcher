@@ -81,6 +81,48 @@ const proposal: RoundProposal = {
   sitting: ["p9"],
 };
 
+/** Four finished rounds, so Rounds shows "Show All": a cancelled match, a pickup court, a 1v1 and a former player. */
+function manyRounds(): StartedRoundRecord[] {
+  const round = (n: number, status: "completed" | "started" = "completed"): StartedRoundRecord["round"] => ({
+    id: `rnd_m${n}`, sessionId, roundNumber: n, status, seed: n, scoreBreakdown: breakdown,
+    createdAt: at(n * 10), startedAt: at(n * 10), completedAt: status === "completed" ? at(n * 10 + 8) : null, version: 2,
+  });
+  const team = (matchId: string, ids: string[], team: 1 | 2, before = 1200, after = 1204) =>
+    ids.map((playerId) => ({ matchId, playerId, team, ratingBefore: before, ratingAfter: after }));
+  return [
+    {
+      round: round(1),
+      matches: [
+        { id: "mm_1a", roundId: "rnd_m1", courtNumber: 1, team1Score: 11, team2Score: 9, status: "completed", completedAt: at(17), version: 2 },
+        { id: "mm_1b", roundId: "rnd_m1", courtNumber: 2, team1Score: null, team2Score: null, status: "cancelled", completedAt: null, version: 3 },
+      ],
+      matchPlayers: [...team("mm_1a", ["p1", "p2"], 1), ...team("mm_1a", ["p3", "p4"], 2, 1200, 1196), ...team("mm_1b", ["p5", "p6"], 1), ...team("mm_1b", ["p7", "p8"], 2)],
+      sits: [{ roundId: "rnd_m1", playerId: "p9" }],
+    },
+    {
+      round: round(2),
+      matches: [
+        { id: "mm_2a", roundId: "rnd_m2", courtNumber: 1, team1Score: 6, team2Score: 11, status: "completed", completedAt: at(26), version: 2 },
+        { id: "mm_2b", roundId: "rnd_m2", courtNumber: 3, team1Score: 11, team2Score: 2, status: "completed", completedAt: null, version: 2 },
+      ],
+      matchPlayers: [...team("mm_2a", ["p1", "p5"], 1, 1204, 1199), ...team("mm_2a", ["p2", "p6"], 2), ...team("mm_2b", ["p3"], 1), ...team("mm_2b", ["p7"], 2), ...team("mm_2b", ["p_gone"], 2)],
+      sits: [],
+    },
+    {
+      round: round(3),
+      matches: [{ id: "mm_3a", roundId: "rnd_m3", courtNumber: 1, team1Score: 11, team2Score: 11, status: "completed", completedAt: at(95), version: 2 }],
+      matchPlayers: [...team("mm_3a", ["p4", "p8"], 1), ...team("mm_3a", ["p9", "p6"], 2)],
+      sits: [{ roundId: "rnd_m3", playerId: "p1" }, { roundId: "rnd_m3", playerId: "p_gone" }],
+    },
+    {
+      round: round(4),
+      matches: [{ id: "mm_4a", roundId: "rnd_m4", courtNumber: 2, team1Score: 4, team2Score: 11, status: "completed", completedAt: at(48), version: 2 }],
+      matchPlayers: [...team("mm_4a", ["p1", "p3"], 1), ...team("mm_4a", ["p2", "p4"], 2)],
+      sits: [],
+    },
+  ];
+}
+
 const base: SessionManagerClientProps = {
   groupId, groupName: "Downtown Club", session: activeSession, players, attendance, startedRounds: [completedRound],
   initialProposal: proposal, canManage: true, isOrganizer: true, isHost: true, currentViewerPlayerId: "p1",
@@ -147,6 +189,47 @@ describe("SessionManagerClient markup (#233)", () => {
 
   it("proposal error", () => {
     expect(render({ initialProposal: null, initialProposalError: "Could not build a lineup." })).toMatchSnapshot();
+  });
+
+  it("completed session with four rounds, cancelled and pickup matches", () => {
+    expect(render({
+      session: { ...activeSession, status: "completed", endedAt: at(130), currentRoundNumber: 4 },
+      players: [...players, { ...players[0], id: "p_gone", name: "Gone Guest", active: false }],
+      startedRounds: manyRounds(), initialProposal: null, canReviseCompletedSession: true,
+    })).toMatchSnapshot();
+  });
+
+  it("completed session, member who can revise, not a player", () => {
+    expect(render({
+      session: { ...activeSession, status: "completed", endedAt: at(130), currentRoundNumber: 4, name: null },
+      startedRounds: manyRounds(), initialProposal: null, canManage: false, isOrganizer: false, isHost: false,
+      canReviseCompletedSession: true, currentViewerPlayerId: null, groupName: undefined,
+    })).toMatchSnapshot();
+  });
+
+  it("completed session with no rounds", () => {
+    expect(render({
+      session: { ...activeSession, status: "completed", endedAt: at(1), currentRoundNumber: 0 },
+      startedRounds: [], initialProposal: null, canManage: false, isOrganizer: false, isHost: false,
+    })).toMatchSnapshot();
+  });
+
+  it("round in progress with past rounds, cancelled and pickup matches", () => {
+    const rounds = manyRounds();
+    const live = { ...rounds[3], round: { ...rounds[3].round, status: "started" as const, completedAt: null },
+      matches: rounds[3].matches.map((m) => ({ ...m, status: "pending" as const, team1Score: null, team2Score: null, completedAt: null })) };
+    expect(render({
+      session: { ...activeSession, currentRoundNumber: 4 },
+      players: [...players, { ...players[0], id: "p_gone", name: "Gone Guest", active: false }],
+      startedRounds: [...rounds.slice(0, 3), live], initialProposal: null,
+    })).toMatchSnapshot();
+  });
+
+  it("past rounds, member view", () => {
+    expect(render({
+      session: { ...activeSession, currentRoundNumber: 4 }, startedRounds: manyRounds(), canManage: false, isOrganizer: false,
+      isHost: false, currentViewerPlayerId: "p2",
+    })).toMatchSnapshot();
   });
 
   const tabs: SessionSettingsTab[] = ["attendance", "court_config", "partners", "stay_together", "preferences"];
