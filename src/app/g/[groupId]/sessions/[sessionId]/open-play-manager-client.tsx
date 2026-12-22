@@ -42,10 +42,18 @@ import {
   dismissDuplicateWarning,
   useDismissedDuplicates,
 } from "@/lib/storage/dismissed-duplicates";
+import { areGamesDuplicate } from "@/lib/sessions/duplicate-games";
 import {
-  areGamesDuplicate,
-  detectDuplicateMatchPairs,
-} from "@/lib/sessions/duplicate-games";
+  duplicateGamePairs,
+  filterGames,
+  listOpenPlayGames,
+  mergeServerGames,
+  numberGames,
+  openPlayStandings,
+  sessionDuration,
+  viewerStanding,
+  viewerTimeRange as viewerTimeRangeIn,
+} from "@/lib/open-play/open-play-games";
 import { useRouter } from "next/navigation";
 import {
   addOpenPlayGuestAction,
@@ -320,142 +328,38 @@ export function OpenPlayManagerClient({
   const [localStartedRounds, setLocalStartedRounds] = useState<readonly StartedRoundRecord[]>(startedRounds);
   if (startedRounds !== prevStartedRounds) {
     setPrevStartedRounds(startedRounds);
-    const serverMatchIds = new Set(startedRounds.flatMap((sr) => sr.matches.map((m) => m.id)));
-    const pendingLocalMatches = localStartedRounds.flatMap((sr) =>
-      sr.matches.filter((m) => !serverMatchIds.has(m.id))
-    );
-    const pendingLocalMatchPlayers = localStartedRounds.flatMap((sr) =>
-      sr.matchPlayers.filter((mp) => !serverMatchIds.has(mp.matchId))
-    );
-    if (startedRounds.length > 0) {
-      setLocalStartedRounds(
-        startedRounds.map((sr, idx) =>
-          idx === 0
-            ? {
-                ...sr,
-                matches: [...sr.matches, ...pendingLocalMatches],
-                matchPlayers: [...sr.matchPlayers, ...pendingLocalMatchPlayers],
-              }
-            : sr
-        )
-      );
-    } else if (pendingLocalMatches.length > 0) {
-      setLocalStartedRounds(localStartedRounds);
-    } else {
-      setLocalStartedRounds(startedRounds);
-    }
+    setLocalStartedRounds(mergeServerGames(startedRounds, localStartedRounds));
   }
 
   const [deletedMatchIds, setDeletedMatchIds] = useState<Set<string>>(() => new Set());
   const [gamesFilter, setGamesFilter] = useState<"all" | "my_games">("all");
 
   // Games list from started rounds (excludes deleted/cancelled games)
-  const allMatches = useMemo(() => localStartedRounds.flatMap((sr) =>
-    sr.matches
-      .filter((m) => m.status !== "cancelled" && !deletedMatchIds.has(m.id))
-      .map((m) => {
-        const t1MPs = sr.matchPlayers.filter((mp) => mp.matchId === m.id && mp.team === 1);
-        const t2MPs = sr.matchPlayers.filter((mp) => mp.matchId === m.id && mp.team === 2);
-        const t1 = t1MPs.map((mp) => playerMap.get(mp.playerId)?.name ?? mp.playerId);
-        const t2 = t2MPs.map((mp) => playerMap.get(mp.playerId)?.name ?? mp.playerId);
-        return {
-          ...m,
-          team1PlayerIds: t1MPs.map((mp) => mp.playerId),
-          team2PlayerIds: t2MPs.map((mp) => mp.playerId),
-          team1Names: t1,
-          team2Names: t2,
-        };
-      }),
-  ), [localStartedRounds, playerMap, deletedMatchIds]);
+  const allMatches = useMemo(
+    () => listOpenPlayGames(localStartedRounds, playerMap, deletedMatchIds),
+    [localStartedRounds, playerMap, deletedMatchIds],
+  );
 
   const completedMatches = useMemo(
     () => allMatches.filter((m) => m.status === "completed"),
     [allMatches],
   );
 
-  const numberedMatches = useMemo(
-    () => allMatches.map((m, idx) => ({ match: m, gameNumber: idx + 1 })),
-    [allMatches],
+  const numberedMatches = useMemo(() => numberGames(allMatches), [allMatches]);
+
+  const visibleMatches = useMemo(
+    () => filterGames(numberedMatches, gamesFilter, currentViewerPlayerId),
+    [numberedMatches, gamesFilter, currentViewerPlayerId],
   );
 
-  const visibleMatches = useMemo(() => {
-    if (gamesFilter === "my_games" && currentViewerPlayerId) {
-      return numberedMatches.filter(
-        ({ match }) =>
-          match.team1PlayerIds.includes(currentViewerPlayerId) ||
-          match.team2PlayerIds.includes(currentViewerPlayerId),
-      );
-    }
-    return numberedMatches;
-  }, [numberedMatches, gamesFilter, currentViewerPlayerId]);
+  const duplicateMatchPairs = useMemo(() => duplicateGamePairs(allMatches), [allMatches]);
 
-  const duplicateMatchPairs = useMemo(() => {
-    const candidates = allMatches
-      .map((m, idx) => ({
-        id: m.id,
-        gameNumber: idx + 1,
-        team1PlayerIds: m.team1PlayerIds,
-        team2PlayerIds: m.team2PlayerIds,
-        team1Score: m.team1Score,
-        team2Score: m.team2Score,
-        completedAt: m.completedAt,
-      }))
-      .filter((m) => m.team1Score !== null && m.team2Score !== null);
-    return detectDuplicateMatchPairs(candidates);
-  }, [allMatches]);
+  const openPlayPlayerStats = useMemo(
+    () => openPlayStandings(checkedInPlayers, completedMatches, playerMap),
+    [checkedInPlayers, completedMatches, playerMap],
+  );
 
-  const openPlayPlayerStats = useMemo(() => {
-    const participantIds = new Set<string>();
-    for (const p of checkedInPlayers) {
-      participantIds.add(p.id);
-    }
-    for (const m of completedMatches) {
-      for (const id of [...m.team1PlayerIds, ...m.team2PlayerIds]) {
-        participantIds.add(id);
-      }
-    }
-
-    return Array.from(participantIds)
-      .map((pId) => {
-        const player = playerMap.get(pId);
-        let gamesPlayed = 0;
-        let wins = 0;
-        let losses = 0;
-
-        for (const m of completedMatches) {
-          if (m.team1Score === null || m.team2Score === null) continue;
-          const isT1 = m.team1PlayerIds.includes(pId);
-          const isT2 = m.team2PlayerIds.includes(pId);
-          if (!isT1 && !isT2) continue;
-          gamesPlayed += 1;
-          if (isT1 && m.team1Score > m.team2Score) wins += 1;
-          else if (isT2 && m.team2Score > m.team1Score) wins += 1;
-          else losses += 1;
-        }
-
-        const winRate = gamesPlayed > 0 ? Math.round((wins / gamesPlayed) * 100) : 0;
-        return {
-          id: pId,
-          name: player?.name ?? pId,
-          gamesPlayed,
-          wins,
-          losses,
-          winRate,
-        };
-      })
-      .sort((a, b) => b.wins - a.wins || b.winRate - a.winRate || a.name.localeCompare(b.name));
-  }, [checkedInPlayers, completedMatches, playerMap]);
-
-  const viewerSessionStats = currentViewerPlayerId
-    ? openPlayPlayerStats.find((stat) => stat.id === currentViewerPlayerId) ?? {
-        id: currentViewerPlayerId,
-        name: playerMap.get(currentViewerPlayerId)?.name ?? "You",
-        gamesPlayed: 0,
-        wins: 0,
-        losses: 0,
-        winRate: 0,
-      }
-    : null;
+  const viewerSessionStats = viewerStanding(openPlayPlayerStats, currentViewerPlayerId, playerMap);
 
   const viewerRatingChange = useMemo(
     () => computeViewerRatingChange(localStartedRounds, currentViewerPlayerId, deletedMatchIds),
@@ -465,47 +369,18 @@ export function OpenPlayManagerClient({
   const [showReviseSession, setShowReviseSession] = useState(false);
   const [reviseTab, setReviseTab] = useState<"game" | "players">("game");
 
-  const formatDurationMinutes = (startMs: number, endMs: number): string => {
-    const diffMinutes = Math.max(1, Math.round((endMs - startMs) / (1000 * 60)));
-    const hours = Math.floor(diffMinutes / 60);
-    const mins = diffMinutes % 60;
-    return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
-  };
-
-  let durationFormatted: string | null = null;
-  if (currentSession.endedAt && currentSession.startedAt) {
-    const startMs = new Date(currentSession.startedAt).getTime();
-    const endMs = new Date(currentSession.endedAt).getTime();
-    durationFormatted = formatDurationMinutes(startMs, endMs);
-  }
+  const durationFormatted = sessionDuration(currentSession);
 
   const viewerAttendance = currentViewerPlayerId
     ? localAttendance.find((a) => a.playerId === currentViewerPlayerId)
     : undefined;
 
-  let viewerTimeRange: { start: Date; end: Date; durationFormatted: string } | null = null;
-  if (
-    currentSession.endedAt &&
-    currentSession.startedAt &&
-    currentViewerPlayerId &&
-    (viewerAttendance || (viewerSessionStats && viewerSessionStats.gamesPlayed > 0))
-  ) {
-    const sessionStartMs = new Date(currentSession.startedAt).getTime();
-    const sessionEndMs = new Date(currentSession.endedAt).getTime();
-    const rawJoinedMs = viewerAttendance?.joinedAt
-      ? new Date(viewerAttendance.joinedAt).getTime()
-      : sessionStartMs;
-    const rawLeftMs = viewerAttendance?.leftAt
-      ? new Date(viewerAttendance.leftAt).getTime()
-      : sessionEndMs;
-    const clampedStartMs = Math.min(sessionEndMs, Math.max(sessionStartMs, rawJoinedMs));
-    const clampedEndMs = Math.min(sessionEndMs, Math.max(clampedStartMs, rawLeftMs));
-    viewerTimeRange = {
-      start: new Date(clampedStartMs),
-      end: new Date(clampedEndMs),
-      durationFormatted: formatDurationMinutes(clampedStartMs, clampedEndMs),
-    };
-  }
+  const viewerTimeRange = viewerTimeRangeIn(
+    currentSession,
+    viewerAttendance,
+    currentViewerPlayerId,
+    viewerSessionStats?.gamesPlayed ?? 0,
+  );
 
   // User/client-local match submission state
   const isViewerPresent = Boolean(
