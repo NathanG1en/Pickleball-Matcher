@@ -1,6 +1,7 @@
 import { canonicalPairs, validateStayTogetherPairs, validateStayTogetherLineup } from "@/lib/matchmaking/stay-together";
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import { DomainError } from "@/lib/domain/errors";
+import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import { replayRatings } from "@/lib/domain/rating-replay";
 import { replayRatingsAndSynergies, replaySynergies } from "@/lib/domain/synergy-replay";
@@ -95,6 +96,12 @@ export class SessionService {
       leftRound: null,
     }));
     return this.repository.transaction(async (repository) => {
+      // A stale open play session closes in the same transaction, behind the lock open play
+      // starts take (#225), instead of in a separate write before this one.
+      await repository.lockGroupSessionStart(input.groupId);
+      const activeOpenPlay = (await repository.listSessions(input.groupId))
+        .find((existing) => existing.status === "active" && existing.type === "open_play");
+      if (activeOpenPlay) await autoCloseOpenPlaySessionIfInactive(repository, activeOpenPlay, now);
       await repository.insertSession(session, attendance);
       return session;
     });
