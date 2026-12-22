@@ -1,15 +1,15 @@
 import { AuthorizationError } from "@/lib/auth/authorize";
 import { can, type GroupAccess } from "@/lib/auth/group-access";
+import { OpenPlaySession, type GameLineup } from "@/lib/domain/open-play";
+import { openPlayStore, type OpenPlayStore } from "@/lib/domain/open-play-store";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import type {
   AttendanceRecord,
-  MatchPlayerRecord,
   MatchRecord,
   PlayerRecord,
   SessionRecord,
   SessionServiceDependencies,
-  StartedRoundRecord,
 } from "@/lib/domain/types";
 import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
 
@@ -19,6 +19,10 @@ import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-aut
  * nothing half-written and a check can't go stale before its write. Server actions only parse
  * input, build the caller's GroupAccess and revalidate pages.
  *
+ * The rules of open play itself (who counts as present, how games are timed and numbered,
+ * when a session ends) belong to the OpenPlaySession aggregate (#230), and the store loads and
+ * saves it. This service adds the group policy and the rating replay around them.
+ *
  * Expected refusals come back as `{ ok: false, error }` with the messages the actions have
  * always shown; anything unexpected throws and rolls the transaction back.
  */
@@ -27,39 +31,14 @@ export type OpenPlayResult<T> = { ok: true; data: T } | { ok: false; error: stri
 
 export const SESSION_REVISION_WINDOW_CLOSED_ERROR = "The editing window for this session has closed.";
 
-const BACKDATE_THRESHOLD_MS = 18 * 60 * 60 * 1000;
-
-const EMPTY_SCORE_BREAKDOWN = {
-  playingTime: 0,
-  consecutiveSit: 0,
-  partnerRepeat: 0,
-  skillBalance: 0,
-  opponentRepeat: 0,
-  tieBreak: 0,
-  total: 0,
-};
-
-function isBackdatedOpenPlaySession(session: SessionRecord, now: Date): boolean {
-  return now.getTime() - session.startedAt.getTime() > BACKDATE_THRESHOLD_MS;
-}
-
 const fail = (error: string) => ({ ok: false as const, error });
 const done = <T>(data: T) => ({ ok: true as const, data });
 
-export interface GameInput {
+export interface GameInput extends GameLineup {
   readonly groupId: string;
   readonly sessionId: string;
   readonly team1PlayerIds: readonly string[];
   readonly team2PlayerIds: readonly string[];
-  readonly team1Score: number;
-  readonly team2Score: number;
-}
-
-function gameMatchPlayers(matchId: string, input: GameInput): MatchPlayerRecord[] {
-  return [
-    ...input.team1PlayerIds.map((playerId) => ({ matchId, playerId, team: 1 as const, ratingBefore: null, ratingAfter: null })),
-    ...input.team2PlayerIds.map((playerId) => ({ matchId, playerId, team: 2 as const, ratingBefore: null, ratingAfter: null })),
-  ];
 }
 
 export class OpenPlayService {
@@ -68,11 +47,22 @@ export class OpenPlayService {
     private readonly dependencies: SessionServiceDependencies,
   ) {}
 
+  private store(repository: DomainRepository): OpenPlayStore {
+    return openPlayStore(repository, this.dependencies);
+  }
+
   /** The session as a write sees it: one past the inactivity window is closed first (#231). */
-  private async loadSession(repository: DomainRepository, sessionId: string): Promise<SessionRecord | null> {
-    const session = await repository.getSession(sessionId);
-    if (!session) return null;
-    return (await autoCloseOpenPlaySessionIfInactive(repository, session, this.dependencies.now())).session;
+  private async load(repository: DomainRepository, store: OpenPlayStore, sessionId: string): Promise<OpenPlaySession | null> {
+    const now = this.dependencies.now();
+    const openPlay = await store.load(sessionId);
+    if (!openPlay || !openPlay.shouldAutoClose(now)) return openPlay;
+    // Close it behind the rating lock, checking again once the lock is held.
+    await repository.lockSynergyState();
+    const fresh = await store.load(sessionId);
+    if (!fresh || !fresh.shouldAutoClose(now)) return fresh;
+    await store.saveEnded(fresh, fresh.autoCloseEndedAt(now));
+    await replayRatingsAndSynergies(fresh.session.groupId, repository);
+    return store.load(sessionId);
   }
 
   /** Who may revise an ended session, with the message each action shows when refused. */
@@ -88,14 +78,16 @@ export class OpenPlayService {
    */
   private async changeableSession(
     repository: DomainRepository,
+    store: OpenPlayStore,
     access: GroupAccess,
     groupId: string,
     sessionId: string,
     endedRefusal: string,
     options: { checkViewWhileActive: boolean },
-  ): Promise<OpenPlayResult<SessionRecord>> {
-    const session = await this.loadSession(repository, sessionId);
-    if (!session || session.groupId !== groupId) return fail("Open play session not found.");
+  ): Promise<OpenPlayResult<OpenPlaySession>> {
+    const openPlay = await this.load(repository, store, sessionId);
+    if (!openPlay || openPlay.session.groupId !== groupId) return fail("Open play session not found.");
+    const { session } = openPlay;
     if (session.status !== "active" && session.status !== "completed") return fail("Active open play session not found.");
     if (session.status === "active" && options.checkViewWhileActive && !(await can(access, "view_session")).allowed) {
       return fail("Open play session not found.");
@@ -104,34 +96,30 @@ export class OpenPlayService {
       const refusal = await this.revisionRefusal(access, session, endedRefusal);
       if (refusal) return fail(refusal);
     }
-    return done(session);
+    return done(openPlay);
+  }
+
+  /** An active open play session of this group. */
+  private async activeSession(
+    repository: DomainRepository,
+    store: OpenPlayStore,
+    groupId: string,
+    sessionId: string,
+  ): Promise<OpenPlaySession | null> {
+    const openPlay = await this.load(repository, store, sessionId);
+    if (!openPlay || openPlay.session.groupId !== groupId || openPlay.session.status !== "active") return null;
+    return openPlay;
   }
 
   /** While a session runs, only organizers and checked-in players change its games. */
-  private async liveGameRefusal(
-    repository: DomainRepository,
-    access: GroupAccess,
-    session: SessionRecord,
-    message: string,
-  ): Promise<string | null> {
+  private async liveGameRefusal(access: GroupAccess, openPlay: OpenPlaySession, message: string): Promise<string | null> {
     if (await access.isOrganizer()) return null;
-    const attendance = await repository.listAttendance(session.id);
     const callerPlayer = await access.accountPlayer();
-    const isCheckedIn = callerPlayer && attendance.some((a) => a.playerId === callerPlayer.id && a.leftRound === null);
-    return isCheckedIn ? null : message;
+    return callerPlayer && openPlay.isCheckedIn(callerPlayer.id) ? null : message;
   }
 
-  private async presentPlayerIds(repository: DomainRepository, session: SessionRecord): Promise<Set<string>> {
-    const [attendance, groupPlayers] = await Promise.all([
-      repository.listAttendance(session.id),
-      repository.listPlayers(session.groupId, { includeInactive: false }),
-    ]);
-    const activePlayerIds = new Set(groupPlayers.map((p) => p.id));
-    return new Set(attendance.filter((a) => a.leftRound === null && activePlayerIds.has(a.playerId)).map((a) => a.playerId));
-  }
-
-  private joinedAt(session: SessionRecord, existing: AttendanceRecord | undefined, now: Date): Date {
-    return existing?.joinedAt ?? (isBackdatedOpenPlaySession(session, now) ? session.startedAt : now);
+  private async activeRosterIds(repository: DomainRepository, groupId: string): Promise<Set<string>> {
+    return new Set((await repository.listPlayers(groupId, { includeInactive: false })).map((p) => p.id));
   }
 
   async start(
@@ -165,41 +153,19 @@ export class OpenPlayService {
       const groupPlayers = await repository.listPlayers(input.groupId, { includeInactive: false });
       const callerPlayer = access.accountId ? groupPlayers.find((p) => p.accountId === access.accountId) : null;
       const sessionId = this.dependencies.nextId("session");
-      const session: SessionRecord = {
-        id: sessionId,
-        groupId: input.groupId,
-        name: input.name?.trim() ? input.name.trim() : null,
-        courtCount: 1,
-        courtPlayerCounts: [4],
-        status: "active",
-        currentRoundNumber: 1,
-        startedAt: sessionStartedAt,
-        endedAt: null,
-        version: 1,
-        type: "open_play",
-      };
-      const attendance: AttendanceRecord[] = callerPlayer
+      const checkedIn: AttendanceRecord[] = callerPlayer
         ? [{ sessionId, playerId: callerPlayer.id, joinedRound: 1, leftRound: null, joinedAt: sessionStartedAt, leftAt: null }]
         : [];
-      await repository.insertSession(session, attendance);
-      await repository.insertStartedRound({
-        round: {
-          id: this.dependencies.nextId("round"),
-          sessionId,
-          roundNumber: 1,
-          status: "started",
-          seed: this.dependencies.nextSeed(),
-          scoreBreakdown: EMPTY_SCORE_BREAKDOWN,
-          createdAt: now,
-          startedAt: sessionStartedAt,
-          completedAt: null,
-          version: 1,
-        },
-        matches: [],
-        matchPlayers: [],
-        sits: [],
+      const openPlay = OpenPlaySession.start({
+        id: sessionId,
+        groupId: input.groupId,
+        name: input.name,
+        startedAt: sessionStartedAt,
+        recordedAt: now,
+        checkedIn,
       });
-      return session;
+      await this.store(repository).create(openPlay);
+      return openPlay.session;
     });
     return session ? done(session) : fail("An active session is already in progress for this group.");
   }
@@ -214,18 +180,11 @@ export class OpenPlayService {
         : (guestPlayerId ? groupPlayers.find((p) => p.id === guestPlayerId) : null);
       if (!player) return fail("You must be a member of this group to join.");
 
-      const session = await this.loadSession(repository, input.sessionId);
-      if (!session || session.groupId !== input.groupId || session.status !== "active") {
-        return fail("Active open play session not found.");
-      }
+      const openPlay = await this.activeSession(repository, this.store(repository), input.groupId, input.sessionId);
+      if (!openPlay) return fail("Active open play session not found.");
 
-      const now = this.dependencies.now();
-      const existing = (await repository.listAttendance(session.id)).find((a) => a.playerId === player.id);
-      await repository.saveAttendance({
-        sessionId: session.id, playerId: player.id, joinedRound: 1, leftRound: null,
-        joinedAt: this.joinedAt(session, existing, now), leftAt: null,
-      });
-      return done(session);
+      await repository.saveAttendance(openPlay.checkIn(player.id, this.dependencies.now()));
+      return done(openPlay.session);
     });
   }
 
@@ -234,21 +193,16 @@ export class OpenPlayService {
     input: { groupId: string; sessionId: string; playerId: string },
   ): Promise<OpenPlayResult<SessionRecord>> {
     return this.repository.transaction(async (repository) => {
-      const changeable = await this.changeableSession(repository, access, input.groupId, input.sessionId,
-        "Only organizers can add players to an ended session.", { checkViewWhileActive: true });
+      const changeable = await this.changeableSession(repository, this.store(repository), access, input.groupId,
+        input.sessionId, "Only organizers can add players to an ended session.", { checkViewWhileActive: true });
       if (!changeable.ok) return changeable;
-      const session = changeable.data;
+      const openPlay = changeable.data;
 
       const player = (await repository.listPlayers(input.groupId, { includeInactive: false })).find((p) => p.id === input.playerId);
       if (!player) return fail("Player not found in group.");
 
-      const now = this.dependencies.now();
-      const existing = (await repository.listAttendance(session.id)).find((a) => a.playerId === player.id);
-      await repository.saveAttendance({
-        sessionId: session.id, playerId: player.id, joinedRound: 1, leftRound: null,
-        joinedAt: this.joinedAt(session, existing, now), leftAt: null,
-      });
-      return done(session);
+      await repository.saveAttendance(openPlay.checkIn(player.id, this.dependencies.now()));
+      return done(openPlay.session);
     });
   }
 
@@ -258,18 +212,14 @@ export class OpenPlayService {
     input: { groupId: string; sessionId: string; guest: PlayerRecord },
   ): Promise<OpenPlayResult<{ session: SessionRecord; guest: PlayerRecord }>> {
     return this.repository.transaction(async (repository) => {
-      const changeable = await this.changeableSession(repository, access, input.groupId, input.sessionId,
-        "Only organizers can add guests to an ended session.", { checkViewWhileActive: true });
+      const changeable = await this.changeableSession(repository, this.store(repository), access, input.groupId,
+        input.sessionId, "Only organizers can add guests to an ended session.", { checkViewWhileActive: true });
       if (!changeable.ok) return changeable;
-      const session = changeable.data;
+      const openPlay = changeable.data;
 
-      const now = this.dependencies.now();
       await repository.createPlayer(input.guest);
-      await repository.saveAttendance({
-        sessionId: session.id, playerId: input.guest.id, joinedRound: 1, leftRound: null,
-        joinedAt: isBackdatedOpenPlaySession(session, now) ? session.startedAt : now, leftAt: null,
-      });
-      return done({ session, guest: input.guest });
+      await repository.saveAttendance(openPlay.checkIn(input.guest.id, this.dependencies.now()));
+      return done({ session: openPlay.session, guest: input.guest });
     });
   }
 
@@ -278,19 +228,12 @@ export class OpenPlayService {
     input: { groupId: string; sessionId: string; playerId: string },
   ): Promise<OpenPlayResult<SessionRecord>> {
     return this.repository.transaction(async (repository) => {
-      const session = await this.loadSession(repository, input.sessionId);
-      if (!session || session.groupId !== input.groupId || session.status !== "active") {
-        return fail("Active open play session not found.");
-      }
+      const openPlay = await this.activeSession(repository, this.store(repository), input.groupId, input.sessionId);
+      if (!openPlay) return fail("Active open play session not found.");
       if (!(await can(access, "view_session")).allowed) return fail("Open play session not found.");
 
-      const now = this.dependencies.now();
-      const existing = (await repository.listAttendance(session.id)).find((a) => a.playerId === input.playerId);
-      await repository.saveAttendance({
-        sessionId: session.id, playerId: input.playerId, joinedRound: 1, leftRound: 1,
-        joinedAt: existing?.joinedAt ?? session.startedAt, leftAt: now,
-      });
-      return done(session);
+      await repository.saveAttendance(openPlay.checkOut(input.playerId, this.dependencies.now()));
+      return done(openPlay.session);
     });
   }
 
@@ -300,63 +243,22 @@ export class OpenPlayService {
   ): Promise<OpenPlayResult<{ session: SessionRecord; match: MatchRecord }>> {
     return this.repository.transaction(async (repository) => {
       await repository.lockSynergyState();
-      const changeable = await this.changeableSession(repository, access, input.groupId, input.sessionId,
+      const store = this.store(repository);
+      const changeable = await this.changeableSession(repository, store, access, input.groupId, input.sessionId,
         "Only organizers can add games to an ended session.", { checkViewWhileActive: true });
       if (!changeable.ok) return changeable;
-      const session = changeable.data;
-      const isCompleted = session.status === "completed";
+      const openPlay = changeable.data;
 
-      const present = await this.presentPlayerIds(repository, session);
-      if ([...input.team1PlayerIds, ...input.team2PlayerIds].some((id) => !present.has(id))) {
-        return fail("All players in a game must be currently checked in to the open play session.");
-      }
+      const decision = openPlay.recordGame(
+        { ...input, id: this.dependencies.nextId("match") },
+        await this.activeRosterIds(repository, input.groupId),
+        this.dependencies.now(),
+      );
+      if (!decision.ok) return fail(decision.error);
 
-      const now = this.dependencies.now();
-      const useSessionAnchor = isCompleted || isBackdatedOpenPlaySession(session, now);
-      const startedRounds = await repository.listStartedRounds(session.id);
-      let targetRound = startedRounds[0]?.round;
-      if (!targetRound) {
-        const roundTimestamp = useSessionAnchor ? session.startedAt : now;
-        const newRound: StartedRoundRecord = {
-          round: {
-            id: this.dependencies.nextId("round"),
-            sessionId: session.id,
-            roundNumber: 1,
-            status: "started",
-            seed: this.dependencies.nextSeed(),
-            scoreBreakdown: EMPTY_SCORE_BREAKDOWN,
-            createdAt: roundTimestamp,
-            startedAt: roundTimestamp,
-            completedAt: null,
-            version: 1,
-          },
-          matches: [],
-          matchPlayers: [],
-          sits: [],
-        };
-        await repository.insertStartedRound(newRound);
-        targetRound = newRound.round;
-      }
-
-      const existingMatches = startedRounds.find((r) => r.round.id === targetRound.id)?.matches ?? [];
-      const maxCourt = existingMatches.reduce((max, m) => Math.max(max, m.courtNumber), 0);
-      const matchId = this.dependencies.nextId("match");
-      const match: MatchRecord = {
-        id: matchId,
-        roundId: targetRound.id,
-        courtNumber: input.courtNumber ?? (maxCourt + 1),
-        status: "completed",
-        team1Score: input.team1Score,
-        team2Score: input.team2Score,
-        completedAt: useSessionAnchor
-          ? new Date(existingMatches.reduce((max, m) => Math.max(max, m.completedAt?.getTime() ?? 0), session.startedAt.getTime()) + 60_000)
-          : now,
-        version: 1,
-        rated: input.team1PlayerIds.length === 2 && input.team2PlayerIds.length === 2,
-      };
-      await repository.insertMatch(match, gameMatchPlayers(matchId, input));
+      const match = await store.insertGame(openPlay, decision.value.game, decision.value.recordedAt);
       await replayRatingsAndSynergies(input.groupId, repository);
-      return done({ session, match });
+      return done({ session: openPlay.session, match });
     });
   }
 
@@ -366,40 +268,31 @@ export class OpenPlayService {
   ): Promise<OpenPlayResult<{ session: SessionRecord; match: MatchRecord }>> {
     return this.repository.transaction(async (repository) => {
       await repository.lockSynergyState();
-      const changeable = await this.changeableSession(repository, access, input.groupId, input.sessionId,
+      const store = this.store(repository);
+      const changeable = await this.changeableSession(repository, store, access, input.groupId, input.sessionId,
         "Only organizers can edit games in an ended session.", { checkViewWhileActive: false });
       if (!changeable.ok) return changeable;
-      const session = changeable.data;
-      if (session.status === "active") {
-        const refusal = await this.liveGameRefusal(repository, access, session,
+      const openPlay = changeable.data;
+      if (openPlay.session.status === "active") {
+        const refusal = await this.liveGameRefusal(access, openPlay,
           "You must be an organizer or checked into this session to edit games.");
         if (refusal) return fail(refusal);
       }
 
       // The game must belong to this session: the checks above are about this session only.
-      const startedRounds = await repository.listStartedRounds(session.id);
-      const match = startedRounds.flatMap((sr) => sr.matches).find((m) => m.id === input.matchId);
-      if (!match) return fail("Match not found.");
-
-      const present = await this.presentPlayerIds(repository, session);
-      const existingMatchPlayerIds = new Set(
-        startedRounds.flatMap((sr) => sr.matchPlayers).filter((mp) => mp.matchId === match.id).map((mp) => mp.playerId),
+      const existing = openPlay.game(input.matchId);
+      if (!existing) return fail("Match not found.");
+      const decision = openPlay.reviseGame(
+        input.matchId,
+        input,
+        await this.activeRosterIds(repository, input.groupId),
+        this.dependencies.now(),
       );
-      if ([...input.team1PlayerIds, ...input.team2PlayerIds].some((id) => !present.has(id) && !existingMatchPlayerIds.has(id))) {
-        return fail("All players in a game must be currently checked in to the open play session.");
-      }
+      if (!decision.ok) return fail(decision.error);
 
-      const updatedMatch: MatchRecord = await repository.updateMatch({
-        ...match,
-        team1Score: input.team1Score,
-        team2Score: input.team2Score,
-        status: "completed",
-        completedAt: match.completedAt ?? this.dependencies.now(),
-        rated: input.team1PlayerIds.length === 2 && input.team2PlayerIds.length === 2,
-      }, match.version);
-      await repository.updateMatchPlayers(match.id, gameMatchPlayers(match.id, input));
+      const match = await store.updateGame(decision.value, existing.match.version);
       await replayRatingsAndSynergies(input.groupId, repository);
-      return done({ session, match: updatedMatch });
+      return done({ session: openPlay.session, match });
     });
   }
 
@@ -409,23 +302,23 @@ export class OpenPlayService {
   ): Promise<OpenPlayResult<{ session: SessionRecord; id: string }>> {
     return this.repository.transaction(async (repository) => {
       await repository.lockSynergyState();
-      const changeable = await this.changeableSession(repository, access, input.groupId, input.sessionId,
+      const store = this.store(repository);
+      const changeable = await this.changeableSession(repository, store, access, input.groupId, input.sessionId,
         "Only organizers can delete games from an ended session.", { checkViewWhileActive: false });
       if (!changeable.ok) return changeable;
-      const session = changeable.data;
-      if (session.status === "active") {
-        const refusal = await this.liveGameRefusal(repository, access, session,
+      const openPlay = changeable.data;
+      if (openPlay.session.status === "active") {
+        const refusal = await this.liveGameRefusal(access, openPlay,
           "You must be an organizer or checked into this session to delete games.");
         if (refusal) return fail(refusal);
       }
 
       // Only a game of this session is deleted; any other id is treated as already gone.
-      const startedRounds = await repository.listStartedRounds(session.id);
-      if (startedRounds.some((sr) => sr.matches.some((m) => m.id === input.matchId))) {
-        await repository.deleteMatch(input.matchId);
+      if (openPlay.game(input.matchId)) {
+        await store.deleteGame(input.matchId);
         await replayRatingsAndSynergies(input.groupId, repository);
       }
-      return done({ session, id: input.matchId });
+      return done({ session: openPlay.session, id: input.matchId });
     });
   }
 
@@ -433,31 +326,15 @@ export class OpenPlayService {
     if (!(await can(access, "organize")).allowed) throw new AuthorizationError();
     return this.repository.transaction(async (repository) => {
       await repository.lockSynergyState();
+      const store = this.store(repository);
       // A session already past the inactivity window ends at its last game, as before (#231).
-      const session = await this.loadSession(repository, input.sessionId);
-      if (!session || session.groupId !== input.groupId) throw new Error("Session not found.");
-      if (session.status === "completed") return session;
+      const openPlay = await this.load(repository, store, input.sessionId);
+      if (!openPlay || openPlay.session.groupId !== input.groupId) throw new Error("Session not found.");
+      if (openPlay.session.status === "completed") return openPlay.session;
 
-      const now = this.dependencies.now();
-      const startedRounds = await repository.listStartedRounds(session.id);
-      const endedAt = isBackdatedOpenPlaySession(session, now)
-        ? new Date(Math.max(
-            session.startedAt.getTime() + 60_000,
-            startedRounds.reduce(
-              (max, sr) => sr.matches.reduce((mMax, m) => Math.max(mMax, m.completedAt?.getTime() ?? 0), max),
-              session.startedAt.getTime(),
-            ),
-          ))
-        : now;
-
-      for (const sr of startedRounds) {
-        if (sr.round.status === "started") {
-          await repository.updateRound({ ...sr.round, status: "completed", completedAt: endedAt }, sr.round.version);
-        }
-      }
-      const updatedSession = await repository.updateSession({ ...session, status: "completed", endedAt }, session.version);
+      const ended = await store.saveEnded(openPlay, openPlay.endedAt(this.dependencies.now()));
       await replayRatingsAndSynergies(input.groupId, repository);
-      return updatedSession;
+      return ended;
     });
   }
 
@@ -473,34 +350,14 @@ export class OpenPlayService {
 
     const session = await this.repository.transaction(async (repository) => {
       await repository.lockSynergyState();
-      const session = await this.loadSession(repository, input.sessionId);
-      if (!session || session.groupId !== input.groupId) throw new Error("Open play session not found.");
-      if (session.type !== "open_play") throw new Error("Only Open Play sessions can be backdated here.");
+      const store = this.store(repository);
+      const openPlay = await this.load(repository, store, input.sessionId);
+      if (!openPlay || openPlay.session.groupId !== input.groupId) throw new Error("Open play session not found.");
+      if (newStartedAt.getTime() === openPlay.session.startedAt.getTime()) return openPlay.session;
 
-      const deltaMs = newStartedAt.getTime() - session.startedAt.getTime();
-      if (deltaMs === 0) return session;
-
-      const nextSession = await repository.updateSession({
-        ...session,
-        startedAt: newStartedAt,
-        endedAt: session.endedAt ? new Date(session.endedAt.getTime() + deltaMs) : null,
-      }, session.version);
-      for (const sr of await repository.listStartedRounds(session.id)) {
-        await repository.updateRound({
-          ...sr.round,
-          createdAt: session.status === "active" ? now : new Date(sr.round.createdAt.getTime() + deltaMs),
-          startedAt: sr.round.startedAt ? new Date(sr.round.startedAt.getTime() + deltaMs) : newStartedAt,
-          completedAt: sr.round.completedAt ? new Date(sr.round.completedAt.getTime() + deltaMs) : null,
-        }, sr.round.version);
-        if (sr.matches.length > 0) {
-          await repository.updateMatches(sr.matches.map((m) => ({
-            record: { ...m, completedAt: m.completedAt ? new Date(m.completedAt.getTime() + deltaMs) : null },
-            expectedVersion: m.version,
-          })));
-        }
-      }
+      const moved = await store.saveMoved(openPlay, openPlay.movedTo(newStartedAt, now));
       await replayRatingsAndSynergies(input.groupId, repository);
-      return nextSession;
+      return moved;
     });
     return done(session);
   }
