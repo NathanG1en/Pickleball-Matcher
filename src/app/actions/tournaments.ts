@@ -52,18 +52,15 @@ export async function createTournamentAction(
     await requireOrganizer(groupId);
     const repo = getActionRepository();
 
-    const allPlayers = await repo.listPlayers(groupId, { includeInactive: false });
-
-    // Apply gender overrides if provided
-    if (playerGenders) {
-      for (const [pId, gender] of Object.entries(playerGenders)) {
-        const existing = allPlayers.find((p) => p.id === pId);
-        if (existing && existing.gender !== gender) {
-          existing.gender = gender;
-          await repo.updatePlayer({ id: pId, groupId, gender });
-        }
-      }
-    }
+    // Apply gender overrides to copies used for the brackets; they are saved to the
+    // roster together with the tournament below (#225), so a refused create changes nothing.
+    const genderUpdates: { id: string; gender: (typeof playerGenders & object)[string] }[] = [];
+    const allPlayers = (await repo.listPlayers(groupId, { includeInactive: false })).map((p) => {
+      const gender = playerGenders?.[p.id];
+      if (gender === undefined || p.gender === gender) return p;
+      genderUpdates.push({ id: p.id, gender });
+      return { ...p, gender };
+    });
 
     const selectedPlayers = allPlayers.filter((p) => playerIds.includes(p.id));
 
@@ -98,7 +95,12 @@ export async function createTournamentAction(
       updatedAt: now,
     };
 
-    await repo.createTournament(tournament);
+    await repo.transaction(async (transaction) => {
+      for (const update of genderUpdates) {
+        await transaction.updatePlayer({ id: update.id, groupId, gender: update.gender });
+      }
+      await transaction.createTournament(tournament);
+    });
     revalidatePath(`/g/${groupId}`);
     return { ok: true, data: tournament };
   });

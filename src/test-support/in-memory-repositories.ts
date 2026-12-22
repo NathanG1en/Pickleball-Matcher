@@ -351,8 +351,10 @@ export class InMemoryRepositories implements DomainRepository {
   }
 
   async deletePasswordResetToken(id: string) {
+    const before = this.state.passwordResetTokens.length;
     this.state.passwordResetTokens = this.state.passwordResetTokens.filter((t) => t.id !== id);
     this.writeCount += 1;
+    return this.state.passwordResetTokens.length < before;
   }
 
   async deletePasswordResetTokensForAccount(accountId: string) {
@@ -370,8 +372,10 @@ export class InMemoryRepositories implements DomainRepository {
   }
 
   async deleteEmailVerificationToken(id: string) {
+    const before = this.state.emailVerificationTokens.length;
     this.state.emailVerificationTokens = this.state.emailVerificationTokens.filter((t) => t.id !== id);
     this.writeCount += 1;
+    return this.state.emailVerificationTokens.length < before;
   }
 
   async deleteEmailVerificationTokensForAccount(accountId: string) {
