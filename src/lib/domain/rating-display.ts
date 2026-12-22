@@ -1,4 +1,4 @@
-import type { StartedRoundRecord } from "@/lib/domain/types";
+import type { GameGroup } from "@/lib/domain/types";
 
 export const DUPR_BASE_ELO = 1000;
 export const DUPR_BASE_RATING = 3.5;
@@ -163,7 +163,7 @@ export function formatSessionDuprDelta(deltaElo: number): {
  * rather than relying on the raw matchPlayers array order.
  */
 export function computeViewerRatingChange(
-  startedRounds: readonly StartedRoundRecord[],
+  startedRounds: readonly GameGroup[],
   viewerPlayerId: string | null | undefined,
   excludedMatchIds?: ReadonlySet<string>,
 ): { before: number; after: number } | null {
@@ -196,7 +196,7 @@ export function computeViewerRatingChange(
       const match = completedMatchesById.get(mp.matchId);
       if (!match) continue;
       ratedEntries.push({
-        roundNumber: sr.round.roundNumber,
+        roundNumber: sr.round?.roundNumber ?? 1,
         completedAtMs: match.completedAt
           ? new Date(match.completedAt).getTime()
           : Number.POSITIVE_INFINITY,

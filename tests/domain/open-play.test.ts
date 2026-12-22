@@ -7,9 +7,9 @@ import {
   OpenPlaySession,
   type OpenPlayGameRecord,
 } from "@/lib/domain/open-play";
-import type { AttendanceRecord, MatchRecord } from "@/lib/domain/types";
+import type { AttendanceRecord, SessionGameRecord } from "@/lib/domain/types";
 
-/** The open play aggregate on its own (#230): its rules, with no storage and no rounds. */
+/** The open play aggregate on its own (#230): its rules, with no storage. */
 
 const START = new Date("2026-12-20T18:00:00Z");
 const MINUTE = 60_000;
@@ -22,10 +22,10 @@ const left = (playerId: string): AttendanceRecord => ({
   sessionId: "s1", playerId, joinedRound: 1, leftRound: 1, joinedAt: START, leftAt: at(30),
 });
 
-function game(id: string, completedAt: Date | null, team1: string[], team2: string[], extra: Partial<MatchRecord> = {}): OpenPlayGameRecord {
+function game(id: string, completedAt: Date | null, team1: string[], team2: string[], extra: Partial<SessionGameRecord> = {}): OpenPlayGameRecord {
   return {
     match: {
-      id, roundId: "storage-detail", courtNumber: 1, status: "completed", team1Score: 11, team2Score: 7,
+      id, sessionId: "s1", courtNumber: 1, status: "completed", team1Score: 11, team2Score: 7,
       completedAt, version: 3, rated: team1.length === 2 && team2.length === 2, ...extra,
     },
     team1PlayerIds: team1,
@@ -111,29 +111,23 @@ describe("recording a game", () => {
   it("times a live game now, on the next court, and rates only 2 v 2", () => {
     const session = openPlay({ games: [game("m0", at(10), ["a", "b"], ["c", "d"], { courtNumber: 3 })] });
     const doubles = session.recordGame({ ...lineup, id: "m1" }, roster, at(20));
-    expect(doubles).toMatchObject({ ok: true, value: { game: { id: "m1", courtNumber: 4, completedAt: at(20), rated: true } } });
+    expect(doubles).toMatchObject({ ok: true, value: { id: "m1", courtNumber: 4, completedAt: at(20), rated: true } });
     const singles = session.recordGame({ ...lineup, id: "m2", team1PlayerIds: ["a"], team2PlayerIds: ["c"], courtNumber: 1 }, roster, at(20));
-    expect(singles).toMatchObject({ ok: true, value: { game: { courtNumber: 1, rated: false } } });
+    expect(singles).toMatchObject({ ok: true, value: { courtNumber: 1, rated: false } });
   });
 
   it("times a game in an ended session a minute after its latest game", () => {
     const session = openPlay({ status: "completed", endedAt: at(120), games: [game("m0", at(40), ["a", "b"], ["c", "d"])] });
     const decision = session.recordGame({ ...lineup, id: "m1" }, roster, at(600));
-    expect(decision).toMatchObject({ ok: true, value: { game: { completedAt: at(41) } } });
+    expect(decision).toMatchObject({ ok: true, value: { completedAt: at(41) } });
   });
 
   it("times the first game of a backdated session a minute after its start", () => {
     const backdatedNow = new Date(START.getTime() + OPEN_PLAY_BACKDATE_THRESHOLD_MS + MINUTE);
     const decision = openPlay({ recordedAt: null }).recordGame({ ...lineup, id: "m1" }, roster, backdatedNow);
-    expect(decision).toMatchObject({ ok: true, value: { game: { completedAt: at(1) }, recordedAt: START } });
+    expect(decision).toMatchObject({ ok: true, value: { completedAt: at(1) } });
   });
 
-  it("sets the session up on the clock with its first game when nothing was recorded", () => {
-    const decision = openPlay({ recordedAt: null }).recordGame({ ...lineup, id: "m1" }, roster, at(20));
-    expect(decision).toMatchObject({ ok: true, value: { recordedAt: at(20) } });
-    const recorded = openPlay({ recordedAt: at(2) }).recordGame({ ...lineup, id: "m1" }, roster, at(20));
-    expect(recorded).toMatchObject({ ok: true, value: { recordedAt: at(2) } });
-  });
 });
 
 describe("revising a game", () => {

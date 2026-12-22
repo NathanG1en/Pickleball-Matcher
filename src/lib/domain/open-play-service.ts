@@ -6,8 +6,8 @@ import type { DomainRepository } from "@/lib/domain/repositories";
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import type {
   AttendanceRecord,
-  MatchRecord,
   PlayerRecord,
+  SessionGameRecord,
   SessionRecord,
   SessionServiceDependencies,
 } from "@/lib/domain/types";
@@ -48,7 +48,7 @@ export class OpenPlayService {
   ) {}
 
   private store(repository: DomainRepository): OpenPlayStore {
-    return openPlayStore(repository, this.dependencies);
+    return openPlayStore(repository);
   }
 
   /** The session as a write sees it: one past the inactivity window is closed first (#231). */
@@ -140,7 +140,7 @@ export class OpenPlayService {
       sessionStartedAt = parsedDate;
     }
 
-    // The check, auto-close and both inserts run behind a per-group lock, so two concurrent
+    // The check, auto-close and insert run behind a per-group lock, so two concurrent
     // starts can't both pass the active-session check.
     const session = await this.repository.transaction(async (repository) => {
       await repository.lockGroupSessionStart(input.groupId);
@@ -240,7 +240,7 @@ export class OpenPlayService {
   async submitGame(
     access: GroupAccess,
     input: GameInput & { courtNumber?: number },
-  ): Promise<OpenPlayResult<{ session: SessionRecord; match: MatchRecord }>> {
+  ): Promise<OpenPlayResult<{ session: SessionRecord; match: SessionGameRecord }>> {
     return this.repository.transaction(async (repository) => {
       await repository.lockSynergyState();
       const store = this.store(repository);
@@ -256,7 +256,7 @@ export class OpenPlayService {
       );
       if (!decision.ok) return fail(decision.error);
 
-      const match = await store.insertGame(openPlay, decision.value.game, decision.value.recordedAt);
+      const match = await store.insertGame(openPlay, decision.value);
       await replayRatingsAndSynergies(input.groupId, repository);
       return done({ session: openPlay.session, match });
     });
@@ -265,7 +265,7 @@ export class OpenPlayService {
   async updateGame(
     access: GroupAccess,
     input: GameInput & { matchId: string },
-  ): Promise<OpenPlayResult<{ session: SessionRecord; match: MatchRecord }>> {
+  ): Promise<OpenPlayResult<{ session: SessionRecord; match: SessionGameRecord }>> {
     return this.repository.transaction(async (repository) => {
       await repository.lockSynergyState();
       const store = this.store(repository);

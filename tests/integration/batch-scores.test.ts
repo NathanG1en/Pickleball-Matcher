@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PostgresRepositories, RepositoryConflictError } from "@/lib/db/postgres-repositories";
 import { SessionService } from "@/lib/domain/session-service";
 import { batchNow, seedBatchScores } from "../fixtures/batch-scores";
+import type { MatchRecord } from "@/lib/domain/types";
 
 let sql: postgres.Sql;
 let repository: PostgresRepositories;
@@ -29,7 +30,7 @@ it("rolls back partial bulk version/missing-row conflicts and preserves nullable
   expect((await repository.getMatch(matches[1].id))?.status).toBe("pending");
   await expect(repository.updateMatches([updates[0], { ...updates[1], record: { ...updates[1].record, id: "missing" } }])).rejects.toBeInstanceOf(RepositoryConflictError);
   expect((await repository.getMatch(matches[0].id))?.version).toBe(1);
-  await repository.updateMatches([{ ...updates[0], record: { ...updates[0].record, status: "cancelled", team1Score: null, team2Score: null, completedAt: null, rated: false } }, updates[1]]);
+  await repository.updateMatches<MatchRecord>([{ ...updates[0], record: { ...updates[0].record, status: "cancelled", team1Score: null, team2Score: null, completedAt: null, rated: false } }, updates[1]]);
   expect(await repository.getMatch(matches[0].id)).toMatchObject({ status: "cancelled", rated: false, team1Score: null, team2Score: null, completedAt: null, version: 2 });
   expect(await repository.getMatch(matches[1].id)).toMatchObject({ status: "completed", rated: true, team1Score: 11, completedAt: batchNow, version: 2 });
 });

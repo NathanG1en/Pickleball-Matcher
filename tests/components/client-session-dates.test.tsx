@@ -57,7 +57,7 @@ for (const type of ["regular", "open_play"] as const) {
     const session = { id: "s", groupId: "g", type, courtCount: 1, currentRoundNumber: 0, status: "active" as const, version: 1, startedAt: new Date(instant), endedAt: null };
     const html = renderToStaticMarkup(type === "regular"
       ? <SessionManagerClient groupId="g" session={session} players={[]} startedRounds={[]} initialProposal={null} canManage={false} />
-      : <OpenPlayManagerClient groupId="g" session={session} players={[]} startedRounds={[]} />);
+      : <OpenPlayManagerClient groupId="g" session={session} players={[]} games={[]} />);
     expect(html).not.toContain("Oct ");
   });
 }

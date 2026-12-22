@@ -36,6 +36,7 @@ export type SessionRow = {
   version: number;
   type?: "regular" | "open_play" | null;
   name?: string | null;
+  recorded_at?: Date | null;
 };
 
 export type PlayerRow = {
@@ -411,6 +412,7 @@ export const mapSession = (row: SessionRow): SessionRecord => ({
   version: row.version,
   type: (row.type as SessionType) ?? "regular",
   name: row.name ?? null,
+  ...(row.recorded_at ? { recordedAt: row.recorded_at } : {}),
 });
 
 export const mapPlayer = (row: PlayerRow): PlayerRecord => ({

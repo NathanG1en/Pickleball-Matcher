@@ -1,4 +1,4 @@
-import type { AttendanceRecord, MatchRecord, PlayerRecord, SessionRecord, StartedRoundRecord } from "@/lib/domain/types";
+import type { AttendanceRecord, GameGroup, PlayerRecord, SessionGame, SessionGameRecord, SessionRecord } from "@/lib/domain/types";
 import { detectDuplicateMatchPairs, type PotentialDuplicatePair } from "@/lib/sessions/duplicate-games";
 import { formatElapsed } from "@/lib/sessions/session-stats";
 
@@ -9,7 +9,7 @@ import { formatElapsed } from "@/lib/sessions/session-stats";
  */
 
 /** A game with its players' ids and names, in the order they were recorded. */
-export type OpenPlayGame = MatchRecord & {
+export type OpenPlayGame = SessionGameRecord & {
   readonly team1PlayerIds: string[];
   readonly team2PlayerIds: string[];
   readonly team1Names: string[];
@@ -32,52 +32,42 @@ export interface OpenPlayStanding {
 }
 
 /**
- * The server's rounds, keeping games recorded here that the server hasn't returned yet. Those
- * are added to the first round. With no server rounds the local copy stays while it has such
- * games (the same array, so nothing re-renders).
+ * The server's games, followed by games recorded here that the server hasn't returned yet.
+ * With nothing pending the server's list is returned as is.
  */
 export function mergeServerGames(
-  serverRounds: readonly StartedRoundRecord[],
-  localRounds: readonly StartedRoundRecord[],
-): readonly StartedRoundRecord[] {
-  const serverMatchIds = new Set(serverRounds.flatMap((sr) => sr.matches.map((m) => m.id)));
-  const pendingLocalMatches = localRounds.flatMap((sr) => sr.matches.filter((m) => !serverMatchIds.has(m.id)));
-  const pendingLocalMatchPlayers = localRounds.flatMap((sr) => sr.matchPlayers.filter((mp) => !serverMatchIds.has(mp.matchId)));
-  if (serverRounds.length > 0) {
-    return serverRounds.map((sr, idx) =>
-      idx === 0
-        ? {
-            ...sr,
-            matches: [...sr.matches, ...pendingLocalMatches],
-            matchPlayers: [...sr.matchPlayers, ...pendingLocalMatchPlayers],
-          }
-        : sr,
-    );
-  }
-  return pendingLocalMatches.length > 0 ? localRounds : serverRounds;
+  serverGames: readonly SessionGame[],
+  localGames: readonly SessionGame[],
+): readonly SessionGame[] {
+  const serverIds = new Set(serverGames.map((g) => g.game.id));
+  const pending = localGames.filter((g) => !serverIds.has(g.game.id));
+  return pending.length > 0 ? [...serverGames, ...pending] : serverGames;
+}
+
+/** The games as one group, for the recap and rating views shared with round sessions. */
+export function gamesAsGroup(games: readonly SessionGame[]): GameGroup[] {
+  return [{ matches: games.map((g) => g.game), matchPlayers: games.flatMap((g) => g.matchPlayers) }];
 }
 
 /** Every game not cancelled or deleted here, with its players. Unknown players show by id. */
 export function listOpenPlayGames(
-  rounds: readonly StartedRoundRecord[],
+  games: readonly SessionGame[],
   playerMap: ReadonlyMap<string, PlayerRecord>,
   deletedMatchIds: ReadonlySet<string>,
 ): OpenPlayGame[] {
-  return rounds.flatMap((sr) =>
-    sr.matches
-      .filter((m) => m.status !== "cancelled" && !deletedMatchIds.has(m.id))
-      .map((m) => {
-        const t1MPs = sr.matchPlayers.filter((mp) => mp.matchId === m.id && mp.team === 1);
-        const t2MPs = sr.matchPlayers.filter((mp) => mp.matchId === m.id && mp.team === 2);
-        return {
-          ...m,
-          team1PlayerIds: t1MPs.map((mp) => mp.playerId),
-          team2PlayerIds: t2MPs.map((mp) => mp.playerId),
-          team1Names: t1MPs.map((mp) => playerMap.get(mp.playerId)?.name ?? mp.playerId),
-          team2Names: t2MPs.map((mp) => playerMap.get(mp.playerId)?.name ?? mp.playerId),
-        };
-      }),
-  );
+  return games
+    .filter(({ game }) => game.status !== "cancelled" && !deletedMatchIds.has(game.id))
+    .map(({ game, matchPlayers }) => {
+      const t1MPs = matchPlayers.filter((mp) => mp.team === 1);
+      const t2MPs = matchPlayers.filter((mp) => mp.team === 2);
+      return {
+        ...game,
+        team1PlayerIds: t1MPs.map((mp) => mp.playerId),
+        team2PlayerIds: t2MPs.map((mp) => mp.playerId),
+        team1Names: t1MPs.map((mp) => playerMap.get(mp.playerId)?.name ?? mp.playerId),
+        team2Names: t2MPs.map((mp) => playerMap.get(mp.playerId)?.name ?? mp.playerId),
+      };
+    });
 }
 
 export function numberGames(games: readonly OpenPlayGame[]): NumberedGame[] {

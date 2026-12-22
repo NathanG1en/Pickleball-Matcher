@@ -1,10 +1,9 @@
-import type { AttendanceRecord, MatchRecord, SessionRecord } from "@/lib/domain/types";
+import type { AttendanceRecord, MatchRecord, SessionGameRecord, SessionRecord } from "@/lib/domain/types";
 
 /**
  * Open play as its own aggregate (#230): one session, who is checked in, and the games
- * recorded in it, with the rules that hold between them. It knows nothing about rounds.
- * Storage still files the games under one hidden round per session (see
- * `open-play-store.ts`); that is a detail of the store, not of open play.
+ * recorded in it, with the rules that hold between them. Its games belong to the session
+ * directly; open play has no rounds.
  *
  * Everything here is pure. A use case loads the aggregate from the store, asks it what a
  * change should be, and hands the answer back to the store to write.
@@ -19,14 +18,14 @@ export const OPEN_PLAY_INACTIVITY_TIMEOUT_MS = 4 * 60 * 60 * 1000;
 /** Games timed from the session start sit one minute after the latest earlier game. */
 const ANCHORED_GAME_SPACING_MS = 60_000;
 
-/** A recorded game: the stored match and who played on each side. */
+/** A recorded game and who played on each side. */
 export interface OpenPlayGameRecord {
-  readonly match: MatchRecord;
+  readonly match: SessionGameRecord;
   readonly team1PlayerIds: readonly string[];
   readonly team2PlayerIds: readonly string[];
 }
 
-/** A game before it is stored. The store files it and returns the full match. */
+/** A game before it is stored. The store saves it against the session. */
 export interface NewOpenPlayGame {
   readonly id: string;
   readonly courtNumber: number;
@@ -140,6 +139,7 @@ export class OpenPlaySession {
         endedAt: null,
         version: 1,
         type: "open_play",
+        recordedAt: input.recordedAt,
       },
       attendance: input.checkedIn,
       games: [],
@@ -199,38 +199,32 @@ export class OpenPlaySession {
    * A new game between checked-in players. It goes on the next court number unless one is
    * given. Its time is now, or, for a session that ended or was backdated, a minute after
    * the latest earlier game, so games keep their order inside the session's time.
-   * `recordedAt` is the session's setup time after this game: unchanged if it had one, and
-   * otherwise the start (timed from the start) or now.
    */
   recordGame(
     input: GameLineup & { readonly id: string; readonly courtNumber?: number },
     activeRosterIds: ReadonlySet<string>,
     now: Date,
-  ): OpenPlayDecision<{ game: NewOpenPlayGame; recordedAt: Date }> {
+  ): OpenPlayDecision<NewOpenPlayGame> {
     const present = this.presentPlayerIds(activeRosterIds);
     if ([...input.team1PlayerIds, ...input.team2PlayerIds].some((id) => !present.has(id))) {
       return refuse(NOT_CHECKED_IN_ERROR);
     }
     const maxCourt = this.games.reduce((max, g) => Math.max(max, g.match.courtNumber), 0);
-    const fromStart = this.timesGamesFromStart(now);
-    const completedAt = fromStart
+    const completedAt = this.timesGamesFromStart(now)
       ? new Date(
           this.games.reduce((max, g) => Math.max(max, g.match.completedAt?.getTime() ?? 0), this.session.startedAt.getTime())
             + ANCHORED_GAME_SPACING_MS,
         )
       : now;
     return allow({
-      game: {
-        id: input.id,
-        courtNumber: input.courtNumber ?? maxCourt + 1,
-        team1Score: input.team1Score,
-        team2Score: input.team2Score,
-        completedAt,
-        rated: isRatedLineup(input),
-        team1PlayerIds: input.team1PlayerIds,
-        team2PlayerIds: input.team2PlayerIds,
-      },
-      recordedAt: this.recordedAt ?? (fromStart ? this.session.startedAt : now),
+      id: input.id,
+      courtNumber: input.courtNumber ?? maxCourt + 1,
+      team1Score: input.team1Score,
+      team2Score: input.team2Score,
+      completedAt,
+      rated: isRatedLineup(input),
+      team1PlayerIds: input.team1PlayerIds,
+      team2PlayerIds: input.team2PlayerIds,
     });
   }
 
@@ -292,11 +286,12 @@ export class OpenPlaySession {
   movedTo(startedAt: Date, now: Date): OpenPlaySession {
     const deltaMs = startedAt.getTime() - this.session.startedAt.getTime();
     const shift = (date: Date | null) => (date ? new Date(date.getTime() + deltaMs) : null);
+    const recordedAt = this.session.status === "active" ? now : shift(this.recordedAt);
     return new OpenPlaySession({
-      session: { ...this.session, startedAt, endedAt: shift(this.session.endedAt) },
+      session: { ...this.session, startedAt, endedAt: shift(this.session.endedAt), recordedAt },
       attendance: this.attendance,
       games: this.games.map((g) => ({ ...g, match: { ...g.match, completedAt: shift(g.match.completedAt) } })),
-      recordedAt: this.session.status === "active" ? now : shift(this.recordedAt),
+      recordedAt,
     });
   }
 }

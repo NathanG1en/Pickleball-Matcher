@@ -1,7 +1,7 @@
 import { PostgresArea } from "@/lib/db/postgres-area";
 import type { PlayRepository, VersionedUpdate } from "@/lib/domain/repositories";
 import type postgres from "postgres";
-import type { AttendanceRecord, PartnerRequestRecord, MatchPlayerRecord, LiveStampRound, OpenPlaySyncRound, MatchRecord, MatchResultContext, RoundRecord, RoundCompletionContext, SessionRecord, StartedRoundRecord } from "@/lib/domain/types";
+import type { AttendanceRecord, PartnerRequestRecord, MatchPlayerRecord, LiveStampRound, OpenPlaySyncGame, GameFields, SessionGame, SessionGameRecord, MatchRecord, MatchResultContext, RoundRecord, RoundCompletionContext, SessionRecord, StartedRoundRecord } from "@/lib/domain/types";
 import { type PartnerRequestRow, mapPartnerRequest, type SessionRow, type AttendanceRow, type RoundRow, type MatchRow, type MatchPlayerRow, type SitRow, mapSession, mapAttendance, mapRound, mapMatch, mapMatchPlayer, mapSit } from "@/lib/db/postgres-rows";
 import { RepositoryConflictError } from "@/lib/db/repository-conflict-error";
 
@@ -15,7 +15,7 @@ export class PostgresPlayRepository extends PostgresArea implements PlayReposito
   async listSessions(groupId: string): Promise<readonly SessionRecord[]> {
     const rows = await this.query<SessionRow[]>`
       select id, group_id, court_count, court_player_counts, stay_together_pairs, status, current_round_number,
-             started_at, ended_at, version, type, name
+             started_at, ended_at, version, type, name, recorded_at
       from sessions where group_id = ${groupId}
       order by started_at desc
     `;
@@ -56,7 +56,7 @@ export class PostgresPlayRepository extends PostgresArea implements PlayReposito
   async getSession(sessionId: string): Promise<SessionRecord | null> {
     const rows = await this.query<SessionRow[]>`
       select id, group_id, court_count, court_player_counts, stay_together_pairs, status, current_round_number,
-             started_at, ended_at, version, type, name
+             started_at, ended_at, version, type, name, recorded_at
       from sessions where id = ${sessionId}
     `;
     return rows[0] ? mapSession(rows[0]) : null;
@@ -113,41 +113,74 @@ export class PostgresPlayRepository extends PostgresArea implements PlayReposito
     return rounds;
   }
 
-  async listOpenPlaySyncRounds(sessionId: string): Promise<readonly OpenPlaySyncRound[]> {
-    type SyncRow = Pick<RoundRow, "status" | "created_at" | "started_at" | "completed_at" | "version"> & {
-      round_id: string; match_id: string | null; court_number: number | null;
-      match_status: MatchRecord["status"] | null; team1_score: number | null; team2_score: number | null;
-      match_completed_at: Date | null; player_id: string | null; team: 1 | 2 | null };
+  async listOpenPlaySyncGames(sessionId: string): Promise<readonly OpenPlaySyncGame[]> {
+    type SyncRow = { match_id: string; court_number: number; match_status: MatchRecord["status"];
+      team1_score: number | null; team2_score: number | null; match_completed_at: Date | null;
+      player_id: string | null; team: 1 | 2 | null };
     // One flat join over only what the Open Play sync stamp and inactivity check read
-    // (#234). Unchanged polls are most of the traffic, so skip ratings, sits and JSON.
+    // (#234). Unchanged polls are most of the traffic, so skip ratings and JSON.
     const rows = await this.query<SyncRow[]>`
-      select r.id as round_id, r.status, r.created_at, r.started_at, r.completed_at, r.version,
-             m.id as match_id, m.court_number, m.status as match_status, m.team1_score, m.team2_score,
+      select m.id as match_id, m.court_number, m.status as match_status, m.team1_score, m.team2_score,
              m.completed_at as match_completed_at, mp.player_id, mp.team
-      from rounds r
-      left join matches m on m.round_id = r.id
+      from matches m
       left join match_players mp on mp.match_id = m.id
-      where r.session_id = ${sessionId}
-      order by r.round_number, m.court_number, m.id, mp.player_id
+      where m.session_id = ${sessionId}
+      order by m.court_number, m.id, mp.player_id
     `;
-    type Building = { round: OpenPlaySyncRound["round"]; matches: OpenPlaySyncRound["matches"][number][];
-      matchPlayers: OpenPlaySyncRound["matchPlayers"][number][] };
-    const rounds: Building[] = [];
+    const games: { game: OpenPlaySyncGame["game"]; matchPlayers: OpenPlaySyncGame["matchPlayers"][number][] }[] = [];
     for (const row of rows) {
-      let current = rounds.at(-1);
-      if (current?.round.id !== row.round_id) {
-        current = { round: { id: row.round_id, status: row.status, createdAt: row.created_at,
-          startedAt: row.started_at, completedAt: row.completed_at, version: row.version }, matches: [], matchPlayers: [] };
-        rounds.push(current);
-      }
-      if (row.match_id === null) continue;
-      if (current.matches.at(-1)?.id !== row.match_id) {
-        current.matches.push({ id: row.match_id, courtNumber: row.court_number!, status: row.match_status!,
-          team1Score: row.team1_score, team2Score: row.team2_score, completedAt: row.match_completed_at });
+      let current = games.at(-1);
+      if (current?.game.id !== row.match_id) {
+        current = { game: { id: row.match_id, courtNumber: row.court_number, status: row.match_status,
+          team1Score: row.team1_score, team2Score: row.team2_score, completedAt: row.match_completed_at }, matchPlayers: [] };
+        games.push(current);
       }
       if (row.player_id !== null) current.matchPlayers.push({ matchId: row.match_id, team: row.team!, playerId: row.player_id });
     }
-    return rounds;
+    return games;
+  }
+
+  async listSessionGames(sessionId: string): Promise<readonly SessionGame[]> {
+    type GameRow = Omit<MatchRow, "round_id"> & { session_id: string; member_rows: (Omit<MatchPlayerRow, "rating_before" | "rating_after"> & {
+      rating_before: number | string | null; rating_after: number | string | null })[] };
+    const rows = await this.query<GameRow[]>`
+      select m.id, m.session_id, m.court_number, m.status, m.team1_score, m.team2_score,
+             m.completed_at, m.version, m.rated,
+        coalesce((
+          select jsonb_agg(jsonb_build_object(
+            'match_id', mp.match_id, 'player_id', mp.player_id, 'team', mp.team,
+            'rating_before', mp.rating_before, 'rating_after', mp.rating_after
+          ) order by mp.team, mp.player_id)
+          from match_players mp where mp.match_id = m.id
+        ), '[]'::jsonb) as member_rows
+      from matches m
+      where m.session_id = ${sessionId}
+      order by m.court_number, m.id
+    `;
+    return rows.map((row) => ({
+      game: {
+        id: row.id, sessionId: row.session_id, courtNumber: row.court_number, status: row.status,
+        team1Score: row.team1_score, team2Score: row.team2_score, completedAt: row.completed_at,
+        version: row.version, rated: row.rated,
+      },
+      matchPlayers: row.member_rows.map((member) => mapMatchPlayer({
+        ...member,
+        rating_before: member.rating_before === null ? null : Number(member.rating_before),
+        rating_after: member.rating_after === null ? null : Number(member.rating_after),
+      })),
+    }));
+  }
+
+  async insertSessionGame(game: SessionGameRecord, matchPlayers: readonly MatchPlayerRecord[]): Promise<void> {
+    await this.query`
+      insert into matches (
+        id, round_id, session_id, court_number, status, team1_score, team2_score, completed_at, version, rated
+      ) values (
+        ${game.id}, null, ${game.sessionId}, ${game.courtNumber}, ${game.status},
+        ${game.team1Score}, ${game.team2Score}, ${game.completedAt}, ${game.version}, ${game.rated ?? true}
+      )
+    `;
+    await this.insertMatchPlayers(matchPlayers);
   }
 
   async listStartedRounds(sessionId: string): Promise<readonly StartedRoundRecord[]> {
@@ -275,11 +308,11 @@ export class PostgresPlayRepository extends PostgresArea implements PlayReposito
     await this.query`
       insert into sessions (
         id, group_id, court_count, court_player_counts, stay_together_pairs, status, current_round_number,
-        started_at, ended_at, version, type, name
+        started_at, ended_at, version, type, name, recorded_at
       ) values (
         ${session.id}, ${session.groupId}, ${session.courtCount}, ${session.courtPlayerCounts ?? []}, ${this.query.json((session.stayTogetherPairs ?? []).map(pair => [...pair]))}, ${session.status},
         ${session.currentRoundNumber}, ${session.startedAt}, ${session.endedAt}, ${session.version},
-        ${session.type ?? "regular"}, ${session.name ?? null}
+        ${session.type ?? "regular"}, ${session.name ?? null}, ${session.recordedAt ?? null}
       )
     `;
     if (attendance.length > 0) {
@@ -308,7 +341,7 @@ export class PostgresPlayRepository extends PostgresArea implements PlayReposito
       update sessions set
         court_count = ${session.courtCount}, court_player_counts = ${session.courtPlayerCounts ?? []}, stay_together_pairs = ${this.query.json((session.stayTogetherPairs ?? []).map(pair => [...pair]))}, status = ${session.status},
         current_round_number = ${session.currentRoundNumber}, started_at = ${session.startedAt}, ended_at = ${session.endedAt},
-        version = ${version}, name = ${session.name ?? null}
+        version = ${version}, name = ${session.name ?? null}, recorded_at = coalesce(${session.recordedAt ?? null}, recorded_at)
       where id = ${session.id} and version = ${expectedVersion}
       returning id
     `;
@@ -418,28 +451,31 @@ export class PostgresPlayRepository extends PostgresArea implements PlayReposito
         ${match.status}, ${match.team1Score}, ${match.team2Score}, ${match.completedAt}, ${match.version}, ${match.rated ?? true}
       )
     `;
-    if (matchPlayers.length > 0) {
-      const mpRows = matchPlayers.map((mp) => ({
-        match_id: mp.matchId,
-        player_id: mp.playerId,
-        team: mp.team,
-        rating_before: mp.ratingBefore,
-        rating_after: mp.ratingAfter,
-      }));
-      await this.query`
-        insert into match_players ${this.query(
-          mpRows,
-          "match_id",
-          "player_id",
-          "team",
-          "rating_before",
-          "rating_after",
-        )}
-      `;
-    }
+    await this.insertMatchPlayers(matchPlayers);
   }
 
-  async updateMatch(match: MatchRecord, expectedVersion: number): Promise<MatchRecord> {
+  private async insertMatchPlayers(matchPlayers: readonly MatchPlayerRecord[]): Promise<void> {
+    if (matchPlayers.length === 0) return;
+    const mpRows = matchPlayers.map((mp) => ({
+      match_id: mp.matchId,
+      player_id: mp.playerId,
+      team: mp.team,
+      rating_before: mp.ratingBefore,
+      rating_after: mp.ratingAfter,
+    }));
+    await this.query`
+      insert into match_players ${this.query(
+        mpRows,
+        "match_id",
+        "player_id",
+        "team",
+        "rating_before",
+        "rating_after",
+      )}
+    `;
+  }
+
+  async updateMatch<M extends GameFields>(match: M, expectedVersion: number): Promise<M> {
     const version = expectedVersion + 1;
     const rows = await this.query<{ id: string }[]>`
       update matches set
@@ -454,7 +490,7 @@ export class PostgresPlayRepository extends PostgresArea implements PlayReposito
     return { ...match, version };
   }
 
-  async updateMatches(updates: readonly VersionedUpdate<MatchRecord>[]): Promise<readonly MatchRecord[]> {
+  async updateMatches<M extends GameFields>(updates: readonly VersionedUpdate<M>[]): Promise<readonly M[]> {
     if (updates.length === 0) return [];
     if (new Set(updates.map(update => update.record.id)).size !== updates.length) throw new RepositoryConflictError();
     // A partial version conflict must roll back the rows that did match too.

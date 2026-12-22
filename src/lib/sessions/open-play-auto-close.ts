@@ -1,93 +1,54 @@
-import type { MatchRecord, RoundRecord, SessionRecord, StartedRoundRecord } from "@/lib/domain/types";
 import {
   OPEN_PLAY_INACTIVITY_TIMEOUT_MS,
   openPlayAutoCloseEndedAt,
   openPlayShouldAutoClose,
   type OpenPlayActivity,
 } from "@/lib/domain/open-play";
-import { openPlayRecordedAtFromRounds, openPlayStore } from "@/lib/domain/open-play-store";
+import { openPlayStore } from "@/lib/domain/open-play-store";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
-
-/** The parts of a round the inactivity rules read; a full StartedRoundRecord fits (#234). */
-type ActivityRound = {
-  readonly round: Pick<RoundRecord, "status" | "createdAt" | "completedAt" | "version">;
-  readonly matches: readonly Pick<MatchRecord, "status" | "completedAt">[];
-};
+import type { SessionGameRecord, SessionRecord } from "@/lib/domain/types";
 
 /**
  * Active Open Play sessions automatically finalize after 4 hours with no new games
  * or recent session creation activity, so hosts can leave early without cutting off
  * remaining players or leaving stale sessions dangling. The rules live on the open play
- * aggregate (#230); these helpers apply them to the round-shaped data pages still read.
+ * aggregate (#230); these helpers apply them to what pages and polling read.
  */
 export { OPEN_PLAY_INACTIVITY_TIMEOUT_MS };
 
-function activityOf(session: SessionRecord, startedRounds: readonly ActivityRound[]): OpenPlayActivity {
-  return {
-    session,
-    recordedAt: openPlayRecordedAtFromRounds(startedRounds),
-    games: startedRounds.flatMap((sr) => sr.matches),
-  };
+/** The parts of a game the inactivity rules read; a SessionGame fits (#234). */
+type ActivityGame = { readonly game: Pick<SessionGameRecord, "status" | "completedAt"> };
+
+function activityOf(session: SessionRecord, games: readonly ActivityGame[]): OpenPlayActivity {
+  return { session, recordedAt: session.recordedAt ?? null, games: games.map((g) => g.game) };
 }
 
-export function shouldAutoCloseOpenPlay(
-  session: SessionRecord,
-  startedRounds: readonly ActivityRound[],
-  now: Date,
-): boolean {
-  return openPlayShouldAutoClose(activityOf(session, startedRounds), now);
-}
-
-/**
- * What an inactive Open Play session looks like once it is closed: the session
- * completed at `endedAt`, and every started round completed with it. Pure; the
- * persisted close below writes exactly this.
- */
-function closedOpenPlayState<R extends ActivityRound>(
-  session: SessionRecord,
-  startedRounds: readonly R[],
-  now: Date,
-): { session: SessionRecord; startedRounds: R[] } {
-  const endedAt = openPlayAutoCloseEndedAt(activityOf(session, startedRounds), now);
-  return {
-    session: { ...session, status: "completed", endedAt, version: session.version + 1 },
-    startedRounds: startedRounds.map(sr =>
-      sr.round.status === "started"
-        ? { ...sr, round: { ...sr.round, status: "completed", completedAt: endedAt, version: sr.round.version + 1 } }
-        : sr),
-  };
+export function shouldAutoCloseOpenPlay(session: SessionRecord, games: readonly ActivityGame[], now: Date): boolean {
+  return openPlayShouldAutoClose(activityOf(session, games), now);
 }
 
 /**
  * Read-side view of an Open Play session (#231): pages and polling show a session
- * past the inactivity window as closed without writing anything. The row itself is
- * closed by the next write that touches the session (`autoCloseOpenPlaySessionIfInactive`)
- * or the group's next session start.
+ * past the inactivity window as closed, at its last game, without writing anything. The
+ * row itself is closed by the next write that touches the session
+ * (`autoCloseOpenPlaySessionIfInactive`) or the group's next session start.
  */
-export function viewOpenPlaySession<R extends ActivityRound>(
-  session: SessionRecord,
-  startedRounds: readonly R[],
-  now: Date,
-): { session: SessionRecord; startedRounds: readonly R[] } {
-  if (!shouldAutoCloseOpenPlay(session, startedRounds, now)) {
-    return { session, startedRounds };
-  }
-  return closedOpenPlayState(session, startedRounds, now);
+export function viewOpenPlaySession(session: SessionRecord, games: readonly ActivityGame[], now: Date): SessionRecord {
+  if (!shouldAutoCloseOpenPlay(session, games, now)) return session;
+  const endedAt = openPlayAutoCloseEndedAt(activityOf(session, games), now);
+  return { ...session, status: "completed", endedAt, version: session.version + 1 };
 }
 
 export async function autoCloseOpenPlaySessionIfInactive(
   repository: DomainRepository,
   session: SessionRecord,
   now: Date,
-  preloadedRounds?: readonly StartedRoundRecord[],
 ): Promise<{ session: SessionRecord; closed: boolean }> {
   if (session.type !== "open_play" || session.status !== "active") {
     return { session, closed: false };
   }
-
-  const initialRounds = preloadedRounds ?? (await repository.listStartedRounds(session.id));
-  if (!shouldAutoCloseOpenPlay(session, initialRounds, now)) {
+  if (!shouldAutoCloseOpenPlay(session, await repository.listOpenPlaySyncGames(session.id), now)) {
     return { session, closed: false };
   }
 

@@ -1,4 +1,4 @@
-import type { MatchPlayerRecord, StartedRoundRecord } from "@/lib/domain/types";
+import type { GameGroup, MatchPlayerRecord } from "@/lib/domain/types";
 
 export interface ClosestGame {
   readonly id: string;
@@ -31,7 +31,7 @@ function sharedLead(counts: ReadonlyMap<string, number>): SharedLead | null {
 
 /** Derive the recap from saved scores, including optimistic corrections and deletions. */
 export function getSessionHighlights(
-  rounds: readonly StartedRoundRecord[],
+  rounds: readonly GameGroup[],
   excludedMatchIds?: ReadonlySet<string>,
 ) {
   let completedGames = 0;
@@ -41,7 +41,7 @@ export function getSessionHighlights(
   const partners = new Map<string, Set<string>>();
 
   for (const { round, matches, matchPlayers } of rounds) {
-    if (round.status === "cancelled") continue;
+    if (round?.status === "cancelled") continue;
     const playersByMatch = new Map<string, MatchPlayerRecord[]>();
     for (const player of matchPlayers ?? []) {
       const entries = playersByMatch.get(player.matchId) ?? [];
@@ -64,7 +64,7 @@ export function getSessionHighlights(
       const team2 = participants.filter(p => p.team === 2).map(p => p.playerId);
       const margin = Math.abs(team1Score - team2Score);
       const game: ClosestGame = {
-        id: match.id, roundNumber: round.roundNumber, courtNumber: match.courtNumber,
+        id: match.id, roundNumber: round?.roundNumber ?? 1, courtNumber: match.courtNumber,
         team1Score, team2Score, team1, team2,
       };
       if (margin < closestMargin) {
