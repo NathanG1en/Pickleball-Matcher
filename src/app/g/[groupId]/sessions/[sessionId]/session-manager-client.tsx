@@ -24,16 +24,7 @@ import { getCourtRebalanceChoices, type CourtChoice } from "@/lib/matchmaking/co
 import { candidateKey } from "@/lib/matchmaking/generate-round";
 import { proposeRoundFromSnapshot } from "@/lib/matchmaking/proposal";
 import { cancelMatchAction, recordMultipleResultsAction, recordResultAction } from "@/app/actions/results";
-import { updateUiPreferencesAction } from "@/app/actions/player-account";
-import {
-  DEFAULT_UI_PREFERENCES,
-  isPromptDismissed,
-  mergeUiPreferences,
-  readLocalUiPreferences,
-  writeLocalUiPreferences,
-  type ResolvedUiPreferences,
-  type UiPreferencesPatch,
-} from "@/lib/preferences/ui-preferences";
+import type { ResolvedUiPreferences } from "@/lib/preferences/ui-preferences";
 import { isPickleScore } from "@/components/results/pickle-celebration";
 import { RoundGenerationIndicator } from "@/components/rounds/round-generation-indicator";
 import { CurrentRoundView } from "@/components/rounds/current-round";
@@ -65,6 +56,19 @@ import type {
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
 import { CompletedSessionView } from "@/components/sessions/completed-session-view";
+import { useSessionUiPreferences } from "@/components/sessions/use-session-ui-preferences";
+import { useStickyBelowNav } from "@/components/ui/use-sticky-below-nav";
+import {
+  addCourt,
+  courtCapacity,
+  isCourtChoiceCurrent,
+  isCourtSetupChanged,
+  removeCourt,
+  resizeCourt,
+  sessionCourtSizes,
+  type CourtSetup,
+  type CourtSize,
+} from "@/lib/sessions/court-config";
 import { HistoricalMatchCard } from "@/components/sessions/historical-match-card";
 import { PastRoundsSection } from "@/components/sessions/past-rounds-section";
 import { SessionAttendanceTab } from "@/components/sessions/settings/session-attendance-tab";
@@ -93,59 +97,6 @@ import { buildPlayCounts } from "@/lib/sessions/play-count";
 import { useLiveSessionSync } from "@/lib/sessions/use-live-session-sync";
 
 export type { SessionSettingsTab } from "@/components/sessions/settings/session-settings-modal";
-
-const CONFIRM_MATCHUPS_STORAGE_KEY = "pickleball_confirm_matchups";
-const SHOW_FIRST_SERVER_STORAGE_KEY = "pickleball_show_first_server";
-
-function getConfirmMatchupsSnapshot(groupId: string): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    const groupVal = window.localStorage.getItem(`${CONFIRM_MATCHUPS_STORAGE_KEY}_${groupId}`);
-    if (groupVal !== null) return groupVal === "true";
-    const globalVal = window.localStorage.getItem(CONFIRM_MATCHUPS_STORAGE_KEY);
-    if (globalVal !== null) return globalVal === "true";
-  } catch {
-    // localStorage unavailable
-  }
-  return false;
-}
-
-function subscribeConfirmMatchups(groupId: string, callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const handler = () => callback();
-  const eventName = `pickleball_confirm_matchups_changed_${groupId}`;
-  window.addEventListener("storage", handler);
-  window.addEventListener(eventName, handler);
-  return () => {
-    window.removeEventListener("storage", handler);
-    window.removeEventListener(eventName, handler);
-  };
-}
-
-function getShowFirstServerSnapshot(groupId: string): boolean {
-  if (typeof window === "undefined") return true;
-  try {
-    const groupVal = window.localStorage.getItem(`${SHOW_FIRST_SERVER_STORAGE_KEY}_${groupId}`);
-    if (groupVal !== null) return groupVal !== "false";
-    const globalVal = window.localStorage.getItem(SHOW_FIRST_SERVER_STORAGE_KEY);
-    if (globalVal !== null) return globalVal !== "false";
-  } catch {
-    // localStorage unavailable
-  }
-  return true;
-}
-
-function subscribeShowFirstServer(groupId: string, callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const handler = () => callback();
-  const eventName = `pickleball_show_first_server_changed_${groupId}`;
-  window.addEventListener("storage", handler);
-  window.addEventListener(eventName, handler);
-  return () => {
-    window.removeEventListener("storage", handler);
-    window.removeEventListener(eventName, handler);
-  };
-}
 
 export interface SessionManagerClientProps {
   readonly groupId: string;
@@ -364,13 +315,12 @@ export function SessionManagerClient({
       ? "partners"
       : (initialSettingsModalTab ?? "attendance")
   );
-  const [courtConfigCourts, setCourtConfigCourts] = useState<number>(session.courtCount);
-  const [courtConfigPlayerCounts, setCourtConfigPlayerCounts] = useState<(2 | 3 | 4)[]>(
-    () =>
-      session.courtPlayerCounts && session.courtPlayerCounts.length === session.courtCount
-        ? [...session.courtPlayerCounts]
-        : Array.from({ length: session.courtCount }, () => 4 as const)
-  );
+  const [courtSetup, setCourtSetup] = useState<CourtSetup>(() => ({
+    courts: session.courtCount,
+    sizes: sessionCourtSizes(session),
+  }));
+  const courtConfigCourts = courtSetup.courts;
+  const courtConfigPlayerCounts = courtSetup.sizes;
   const [editingHistoricalMatchId, setEditingHistoricalMatchId] = useState<string | null>(null);
   const [matchPendingCancel, setMatchPendingCancel] = useState<MatchScoreEntry | null>(null);
   const [isMyAttendancePending, setIsMyAttendancePending] = useState(false);
@@ -382,73 +332,14 @@ export function SessionManagerClient({
   }, [justEndedSession]);
   const [myAttendanceError, setMyAttendanceError] = useState<string | null>(null);
   const [historicalScores, setHistoricalScores] = useState<{ team1: string; team2: string }>({ team1: "", team2: "" });
-  const [accountUiPreferences, setAccountUiPreferences] = useState<ResolvedUiPreferences | null>(
-    initialUiPreferences,
-  );
-  const [guestUiPreferences, setGuestUiPreferences] = useState<ResolvedUiPreferences>(
-    () => readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES,
-  );
-  const localConfirmMatchups = useSyncExternalStore(
-    (cb) => subscribeConfirmMatchups(groupId, cb),
-    () => getConfirmMatchupsSnapshot(groupId),
-    () => false
-  );
-  const localShowFirstServer = useSyncExternalStore(
-    (cb) => subscribeShowFirstServer(groupId, cb),
-    () => getShowFirstServerSnapshot(groupId),
-    () => true
-  );
-
-  const applyUiPreferencesPatch = (patch: UiPreferencesPatch) => {
-    const base = accountUiPreferences ?? guestUiPreferences;
-    const next = mergeUiPreferences(base, patch);
-    if (accountUiPreferences) {
-      setAccountUiPreferences(next);
-    } else {
-      setGuestUiPreferences(next);
-    }
-    writeLocalUiPreferences(next);
-    if (patch.confirmMatchups !== undefined) {
-      try {
-        window.localStorage.setItem(`${CONFIRM_MATCHUPS_STORAGE_KEY}_${groupId}`, String(patch.confirmMatchups));
-        window.localStorage.setItem(CONFIRM_MATCHUPS_STORAGE_KEY, String(patch.confirmMatchups));
-        window.dispatchEvent(new Event(`pickleball_confirm_matchups_changed_${groupId}`));
-      } catch {
-        // localStorage unavailable
-      }
-    }
-    if (patch.showFirstServer !== undefined) {
-      try {
-        window.localStorage.setItem(`${SHOW_FIRST_SERVER_STORAGE_KEY}_${groupId}`, String(patch.showFirstServer));
-        window.localStorage.setItem(SHOW_FIRST_SERVER_STORAGE_KEY, String(patch.showFirstServer));
-        window.dispatchEvent(new Event(`pickleball_show_first_server_changed_${groupId}`));
-      } catch {
-        // localStorage unavailable
-      }
-    }
-    if (accountUiPreferences) {
-      void updateUiPreferencesAction(patch);
-    }
-  };
-
-  const confirmMatchups = accountUiPreferences ? accountUiPreferences.confirmMatchups : localConfirmMatchups;
-  const showFirstServer = accountUiPreferences ? accountUiPreferences.showFirstServer : localShowFirstServer;
-  const skipManualEditPrompts = isPromptDismissed(
-    accountUiPreferences ?? guestUiPreferences,
-    "manual_edit",
-  );
-
-  const handleToggleConfirmMatchups = (enabled: boolean) => {
-    applyUiPreferencesPatch({ confirmMatchups: enabled });
-  };
-
-  const handleToggleShowFirstServer = (enabled: boolean) => {
-    applyUiPreferencesPatch({ showFirstServer: enabled });
-  };
-
-  const handleToggleManualEditPrompts = (enabled: boolean) => {
-    applyUiPreferencesPatch(enabled ? { restorePrompt: "manual_edit" } : { dismissPrompt: "manual_edit" });
-  };
+  const {
+    confirmMatchups,
+    showFirstServer,
+    skipManualEditPrompts,
+    setConfirmMatchups: handleToggleConfirmMatchups,
+    setShowFirstServer: handleToggleShowFirstServer,
+    setManualEditPrompts: handleToggleManualEditPrompts,
+  } = useSessionUiPreferences(groupId, initialUiPreferences);
 
   const handlePickupGameAdded = (match: MatchRecord, matchPlayers: readonly MatchPlayerRecord[]) => {
     let hadNoRound = false;
@@ -516,25 +407,19 @@ export function SessionManagerClient({
 
   const openSessionSettingsModal = (tab: SessionSettingsTab = "attendance") => {
     setModalTab(tab === "stay_together" ? "partners" : tab);
-    setCourtConfigCourts(currentSession.courtCount);
-    setCourtConfigPlayerCounts(
-      currentSession.courtPlayerCounts && currentSession.courtPlayerCounts.length === currentSession.courtCount
-        ? [...currentSession.courtPlayerCounts]
-        : Array.from({ length: currentSession.courtCount }, () => 4 as const)
-    );
+    setCourtSetup({ courts: currentSession.courtCount, sizes: sessionCourtSizes(currentSession) });
     setShowSessionSettingsModal(true);
   };
 
   const presentAttendance = currentAttendance.filter((a) => a.leftRound === null);
   const presentCount = presentAttendance.length;
 
-  const saveCourtConfig = (targetCourts: number, targetPlayerCounts: (2 | 3 | 4)[]) => {
-    const counts = targetPlayerCounts.slice(0, targetCourts);
-    const capacity = counts.reduce((sum, s) => sum + s, 0);
-    setCourtConfigCourts(targetCourts);
-    setCourtConfigPlayerCounts(targetPlayerCounts);
+  const saveCourtConfig = (target: CourtSetup) => {
+    const targetCourts = target.courts;
+    const counts = target.sizes.slice(0, targetCourts);
+    setCourtSetup(target);
 
-    if (capacity > presentCount || targetCourts < 1) {
+    if (courtCapacity(target) > presentCount || targetCourts < 1) {
       return;
     }
 
@@ -564,33 +449,20 @@ export function SessionManagerClient({
   };
 
   const decreaseCourts = () => {
-    if (courtConfigCourts > 1) {
-      const nextCourts = courtConfigCourts - 1;
-      const nextCounts = courtConfigPlayerCounts.slice(0, nextCourts);
-      saveCourtConfig(nextCourts, nextCounts);
-    }
+    const next = removeCourt(courtSetup);
+    if (next) saveCourtConfig(next);
   };
 
   const increaseCourts = () => {
-    const maxCourts = Math.min(32, Math.max(1, Math.floor(presentCount / 2)));
-    if (courtConfigCourts < maxCourts) {
-      const nextCourtIndex = courtConfigCourts;
-      const currentCapacity = courtConfigPlayerCounts.slice(0, nextCourtIndex).reduce((sum, s) => sum + s, 0);
-      const remainingPlayers = presentCount - currentCapacity;
-      const nextSize: 2 | 3 | 4 = remainingPlayers >= 4 ? 4 : remainingPlayers >= 3 ? 3 : 2;
-      const nextCourts = courtConfigCourts + 1;
-      const nextCounts = [...courtConfigPlayerCounts.slice(0, nextCourtIndex), nextSize];
-      saveCourtConfig(nextCourts, nextCounts);
-    }
+    const next = addCourt(courtSetup, presentCount);
+    if (next) saveCourtConfig(next);
   };
 
-  const handleCourtSizeChange = (index: number, size: 2 | 3 | 4) => {
-    const next = [...courtConfigPlayerCounts];
-    next[index] = size;
-    saveCourtConfig(courtConfigCourts, next);
+  const handleCourtSizeChange = (index: number, size: CourtSize) => {
+    saveCourtConfig(resizeCourt(courtSetup, index, size));
   };
 
-  const configCapacity = courtConfigPlayerCounts.slice(0, courtConfigCourts).reduce((sum, s) => sum + s, 0);
+  const configCapacity = courtCapacity(courtSetup);
   const configSitting = Math.max(0, presentCount - configCapacity);
   const isOverCapacity = configCapacity > presentCount;
 
@@ -605,10 +477,7 @@ export function SessionManagerClient({
   }, [presentCount, baseCourtCount]);
 
   const currentCourts = courtConfigPlayerCounts.slice(0, courtConfigCourts);
-  const isChoiceCurrent = (choice: CourtChoice) =>
-    choice.courtCount === courtConfigCourts &&
-    choice.courts.length === currentCourts.length &&
-    choice.courts.every((s, i) => s === currentCourts[i]);
+  const isChoiceCurrent = (choice: CourtChoice) => isCourtChoiceCurrent(choice, courtSetup);
 
   const shouldShowRebalancePrompt =
     (isOverCapacity || showAttendanceRebalancePrompt) &&
@@ -623,39 +492,11 @@ export function SessionManagerClient({
 
   const showOverCapacityBanner =
     isOverCapacity && canManage && rebalanceChoices.length > 0 && !isCourtAdjustmentModalOpen;
-  const overCapacityBannerSentinelRef = React.useRef<HTMLDivElement | null>(null);
-  const [isOverCapacityBannerPinned, setIsOverCapacityBannerPinned] = useState(false);
-  const [pinnedTopOffset, setPinnedTopOffset] = useState(0);
-
-  useEffect(() => {
-    if (!showOverCapacityBanner) return;
-    const el = overCapacityBannerSentinelRef.current;
-    if (!el) return;
-
-    const updatePinned = () => {
-      const node = overCapacityBannerSentinelRef.current;
-      if (!node) return;
-      const navEl = document.querySelector('nav[aria-label="Site navigation"]');
-      const navBottom = navEl ? Math.max(0, Math.round(navEl.getBoundingClientRect().bottom)) : 0;
-      setPinnedTopOffset(navBottom);
-      setIsOverCapacityBannerPinned(node.getBoundingClientRect().top <= navBottom);
-    };
-
-    const observer =
-      typeof IntersectionObserver !== "undefined"
-        ? new IntersectionObserver(() => updatePinned(), { threshold: [0, 1] })
-        : null;
-    observer?.observe(el);
-    window.addEventListener("scroll", updatePinned, { passive: true });
-    window.addEventListener("resize", updatePinned, { passive: true });
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("scroll", updatePinned);
-      window.removeEventListener("resize", updatePinned);
-    };
-  }, [showOverCapacityBanner]);
-
-  const bannerPinned = showOverCapacityBanner && isOverCapacityBannerPinned;
+  const {
+    sentinelRef: overCapacityBannerSentinelRef,
+    pinned: bannerPinned,
+    topOffset: pinnedTopOffset,
+  } = useStickyBelowNav(showOverCapacityBanner);
 
   const applyCourtConfiguration = (
     nextCourtCount: number,
@@ -663,13 +504,11 @@ export function SessionManagerClient({
     idempotencyPrefix: string
   ) => {
     const prevSession = currentSession;
-    const prevCourts = courtConfigCourts;
-    const prevPlayerCounts = courtConfigPlayerCounts;
+    const prevCourtSetup = courtSetup;
     const prevShowRebalance = showAttendanceRebalancePrompt;
 
     setError(null);
-    setCourtConfigCourts(nextCourtCount);
-    setCourtConfigPlayerCounts(nextCourtPlayerCounts);
+    setCourtSetup({ courts: nextCourtCount, sizes: nextCourtPlayerCounts });
     setCurrentSession((prev) => ({
       ...prev,
       courtCount: nextCourtCount,
@@ -690,8 +529,7 @@ export function SessionManagerClient({
         });
         if (res.ok) {
           setCurrentSession(res.data.session);
-          setCourtConfigCourts(nextCourtCount);
-          setCourtConfigPlayerCounts(nextCourtPlayerCounts);
+          setCourtSetup({ courts: nextCourtCount, sizes: nextCourtPlayerCounts });
           clearLineupDraft(lineupDraftKey(prevSession.id));
           if (res.data.proposal) {
             setRegeneratedProposal(res.data.proposal);
@@ -700,15 +538,13 @@ export function SessionManagerClient({
           }
         } else {
           setCurrentSession(prevSession);
-          setCourtConfigCourts(prevCourts);
-          setCourtConfigPlayerCounts(prevPlayerCounts);
+          setCourtSetup(prevCourtSetup);
           setShowAttendanceRebalancePrompt(prevShowRebalance);
           setError(res.error);
         }
       } catch {
         setCurrentSession(prevSession);
-        setCourtConfigCourts(prevCourts);
-        setCourtConfigPlayerCounts(prevPlayerCounts);
+        setCourtSetup(prevCourtSetup);
         setShowAttendanceRebalancePrompt(prevShowRebalance);
         setError("Failed to update court configuration.");
       }
@@ -1770,19 +1606,8 @@ export function SessionManagerClient({
 
   const hasDirtyCourtConfig = useMemo(() => {
     if (!canManage) return false;
-    if (courtConfigCourts !== currentSession.courtCount) return true;
-    const savedSizes = Array.from(
-      { length: currentSession.courtCount },
-      (_, i) => currentSession.courtPlayerCounts?.[i] ?? 4,
-    );
-    return savedSizes.some((size, i) => (courtConfigPlayerCounts[i] ?? 4) !== size);
-  }, [
-    canManage,
-    courtConfigCourts,
-    courtConfigPlayerCounts,
-    currentSession.courtCount,
-    currentSession.courtPlayerCounts,
-  ]);
+    return isCourtSetupChanged(courtSetup, currentSession);
+  }, [canManage, courtSetup, currentSession]);
 
   const closeSessionSettingsModal = () => {
     setShowSessionSettingsModal(false);

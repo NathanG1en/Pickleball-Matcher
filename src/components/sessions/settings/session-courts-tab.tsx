@@ -3,6 +3,7 @@
 import React from "react";
 import { CourtCountStepper, CourtPresetList, CourtSizeRows } from "@/components/sessions/session-summary-parts";
 import type { CourtChoice } from "@/lib/matchmaking/court-rebalance";
+import { maxCourtsFor } from "@/lib/sessions/court-config";
 
 export interface SessionCourtsTabProps {
   readonly isPending: boolean;
@@ -70,7 +71,7 @@ export function SessionCourtsTab({
         <CourtCountStepper
           courts={courtCount}
           canDecrease={courtCount > 1 && !isPending}
-          canIncrease={courtCount < Math.min(32, Math.max(1, Math.floor(presentCount / 2))) && !isPending}
+          canIncrease={courtCount < maxCourtsFor(presentCount) && !isPending}
           onDecrease={onDecrease}
           onIncrease={onIncrease}
         />
