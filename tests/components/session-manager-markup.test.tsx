@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionManagerClient, type SessionManagerClientProps, type SessionSettingsTab } from "@/app/g/[groupId]/sessions/[sessionId]/session-manager-client";
+import { DEFAULT_UI_PREFERENCES } from "@/lib/preferences/ui-preferences";
 import type { AttendanceRecord, PlayerRecord, RoundProposal, SessionRecord, StartedRoundRecord } from "@/lib/domain/types";
 
 /**
@@ -229,6 +230,47 @@ describe("SessionManagerClient markup (#233)", () => {
     expect(render({
       session: { ...activeSession, currentRoundNumber: 4 }, startedRounds: manyRounds(), canManage: false, isOrganizer: false,
       isHost: false, currentViewerPlayerId: "p2",
+    })).toMatchSnapshot();
+  });
+
+  const savedPreferences = { ...DEFAULT_UI_PREFERENCES, confirmMatchups: true, showFirstServer: false, dismissedPrompts: ["manual_edit" as const] };
+
+  // Two courts of four (8 spots) for five present players: more spots than players.
+  const fivePresent = attendance.map((a, i) => (i < 5 ? a : { ...a, leftRound: 1 }));
+  const overBooked: Partial<SessionManagerClientProps> = {
+    session: { ...activeSession, courtCount: 2, courtPlayerCounts: [4, 4], currentRoundNumber: 1 },
+    attendance: fivePresent, startedRounds: [completedRound], initialProposal: null,
+  };
+
+  it("more court spots than players, organizer", () => {
+    expect(render(overBooked)).toMatchSnapshot();
+  });
+
+  it("more court spots than players, settings on the Courts tab", () => {
+    expect(render({ ...overBooked, initialOpenSettingsModal: true, initialSettingsModalTab: "court_config" })).toMatchSnapshot();
+  });
+
+  it("more court spots than players, settings on the Attendance tab", () => {
+    expect(render({ ...overBooked, initialOpenSettingsModal: true, initialSettingsModalTab: "attendance" })).toMatchSnapshot();
+  });
+
+  it("mixed court sizes, settings on the Courts tab", () => {
+    expect(render({
+      session: { ...activeSession, courtCount: 3, courtPlayerCounts: [4, 3, 2] }, initialProposal: null,
+      initialOpenSettingsModal: true, initialSettingsModalTab: "court_config",
+    })).toMatchSnapshot();
+  });
+
+  it("organizer with saved account preferences, settings on the Prefs tab", () => {
+    expect(render({
+      initialOpenSettingsModal: true, initialSettingsModalTab: "preferences",
+      initialUiPreferences: savedPreferences,
+    })).toMatchSnapshot();
+  });
+
+  it("organizer with saved account preferences, proposed round", () => {
+    expect(render({
+      initialUiPreferences: savedPreferences,
     })).toMatchSnapshot();
   });
 
