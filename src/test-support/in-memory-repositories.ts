@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { DomainRepository } from "@/lib/domain/repositories";
+import type { DomainRepository, VersionedUpdate } from "@/lib/domain/repositories";
 import type {
   AttendanceRecord,
   EmailVerificationTokenRecord,
@@ -1458,11 +1458,13 @@ export class InMemoryRepositories implements DomainRepository {
     this.state.partnerRequests.push(structuredClone(request));
     this.writeCount++;
   }
-  async updatePartnerRequest(request: PartnerRequestRecord): Promise<void> {
-    const index = this.state.partnerRequests.findIndex(item => item.id === request.id && item.version === request.version - 1);
-    if (index === -1) throw new Error("The request changed. Refresh and try again.");
-    this.state.partnerRequests[index] = structuredClone(request);
+  async updatePartnerRequest(request: PartnerRequestRecord, expectedVersion: number): Promise<PartnerRequestRecord> {
+    const index = this.state.partnerRequests.findIndex(item => item.id === request.id && item.version === expectedVersion);
+    if (index === -1) throw new RepositoryConflictError("The request changed. Refresh and try again.");
+    const saved = { ...request, version: expectedVersion + 1 };
+    this.state.partnerRequests[index] = structuredClone(saved);
     this.writeCount++;
+    return saved;
   }
 
   async getSession(sessionId: string) {
@@ -1550,11 +1552,13 @@ export class InMemoryRepositories implements DomainRepository {
     this.writeCount += 1;
   }
 
-  async updateSession(session: SessionRecord) {
-    this.state.sessions = this.state.sessions.map((item) =>
-      item.id === session.id ? structuredClone(session) : item,
-    );
+  async updateSession(session: SessionRecord, expectedVersion: number): Promise<SessionRecord> {
+    const index = this.state.sessions.findIndex((item) => item.id === session.id && item.version === expectedVersion);
+    if (index === -1) throw new RepositoryConflictError();
+    const saved = { ...session, version: expectedVersion + 1 };
+    this.state.sessions[index] = structuredClone(saved);
     this.writeCount += 1;
+    return saved;
   }
 
   async updateSessionName(sessionId: string, name: string) {
@@ -1629,11 +1633,13 @@ export class InMemoryRepositories implements DomainRepository {
     this.writeCount += 1;
   }
 
-  async updateMatch(match: MatchRecord) {
-    this.state.matches = this.state.matches.map((item) =>
-      item.id === match.id ? structuredClone(match) : item,
-    );
+  async updateMatch(match: MatchRecord, expectedVersion: number): Promise<MatchRecord> {
+    const index = this.state.matches.findIndex((item) => item.id === match.id && item.version === expectedVersion);
+    if (index === -1) throw new RepositoryConflictError();
+    const saved = { ...match, version: expectedVersion + 1 };
+    this.state.matches[index] = structuredClone(saved);
     this.writeCount += 1;
+    return saved;
   }
 
   async getMatchResultContexts(matchIds: readonly string[]): Promise<readonly MatchResultContext[]> {
@@ -1646,14 +1652,16 @@ export class InMemoryRepositories implements DomainRepository {
     });
   }
 
-  async updateMatches(matches: readonly MatchRecord[]): Promise<void> {
-    if (matches.length === 0) return;
-    if (new Set(matches.map(match => match.id)).size !== matches.length || matches.some(match => !this.state.matches.some(item => item.id === match.id && item.version === match.version - 1))) {
+  async updateMatches(updates: readonly VersionedUpdate<MatchRecord>[]): Promise<readonly MatchRecord[]> {
+    if (updates.length === 0) return [];
+    if (new Set(updates.map(update => update.record.id)).size !== updates.length || updates.some(update => !this.state.matches.some(item => item.id === update.record.id && item.version === update.expectedVersion))) {
       throw new RepositoryConflictError();
     }
-    const updates = new Map(matches.map(match => [match.id, match]));
-    this.state.matches = this.state.matches.map(match => structuredClone(updates.get(match.id) ?? match));
+    const saved = updates.map(update => ({ ...update.record, version: update.expectedVersion + 1 }));
+    const byId = new Map(saved.map(match => [match.id, match]));
+    this.state.matches = this.state.matches.map(match => structuredClone(byId.get(match.id) ?? match));
     this.writeCount += 1;
+    return saved;
   }
 
   async updateMatchPlayers(matchId: string, matchPlayers: readonly MatchPlayerRecord[]) {
@@ -1669,11 +1677,13 @@ export class InMemoryRepositories implements DomainRepository {
     this.writeCount += 1;
   }
 
-  async updateRound(round: RoundRecord) {
-    this.state.rounds = this.state.rounds.map((item) =>
-      item.id === round.id ? structuredClone(round) : item,
-    );
+  async updateRound(round: RoundRecord, expectedVersion: number): Promise<RoundRecord> {
+    const index = this.state.rounds.findIndex((item) => item.id === round.id && item.version === expectedVersion);
+    if (index === -1) throw new RepositoryConflictError();
+    const saved = { ...round, version: expectedVersion + 1 };
+    this.state.rounds[index] = structuredClone(saved);
     this.writeCount += 1;
+    return saved;
   }
 
   async deleteRound(roundId: string) {

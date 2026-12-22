@@ -136,7 +136,7 @@ describe("open play changes are single transactions (#225)", () => {
   it("closes a stale open play session only if the new session is saved too", async () => {
     // s1 has had no game for longer than the inactivity window.
     const stale = await repository.getSession("s1");
-    await repository.updateSession({ ...stale!, startedAt: new Date(NOW - OPEN_PLAY_INACTIVITY_TIMEOUT_MS - 60 * 60_000), version: stale!.version + 1 });
+    await repository.updateSession({ ...stale!, startedAt: new Date(NOW - OPEN_PLAY_INACTIVITY_TIMEOUT_MS - 60 * 60_000) }, stale!.version);
     vi.spyOn(repository, "insertSession").mockRejectedValueOnce(new Error("connection lost"));
 
     const result = await startSessionAction({

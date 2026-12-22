@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import type { DomainRepository } from "@/lib/domain/repositories";
+import type { DomainRepository, VersionedUpdate } from "@/lib/domain/repositories";
 import type {
   AttendanceRecord,
   EmailVerificationTokenRecord,
@@ -1038,10 +1038,12 @@ export class SqliteDomainRepository implements DomainRepository {
     this.db.prepare("INSERT INTO session_partner_requests (id,session_id,requester_player_id,partner_player_id,status,created_at,resolved_at,version) VALUES (?,?,?,?,?,?,?,?)")
       .run(request.id, request.sessionId, request.requesterPlayerId, request.partnerPlayerId, request.status, request.createdAt.toISOString(), request.resolvedAt?.toISOString() ?? null, request.version);
   }
-  async updatePartnerRequest(request: PartnerRequestRecord): Promise<void> {
+  async updatePartnerRequest(request: PartnerRequestRecord, expectedVersion: number): Promise<PartnerRequestRecord> {
+    const version = expectedVersion + 1;
     const result = this.db.prepare("UPDATE session_partner_requests SET status = ?, resolved_at = ?, version = ? WHERE id = ? AND session_id = ? AND version = ?")
-      .run(request.status, request.resolvedAt?.toISOString() ?? null, request.version, request.id, request.sessionId, request.version - 1);
+      .run(request.status, request.resolvedAt?.toISOString() ?? null, version, request.id, request.sessionId, expectedVersion);
     if (!result.changes) throw new RepositoryConflictError();
+    return { ...request, version };
   }
 
   async getSession(sessionId: string): Promise<SessionRecord | null> {
@@ -1524,7 +1526,7 @@ export class SqliteDomainRepository implements DomainRepository {
     }
   }
 
-  async updateSession(session: SessionRecord): Promise<void> {
+  async updateSession(session: SessionRecord, expectedVersion: number): Promise<SessionRecord> {
     const result = this.db
       .prepare(
         "UPDATE sessions SET court_count = ?, court_player_counts = ?, stay_together_pairs = ?, status = ?, current_round_number = ?, ended_at = ?, version = ?, name = ? WHERE id = ? AND version = ?",
@@ -1536,12 +1538,13 @@ export class SqliteDomainRepository implements DomainRepository {
         session.status,
         session.currentRoundNumber,
         session.endedAt ? session.endedAt.toISOString() : null,
-        session.version,
+        expectedVersion + 1,
         session.name ?? null,
         session.id,
-        session.version - 1,
+        expectedVersion,
       );
     if (result.changes === 0) throw new RepositoryConflictError();
+    return { ...session, version: expectedVersion + 1 };
   }
 
   async saveAttendance(attendance: AttendanceRecord): Promise<void> {
@@ -1665,7 +1668,7 @@ export class SqliteDomainRepository implements DomainRepository {
     }
   }
 
-  async updateMatch(match: MatchRecord): Promise<void> {
+  async updateMatch(match: MatchRecord, expectedVersion: number): Promise<MatchRecord> {
     const result = this.db
       .prepare(
         "UPDATE matches SET status = ?, team1_score = ?, team2_score = ?, completed_at = ?, version = ?, rated = ? WHERE id = ? AND version = ?",
@@ -1675,12 +1678,13 @@ export class SqliteDomainRepository implements DomainRepository {
         match.team1Score,
         match.team2Score,
         match.completedAt ? match.completedAt.toISOString() : null,
-        match.version,
+        expectedVersion + 1,
         match.rated === false ? 0 : 1,
         match.id,
-        match.version - 1,
+        expectedVersion,
       );
     if (result.changes === 0) throw new RepositoryConflictError();
+    return { ...match, version: expectedVersion + 1 };
   }
 
   async getMatchResultContexts(matchIds: readonly string[]): Promise<readonly MatchResultContext[]> {
@@ -1696,11 +1700,13 @@ export class SqliteDomainRepository implements DomainRepository {
       groupId: row.group_id, sessionId: row.session_id, roundStatus: row.round_status, sessionStatus: row.session_status }));
   }
 
-  async updateMatches(matches: readonly MatchRecord[]): Promise<void> {
-    if (matches.length === 0) return;
-    if (new Set(matches.map(match => match.id)).size !== matches.length) throw new RepositoryConflictError();
-    await this.transaction(async () => {
-      for (const match of matches) await this.updateMatch(match);
+  async updateMatches(updates: readonly VersionedUpdate<MatchRecord>[]): Promise<readonly MatchRecord[]> {
+    if (updates.length === 0) return [];
+    if (new Set(updates.map(update => update.record.id)).size !== updates.length) throw new RepositoryConflictError();
+    return this.transaction(async () => {
+      const saved: MatchRecord[] = [];
+      for (const update of updates) saved.push(await this.updateMatch(update.record, update.expectedVersion));
+      return saved;
     });
   }
 
@@ -1720,7 +1726,7 @@ export class SqliteDomainRepository implements DomainRepository {
     }
   }
 
-  async updateRound(round: RoundRecord): Promise<void> {
+  async updateRound(round: RoundRecord, expectedVersion: number): Promise<RoundRecord> {
     const result = this.db
       .prepare(
         "UPDATE rounds SET status = ?, completed_at = ?, version = ? WHERE id = ? AND version = ?",
@@ -1728,11 +1734,12 @@ export class SqliteDomainRepository implements DomainRepository {
       .run(
         round.status,
         round.completedAt ? round.completedAt.toISOString() : null,
-        round.version,
+        expectedVersion + 1,
         round.id,
-        round.version - 1,
+        expectedVersion,
       );
     if (result.changes === 0) throw new RepositoryConflictError();
+    return { ...round, version: expectedVersion + 1 };
   }
 
   async deleteMatch(matchId: string): Promise<void> {

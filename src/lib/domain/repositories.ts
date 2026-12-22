@@ -41,6 +41,17 @@ import type {
   LiveStampRound,
 } from "@/lib/domain/types";
 
+/**
+ * Optimistic concurrency (#228): every versioned update names the version the caller
+ * read. The repository writes only if the row still has that version, stores
+ * `expectedVersion + 1`, and returns the record with its new version; otherwise it
+ * throws RepositoryConflictError. Callers never set `version` themselves.
+ */
+export interface VersionedUpdate<T> {
+  readonly record: T;
+  readonly expectedVersion: number;
+}
+
 export interface DomainRepository {
   /**
    * Run `operation` atomically. Nested calls act as savepoints: the inner work
@@ -139,7 +150,7 @@ export interface DomainRepository {
   listPartnerRequests(sessionId: string): Promise<readonly PartnerRequestRecord[]>;
   getPartnerRequest(requestId: string): Promise<PartnerRequestRecord | null>;
   insertPartnerRequest(request: PartnerRequestRecord): Promise<void>;
-  updatePartnerRequest(request: PartnerRequestRecord): Promise<void>;
+  updatePartnerRequest(request: PartnerRequestRecord, expectedVersion: number): Promise<PartnerRequestRecord>;
   getSession(sessionId: string): Promise<SessionRecord | null>;
   listSessions(groupId: string): Promise<readonly SessionRecord[]>;
   updateSessionName(sessionId: string, name: string): Promise<void>;
@@ -167,18 +178,18 @@ export interface DomainRepository {
   getMatch(matchId: string): Promise<MatchRecord | null>;
   getMatchResultContexts(matchIds: readonly string[]): Promise<readonly MatchResultContext[]>;
   insertSession(session: SessionRecord, attendance: readonly AttendanceRecord[]): Promise<void>;
-  updateSession(session: SessionRecord): Promise<void>;
+  updateSession(session: SessionRecord, expectedVersion: number): Promise<SessionRecord>;
   saveAttendance(attendance: AttendanceRecord): Promise<void>;
   addRoundSit(roundId: string, playerId: string): Promise<void>;
   removeRoundSit(roundId: string, playerId: string): Promise<void>;
   insertStartedRound(record: StartedRoundRecord): Promise<void>;
   insertMatch(match: MatchRecord, matchPlayers: readonly MatchPlayerRecord[]): Promise<void>;
-  updateMatch(match: MatchRecord): Promise<void>;
+  updateMatch(match: MatchRecord, expectedVersion: number): Promise<MatchRecord>;
   /** Update all matches in a transaction; any conflict must abort that transaction. */
-  updateMatches(matches: readonly MatchRecord[]): Promise<void>;
+  updateMatches(updates: readonly VersionedUpdate<MatchRecord>[]): Promise<readonly MatchRecord[]>;
   updateMatchPlayers(matchId: string, matchPlayers: readonly MatchPlayerRecord[]): Promise<void>;
   deleteMatch(matchId: string): Promise<void>;
-  updateRound(round: RoundRecord): Promise<void>;
+  updateRound(round: RoundRecord, expectedVersion: number): Promise<RoundRecord>;
   deleteRound(roundId: string): Promise<void>;
   listReplayMatches(groupId?: string): Promise<readonly ReplayMatch[]>;
   replaceRatingState(

@@ -389,16 +389,14 @@ export class OpenPlayService {
         return fail("All players in a game must be currently checked in to the open play session.");
       }
 
-      const updatedMatch: MatchRecord = {
+      const updatedMatch: MatchRecord = await repository.updateMatch({
         ...match,
         team1Score: input.team1Score,
         team2Score: input.team2Score,
         status: "completed",
-        version: match.version + 1,
         completedAt: match.completedAt ?? this.dependencies.now(),
         rated: input.team1PlayerIds.length === 2 && input.team2PlayerIds.length === 2,
-      };
-      await repository.updateMatch(updatedMatch);
+      }, match.version);
       await repository.updateMatchPlayers(match.id, gameMatchPlayers(match.id, input));
       await replayRatingsAndSynergies(input.groupId, repository);
       return done({ session, match: updatedMatch });
@@ -454,11 +452,10 @@ export class OpenPlayService {
 
       for (const sr of startedRounds) {
         if (sr.round.status === "started") {
-          await repository.updateRound({ ...sr.round, status: "completed", completedAt: endedAt, version: sr.round.version + 1 });
+          await repository.updateRound({ ...sr.round, status: "completed", completedAt: endedAt }, sr.round.version);
         }
       }
-      const updatedSession: SessionRecord = { ...session, status: "completed", endedAt, version: session.version + 1 };
-      await repository.updateSession(updatedSession);
+      const updatedSession = await repository.updateSession({ ...session, status: "completed", endedAt }, session.version);
       await replayRatingsAndSynergies(input.groupId, repository);
       return updatedSession;
     });
@@ -483,26 +480,22 @@ export class OpenPlayService {
       const deltaMs = newStartedAt.getTime() - session.startedAt.getTime();
       if (deltaMs === 0) return session;
 
-      const nextSession: SessionRecord = {
+      const nextSession = await repository.updateSession({
         ...session,
         startedAt: newStartedAt,
         endedAt: session.endedAt ? new Date(session.endedAt.getTime() + deltaMs) : null,
-        version: session.version + 1,
-      };
-      await repository.updateSession(nextSession);
+      }, session.version);
       for (const sr of await repository.listStartedRounds(session.id)) {
         await repository.updateRound({
           ...sr.round,
           createdAt: session.status === "active" ? now : new Date(sr.round.createdAt.getTime() + deltaMs),
           startedAt: sr.round.startedAt ? new Date(sr.round.startedAt.getTime() + deltaMs) : newStartedAt,
           completedAt: sr.round.completedAt ? new Date(sr.round.completedAt.getTime() + deltaMs) : null,
-          version: sr.round.version + 1,
-        });
+        }, sr.round.version);
         if (sr.matches.length > 0) {
           await repository.updateMatches(sr.matches.map((m) => ({
-            ...m,
-            completedAt: m.completedAt ? new Date(m.completedAt.getTime() + deltaMs) : null,
-            version: m.version + 1,
+            record: { ...m, completedAt: m.completedAt ? new Date(m.completedAt.getTime() + deltaMs) : null },
+            expectedVersion: m.version,
           })));
         }
       }

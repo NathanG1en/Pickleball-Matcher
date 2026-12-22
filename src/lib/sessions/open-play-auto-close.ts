@@ -140,10 +140,10 @@ export async function autoCloseOpenPlaySessionIfInactive(
     const closedState = closedOpenPlayState(freshSession, freshRounds, now);
     for (let index = 0; index < freshRounds.length; index++) {
       if (freshRounds[index].round.status === "started") {
-        await transaction.updateRound(closedState.startedRounds[index].round);
+        await transaction.updateRound(closedState.startedRounds[index].round, freshRounds[index].round.version);
       }
     }
-    await transaction.updateSession(closedState.session);
+    await transaction.updateSession(closedState.session, freshSession.version);
     await replayRatingsAndSynergies(freshSession.groupId, transaction);
     closed = true;
     return closedState.session;
