@@ -46,7 +46,6 @@ import {
   setMyAttendanceSchema,
 } from "@/lib/validation/session";
 import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
-import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
 
 async function requireSessionOrganizer(groupId: string, sessionId: string, roundId?: string): Promise<SessionRecord> {
   const repository = getActionRepository();
@@ -70,18 +69,6 @@ export async function startSessionAction(
     fallback: "Failed to start session",
   }, async (values) => {
     await requireOrganizer(values.groupId);
-    const repository = getActionRepository();
-    const existingSessions = await repository.listSessions(values.groupId);
-    const activeOpenPlay = existingSessions.find(
-      (s) => s.status === "active" && s.type === "open_play",
-    );
-    if (activeOpenPlay) {
-      await autoCloseOpenPlaySessionIfInactive(
-        repository,
-        activeOpenPlay,
-        defaultDependencies.now(),
-      );
-    }
     const service = getActionSessionService();
     const session = await service.startSession({
       groupId: values.groupId,

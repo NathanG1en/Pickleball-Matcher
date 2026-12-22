@@ -67,7 +67,7 @@ describe("server actions never return raw database errors (#221)", () => {
   it("masks a database error with the action's existing fallback", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const repository = new InMemoryRepositories();
-    vi.spyOn(repository, "listSessions").mockRejectedValue(postgresError());
+    vi.spyOn(repository, "listPlayers").mockRejectedValue(postgresError());
     setActionRepository(repository);
     const result = await startSessionAction(input);
     expect(result).toEqual({ ok: false, error: "Failed to start session" });
@@ -76,7 +76,7 @@ describe("server actions never return raw database errors (#221)", () => {
 
   it("still returns intentional messages verbatim", async () => {
     const repository = new InMemoryRepositories();
-    vi.spyOn(repository, "listSessions").mockRejectedValue(new Error("Group not found"));
+    vi.spyOn(repository, "listPlayers").mockRejectedValue(new Error("Group not found"));
     setActionRepository(repository);
     expect(await startSessionAction(input)).toEqual({ ok: false, error: "Group not found" });
   });
