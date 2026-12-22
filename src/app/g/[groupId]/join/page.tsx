@@ -3,7 +3,6 @@ import { notFound, redirect } from "next/navigation";
 
 import {
   getActionRepository,
-  getActiveOrganizerSession,
   getActivePlayerAccountId,
 } from "@/app/actions/action-context";
 import { getGuestPlayerIdForGroup } from "@/lib/auth/guest-session";
@@ -31,17 +30,15 @@ export default async function JoinGroupPage({
     notFound();
   }
 
-  const [players, accountId, guestPlayerId, organizerSession] = await Promise.all([
+  const [players, accountId, guestPlayerId] = await Promise.all([
     repository.listPlayers(groupId),
     getActivePlayerAccountId(),
     getGuestPlayerIdForGroup(groupId),
-    getActiveOrganizerSession(),
   ]);
 
   const account = accountId ? await repository.getPlayerAccount(accountId) : null;
   const isAccountOrganizer = Boolean(accountId && (await repository.isGroupOrganizer(groupId, accountId)));
-  const isSessionOrganizer = Boolean(organizerSession && organizerSession.groupId === groupId);
-  const isOrganizer = isAccountOrganizer || isSessionOrganizer;
+  const isOrganizer = isAccountOrganizer;
   const isAccountMember = Boolean(accountId && players.some((p) => p.accountId === accountId && p.active));
   const guestPlayer = guestPlayerId ? players.find((p) => p.id === guestPlayerId && p.active) : null;
 

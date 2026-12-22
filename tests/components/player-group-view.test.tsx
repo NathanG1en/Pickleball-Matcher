@@ -25,7 +25,6 @@ vi.mock("@/app/actions/action-context", async (importOriginal) => {
   return {
     ...actual,
     getActivePlayerAccountId: vi.fn(),
-    getActiveOrganizerSession: vi.fn(),
     requireOrganizer: vi.fn(),
     requirePlayer: vi.fn(),
   };
@@ -40,7 +39,6 @@ describe("Player View for Groups and Sessions", () => {
 
   beforeEach(() => {
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(memberAccountId);
-    vi.mocked(actionContext.getActiveOrganizerSession).mockResolvedValue(null);
   });
 
   afterEach(() => {

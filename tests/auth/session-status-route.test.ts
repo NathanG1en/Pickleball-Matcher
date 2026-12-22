@@ -4,11 +4,6 @@ import { NextRequest } from "next/server";
 import { GET } from "@/app/api/session/status/route";
 import { buildLoginRedirectUrl } from "@/lib/auth/client-session-guard";
 import { createPlayerSession, PLAYER_SESSION_COOKIE } from "@/lib/auth/player-session";
-import {
-  createOrganizerSession,
-  getOrganizerSessionSecret,
-  ORGANIZER_SESSION_COOKIE,
-} from "@/lib/auth/session";
 
 describe("GET /api/session/status", () => {
   it("reports signedIn: true for a valid player session cookie", async () => {
@@ -22,7 +17,7 @@ describe("GET /api/session/status", () => {
     const response = await GET(request);
     const body = await response.json();
 
-    expect(body).toEqual({ signedIn: true, hasOrganizerSession: false });
+    expect(body).toEqual({ signedIn: true });
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(response.cookies.get(PLAYER_SESSION_COOKIE)).toBeUndefined();
   });
@@ -33,41 +28,31 @@ describe("GET /api/session/status", () => {
     const response = await GET(request);
     const body = await response.json();
 
-    expect(body).toEqual({ signedIn: false, hasOrganizerSession: false });
+    expect(body).toEqual({ signedIn: false });
   });
 
   it("clears invalid or expired session cookies and reports signedIn: false", async () => {
     const request = new NextRequest("http://localhost:3000/api/session/status", {
       headers: {
-        cookie: `${PLAYER_SESSION_COOKIE}=expired.invalid.token; ${ORGANIZER_SESSION_COOKIE}=bad.org.token`,
+        cookie: `${PLAYER_SESSION_COOKIE}=expired.invalid.token`,
       },
     });
 
     const response = await GET(request);
     const body = await response.json();
 
-    expect(body).toEqual({ signedIn: false, hasOrganizerSession: false });
+    expect(body).toEqual({ signedIn: false });
     const clearedPlayer = response.cookies.get(PLAYER_SESSION_COOKIE);
-    const clearedOrg = response.cookies.get(ORGANIZER_SESSION_COOKIE);
     expect(clearedPlayer?.value).toBe("");
-    expect(clearedOrg?.value).toBe("");
   });
 
-  it("reports hasOrganizerSession: true for a valid legacy organizer cookie", async () => {
-    const { token } = await createOrganizerSession({
-      groupId: "grp_legacy",
-      secret: getOrganizerSessionSecret(),
-    });
+  it("does not count a leftover organizer PIN cookie as signed in (#226)", async () => {
     const request = new NextRequest("http://localhost:3000/api/session/status", {
-      headers: {
-        cookie: `${ORGANIZER_SESSION_COOKIE}=${token}`,
-      },
+      headers: { cookie: "organizer_session=not-a-real-token" },
     });
 
     const response = await GET(request);
-    const body = await response.json();
-
-    expect(body).toEqual({ signedIn: false, hasOrganizerSession: true });
+    expect(await response.json()).toEqual({ signedIn: false });
   });
 });
 

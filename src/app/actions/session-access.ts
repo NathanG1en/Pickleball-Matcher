@@ -3,14 +3,13 @@ import "server-only";
 import {
   getActionRepository,
   getActiveGuestPlayerId,
-  getActiveOrganizerSession,
   getActivePlayerAccountId,
 } from "@/app/actions/action-context";
 import type { PlayerRecord } from "@/lib/domain/types";
 
 /**
  * Whether the current visitor may watch a session of this group. It is the rule the live
- * session page applies: an organizer (account or organizer session), an active member, or
+ * session page applies: an organizer (host or appointed), an active member, or
  * an active guest member of the group. Poll endpoints use it so they never reveal more than
  * the page itself would (#219).
  *
@@ -21,12 +20,10 @@ export async function canViewGroupSession(
   roster?: readonly PlayerRecord[],
 ): Promise<boolean> {
   const repository = getActionRepository();
-  const [accountId, guestPlayerId, organizerSession] = await Promise.all([
+  const [accountId, guestPlayerId] = await Promise.all([
     getActivePlayerAccountId(),
     getActiveGuestPlayerId(groupId),
-    getActiveOrganizerSession(),
   ]);
-  if (organizerSession && organizerSession.groupId === groupId) return true;
   if (!accountId && !guestPlayerId) return false;
 
   const players = roster ?? (await repository.listPlayers(groupId, { includeInactive: true }));

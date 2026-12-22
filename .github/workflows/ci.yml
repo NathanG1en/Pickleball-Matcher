@@ -74,7 +74,6 @@ jobs:
       ORGANIZER_SESSION_SECRET: ci-secret-that-is-at-least-thirty-two-bytes-long-now
       ORGANIZER_FINGERPRINT_SECRET: ci-fingerprint-secret-at-least-thirty-two-bytes
       SESSION_COOKIE_SECURE: "false"
-      SETUP_TOKEN: ci-setup-token
 
     steps:
       - name: Checkout repository
@@ -141,7 +140,6 @@ jobs:
       ORGANIZER_SESSION_SECRET: ci-secret-that-is-at-least-thirty-two-bytes-long-now
       ORGANIZER_FINGERPRINT_SECRET: ci-fingerprint-secret-at-least-thirty-two-bytes
       SESSION_COOKIE_SECURE: "false"
-      SETUP_TOKEN: ci-setup-token
 
     steps:
       - name: Checkout repository

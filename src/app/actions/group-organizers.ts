@@ -4,7 +4,6 @@ import { runAction } from "@/app/actions/action-result";
 import { revalidatePath } from "next/cache";
 import {
   getActionRepository,
-  getActiveOrganizerSession,
   getActivePlayerAccountId,
   requireGroupPermission,
   requireOrganizer,
@@ -34,10 +33,8 @@ export async function addGroupPlayerByUsernameAction(input: unknown): Promise<{ 
     const accountId = await getActivePlayerAccountId();
     const isHost = Boolean(accountId && group.ownerAccountId === accountId);
     const isAccountOrganizer = Boolean(accountId && (await repository.isGroupOrganizer(data.groupId, accountId)));
-    const organizerSession = await getActiveOrganizerSession();
-    const isSessionOrganizer = Boolean(organizerSession && organizerSession.groupId === data.groupId);
 
-    if (!isHost && !isAccountOrganizer && !isSessionOrganizer) {
+    if (!isHost && !isAccountOrganizer) {
       return { ok: false, error: "Only the host or a group organizer can add players." };
     }
 
@@ -142,10 +139,8 @@ export async function removeGroupPlayerAction(input: unknown): Promise<{ ok: boo
     const accountId = await getActivePlayerAccountId();
     const isHost = Boolean(accountId && group.ownerAccountId === accountId);
     const isAccountOrganizer = Boolean(accountId && (await repository.isGroupOrganizer(data.groupId, accountId)));
-    const organizerSession = await getActiveOrganizerSession();
-    const isSessionOrganizer = Boolean(organizerSession && organizerSession.groupId === data.groupId);
 
-    if (!isHost && !isAccountOrganizer && !isSessionOrganizer) {
+    if (!isHost && !isAccountOrganizer) {
       return { ok: false, error: "Only the host or a group organizer can remove players." };
     }
 

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { defaultDependencies, getActiveOrganizerSession, getActivePlayerAccountId } from "@/app/actions/action-context";
+import { defaultDependencies, getActivePlayerAccountId } from "@/app/actions/action-context";
 import { isWithinRevisionWindow, parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { SessionRecord } from "@/lib/domain/types";
@@ -14,9 +14,7 @@ export async function canReviseCompletedSession(
 ): Promise<{ allowed: boolean; reason: "window_closed" | "forbidden" | null }> {
   const accountId = await getActivePlayerAccountId();
   const isOrganizer = accountId ? await repository.isGroupOrganizer(groupId, accountId) : false;
-  const organizerSession = await getActiveOrganizerSession();
-  const hasOrgSession = organizerSession?.groupId === groupId;
-  if (isOrganizer || hasOrgSession) return { allowed: true, reason: null };
+  if (isOrganizer) return { allowed: true, reason: null };
   if (!accountId) return { allowed: false, reason: "forbidden" };
 
   const group = await repository.getGroup(groupId);

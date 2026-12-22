@@ -7,7 +7,6 @@ import {
   defaultDependencies,
   getActionRepository,
   getActionSessionService,
-  getActiveOrganizerSession,
   getActivePlayerAccountId,
   requireOrganizer,
 } from "@/app/actions/action-context";
@@ -44,9 +43,7 @@ async function canStartOpenPlaySession(
 ): Promise<{ allowed: boolean; isOrganizer: boolean }> {
   const accountId = await getActivePlayerAccountId();
   const isOrganizer = accountId ? await repository.isGroupOrganizer(groupId, accountId) : false;
-  const organizerSession = await getActiveOrganizerSession();
-  const hasOrgSession = organizerSession?.groupId === groupId;
-  if (isOrganizer || hasOrgSession) return { allowed: true, isOrganizer: true };
+  if (isOrganizer) return { allowed: true, isOrganizer: true };
   if (!accountId) return { allowed: false, isOrganizer: false };
 
   const group = await repository.getGroup(groupId);
@@ -641,9 +638,7 @@ export async function updateOpenPlayGameAction(
 
     const accountId = await getActivePlayerAccountId();
     const isOrganizer = accountId ? await repository.isGroupOrganizer(data.groupId, accountId) : false;
-    const organizerSession = await getActiveOrganizerSession();
-    const hasOrgSession = organizerSession?.groupId === data.groupId;
-    const isOrganizerOrHost = isOrganizer || hasOrgSession;
+    const isOrganizerOrHost = isOrganizer;
 
     if (isCompleted) {
       const revision = await canReviseCompletedSession(repository, data.groupId, session);
@@ -944,9 +939,7 @@ export async function deleteOpenPlayGameAction(
 
     const accountId = await getActivePlayerAccountId();
     const isOrganizer = accountId ? await repository.isGroupOrganizer(data.groupId, accountId) : false;
-    const organizerSession = await getActiveOrganizerSession();
-    const hasOrgSession = organizerSession?.groupId === data.groupId;
-    const isOrganizerOrHost = isOrganizer || hasOrgSession;
+    const isOrganizerOrHost = isOrganizer;
 
     if (isCompleted) {
       const revision = await canReviseCompletedSession(repository, data.groupId, session);

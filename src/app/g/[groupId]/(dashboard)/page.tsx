@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import {
   defaultDependencies,
   getActionRepository,
-  getActiveOrganizerSession,
   getActivePlayerAccountId,
 } from "@/app/actions/action-context";
 import { RecentGroupTracker } from "@/components/groups/recent-group-tracker";
@@ -96,9 +95,7 @@ export default async function GroupDashboardPage({
     getGuestPlayerIdForGroup(groupId),
   ]);
   const isAccountOrganizer = Boolean(accountId && await repository.isGroupOrganizer(groupId, accountId));
-  const organizerSession = await getActiveOrganizerSession();
-  const isSessionOrganizer = Boolean(organizerSession && organizerSession.groupId === groupId);
-  const isOrganizer = isAccountOrganizer || isSessionOrganizer;
+  const isOrganizer = isAccountOrganizer;
   const isHost = Boolean(accountId && group.ownerAccountId === accountId);
   if (isHost && accountId && !players.some((player) => player.accountId === accountId)) {
     await repository.addPlayerToGroup(accountId, groupId);

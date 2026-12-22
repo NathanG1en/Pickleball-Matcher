@@ -8,7 +8,6 @@ import { z } from "zod";
 
 import {
   getActionRepository,
-  getActiveOrganizerSession,
   getActivePlayerAccountId,
   requireOrganizer,
 } from "@/app/actions/action-context";
@@ -366,12 +365,8 @@ export async function linkGuestPlayerAction(
     const isAccountOrganizer = Boolean(
       callerAccountId && (await repository.isGroupOrganizer(values.groupId, callerAccountId)),
     );
-    const organizerSession = await getActiveOrganizerSession();
-    const isSessionOrganizer = Boolean(
-      organizerSession && organizerSession.groupId === values.groupId,
-    );
 
-    if (!isHost && !isAccountOrganizer && !isSessionOrganizer) {
+    if (!isHost && !isAccountOrganizer) {
       return { ok: false, error: "Only the host or a group organizer can link players." };
     }
 
@@ -430,12 +425,8 @@ export async function mergeGuestPlayersAction(
     const isAccountOrganizer = Boolean(
       callerAccountId && (await repository.isGroupOrganizer(values.groupId, callerAccountId)),
     );
-    const organizerSession = await getActiveOrganizerSession();
-    const isSessionOrganizer = Boolean(
-      organizerSession && organizerSession.groupId === values.groupId,
-    );
 
-    if (!isHost && !isAccountOrganizer && !isSessionOrganizer) {
+    if (!isHost && !isAccountOrganizer) {
       return { ok: false, error: "Only the host or a group organizer can merge guest players." };
     }
 
