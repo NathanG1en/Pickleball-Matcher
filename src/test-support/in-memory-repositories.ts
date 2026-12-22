@@ -2140,6 +2140,15 @@ export class InMemoryRepositories implements DomainRepository {
         );
       }
     }
+    // A sit-out in a round the target now plays in is wrong once the histories are combined.
+    const playedRounds = new Set(
+      this.state.matchPlayers
+        .filter((mp) => mp.playerId === targetPlayerId)
+        .map((mp) => this.state.matches.find((m) => m.id === mp.matchId)?.roundId),
+    );
+    this.state.roundSits = this.state.roundSits.filter(
+      (sit) => !(sit.playerId === targetPlayerId && playedRounds.has(sit.roundId)),
+    );
     this.state.players = this.state.players.filter((p) => !(p.id === sourcePlayerId && !p.accountId));
     this.writeCount += 1;
   }
