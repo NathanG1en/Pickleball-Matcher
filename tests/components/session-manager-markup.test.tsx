@@ -1,6 +1,6 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionManagerClient, type SessionManagerClientProps, type SessionSettingsTab } from "@/app/g/[groupId]/sessions/[sessionId]/session-manager-client";
 import type { AttendanceRecord, PlayerRecord, RoundProposal, SessionRecord, StartedRoundRecord } from "@/lib/domain/types";
@@ -92,6 +92,14 @@ function render(overrides: Partial<SessionManagerClientProps> = {}) {
 }
 
 describe("SessionManagerClient markup (#233)", () => {
+  // Times render in the machine's zone; pin it so the snapshots match on every machine and in CI.
+  const originalTimeZone = process.env.TZ;
+  beforeAll(() => { process.env.TZ = "UTC"; });
+  afterAll(() => {
+    if (originalTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimeZone;
+  });
+
   beforeEach(() => {
     storage.clear();
     Object.defineProperty(globalThis, "window", {
