@@ -19,7 +19,7 @@ test.describe("Court Polls E2E", () => {
     const outsiderPage = await outsiderContext.newPage();
 
     try {
-      const { groupId } = await createTestGroup(hostPage, `Poll Club ${Date.now()}`);
+      const { groupId } = await createTestGroup(hostPage, `Poll Club ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
       await setGroupVisibilityViaSettings(hostPage, true);
 
       // Eligible player signs up and joins the public group
@@ -82,6 +82,22 @@ test.describe("Court Polls E2E", () => {
       await playerPage.getByTestId("save-poll-response-button").click();
       await expect(playerPage.getByTestId("save-poll-response-button")).toContainText("Response saved", { timeout: 15000 });
       await expect(playerPage.getByText(/1 of 2 responded/)).toBeVisible();
+
+      // Player suggests an alternate time, toggles their vote on it, then removes it
+      await playerPage.getByTestId("suggest-new-time-button").first().click();
+      await expect(playerPage.getByTestId("suggest-time-inline-form")).toBeVisible();
+      await playerPage.getByTestId("submit-suggest-time-button").click();
+      const suggestedTime = playerPage.locator("[data-testid^='time-suggestion-']");
+      await expect(suggestedTime).toHaveCount(1, { timeout: 15000 });
+      await expect(suggestedTime).toContainText("Suggested by");
+      const timeVote = playerPage.locator("[data-testid^='vote-time-suggestion-']");
+      const votedBefore = await timeVote.getAttribute("aria-pressed");
+      await timeVote.click();
+      await expect(timeVote).toHaveAttribute("aria-pressed", votedBefore === "true" ? "false" : "true", {
+        timeout: 15000,
+      });
+      await playerPage.locator("[data-testid^='delete-time-suggestion-']").click();
+      await expect(suggestedTime).toHaveCount(0, { timeout: 15000 });
 
       // Outsider is blocked from viewing the poll
       await outsiderPage.goto(pollUrl);

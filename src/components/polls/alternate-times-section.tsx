@@ -5,6 +5,11 @@ import { CalendarIcon, XIcon } from "@/components/ui/icons";
 import type { SerializedCourtPollDetails } from "@/lib/polls/types";
 import { getBrowserTimeZone } from "./poll-client-utils";
 import { PollTimeDate } from "./poll-time-date";
+import {
+  deleteCourtPollTimeSuggestionAction,
+  suggestCourtPollTimeAction,
+  toggleCourtPollTimeVoteAction,
+} from "@/app/actions/polls";
 
 function toLocalDateKey(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -115,23 +120,15 @@ export function AlternateTimesSection({
     }
     setBusyAction("suggestTime");
     try {
-      const response = await fetch(`/api/polls/${pollId}/time-suggestions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          playAt: parsed.toISOString(),
-          timeZone: getBrowserTimeZone(),
-        }),
+      const result = await suggestCourtPollTimeAction(pollId, {
+        playAt: parsed.toISOString(),
+        timeZone: getBrowserTimeZone(),
       });
-      const payload = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        poll?: SerializedCourtPollDetails;
-      };
-      if (!response.ok || !payload.poll) {
-        onError(payload.error || "Could not suggest a new time.");
+      if (!result.ok) {
+        onError(result.error || "Could not suggest a new time.");
         return;
       }
-      onPollUpdated(payload.poll);
+      onPollUpdated(result.data.poll);
       setShowSuggestTimeForm(false);
     } catch {
       onError("Network error while suggesting a new time.");
@@ -146,18 +143,12 @@ export function AlternateTimesSection({
     onClearFeedback();
     setBusyAction("voteTime");
     try {
-      const response = await fetch(`/api/polls/${pollId}/time-suggestions/${suggestionId}/vote`, {
-        method: "POST",
-      });
-      const payload = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        poll?: SerializedCourtPollDetails;
-      };
-      if (!response.ok || !payload.poll) {
-        onError(payload.error || "Could not update time vote.");
+      const result = await toggleCourtPollTimeVoteAction(pollId, suggestionId);
+      if (!result.ok) {
+        onError(result.error || "Could not update time vote.");
         return;
       }
-      onPollUpdated(payload.poll);
+      onPollUpdated(result.data.poll);
     } catch {
       onError("Network error while updating time vote.");
     } finally {
@@ -171,18 +162,12 @@ export function AlternateTimesSection({
     onClearFeedback();
     setBusyAction("deleteTime");
     try {
-      const response = await fetch(`/api/polls/${pollId}/time-suggestions/${suggestionId}`, {
-        method: "DELETE",
-      });
-      const payload = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        poll?: SerializedCourtPollDetails;
-      };
-      if (!response.ok || !payload.poll) {
-        onError(payload.error || "Could not remove suggested time.");
+      const result = await deleteCourtPollTimeSuggestionAction(pollId, suggestionId);
+      if (!result.ok) {
+        onError(result.error || "Could not remove suggested time.");
         return;
       }
-      onPollUpdated(payload.poll);
+      onPollUpdated(result.data.poll);
     } catch {
       onError("Network error while removing suggested time.");
     } finally {

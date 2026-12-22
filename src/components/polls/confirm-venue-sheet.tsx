@@ -8,6 +8,7 @@ import type {
 } from "@/lib/polls/types";
 import { getBrowserTimeZone, toLocalDateTimeInput } from "./poll-client-utils";
 import { PollTimeDate } from "./poll-time-date";
+import { confirmCourtPollAction } from "@/app/actions/polls";
 
 export function ConfirmVenueSheet({
   data,
@@ -73,28 +74,19 @@ export function ConfirmVenueSheet({
     setConfirming(true);
     try {
       const timeZone = getBrowserTimeZone();
-      const response = await fetch(`/api/polls/${data.poll.id}/confirm`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          confirmedOptionId: confirmOptionId,
-          notify: true,
-          timeZone,
-          ...(parsedPlayAt ? { playAt: parsedPlayAt.toISOString() } : {}),
-        }),
+      const result = await confirmCourtPollAction(data.poll.id, {
+        confirmedOptionId: confirmOptionId,
+        notify: true,
+        timeZone,
+        ...(parsedPlayAt ? { playAt: parsedPlayAt.toISOString() } : {}),
       });
-      const payload = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        poll?: SerializedCourtPollDetails;
-        notification?: NotificationDispatchSummary | null;
-      };
-      if (!response.ok || !payload.poll) {
-        setSheetError(payload.error || "Could not confirm court.");
+      if (!result.ok) {
+        setSheetError(result.error || "Could not confirm court.");
         return;
       }
       setShowConfirmSheet(false);
       setEditingConfirmTime(false);
-      onConfirmed(payload.poll, payload.notification ?? null);
+      onConfirmed(result.data.poll, result.data.notification);
     } catch {
       setSheetError("Network error while confirming venue.");
     } finally {
