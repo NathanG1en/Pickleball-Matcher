@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { BackButton } from "@/components/ui/back-button";
 import { Toast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -35,6 +35,7 @@ import {
   sessionDuration,
   viewerStanding,
   viewerTimeRange as viewerTimeRangeIn,
+  type OpenPlayGame,
 } from "@/lib/open-play/open-play-games";
 import { useRouter } from "next/navigation";
 import { ReviseSessionContainer } from "@/components/sessions/open-play/revise-session-container";
@@ -44,6 +45,11 @@ import { CheckedInPlayersSection } from "@/components/sessions/open-play/checked
 import { SubmitGameCard } from "@/components/sessions/open-play/submit-game-card";
 import { OpenPlayGameEditForm } from "@/components/sessions/open-play/open-play-game-edit-form";
 import { OpenPlayGameCard } from "@/components/sessions/open-play/open-play-game-card";
+import { useOpenPlayGameForm } from "@/components/sessions/open-play/use-open-play-game-form";
+import { useOpenPlayGameEdit } from "@/components/sessions/open-play/use-open-play-game-edit";
+import { useOpenPlaySync } from "@/components/sessions/open-play/use-open-play-sync";
+import { useChipOverflow } from "@/components/sessions/open-play/use-chip-overflow";
+import { useOpenPlayNotices } from "@/components/sessions/open-play/use-open-play-notices";
 
 export { DuplicateWarningModal, type DuplicateWarningModalProps } from "@/components/sessions/open-play/duplicate-warning-modal";
 import {
@@ -57,7 +63,6 @@ import {
   updateOpenPlayGameAction,
 } from "@/app/actions/open-play";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
-import { getSessionPollDelay } from "@/lib/sessions/adaptive-polling";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
 import { isStaleSessionError } from "@/lib/sessions/stale-session";
 import type {
@@ -91,8 +96,6 @@ export interface OpenPlayManagerClientProps {
   readonly isFromProfile?: boolean;
   readonly initialMatchType?: "doubles" | "singles" | "2v1";
 }
-
-const MAX_CHIP_ROWS = 3;
 
 export function OpenPlayManagerClient({
   groupId,
@@ -246,108 +249,18 @@ export function OpenPlayManagerClient({
     viewerSessionStats?.gamesPlayed ?? 0,
   );
 
-  // User/client-local match submission state
-  const isViewerPresent = Boolean(
-    currentViewerPlayerId && presentPlayerIds.has(currentViewerPlayerId),
-  );
-
-  const [matchType, setMatchType] = useState<"doubles" | "singles" | "2v1">(initialMatchType);
-  const hasT1P2 = matchType === "doubles" || matchType === "2v1";
-  const hasT2P2 = matchType === "doubles";
-  const [t1p1, setT1p1] = useState(() => (isViewerPresent && currentViewerPlayerId ? currentViewerPlayerId : ""));
-  const [t1p2, setT1p2] = useState("");
-  const [t2p1, setT2p1] = useState("");
-  const [t2p2, setT2p2] = useState("");
-  const [t1Score, setT1Score] = useState("");
-  const [t2Score, setT2Score] = useState("");
-  const [rotateBase, setRotateBase] = useState<[string, string, string, string] | null>(null);
-
-  // Local record of the most recent game submitted by this user/device in this session
-  const [lastSubmittedGame, setLastSubmittedGame] = useState<{
-    matchType: "doubles" | "singles" | "2v1";
-    team1PlayerIds: string[];
-    team2PlayerIds: string[];
-  } | null>(null);
-
-  const parsedT1 = parseInt(t1Score, 10);
-  const parsedT2 = parseInt(t2Score, 10);
-  const isT1Winner = !isNaN(parsedT1) && (isNaN(parsedT2) ? parsedT1 >= 11 : parsedT1 > parsedT2);
-  const isT2Winner = !isNaN(parsedT2) && (isNaN(parsedT1) ? parsedT2 >= 11 : parsedT2 > parsedT1);
-
-  const handleSelectWinner = (team: 1 | 2) => {
-    if (team === 1) {
-      setT1Score("11");
-      const curT2 = parseInt(t2Score, 10);
-      if (curT2 >= 11) {
-        setT2Score("");
-      }
-    } else {
-      setT2Score("11");
-      const curT1 = parseInt(t1Score, 10);
-      if (curT1 >= 11) {
-        setT1Score("");
-      }
-    }
-  };
-
-  // Automatically populate viewer as first player upon joining if not set
-  const [hasSetInitialViewer, setHasSetInitialViewer] = useState(() =>
-    Boolean(currentViewerPlayerId && presentPlayerIds.has(currentViewerPlayerId)),
-  );
-  if (!hasSetInitialViewer && currentViewerPlayerId && presentPlayerIds.has(currentViewerPlayerId)) {
-    setHasSetInitialViewer(true);
-    if (!t1p1) {
-      setT1p1(currentViewerPlayerId);
-    }
-  }
-
-  // Check if a player is selected in another slot in the current match
-  const isPlayerSelectedElsewhere = (
-    playerId: string,
-    currentSlot: "t1p1" | "t1p2" | "t2p1" | "t2p2",
-  ) => {
-    if (!playerId) return false;
-    if (currentSlot !== "t1p1" && t1p1 === playerId) return true;
-    if (currentSlot !== "t1p2" && hasT1P2 && t1p2 === playerId) return true;
-    if (currentSlot !== "t2p1" && t2p1 === playerId) return true;
-    if (currentSlot !== "t2p2" && hasT2P2 && t2p2 === playerId) return true;
-    return false;
-  };
-
-  const handleSelectGamePlayer = (
-    slot: "t1p1" | "t1p2" | "t2p1" | "t2p2",
-    playerId: string,
-  ) => {
-    if (playerId) {
-      if (slot !== "t1p1" && t1p1 === playerId) setT1p1("");
-      if (slot !== "t1p2" && t1p2 === playerId) setT1p2("");
-      if (slot !== "t2p1" && t2p1 === playerId) setT2p1("");
-      if (slot !== "t2p2" && t2p2 === playerId) setT2p2("");
-    }
-    if (slot === "t1p1") setT1p1(playerId);
-    else if (slot === "t1p2") setT1p2(playerId);
-    else if (slot === "t2p1") setT2p1(playerId);
-    else if (slot === "t2p2") setT2p2(playerId);
-  };
-
-  const getSlotOptions = (slot: "t1p1" | "t1p2" | "t2p1" | "t2p2") => {
-    return selectableGamePlayers.map((p) => ({
-      id: p.id,
-      name: p.name,
-      selectedElsewhere: isPlayerSelectedElsewhere(p.id, slot),
-    }));
-  };
+  // The record-a-game form: format, player slots, scores and the Rotate cycle.
+  const gameForm = useOpenPlayGameForm({
+    initialMatchType,
+    viewerPlayerId: currentViewerPlayerId,
+    presentPlayerIds,
+    selectablePlayers: selectableGamePlayers,
+  });
+  const { matchType, t1p1, t1p2, t2p1, t2p2, hasT1P2, hasT2P2, t1Score, t2Score, setT1Score, setT2Score } = gameForm;
 
   // Add-player sheet & checked-in chip overflow
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isAddSheetOpen, setIsAddSheetOpen] = useState(false);
-  const [chipsExpanded, setChipsExpanded] = useState(false);
-  // Chips are capped to MAX_CHIP_ROWS rows (measured, so it adapts to name lengths).
-  const chipsRef = useRef<HTMLDivElement>(null);
-  const [chipLayout, setChipLayout] = useState<{
-    key: string;
-    limit: number | null;
-  }>({ key: "", limit: null });
   const viewerAccountId = currentViewerPlayerId
     ? playerMap.get(currentViewerPlayerId)?.accountId ?? null
     : null;
@@ -361,43 +274,13 @@ export function OpenPlayManagerClient({
   }, [checkedInPlayers, currentViewerPlayerId]);
   // Stable across renders (checkedInPlayers is a new array whenever attendance recomputes).
   const chipsKey = displayedCheckedInPlayers.map((p) => `${p.id}:${p.name}:${canViewPlayerRating(p) ? p.rating : ""}`).join("|");
-  const chipLimit = chipLayout.key === chipsKey ? chipLayout.limit : null;
-  const chipOverflowed = chipLayout.key === chipsKey && chipLayout.limit !== null;
-  const visibleChipPlayers =
-    chipsExpanded || chipLimit === null ? displayedCheckedInPlayers : displayedCheckedInPlayers.slice(0, chipLimit);
-
-  useLayoutEffect(() => {
-    const el = chipsRef.current;
-    if (!el || chipsExpanded) return;
-    const items = Array.from(el.querySelectorAll<HTMLElement>("[data-chip]"));
-    if (items.length === 0) return;
-    const rowTops: number[] = [];
-    const rowOf = (node: HTMLElement) => {
-      const top = node.offsetTop;
-      let idx = rowTops.findIndex((t) => Math.abs(t - top) < 4);
-      if (idx < 0) {
-        rowTops.push(top);
-        idx = rowTops.length - 1;
-      }
-      return idx;
-    };
-    const rows = items.map(rowOf);
-    const toggle = el.querySelector<HTMLElement>("[data-chip-toggle]");
-    if (chipLimit === null) {
-      if (rows[rows.length - 1] < MAX_CHIP_ROWS) return;
-      const firstHidden = rows.findIndex((r) => r >= MAX_CHIP_ROWS);
-      setChipLayout({ key: chipsKey, limit: Math.max(1, firstHidden) });
-    } else if (toggle && rowOf(toggle) >= MAX_CHIP_ROWS && chipLimit > 1) {
-      setChipLayout({ key: chipsKey, limit: chipLimit - 1 });
-    }
-  }, [chipsExpanded, chipLimit, chipsKey]);
-
-  useEffect(() => {
-    if (chipsExpanded) return;
-    const reset = () => setChipLayout({ key: "", limit: null });
-    window.addEventListener("resize", reset);
-    return () => window.removeEventListener("resize", reset);
-  }, [chipsExpanded]);
+  const {
+    chipsRef,
+    chipsExpanded,
+    toggleChips,
+    visibleItems: visibleChipPlayers,
+    chipOverflowed,
+  } = useChipOverflow(displayedCheckedInPlayers, chipsKey);
 
   // Loading & feedback states
   const [pickledGameId, setPickledGameId] = useState<string | null>(null);
@@ -413,209 +296,28 @@ export function OpenPlayManagerClient({
     if (justEndedSession) window.scrollTo({ top: 0, behavior: "auto" });
   }, [justEndedSession]);
   const [error, setRawError] = useState<string | null>(null);
-  const [successToast, setSuccessToast] = useState<string | null>(null);
-  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { successToast, guestAddedPopup, showToast, showToastOnly, showGuestAdded, dismissGuestAdded, dismissToast } =
+    useOpenPlayNotices();
   const setError = (message: string | null) => {
     if (message && isStaleSessionError(message)) {
       setRawError(null);
-      if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-      setSuccessToast("Session updated — syncing latest changes…");
-      toastTimeoutRef.current = setTimeout(() => {
-        setSuccessToast(null);
-        toastTimeoutRef.current = null;
-      }, 3000);
+      showToastOnly("Session updated — syncing latest changes…");
       router.refresh();
       return;
     }
     setRawError(message);
   };
-  const [guestAddedPopup, setGuestAddedPopup] = useState<string | null>(null);
-  const guestPopupTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-    if (guestPopupTimeoutRef.current !== null) clearTimeout(guestPopupTimeoutRef.current);
-  }, []);
-
-  // Live Sync polling effect to keep session state in sync across devices.
-  // Polls a GET Route Handler so background sync never blocks Server Action mutations.
-  // The server returns an opaque fingerprint after the first poll. Keeping it
-  // here avoids putting roster details in the request URL.
-  const openPlayStampRef = useRef<string>("");
-  const openPlaySyncTriggerRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    if (!isSessionActive) return;
-
-    let isSubscribed = true;
-    let inFlight = false;
-    let timeoutId: ReturnType<typeof setTimeout> | null = null;
-    const baseSyncUrl = `/api/groups/${encodeURIComponent(groupId)}/sessions/${encodeURIComponent(session.id)}/open-play-sync`;
-
-    const reviveDate = (value: Date | string | null | undefined): Date | null => {
-      if (!value) return null;
-      return value instanceof Date ? value : new Date(value);
-    };
-
-    const performSync = async () => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const stampParam = openPlayStampRef.current;
-        const url = stampParam
-          ? `${baseSyncUrl}?stamp=${encodeURIComponent(stampParam)}`
-          : baseSyncUrl;
-        const response = await fetch(url, { cache: "no-store" });
-        if (!response.ok) return;
-        const res = (await response.json()) as {
-          ok: boolean;
-          unchanged?: boolean;
-          stamp?: string;
-          data?: {
-            session: SessionRecord;
-            players: PlayerRecord[];
-            attendance: AttendanceRecord[];
-            startedRounds: StartedRoundRecord[];
-          };
-        };
-        if (!isSubscribed || !res.ok) return;
-        if (res.unchanged || !res.data) {
-          if (res.stamp) openPlayStampRef.current = res.stamp;
-          return;
-        }
-        if (res.stamp) openPlayStampRef.current = res.stamp;
-
-        const serverSession: SessionRecord = {
-          ...res.data.session,
-          startedAt: reviveDate(res.data.session.startedAt) ?? new Date(),
-          endedAt: reviveDate(res.data.session.endedAt),
-        };
-        const serverPlayers: PlayerRecord[] = res.data.players;
-        const serverAttendance = res.data.attendance;
-        const serverStartedRounds: StartedRoundRecord[] = res.data.startedRounds.map((sr) => ({
-          ...sr,
-          round: {
-            ...sr.round,
-            createdAt: reviveDate(sr.round.createdAt) ?? new Date(),
-            startedAt: reviveDate(sr.round.startedAt) ?? new Date(),
-            completedAt: reviveDate(sr.round.completedAt),
-          },
-          matches: sr.matches.map((m) => ({
-            ...m,
-            completedAt: reviveDate(m.completedAt),
-          })),
-        }));
-
-        setLocalPlayers((prev) => {
-          const serverIds = new Set(serverPlayers.map((p) => p.id));
-          const pendingLocal = prev.filter((p) => !serverIds.has(p.id));
-          return [...serverPlayers, ...pendingLocal];
-        });
-
-        setLocalAttendance((prev) => {
-          const serverPids = new Set(serverAttendance.map((a) => a.playerId));
-          const pendingLocal = prev.filter((a) => !serverPids.has(a.playerId));
-          return [...serverAttendance, ...pendingLocal];
-        });
-
-        setLocalStartedRounds((prev) => {
-          const serverMatchIds = new Set(serverStartedRounds.flatMap((sr) => sr.matches.map((m) => m.id)));
-          const pendingLocalMatches = prev.flatMap((sr) =>
-            sr.matches.filter((m) => !serverMatchIds.has(m.id) && m.id.startsWith("opt_"))
-          );
-          const pendingLocalMatchPlayers = prev.flatMap((sr) =>
-            sr.matchPlayers.filter((mp) => !serverMatchIds.has(mp.matchId) && mp.matchId.startsWith("opt_"))
-          );
-          if (serverStartedRounds.length > 0) {
-            return serverStartedRounds.map((sr, idx) =>
-              idx === 0
-                ? {
-                    ...sr,
-                    matches: [...sr.matches, ...pendingLocalMatches],
-                    matchPlayers: [...sr.matchPlayers, ...pendingLocalMatchPlayers],
-                  }
-                : sr
-            );
-          }
-          return serverStartedRounds;
-        });
-
-        if (serverSession.status === "completed" && currentSession.status === "active") {
-          setCurrentSession(serverSession);
-          router.refresh();
-        }
-      } catch {
-        // Silently catch background poll failures
-      } finally {
-        inFlight = false;
-      }
-    };
-
-    const scheduleNext = () => {
-      if (!isSubscribed) return;
-      if (timeoutId !== null) clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => {
-        timeoutId = null;
-        void performSync().finally(scheduleNext);
-      }, getSessionPollDelay(typeof document !== "undefined" && document.hidden));
-    };
-    const syncNow = () => {
-      if (timeoutId !== null) clearTimeout(timeoutId);
-      timeoutId = null;
-      void performSync().finally(scheduleNext);
-    };
-    openPlaySyncTriggerRef.current = syncNow;
-    scheduleNext();
-
-    const handleVisibilityChange = () => {
-      if (typeof document !== "undefined" && document.hidden) scheduleNext();
-      else syncNow();
-    };
-
-    const handleOnline = () => {
-      if (typeof document === "undefined" || !document.hidden) syncNow();
-    };
-    const handleFocus = () => {
-      if (typeof document === "undefined" || !document.hidden) syncNow();
-    };
-
-    if (typeof document !== "undefined") {
-      document.addEventListener("visibilitychange", handleVisibilityChange);
-    }
-    if (typeof window !== "undefined") {
-      window.addEventListener("online", handleOnline);
-      window.addEventListener("focus", handleFocus);
-    }
-
-    return () => {
-      isSubscribed = false;
-      if (timeoutId !== null) clearTimeout(timeoutId);
-      if (openPlaySyncTriggerRef.current === syncNow) openPlaySyncTriggerRef.current = null;
-      if (typeof document !== "undefined") {
-        document.removeEventListener("visibilitychange", handleVisibilityChange);
-      }
-      if (typeof window !== "undefined") {
-        window.removeEventListener("online", handleOnline);
-        window.removeEventListener("focus", handleFocus);
-      }
-    };
-  }, [groupId, session.id, isSessionActive, router, currentSession.status]);
-
-  const triggerOpenPlaySync = () => openPlaySyncTriggerRef.current?.();
-
-  const showToast = (msg: string) => {
-    if (guestPopupTimeoutRef.current !== null) {
-      clearTimeout(guestPopupTimeoutRef.current);
-      guestPopupTimeoutRef.current = null;
-    }
-    setGuestAddedPopup(null);
-    if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-    setSuccessToast(msg);
-    toastTimeoutRef.current = setTimeout(() => {
-      setSuccessToast(null);
-      toastTimeoutRef.current = null;
-    }, 3000);
-  };
+  const triggerOpenPlaySync = useOpenPlaySync({
+    groupId,
+    sessionId: session.id,
+    isSessionActive,
+    currentSessionStatus: currentSession.status,
+    router,
+    setLocalPlayers,
+    setLocalAttendance,
+    setLocalStartedRounds,
+    setCurrentSession,
+  });
 
   // Handlers
   const handleJoin = async () => {
@@ -712,12 +414,7 @@ export function OpenPlayManagerClient({
         { sessionId: session.id, playerId: guestPlayer.id, joinedRound: 1, leftRound: null },
       ]);
       triggerOpenPlaySync();
-      if (guestPopupTimeoutRef.current !== null) clearTimeout(guestPopupTimeoutRef.current);
-      setGuestAddedPopup(guestPlayer.name);
-      guestPopupTimeoutRef.current = setTimeout(() => {
-        setGuestAddedPopup(null);
-        guestPopupTimeoutRef.current = null;
-      }, 10000);
+      showGuestAdded(guestPlayer.name);
       return { ok: true };
     } catch {
       return { ok: false, error: "An unexpected error occurred while adding guest." };
@@ -726,10 +423,7 @@ export function OpenPlayManagerClient({
 
   const handleRemovePlayer = async (playerId: string) => {
     setError(null);
-    if (t1p1 === playerId) setT1p1("");
-    if (t1p2 === playerId) setT1p2("");
-    if (t2p1 === playerId) setT2p1("");
-    if (t2p2 === playerId) setT2p2("");
+    gameForm.removePlayer(playerId);
     try {
       const res = await removeOpenPlayPlayerAction({
         groupId,
@@ -752,102 +446,14 @@ export function OpenPlayManagerClient({
   };
 
 
-  // Rotate Partners (Split & Switch) handler
-  const canRotate = Boolean(
-    (t1p1 && t1p2 && t2p1 && t2p2) ||
-      (lastSubmittedGame &&
-        lastSubmittedGame.matchType === "doubles" &&
-        lastSubmittedGame.team1PlayerIds.length === 2 &&
-        lastSubmittedGame.team2PlayerIds.length === 2)
-  );
-
+  // Rotate Partners (Split & Switch): the next partner split for the same four players.
   const handleRotatePartners = () => {
     setError(null);
-    let current4: [string, string, string, string] | null = null;
-    if (t1p1 && t1p2 && t2p1 && t2p2) {
-      current4 = [t1p1, t1p2, t2p1, t2p2];
-    } else if (
-      lastSubmittedGame &&
-      lastSubmittedGame.matchType === "doubles" &&
-      lastSubmittedGame.team1PlayerIds.length === 2 &&
-      lastSubmittedGame.team2PlayerIds.length === 2
-    ) {
-      current4 = [
-        lastSubmittedGame.team1PlayerIds[0],
-        lastSubmittedGame.team1PlayerIds[1],
-        lastSubmittedGame.team2PlayerIds[0],
-        lastSubmittedGame.team2PlayerIds[1],
-      ];
-    }
-
-    if (!current4) {
+    if (!gameForm.rotate()) {
       setError("Please select 4 players first to rotate partners.");
       return;
     }
-
-    const currentSet = new Set(current4);
-    let base = rotateBase;
-    if (!base || base.length !== 4 || base.some((id) => !currentSet.has(id))) {
-      let p1 = current4[0];
-      let p2 = current4[1];
-      let p3 = current4[2];
-      let p4 = current4[3];
-      if (currentViewerPlayerId && current4.includes(currentViewerPlayerId) && p1 !== currentViewerPlayerId) {
-        const remaining = current4.filter((id) => id !== currentViewerPlayerId);
-        p1 = currentViewerPlayerId;
-        p2 = remaining[0];
-        p3 = remaining[1];
-        p4 = remaining[2];
-      }
-      base = [p1, p2, p3, p4];
-      setRotateBase(base);
-    }
-
-    const [p1, p2, p3, p4] = base;
-
-    // Determine who is currently partnered with p1
-    let currentPartner: string;
-    if (t1p1 === p1) currentPartner = t1p2;
-    else if (t1p2 === p1) currentPartner = t1p1;
-    else if (t2p1 === p1) currentPartner = t2p2;
-    else if (t2p2 === p1) currentPartner = t2p1;
-    else currentPartner = p2;
-
-    // Cycle combinations: (p1, p2) -> (p1, p3) -> (p1, p4) -> (p1, p2)
-    if (currentPartner === p2) {
-      // Rotation 1: p1 and p3 vs p2 and p4
-      setT1p1(p1);
-      setT1p2(p3);
-      setT2p1(p2);
-      setT2p2(p4);
-    } else if (currentPartner === p3) {
-      // Rotation 2: p1 and p4 vs p2 and p3
-      setT1p1(p1);
-      setT1p2(p4);
-      setT2p1(p2);
-      setT2p2(p3);
-    } else {
-      // Rotation 3: p1 and p2 vs p3 and p4
-      setT1p1(p1);
-      setT1p2(p2);
-      setT2p1(p3);
-      setT2p2(p4);
-    }
-
-    setT1Score("");
-    setT2Score("");
     showToast("Partners rotated!");
-  };
-
-  // Clear slots handler
-  const handleClearSlots = () => {
-    setT1p1(currentViewerPlayerId && presentPlayerIds.has(currentViewerPlayerId) ? currentViewerPlayerId : "");
-    setT1p2("");
-    setT2p1("");
-    setT2p2("");
-    setT1Score("");
-    setT2Score("");
-    setRotateBase(null);
   };
 
   const handleSubmitGame = async (e: React.FormEvent) => {
@@ -1036,7 +642,7 @@ export function OpenPlayManagerClient({
 
       if (res.ok) {
         const newMatch = res.data;
-        setLastSubmittedGame({
+        gameForm.rememberSubmitted({
           matchType,
           team1PlayerIds: team1Ids,
           team2PlayerIds: team2Ids,
@@ -1085,100 +691,19 @@ export function OpenPlayManagerClient({
     await executeGameSubmission(team1Ids, team2Ids, team1Score, team2Score);
   };
 
-  // Edit match state and handlers
-  const [editingMatchId, setEditingMatchId] = useState<string | null>(null);
-  const [editMatchType, setEditMatchType] = useState<"doubles" | "singles" | "2v1">("doubles");
-  const [editTwoVOneSoloTeam, setEditTwoVOneSoloTeam] = useState<1 | 2>(2);
-  const editHasT1P2 = editMatchType === "doubles" || (editMatchType === "2v1" && editTwoVOneSoloTeam === 2);
-  const editHasT2P2 = editMatchType === "doubles" || (editMatchType === "2v1" && editTwoVOneSoloTeam === 1);
-  const [editT1p1, setEditT1p1] = useState("");
-  const [editT1p2, setEditT1p2] = useState("");
-  const [editT2p1, setEditT2p1] = useState("");
-  const [editT2p2, setEditT2p2] = useState("");
-  const [editT1Score, setEditT1Score] = useState("");
-  const [editT2Score, setEditT2Score] = useState("");
-  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  // The edit-a-recorded-game form.
+  const gameEdit = useOpenPlayGameEdit({ checkedInPlayers, games: allMatches, playerMap });
+  const { editingMatchId, editHasT1P2, editHasT2P2, editT1p1, editT1p2, editT2p1, editT2p2, editT1Score, editT2Score, setIsSavingEdit } =
+    gameEdit;
 
-  const handleStartEdit = (match: (typeof allMatches)[number]) => {
-    setEditingMatchId(match.id);
-    const t1Len = match.team1PlayerIds.length;
-    const t2Len = match.team2PlayerIds.length;
-    if (t1Len === 1 && t2Len === 1) {
-      setEditMatchType("singles");
-      setEditTwoVOneSoloTeam(2);
-    } else if (t1Len + t2Len === 3) {
-      setEditMatchType("2v1");
-      setEditTwoVOneSoloTeam(t1Len === 1 ? 1 : 2);
-    } else {
-      setEditMatchType("doubles");
-      setEditTwoVOneSoloTeam(2);
-    }
-    setEditT1p1(match.team1PlayerIds[0] ?? "");
-    setEditT1p2(match.team1PlayerIds[1] ?? "");
-    setEditT2p1(match.team2PlayerIds[0] ?? "");
-    setEditT2p2(match.team2PlayerIds[1] ?? "");
-    setEditT1Score(String(match.team1Score ?? ""));
-    setEditT2Score(String(match.team2Score ?? ""));
+  const handleStartEdit = (match: OpenPlayGame) => {
+    gameEdit.startEdit(match);
     setError(null);
   };
 
   const handleCancelEdit = () => {
-    setEditingMatchId(null);
+    gameEdit.stopEdit();
     setError(null);
-  };
-
-  const isEditPlayerSelectedElsewhere = (
-    playerId: string,
-    currentSlot: "t1p1" | "t1p2" | "t2p1" | "t2p2",
-  ) => {
-    if (!playerId) return false;
-    if (currentSlot !== "t1p1" && editT1p1 === playerId) return true;
-    if (currentSlot !== "t1p2" && editHasT1P2 && editT1p2 === playerId) return true;
-    if (currentSlot !== "t2p1" && editT2p1 === playerId) return true;
-    if (currentSlot !== "t2p2" && editHasT2P2 && editT2p2 === playerId) return true;
-    return false;
-  };
-
-  const editSelectablePlayers = useMemo(() => {
-    if (!editingMatchId) return checkedInPlayers;
-    const editingMatch = allMatches.find((m) => m.id === editingMatchId);
-    if (!editingMatch) return checkedInPlayers;
-    const ids = new Set(checkedInPlayers.map((p) => p.id));
-    const list = [...checkedInPlayers];
-    for (const pid of [...editingMatch.team1PlayerIds, ...editingMatch.team2PlayerIds]) {
-      if (!ids.has(pid)) {
-        const p = playerMap.get(pid);
-        if (p) {
-          ids.add(p.id);
-          list.push(p);
-        }
-      }
-    }
-    return list.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
-  }, [checkedInPlayers, editingMatchId, allMatches, playerMap]);
-
-  const handleSelectEditPlayer = (
-    slot: "t1p1" | "t1p2" | "t2p1" | "t2p2",
-    playerId: string,
-  ) => {
-    if (playerId) {
-      if (slot !== "t1p1" && editT1p1 === playerId) setEditT1p1("");
-      if (slot !== "t1p2" && editT1p2 === playerId) setEditT1p2("");
-      if (slot !== "t2p1" && editT2p1 === playerId) setEditT2p1("");
-      if (slot !== "t2p2" && editT2p2 === playerId) setEditT2p2("");
-    }
-    if (slot === "t1p1") setEditT1p1(playerId);
-    else if (slot === "t1p2") setEditT1p2(playerId);
-    else if (slot === "t2p1") setEditT2p1(playerId);
-    else if (slot === "t2p2") setEditT2p2(playerId);
-  };
-
-  const getEditSlotOptions = (slot: "t1p1" | "t1p2" | "t2p1" | "t2p2") => {
-    return editSelectablePlayers.map((p) => ({
-      id: p.id,
-      name: p.name,
-      selectedElsewhere: isEditPlayerSelectedElsewhere(p.id, slot),
-    }));
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
@@ -1256,7 +781,7 @@ export function OpenPlayManagerClient({
         );
 
         if (pickledGameId === editingMatchId) setPickledGameId(null);
-        setEditingMatchId(null);
+        gameEdit.stopEdit();
         showToast("Game updated successfully!");
         triggerOpenPlaySync();
       } else {
@@ -1328,32 +853,10 @@ export function OpenPlayManagerClient({
     }
   };
 
-  const handleChangeMatchType = (nextType: "doubles" | "singles" | "2v1") => {
-    setMatchType(nextType);
-    if (nextType === "singles") {
-      setT1p2("");
-      setT2p2("");
-    } else if (nextType === "2v1" && matchType !== "2v1") {
-      setT2p2("");
-    }
-  };
   const celebratePickleId =
     pickledGameId && allMatches.some(match => match.id === pickledGameId && isPickleScore(match.team1Score, match.team2Score))
       ? pickledGameId
       : null;
-  const handlePickEditDoubles = () => setEditMatchType("doubles");
-  const handlePickEditSingles = () => {
-    setEditMatchType("singles");
-    setEditT1p2("");
-    setEditT2p2("");
-  };
-  const handlePickEdit2v1 = () => {
-    if (editMatchType !== "2v1") {
-      setEditMatchType("2v1");
-      setEditTwoVOneSoloTeam(2);
-      setEditT2p2("");
-    }
-  };
 
   return (
     <div className="space-y-6 min-w-0 w-full">
@@ -1362,10 +865,7 @@ export function OpenPlayManagerClient({
         <Toast
           testId="guest-added-popup"
           role="status"
-          onDismiss={() => {
-            if (guestPopupTimeoutRef.current !== null) clearTimeout(guestPopupTimeoutRef.current);
-            setGuestAddedPopup(null);
-          }}
+          onDismiss={dismissGuestAdded}
         >
           <span>Added &quot;{guestAddedPopup}&quot; to the roster.</span>
         </Toast>
@@ -1375,10 +875,7 @@ export function OpenPlayManagerClient({
       {successToast && (
         <Toast
           role="status"
-          onDismiss={() => {
-            if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-            setSuccessToast(null);
-          }}
+          onDismiss={dismissToast}
         >
           <span>{successToast}</span>
         </Toast>
@@ -1520,7 +1017,7 @@ export function OpenPlayManagerClient({
         chipsRef={chipsRef}
         chipOverflowed={chipOverflowed}
         chipsExpanded={chipsExpanded}
-        onToggleChips={() => setChipsExpanded((prev) => !prev)}
+        onToggleChips={toggleChips}
         onOpenAddSheet={() => setIsAddSheetOpen(true)}
         onRemovePlayer={handleRemovePlayer}
       />
@@ -1539,7 +1036,7 @@ export function OpenPlayManagerClient({
               isJoining={isJoining}
               selectablePlayerCount={selectableGamePlayers.length}
               matchType={matchType}
-              canRotate={canRotate}
+              canRotate={gameForm.canRotate}
               t1p1={t1p1}
               t1p2={t1p2}
               t2p1={t2p1}
@@ -1548,18 +1045,18 @@ export function OpenPlayManagerClient({
               hasT2P2={hasT2P2}
               t1Score={t1Score}
               t2Score={t2Score}
-              isT1Winner={isT1Winner}
-              isT2Winner={isT2Winner}
+              isT1Winner={gameForm.isT1Winner}
+              isT2Winner={gameForm.isT2Winner}
               isSubmittingGame={isSubmittingGame}
               celebratePickleId={celebratePickleId}
-              getSlotOptions={getSlotOptions}
-              onChangeMatchType={handleChangeMatchType}
-              onClearSlots={handleClearSlots}
+              getSlotOptions={gameForm.getSlotOptions}
+              onChangeMatchType={gameForm.changeMatchType}
+              onClearSlots={gameForm.clearSlots}
               onRotatePartners={handleRotatePartners}
               onJoin={handleJoin}
               onSubmit={handleSubmitGame}
-              onSelectWinner={handleSelectWinner}
-              onSelectPlayer={handleSelectGamePlayer}
+              onSelectWinner={gameForm.selectWinner}
+              onSelectPlayer={gameForm.selectPlayer}
               onT1ScoreChange={setT1Score}
               onT2ScoreChange={setT2Score}
             />
@@ -1637,7 +1134,7 @@ export function OpenPlayManagerClient({
                     key={m.id}
                     match={m}
                     gameNumber={gameNumber}
-                    editMatchType={editMatchType}
+                    editMatchType={gameEdit.editMatchType}
                     editT1p1={editT1p1}
                     editT1p2={editT1p2}
                     editT2p1={editT2p1}
@@ -1646,14 +1143,14 @@ export function OpenPlayManagerClient({
                     editHasT2P2={editHasT2P2}
                     editT1Score={editT1Score}
                     editT2Score={editT2Score}
-                    isSavingEdit={isSavingEdit}
-                    getSlotOptions={getEditSlotOptions}
-                    onPickDoubles={handlePickEditDoubles}
-                    onPickSingles={handlePickEditSingles}
-                    onPick2v1={handlePickEdit2v1}
-                    onSelectPlayer={handleSelectEditPlayer}
-                    onT1ScoreChange={setEditT1Score}
-                    onT2ScoreChange={setEditT2Score}
+                    isSavingEdit={gameEdit.isSavingEdit}
+                    getSlotOptions={gameEdit.getSlotOptions}
+                    onPickDoubles={gameEdit.pickDoubles}
+                    onPickSingles={gameEdit.pickSingles}
+                    onPick2v1={gameEdit.pick2v1}
+                    onSelectPlayer={gameEdit.selectPlayer}
+                    onT1ScoreChange={gameEdit.setEditT1Score}
+                    onT2ScoreChange={gameEdit.setEditT2Score}
                     onSubmit={handleSaveEdit}
                     onCancel={handleCancelEdit}
                   />
