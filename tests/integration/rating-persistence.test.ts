@@ -5,7 +5,6 @@ import { PostgresRepositories } from "@/lib/db/postgres-repositories";
 import type { RatingSnapshot } from "@/lib/domain/types";
 import { batchNow, seedBatchScores, addOtherSessionMatch } from "../fixtures/batch-scores";
 import { createReplayTables, persistedReplayState } from "../fixtures/postgres-replay";
-import { legacyReplaceRatingState } from "../fixtures/legacy-rating-persistence";
 
 let sql: postgres.Sql;
 let repository: PostgresRepositories;
@@ -20,13 +19,13 @@ beforeEach(async () => {
 });
 afterEach(async () => { capturing = false; await sql?.end(); });
 const player = async (id: string) => (await sql`
-  select rating, rated_games_played as "ratedGamesPlayed", active from players where id = ${id}
+  select c.rating, c.rated_games_played as "ratedGamesPlayed", p.active
+  from players p join competitors c on c.id = p.competitor_id where p.id = ${id}
 `)[0];
 const snapshot = (playerId: string, ratingBefore: number, ratingAfter: number): RatingSnapshot => ({ playerId, ratingBefore, ratingAfter });
 async function versions() {
   return {
-    accounts: await sql`select id, ctid::text as version from player_accounts order by id`,
-    players: await sql`select id, ctid::text as version from players order by id`,
+    competitors: await sql`select id, ctid::text as version from competitors order by id`,
     snapshots: await sql`select match_id, player_id, ctid::text as version from match_players order by match_id, player_id`,
   };
 }
@@ -58,10 +57,9 @@ it("preserves last supplied account precedence, propagates to inactive aliases, 
   expect(await player("batch-player-0")).toMatchObject({ rating: 1120, ratedGamesPlayed: 3 });
   expect(await player("alias")).toMatchObject({ rating: 1120, ratedGamesPlayed: 3, active: false });
   expect(await player("guest")).toMatchObject({ rating: 980, ratedGamesPlayed: 1 });
-  await sql`update players set rating = 900 where id = 'alias'`;
-  const accounts = (await versions()).accounts;
+  const competitors = (await versions()).competitors;
   await repository.replaceRatingState("batch-group", [players[1]], new Map());
-  expect((await versions()).accounts).toEqual(accounts);
+  expect((await versions()).competitors).toEqual(competitors);
   expect(await player("alias")).toMatchObject({ rating: 1120, ratedGamesPlayed: 3 });
 });
 
@@ -90,23 +88,6 @@ it("clears only scoped stale snapshots, applies supplied foreign snapshots, and 
   const before = await versions();
   await repository.replaceRatingState("", [], new Map());
   expect(await versions()).toEqual(before);
-});
-
-it("matches legacy outputs for guest-only updates and snapshots with empty player input", async () => {
-  await repository.createPlayer({ id: "guest", groupId: "batch-group", name: "Guest", initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true });
-  const players = [{ id: "guest", rating: 980, ratedGamesPlayed: 2 }];
-  const snapshots = new Map([["batch-match-0", [snapshot("batch-player-0", 1000, 1020)]]]);
-  let expected: Awaited<ReturnType<typeof persistedReplayState>>;
-  const rollback = new Error("rollback legacy comparison");
-  await expect(sql.begin(async transaction => {
-    await legacyReplaceRatingState(transaction as unknown as postgres.Sql, "batch-group", players, snapshots);
-    expected = await persistedReplayState(transaction as unknown as postgres.Sql);
-    throw rollback;
-  })).rejects.toBe(rollback);
-  await repository.replaceRatingState("batch-group", players, snapshots);
-  expect(await persistedReplayState(sql)).toEqual(expected!);
-  await repository.replaceRatingState("batch-group", [], new Map());
-  expect((await sql`select * from match_players`).every(row => row.rating_before === null && row.rating_after === null)).toBe(true);
 });
 
 it("rolls account and roster changes back if snapshot persistence fails", async () => {

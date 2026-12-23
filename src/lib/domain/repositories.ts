@@ -66,9 +66,6 @@ export interface RosterEntryChanges {
   readonly active?: boolean;
   readonly accountId?: string | null;
   readonly guestAccountId?: string | null;
-  readonly initialRating?: number;
-  readonly rating?: number;
-  readonly ratedGamesPlayed?: number;
   readonly initialRatingEdited?: boolean;
 }
 

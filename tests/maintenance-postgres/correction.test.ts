@@ -8,6 +8,7 @@ import { replayRatings } from "@/lib/domain/rating-replay";
 import { parseCorrectionArgs, maintenanceTarget } from "../../scripts/maintenance/options";
 import { runRatingMaintenance } from "../../scripts/maintenance/service";
 import { GuestIdentityService } from "@/lib/domain/guest-identity-service";
+import { insertCompetitors } from "../fixtures/competitors";
 
 const databaseUrl = process.env.MAINTENANCE_INTEGRATION_DATABASE_URL;
 if (!databaseUrl) throw new Error("Use a fresh disposable local MAINTENANCE_INTEGRATION_DATABASE_URL.");
@@ -31,8 +32,8 @@ const request = (apply = false, username = "alice") => parseCorrectionArgs(argum
 
 async function state() {
   return {
-    accounts: [...await admin`select id, initial_rating, rating, rated_games_played from player_accounts order by id`],
-    players: [...await admin`select id, initial_rating, rating, rated_games_played from players order by id`],
+    accounts: [...await admin`select a.id, c.initial_rating, c.rating, c.rated_games_played from player_accounts a join competitors c on c.id = a.competitor_id order by a.id`],
+    players: [...await admin`select p.id, c.initial_rating, c.rating, c.rated_games_played from players p join competitors c on c.id = p.competitor_id order by p.id`],
     snapshots: [...await admin`select * from match_players order by match_id, player_id`],
     games: [...await admin`select * from matches order by id`],
   };
@@ -56,12 +57,13 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await admin.unsafe("truncate groups, player_accounts, rating_correction_audit cascade; grant insert on rating_correction_audit to pickleball_rating_maintenance;");
+  await admin.unsafe("truncate groups, player_accounts, competitors, rating_correction_audit cascade; grant insert on rating_correction_audit to pickleball_rating_maintenance;");
   await admin`update rating_maintenance_target set environment = 'test', database_host = ${target.hostname}`;
-  await admin`insert into player_accounts (id, username, name, password_hash, skill_level, initial_rating, rating) values
-    ('alice-account', 'alice', 'Alice', 'not-a-real-password', 'intermediate', 1000, 1000),
-    ('bob-account', 'bobby', 'Bob', 'not-a-real-password', 'intermediate', 1000, 1000),
-    ('dormant-account', 'dormant', 'Dormant', 'not-a-real-password', 'intermediate', 1000, 1000)`;
+  await insertCompetitors(admin, ["cmp_a_alice-account", "cmp_a_bob-account", "cmp_a_dormant-account"]);
+  await admin`insert into player_accounts (id, username, name, password_hash, skill_level, competitor_id) values
+    ('alice-account', 'alice', 'Alice', 'not-a-real-password', 'intermediate', 'cmp_a_alice-account'),
+    ('bob-account', 'bobby', 'Bob', 'not-a-real-password', 'intermediate', 'cmp_a_bob-account'),
+    ('dormant-account', 'dormant', 'Dormant', 'not-a-real-password', 'intermediate', 'cmp_a_dormant-account')`;
   await admin`insert into groups (id, name) values ('g1', 'One'), ('g2', 'Two')`;
   const players = [
     ["a1", "g1", "Alice", "alice-account"], ["a2", "g2", "Alice", "alice-account"],
@@ -70,7 +72,9 @@ beforeEach(async () => {
     ["e2", "g2", "Eve", null], ["f2", "g2", "Finn", null], ["h2", "g2", "Gale", null],
   ];
   for (const [id, group, name, account] of players) {
-    await admin`insert into players (id, group_id, name, account_id, initial_rating, rating) values (${id}, ${group}, ${name}, ${account}, 1000, 1000)`;
+    const competitorId = account ? `cmp_a_${account}` : `cmp_p_${id}`;
+    if (!account) await insertCompetitors(admin, [competitorId]);
+    await admin`insert into players (id, group_id, name, account_id, competitor_id) values (${id}, ${group}, ${name}, ${account}, ${competitorId})`;
   }
   for (const [index, group] of ["g1", "g2"].entries()) {
     const when = new Date(Date.UTC(2026, 9, 1, 12, index));
@@ -102,9 +106,9 @@ describe("real maintenance database boundary", () => {
   it("rejects a third login even with the maintenance group grant, and prevents a third registration", async () => {
     await expect(runRatingMaintenance(third, request(true), target)).rejects.toThrow(/authorized/i);
     expect(await third`select id from player_accounts`).toHaveLength(0);
-    expect(await third`update player_accounts set initial_rating = 1200 returning id`).toHaveLength(0);
+    expect(await third`update competitors set initial_rating = 1200 returning id`).toHaveLength(0);
     await expect(admin`insert into rating_maintenance_operators values (3, 'rating_test_third', 'Third')`).rejects.toMatchObject({ code: "23514" });
-    expect((await admin`select initial_rating from player_accounts where username = 'alice'`)[0].initial_rating).toBe(1000);
+    expect((await admin`select c.initial_rating from player_accounts a join competitors c on c.id = a.competitor_id where a.username = 'alice'`)[0].initial_rating).toBe(1000);
   });
   it("rejects owner/application credentials, unregistered environments and copied host bindings", async () => {
     await expect(runRatingMaintenance(admin, request(), target)).rejects.toThrow(/authorized/i);
@@ -132,13 +136,13 @@ describe("real maintenance database boundary", () => {
   });
   it("corrects an account with no roster membership or games", async () => {
     await runRatingMaintenance(person2, request(true, "dormant"), target);
-    expect((await admin`select initial_rating, rating, rated_games_played from player_accounts where username = 'dormant'`)[0]).toMatchObject({ initial_rating: 1200, rating: 1200, rated_games_played: 0 });
+    expect((await admin`select c.initial_rating, c.rating, c.rated_games_played from player_accounts a join competitors c on c.id = a.competitor_id where a.username = 'dormant'`)[0]).toMatchObject({ initial_rating: 1200, rating: 1200, rated_games_played: 0 });
   });
   it("can correct a legacy raw baseline without relying on a clamped display value", async () => {
-    await admin`update player_accounts set initial_rating = 100, rating = 100 where username = 'dormant'`;
+    await admin`update competitors set initial_rating = 100, rating = 100 where id = 'cmp_a_dormant-account'`;
     const args = [...argumentsFor(false, "dormant"), "--apply", "--expected-starting-elo", "100"];
     await runRatingMaintenance(person1, parseCorrectionArgs(args), target);
-    expect((await admin`select initial_rating from player_accounts where username = 'dormant'`)[0].initial_rating).toBe(1200);
+    expect((await admin`select c.initial_rating from player_accounts a join competitors c on c.id = a.competitor_id where a.username = 'dormant'`)[0].initial_rating).toBe(1200);
   });
   it("rolls back baseline and all rating snapshots when the audit cannot be written", async () => {
     const before = await state();
@@ -170,7 +174,7 @@ describe("real maintenance database boundary", () => {
     await ready;
     try { await expect(runRatingMaintenance(person1, request(true), target)).rejects.toThrow(/busy|write/i); }
     finally { release(); await writer; }
-    expect((await admin`select initial_rating from player_accounts where username = 'alice'`)[0].initial_rating).toBe(1000);
+    expect((await admin`select c.initial_rating from player_accounts a join competitors c on c.id = a.competitor_id where a.username = 'alice'`)[0].initial_rating).toBe(1000);
   });
   it("runs the actual terminal command with dedicated credentials and no application URL fallback", async () => {
     const execute = promisify(execFile);
@@ -221,13 +225,13 @@ describe("real maintenance database boundary", () => {
     const ready = new Promise<void>(resolve => { acquired = resolve; });
     const hold = new Promise<void>(resolve => { release = resolve; });
     const reader = admin.begin(async tx => {
-      await tx.unsafe("select initial_rating from player_accounts where username = 'alice'");
+      await tx.unsafe("select c.initial_rating from player_accounts a join competitors c on c.id = a.competitor_id where a.username = 'alice'");
       acquired();
       await hold;
     });
     await ready;
     try { await expect(runRatingMaintenance(person1, request(true), target)).rejects.toThrow(/busy|write/i); }
     finally { release(); await reader; }
-    expect((await admin`select initial_rating from player_accounts where username = 'alice'`)[0].initial_rating).toBe(1000);
+    expect((await admin`select c.initial_rating from player_accounts a join competitors c on c.id = a.competitor_id where a.username = 'alice'`)[0].initial_rating).toBe(1000);
   });
 });

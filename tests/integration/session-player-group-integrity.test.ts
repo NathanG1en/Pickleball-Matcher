@@ -1,5 +1,6 @@
 import postgres from "postgres";
 import { afterAll, expect, it } from "vitest";
+import { insertRosterRows } from "../fixtures/competitors";
 
 const sql = postgres(process.env.TEST_DATABASE_URL!, { max: 1, prepare: false, onnotice: () => {} });
 afterAll(async () => { await sql.end(); });
@@ -20,8 +21,8 @@ it("rejects attendance, match players and sits for a player from another group (
   await inRolledBackTransaction(async (tx) => {
     await tx`insert into groups (id, name) values
       ('grp_int_a', 'Integrity A'), ('grp_int_b', 'Integrity B')`;
-    await tx`insert into players (id, group_id, name) values
-      ('ply_int_a', 'grp_int_a', 'In Group'), ('ply_int_b', 'grp_int_b', 'Other Group')`;
+    await insertRosterRows(tx, "grp_int_a", [["ply_int_a", "In Group"]]);
+    await insertRosterRows(tx, "grp_int_b", [["ply_int_b", "Other Group"]]);
     await tx`insert into sessions (id, group_id, court_count, status) values ('ses_int_a', 'grp_int_a', 1, 'active')`;
     await tx`insert into rounds (id, session_id, round_number, status, seed, score_breakdown, started_at)
       values ('rnd_int_a', 'ses_int_a', 1, 'started', 1, '{}', now())`;

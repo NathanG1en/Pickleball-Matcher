@@ -2090,20 +2090,39 @@ export class InMemoryRepositories implements DomainRepository {
 
   // Guest rule steps (#224): plain loads and saves. GuestIdentityService decides what to do.
 
+  /** A roster row with its competitor's rating: the owner's record stands in for it (#229). */
+  private withCompetitor(player: PlayerRecord): PlayerRecord {
+    const owner = player.accountId
+      ? this.state.playerAccounts.find((a) => a.id === player.accountId)
+      : player.guestAccountId
+        ? this.state.guestAccounts.find((g) => g.id === player.guestAccountId)
+        : undefined;
+    return {
+      ...player,
+      competitorId: competitorKey(player),
+      ...(owner
+        ? { initialRating: owner.initialRating, rating: owner.rating ?? player.rating, ratedGamesPlayed: owner.ratedGamesPlayed ?? player.ratedGamesPlayed }
+        : {}),
+    };
+  }
+
   async getRosterEntry(groupId: string, playerId: string): Promise<PlayerRecord | null> {
-    return this.state.players.find((p) => p.id === playerId && p.groupId === groupId) ?? null;
+    const entry = this.state.players.find((p) => p.id === playerId && p.groupId === groupId);
+    return entry ? this.withCompetitor(entry) : null;
   }
 
   async findRosterEntry(groupId: string, owner: RosterOwner): Promise<PlayerRecord | null> {
-    return this.state.players
+    const entry = this.state.players
       .filter((p) => p.groupId === groupId && ownedBy(p, owner))
-      .sort((a, b) => a.id.localeCompare(b.id))[0] ?? null;
+      .sort((a, b) => a.id.localeCompare(b.id))[0];
+    return entry ? this.withCompetitor(entry) : null;
   }
 
   async listGuestProfileEntries(guestAccountId: string): Promise<readonly PlayerRecord[]> {
     return this.state.players
       .filter((p) => p.guestAccountId === guestAccountId)
-      .sort((a, b) => a.groupId.localeCompare(b.groupId) || a.id.localeCompare(b.id));
+      .sort((a, b) => a.groupId.localeCompare(b.groupId) || a.id.localeCompare(b.id))
+      .map((p) => this.withCompetitor(p));
   }
 
   async lockGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null> {
@@ -2197,11 +2216,18 @@ export class InMemoryRepositories implements DomainRepository {
     };
     this.state.players[index] = withOwner;
     this.writeCount += 1;
-    return withOwner;
+    return this.withCompetitor(withOwner);
   }
 
   async deleteGuestAccount(guestAccountId: string, options?: { onlyIfUnused?: boolean }): Promise<void> {
     if (options?.onlyIfUnused && this.state.players.some((p) => p.guestAccountId === guestAccountId)) return;
+    // Rows left behind become their own competitor, starting from the profile's values.
+    const profile = this.state.guestAccounts.find((g) => g.id === guestAccountId);
+    if (profile) {
+      this.state.players = this.state.players.map((p) => p.guestAccountId === guestAccountId
+        ? { ...p, guestAccountId: null, initialRating: profile.initialRating, rating: profile.rating, ratedGamesPlayed: profile.ratedGamesPlayed }
+        : p);
+    }
     this.state.guestAccounts = this.state.guestAccounts.filter((g) => g.id !== guestAccountId);
     this.writeCount += 1;
   }

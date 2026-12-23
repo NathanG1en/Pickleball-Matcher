@@ -119,11 +119,15 @@ select count(*) from players where account_id is null and guest_account_id is nu
 
 ### Step 3: stop writing the copies (contract, code)
 
-- Merge only once step 2 is live on Netlify production.
-- Code stops writing and selecting the copy columns. The migration drops the step 1 triggers, because step 2's build no longer needs them during this deploy.
-- Deleting an account, a guest profile or an ownerless row deletes its competitor when nothing else uses it, and a row that loses its owner gets its own competitor. Both are trigger jobs until now, so the code takes them over.
-- `competitor_id` becomes not null on all three tables.
-- Split `RosterEntry` from `PlayerRecord`, as described in Target.
+- Merge only once step 2 is live on Netlify production. (Step 2 went live on 2026-12-23 with deploy `da329ec7`.)
+- Code stops writing the copy columns; every rating is written to `competitors` only. `RosterEntryChanges` loses `initialRating`, `rating` and `ratedGamesPlayed`: a row that gains an owner takes the owner's competitor, and with it the rating.
+- Migration `202612230006` drops the step 1 sync triggers and their functions. The step 2 build already sets `competitor_id` on every insert and reads only `competitors`, so it keeps working during this deploy. The single-owner trigger stays: it guards the data, not the copies.
+- The code takes over the triggers' clean-up (`deleteUnusedCompetitors`, `src/lib/db/postgres-competitors.ts`):
+  - removing an unplayed guest, folding a row into another, deleting a guest profile or a group, and giving an ownerless row an owner all delete the competitors nothing uses any more;
+  - deleting a guest profile still in use gives each of its rows its own competitor, starting from the profile's values.
+- `competitor_id` becomes not null on all three tables. The copy columns become nullable with no default, because new rows leave them empty.
+- Tests that insert rows with raw SQL create competitors first (`tests/fixtures/competitors.ts`). The frozen session oracle predates competitors, so its shadow tables allow a missing `competitor_id` and it is compared on its copies.
+- Splitting `RosterEntry` from `PlayerRecord` (see Target) moves to its own change after step 4, since it touches every caller and no data.
 
 ### Step 4: drop the copy columns (contract, migration only)
 
