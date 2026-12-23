@@ -17,7 +17,7 @@ const signUp = {
   username: "Dinker",
   name: "Dan Dinker",
   gender: "male" as const,
-  password: "correct-horse-1",
+  password: "test-password-1",
   skillLevel: "advanced" as const,
   customRating: false,
   initialRating: 3.5,
@@ -45,7 +45,7 @@ describe("PlayerAccountService", () => {
     const { accountId, verification } = await service.signUp(signUp);
 
     const account = await repository.getPlayerAccount(accountId);
-    expect(account).toMatchObject({ id: "usr_1", username: "dinker", initialRating: 1_100, passwordHash: "hashed:correct-horse-1", emailVerified: false });
+    expect(account).toMatchObject({ id: "usr_1", username: "dinker", initialRating: 1_100, passwordHash: "hashed:test-password-1", emailVerified: false });
     expect(verification).not.toBeNull();
     expect(await service.verifyEmailWithLink(verification!.rawToken)).toBe("dan@example.test");
     expect((await repository.getPlayerAccount(accountId))?.emailVerified).toBe(true);
@@ -54,10 +54,10 @@ describe("PlayerAccountService", () => {
 
   it("authenticates by username or email and refuses a wrong password", async () => {
     const { accountId } = await service.signUp(signUp);
-    expect((await service.authenticate("dinker", "correct-horse-1"))?.id).toBe(accountId);
-    expect((await service.authenticate("dan@example.test", "correct-horse-1"))?.id).toBe(accountId);
+    expect((await service.authenticate("dinker", "test-password-1"))?.id).toBe(accountId);
+    expect((await service.authenticate("dan@example.test", "test-password-1"))?.id).toBe(accountId);
     expect(await service.authenticate("dinker", "wrong-password")).toBeNull();
-    expect(await service.authenticate("nobody", "correct-horse-1")).toBeNull();
+    expect(await service.authenticate("nobody", "test-password-1")).toBeNull();
   });
 
   it("refuses a Google sign-up whose username is taken and answers an existing account for the email", async () => {
@@ -89,12 +89,12 @@ describe("PlayerAccountService", () => {
 
     expect(await service.resetPasswordWithLink(issued!.reset.rawToken, "new-password-1")).toBe(accountId);
     expect(await service.authenticate("dinker", "new-password-1")).not.toBeNull();
-    expect(await service.resetPasswordWithLink(issued!.reset.rawToken, "another-pass-1")).toBeNull();
-    expect(await service.resetPasswordWithLink("not-a-link", "another-pass-1")).toBeNull();
+    expect(await service.resetPasswordWithLink(issued!.reset.rawToken, "another-password-1")).toBeNull();
+    expect(await service.resetPasswordWithLink("not-a-link", "another-password-1")).toBeNull();
 
     const late = await service.requestPasswordReset("dan@example.test");
     now = new Date(NOW.getTime() + 2 * 60 * 60 * 1000);
-    await expect(service.resetPasswordWithLink(late!.reset.rawToken, "another-pass-1")).rejects.toThrow(
+    await expect(service.resetPasswordWithLink(late!.reset.rawToken, "another-password-1")).rejects.toThrow(
       "This reset code or link is invalid or has expired. Please request a new one.",
     );
     await expect(service.resetPasswordWithLink("x", "é".repeat(40))).rejects.toThrow("Password must be 72 bytes or fewer.");
@@ -104,7 +104,7 @@ describe("PlayerAccountService", () => {
     const { accountId } = await service.signUp(signUp);
     await expect(service.changePassword(accountId, undefined, "new-password-1")).rejects.toMatchObject({ field: "currentPassword", message: "Current password is required." });
     await expect(service.changePassword(accountId, "wrong", "new-password-1")).rejects.toMatchObject({ field: "currentPassword", message: "Current password is incorrect." });
-    await service.changePassword(accountId, "correct-horse-1", "new-password-1");
+    await service.changePassword(accountId, "test-password-1", "new-password-1");
     expect(await service.authenticate("dinker", "new-password-1")).not.toBeNull();
   });
 
