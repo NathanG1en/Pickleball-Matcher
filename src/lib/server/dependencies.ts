@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
+import { bcryptPasswordHasher, type PasswordHasher } from "@/lib/auth/passwords";
 import { InMemoryLoginThrottle, PostgresLoginThrottle, type LoginThrottle } from "@/lib/auth/login-throttle";
 import { PostgresRepositories } from "@/lib/db/postgres-repositories";
 import { getDatabase } from "@/lib/db/server-database";
@@ -25,6 +26,10 @@ export interface ServerDependencies {
   readonly pushTransport: () => PushTransport;
   /** Clock, ids and seeds for the domain services. */
   readonly session: SessionServiceDependencies;
+  /** A random UUID; services outside sessions build their record ids from it (#288). */
+  readonly uuid: () => string;
+  /** How account passwords are hashed and checked (#288). */
+  readonly passwords: PasswordHasher;
 }
 
 const production: ServerDependencies = {
@@ -37,6 +42,8 @@ const production: ServerDependencies = {
     nextId: (kind) => `${kind}_${randomUUID().slice(0, 12)}`,
     nextSeed: () => Math.floor(Math.random() * 0xffff_ffff),
   },
+  uuid: () => randomUUID(),
+  passwords: bcryptPasswordHasher,
 };
 
 let current: ServerDependencies = production;
