@@ -91,7 +91,7 @@ select count(*) from players where account_id is null and guest_account_id is nu
   - After update of the rating columns on `player_accounts` or `guest_accounts`: copy them onto the competitor.
   - After update of `initial_rating` on an ownerless roster row: copy it onto that row's competitor.
   - On `player_accounts` and `guest_accounts`: refuse a `competitor_id` the other table already uses.
-  - After an account or guest profile is deleted: delete its competitor if no roster row still uses it. A row whose guest profile was deleted keeps the competitor and its rating.
+  - After an account or guest profile is deleted: delete its competitor if no roster row still uses it. A roster row left with no owner gets its own competitor from its own values, because today's replay treats it as a separate person.
 - Grant `pickleball_rating_maintenance` select on `competitors` and update on its three rating columns.
 - No app code changes. An integration test checks the copies against the competitors after the app's own writes, including link, claim, merge and replay.
 
