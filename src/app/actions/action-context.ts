@@ -10,6 +10,7 @@ import { can, GroupAccess, type OrganizerPermission } from "@/lib/auth/group-acc
 import type { DomainRepository } from "@/lib/domain/repositories";
 import { serverDependencies } from "@/lib/server/dependencies";
 import { SessionService } from "@/lib/domain/session-service";
+import { TrainingService } from "@/lib/domain/training-service";
 import type {
   GroupRecord,
   PlayerAccountRecord,
@@ -36,6 +37,13 @@ export const defaultDependencies: SessionServiceDependencies = {
 
 export function getActionSessionService(): SessionService {
   return new SessionService(getActionRepository(), defaultDependencies);
+}
+
+export function getTrainingService(): TrainingService {
+  return new TrainingService(getActionRepository(), {
+    now: () => serverDependencies().session.now(),
+    nextId: (prefix) => serverDependencies().newId(prefix),
+  });
 }
 
 /**

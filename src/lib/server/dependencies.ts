@@ -25,6 +25,8 @@ export interface ServerDependencies {
   readonly pushTransport: () => PushTransport;
   /** Clock, ids and seeds for the domain services. */
   readonly session: SessionServiceDependencies;
+  /** A new record id that starts with `prefix`, for services outside sessions (#288). */
+  readonly newId: (prefix: string) => string;
 }
 
 const production: ServerDependencies = {
@@ -37,6 +39,7 @@ const production: ServerDependencies = {
     nextId: (kind) => `${kind}_${randomUUID().slice(0, 12)}`,
     nextSeed: () => Math.floor(Math.random() * 0xffff_ffff),
   },
+  newId: (prefix) => `${prefix}_${randomUUID().slice(0, 12)}`,
 };
 
 let current: ServerDependencies = production;
