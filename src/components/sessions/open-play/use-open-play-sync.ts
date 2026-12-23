@@ -48,6 +48,8 @@ export function useOpenPlaySync({
 
     let isSubscribed = true;
     let inFlight = false;
+    // Failed polls in a row; each one lengthens the wait (#292).
+    let failures = 0;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     const baseSyncUrl = `/api/groups/${encodeURIComponent(groupId)}/sessions/${encodeURIComponent(sessionId)}/open-play-sync`;
 
@@ -58,8 +60,12 @@ export function useOpenPlaySync({
         const stampParam = stampRef.current;
         const url = stampParam ? `${baseSyncUrl}?stamp=${encodeURIComponent(stampParam)}` : baseSyncUrl;
         const response = await fetch(url, { cache: "no-store" });
-        if (!response.ok) return;
+        if (!response.ok) {
+          failures += 1;
+          return;
+        }
         const res = (await response.json()) as OpenPlaySyncResponse;
+        failures = 0;
         if (!isSubscribed || !res.ok) return;
         if (res.unchanged || !res.data) {
           if (res.stamp) stampRef.current = res.stamp;
@@ -77,7 +83,9 @@ export function useOpenPlaySync({
           router.refresh();
         }
       } catch {
-        // Silently catch background poll failures
+        // Offline or a bad response: wait longer before the next try. Focus and coming back
+        // online still sync at once.
+        failures += 1;
       } finally {
         inFlight = false;
       }
@@ -89,7 +97,7 @@ export function useOpenPlaySync({
       timeoutId = setTimeout(() => {
         timeoutId = null;
         void performSync().finally(scheduleNext);
-      }, getSessionPollDelay(typeof document !== "undefined" && document.hidden));
+      }, getSessionPollDelay(typeof document !== "undefined" && document.hidden, Math.random, failures));
     };
     const syncNow = () => {
       if (timeoutId !== null) clearTimeout(timeoutId);

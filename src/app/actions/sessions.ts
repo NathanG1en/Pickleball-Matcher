@@ -1,6 +1,6 @@
 "use server";
 
-import { domainRefusal, guardAction, runAction } from "@/app/actions/action-result";
+import { domainRefusal, guardAction, runAction, type ActionResult } from "@/app/actions/action-result";
 import { revalidatePath } from "next/cache";
 import {
   getActionRepository,
@@ -9,7 +9,6 @@ import {
   requireOrganizer,
 } from "@/app/actions/action-context";
 import { getGroupAccess } from "@/app/actions/group-access";
-import type { ActionResult } from "@/app/actions/auth";
 import { canViewGroupSession } from "@/app/actions/session-access";
 import type {
   MatchPlayerRecord,
