@@ -13,6 +13,7 @@ import { SessionService } from "@/lib/domain/session-service";
 import { TrainingService } from "@/lib/domain/training-service";
 import { PlayerAccountService } from "@/lib/domain/player-account-service";
 import { RosterService } from "@/lib/domain/roster-service";
+import { SessionAdminService } from "@/lib/domain/session-admin-service";
 import type {
   GroupRecord,
   PlayerAccountRecord,
@@ -59,6 +60,13 @@ export function getPlayerAccountService(): PlayerAccountService {
 export function getRosterService(): RosterService {
   return new RosterService(getActionRepository(), {
     nextId: (prefix) => `${prefix}_${serverDependencies().uuid().slice(0, 10)}`,
+  });
+}
+
+export function getSessionAdminService(): SessionAdminService {
+  return new SessionAdminService(getActionRepository(), {
+    ...defaultDependencies,
+    nextRecordId: (prefix) => `${prefix}_${serverDependencies().uuid().slice(0, 10)}`,
   });
 }
 
