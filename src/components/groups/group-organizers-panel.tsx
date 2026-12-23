@@ -1,63 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import {
-  addGroupOrganizerAction,
-  addGroupPlayerByUsernameAction,
-  removeGroupOrganizerAction,
-  removeGroupPlayerAction,
-  transferGroupHostAction,
-} from "@/app/actions/group-organizers";
-import {
-  addPlayerByAccountIdAction,
-  addGuestAccountToGroupAction,
-  createPlayerAction,
-  type SearchPlayerResult,
-} from "@/app/actions/players";
-import { createIdempotencyKey } from "@/lib/utils/idempotency";
-import type { GroupOrganizerRecord, PlayerRecord, SharedGroupGuestSummary } from "@/lib/domain/types";
-import {
-  canViewGroupPlayerDetails,
-  createRosterSortComparator,
-  ROSTER_SORT_OPTIONS,
-  type RosterSortOption,
-} from "@/lib/players/roster-helpers";
+import type { SearchPlayerResult } from "@/app/actions/players";
+import type { GroupOrganizerRecord, PlayerRecord } from "@/lib/domain/types";
 import { LinkGuestModal } from "./link-guest-modal";
 import { EditGuestModal } from "./edit-guest-modal";
 import { ConfirmGroupNameModal } from "./confirm-group-name-modal";
 import { ShareGuestModal } from "@/components/players/share-guest-modal";
-import { AddPlayerSheet, type AddGuestInput, type AddPlayerResult } from "@/components/players/add-player-sheet";
+import { AddPlayerSheet } from "@/components/players/add-player-sheet";
 import { ImportPlayersSheet } from "./import-players-sheet";
-import { checkSessionAndRedirectIfSignedOut } from "@/lib/auth/client-session-guard";
 import { usePlayerPreview } from "./player-preview-provider";
-import { ConfirmDialog, Toast, CustomDropdown, SearchBar } from "@/components/ui";
-import { AvatarContent } from "@/components/players/avatar-content";
-import { getAvatarBgClass } from "@/lib/domain/avatar";
-import { formatDupr } from "@/lib/domain/rating-display";
-import {
-  UserPlusIcon,
-  PinIcon,
-  PinOffIcon,
-  UserRoundIcon,
-  ShieldMinusIcon,
-  ShieldPlusIcon,
-  CrownIcon,
-  StarIcon,
-  Trash2Icon,
-  PencilIcon,
-  ShareIcon,
-  LinkIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  ImportIcon,
-} from "@/components/ui/icons";
-import {
-  usePinnedPlayerIds,
-  togglePinnedPlayer,
-  sortPlayersWithPinned,
-} from "@/components/players/pinned-players";
+import { ConfirmDialog, Toast } from "@/components/ui";
+import { useTimedToast } from "@/components/ui/use-timed-toast";
+import { ChevronDownIcon, ImportIcon, UserPlusIcon } from "@/components/ui/icons";
+import { usePinnedPlayerIds } from "@/components/players/pinned-players";
+import { RosterToolbar } from "./roster/roster-toolbar";
+import { RosterPlayerRow, RosterRoleLegend } from "./roster/roster-player-row";
+import { useRosterView } from "./roster/use-roster-view";
+import { useRosterActions } from "./roster/use-roster-actions";
+import { useClosePlayerMenusOnOutsideClick } from "./roster/use-player-menus";
 
 export function getRemoveGuestConfirmationMessage(name: string, gamesPlayed: number): string {
   return `Are you sure you want to remove "${name}"? They have played ${gamesPlayed} ${gamesPlayed === 1 ? "game" : "games"}.`;
@@ -116,90 +78,14 @@ export function GroupOrganizersPanel({
 }) {
   const router = useRouter();
   const playerPreview = usePlayerPreview();
-  const [pendingPlayerId, setPendingPlayerId] = useState<string | null>(null);
+  const canManage = isHost || isOrganizer;
   const [linkingPlayer, setLinkingPlayer] = useState<PlayerRecord | null>(null);
   const [editingGuest, setEditingGuest] = useState<PlayerRecord | null>(null);
   const [sharingGuest, setSharingGuest] = useState<PlayerRecord | null>(null);
   const [guestToRemove, setGuestToRemove] = useState<PlayerRecord | null>(null);
-  const [transferTarget, setTransferTarget] = useState<PlayerRecord | null>(null);
-  const [transferPending, setTransferPending] = useState(false);
-  const [transferError, setTransferError] = useState<string | null>(null);
-
-  type RosterFilterType = "all" | "pinned" | "organizers" | "members" | "guests" | "male" | "female";
 
   const pinnedPlayerIds = usePinnedPlayerIds(groupId, players);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortOption, setSortOption] = useState<RosterSortOption>("name_asc");
-  const [filterType, setFilterType] = useState<RosterFilterType>("all");
-
-  const { pinnedCount, organizerCount, memberCount, guestCount } = useMemo(() => {
-    let pinned = 0;
-    let org = 0;
-    let members = 0;
-    let guests = 0;
-    for (const p of players) {
-      if (pinnedPlayerIds.has(p.id)) pinned += 1;
-      if (p.accountId) {
-        members += 1;
-        if (organizers.some((o) => o.accountId === p.accountId)) org += 1;
-      } else {
-        guests += 1;
-      }
-    }
-    return { pinnedCount: pinned, organizerCount: org, memberCount: members, guestCount: guests };
-  }, [players, organizers, pinnedPlayerIds]);
-  const canViewPlayerDetails = useCallback(
-    (player: PlayerRecord) => canViewGroupPlayerDetails(player, currentAccountId, isGroupMember),
-    [currentAccountId, isGroupMember],
-  );
-
-  const maleCount = useMemo(
-    () => players.filter((p) => canViewPlayerDetails(p) && p.gender === "male").length,
-    [players, canViewPlayerDetails],
-  );
-  const femaleCount = useMemo(
-    () => players.filter((p) => canViewPlayerDetails(p) && p.gender === "female").length,
-    [players, canViewPlayerDetails],
-  );
-  const hasGenderData = maleCount > 0 || femaleCount > 0;
-
-  const filteredAndSortedPlayers = useMemo(() => {
-    const seen = new Set<string>();
-    const uniquePlayers = players.filter((p) => {
-      if (seen.has(p.id)) return false;
-      seen.add(p.id);
-      return true;
-    });
-
-    const q = searchQuery.trim().toLowerCase();
-    let result = uniquePlayers;
-    if (q) {
-      result = result.filter((p) => {
-        const organizer = p.accountId ? organizers.find((o) => o.accountId === p.accountId) : undefined;
-        const uName = p.username || organizer?.username || "";
-        return (
-          p.name.toLowerCase().includes(q) ||
-          uName.toLowerCase().includes(q.replace(/^@/, ""))
-        );
-      });
-    }
-
-    if (filterType === "pinned") {
-      result = result.filter((p) => pinnedPlayerIds.has(p.id));
-    } else if (filterType === "organizers") {
-      result = result.filter((p) => p.accountId && organizers.some((o) => o.accountId === p.accountId));
-    } else if (filterType === "members") {
-      result = result.filter((p) => Boolean(p.accountId));
-    } else if (filterType === "guests") {
-      result = result.filter((p) => !p.accountId);
-    } else if (filterType === "male" || filterType === "female") {
-      result = result.filter((p) => canViewPlayerDetails(p) && p.gender === filterType);
-    }
-
-    const compareFn = createRosterSortComparator(sortOption, canViewPlayerDetails);
-
-    return sortPlayersWithPinned(result, pinnedPlayerIds, undefined, compareFn);
-  }, [players, organizers, pinnedPlayerIds, searchQuery, filterType, sortOption, canViewPlayerDetails]);
+  const view = useRosterView({ players, organizers, pinnedPlayerIds, currentAccountId, isGroupMember });
 
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
 
@@ -207,246 +93,25 @@ export function GroupOrganizersPanel({
     Boolean(initialAddMode === "guest" || initialSearchUsername || initialSearchResults.length > 0),
   );
   const [isImportModalOpen, setIsImportModalOpen] = useState(initialImportOpen);
-  const [isRosterExpanded, setIsRosterExpanded] = useState(false);
-
-  const handleAddSharedGuest = async (guest: SharedGroupGuestSummary): Promise<AddPlayerResult> => {
-    const res = await addGuestAccountToGroupAction({
-      groupId,
-      guestAccountId: guest.guestAccountId,
-    });
-    if (!res.ok) return { ok: false, error: res.error };
-    showToast(`Added ${guest.name} to the roster.`);
-    router.refresh();
-    return { ok: true };
-  };
-
-  const handleShareGuestProfile = (player: PlayerRecord) => {
-    if (!player.guestShareToken) return;
-    setSharingGuest(player);
-  };
-
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const showToast = (msg: string) => {
-    if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-    setToast(msg);
-    toastTimeoutRef.current = setTimeout(() => {
-      setToast(null);
-      toastTimeoutRef.current = null;
-    }, 3000);
-  };
 
   // Roster feedback is shown once, in the toast. It used to be shown again in an
   // inline status line, so every message appeared (and was announced) twice.
-  const setRosterStatus = (msg: string | null) => {
-    if (msg) {
-      if (toastTimeoutRef.current !== null) {
-        clearTimeout(toastTimeoutRef.current);
-      }
-      setToast(msg);
-      toastTimeoutRef.current = setTimeout(() => {
-        setToast(null);
-        toastTimeoutRef.current = null;
-      }, 3000);
-    }
-  };
+  const toast = useTimedToast();
+  const refresh = () => router.refresh();
+  const actions = useRosterActions({ groupId, groupName, refresh, notify: toast.show });
 
-  useEffect(() => {
-    return () => {
-      if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-    };
-  }, []);
-
-  const closeAllMenus = () => {
-    document.querySelectorAll<HTMLDetailsElement>("details[data-player-menu][open]").forEach((el) => {
-      el.removeAttribute("open");
-    });
-  };
-
-  const handlePlayerMenuToggle = (event: React.SyntheticEvent<HTMLDetailsElement>) => {
-    const details = event.currentTarget;
-    if (details.open) {
-      document.querySelectorAll<HTMLDetailsElement>("details[data-player-menu][open]").forEach((el) => {
-        if (el !== details) {
-          el.removeAttribute("open");
-        }
-      });
-      const menuEl = details.querySelector<HTMLElement>("[data-player-menu-dropdown]");
-      if (menuEl) {
-        const rect = details.getBoundingClientRect();
-        const menuHeight = menuEl.offsetHeight || 260;
-        const spaceBelow = window.innerHeight - rect.bottom;
-        if (spaceBelow < menuHeight + 16 && rect.top > menuHeight) {
-          menuEl.classList.remove("top-full", "mt-1.5", "dropdown-animate");
-          menuEl.classList.add("bottom-full", "mb-1.5", "dropdown-animate-up");
-        } else {
-          menuEl.classList.remove("bottom-full", "mb-1.5", "dropdown-animate-up");
-          menuEl.classList.add("top-full", "mt-1.5", "dropdown-animate");
-        }
-      }
-    }
-  };
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
-      document.querySelectorAll<HTMLDetailsElement>("details[data-player-menu][open]").forEach((el) => {
-        if (!el.contains(event.target as Node)) el.removeAttribute("open");
-      });
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeAllMenus();
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("touchstart", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("touchstart", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, []);
-
-  const handleAddSearchedPlayer = async (account: SearchPlayerResult): Promise<AddPlayerResult> => {
-    try {
-      const res = await addPlayerByAccountIdAction({ groupId, accountId: account.accountId });
-      if (res.ok) {
-        showToast(res.data?.name ? `Added ${res.data.name} to the roster.` : "Player added to the roster.");
-        router.refresh();
-        return { ok: true };
-      }
-      if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
-        return { ok: false, error: "Not authorized" };
-      }
-      return { ok: false, error: res.error ?? "Failed to add player." };
-    } catch {
-      return { ok: false, error: "Failed to add player." };
-    }
-  };
-
-  const handleAddByUsername = async (cleanUsername: string): Promise<AddPlayerResult> => {
-    const result = await addGroupPlayerByUsernameAction({ groupId, username: cleanUsername });
-    if (result.ok) {
-      showToast("Player added to the roster.");
-      router.refresh();
-      return { ok: true };
-    }
-    if (result.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
-      return { ok: false, error: "Not authorized" };
-    }
-    return { ok: false, error: result.error ?? "Unable to find that player." };
-  };
-
-  const handleAddGuest = async (input: AddGuestInput): Promise<AddPlayerResult> => {
-    try {
-      const res = await createPlayerAction({
-        groupId,
-        name: input.name,
-        gender: input.gender,
-        initialRating: input.rating,
-        idempotencyKey: createIdempotencyKey("guest_add"),
-      });
-      if (res.ok) {
-        showToast(`Guest player "${input.name}" added to the roster.`);
-        router.refresh();
-        return { ok: true };
-      }
-      if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
-        return { ok: false, error: "Not authorized" };
-      }
-      return { ok: false, error: res.error ?? "Failed to add guest player." };
-    } catch {
-      return { ok: false, error: "Failed to add guest player." };
-    }
-  };
-
-  const makeOrganizer = async (playerId: string) => {
-    closeAllMenus();
-    setPendingPlayerId(playerId);
-    setRosterStatus(null);
-    const result = await addGroupOrganizerAction({ groupId, playerId });
-    if (!result.ok && result.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
-      setPendingPlayerId(null);
-      return;
-    }
-    setRosterStatus(result.ok ? "Player is now a group organizer." : result.error ?? "Unable to add organizer.");
-    if (result.ok) router.refresh();
-    setPendingPlayerId(null);
-  };
-
-  const removeOrganizer = async (playerId: string) => {
-    closeAllMenus();
-    setPendingPlayerId(playerId);
-    setRosterStatus(null);
-    const result = await removeGroupOrganizerAction({ groupId, playerId });
-    if (!result.ok && result.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
-      setPendingPlayerId(null);
-      return;
-    }
-    setRosterStatus(result.ok ? "Player is no longer a group organizer." : result.error ?? "Unable to remove organizer.");
-    if (result.ok) router.refresh();
-    setPendingPlayerId(null);
-  };
-
-  const removePlayer = async (playerId: string) => {
-    closeAllMenus();
-    setPendingPlayerId(playerId);
-    setRosterStatus(null);
-    const result = await removeGroupPlayerAction({ groupId, playerId });
-    if (!result.ok && result.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
-      setPendingPlayerId(null);
-      return;
-    }
-    setRosterStatus(result.ok ? "Player removed from the group." : result.error ?? "Unable to remove player.");
-    if (result.ok) router.refresh();
-    setPendingPlayerId(null);
-  };
-
-  const handleTransferHost = async (confirmationName: string) => {
-    if (!transferTarget) return;
-    if (confirmationName.trim() !== groupName.trim()) {
-      setTransferError("Group name does not match.");
-      return;
-    }
-    setTransferPending(true);
-    setTransferError(null);
-    try {
-      const res = await transferGroupHostAction({
-        groupId,
-        playerId: transferTarget.id,
-        confirmationName,
-      });
-      if (res.ok) {
-        setRosterStatus(`Host privileges transferred to ${transferTarget.name}.`);
-        setTransferTarget(null);
-        router.refresh();
-      } else {
-        if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) return;
-        setTransferError(res.error ?? "Failed to transfer host privileges.");
-      }
-    } catch {
-      setTransferError("Failed to transfer host privileges.");
-    } finally {
-      setTransferPending(false);
-    }
-  };
+  useClosePlayerMenusOnOutsideClick();
 
   return (
     <div className="space-y-4 min-w-0 w-full">
-      {toast && (
-        <Toast
-          role="status"
-          onDismiss={() => {
-            if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-            setToast(null);
-          }}
-        >
-          <span>{toast}</span>
+      {toast.message && (
+        <Toast role="status" onDismiss={toast.dismiss}>
+          <span>{toast.message}</span>
         </Toast>
       )}
 
       {/* Add Player / Guest Bottom Sheet */}
-      {(isHost || isOrganizer) && (
+      {canManage && (
         <AddPlayerSheet
           isOpen={isAddModalOpen}
           onClose={() => setIsAddModalOpen(false)}
@@ -455,15 +120,15 @@ export function GroupOrganizersPanel({
           initialAddMode={initialAddMode}
           initialSearchUsername={initialSearchUsername}
           initialSearchResults={initialSearchResults}
-          onAddAccount={handleAddSearchedPlayer}
-          onAddSharedGuest={handleAddSharedGuest}
-          onAddGuest={handleAddGuest}
-          onAddByUsername={handleAddByUsername}
+          onAddAccount={actions.addAccount}
+          onAddSharedGuest={actions.addSharedGuest}
+          onAddGuest={actions.addGuest}
+          onAddByUsername={actions.addByUsername}
         />
       )}
 
       {/* Import Players Bottom Sheet */}
-      {(isHost || isOrganizer) && (
+      {canManage && (
         <ImportPlayersSheet
           isOpen={isImportModalOpen}
           onClose={() => setIsImportModalOpen(false)}
@@ -471,8 +136,8 @@ export function GroupOrganizersPanel({
           existingPlayers={players}
           onImported={(_added, summaryMessage) => {
             setIsImportModalOpen(false);
-            showToast(summaryMessage);
-            router.refresh();
+            toast.show(summaryMessage);
+            refresh();
           }}
         />
       )}
@@ -484,7 +149,7 @@ export function GroupOrganizersPanel({
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-xl font-black uppercase text-black">Roster ({players.length})</h2>
-          {(isHost || isOrganizer) && (
+          {canManage && (
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
@@ -513,538 +178,151 @@ export function GroupOrganizersPanel({
         </div>
 
         <div className="space-y-3">
+          {players.length > 0 && <RosterToolbar view={view} playerCount={players.length} />}
 
-        {players.length > 0 && (
-          <div className="space-y-2 pt-1">
-          <div className="flex flex-col lg:flex-row lg:items-center gap-2">
-          {/* Search bar */}
-          <SearchBar
-            id="roster-search-input"
-            size="sm"
-            containerClassName="flex-1 min-w-0"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onClear={() => setSearchQuery("")}
-            placeholder="Search name or username"
-            aria-label="Search roster"
-            data-testid="roster-search-input"
-          />
-
-          {/* Filter & Sort controls row */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="flex items-center gap-1.5">
-              <label htmlFor="roster-filter" className="sr-only sm:not-sr-only text-xs font-bold text-neutral-800 shrink-0">
-                Filter:
-              </label>
-              <CustomDropdown
-                id="roster-filter"
-                ariaLabel="Filter roster"
-                dataTestId="roster-filter-select"
-                value={filterType}
-                onChange={(val) => setFilterType(val as RosterFilterType)}
-                options={[
-                  { value: "all", label: `All (${players.length})` },
-                  { value: "pinned", label: `Pinned (${pinnedCount})` },
-                  { value: "organizers", label: `Organizers (${organizerCount})` },
-                  { value: "members", label: `Members (${memberCount})` },
-                  { value: "guests", label: `Guests (${guestCount})` },
-                  ...(hasGenderData
-                    ? [
-                        { value: "male", label: `Male (${maleCount})` },
-                        { value: "female", label: `Female (${femaleCount})` },
-                      ]
-                    : []),
-                ]}
-                sizeVariant="xs"
-              />
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <label htmlFor="roster-sort" className="sr-only sm:not-sr-only text-xs font-bold text-neutral-800 shrink-0">
-                Sort:
-              </label>
-              <CustomDropdown
-                id="roster-sort"
-                ariaLabel="Sort roster"
-                dataTestId="roster-sort-select"
-                value={sortOption}
-                onChange={(val) => setSortOption(val as RosterSortOption)}
-                options={ROSTER_SORT_OPTIONS}
-                sizeVariant="xs"
-                align="right"
-              />
-            </div>
-          </div>
-          </div>
-
-          {(searchQuery || filterType !== "all") && (
-            <div className="flex items-center justify-between text-xs font-bold text-neutral-700 px-1 pt-0.5">
-              <span>
-                Showing {filteredAndSortedPlayers.length} of {players.length} players
-              </span>
+          {players.length === 0 ? (
+            <p className="rounded-lg border border-black bg-surface px-3 py-3 text-sm font-bold text-neutral-700">No players on the roster yet.</p>
+          ) : view.filteredAndSortedPlayers.length === 0 ? (
+            <div className="rounded-xl border-2 border-black bg-surface p-4 text-center space-y-2">
+              <p className="text-xs font-bold text-neutral-600">
+                No players found matching your search or filters.
+              </p>
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery("");
-                  setFilterType("all");
-                }}
-                className="font-bold text-neutral-900 underline hover:text-black cursor-pointer"
+                onClick={view.resetFilters}
+                className="text-sm font-bold underline hover:text-black cursor-pointer"
               >
-                Reset
+                Reset Filters
               </button>
             </div>
+          ) : (
+            <>
+              <RosterRoleLegend />
+              <ul className="divide-y-2 divide-neutral-200 rounded-xl bg-surface" data-testid="roster-players-list" aria-label="Roster players">
+                {view.visiblePlayers.map((player) => (
+                  <RosterPlayerRow
+                    key={player.id}
+                    player={player}
+                    organizers={organizers}
+                    isPinned={pinnedPlayerIds.has(player.id)}
+                    showRating={view.canViewPlayerDetails(player)}
+                    groupId={groupId}
+                    isHost={isHost}
+                    canManage={canManage}
+                    playerPreview={playerPreview}
+                    menuActions={{
+                      pendingPlayerId: actions.pendingPlayerId,
+                      onShareGuest: (p) => {
+                        if (p.guestShareToken) setSharingGuest(p);
+                      },
+                      onEditGuest: setEditingGuest,
+                      onLinkGuest: setLinkingPlayer,
+                      onRemoveOrganizer: (id) => void actions.removeOrganizer(id),
+                      onTransferHost: actions.transfer.start,
+                      onMakeOrganizer: (id) => void actions.makeOrganizer(id),
+                      onRemovePlayer: setGuestToRemove,
+                    }}
+                  />
+                ))}
+              </ul>
+              {!view.isNarrowed && view.filteredAndSortedPlayers.length > 5 && (
+                <button
+                  type="button"
+                  onClick={view.toggleExpanded}
+                  data-testid="toggle-roster-expand-button"
+                  className="w-full flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-xs sm:text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
+                >
+                  <span>
+                    {view.isRosterExpanded
+                      ? "Show fewer"
+                      : `View all ${view.filteredAndSortedPlayers.length} players`}
+                  </span>
+                  <ChevronDownIcon
+                    className={`w-4 h-4 text-black transition-transform duration-200 ${
+                      view.isRosterExpanded ? "rotate-180" : "rotate-0"
+                    }`}
+                  />
+                </button>
+              )}
+            </>
           )}
         </div>
-      )}
-
-      {players.length === 0 ? (
-        <p className="rounded-lg border border-black bg-surface px-3 py-3 text-sm font-bold text-neutral-700">No players on the roster yet.</p>
-      ) : filteredAndSortedPlayers.length === 0 ? (
-        <div className="rounded-xl border-2 border-black bg-surface p-4 text-center space-y-2">
-          <p className="text-xs font-bold text-neutral-600">
-            No players found matching your search or filters.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSearchQuery("");
-              setFilterType("all");
+        {linkingPlayer && (
+          <LinkGuestModal
+            key={linkingPlayer.id}
+            isOpen={true}
+            onClose={() => setLinkingPlayer(null)}
+            guestPlayer={linkingPlayer}
+            groupId={groupId}
+            allPlayers={players}
+            onLinked={(linkedAccountName) => {
+              toast.show(`Successfully linked ${linkingPlayer.name} to ${linkedAccountName}.`);
+              setLinkingPlayer(null);
+              refresh();
             }}
-            className="text-sm font-bold underline hover:text-black cursor-pointer"
-          >
-            Reset Filters
-          </button>
-        </div>
-      ) : (
-        <>
-        <div
-          className="flex items-center gap-3.5 px-1 text-xs font-bold text-neutral-800"
-          data-testid="roster-role-legend"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="w-[15px] h-[15px] rounded-full border-[1.5px] border-black bg-host-badge flex items-center justify-center shrink-0"
-            >
-              <CrownIcon className="w-2.5 h-2.5 text-black" />
-            </span>
-            <span>Host</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="w-[15px] h-[15px] rounded-full border-[1.5px] border-black bg-organizer-badge flex items-center justify-center shrink-0"
-            >
-              <StarIcon className="w-2.5 h-2.5 text-white" filled />
-            </span>
-            <span>Organizer</span>
-          </span>
-        </div>
-        <ul className="divide-y-2 divide-neutral-200 rounded-xl bg-surface" data-testid="roster-players-list" aria-label="Roster players">
-          {(isRosterExpanded || searchQuery || filterType !== "all"
-            ? filteredAndSortedPlayers
-            : filteredAndSortedPlayers.slice(0, 5)
-          ).map((player) => {
-            const organizer = player.accountId ? organizers.find(({ accountId }) => accountId === player.accountId) : undefined;
-            const playerUsername = player.username || organizer?.username;
-            const isPinned = pinnedPlayerIds.has(player.id);
-            const displayName = player.name.trim();
-            const hasDisplayName = Boolean(displayName);
-            const showRating = canViewPlayerDetails(player);
-            const avatarColor = getAvatarBgClass(player.name, player.avatarColor);
-            const rowBgClass = organizer
-              ? organizer.isHost
-                ? "bg-host-row [@media(hover:hover)]:hover:bg-roster-card/80 active:bg-roster-card/80"
-                : "bg-organizer-row [@media(hover:hover)]:hover:bg-organizer-row-hover/70 active:bg-organizer-row-hover/70"
-              : "[@media(hover:hover)]:hover:bg-neutral-100/60 active:bg-neutral-100/80";
-            return (
-              <li
-                key={player.id}
-                onClick={() => playerPreview?.openPlayerPreview(player)}
-                data-role={organizer ? (organizer.isHost ? "host" : "organizer") : undefined}
-                className={`flex items-center justify-between gap-3 px-3.5 py-3 first:rounded-t-xl last:rounded-b-xl cursor-pointer touch-manipulation transition-colors ${rowBgClass}`}
-                data-testid={`roster-player-row-${player.name}`}
-              >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className={`relative w-9 h-9 rounded-full border-2 border-black ${avatarColor} flex items-center justify-center font-black text-xs text-black shrink-0 select-none`}>
-                    <AvatarContent
-                      name={displayName}
-                      avatarIcon={player.avatarIcon}
-                      iconClassName="w-4 h-4 text-black"
-                    />
-                    {isPinned && (
-                      <span
-                        role="img"
-                        title="Pinned"
-                        aria-label="Pinned"
-                        data-testid={`pinned-badge-${player.name}`}
-                        className="absolute -top-[3px] -right-[3px] w-[15px] h-[15px] rounded-full border-[1.5px] border-black bg-accent flex items-center justify-center"
-                      >
-                        <PinIcon className="w-2.5 h-2.5 text-black" filled />
-                      </span>
-                    )}
-                    {organizer && (
-                      <span
-                        role="img"
-                        title={organizer.isHost ? "Host" : "Organizer"}
-                        aria-label={organizer.isHost ? "Host" : "Organizer"}
-                        data-testid={`role-badge-${player.name}`}
-                        className={`absolute -bottom-[3px] -right-[3px] w-[15px] h-[15px] rounded-full border-[1.5px] border-black flex items-center justify-center ${
-                          organizer.isHost ? "bg-host-badge" : "bg-organizer-badge"
-                        }`}
-                      >
-                        {organizer.isHost ? (
-                          <CrownIcon className="w-2.5 h-2.5 text-black" />
-                        ) : (
-                          <StarIcon className="w-2.5 h-2.5 text-white" filled />
-                        )}
-                      </span>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    {/* Line 1: Primary Name (or @username in bold if no display name) */}
-                    <div className="truncate text-base font-black text-black">
-                      {hasDisplayName ? (
-                        playerPreview ? (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              playerPreview.openPlayerPreview(player);
-                            }}
-                            className="truncate max-w-full text-left font-black text-black hover:underline cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
-                          >
-                            {displayName}
-                          </button>
-                        ) : (
-                          displayName
-                        )
-                      ) : playerUsername ? (
-                        <Link
-                          href={`/players/${encodeURIComponent(playerUsername)}`}
-                          onClick={(e) => e.stopPropagation()}
-                          className="hover:underline cursor-pointer"
-                        >
-                          @{playerUsername}
-                        </Link>
-                      ) : null}
-                    </div>
-
-                    {/* Line 2: @username · rating (or just rating, or just @username if rating is hidden) */}
-                    {((hasDisplayName && playerUsername) || showRating) && (
-                      <div className="truncate text-xs font-bold text-neutral-600 mt-0.5">
-                        {hasDisplayName && playerUsername ? (
-                          <>
-                            <Link
-                              href={`/players/${encodeURIComponent(playerUsername)}`}
-                              onClick={(e) => e.stopPropagation()}
-                              className="hover:text-black hover:underline cursor-pointer"
-                            >
-                              @{playerUsername}
-                            </Link>
-                            {showRating && ` · ${formatDupr(player.rating)}`}
-                          </>
-                        ) : (
-                          showRating && formatDupr(player.rating)
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div className="shrink-0 flex items-center justify-end">
-                  {(isHost || isOrganizer) ? (
-                    <>
-                      <details
-                        className="relative open:z-40"
-                        data-player-menu
-                        onToggle={handlePlayerMenuToggle}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <summary
-                          aria-label={`Options for ${player.name}`}
-                          className="relative w-8 h-8 flex items-center justify-center rounded-lg border-2 border-black bg-white text-black text-sm font-black leading-none shadow-[1.5px_1.5px_0px_0px_#000] hover:bg-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer list-none select-none shrink-0 touch-manipulation before:absolute before:-inset-1.5 before:content-['']"
-                        >
-                          ···
-                        </summary>
-                        <div
-                          data-player-menu-dropdown
-                          role="menu"
-                          aria-label={`Options for ${player.name}`}
-                          className="absolute right-0 top-full mt-1.5 z-40 w-[260px] max-w-[calc(100vw-32px)] rounded-[20px] border-[2.5px] border-black bg-white p-2 dropdown-animate space-y-0.5"
-                        >
-                          {/* Section 1: Player Actions */}
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              closeAllMenus();
-                              togglePinnedPlayer(groupId, player.id);
-                            }}
-                            className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
-                          >
-                            {isPinned ? (
-                              <PinOffIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                            ) : (
-                              <PinIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" filled={false} />
-                            )}
-                            <span>{isPinned ? "Unpin player" : "Pin player"}</span>
-                          </button>
-
-                          {playerUsername && (
-                            <Link
-                              href={`/players/${encodeURIComponent(playerUsername)}`}
-                              role="menuitem"
-                              onClick={closeAllMenus}
-                              className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
-                            >
-                              <UserRoundIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                              <span>View profile</span>
-                            </Link>
-                          )}
-
-                          {!player.accountId && (
-                            <>
-                              {player.guestShareToken && (
-                                <>
-                                  <Link
-                                    href={`/guests/${encodeURIComponent(player.guestShareToken)}?fromGroup=${encodeURIComponent(groupId)}`}
-                                    role="menuitem"
-                                    onClick={closeAllMenus}
-                                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
-                                  >
-                                    <UserRoundIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                                    <span>View profile</span>
-                                  </Link>
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    onClick={() => {
-                                      closeAllMenus();
-                                      void handleShareGuestProfile(player);
-                                    }}
-                                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
-                                  >
-                                    <ShareIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                                    <span>Share profile</span>
-                                  </button>
-                                  <div className="my-1 border-t border-neutral-300" role="separator" />
-                                </>
-                              )}
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  closeAllMenus();
-                                  setEditingGuest(player);
-                                }}
-                                className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
-                              >
-                                <PencilIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                                <span>Edit guest</span>
-                              </button>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  closeAllMenus();
-                                  setLinkingPlayer(player);
-                                }}
-                                className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none"
-                              >
-                                <LinkIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                                <span>Link/merge account</span>
-                              </button>
-                            </>
-                          )}
-
-                          {/* Section 2: Group Management */}
-                          {!organizer?.isHost && isHost && (organizer || player.accountId) && (
-                            <>
-                              <div className="my-1 border-t border-neutral-300" role="separator" />
-                              {organizer ? (
-                                <>
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    disabled={pendingPlayerId === player.id}
-                                    onClick={() => void removeOrganizer(player.id)}
-                                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50"
-                                  >
-                                    <ShieldMinusIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                                    <span>{pendingPlayerId === player.id ? "Removing…" : "Remove organizer"}</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    disabled={pendingPlayerId === player.id}
-                                    onClick={() => {
-                                      closeAllMenus();
-                                      setTransferError(null);
-                                      setTransferTarget(player);
-                                    }}
-                                    className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50"
-                                  >
-                                    <CrownIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                                    <span>Transfer host</span>
-                                  </button>
-                                </>
-                              ) : player.accountId ? (
-                                <button
-                                  type="button"
-                                  role="menuitem"
-                                  disabled={pendingPlayerId === player.id}
-                                  onClick={() => void makeOrganizer(player.id)}
-                                  className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-black hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                  <ShieldPlusIcon className="w-[18px] h-[18px] shrink-0 text-black stroke-2" />
-                                  <span>{pendingPlayerId === player.id ? "Adding…" : "Make a group organizer"}</span>
-                                </button>
-                              ) : null}
-                            </>
-                          )}
-
-                          {/* Section 3: Destructive Actions */}
-                          {!organizer?.isHost && (!organizer || isHost) && (
-                            <>
-                              <div className="my-1 border-t border-neutral-300" role="separator" />
-                              <button
-                                type="button"
-                                role="menuitem"
-                                disabled={pendingPlayerId === player.id}
-                                onClick={() => {
-                                  closeAllMenus();
-                                  setGuestToRemove(player);
-                                }}
-                                className="flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] font-semibold text-danger-text hover:bg-menu-hover active:bg-menu-active transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50"
-                              >
-                                <Trash2Icon className="w-[18px] h-[18px] shrink-0 text-danger-text stroke-2" />
-                                <span>{pendingPlayerId === player.id ? "Removing…" : "Remove player"}</span>
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </details>
-                  </>
-                ) : (
-                    playerUsername && (
-                      <Link
-                        href={`/players/${encodeURIComponent(playerUsername)}`}
-                        onClick={(e) => e.stopPropagation()}
-                        aria-label="View profile"
-                        title="View profile"
-                        className="p-1.5 text-black hover:translate-x-0.5 transition-transform cursor-pointer shrink-0"
-                      >
-                        <span className="sr-only">View profile</span>
-                        <ChevronRightIcon className="w-5 h-5 stroke-[2.5]" />
-                      </Link>
-                    )
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-        {!searchQuery && filterType === "all" && filteredAndSortedPlayers.length > 5 && (
-          <button
-            type="button"
-            onClick={() => setIsRosterExpanded((prev) => !prev)}
-            data-testid="toggle-roster-expand-button"
-            className="w-full flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-xs sm:text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
-          >
-            <span>
-              {isRosterExpanded
-                ? "Show fewer"
-                : `View all ${filteredAndSortedPlayers.length} players`}
-            </span>
-            <ChevronDownIcon
-              className={`w-4 h-4 text-black transition-transform duration-200 ${
-                isRosterExpanded ? "rotate-180" : "rotate-0"
-              }`}
-            />
-          </button>
+          />
         )}
-        </>
-      )}
-        </div>
-      {linkingPlayer && (
-        <LinkGuestModal
-          key={linkingPlayer.id}
-          isOpen={true}
-          onClose={() => setLinkingPlayer(null)}
-          guestPlayer={linkingPlayer}
-          groupId={groupId}
-          allPlayers={players}
-          onLinked={(linkedAccountName) => {
-            setRosterStatus(`Successfully linked ${linkingPlayer.name} to ${linkedAccountName}.`);
-            setLinkingPlayer(null);
-            router.refresh();
+        {editingGuest && (
+          <EditGuestModal
+            key={editingGuest.id}
+            isOpen={true}
+            onClose={() => setEditingGuest(null)}
+            guestPlayer={editingGuest}
+            groupId={groupId}
+            onGuestUpdated={(updatedName, updatedGender) => {
+              toast.show(`Guest "${updatedName}" updated${updatedGender ? ` (${updatedGender})` : ""}.`);
+              setEditingGuest(null);
+              refresh();
+            }}
+          />
+        )}
+        {sharingGuest && sharingGuest.guestShareToken && (
+          <ShareGuestModal
+            isOpen={true}
+            onClose={() => setSharingGuest(null)}
+            guestName={sharingGuest.name}
+            shareToken={sharingGuest.guestShareToken}
+          />
+        )}
+        <ConfirmGroupNameModal
+          isOpen={Boolean(actions.transfer.target)}
+          onClose={actions.transfer.cancel}
+          onConfirm={actions.transfer.confirm}
+          title="Transfer Host"
+          description="You are about to transfer host privileges. Are you sure? Enter in the name of the group to continue."
+          groupName={groupName}
+          confirmButtonText="Transfer Host"
+          pendingButtonText="Transferring…"
+          confirmVariant="danger"
+          error={actions.transfer.error}
+          isPending={actions.transfer.pending}
+          onClearError={actions.transfer.clearError}
+        />
+        <ConfirmDialog
+          isOpen={Boolean(guestToRemove)}
+          onClose={() => setGuestToRemove(null)}
+          onConfirm={async () => {
+            if (guestToRemove) {
+              const id = guestToRemove.id;
+              setGuestToRemove(null);
+              await actions.removePlayer(id);
+            }
           }}
-        />
-      )}
-      {editingGuest && (
-        <EditGuestModal
-          key={editingGuest.id}
-          isOpen={true}
-          onClose={() => setEditingGuest(null)}
-          guestPlayer={editingGuest}
-          groupId={groupId}
-          onGuestUpdated={(updatedName, updatedGender) => {
-            setRosterStatus(`Guest "${updatedName}" updated${updatedGender ? ` (${updatedGender})` : ""}.`);
-            setEditingGuest(null);
-            router.refresh();
-          }}
-        />
-      )}
-      {sharingGuest && sharingGuest.guestShareToken && (
-        <ShareGuestModal
-          isOpen={true}
-          onClose={() => setSharingGuest(null)}
-          guestName={sharingGuest.name}
-          shareToken={sharingGuest.guestShareToken}
-        />
-      )}
-      <ConfirmGroupNameModal
-        isOpen={Boolean(transferTarget)}
-        onClose={() => {
-          setTransferTarget(null);
-          setTransferError(null);
-        }}
-        onConfirm={handleTransferHost}
-        title="Transfer Host"
-        description="You are about to transfer host privileges. Are you sure? Enter in the name of the group to continue."
-        groupName={groupName}
-        confirmButtonText="Transfer Host"
-        pendingButtonText="Transferring…"
-        confirmVariant="danger"
-        error={transferError}
-        isPending={transferPending}
-        onClearError={() => setTransferError(null)}
-      />
-      <ConfirmDialog
-        isOpen={Boolean(guestToRemove)}
-        onClose={() => setGuestToRemove(null)}
-        onConfirm={async () => {
-          if (guestToRemove) {
-            const id = guestToRemove.id;
-            setGuestToRemove(null);
-            await removePlayer(id);
+          title={guestToRemove && guestToRemove.accountId ? "Remove Member" : "Remove Guest"}
+          description={
+            guestToRemove
+              ? guestToRemove.accountId
+                ? `Remove ${guestToRemove.name} from ${groupName}? They will lose access to this group until re-invited or re-joining. Past match history is preserved.`
+                : getRemoveGuestConfirmationMessage(guestToRemove.name, guestToRemove.ratedGamesPlayed ?? 0)
+              : ""
           }
-        }}
-        title={guestToRemove && guestToRemove.accountId ? "Remove Member" : "Remove Guest"}
-        description={
-          guestToRemove
-            ? guestToRemove.accountId
-              ? `Remove ${guestToRemove.name} from ${groupName}? They will lose access to this group until re-invited or re-joining. Past match history is preserved.`
-              : getRemoveGuestConfirmationMessage(guestToRemove.name, guestToRemove.ratedGamesPlayed ?? 0)
-            : ""
-        }
-        confirmText="Remove"
-        cancelText="Cancel"
-        confirmVariant="danger"
-        disabled={pendingPlayerId !== null}
-        confirmDataTestId="confirm-remove-guest-button"
-      />
-    </section>
+          confirmText="Remove"
+          cancelText="Cancel"
+          confirmVariant="danger"
+          disabled={actions.pendingPlayerId !== null}
+          confirmDataTestId="confirm-remove-guest-button"
+        />
+      </section>
     </div>
   );
 }
