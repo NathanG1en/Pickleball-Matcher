@@ -21,9 +21,13 @@ async function runScenario(prepare: boolean) {
     // The frozen source (88655f2) still reads and writes groups.organizer_pin_hash, which
     // #226 dropped; restore it on this connection's shadow table for both runs.
     await sql`alter table pg_temp.groups add column organizer_pin_hash text`;
-    // It also predates competitors (#229): it writes no competitor_id, only the rating copies.
+    // It also predates competitors (#229): it writes no competitor_id, only the rating columns
+    // step 4 dropped. Restore them, as the oracle wrote them, for both runs.
     for (const table of ["player_accounts", "guest_accounts", "players"]) {
-      await sql.unsafe(`alter table pg_temp.${table} alter column competitor_id drop not null`);
+      await sql.unsafe(`alter table pg_temp.${table} alter column competitor_id drop not null,
+        add column initial_rating double precision not null default 1000,
+        add column rating double precision not null default 1000,
+        add column rated_games_played integer not null default 0`);
     }
     const repository = new PostgresRepositories(sql);
     const { inputs } = await seedBatchScores(repository, 3);
@@ -40,7 +44,7 @@ async function runScenario(prepare: boolean) {
     const states: unknown[] = [];
     const snapshot = async (step: string, result?: unknown) => {
       const state = {
-        ...await persistedReplayState(sql),
+        ...await persistedReplayState(sql, { withCopies: true }),
         sessions: await sql`select * from sessions order by id`,
         rounds: await sql`select * from rounds order by id`,
         attendance: await sql`select * from session_attendance order by session_id,player_id`,

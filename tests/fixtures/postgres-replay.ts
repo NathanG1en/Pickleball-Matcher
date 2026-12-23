@@ -41,17 +41,20 @@ export async function seedReplayHistory(repository: DomainRepository, roundCount
   await repository.updateSession({ ...session!, currentRoundNumber: roundCount }, 1);
 }
 
-/** Full persisted replay outputs/source matches, sorted deterministically. No data is logged. */
-export async function persistedReplayState(sql: postgres.Sql) {
-  // Ratings live on the competitor (#229). The frozen session oracle predates competitors and
-  // writes only the old copies, so a row without a competitor reports its copy instead.
+/**
+ * Full persisted replay outputs/source matches, sorted deterministically. No data is logged.
+ * Ratings live on the competitor (#229). `withCopies` is for the frozen session oracle, which
+ * predates competitors: it writes the old rating columns, which its shadow tables restore, so a
+ * row without a competitor reports those instead.
+ */
+export async function persistedReplayState(sql: postgres.Sql, options: { withCopies?: boolean } = {}) {
+  const rating = (row: string, column: string) =>
+    sql.unsafe(options.withCopies ? `coalesce(c.${column}, ${row}.${column}) as ${column}` : `c.${column}`);
   const players = await sql`select p.id, p.account_id, p.group_id, p.active,
-      coalesce(c.initial_rating, p.initial_rating) as initial_rating, coalesce(c.rating, p.rating) as rating,
-      coalesce(c.rated_games_played, p.rated_games_played) as rated_games_played
+      ${rating("p", "initial_rating")}, ${rating("p", "rating")}, ${rating("p", "rated_games_played")}
     from players p left join competitors c on c.id = p.competitor_id order by p.id`;
   const accounts = await sql`select a.id,
-      coalesce(c.initial_rating, a.initial_rating) as initial_rating, coalesce(c.rating, a.rating) as rating,
-      coalesce(c.rated_games_played, a.rated_games_played) as rated_games_played
+      ${rating("a", "initial_rating")}, ${rating("a", "rating")}, ${rating("a", "rated_games_played")}
     from player_accounts a left join competitors c on c.id = a.competitor_id order by a.id`;
   const matches = await sql`select id, round_id, court_number, status, team1_score, team2_score, completed_at, version, rated from matches order by id`;
   const snapshots = await sql`select match_id, player_id, team, rating_before, rating_after from match_players order by match_id, team, player_id`;
