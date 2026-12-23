@@ -44,6 +44,11 @@ guest_accounts.competitor_id ──┼─► competitors.id   (each account and 
 players.competitor_id ─────────┘                    (a roster row points at its owner's)
 ```
 
+- **Keys.** `competitors.id` is the primary key. Each `competitor_id` column is a foreign key to it, and the three tables keep their own primary keys, so links and match history don't change.
+  - `player_accounts.competitor_id` and `guest_accounts.competitor_id` are **unique**: an account or guest profile owns exactly one competitor.
+  - `players.competitor_id` is not unique: an owner's roster rows in different groups share its competitor.
+  - **One owner per competitor.** A competitor belongs to an account or a guest profile, never both. Unique constraints can't check across two tables, so a trigger on both refuses a `competitor_id` the other table already uses.
+  - The competitor gets its own id rather than reusing the owner's, so it can change hands later. For example, an account could take over a claimed guest profile's competitor along with its history.
 - **The rating is stored once**, on `competitors`, so the copies go away.
 - **`competitorId` is the identity key**, replacing `accountId ?? guestAccountId ?? id`.
 - **Linking a guest to an account** points the roster row at the account's competitor. The guest profile's competitor is deleted with the profile when nothing else uses it.
@@ -75,9 +80,9 @@ select count(*) from players where account_id is null and guest_account_id is nu
 
 ### Step 1: add competitors alongside the copies (expand, migration only)
 
-- Create `competitors`. Add a nullable `competitor_id` to `player_accounts`, `guest_accounts` and `players`, each with an index.
+- Create `competitors`. Add a nullable `competitor_id` to `player_accounts` and `guest_accounts` (unique) and to `players` (indexed), each a foreign key to `competitors`.
 - **Backfill.**
-  - One competitor per account and per guest profile, copying that row's three values. Ids are `cmp_` plus the owner's id, so they are stable and easy to trace.
+  - One competitor per account and per guest profile, copying that row's three values. Ids are `cmp_a_`, `cmp_g_` or `cmp_p_` plus the account, guest profile or roster row id, so they are stable, traceable and can't collide.
   - Roster rows take their owner's competitor.
   - Ownerless rows (Step 0) get their own competitor from the roster row.
 - **Triggers that keep it right for code that doesn't know about competitors:**
@@ -85,6 +90,8 @@ select count(*) from players where account_id is null and guest_account_id is nu
   - Before insert or update of `account_id`/`guest_account_id` on `players`: take the owner's competitor.
   - After update of the rating columns on `player_accounts` or `guest_accounts`: copy them onto the competitor.
   - After update of `initial_rating` on an ownerless roster row: copy it onto that row's competitor.
+  - On `player_accounts` and `guest_accounts`: refuse a `competitor_id` the other table already uses.
+  - After an account or guest profile is deleted: delete its competitor if no roster row still uses it. A row whose guest profile was deleted keeps the competitor and its rating.
 - Grant `pickleball_rating_maintenance` select on `competitors` and update on its three rating columns.
 - No app code changes. An integration test checks the copies against the competitors after the app's own writes, including link, claim, merge and replay.
 
