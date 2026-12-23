@@ -3,8 +3,8 @@ import { invalid, notAllowed, notFound } from "@/lib/domain/errors";
 import { OpenPlaySession } from "@/lib/domain/open-play";
 import { openPlayStore } from "@/lib/domain/open-play-store";
 import { SESSION_REVISION_WINDOW_CLOSED_ERROR } from "@/lib/domain/open-play-service";
-import type { DomainRepository } from "@/lib/domain/repositories";
-import { SessionService } from "@/lib/domain/session-service";
+import type { GroupRepository, Transactional } from "@/lib/domain/repositories";
+import { SessionService, type SessionServiceSteps } from "@/lib/domain/session-service";
 import { replayRatingsAndSynergies, replaySynergies } from "@/lib/domain/synergy-replay";
 import type {
   AttendanceRecord,
@@ -53,9 +53,12 @@ const EMPTY_SCORE_BREAKDOWN = {
   total: 0,
 };
 
+/** What session administration uses (#290): everything SessionService does, plus adding roster rows. */
+export type SessionAdminRepository = Transactional<SessionServiceSteps & Pick<GroupRepository, "createPlayer">>;
+
 export class SessionAdminService {
   constructor(
-    private readonly repository: DomainRepository,
+    private readonly repository: SessionAdminRepository,
     private readonly dependencies: SessionAdminDependencies,
   ) {}
 
@@ -135,7 +138,7 @@ export class SessionAdminService {
     const source = await this.groupSession(groupId, sourceSessionId);
     if ((await repository.listSessions(groupId)).some((s) => s.status === "active")) invalid(ACTIVE_SESSION_EXISTS);
 
-    const insertIfNoActiveSession = async (write: (transaction: DomainRepository) => Promise<void>): Promise<void> => {
+    const insertIfNoActiveSession = async (write: (transaction: SessionAdminRepository) => Promise<void>): Promise<void> => {
       const inserted = await repository.transaction(async (transaction) => {
         await transaction.lockGroupSessionStart(groupId);
         if ((await transaction.listSessions(groupId)).some((s) => s.status === "active")) return false;

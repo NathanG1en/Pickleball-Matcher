@@ -4,7 +4,7 @@ import type { GroupAccess } from "@/lib/auth/group-access";
 import { can } from "@/lib/auth/group-access";
 import type { PasswordHasher } from "@/lib/auth/passwords";
 import { conflict, invalid, notAllowed, notFound } from "@/lib/domain/errors";
-import type { DomainRepository } from "@/lib/domain/repositories";
+import type { GroupRepository, IdentityRepository, Transactional } from "@/lib/domain/repositories";
 import type { PlayerAccountRecord, PlayerGender, PlayerSkillLevel, ProfileVisibilitySettings } from "@/lib/domain/types";
 import {
   DEFAULT_UI_PREFERENCES,
@@ -24,33 +24,32 @@ import {
  * refusal about one form field names it, and the action shows the message beside it.
  */
 
-export type PlayerAccountRepository = Pick<
-  DomainRepository,
-  | "transaction"
-  | "getGroup"
-  | "getPlayerAccount"
-  | "getPlayerAccountByUsername"
-  | "getPlayerAccountByEmail"
-  | "createPlayerAccount"
-  | "updatePlayerAccountName"
-  | "updatePlayerAccountUsername"
-  | "updatePlayerAccountGender"
-  | "updatePlayerAccountAvatar"
-  | "updatePlayerAccountUiPreferences"
-  | "updatePlayerAccountEmail"
-  | "updatePlayerAccountPassword"
-  | "updatePlayerPrivacy"
-  | "createPasswordResetToken"
-  | "getPasswordResetToken"
-  | "deletePasswordResetToken"
-  | "deletePasswordResetTokensForAccount"
-  | "createEmailVerificationToken"
-  | "getEmailVerificationToken"
-  | "deleteEmailVerificationToken"
-  | "deleteEmailVerificationTokensForAccount"
-  | "joinPublicGroup"
-  | "leavePublicGroup"
-  | "addPlayerToGroup"
+/** The account steps and the few group steps account changes use (#290). */
+export type PlayerAccountRepository = Transactional<
+  Pick<
+    IdentityRepository,
+    | "getPlayerAccount"
+    | "getPlayerAccountByUsername"
+    | "getPlayerAccountByEmail"
+    | "createPlayerAccount"
+    | "updatePlayerAccountName"
+    | "updatePlayerAccountUsername"
+    | "updatePlayerAccountGender"
+    | "updatePlayerAccountAvatar"
+    | "updatePlayerAccountUiPreferences"
+    | "updatePlayerAccountEmail"
+    | "updatePlayerAccountPassword"
+    | "updatePlayerPrivacy"
+    | "createPasswordResetToken"
+    | "getPasswordResetToken"
+    | "deletePasswordResetToken"
+    | "deletePasswordResetTokensForAccount"
+    | "createEmailVerificationToken"
+    | "getEmailVerificationToken"
+    | "deleteEmailVerificationToken"
+    | "deleteEmailVerificationTokensForAccount"
+  > &
+    Pick<GroupRepository, "getGroup" | "joinPublicGroup" | "leavePublicGroup" | "addPlayerToGroup">
 >;
 
 export interface PlayerAccountServiceDependencies {
@@ -419,7 +418,7 @@ export class PlayerAccountService {
   }
 
   private async createVerificationToken(
-    repository: Pick<DomainRepository, "createEmailVerificationToken">,
+    repository: Pick<IdentityRepository, "createEmailVerificationToken">,
     accountId: string,
     email: string,
     rawToken: string,

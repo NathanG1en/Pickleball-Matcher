@@ -317,6 +317,15 @@ export interface RecapQueries {
 export type ReplayRepository = Pick<GroupRepository, "listPlayers"> & RatingRepository;
 
 /**
+ * A repository slice that can open a transaction (#290). The transaction hands back the same
+ * slice, so a service that asks for only some areas keeps that narrow view inside its
+ * transactions too. The whole DomainRepository fits every Transactional slice of itself.
+ */
+export type Transactional<R> = R & {
+  transaction<T>(operation: (repository: Transactional<R>) => Promise<T>): Promise<T>;
+};
+
+/**
  * The whole persistence boundary (#224): one interface per area, so a service can ask
  * for only the area it uses. Implementations still provide all of them.
  */

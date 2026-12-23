@@ -1,7 +1,7 @@
 import type { z } from "zod";
 
 import { invalid, notAllowed, notFound } from "@/lib/domain/errors";
-import type { DomainRepository, TrainingRepository } from "@/lib/domain/repositories";
+import type { GroupRepository, TrainingRepository, Transactional } from "@/lib/domain/repositories";
 import {
   calculateAttemptPoints,
   calculateMetricValue,
@@ -34,8 +34,9 @@ import type {
  */
 
 /** The repository steps training needs: its own tables plus roster and group lookups. */
-export type TrainingServiceRepository = TrainingRepository &
-  Pick<DomainRepository, "listPlayers" | "listAccountGroups" | "transaction">;
+export type TrainingServiceRepository = Transactional<
+  TrainingRepository & Pick<GroupRepository, "listPlayers" | "listAccountGroups">
+>;
 
 export interface TrainingServiceDependencies {
   now(): Date;
