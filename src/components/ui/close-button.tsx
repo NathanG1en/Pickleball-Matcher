@@ -10,10 +10,10 @@ export interface CloseButtonProps extends React.ButtonHTMLAttributes<HTMLButtonE
 }
 
 const BASE_CLOSE_BUTTON_CLASS =
-  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-black bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation";
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-black bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation before:content-[''] before:absolute before:-inset-1";
 
 /**
- * Canonical 44x44px neobrutalist close button (matches LinkGuestModal / Modal / BottomSheet).
+ * Canonical 36x36px neobrutalist close button with a 44x44px touch target.
  */
 export function CloseButton({
   ariaLabel = "Close",
@@ -21,7 +21,8 @@ export function CloseButton({
   className = "",
   ...props
 }: CloseButtonProps) {
-  const combinedClass = `${BASE_CLOSE_BUTTON_CLASS}${className ? ` ${className}` : ""}`;
+  const positionClass = /\b(absolute|fixed|sticky|relative)\b/.test(className) ? "" : "relative ";
+  const combinedClass = `${positionClass}${BASE_CLOSE_BUTTON_CLASS}${className ? ` ${className}` : ""}`;
   if (href) {
     return (
       <Link href={href} aria-label={ariaLabel} className={combinedClass}>

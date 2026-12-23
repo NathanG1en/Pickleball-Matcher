@@ -2,7 +2,7 @@
 
 import React, { useCallback, useId, useMemo, useRef, useState } from "react";
 import { getSessionHighlights, type ClosestGame } from "@/lib/domain/session-highlights";
-import type { PlayerRecord, StartedRoundRecord } from "@/lib/domain/types";
+import type { GameGroup, PlayerRecord } from "@/lib/domain/types";
 import { toTitleCase } from "@/lib/utils/format-name";
 
 const MAX_INLINE_NAMES = 2;
@@ -16,13 +16,13 @@ interface PlayerWinLoss {
 type ExpandedDetail = "tied" | "most_wins" | "most_partners" | null;
 
 function getPlayerWinLossMap(
-  rounds: readonly StartedRoundRecord[],
+  rounds: readonly GameGroup[],
   excludedMatchIds?: ReadonlySet<string>,
 ): Map<string, PlayerWinLoss> {
   const counts = new Map<string, { wins: number; losses: number }>();
 
   for (const { round, matches, matchPlayers } of rounds) {
-    if (round.status === "cancelled") continue;
+    if (round?.status === "cancelled") continue;
     for (const match of matches) {
       const { team1Score, team2Score } = match;
       if (
@@ -65,7 +65,7 @@ export function SessionHighlights({
   players,
   excludedMatchIds,
 }: {
-  readonly rounds: readonly StartedRoundRecord[];
+  readonly rounds: readonly GameGroup[];
   readonly players: readonly PlayerRecord[];
   readonly excludedMatchIds?: ReadonlySet<string>;
 }) {

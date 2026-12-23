@@ -60,17 +60,17 @@ export default async function ActiveSessionPage({
     redirect(`/g/${groupId}/join?next=${encodeURIComponent(sessionPath)}`);
   }
 
-  // Viewing never writes (#231): a session past the inactivity window is shown closed.
-  const { session: effectiveSession, startedRounds: effectiveRounds } =
-    viewOpenPlaySession(sessionRecord, startedRounds, defaultDependencies.now());
-
   const isHost = await access.isHost();
-  const canReviseCompletedSession = (await can(access, "revise_completed_session", {
-    endedAt: effectiveSession.endedAt,
-    now: defaultDependencies.now(),
-  })).allowed;
 
-  if (effectiveSession.type === "open_play") {
+  if (sessionRecord.type === "open_play") {
+    // Open play games belong to the session (#230). Viewing never writes (#231): a session
+    // past the inactivity window is shown closed.
+    const games = await repository.listSessionGames(sessionId);
+    const effectiveSession = viewOpenPlaySession(sessionRecord, games, defaultDependencies.now());
+    const canReviseCompletedSession = (await can(access, "revise_completed_session", {
+      endedAt: effectiveSession.endedAt,
+      now: defaultDependencies.now(),
+    })).allowed;
     return (
       <main className="w-full min-h-dvh overflow-x-clip p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-xl md:max-w-3xl lg:max-w-6xl xl:max-w-7xl mx-auto space-y-6 text-black">
         <OpenPlayManagerClient
@@ -79,7 +79,7 @@ export default async function ActiveSessionPage({
           session={effectiveSession}
           players={players}
           attendance={attendance}
-          startedRounds={effectiveRounds}
+          games={games}
           isOrganizer={isOrganizer}
           isHost={isHost}
           isMember={isMember}
@@ -90,6 +90,11 @@ export default async function ActiveSessionPage({
       </main>
     );
   }
+
+  const canReviseCompletedSession = (await can(access, "revise_completed_session", {
+    endedAt: sessionRecord.endedAt,
+    now: defaultDependencies.now(),
+  })).allowed;
 
   const accountIds = [...new Set(players.flatMap((player) => player.accountId ? [player.accountId] : []))];
   const [allRequests, rawPairSynergies, viewerAccount] = await Promise.all([

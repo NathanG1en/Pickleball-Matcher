@@ -86,18 +86,19 @@ describe("Open Play Server Actions", () => {
     expect(attendance).toHaveLength(1);
     expect(attendance[0].playerId).toBe("p-host");
 
-    const rounds = await repository.listStartedRounds(res.data.id);
-    expect(rounds).toHaveLength(1);
-    expect(rounds[0].round.status).toBe("started");
+    // Open play has no rounds (#230).
+    expect(await repository.listStartedRounds(res.data.id)).toEqual([]);
+    expect(await repository.listSessionGames(res.data.id)).toEqual([]);
   });
 
-  it("leaves no half-started session when inserting round 1 fails (#225)", async () => {
-    vi.spyOn(repository, "insertStartedRound").mockRejectedValueOnce(new Error("round insert failed"));
+  it("keeps the stale session open when starting a new one fails (#225)", async () => {
+    const { staleId } = await insertStaleOpenPlaySession();
+    vi.spyOn(repository, "insertSession").mockRejectedValueOnce(new Error("session insert failed"));
     const res = await startOpenPlaySessionAction({ groupId: "g1" });
-    expect(res).toEqual({ ok: false, error: "round insert failed" });
-    expect(await repository.listSessions("g1")).toEqual([]);
+    expect(res).toEqual({ ok: false, error: "session insert failed" });
+    expect((await repository.listSessions("g1")).map((s) => [s.id, s.status])).toEqual([[staleId, "active"]]);
 
-    // The group isn't left blocked by an orphaned active session.
+    // Retrying closes the stale session and starts the new one.
     const retry = await startOpenPlaySessionAction({ groupId: "g1" });
     expect(retry.ok).toBe(true);
   });
@@ -352,9 +353,6 @@ describe("Open Play Server Actions", () => {
     expect(endRes.data.status).toBe("completed");
     expect(endRes.data.endedAt).not.toBeNull();
 
-    const rounds = await repository.listStartedRounds(startRes.data.id);
-    expect(rounds[0].round.status).toBe("completed");
-
     // Verify player profile has wins and losses from open play session
     const historyHost = await repository.listPlayerSessionHistory("acc-host");
     const sessionHistory = historyHost.find((h) => h.sessionId === startRes.data.id);
@@ -401,9 +399,8 @@ describe("Open Play Server Actions", () => {
     if (!delRes.ok) return;
     expect(delRes.data.id).toBe(gameRes.data.id);
 
-    const rounds = await repository.listStartedRounds(startRes.data.id);
-    const deletedMatch = rounds[0].matches.find((m) => m.id === gameRes.data.id);
-    expect(deletedMatch).toBeUndefined();
+    const games = await repository.listSessionGames(startRes.data.id);
+    expect(games.find((g) => g.game.id === gameRes.data.id)).toBeUndefined();
   });
 
   it("allows group organizers and hosts to add, edit, and delete games after the session has ended, while blocking non-organizers", async () => {
@@ -531,8 +528,7 @@ describe("Open Play Server Actions", () => {
     });
     expect(postEndDeleteRes.ok).toBe(true);
 
-    const roundsAfter = await repository.listStartedRounds(startRes.data.id);
-    const remainingMatches = roundsAfter.flatMap((r) => r.matches);
+    const remainingMatches = (await repository.listSessionGames(startRes.data.id)).map((g) => g.game);
     expect(remainingMatches.map((m) => m.id)).not.toContain(game1Res.data.id);
     expect(remainingMatches.map((m) => m.id)).toContain(postEndAddRes.data.id);
   });
@@ -618,7 +614,7 @@ describe("Open Play Server Actions", () => {
     expect(syncRes.data.session.type).toBe("open_play");
     expect(syncRes.data.players.length).toBeGreaterThanOrEqual(1);
     expect(syncRes.data.attendance).toHaveLength(1);
-    expect(syncRes.data.startedRounds).toHaveLength(1);
+    expect(syncRes.data.games).toEqual([]);
   });
 
   it("returns error when syncing non-existent session", async () => {
@@ -792,9 +788,8 @@ describe("Open Play Server Actions", () => {
     expect(backdateRes.data.startedAt.getTime()).toBe(fiveDaysAgo.getTime());
     expect(backdateRes.data.endedAt?.getTime()).toBe(originalEnd + expectedDelta);
 
-    const rounds = await repository.listStartedRounds(startRes.data.id);
-    expect(rounds[0]?.round.startedAt?.getTime()).toBe(fiveDaysAgo.getTime());
-    expect(rounds[0]?.matches[0]?.completedAt?.getTime()).toBe(originalMatchCompleted + expectedDelta);
+    const games = await repository.listSessionGames(startRes.data.id);
+    expect(games[0]?.game.completedAt?.getTime()).toBe(originalMatchCompleted + expectedDelta);
 
     const synergy = await repository.getPairSynergy("acc-host", "acc-user2");
     expect(synergy?.updatedAt.getTime()).toBe(originalMatchCompleted + expectedDelta);
@@ -845,14 +840,14 @@ describe("Open Play Server Actions", () => {
 
     const lastGameMs = gameRes.data.completedAt!.getTime();
     const freshSession = (await repository.getSession(startRes.data.id))!;
-    const rounds = await repository.listStartedRounds(startRes.data.id);
+    const games = await repository.listSessionGames(startRes.data.id);
 
     // 3 hours after last game: stays active
-    expect(shouldAutoCloseOpenPlay(freshSession, rounds, new Date(lastGameMs + 3 * 60 * 60 * 1000))).toBe(false);
+    expect(shouldAutoCloseOpenPlay(freshSession, games, new Date(lastGameMs + 3 * 60 * 60 * 1000))).toBe(false);
 
     // 4 hours after last game: auto-closes with endedAt anchored to last game
     const afterTimeout = new Date(lastGameMs + OPEN_PLAY_INACTIVITY_TIMEOUT_MS + 1_000);
-    const closed = await autoCloseOpenPlaySessionIfInactive(repository, freshSession, afterTimeout, rounds);
+    const closed = await autoCloseOpenPlaySessionIfInactive(repository, freshSession, afterTimeout);
     expect(closed.closed).toBe(true);
     expect(closed.session.status).toBe("completed");
     expect(closed.session.endedAt?.getTime()).toBe(Math.max(freshSession.startedAt.getTime() + 60_000, lastGameMs));
@@ -867,8 +862,8 @@ describe("Open Play Server Actions", () => {
     expect(startRes.ok).toBe(true);
     if (!startRes.ok) return;
 
-    const rounds = await repository.listStartedRounds(startRes.data.id);
-    expect(shouldAutoCloseOpenPlay(startRes.data, rounds, new Date())).toBe(false);
+    const games = await repository.listSessionGames(startRes.data.id);
+    expect(shouldAutoCloseOpenPlay(startRes.data, games, new Date())).toBe(false);
   });
 
   async function insertStaleOpenPlaySession(staleId = "ses_stale_open_play") {
@@ -935,7 +930,6 @@ describe("Open Play Server Actions", () => {
     if (!res.ok) return;
     expect(res.data.session.status).toBe("completed");
     expect(res.data.session.endedAt?.getTime()).toBe(fiveHoursAgo.getTime() + 60_000);
-    expect(res.data.startedRounds.map(sr => sr.round.status)).toEqual(["completed"]);
 
     const stored = await repository.getSession(staleId);
     expect(stored?.status).toBe("active");

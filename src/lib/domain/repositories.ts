@@ -39,7 +39,10 @@ import type {
   PartnerTrainingRequest,
   TrainingProgressSummary,
   LiveStampRound,
-  OpenPlaySyncRound,
+  OpenPlaySyncGame,
+  GameFields,
+  SessionGame,
+  SessionGameRecord,
 } from "@/lib/domain/types";
 
 /**
@@ -197,7 +200,11 @@ export interface PlayRepository {
    */
   listLiveStampRounds(sessionId: string): Promise<readonly LiveStampRound[]>;
   /** Only the round, game and team fields the Open Play sync poll reads (#234). */
-  listOpenPlaySyncRounds(sessionId: string): Promise<readonly OpenPlaySyncRound[]>;
+  listOpenPlaySyncGames(sessionId: string): Promise<readonly OpenPlaySyncGame[]>;
+  /** A session's games by session (#230), with or without a round, ordered by court then id. */
+  listSessionGames(sessionId: string): Promise<readonly SessionGame[]>;
+  /** Stores an open play game against its session, with no round. */
+  insertSessionGame(game: SessionGameRecord, matchPlayers: readonly MatchPlayerRecord[]): Promise<void>;
   getRound(roundId: string): Promise<RoundRecord | null>;
   getRoundCompletionContext(roundId: string): Promise<RoundCompletionContext | null>;
   insertStartedRound(record: StartedRoundRecord): Promise<void>;
@@ -208,9 +215,10 @@ export interface PlayRepository {
   getMatch(matchId: string): Promise<MatchRecord | null>;
   getMatchResultContexts(matchIds: readonly string[]): Promise<readonly MatchResultContext[]>;
   insertMatch(match: MatchRecord, matchPlayers: readonly MatchPlayerRecord[]): Promise<void>;
-  updateMatch(match: MatchRecord, expectedVersion: number): Promise<MatchRecord>;
+  /** Writes a game's scores, status, time and rated flag; where it is filed never changes. */
+  updateMatch<M extends GameFields>(match: M, expectedVersion: number): Promise<M>;
   /** Update all matches in a transaction; any conflict must abort that transaction. */
-  updateMatches(updates: readonly VersionedUpdate<MatchRecord>[]): Promise<readonly MatchRecord[]>;
+  updateMatches<M extends GameFields>(updates: readonly VersionedUpdate<M>[]): Promise<readonly M[]>;
   updateMatchPlayers(matchId: string, matchPlayers: readonly MatchPlayerRecord[]): Promise<void>;
   deleteMatch(matchId: string): Promise<void>;
   lockPartnerRequests(sessionId: string): Promise<void>;

@@ -173,12 +173,12 @@ export class PostgresRatingRepository extends PostgresArea implements RatingRepo
     // every participant. Explicit aggregate ordering preserves replay inputs.
     const rows = await this.query<ReplayRow[]>`
       select m.id, m.status, m.team1_score, m.team2_score, m.completed_at,
-             s.group_id, (r.status = 'completed' or s.type = 'open_play') as synergy_eligible,
+             s.group_id, (coalesce(r.status = 'completed', false) or s.type = 'open_play') as synergy_eligible,
              array_agg(mp.player_id order by mp.player_id) filter (where mp.team = 1) as team1,
              array_agg(mp.player_id order by mp.player_id) filter (where mp.team = 2) as team2
       from matches m
-      join rounds r on r.id = m.round_id
-      join sessions s on s.id = r.session_id
+      join sessions s on s.id = m.session_id
+      left join rounds r on r.id = m.round_id
       join match_players mp on mp.match_id = m.id
       where ${groupId ? this.query`s.group_id = ${groupId}` : this.query`1=1`}
         and m.status in ('completed', 'cancelled')
@@ -303,8 +303,7 @@ export class PostgresRatingRepository extends PostgresArea implements RatingRepo
         select mp.match_id, mp.player_id
         from match_players mp
         join matches m on m.id = mp.match_id
-        join rounds r on r.id = m.round_id
-        join sessions s on s.id = r.session_id
+        join sessions s on s.id = m.session_id
         where ${groupId ? this.query`s.group_id = ${groupId}` : this.query`1=1`}
         union
         select match_id, player_id from desired_snapshots

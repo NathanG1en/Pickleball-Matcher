@@ -25,6 +25,8 @@ import type {
   StartedRoundRecord,
 } from "@/lib/domain/types";
 import { replayRatingsAndSynergies, replaySynergies } from "@/lib/domain/synergy-replay";
+import { OpenPlaySession } from "@/lib/domain/open-play";
+import { openPlayStore } from "@/lib/domain/open-play-store";
 import {
   addSessionGuestSchema,
   changeAttendanceSchema,
@@ -487,64 +489,22 @@ export async function duplicateSessionAction(
     const sessionId = defaultDependencies.nextId("session");
 
     if (isOp) {
-      const session: SessionRecord = {
+      const openPlay = OpenPlaySession.start({
         id: sessionId,
         groupId: values.groupId,
-        courtCount: sourceSession.courtCount || 1,
-        courtPlayerCounts: sourceSession.courtPlayerCounts ?? [4],
-        status: "active",
-        currentRoundNumber: 1,
         startedAt: now,
-        endedAt: null,
-        version: 1,
-        type: "open_play",
-        name: null,
-      };
-
-      const attendance: AttendanceRecord[] = attendedPlayerIds.map((playerId) => ({
-        sessionId,
-        playerId,
-        joinedRound: 1,
-        leftRound: null,
-      }));
-
-      const roundId = defaultDependencies.nextId("round");
-      const roundRecord: StartedRoundRecord = {
-        round: {
-          id: roundId,
-          sessionId,
-          roundNumber: 1,
-          status: "started",
-          seed: defaultDependencies.nextSeed(),
-          scoreBreakdown: {
-            playingTime: 0,
-            consecutiveSit: 0,
-            partnerRepeat: 0,
-            skillBalance: 0,
-            opponentRepeat: 0,
-            tieBreak: 0,
-            total: 0,
-          },
-          createdAt: now,
-          startedAt: now,
-          completedAt: null,
-          version: 1,
-        },
-        matches: [],
-        matchPlayers: [],
-        sits: [],
-      };
-      const inserted = await insertIfNoActiveSession(async (transaction) => {
-        await transaction.insertSession(session, attendance);
-        await transaction.insertStartedRound(roundRecord);
+        recordedAt: now,
+        checkedIn: attendedPlayerIds.map((playerId) => ({ sessionId, playerId, joinedRound: 1, leftRound: null })),
       });
+      const inserted = await insertIfNoActiveSession((transaction) =>
+        openPlayStore(transaction).create(openPlay));
       if (!inserted) return activeSessionRefusal;
 
       revalidatePath(`/g/${values.groupId}`);
       revalidatePath(`/g/${values.groupId}/sessions/${sessionId}`);
       revalidatePath("/players");
       revalidatePath("/players/groups");
-      return { ok: true, data: session };
+      return { ok: true, data: openPlay.session };
     } else {
       if (attendedPlayerIds.length < 2) {
         return {

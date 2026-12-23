@@ -1,18 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef, useTransition, useSyncExternalStore } from "react";
-import { PartnerRequests } from "@/components/sessions/partner-requests";
-import {
-  CompletedMatchTeamRow,
-  CourtCountStepper,
-  CourtPresetList,
-  CourtSizeRows,
-  PersonalSessionSummaryCard,
-  SessionGroupBadge,
-  SessionStandingsCard,
-  SessionTimeRange,
-} from "@/components/sessions/session-summary-parts";
-import { StayTogetherEditor } from "@/components/attendance/stay-together-editor";
+import React, { useState, useEffect, useMemo, useReducer, useRef, useTransition, useSyncExternalStore } from "react";
+import { SessionGroupBadge } from "@/components/sessions/session-summary-parts";
 import { canonicalPairs } from "@/lib/matchmaking/stay-together";
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import { useRouter } from "next/navigation";
@@ -35,41 +24,23 @@ import { getCourtRebalanceChoices, type CourtChoice } from "@/lib/matchmaking/co
 import { candidateKey } from "@/lib/matchmaking/generate-round";
 import { proposeRoundFromSnapshot } from "@/lib/matchmaking/proposal";
 import { cancelMatchAction, recordMultipleResultsAction, recordResultAction } from "@/app/actions/results";
-import { updateUiPreferencesAction } from "@/app/actions/player-account";
-import {
-  DEFAULT_UI_PREFERENCES,
-  isPromptDismissed,
-  mergeUiPreferences,
-  readLocalUiPreferences,
-  writeLocalUiPreferences,
-  type ResolvedUiPreferences,
-  type UiPreferencesPatch,
-} from "@/lib/preferences/ui-preferences";
+import type { ResolvedUiPreferences } from "@/lib/preferences/ui-preferences";
 import { isPickleScore } from "@/components/results/pickle-celebration";
 import { RoundGenerationIndicator } from "@/components/rounds/round-generation-indicator";
 import { CurrentRoundView } from "@/components/rounds/current-round";
 import { CourtAdjustmentModal } from "@/components/rounds/court-adjustment-modal";
 import { ResultsEntryView, cancelMatchWarning, type MatchScoreEntry, type ScoreDrafts } from "@/components/results/results-entry";
-import { CloseButton } from "@/components/ui/close-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { endSessionWarning } from "@/components/groups/end-session-now-button";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
 import { isStaleSessionError } from "@/lib/sessions/stale-session";
-import { AddGuestForm } from "@/components/players/add-guest-form";
-import { Button, Badge, SearchBar, Toast } from "@/components/ui";
-import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
+import { Button, Toast } from "@/components/ui";
+import { ClientDate } from "@/components/ui/client-date-time";
 import { BackButton } from "@/components/ui/back-button";
-import {
-  computeViewerRatingChange,
-  formatDupr,
-} from "@/lib/domain/rating-display";
-import { AvatarContent } from "@/components/players/avatar-content";
-import { getAvatarBgClass } from "@/lib/domain/avatar";
-import { GearIcon, PencilIcon, PinIcon } from "@/components/ui/icons";
+import { GearIcon } from "@/components/ui/icons";
 import {
   sortPlayersWithPinned,
-  togglePinnedPlayer,
   usePinnedPlayerIds,
 } from "@/components/players/pinned-players";
 import type {
@@ -84,7 +55,28 @@ import type {
 } from "@/lib/domain/types";
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
-import { SessionHighlights } from "@/components/sessions/session-highlights";
+import { CompletedSessionView } from "@/components/sessions/completed-session-view";
+import { liveSessionReducer } from "@/lib/rounds/live-session-reducer";
+import { useSessionUiPreferences } from "@/components/sessions/use-session-ui-preferences";
+import { useStickyBelowNav } from "@/components/ui/use-sticky-below-nav";
+import {
+  addCourt,
+  courtCapacity,
+  isCourtChoiceCurrent,
+  isCourtSetupChanged,
+  removeCourt,
+  resizeCourt,
+  sessionCourtSizes,
+  type CourtSetup,
+  type CourtSize,
+} from "@/lib/sessions/court-config";
+import { HistoricalMatchCard } from "@/components/sessions/historical-match-card";
+import { PastRoundsSection } from "@/components/sessions/past-rounds-section";
+import { SessionAttendanceTab } from "@/components/sessions/settings/session-attendance-tab";
+import { SessionCourtsTab } from "@/components/sessions/settings/session-courts-tab";
+import { SessionPartnersTab } from "@/components/sessions/settings/session-partners-tab";
+import { SessionPreferencesTab } from "@/components/sessions/settings/session-preferences-tab";
+import { SessionSettingsModal, type SessionSettingsTab } from "@/components/sessions/settings/session-settings-modal";
 import { AddPickupGameModal } from "@/components/sessions/add-pickup-game-modal";
 import { clearLineupDraft, lineupDraftKey } from "@/lib/rounds/lineup-draft";
 import {
@@ -99,67 +91,13 @@ import { editLineupWarning, keptLineupFromRound, proposalFromKeptLineup } from "
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
 import type { PairSynergiesMap } from "@/lib/synergy/lineup";
 import { formatSessionDate } from "@/lib/utils/date";
-import { toTitleCase } from "@/lib/utils/format-name";
 import { useHydrated } from "@/lib/utils/hydration";
 import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
 import { readScoreDrafts, scoreDraftsKey, writeScoreDrafts } from "@/lib/rounds/score-drafts";
 import { buildPlayCounts } from "@/lib/sessions/play-count";
 import { useLiveSessionSync } from "@/lib/sessions/use-live-session-sync";
 
-export type SessionSettingsTab = "attendance" | "court_config" | "partners" | "stay_together" | "preferences";
-
-const CONFIRM_MATCHUPS_STORAGE_KEY = "pickleball_confirm_matchups";
-const SHOW_FIRST_SERVER_STORAGE_KEY = "pickleball_show_first_server";
-
-function getConfirmMatchupsSnapshot(groupId: string): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    const groupVal = window.localStorage.getItem(`${CONFIRM_MATCHUPS_STORAGE_KEY}_${groupId}`);
-    if (groupVal !== null) return groupVal === "true";
-    const globalVal = window.localStorage.getItem(CONFIRM_MATCHUPS_STORAGE_KEY);
-    if (globalVal !== null) return globalVal === "true";
-  } catch {
-    // localStorage unavailable
-  }
-  return false;
-}
-
-function subscribeConfirmMatchups(groupId: string, callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const handler = () => callback();
-  const eventName = `pickleball_confirm_matchups_changed_${groupId}`;
-  window.addEventListener("storage", handler);
-  window.addEventListener(eventName, handler);
-  return () => {
-    window.removeEventListener("storage", handler);
-    window.removeEventListener(eventName, handler);
-  };
-}
-
-function getShowFirstServerSnapshot(groupId: string): boolean {
-  if (typeof window === "undefined") return true;
-  try {
-    const groupVal = window.localStorage.getItem(`${SHOW_FIRST_SERVER_STORAGE_KEY}_${groupId}`);
-    if (groupVal !== null) return groupVal !== "false";
-    const globalVal = window.localStorage.getItem(SHOW_FIRST_SERVER_STORAGE_KEY);
-    if (globalVal !== null) return globalVal !== "false";
-  } catch {
-    // localStorage unavailable
-  }
-  return true;
-}
-
-function subscribeShowFirstServer(groupId: string, callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const handler = () => callback();
-  const eventName = `pickleball_show_first_server_changed_${groupId}`;
-  window.addEventListener("storage", handler);
-  window.addEventListener(eventName, handler);
-  return () => {
-    window.removeEventListener("storage", handler);
-    window.removeEventListener(eventName, handler);
-  };
-}
+export type { SessionSettingsTab } from "@/components/sessions/settings/session-settings-modal";
 
 export interface SessionManagerClientProps {
   readonly groupId: string;
@@ -265,11 +203,23 @@ export function SessionManagerClient({
   }, [sortedPlayers, attendanceSearchQuery]);
 
   const [prevSession, setPrevSession] = useState(session);
-  const [currentSession, setCurrentSession] = useState(session);
+  // The round lifecycle: session, rounds, attendance, next lineup and unsaved scores (#233).
+  const [live, dispatch] = useReducer(liveSessionReducer, null, () => ({
+    session,
+    rounds: startedRounds,
+    attendance,
+    proposal: null,
+    drafts: {},
+  }));
+  const currentSession = live.session;
+  const localStartedRounds = live.rounds;
+  const currentAttendance = live.attendance;
+  const regeneratedProposal = live.proposal;
+  const scoreDrafts: ScoreDrafts = live.drafts;
   const [sessionName, setSessionName] = useState(session.name ?? null);
   if (session !== prevSession) {
     setPrevSession(session);
-    setCurrentSession(session);
+    dispatch({ type: "serverSessionArrived", session });
     setSessionName(session.name ?? null);
   }
 
@@ -277,69 +227,26 @@ export function SessionManagerClient({
   const initialSessionName = sessionName || formattedDate;
 
   const [prevInitialProposal, setPrevInitialProposal] = useState(initialProposal);
-  const [regeneratedProposal, setRegeneratedProposal] = useState<RoundProposal | null>(null);
   if (initialProposal !== prevInitialProposal) {
     setPrevInitialProposal(initialProposal);
-    setRegeneratedProposal(null);
+    dispatch({ type: "serverProposalArrived" });
   }
 
   const [savingMatchIds, setSavingMatchIds] = useState<Set<string>>(() => new Set());
   const [prevAttendance, setPrevAttendance] = useState(attendance);
-  const [currentAttendance, setCurrentAttendance] = useState(attendance);
   // Set when the server rejected a stale lineup; cleared once fresh attendance arrives.
   const [isAwaitingFreshLineup, setIsAwaitingFreshLineup] = useState(false);
   if (attendance !== prevAttendance) {
     setPrevAttendance(attendance);
-    setCurrentAttendance(attendance);
+    dispatch({ type: "serverAttendanceArrived", attendance });
     setIsAwaitingFreshLineup(false);
   }
 
 
-  const [scoreDrafts, setScoreDrafts] = useState<ScoreDrafts>({});
   const [prevStartedRounds, setPrevStartedRounds] = useState(startedRounds);
-  const [localStartedRounds, setLocalStartedRounds] = useState<readonly StartedRoundRecord[]>(startedRounds);
   if (startedRounds !== prevStartedRounds) {
-    const prevMatchVersions = new Map<string, number>();
-    for (const sr of prevStartedRounds) {
-      for (const m of sr.matches) {
-        prevMatchVersions.set(m.id, m.version);
-      }
-    }
-    const updatedMatchIds: string[] = [];
-    for (const sr of startedRounds) {
-      for (const m of sr.matches) {
-        const prevVer = prevMatchVersions.get(m.id);
-        if (prevVer !== undefined && m.version > prevVer) {
-          updatedMatchIds.push(m.id);
-        }
-      }
-    }
-    if (updatedMatchIds.length > 0 && Object.keys(scoreDrafts).some((id) => updatedMatchIds.includes(id))) {
-      const nextDrafts = { ...scoreDrafts };
-      for (const id of updatedMatchIds) {
-        delete nextDrafts[id];
-      }
-      setScoreDrafts(nextDrafts);
-    }
+    dispatch({ type: "serverRoundsArrived", previous: prevStartedRounds, rounds: startedRounds, savingMatchIds });
     setPrevStartedRounds(startedRounds);
-    setLocalStartedRounds(
-      startedRounds.map((sr) => {
-        const localSr = localStartedRounds.find((l) => l.round.id === sr.round.id);
-        return {
-          ...sr,
-          matches: sr.matches.map((serverMatch) => {
-            if (serverMatch.status !== "pending") return serverMatch;
-            const localMatch =
-              localSr?.matches.find((lm) => lm.id === serverMatch.id) ??
-              localStartedRounds.flatMap((r) => r.matches).find((lm) => lm.id === serverMatch.id);
-            if (localMatch && (localMatch.status !== "pending" || savingMatchIds.has(serverMatch.id))) {
-              return localMatch;
-            }
-            return serverMatch;
-          }),
-        };
-      })
-    );
   }
 
   const [pickledMatchId, setPickledMatchId] = useState<string | null>(null);
@@ -353,7 +260,7 @@ export function SessionManagerClient({
   const setError = (message: string | null) => {
     if (message && isStaleSessionError(message)) {
       setRawError(null);
-      setScoreDrafts({});
+      dispatch({ type: "draftsCleared" });
       setFieldErrors({});
       showToast("Session updated — syncing latest changes…");
       router.refresh();
@@ -378,13 +285,12 @@ export function SessionManagerClient({
       ? "partners"
       : (initialSettingsModalTab ?? "attendance")
   );
-  const [courtConfigCourts, setCourtConfigCourts] = useState<number>(session.courtCount);
-  const [courtConfigPlayerCounts, setCourtConfigPlayerCounts] = useState<(2 | 3 | 4)[]>(
-    () =>
-      session.courtPlayerCounts && session.courtPlayerCounts.length === session.courtCount
-        ? [...session.courtPlayerCounts]
-        : Array.from({ length: session.courtCount }, () => 4 as const)
-  );
+  const [courtSetup, setCourtSetup] = useState<CourtSetup>(() => ({
+    courts: session.courtCount,
+    sizes: sessionCourtSizes(session),
+  }));
+  const courtConfigCourts = courtSetup.courts;
+  const courtConfigPlayerCounts = courtSetup.sizes;
   const [editingHistoricalMatchId, setEditingHistoricalMatchId] = useState<string | null>(null);
   const [matchPendingCancel, setMatchPendingCancel] = useState<MatchScoreEntry | null>(null);
   const [isMyAttendancePending, setIsMyAttendancePending] = useState(false);
@@ -396,132 +302,19 @@ export function SessionManagerClient({
   }, [justEndedSession]);
   const [myAttendanceError, setMyAttendanceError] = useState<string | null>(null);
   const [historicalScores, setHistoricalScores] = useState<{ team1: string; team2: string }>({ team1: "", team2: "" });
-  const [accountUiPreferences, setAccountUiPreferences] = useState<ResolvedUiPreferences | null>(
-    initialUiPreferences,
-  );
-  const [guestUiPreferences, setGuestUiPreferences] = useState<ResolvedUiPreferences>(
-    () => readLocalUiPreferences() ?? DEFAULT_UI_PREFERENCES,
-  );
-  const localConfirmMatchups = useSyncExternalStore(
-    (cb) => subscribeConfirmMatchups(groupId, cb),
-    () => getConfirmMatchupsSnapshot(groupId),
-    () => false
-  );
-  const localShowFirstServer = useSyncExternalStore(
-    (cb) => subscribeShowFirstServer(groupId, cb),
-    () => getShowFirstServerSnapshot(groupId),
-    () => true
-  );
-
-  const applyUiPreferencesPatch = (patch: UiPreferencesPatch) => {
-    const base = accountUiPreferences ?? guestUiPreferences;
-    const next = mergeUiPreferences(base, patch);
-    if (accountUiPreferences) {
-      setAccountUiPreferences(next);
-    } else {
-      setGuestUiPreferences(next);
-    }
-    writeLocalUiPreferences(next);
-    if (patch.confirmMatchups !== undefined) {
-      try {
-        window.localStorage.setItem(`${CONFIRM_MATCHUPS_STORAGE_KEY}_${groupId}`, String(patch.confirmMatchups));
-        window.localStorage.setItem(CONFIRM_MATCHUPS_STORAGE_KEY, String(patch.confirmMatchups));
-        window.dispatchEvent(new Event(`pickleball_confirm_matchups_changed_${groupId}`));
-      } catch {
-        // localStorage unavailable
-      }
-    }
-    if (patch.showFirstServer !== undefined) {
-      try {
-        window.localStorage.setItem(`${SHOW_FIRST_SERVER_STORAGE_KEY}_${groupId}`, String(patch.showFirstServer));
-        window.localStorage.setItem(SHOW_FIRST_SERVER_STORAGE_KEY, String(patch.showFirstServer));
-        window.dispatchEvent(new Event(`pickleball_show_first_server_changed_${groupId}`));
-      } catch {
-        // localStorage unavailable
-      }
-    }
-    if (accountUiPreferences) {
-      void updateUiPreferencesAction(patch);
-    }
-  };
-
-  const confirmMatchups = accountUiPreferences ? accountUiPreferences.confirmMatchups : localConfirmMatchups;
-  const showFirstServer = accountUiPreferences ? accountUiPreferences.showFirstServer : localShowFirstServer;
-  const skipManualEditPrompts = isPromptDismissed(
-    accountUiPreferences ?? guestUiPreferences,
-    "manual_edit",
-  );
-
-  const handleToggleConfirmMatchups = (enabled: boolean) => {
-    applyUiPreferencesPatch({ confirmMatchups: enabled });
-  };
-
-  const handleToggleShowFirstServer = (enabled: boolean) => {
-    applyUiPreferencesPatch({ showFirstServer: enabled });
-  };
-
-  const handleToggleManualEditPrompts = (enabled: boolean) => {
-    applyUiPreferencesPatch(enabled ? { restorePrompt: "manual_edit" } : { dismissPrompt: "manual_edit" });
-  };
+  const {
+    confirmMatchups,
+    showFirstServer,
+    skipManualEditPrompts,
+    setConfirmMatchups: handleToggleConfirmMatchups,
+    setShowFirstServer: handleToggleShowFirstServer,
+    setManualEditPrompts: handleToggleManualEditPrompts,
+  } = useSessionUiPreferences(groupId, initialUiPreferences);
 
   const handlePickupGameAdded = (match: MatchRecord, matchPlayers: readonly MatchPlayerRecord[]) => {
-    let hadNoRound = false;
-    setLocalStartedRounds((prev) => {
-      const target = prev.find((sr) => sr.round.id === match.roundId);
-      if (!target) {
-        hadNoRound = true;
-        const newRoundNumber = prev.length + 1;
-        const completedDate =
-          match.completedAt instanceof Date
-            ? match.completedAt
-            : match.completedAt
-              ? new Date(match.completedAt)
-              : new Date();
-        const newRoundRecord: StartedRoundRecord = {
-          round: {
-            id: match.roundId,
-            sessionId: currentSession.id,
-            roundNumber: newRoundNumber,
-            status: "completed",
-            seed: 0,
-            scoreBreakdown: {
-              playingTime: 0,
-              consecutiveSit: 0,
-              partnerRepeat: 0,
-              skillBalance: 0,
-              opponentRepeat: 0,
-              tieBreak: 0,
-              total: 0,
-            },
-            createdAt: completedDate,
-            startedAt: completedDate,
-            completedAt: completedDate,
-            version: 1,
-          },
-          matches: [match],
-          matchPlayers: [...matchPlayers],
-          sits: [],
-        };
-        return [...prev, newRoundRecord];
-      }
-      return prev.map((sr) => {
-        if (sr.round.id !== match.roundId) return sr;
-        return {
-          ...sr,
-          matches: [...sr.matches.filter((m) => m.id !== match.id), match],
-          matchPlayers: [
-            ...(sr.matchPlayers ?? []).filter((mp) => mp.matchId !== match.id),
-            ...matchPlayers,
-          ],
-        };
-      });
-    });
+    const hadNoRound = !localStartedRounds.some((sr) => sr.round.id === match.roundId);
+    dispatch({ type: "pickupMatchAdded", match, matchPlayers, sessionId: currentSession.id, now: new Date() });
     if (hadNoRound) {
-      setCurrentSession((prev) => ({
-        ...prev,
-        currentRoundNumber: Math.max(prev.currentRoundNumber, 1),
-        version: prev.version + 1,
-      }));
       if (canManage) {
         handleRegenerate();
       }
@@ -530,25 +323,19 @@ export function SessionManagerClient({
 
   const openSessionSettingsModal = (tab: SessionSettingsTab = "attendance") => {
     setModalTab(tab === "stay_together" ? "partners" : tab);
-    setCourtConfigCourts(currentSession.courtCount);
-    setCourtConfigPlayerCounts(
-      currentSession.courtPlayerCounts && currentSession.courtPlayerCounts.length === currentSession.courtCount
-        ? [...currentSession.courtPlayerCounts]
-        : Array.from({ length: currentSession.courtCount }, () => 4 as const)
-    );
+    setCourtSetup({ courts: currentSession.courtCount, sizes: sessionCourtSizes(currentSession) });
     setShowSessionSettingsModal(true);
   };
 
   const presentAttendance = currentAttendance.filter((a) => a.leftRound === null);
   const presentCount = presentAttendance.length;
 
-  const saveCourtConfig = (targetCourts: number, targetPlayerCounts: (2 | 3 | 4)[]) => {
-    const counts = targetPlayerCounts.slice(0, targetCourts);
-    const capacity = counts.reduce((sum, s) => sum + s, 0);
-    setCourtConfigCourts(targetCourts);
-    setCourtConfigPlayerCounts(targetPlayerCounts);
+  const saveCourtConfig = (target: CourtSetup) => {
+    const targetCourts = target.courts;
+    const counts = target.sizes.slice(0, targetCourts);
+    setCourtSetup(target);
 
-    if (capacity > presentCount || targetCourts < 1) {
+    if (courtCapacity(target) > presentCount || targetCourts < 1) {
       return;
     }
 
@@ -578,33 +365,20 @@ export function SessionManagerClient({
   };
 
   const decreaseCourts = () => {
-    if (courtConfigCourts > 1) {
-      const nextCourts = courtConfigCourts - 1;
-      const nextCounts = courtConfigPlayerCounts.slice(0, nextCourts);
-      saveCourtConfig(nextCourts, nextCounts);
-    }
+    const next = removeCourt(courtSetup);
+    if (next) saveCourtConfig(next);
   };
 
   const increaseCourts = () => {
-    const maxCourts = Math.min(32, Math.max(1, Math.floor(presentCount / 2)));
-    if (courtConfigCourts < maxCourts) {
-      const nextCourtIndex = courtConfigCourts;
-      const currentCapacity = courtConfigPlayerCounts.slice(0, nextCourtIndex).reduce((sum, s) => sum + s, 0);
-      const remainingPlayers = presentCount - currentCapacity;
-      const nextSize: 2 | 3 | 4 = remainingPlayers >= 4 ? 4 : remainingPlayers >= 3 ? 3 : 2;
-      const nextCourts = courtConfigCourts + 1;
-      const nextCounts = [...courtConfigPlayerCounts.slice(0, nextCourtIndex), nextSize];
-      saveCourtConfig(nextCourts, nextCounts);
-    }
+    const next = addCourt(courtSetup, presentCount);
+    if (next) saveCourtConfig(next);
   };
 
-  const handleCourtSizeChange = (index: number, size: 2 | 3 | 4) => {
-    const next = [...courtConfigPlayerCounts];
-    next[index] = size;
-    saveCourtConfig(courtConfigCourts, next);
+  const handleCourtSizeChange = (index: number, size: CourtSize) => {
+    saveCourtConfig(resizeCourt(courtSetup, index, size));
   };
 
-  const configCapacity = courtConfigPlayerCounts.slice(0, courtConfigCourts).reduce((sum, s) => sum + s, 0);
+  const configCapacity = courtCapacity(courtSetup);
   const configSitting = Math.max(0, presentCount - configCapacity);
   const isOverCapacity = configCapacity > presentCount;
 
@@ -619,10 +393,7 @@ export function SessionManagerClient({
   }, [presentCount, baseCourtCount]);
 
   const currentCourts = courtConfigPlayerCounts.slice(0, courtConfigCourts);
-  const isChoiceCurrent = (choice: CourtChoice) =>
-    choice.courtCount === courtConfigCourts &&
-    choice.courts.length === currentCourts.length &&
-    choice.courts.every((s, i) => s === currentCourts[i]);
+  const isChoiceCurrent = (choice: CourtChoice) => isCourtChoiceCurrent(choice, courtSetup);
 
   const shouldShowRebalancePrompt =
     (isOverCapacity || showAttendanceRebalancePrompt) &&
@@ -637,39 +408,11 @@ export function SessionManagerClient({
 
   const showOverCapacityBanner =
     isOverCapacity && canManage && rebalanceChoices.length > 0 && !isCourtAdjustmentModalOpen;
-  const overCapacityBannerSentinelRef = React.useRef<HTMLDivElement | null>(null);
-  const [isOverCapacityBannerPinned, setIsOverCapacityBannerPinned] = useState(false);
-  const [pinnedTopOffset, setPinnedTopOffset] = useState(0);
-
-  useEffect(() => {
-    if (!showOverCapacityBanner) return;
-    const el = overCapacityBannerSentinelRef.current;
-    if (!el) return;
-
-    const updatePinned = () => {
-      const node = overCapacityBannerSentinelRef.current;
-      if (!node) return;
-      const navEl = document.querySelector('nav[aria-label="Site navigation"]');
-      const navBottom = navEl ? Math.max(0, Math.round(navEl.getBoundingClientRect().bottom)) : 0;
-      setPinnedTopOffset(navBottom);
-      setIsOverCapacityBannerPinned(node.getBoundingClientRect().top <= navBottom);
-    };
-
-    const observer =
-      typeof IntersectionObserver !== "undefined"
-        ? new IntersectionObserver(() => updatePinned(), { threshold: [0, 1] })
-        : null;
-    observer?.observe(el);
-    window.addEventListener("scroll", updatePinned, { passive: true });
-    window.addEventListener("resize", updatePinned, { passive: true });
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("scroll", updatePinned);
-      window.removeEventListener("resize", updatePinned);
-    };
-  }, [showOverCapacityBanner]);
-
-  const bannerPinned = showOverCapacityBanner && isOverCapacityBannerPinned;
+  const {
+    sentinelRef: overCapacityBannerSentinelRef,
+    pinned: bannerPinned,
+    topOffset: pinnedTopOffset,
+  } = useStickyBelowNav(showOverCapacityBanner);
 
   const applyCourtConfiguration = (
     nextCourtCount: number,
@@ -677,18 +420,12 @@ export function SessionManagerClient({
     idempotencyPrefix: string
   ) => {
     const prevSession = currentSession;
-    const prevCourts = courtConfigCourts;
-    const prevPlayerCounts = courtConfigPlayerCounts;
+    const prevCourtSetup = courtSetup;
     const prevShowRebalance = showAttendanceRebalancePrompt;
 
     setError(null);
-    setCourtConfigCourts(nextCourtCount);
-    setCourtConfigPlayerCounts(nextCourtPlayerCounts);
-    setCurrentSession((prev) => ({
-      ...prev,
-      courtCount: nextCourtCount,
-      courtPlayerCounts: nextCourtPlayerCounts,
-    }));
+    setCourtSetup({ courts: nextCourtCount, sizes: nextCourtPlayerCounts });
+    dispatch({ type: "courtsChanged", courtCount: nextCourtCount, courtPlayerCounts: nextCourtPlayerCounts });
     setShowAttendanceRebalancePrompt(false);
     setDismissedOverCapacityKey(null);
 
@@ -703,26 +440,19 @@ export function SessionManagerClient({
           idempotencyKey: createIdempotencyKey(idempotencyPrefix),
         });
         if (res.ok) {
-          setCurrentSession(res.data.session);
-          setCourtConfigCourts(nextCourtCount);
-          setCourtConfigPlayerCounts(nextCourtPlayerCounts);
+          dispatch({ type: "sessionReplaced", session: res.data.session });
+          setCourtSetup({ courts: nextCourtCount, sizes: nextCourtPlayerCounts });
           clearLineupDraft(lineupDraftKey(prevSession.id));
-          if (res.data.proposal) {
-            setRegeneratedProposal(res.data.proposal);
-          } else {
-            setRegeneratedProposal(null);
-          }
+          dispatch({ type: "proposalReplaced", proposal: res.data.proposal ?? null });
         } else {
-          setCurrentSession(prevSession);
-          setCourtConfigCourts(prevCourts);
-          setCourtConfigPlayerCounts(prevPlayerCounts);
+          dispatch({ type: "restored", session: prevSession });
+          setCourtSetup(prevCourtSetup);
           setShowAttendanceRebalancePrompt(prevShowRebalance);
           setError(res.error);
         }
       } catch {
-        setCurrentSession(prevSession);
-        setCourtConfigCourts(prevCourts);
-        setCourtConfigPlayerCounts(prevPlayerCounts);
+        dispatch({ type: "restored", session: prevSession });
+        setCourtSetup(prevCourtSetup);
         setShowAttendanceRebalancePrompt(prevShowRebalance);
         setError("Failed to update court configuration.");
       }
@@ -733,9 +463,9 @@ export function SessionManagerClient({
     data: { session: SessionRecord; proposal?: RoundProposal | null },
     closeSettings = false,
   ) => {
-    setCurrentSession(data.session);
+    dispatch({ type: "sessionReplaced", session: data.session });
     clearLineupDraft(lineupDraftKey(currentSession.id));
-    setRegeneratedProposal(data.proposal ?? null);
+    dispatch({ type: "proposalReplaced", proposal: data.proposal ?? null });
     showToast("Court configuration updated successfully.");
     if (closeSettings) {
       setPendingMidRoundReturnToSetup(false);
@@ -749,22 +479,8 @@ export function SessionManagerClient({
     clearDrafts: boolean,
   ) => {
     const nextRound = Math.max(0, currentSession.currentRoundNumber - 1) + 1;
-    setRegeneratedProposal(proposal);
-    setLocalStartedRounds((prev) => prev.filter((r) => r.round.id !== roundId));
-    setCurrentAttendance((prev) =>
-      prev.map((a) => ({
-        ...a,
-        joinedRound: Math.min(a.joinedRound, nextRound),
-        leftRound: a.leftRound !== null ? Math.min(a.leftRound, nextRound) : null,
-      })),
-    );
+    dispatch({ type: "roundRemoved", roundId, proposal, nextRound, clearDrafts });
     setPendingMidRoundReturnToSetup(false);
-    setCurrentSession((prev) => ({
-      ...prev,
-      currentRoundNumber: Math.max(0, prev.currentRoundNumber - 1),
-      version: prev.version + 1,
-    }));
-    if (clearDrafts) setScoreDrafts({});
   };
 
   const collectValidScoreDrafts = () => {
@@ -789,9 +505,7 @@ export function SessionManagerClient({
     errorMessage: string,
     useReportStartError = false,
   ) => {
-    setLocalStartedRounds(previousRounds);
-    setCurrentSession(previousSession);
-    setScoreDrafts(previousDrafts);
+    dispatch({ type: "restored", rounds: previousRounds, session: previousSession, drafts: previousDrafts });
     if (useReportStartError) {
       reportStartError(errorMessage);
     } else {
@@ -870,7 +584,7 @@ export function SessionManagerClient({
     setRestoredScoreDraftsFor(scoreDraftStorageKey);
     const pendingIds = new Set(latestStarted.matches.filter((m) => m.status === "pending").map((m) => m.id));
     const restored = readScoreDrafts(scoreDraftStorageKey, pendingIds);
-    if (restored) setScoreDrafts((prev) => ({ ...restored, ...prev }));
+    if (restored) dispatch({ type: "draftsRestored", drafts: restored });
   }
   useEffect(() => {
     if (scoreDraftStorageKey && restoredScoreDraftsFor === scoreDraftStorageKey) {
@@ -928,10 +642,10 @@ export function SessionManagerClient({
   }, [currentSession, sessionPlayers, currentAttendance, localStartedRounds, latestStarted, matchmakingVariety, upcomingSeedOffset]);
 
   const applyPartnerSession = async (updated: SessionRecord) => {
-    setCurrentSession(updated);
+    dispatch({ type: "sessionReplaced", session: updated });
     clearLineupDraft(lineupDraftKey(updated.id));
     clearLineupChoice(updated.id);
-    setRegeneratedProposal(null);
+    dispatch({ type: "proposalReplaced", proposal: null });
     if (canManage && updated.status === "active" && !isRoundInProgress) {
       const generated = await proposeRoundAction({
         groupId,
@@ -940,7 +654,7 @@ export function SessionManagerClient({
         seed: defaultLineupSeed(updated.id, proposalRoundNumber),
         temperature: matchmakingVariety,
       });
-      if (generated.ok) setRegeneratedProposal(generated.data);
+      if (generated.ok) dispatch({ type: "proposalReplaced", proposal: generated.data });
       else setError(generated.error);
     }
   };
@@ -1008,7 +722,7 @@ export function SessionManagerClient({
             seed: res.data.seed,
             temperature: variety,
           });
-          setRegeneratedProposal(res.data);
+          dispatch({ type: "proposalReplaced", proposal: res.data });
         } else {
           setError(res.error);
         }
@@ -1105,12 +819,7 @@ export function SessionManagerClient({
           clearLineupDraft(lineupDraftKey(currentSession.id));
           clearLineupChoice(currentSession.id);
           startGeneratingRound(() => {
-            setRegeneratedProposal(null);
-            setCurrentSession((prev) => ({
-              ...prev,
-              currentRoundNumber: res.data.roundNumber,
-              version: prev.version + 1,
-            }));
+            dispatch({ type: "roundStarted", roundNumber: res.data.roundNumber });
             // The revalidating action already returns the fresh server tree.
           });
         } else {
@@ -1144,31 +853,7 @@ export function SessionManagerClient({
         idempotencyKey: createIdempotencyKey("save_all"),
       });
       if (res.ok) {
-        setLocalStartedRounds((prev) =>
-          prev.map((sr) => ({
-            ...sr,
-            matches: sr.matches.map((m) => {
-              const saved = entriesToSave.find((e) => e.matchId === m.id);
-              return saved
-                ? {
-                    ...m,
-                    status: "completed" as const,
-                    team1Score: saved.team1Score,
-                    team2Score: saved.team2Score,
-                    completedAt: m.completedAt ?? new Date(),
-                    version: m.version + 1,
-                  }
-                : m;
-            }),
-          }))
-        );
-        setScoreDrafts((prev) => {
-          const next = { ...prev };
-          for (const entry of entriesToSave) {
-            delete next[entry.matchId];
-          }
-          return next;
-        });
+        dispatch({ type: "scoresRecorded", scores: entriesToSave, now: new Date(), clearDrafts: true });
         const pickle = entriesToSave.find((e) => isPickleScore(e.team1Score, e.team2Score));
         setPickledMatchId(pickle ? pickle.matchId : null);
       } else {
@@ -1198,37 +883,7 @@ export function SessionManagerClient({
 
     if (confirmMatchups) {
       // Optimistically advance to the proposed round screen (CurrentRoundView for matchup review and manual edit)
-      setLocalStartedRounds((prev) =>
-        prev.map((sr) =>
-          sr.round.id === latestStarted.round.id
-            ? {
-                ...sr,
-                round: {
-                  ...sr.round,
-                  status: "completed" as const,
-                  completedAt: latestStarted.round.startedAt,
-                  version: sr.round.version + 1,
-                },
-                matches: sr.matches.map((m) => {
-                  const saved = entriesToSave.find((e) => e.matchId === m.id);
-                  return saved
-                    ? {
-                        ...m,
-                        status: "completed" as const,
-                        team1Score: saved.team1Score,
-                        team2Score: saved.team2Score,
-                        version: m.version + 1,
-                      }
-                    : m;
-                }),
-              }
-            : sr
-        )
-      );
-      if (proposalToUse) {
-        setRegeneratedProposal(proposalToUse);
-      }
-      setScoreDrafts({});
+      dispatch({ type: "advancedForReview", latest: latestStarted, scores: entriesToSave, proposal: proposalToUse ?? null });
 
       startGeneratingRound(async () => {
         try {
@@ -1263,7 +918,7 @@ export function SessionManagerClient({
                 temperature: matchmakingVariety,
               });
               if (generated.ok) {
-                setRegeneratedProposal(generated.data);
+                dispatch({ type: "proposalReplaced", proposal: generated.data });
               }
             }
           } else {
@@ -1278,68 +933,13 @@ export function SessionManagerClient({
 
     // Optimistically advance UI immediately on click
     if (proposalToUse) {
-      const nextRoundNumber = latestStarted.round.roundNumber + 1;
-      const roundSeed = proposalToUse.seed;
-      const tempRoundId = `temp_round_${currentSession.id}_${nextRoundNumber}_${roundSeed}`;
-      const optimisticMatches: MatchRecord[] = proposalToUse.courts.map((court, i) => ({
-        id: `temp_match_${currentSession.id}_${nextRoundNumber}_${i}`,
-        roundId: tempRoundId,
-        courtNumber: court.courtNumber,
-        rated: court.team1.length === 2 && court.team2.length === 2,
-        status: "pending",
-        team1Score: null,
-        team2Score: null,
-        completedAt: null,
-        version: 1,
-      }));
-      const optimisticMatchPlayers: MatchPlayerRecord[] = proposalToUse.courts.flatMap((court, i) => {
-        const matchId = `temp_match_${currentSession.id}_${nextRoundNumber}_${i}`;
-        return [
-          ...court.team1.map((pId) => ({ matchId, playerId: pId, team: 1 as const, ratingBefore: null, ratingAfter: null })),
-          ...court.team2.map((pId) => ({ matchId, playerId: pId, team: 2 as const, ratingBefore: null, ratingAfter: null })),
-        ];
+      dispatch({
+        type: "advancedOptimistically",
+        latest: latestStarted,
+        scores: entriesToSave,
+        proposal: proposalToUse,
+        sessionId: currentSession.id,
       });
-      const optimisticStartedRound: StartedRoundRecord = {
-        round: {
-          id: tempRoundId,
-          sessionId: currentSession.id,
-          roundNumber: nextRoundNumber,
-          status: "started",
-          seed: proposalToUse.seed,
-          scoreBreakdown: proposalToUse.scoreBreakdown,
-          createdAt: latestStarted.round.createdAt,
-          startedAt: latestStarted.round.createdAt,
-          completedAt: null,
-          version: 1,
-        },
-        matches: optimisticMatches,
-        matchPlayers: optimisticMatchPlayers,
-        sits: proposalToUse.sitting.map((pId) => ({ roundId: tempRoundId, playerId: pId })),
-      };
-
-      setLocalStartedRounds((prev) => [
-        ...prev.map((sr) =>
-          sr.round.id === latestStarted.round.id
-            ? {
-                ...sr,
-                round: { ...sr.round, status: "completed" as const, completedAt: latestStarted.round.startedAt, version: sr.round.version + 1 },
-                matches: sr.matches.map((m) => {
-                  const saved = entriesToSave.find((e) => e.matchId === m.id);
-                  return saved
-                    ? { ...m, status: "completed" as const, team1Score: saved.team1Score, team2Score: saved.team2Score, version: m.version + 1 }
-                    : m;
-                }),
-              }
-            : sr
-        ),
-        optimisticStartedRound,
-      ]);
-      setCurrentSession((prev) => ({
-        ...prev,
-        currentRoundNumber: nextRoundNumber,
-        version: prev.version + 1,
-      }));
-      setScoreDrafts({});
     }
 
     startGeneratingRound(async () => {
@@ -1368,35 +968,19 @@ export function SessionManagerClient({
 
         if (res.ok) {
           clearLineupDraft(lineupDraftKey(currentSession.id));
-          setLocalStartedRounds((prev) => [
-            ...prev.filter((sr) => sr.round.id !== latestStarted.round.id && !sr.round.id.startsWith("temp_")),
-            {
-              ...latestStarted,
-              round: res.data.completedRound,
-              matches: latestStarted.matches.map((m) => {
-                const saved = entriesToSave.find((e) => e.matchId === m.id);
-                return saved
-                  ? { ...m, status: "completed" as const, team1Score: saved.team1Score, team2Score: saved.team2Score, version: m.version + 1 }
-                  : m;
-              }),
-            },
-            res.data.startedRound,
-          ]);
-          setCurrentSession((prev) => ({
-            ...prev,
-            currentRoundNumber: res.data.startedRound.round.roundNumber,
-            version: prev.version + 1,
-          }));
+          dispatch({
+            type: "advancedOnServer",
+            latest: latestStarted,
+            completedRound: res.data.completedRound,
+            startedRound: res.data.startedRound,
+            scores: entriesToSave,
+          });
         } else {
-          setLocalStartedRounds(previousRounds);
-          setCurrentSession(previousSession);
-          setScoreDrafts(previousDrafts);
+          dispatch({ type: "restored", rounds: previousRounds, session: previousSession, drafts: previousDrafts });
           reportStartError(res.error);
         }
       } catch {
-        setLocalStartedRounds(previousRounds);
-        setCurrentSession(previousSession);
-        setScoreDrafts(previousDrafts);
+        dispatch({ type: "restored", rounds: previousRounds, session: previousSession, drafts: previousDrafts });
         setError("Failed to advance to next round.");
       }
     });
@@ -1427,27 +1011,11 @@ export function SessionManagerClient({
         idempotencyKey: createIdempotencyKey(`res_${matchId}`),
       });
       if (res.ok) {
-        setLocalStartedRounds((prev) =>
-          prev.map((sr) => ({
-            ...sr,
-            matches: sr.matches.map((m) =>
-              m.id === matchId
-                ? {
-                    ...m,
-                    status: "completed" as const,
-                    team1Score,
-                    team2Score,
-                    completedAt: res.data?.completedAt ?? m.completedAt ?? new Date(),
-                    version: m.version + 1,
-                  }
-                : m
-            ),
-          }))
-        );
-        setScoreDrafts((prev) => {
-          const next = { ...prev };
-          delete next[matchId];
-          return next;
+        dispatch({
+          type: "scoresRecorded",
+          scores: [{ matchId, team1Score, team2Score, completedAt: res.data?.completedAt }],
+          now: new Date(),
+          clearDrafts: true,
         });
         setPickledMatchId(isPickleScore(team1Score, team2Score) ? matchId : null);
       } else if (isStaleSessionError(res.error)) {
@@ -1485,19 +1053,7 @@ export function SessionManagerClient({
 
     // Optimistically mark as cancelled immediately
     const previousRounds = localStartedRounds;
-    setLocalStartedRounds((prev) =>
-      prev.map((sr) => ({
-        ...sr,
-        matches: sr.matches.map((m) =>
-          m.id === matchId ? { ...m, status: "cancelled" as const, version: m.version + 1 } : m
-        ),
-      }))
-    );
-    setScoreDrafts((prev) => {
-      const next = { ...prev };
-      delete next[matchId];
-      return next;
-    });
+    dispatch({ type: "matchCancelled", matchId, clearDraft: true });
 
     setSavingMatchIds((prev) => new Set([...prev, matchId]));
     try {
@@ -1509,11 +1065,11 @@ export function SessionManagerClient({
         idempotencyKey: createIdempotencyKey(`cancel_${matchId}`),
       });
       if (!res.ok) {
-        setLocalStartedRounds(previousRounds);
+        dispatch({ type: "restored", rounds: previousRounds });
         setError(res.error);
       }
     } catch {
-      setLocalStartedRounds(previousRounds);
+      dispatch({ type: "restored", rounds: previousRounds });
       setError("Failed to cancel match.");
     } finally {
       setSavingMatchIds((prev) => {
@@ -1529,24 +1085,12 @@ export function SessionManagerClient({
     setError(null);
     const proposalToUse = preGeneratedProposal;
     const previousRounds = localStartedRounds;
-    if (proposalToUse) {
-      setRegeneratedProposal(proposalToUse);
-    }
-    setLocalStartedRounds((prev) =>
-      prev.map((sr) =>
-        sr.round.id === latestStarted.round.id
-          ? {
-              ...sr,
-              round: {
-                ...sr.round,
-                status: "completed" as const,
-                completedAt: latestStarted.round.startedAt,
-                version: sr.round.version + 1,
-              },
-            }
-          : sr
-      )
-    );
+    dispatch({
+      type: "roundCompleted",
+      roundId: latestStarted.round.id,
+      completedAt: latestStarted.round.startedAt,
+      proposal: proposalToUse ?? null,
+    });
     startGeneratingRound(async () => {
       try {
         const res = await completeRoundAction({
@@ -1559,14 +1103,14 @@ export function SessionManagerClient({
         });
         if (res.ok) {
           if (!proposalToUse) {
-            setRegeneratedProposal(null);
+            dispatch({ type: "proposalReplaced", proposal: null });
           }
         } else {
-          setLocalStartedRounds(previousRounds);
+          dispatch({ type: "restored", rounds: previousRounds });
           setError(res.error);
         }
       } catch {
-        setLocalStartedRounds(previousRounds);
+        dispatch({ type: "restored", rounds: previousRounds });
         setError("Failed to advance to next round.");
       }
     });
@@ -1689,8 +1233,7 @@ export function SessionManagerClient({
       });
       if (res.ok) {
         markSessionEnded(groupId, currentSession.id);
-        setCurrentSession((prev) => ({ ...prev, status: "completed", endedAt: new Date() }));
-        setScoreDrafts({});
+        dispatch({ type: "sessionEnded", endedAt: new Date() });
         setJustEndedSession(true);
         return;
       } else {
@@ -1769,9 +1312,7 @@ export function SessionManagerClient({
         setMyAttendanceError(res.error);
         return;
       }
-      setCurrentAttendance((prev) =>
-        prev.map((record) => (record.playerId === currentViewerPlayerId ? { ...record, leftRound: res.data.leftRound } : record)),
-      );
+      dispatch({ type: "ownAttendanceChanged", playerId: currentViewerPlayerId, leftRound: res.data.leftRound });
     } catch {
       setMyAttendanceError("Couldn't update your attendance. Please try again.");
     } finally {
@@ -1784,19 +1325,8 @@ export function SessionManagerClient({
 
   const hasDirtyCourtConfig = useMemo(() => {
     if (!canManage) return false;
-    if (courtConfigCourts !== currentSession.courtCount) return true;
-    const savedSizes = Array.from(
-      { length: currentSession.courtCount },
-      (_, i) => currentSession.courtPlayerCounts?.[i] ?? 4,
-    );
-    return savedSizes.some((size, i) => (courtConfigPlayerCounts[i] ?? 4) !== size);
-  }, [
-    canManage,
-    courtConfigCourts,
-    courtConfigPlayerCounts,
-    currentSession.courtCount,
-    currentSession.courtPlayerCounts,
-  ]);
+    return isCourtSetupChanged(courtSetup, currentSession);
+  }, [canManage, courtSetup, currentSession]);
 
   const closeSessionSettingsModal = () => {
     setShowSessionSettingsModal(false);
@@ -1841,53 +1371,15 @@ export function SessionManagerClient({
           ) {
             setPendingMidRoundReturnToSetup(true);
           }
-          setLocalStartedRounds((prev) =>
-            prev.map((sr) => {
-              if (sr.round.id !== latestStarted.round.id) return sr;
-              const playingInSr = sr.matchPlayers.some((mp) => mp.playerId === playerId);
-              if (!currentlyPresent && !playingInSr) {
-                if (sr.sits.some((s) => s.playerId === playerId)) return sr;
-                return {
-                  ...sr,
-                  sits: [...sr.sits, { roundId: sr.round.id, playerId }],
-                };
-              }
-              if (currentlyPresent && existingRecord && existingRecord.joinedRound > sr.round.roundNumber) {
-                return {
-                  ...sr,
-                  sits: sr.sits.filter((s) => s.playerId !== playerId),
-                };
-              }
-              return sr;
-            }),
-          );
         }
-        setCurrentAttendance((prev) => {
-          const exists = prev.find((a) => a.playerId === playerId);
-          if (!exists) {
-            return [
-              ...prev,
-              {
-                sessionId: currentSession.id,
-                playerId,
-                joinedRound: currentSession.currentRoundNumber + 1,
-                leftRound: !currentlyPresent ? null : currentSession.currentRoundNumber + 1,
-              },
-            ];
-          }
-          return prev.map((a) =>
-            a.playerId === playerId
-              ? {
-                  ...a,
-                  joinedRound: !currentlyPresent
-                    ? a.leftRound === null
-                      ? Math.min(a.joinedRound, currentSession.currentRoundNumber + 1)
-                      : currentSession.currentRoundNumber + 1
-                    : a.joinedRound,
-                  leftRound: !currentlyPresent ? null : currentSession.currentRoundNumber + 1,
-                }
-              : a,
-          );
+        dispatch({
+          type: "attendanceChanged",
+          playerId,
+          wasPresent: currentlyPresent,
+          existingRecord,
+          inProgressRoundId: isRoundInProgress && latestStarted ? latestStarted.round.id : null,
+          sessionId: currentSession.id,
+          currentRoundNumber: currentSession.currentRoundNumber,
         });
       } else {
         setError(res.error);
@@ -1923,23 +1415,14 @@ export function SessionManagerClient({
           if (canManage && latestRoundSavedScores === 0 && !hasUnsavedScores && latestRoundPickupGames === 0) {
             setPendingMidRoundReturnToSetup(true);
           }
-          setLocalStartedRounds((prev) =>
-            prev.map((sr) =>
-              sr.round.id === latestStarted.round.id && !sr.sits.some((s) => s.playerId === newPlayer.id)
-                ? { ...sr, sits: [...sr.sits, { roundId: sr.round.id, playerId: newPlayer.id }] }
-                : sr,
-            ),
-          );
         }
-        setCurrentAttendance((prev) => [
-          ...prev,
-          {
-            sessionId: currentSession.id,
-            playerId: newPlayer.id,
-            joinedRound: currentSession.currentRoundNumber + 1,
-            leftRound: null,
-          },
-        ]);
+        dispatch({
+          type: "guestJoined",
+          playerId: newPlayer.id,
+          inProgressRoundId: isRoundInProgress && latestStarted ? latestStarted.round.id : null,
+          sessionId: currentSession.id,
+          currentRoundNumber: currentSession.currentRoundNumber,
+        });
         setGuestName("");
         setGuestGender("male");
         setGuestRating(3.5);
@@ -1972,23 +1455,12 @@ export function SessionManagerClient({
         idempotencyKey: createIdempotencyKey(`hist_${matchId}`),
       });
       if (res.ok) {
-        setLocalStartedRounds((prev) =>
-          prev.map((sr) => ({
-            ...sr,
-            matches: sr.matches.map((m) =>
-              m.id === matchId
-                ? {
-                    ...m,
-                    team1Score: t1,
-                    team2Score: t2,
-                    status: "completed" as const,
-                    completedAt: res.data?.completedAt ?? m.completedAt ?? new Date(),
-                    version: m.version + 1,
-                  }
-                : m
-            ),
-          }))
-        );
+        dispatch({
+          type: "scoresRecorded",
+          scores: [{ matchId, team1Score: t1, team2Score: t2, completedAt: res.data?.completedAt }],
+          now: new Date(),
+          clearDrafts: false,
+        });
         setEditingHistoricalMatchId(null);
       } else {
         setError(res.error);
@@ -2012,14 +1484,7 @@ export function SessionManagerClient({
         idempotencyKey: createIdempotencyKey(`hist_cancel_${matchId}`),
       });
       if (res.ok) {
-        setLocalStartedRounds((prev) =>
-          prev.map((sr) => ({
-            ...sr,
-            matches: sr.matches.map((m) =>
-              m.id === matchId ? { ...m, status: "cancelled" as const, version: m.version + 1 } : m
-            ),
-          }))
-        );
+        dispatch({ type: "matchCancelled", matchId, clearDraft: false });
         setEditingHistoricalMatchId(null);
       } else {
         setError(res.error);
@@ -2074,319 +1539,41 @@ export function SessionManagerClient({
   const handleScoreChange = (matchId: string, team: "team1" | "team2", value: string) => {
     const match = scoreEntries.find((entry) => entry.id === matchId);
     if (!match) return;
-    setScoreDrafts((previous) => ({
-      ...previous,
-      [matchId]: {
-        ...(previous[matchId] ?? {
-          team1: match.team1Score !== null ? String(match.team1Score) : "",
-          team2: match.team2Score !== null ? String(match.team2Score) : "",
-        }),
-        [team]: value,
-      },
-    }));
+    dispatch({ type: "draftChanged", match, team, value });
   };
 
   const isCompletedSession = currentSession.status === "completed";
-  const allSessionRounds = localStartedRounds;
-  const countedSessionRounds = allSessionRounds.filter(
-    (sr) =>
-      sr.round.status !== "cancelled" &&
-      sr.matches.some((m) => m.status !== "cancelled"),
-  );
-  const completedSessionMatches = allSessionRounds.reduce(
-    (acc, r) => acc + r.matches.filter((m) => m.status === "completed").length,
-    0,
-  );
-  const cancelledSessionMatches = allSessionRounds.reduce(
-    (acc, r) => acc + r.matches.filter((m) => m.status === "cancelled").length,
-    0,
-  );
-  const [roundsFilter, setRoundsFilter] = useState<"all" | "my_games">("all");
-  const [showAllRounds, setShowAllRounds] = useState(false);
 
-  // Calculate participating player statistics for the session
-  const attendeePlayerIds = new Set<string>();
-  for (const att of currentAttendance) {
-    const player = sessionPlayers.find((p) => p.id === att.playerId);
-    if (player && !player.active) continue;
-    attendeePlayerIds.add(att.playerId);
-  }
-  for (const sr of allSessionRounds) {
-    for (const mp of sr.matchPlayers ?? []) {
-      attendeePlayerIds.add(mp.playerId);
-    }
-    for (const sit of sr.sits ?? []) {
-      attendeePlayerIds.add(sit.playerId);
-    }
-  }
-
-  const sessionPlayerStats = Array.from(attendeePlayerIds)
-    .map((pId) => {
-      const player = sessionPlayers.find((p) => p.id === pId);
-      let gamesPlayed = 0;
-      let wins = 0;
-      let losses = 0;
-
-      for (const sr of allSessionRounds) {
-        for (const m of sr.matches) {
-          if (m.status !== "completed" || m.team1Score === null || m.team2Score === null) continue;
-          const mp = (sr.matchPlayers ?? []).find((entry) => entry.matchId === m.id && entry.playerId === pId);
-          if (!mp) continue;
-          gamesPlayed += 1;
-          if (
-            (mp.team === 1 && m.team1Score > m.team2Score) ||
-            (mp.team === 2 && m.team2Score > m.team1Score)
-          ) {
-            wins += 1;
-          } else if (
-            (mp.team === 1 && m.team1Score < m.team2Score) ||
-            (mp.team === 2 && m.team2Score < m.team1Score)
-          ) {
-            losses += 1;
-          }
-        }
-      }
-
-      const winRate = gamesPlayed > 0 ? Math.round((wins / gamesPlayed) * 100) : 0;
-
-      return {
-        id: pId,
-        name: player?.name ?? playerNames[pId] ?? pId,
-        gamesPlayed,
-        wins,
-        losses,
-        winRate,
-      };
-    })
-    .sort((a, b) => b.wins - a.wins || b.winRate - a.winRate || a.name.localeCompare(b.name));
-
-  const viewerSessionStats = currentViewerPlayerId
-    ? sessionPlayerStats.find((stat) => stat.id === currentViewerPlayerId) ?? {
-        id: currentViewerPlayerId,
-        name: sessionPlayers.find((p) => p.id === currentViewerPlayerId)?.name ?? playerNames[currentViewerPlayerId] ?? "You",
-        gamesPlayed: 0,
-        wins: 0,
-        losses: 0,
-        winRate: 0,
-      }
-    : null;
-
-  // The viewer's rating before their first rated game and after their last one this session.
-  const viewerRatingChange = computeViewerRatingChange(localStartedRounds, currentViewerPlayerId);
-
-  let durationFormatted: string | null = null;
-  if (session.endedAt && session.startedAt) {
-    const startMs = new Date(session.startedAt).getTime();
-    const endMs = new Date(session.endedAt).getTime();
-    const diffMinutes = Math.max(1, Math.round((endMs - startMs) / (1000 * 60)));
-    const hours = Math.floor(diffMinutes / 60);
-    const mins = diffMinutes % 60;
-    if (hours > 0) {
-      durationFormatted = `${hours}h ${mins}m`;
-    } else {
-      durationFormatted = `${mins}m`;
-    }
-  }
-
-  const pastRounds = localStartedRounds.filter((r) => r.round.status === "completed");
   const canEditSessionName = Boolean(canManage || isOrganizer || isHost);
 
-  const renderHistoricalMatchCard = (
-    sr: StartedRoundRecord,
-    m: StartedRoundRecord["matches"][number],
-  ) => {
-    const t1 = (sr.matchPlayers ?? [])
-      .filter((mp) => mp.matchId === m.id && mp.team === 1)
-      .map((mp) => ({
-        id: mp.playerId,
-        name: toTitleCase(playerNames[mp.playerId] ?? mp.playerId),
-      }));
-    const t2 = (sr.matchPlayers ?? [])
-      .filter((mp) => mp.matchId === m.id && mp.team === 2)
-      .map((mp) => ({
-        id: mp.playerId,
-        name: toTitleCase(playerNames[mp.playerId] ?? mp.playerId),
-      }));
-    const isEditing = editingHistoricalMatchId === m.id;
-    const isT1Winner =
-      m.team1Score !== null &&
-      m.team2Score !== null &&
-      m.team1Score > m.team2Score;
-    const isT2Winner =
-      m.team1Score !== null &&
-      m.team2Score !== null &&
-      m.team2Score > m.team1Score;
-
-    const matchEndAt = m.completedAt ?? sr.round.completedAt;
-    let matchDurationStr: string | null = null;
-    if (sr.round.startedAt && matchEndAt) {
-      const diffMins = Math.max(
-        1,
-        Math.round(
-          (new Date(matchEndAt).getTime() - new Date(sr.round.startedAt).getTime()) /
-            60000,
-        ),
-      );
-      const h = Math.floor(diffMins / 60);
-      const mins = diffMins % 60;
-      matchDurationStr = h > 0 ? `${h}h ${mins}m` : `${mins}m`;
-    }
-
-    if (m.status === "cancelled" && !isEditing) {
-      return (
-        <div
-          key={m.id}
-          className="px-3.5 py-2.5 rounded-xl bg-neutral-100 border-2 border-black/20 text-xs font-bold text-neutral-600 flex items-center justify-between gap-2"
-          data-testid={`completed-match-${m.id}`}
-        >
-          <span>
-            Court {m.courtNumber}
-            {m.courtNumber > session.courtCount ? " · Pickup" : ""}
-            {" — Cancelled"}
-          </span>
-          {canManage && (
-            <button
-              type="button"
-              aria-label="Edit Result"
-              title="Edit Result"
-              onClick={() => {
-                setEditingHistoricalMatchId(m.id);
-                setHistoricalScores({
-                  team1: m.team1Score !== null ? String(m.team1Score) : "",
-                  team2: m.team2Score !== null ? String(m.team2Score) : "",
-                });
-              }}
-              className="p-1 text-neutral-500 hover:text-black rounded-lg transition-colors cursor-pointer shrink-0"
-            >
-              <PencilIcon className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-      );
-    }
-
-    return (
-      <div
-        key={m.id}
-        className="p-3.5 rounded-2xl bg-white border-2 border-black text-xs space-y-2.5"
-        data-testid={`completed-match-${m.id}`}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <span className="font-black text-black">Court {m.courtNumber}</span>
-            {m.courtNumber > session.courtCount && (
-              <Badge variant="muted" className="text-[10px] py-0 px-1.5">
-                Pickup
-              </Badge>
-            )}
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {m.status === "completed" && (sr.round.startedAt || matchEndAt) ? (
-              <span className="text-[11px] font-bold text-neutral-500">
-                {sr.round.startedAt && <ClientTime date={sr.round.startedAt} />}
-                {sr.round.startedAt && matchEndAt && " – "}
-                {matchEndAt && <ClientTime date={matchEndAt} />}
-                {matchDurationStr && ` · ${matchDurationStr}`}
-              </span>
-            ) : m.status !== "completed" ? (
-              <span className="text-[11px] font-black text-neutral-600">
-                In Play
-              </span>
-            ) : null}
-            {(canManage || (isCompletedSession && canReviseCompletedSession)) && !isEditing && (
-              <button
-                type="button"
-                aria-label="Edit Result"
-                title="Edit Result"
-                onClick={() => {
-                  setEditingHistoricalMatchId(m.id);
-                  setHistoricalScores({
-                    team1: m.team1Score !== null ? String(m.team1Score) : "",
-                    team2: m.team2Score !== null ? String(m.team2Score) : "",
-                  });
-                }}
-                className="p-1 text-neutral-600 hover:text-black hover:bg-black/5 rounded-lg transition-colors cursor-pointer"
-              >
-                <PencilIcon className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <CompletedMatchTeamRow
-            players={t1}
-            viewerPlayerId={currentViewerPlayerId}
-            fallbackLabel="Team 1"
-            score={m.team1Score ?? 0}
-            isWinner={isT1Winner}
-          />
-          <CompletedMatchTeamRow
-            players={t2}
-            viewerPlayerId={currentViewerPlayerId}
-            fallbackLabel="Team 2"
-            score={m.team2Score ?? 0}
-            isWinner={isT2Winner}
-          />
-        </div>
-
-        {isEditing && (
-          <div className="pt-2 border-t-2 border-neutral-100 flex flex-wrap items-center gap-2">
-            <input
-              type="number"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              min={0}
-              value={historicalScores.team1}
-              onChange={(e) => setHistoricalScores((prev) => ({ ...prev, team1: e.target.value }))}
-              placeholder="T1"
-              className="w-16 bg-white border-2 border-black rounded-lg px-2 py-1 text-black font-black text-center text-base shadow-[1px_1px_0px_0px_#000]"
-            />
-            <span className="font-black text-black">–</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              min={0}
-              value={historicalScores.team2}
-              onChange={(e) => setHistoricalScores((prev) => ({ ...prev, team2: e.target.value }))}
-              placeholder="T2"
-              className="w-16 bg-white border-2 border-black rounded-lg px-2 py-1 text-black font-black text-center text-base shadow-[1px_1px_0px_0px_#000]"
-            />
-            <Button
-              type="button"
-              size="sm"
-              variant="primary"
-              onClick={() => handleHistoricalSaveResult(m.id, m.version)}
-              disabled={isPending}
-              className="text-sm"
-            >
-              Save Score
-            </Button>
-            {m.status !== "cancelled" && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => handleHistoricalCancelMatch(m.id, m.version)}
-                disabled={isPending}
-                className="text-sm"
-              >
-                Cancel Match
-              </Button>
-            )}
-            <button
-              type="button"
-              onClick={() => setEditingHistoricalMatchId(null)}
-              className="text-sm font-bold text-neutral-600 hover:text-black underline ml-auto cursor-pointer"
-            >
-              Close
-            </button>
-          </div>
-        )}
-      </div>
-    );
+  const startEditingHistoricalMatch = (match: StartedRoundRecord["matches"][number]) => {
+    setEditingHistoricalMatchId(match.id);
+    setHistoricalScores({
+      team1: match.team1Score !== null ? String(match.team1Score) : "",
+      team2: match.team2Score !== null ? String(match.team2Score) : "",
+    });
   };
+
+  const renderHistoricalMatch = (round: StartedRoundRecord, match: StartedRoundRecord["matches"][number]) => (
+    <HistoricalMatchCard
+      key={match.id}
+      round={round}
+      match={match}
+      courtCount={session.courtCount}
+      playerNames={playerNames}
+      currentViewerPlayerId={currentViewerPlayerId}
+      canManage={canManage}
+      canRevise={isCompletedSession && canReviseCompletedSession}
+      isPending={isPending}
+      isEditing={editingHistoricalMatchId === match.id}
+      scores={historicalScores}
+      onScoresChange={setHistoricalScores}
+      onStartEdit={() => startEditingHistoricalMatch(match)}
+      onSave={() => handleHistoricalSaveResult(match.id, match.version)}
+      onCancelMatch={() => handleHistoricalCancelMatch(match.id, match.version)}
+      onClose={() => setEditingHistoricalMatchId(null)}
+    />
+  );
 
   return (
     <div className={`space-y-6 text-black min-w-0 w-full ${!isCompletedSession && canManage ? "pb-16 md:pb-20" : ""}`}>
@@ -2623,235 +1810,21 @@ export function SessionManagerClient({
 
       {/* Main Mode: Completed Session Full View OR Active Round Flow */}
       {isCompletedSession ? (
-        <div className="space-y-6" data-testid="completed-session-full-view">
-          {/* Unboxed Header */}
-          <header className="min-w-0 space-y-1.5">
-            {groupName && <SessionGroupBadge groupName={groupName} />}
-            <SessionNameEditor
-              groupId={groupId}
-              sessionId={session.id}
-              initialName={initialSessionName}
-              canEdit={canEditSessionName}
-              headingTag="h1"
-              className="font-display text-3xl sm:text-4xl font-black uppercase text-black tracking-tight leading-none"
-              onRenamed={(newName) => setSessionName(newName)}
-            />
-            {sessionName && (
-              <p className="text-sm font-bold text-neutral-800">
-                <ClientDate
-                  date={session.startedAt}
-                  options={{
-                    weekday: "long",
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  }}
-                />
-              </p>
-            )}
-            <SessionTimeRange
-              startedAt={session.startedAt}
-              endedAt={session.endedAt}
-              durationFormatted={durationFormatted}
-            />
-          </header>
-
-          {/* Compact 4-Column Stat Bar */}
-          <div className="grid grid-cols-4 rounded-2xl border-2 border-black bg-white divide-x-2 divide-black/10 overflow-hidden text-center py-3">
-            <div className="px-2">
-              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                {session.courtCount}
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                {session.courtCount === 1 ? "Court" : "Courts"}
-              </span>
-            </div>
-            <div className="px-2">
-              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                {countedSessionRounds.length}
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                {countedSessionRounds.length === 1 ? "Round" : "Rounds"}
-              </span>
-            </div>
-            <div className="px-2">
-              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                {completedSessionMatches}
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                {completedSessionMatches === 1 ? "Game" : "Games"}
-              </span>
-              {cancelledSessionMatches > 0 && (
-                <span className="text-[10px] font-bold text-neutral-500 block mt-0.5">
-                  {cancelledSessionMatches} cancelled
-                </span>
-              )}
-            </div>
-            <div className="px-2">
-              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                {sessionPlayerStats.length}
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                {sessionPlayerStats.length === 1 ? "Player" : "Players"}
-              </span>
-            </div>
-          </div>
-
-          {/* Personal Session View (when a player is signed in) */}
-          {viewerSessionStats && (
-            <PersonalSessionSummaryCard
-              stats={viewerSessionStats}
-              ratingChange={viewerRatingChange}
-            />
-          )}
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-            {/* Sidebar Column (Right on desktop, first in mobile flow: Highlights & Standings) */}
-            <div className="lg:col-span-5 xl:col-span-4 min-w-0 space-y-6 order-1 lg:order-2">
-              <SessionHighlights rounds={localStartedRounds} players={sessionPlayers} />
-
-              {/* Standings Card */}
-              <SessionStandingsCard
-                stats={sessionPlayerStats}
-                className="bg-white border-2 border-black rounded-2xl sm:rounded-3xl p-5 sm:p-6 space-y-4"
-              />
-            </div>
-
-            {/* Primary Column (Left on desktop: Flattened Rounds) */}
-            <div className="lg:col-span-7 xl:col-span-8 min-w-0 space-y-6 order-2 lg:order-1">
-              {(() => {
-                const INITIAL_VISIBLE_ROUNDS = 3;
-                const filteredRounds =
-                  roundsFilter === "my_games" && currentViewerPlayerId
-                    ? allSessionRounds
-                        .map((sr) => ({
-                          ...sr,
-                          matches: sr.matches.filter(
-                            (m) =>
-                              m.status !== "cancelled" &&
-                              (sr.matchPlayers ?? []).some(
-                                (mp) => mp.matchId === m.id && mp.playerId === currentViewerPlayerId,
-                              ),
-                          ),
-                        }))
-                        .filter((sr) => sr.matches.length > 0)
-                    : allSessionRounds;
-                const visibleRounds = showAllRounds
-                  ? filteredRounds
-                  : filteredRounds.slice(0, INITIAL_VISIBLE_ROUNDS);
-                const hasMoreRounds = filteredRounds.length > INITIAL_VISIBLE_ROUNDS;
-
-                return (
-                  <section className="space-y-5" data-testid="session-rounds-section">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className="inline-block w-1.5 h-6 rounded-full bg-accent border border-black shrink-0"
-                            aria-hidden="true"
-                          />
-                          <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
-                            Rounds
-                          </h2>
-                        </div>
-                        <p className="text-xs font-bold text-neutral-700 pl-4">
-                          {completedSessionMatches} completed game{completedSessionMatches === 1 ? "" : "s"} across {countedSessionRounds.length} round{countedSessionRounds.length === 1 ? "" : "s"}
-                        </p>
-                      </div>
-                      {allSessionRounds.length > 0 && currentViewerPlayerId && (
-                        <div
-                          className="inline-flex rounded-xl border-2 border-black bg-white p-0.5"
-                          role="group"
-                          aria-label="Filter rounds"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setRoundsFilter("all");
-                              setShowAllRounds(false);
-                            }}
-                            aria-pressed={roundsFilter === "all"}
-                            className={`px-3 py-1 rounded-lg text-xs font-black transition-colors cursor-pointer ${
-                              roundsFilter === "all"
-                                ? "bg-black text-white"
-                                : "text-neutral-600 hover:text-black"
-                            }`}
-                          >
-                            All ({countedSessionRounds.length})
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setRoundsFilter("my_games");
-                              setShowAllRounds(false);
-                            }}
-                            aria-pressed={roundsFilter === "my_games"}
-                            className={`px-3 py-1 rounded-lg text-xs font-black transition-colors cursor-pointer ${
-                              roundsFilter === "my_games"
-                                ? "bg-black text-white"
-                                : "text-neutral-600 hover:text-black"
-                            }`}
-                          >
-                            My Games
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {allSessionRounds.length === 0 ? (
-                      <p className="text-sm font-bold text-neutral-600">No rounds played in this session.</p>
-                    ) : filteredRounds.length === 0 ? (
-                      <p className="text-sm font-bold text-neutral-600">
-                        You didn&apos;t play in any rounds this session.
-                      </p>
-                    ) : (
-                      <div className="space-y-6">
-                        {visibleRounds.map((sr) => (
-                          <div key={sr.round.id} className="space-y-3">
-                            <div className="flex items-center gap-3">
-                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-black text-white font-display text-sm font-black uppercase tracking-wider shrink-0">
-                                Round {sr.round.roundNumber}
-                              </span>
-                              <div className="h-[2px] flex-1 bg-black/20" aria-hidden="true" />
-                              {sr.round.status !== "completed" && (
-                                <Badge variant="warning">In Progress</Badge>
-                              )}
-                            </div>
-
-                            {roundsFilter === "all" && (sr.sits ?? []).length > 0 && (
-                              <p className="text-xs font-bold text-neutral-600">
-                                Sitting out:{" "}
-                                {(sr.sits ?? [])
-                                  .map((s) => toTitleCase(playerNames[s.playerId] ?? s.playerId))
-                                  .join(", ")}
-                              </p>
-                            )}
-
-                            <div className="space-y-2.5">
-                              {sr.matches.map((m) => renderHistoricalMatchCard(sr, m))}
-                            </div>
-                          </div>
-                        ))}
-
-                        {hasMoreRounds && (
-                          <button
-                            type="button"
-                            onClick={() => setShowAllRounds((prev) => !prev)}
-                            className="w-full py-3 px-4 rounded-2xl border-2 border-black bg-white font-display text-sm font-black uppercase tracking-wider text-black shadow-[3px_3px_0_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
-                          >
-                            {showAllRounds
-                              ? "Show Fewer Rounds"
-                              : `Show All ${filteredRounds.length} Rounds`}
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </section>
-                );
-              })()}
-            </div>
-          </div>
-        </div>
+        <CompletedSessionView
+          groupId={groupId}
+          groupName={groupName}
+          session={session}
+          attendance={currentAttendance}
+          players={sessionPlayers}
+          rounds={localStartedRounds}
+          playerNames={playerNames}
+          currentViewerPlayerId={currentViewerPlayerId}
+          initialSessionName={initialSessionName}
+          sessionName={sessionName}
+          canEditSessionName={canEditSessionName}
+          onRenamed={setSessionName}
+          renderMatch={renderHistoricalMatch}
+        />
       ) : (
         <>
           {/* Main Mode: Round In Progress (Score Entry) OR Proposed Round */}
@@ -2983,638 +1956,104 @@ export function SessionManagerClient({
           )}
 
           {/* Past Rounds */}
-          {pastRounds.length > 0 && (
-            <section aria-label="Past Rounds" className="space-y-4">
-              <div className="flex items-center gap-2.5">
-                <span
-                  className="inline-block w-1.5 h-6 rounded-full bg-accent border border-black shrink-0"
-                  aria-hidden="true"
-                />
-                <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
-                  Past Rounds
-                </h2>
-              </div>
-              <div className="space-y-6">
-                {pastRounds.map((past) => (
-                  <div key={past.round.id} className="space-y-3">
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-black text-white font-display text-sm font-black uppercase tracking-wider shrink-0">
-                        Round {past.round.roundNumber}
-                      </span>
-                      <div className="h-[2px] flex-1 bg-black/20" aria-hidden="true" />
-                    </div>
-                    {(past.sits ?? []).length > 0 && (
-                      <p className="text-xs font-bold text-neutral-600">
-                        Sitting out:{" "}
-                        {(past.sits ?? [])
-                          .map((s) => toTitleCase(playerNames[s.playerId] ?? s.playerId))
-                          .join(", ")}
-                      </p>
-                    )}
-                    <div className="space-y-2.5">
-                      {past.matches.map((m) => renderHistoricalMatchCard(past, m))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+          <PastRoundsSection rounds={localStartedRounds} playerNames={playerNames} renderMatch={renderHistoricalMatch} />
         </>
       )}
 
       {/* Session Settings Modal */}
       {showSessionSettingsModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="session-settings-modal-title"
-          className="fixed inset-0 bg-black/55 backdrop-blur-[2px] z-50 flex items-center justify-center p-3 sm:p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !isPending) {
-              closeSessionSettingsModal();
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !isPending) {
-              e.stopPropagation();
-              closeSessionSettingsModal();
-            }
-          }}
+        <SessionSettingsModal
+          tab={modalTab}
+          canManage={canManage}
+          isPending={isPending}
+          dialogRef={sessionSettingsDialogRef}
+          presentCount={presentCount}
+          courtCount={courtConfigCourts}
+          configCapacity={configCapacity}
+          configSitting={configSitting}
+          isOverCapacity={isOverCapacity}
+          hasDirtyCourtConfig={hasDirtyCourtConfig}
+          onTabChange={setModalTab}
+          onClose={closeSessionSettingsModal}
+          onSaveCourtConfig={handleSaveCourtConfig}
         >
-          <div
-            ref={sessionSettingsDialogRef}
-            tabIndex={-1}
-            className="bg-surface border-[3px] border-black rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden text-black focus:outline-none"
-          >
-            {/* Modal Header & Tabs (Static to box) */}
-            <div className="pt-5 px-5 pb-0 shrink-0 bg-surface">
-              <div className="flex items-center justify-between pb-3">
-                <h3
-                  id="session-settings-modal-title"
-                  className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-black flex items-center gap-2"
-                >
-                  <GearIcon className="h-5 w-5 text-black shrink-0" />
-                  <span>Session Settings</span>
-                </h3>
-                <CloseButton
-                  onClick={closeSessionSettingsModal}
-                  ariaLabel="Close"
-                />
-              </div>
-
-              {/* 4-Tab Full-Width Underline Navigation */}
-              <div
-                className={`grid ${canManage ? "grid-cols-4" : "grid-cols-2"} border-b border-divider -mx-5 px-2`}
-                role="tablist"
-                aria-label="Session settings modal tabs"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  id="tab-attendance"
-                  aria-controls="tabpanel-attendance"
-                  aria-selected={modalTab === "attendance"}
-                  onClick={() => setModalTab("attendance")}
-                  className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
-                    modalTab === "attendance"
-                      ? "border-black text-black font-black"
-                      : "border-transparent text-neutral-500 font-bold hover:text-black"
-                  }`}
-                >
-                  Attendance
-                </button>
-                {canManage && (
-                  <button
-                    type="button"
-                    role="tab"
-                    id="tab-court-config"
-                    aria-controls="tabpanel-court-config"
-                    aria-selected={modalTab === "court_config"}
-                    onClick={() => setModalTab("court_config")}
-                    className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
-                      modalTab === "court_config"
-                        ? "border-black text-black font-black"
-                        : "border-transparent text-neutral-500 font-bold hover:text-black"
-                    }`}
-                  >
-                    Courts
-                  </button>
-                )}
-                <button
-                  type="button"
-                  role="tab"
-                  id="tab-partners"
-                  aria-controls="tabpanel-partners"
-                  aria-selected={modalTab === "partners" || modalTab === "stay_together"}
-                  onClick={() => setModalTab("partners")}
-                  className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
-                    modalTab === "partners" || modalTab === "stay_together"
-                      ? "border-black text-black font-black"
-                      : "border-transparent text-neutral-500 font-bold hover:text-black"
-                  }`}
-                >
-                  Partners
-                </button>
-                {canManage && (
-                  <button
-                    type="button"
-                    role="tab"
-                    id="tab-preferences"
-                    aria-controls="tabpanel-preferences"
-                    aria-selected={modalTab === "preferences"}
-                    onClick={() => setModalTab("preferences")}
-                    className={`py-2.5 px-1 text-center text-xs sm:text-sm border-b-[3px] -mb-[1px] transition-colors cursor-pointer whitespace-nowrap ${
-                      modalTab === "preferences"
-                        ? "border-black text-black font-black"
-                        : "border-transparent text-neutral-500 font-bold hover:text-black"
-                    }`}
-                  >
-                    Prefs
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Pinned Live Capacity Status Bar for Courts Tab */}
-            {modalTab === "court_config" && canManage && (
-              <div
-                data-testid="courts-live-capacity-banner"
-                className={`px-5 py-2.5 text-xs font-bold border-b shrink-0 flex items-center gap-1.5 ${
-                  isOverCapacity
-                    ? "bg-rose-50 border-rose-200 text-rose-900"
-                    : "bg-accent/25 border-divider text-black"
-                }`}
-              >
-                {isOverCapacity ? (
-                  <span>
-                    ⚠ {configCapacity} court spots vs. {presentCount} present — {configCapacity - presentCount} over
-                  </span>
-                ) : configSitting > 0 ? (
-                  <span>
-                    ✓ {configCapacity} court spots · {configSitting} rotating
-                  </span>
-                ) : (
-                  <span>
-                    ✓ {configCapacity} court spots · everyone plays
-                  </span>
-                )}
-              </div>
-            )}
-
-            {/* Scrollable Tab Content */}
-            <div className="p-5 pt-4 flex-1 overflow-y-auto space-y-4">
-              {modalTab === "attendance" && (() => {
-                const renderAttendanceRow = (p: (typeof displayedAttendancePlayers)[number], muted = false) => {
-                  const rec = currentAttendance.find((a) => a.playerId === p.id);
-                  const isPresent = rec ? rec.leftRound === null : false;
-                  const isPinned = pinnedPlayerIds.has(p.id);
-                  const avatarBgClass = getAvatarBgClass(p.name, p.avatarColor);
-
-                  return (
-                    <div
-                      key={p.id}
-                      data-testid={`attendance-row-${p.name}`}
-                      className="flex items-center justify-between gap-2 min-h-[44px] py-1.5"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        {canManage ? (
-                          <button
-                            type="button"
-                            onClick={() => togglePinnedPlayer(groupId, p.id)}
-                            aria-label={isPinned ? `Unpin ${p.name}` : `Pin ${p.name} to top`}
-                            title={isPinned ? "Unpin player" : "Pin player to top"}
-                            data-testid={`pin-player-${p.name}`}
-                            className={`relative w-8 h-8 rounded-full border-2 border-black ${avatarBgClass} flex items-center justify-center text-xs font-black text-black shrink-0 cursor-pointer transition-transform active:scale-95 select-none before:absolute before:-inset-1.5 before:content-['']`}
-                          >
-                            <AvatarContent
-                              name={p.name}
-                              avatarIcon={p.avatarIcon}
-                              iconClassName="w-4 h-4 text-black"
-                            />
-                            {isPinned && (
-                              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-black text-accent flex items-center justify-center border border-white">
-                                <PinIcon className="w-2 h-2" filled={true} />
-                              </span>
-                            )}
-                          </button>
-                        ) : (
-                          <div className={`relative w-8 h-8 rounded-full border-2 border-black ${avatarBgClass} flex items-center justify-center text-xs font-black text-black shrink-0 select-none`}>
-                            <AvatarContent
-                              name={p.name}
-                              avatarIcon={p.avatarIcon}
-                              iconClassName="w-4 h-4 text-black"
-                            />
-                          </div>
-                        )}
-                        <div className="flex items-baseline gap-1.5 min-w-0">
-                          <span className={`font-bold text-sm truncate ${muted ? "text-neutral-600" : "text-black"}`}>
-                            {p.name}
-                          </span>
-                          <span className="text-xs font-semibold text-neutral-500 shrink-0">
-                            · {formatDupr(p.rating)}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex items-center shrink-0">
-                        {canManage ? (
-                          <div
-                            role="group"
-                            aria-label={`Attendance for ${p.name}`}
-                            data-testid={`attendance-toggle-${p.name}`}
-                            className="inline-flex items-center rounded-lg border-[1.5px] border-black bg-neutral-100 p-0.5"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (!isPresent) void handleToggleAttendance(p.id, false);
-                              }}
-                              disabled={isPending}
-                              aria-pressed={isPresent}
-                              title="Mark Present"
-                              data-testid={`attendance-present-${p.name}`}
-                              className={`relative rounded-md px-2 py-0.5 text-xs font-bold transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${
-                                isPresent
-                                  ? "bg-accent text-black border border-black"
-                                  : "border border-transparent text-neutral-600 hover:text-black"
-                              } disabled:opacity-50 disabled:cursor-not-allowed`}
-                            >
-                              Present
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (isPresent) void handleToggleAttendance(p.id, true);
-                              }}
-                              disabled={isPending}
-                              aria-pressed={!isPresent}
-                              title="Mark as not playing"
-                              data-testid={`attendance-left-${p.name}`}
-                              className={`relative rounded-md px-2 py-0.5 text-xs font-bold transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${
-                                !isPresent
-                                  ? "bg-neutral-300 text-black border border-black"
-                                  : "border border-transparent text-neutral-600 hover:text-black"
-                              } disabled:opacity-50 disabled:cursor-not-allowed`}
-                            >
-                              {rec ? "Left" : "Not here"}
-                            </button>
-                          </div>
-                        ) : (
-                          <Badge variant={isPresent ? "success" : "muted"}>
-                            {isPresent ? "Present" : rec ? "Left" : "Not here"}
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  );
-                };
-
-                return (
-              <div
-                role="tabpanel"
-                id="tabpanel-attendance"
-                aria-labelledby="tab-attendance"
-                className="space-y-4"
-              >
-                {/* Same-row Search + Add Guest Trigger */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <SearchBar
-                    size="md"
-                    containerClassName="flex-1 min-w-[10rem]"
-                    value={attendanceSearchQuery}
-                    onChange={(e) => setAttendanceSearchQuery(e.target.value)}
-                    onClear={() => setAttendanceSearchQuery("")}
-                    clearAriaLabel="Clear attendance search"
-                    placeholder="Search attendance by name..."
-                    aria-label="Search attendance"
-                    data-testid="session-attendance-search"
-                  />
-                  {canManage && (
-                    <button
-                      type="button"
-                      onClick={() => setIsAddGuestOpen((prev) => !prev)}
-                      aria-expanded={isAddGuestOpen}
-                      aria-controls="session-add-guest-form"
-                      data-testid="toggle-session-add-guest"
-                      className={`min-h-10 py-2 px-3 rounded-xl border-[1.5px] border-black text-xs font-bold leading-tight shrink-0 cursor-pointer transition-colors ${
-                        isAddGuestOpen ? "bg-accent text-black" : "bg-white text-black hover:bg-neutral-50"
-                      }`}
-                    >
-                      + Guest
-                    </button>
-                  )}
-                </div>
-
-                {canManage && isAddGuestOpen && (
-                  <AddGuestForm
-                    id="session-add-guest-form"
-                    guestName={guestName}
-                    onGuestNameChange={setGuestName}
-                    guestGender={guestGender}
-                    onGuestGenderChange={setGuestGender}
-                    guestRating={guestRating}
-                    onGuestRatingChange={setGuestRating}
-                    onSubmit={handleAddMidSessionGuest}
-                    isSubmitting={isAddingGuest}
-                    showRosterNote={true}
-                    nameInputId="session-guest-name"
-                    ratingId="session-guest-rating"
-                    ratingTestId="session-guest-rating"
-                    className="pb-4 border-b border-divider"
-                  />
-                )}
-
-                {displayedAttendancePlayers.length === 0 ? (
-                  <div className="p-6 text-center rounded-xl border border-dashed border-neutral-300">
-                    <p className="text-sm font-bold text-neutral-600">
-                      No players match &ldquo;{attendanceSearchQuery}&rdquo;
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setAttendanceSearchQuery("")}
-                      className="mt-2 text-sm font-bold text-black underline cursor-pointer"
-                    >
-                      Clear search
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {shouldShowRebalancePrompt && canManage && (
-                      <div
-                        data-testid="guided-court-choice-card"
-                        className="pb-4 border-b border-divider space-y-2"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-neutral-800 block">
-                            Quick Presets ({presentCount} Present)
-                          </span>
-                          {!isOverCapacity && (
-                            <button
-                              type="button"
-                              onClick={() => setShowAttendanceRebalancePrompt(false)}
-                              className="text-neutral-600 hover:text-black font-black text-xs p-1 cursor-pointer"
-                              aria-label="Dismiss court recommendation"
-                            >
-                              ✕
-                            </button>
-                          )}
-                        </div>
-                        <CourtPresetList
-                          choices={rebalanceChoices}
-                          presentCount={presentCount}
-                          courtCount={courtConfigCourts}
-                          isChoiceCurrent={isChoiceCurrent}
-                          isChoiceDisabled={(_choice, isCurrent) => isPending || isCourtConfigPending || isCurrent}
-                          testIdPrefix="guided-choice"
-                          onApplyChoice={handleApplyCourtChoice}
-                        />
-                      </div>
-                    )}
-
-                    {/* Present Section */}
-                    <div>
-                      <div className="flex items-center justify-between pb-2 border-b border-divider">
-                        <h4 className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-black">
-                          Present ({displayedAttendancePlayers.filter((p) => isPresentNow(p.id)).length})
-                        </h4>
-                        <span className="text-xs font-semibold text-neutral-500">
-                          Active in matchmaking
-                        </span>
-                      </div>
-
-                      {presentAttendancePlayers.length === 0 ? (
-                        <p className="text-xs font-bold text-neutral-600 italic py-3">
-                          No players currently marked present.
-                        </p>
-                      ) : (
-                        <div className="divide-y divide-divider" data-testid="attendance-present-list">
-                          {presentAttendancePlayers.map((p) => renderAttendanceRow(p, false))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Not Present / Left Section */}
-                    <div className="pt-2 border-t border-divider">
-                      <div className="flex items-center justify-between pb-2 border-b border-divider">
-                        <h4 className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-neutral-700">
-                          Not here / Left ({displayedAttendancePlayers.filter((p) => !isPresentNow(p.id)).length})
-                        </h4>
-                        <span className="text-xs font-semibold text-neutral-500">
-                          Sitting out
-                        </span>
-                      </div>
-
-                      {notPresentAttendancePlayers.length === 0 ? (
-                        <p className="text-xs font-bold text-neutral-600 italic py-3">
-                          All players are currently present.
-                        </p>
-                      ) : (
-                        <div className="divide-y divide-divider" data-testid="attendance-not-present-list">
-                          {notPresentAttendancePlayers.map((p) => renderAttendanceRow(p, true))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-                );
-              })()}
-
-            {modalTab === "court_config" && canManage && (
-              <div
-                role="tabpanel"
-                id="tabpanel-court-config"
-                aria-labelledby="tab-court-config"
-                className="space-y-4"
-              >
-                {/* Quick Presets */}
-                {rebalanceChoices.length > 0 && (
-                  <div className="space-y-2">
-                    <span className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-neutral-800 block">
-                      Quick Presets ({presentCount} Present)
-                    </span>
-                    <CourtPresetList
-                      choices={rebalanceChoices}
-                      presentCount={presentCount}
-                      courtCount={courtConfigCourts}
-                      isChoiceCurrent={isChoiceCurrent}
-                      isChoiceDisabled={() => isPending || isCourtConfigPending}
-                      testIdPrefix="preset-choice"
-                      onApplyChoice={handleApplyCourtChoice}
-                    />
-                  </div>
-                )}
-
-                {/* Active Courts Counter */}
-                <div className="flex items-center justify-between gap-3 pt-4 border-t border-divider">
-                  <div className="min-w-0">
-                    <span className="font-display text-base sm:text-lg font-black uppercase tracking-wider text-black block">
-                      Active Courts
-                    </span>
-                    <span className="text-xs font-semibold text-neutral-500 block">
-                      3p (2v1) &amp; 2p (1v1) are unrated
-                    </span>
-                  </div>
-                  <CourtCountStepper
-                    courts={courtConfigCourts}
-                    canDecrease={courtConfigCourts > 1 && !isPending}
-                    canIncrease={courtConfigCourts < Math.min(32, Math.max(1, Math.floor(presentCount / 2))) && !isPending}
-                    onDecrease={decreaseCourts}
-                    onIncrease={increaseCourts}
-                  />
-                </div>
-
-                {/* Individual Court Rows */}
-                <CourtSizeRows
-                  courtPlayerCounts={courtConfigPlayerCounts}
-                  courts={courtConfigCourts}
-                  disabled={isPending}
-                  onChange={(index, size) => handleCourtSizeChange(index, size)}
-                />
-              </div>
-            )}
-
-            {modalTab === "preferences" && canManage && (
-              <div
-                role="tabpanel"
-                id="tabpanel-preferences"
-                aria-labelledby="tab-preferences"
-                className="divide-y divide-divider"
-              >
-                <div className="py-3.5 first:pt-0 flex items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="matchup-confirmation-toggle-pref"
-                      className="text-base font-black text-black block cursor-pointer"
-                    >
-                      Matchup Confirmation
-                    </label>
-                    <p className="text-xs font-semibold text-neutral-600">
-                      Require confirmation before starting rounds. When disabled, hitting Start immediately locks in lineups without extra confirmation prompts.
-                    </p>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
-                    <input
-                      id="matchup-confirmation-toggle-pref"
-                      type="checkbox"
-                      checked={confirmMatchups}
-                      onChange={(e) => handleToggleConfirmMatchups(e.target.checked)}
-                      data-testid="confirm-matchups-toggle-pref"
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-accent rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
-                  </label>
-                </div>
-                <div className="py-3.5 flex items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="show-first-server-toggle-pref"
-                      className="text-base font-black text-black block cursor-pointer"
-                    >
-                      First Server Indicator
-                    </label>
-                    <p className="text-xs font-semibold text-neutral-600">
-                      Show which team serves first on proposed matchups and active scorecards. When turned off, the Serves first label is hidden.
-                    </p>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
-                    <input
-                      id="show-first-server-toggle-pref"
-                      type="checkbox"
-                      checked={showFirstServer}
-                      onChange={(e) => handleToggleShowFirstServer(e.target.checked)}
-                      data-testid="show-first-server-toggle"
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-accent rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
-                  </label>
-                </div>
-                <div className="py-3.5 flex items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="manual-edit-prompts-toggle-pref"
-                      className="text-base font-black text-black block cursor-pointer"
-                    >
-                      Manual Edit Prompts
-                    </label>
-                    <p className="text-xs font-semibold text-neutral-600">
-                      Ask before unlocking Manual Edit or starting a custom lineup. Turn off to swap players and start custom lineups without extra prompts.
-                    </p>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
-                    <input
-                      id="manual-edit-prompts-toggle-pref"
-                      type="checkbox"
-                      checked={!skipManualEditPrompts}
-                      onChange={(e) => handleToggleManualEditPrompts(e.target.checked)}
-                      data-testid="manual-edit-prompts-toggle"
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none peer-focus-visible:ring-3 peer-focus-visible:ring-accent rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-black after:border after:rounded-full after:h-5 after:w-5 after:transition-[transform,background-color,box-shadow,border-color,color,opacity] peer-checked:bg-black" />
-                  </label>
-                </div>
-              </div>
-            )}
-
-            {(modalTab === "partners" || modalTab === "stay_together") && (
-              <div
-                role="tabpanel"
-                id="tabpanel-partners"
-                aria-labelledby="tab-partners"
-                className="space-y-5"
-              >
-                {Boolean(currentSession.status === "active" || (currentSession.stayTogetherPairs?.length ?? 0) > 0) && (
-                  <StayTogetherEditor
-                    players={sessionPlayers}
-                    pairs={currentSession.stayTogetherPairs ?? []}
-                    eligibleIds={currentAttendance.filter(a => a.leftRound === null && sessionPlayers.some(p => p.id === a.playerId && p.active)).map(a => a.playerId)}
-                    onChange={canManage && currentSession.status === "active" ? handleSavePairs : undefined}
-                    disabled={isPending}
-                    pending={isActionPending}
-                    flat={true}
-                  />
-                )}
-                <PartnerRequests
-                  groupId={groupId}
-                  session={currentSession}
-                  players={sessionPlayers}
-                  presentPlayerIds={currentAttendance.filter(a => a.leftRound === null && a.joinedRound <= currentSession.currentRoundNumber + 1 && sessionPlayers.some(p => p.id === a.playerId && p.active)).map(a => a.playerId)}
-                  currentViewerPlayerId={currentViewerPlayerId}
-                  canManage={canManage}
-                  initialRequests={partnerRequests}
-                  disabled={isPending}
-                  onBusyChange={setRequestPending}
-                  onSessionUpdated={applyPartnerSession}
-                />
-              </div>
-            )}
-            </div>
-
-            {/* Sticky Modal Footer */}
-            <div className="px-5 py-3 border-t border-divider bg-surface shrink-0 flex items-center justify-between gap-3">
-              <span className="text-xs font-bold text-neutral-600">
-                {presentCount} present · {courtConfigCourts} {courtConfigCourts === 1 ? "court" : "courts"}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  if (canManage && (modalTab === "court_config" || hasDirtyCourtConfig)) {
-                    void handleSaveCourtConfig();
-                  } else {
-                    closeSessionSettingsModal();
-                  }
-                }}
-                disabled={
-                  canManage &&
-                  (modalTab === "court_config" || hasDirtyCourtConfig) &&
-                  (isPending || isOverCapacity || courtConfigCourts < 1)
-                }
-                className="px-5 py-2 rounded-xl border-2 border-black bg-accent hover:bg-accent-hover text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40 disabled:shadow-none cursor-pointer transition-[transform,background-color,box-shadow,border-color,color,opacity]"
-              >
-                {isPending && (modalTab === "court_config" || hasDirtyCourtConfig) ? "Saving..." : "Done"}
-              </button>
-            </div>
-          </div>
-        </div>
+          {modalTab === "attendance" && (
+            <SessionAttendanceTab
+              groupId={groupId}
+              canManage={canManage}
+              isPending={isPending}
+              isCourtConfigPending={isCourtConfigPending}
+              attendance={currentAttendance}
+              pinnedPlayerIds={pinnedPlayerIds}
+              searchQuery={attendanceSearchQuery}
+              displayedPlayers={displayedAttendancePlayers}
+              presentPlayers={presentAttendancePlayers}
+              absentPlayers={notPresentAttendancePlayers}
+              isPresentNow={isPresentNow}
+              onSearchQueryChange={setAttendanceSearchQuery}
+              onToggleAttendance={handleToggleAttendance}
+              isAddGuestOpen={isAddGuestOpen}
+              onAddGuestOpenChange={setIsAddGuestOpen}
+              guestName={guestName}
+              guestGender={guestGender}
+              guestRating={guestRating}
+              onGuestNameChange={setGuestName}
+              onGuestGenderChange={setGuestGender}
+              onGuestRatingChange={setGuestRating}
+              onAddGuest={handleAddMidSessionGuest}
+              isAddingGuest={isAddingGuest}
+              showRebalancePrompt={shouldShowRebalancePrompt}
+              isOverCapacity={isOverCapacity}
+              presentCount={presentCount}
+              courtCount={courtConfigCourts}
+              choices={rebalanceChoices}
+              isChoiceCurrent={isChoiceCurrent}
+              onApplyChoice={handleApplyCourtChoice}
+              onDismissRebalancePrompt={() => setShowAttendanceRebalancePrompt(false)}
+            />
+          )}
+          {modalTab === "court_config" && canManage && (
+            <SessionCourtsTab
+              isPending={isPending}
+              isCourtConfigPending={isCourtConfigPending}
+              presentCount={presentCount}
+              courtCount={courtConfigCourts}
+              courtPlayerCounts={courtConfigPlayerCounts}
+              choices={rebalanceChoices}
+              isChoiceCurrent={isChoiceCurrent}
+              onApplyChoice={handleApplyCourtChoice}
+              onDecrease={decreaseCourts}
+              onIncrease={increaseCourts}
+              onCourtSizeChange={handleCourtSizeChange}
+            />
+          )}
+          {modalTab === "preferences" && canManage && (
+            <SessionPreferencesTab
+              confirmMatchups={confirmMatchups}
+              showFirstServer={showFirstServer}
+              skipManualEditPrompts={skipManualEditPrompts}
+              onConfirmMatchupsChange={handleToggleConfirmMatchups}
+              onShowFirstServerChange={handleToggleShowFirstServer}
+              onManualEditPromptsChange={handleToggleManualEditPrompts}
+            />
+          )}
+          {(modalTab === "partners" || modalTab === "stay_together") && (
+            <SessionPartnersTab
+              groupId={groupId}
+              session={currentSession}
+              players={sessionPlayers}
+              attendance={currentAttendance}
+              currentViewerPlayerId={currentViewerPlayerId}
+              canManage={canManage}
+              partnerRequests={partnerRequests}
+              isPending={isPending}
+              isActionPending={isActionPending}
+              onSavePairs={handleSavePairs}
+              onBusyChange={setRequestPending}
+              onSessionUpdated={applyPartnerSession}
+            />
+          )}
+        </SessionSettingsModal>
       )}
 
       {canManage && (
