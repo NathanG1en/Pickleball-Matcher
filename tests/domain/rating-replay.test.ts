@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { calculateRatingReplay, replayRatings } from "@/lib/domain/rating-replay";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
+import { competitorKey } from "@/lib/domain/competitor";
 
 const players = ["a", "b", "c", "d"].map((id) => ({
   id,
@@ -336,5 +337,39 @@ describe("replayRatings", () => {
     expect(replayForward.players).toEqual(replayPermuted.players);
     expect([...replayForward.snapshots.entries()]).toEqual([...replayReverse.snapshots.entries()]);
     expect([...replayForward.snapshots.entries()]).toEqual([...replayPermuted.snapshots.entries()]);
+  });
+});
+
+describe("competitors (#229)", () => {
+  it("keys a row by its stored competitor, else by the competitor its owner would get", () => {
+    expect(competitorKey({ id: "p1", competitorId: "cmp_a_acc_1_9f", accountId: "acc_1" })).toBe("cmp_a_acc_1_9f");
+    expect(competitorKey({ id: "p1", accountId: "acc_1", guestAccountId: null })).toBe("cmp_a_acc_1");
+    expect(competitorKey({ id: "p1", accountId: null, guestAccountId: "guest_p1" })).toBe("cmp_g_guest_p1");
+    expect(competitorKey({ id: "p1" })).toBe("cmp_p_p1");
+  });
+
+  it("shares one rating across a competitor's rows in different groups, and keeps ownerless rows apart", () => {
+    const rows = [
+      { ...players[0], id: "gus-g1", competitorId: "cmp_g_gus" },
+      { ...players[1], id: "b" },
+      { ...players[2], id: "c" },
+      { ...players[3], id: "d" },
+      { ...players[0], id: "gus-g2", groupId: "group-2", competitorId: "cmp_g_gus" },
+      { ...players[1], id: "orphan", groupId: "group-2", competitorId: "cmp_p_orphan" },
+    ];
+    const game = (id: string, at: string, team1: readonly [string, string]) => ({
+      ...replayMatch(id, at, 1), team1, team2: ["c", "d"] as const,
+    });
+    const replay = calculateRatingReplay(rows, [
+      game("m1", "2026-10-06T12:00:00.000Z", ["gus-g1", "b"]),
+      game("m2", "2026-10-06T13:00:00.000Z", ["gus-g2", "orphan"]),
+    ]);
+    const byId = new Map(replay.players.map((player) => [player.id, player]));
+    expect(byId.get("gus-g1")).toMatchObject({ competitorId: "cmp_g_gus", ratedGamesPlayed: 2 });
+    expect(byId.get("gus-g2")).toMatchObject({ competitorId: "cmp_g_gus", ratedGamesPlayed: 2, rating: byId.get("gus-g1")!.rating });
+    expect(byId.get("orphan")).toMatchObject({ competitorId: "cmp_p_orphan", ratedGamesPlayed: 1 });
+    // The second game starts from Gus's rating after the first, not from his starting rating.
+    expect(replay.snapshots.get("m2")!.find((entry) => entry.playerId === "gus-g2")!.ratingBefore)
+      .toBe(replay.snapshots.get("m1")!.find((entry) => entry.playerId === "gus-g1")!.ratingAfter);
   });
 });

@@ -52,6 +52,7 @@ import { calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calcu
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
 import { SYSTEM_CHALLENGE_TEMPLATES } from "@/lib/domain/default-challenges";
 import { sessionGameRecord } from "@/lib/domain/open-play-store";
+import { accountCompetitorId, competitorKey, guestCompetitorId } from "@/lib/domain/competitor";
 
 interface InMemoryState {
   groups: GroupRecord[];
@@ -1041,13 +1042,17 @@ export class InMemoryRepositories implements DomainRepository {
   async listPlayers(groupId?: string, options?: { includeInactive?: boolean }) {
     return this.state.players
       .filter((player) => (!groupId || player.groupId === groupId) && (options?.includeInactive ? true : player.active))
-      .map((player) => {
+      .map((player): PlayerRecord => {
+        // The owner's record stands in for the competitor (#229): its rating is the person's.
+        const competitorId = competitorKey(player);
         if (player.accountId) {
           const account = this.state.playerAccounts.find((a) => a.id === player.accountId);
           if (account) {
             return {
               ...player,
+              competitorId,
               username: account.username ?? player.username,
+              initialRating: account.initialRating,
               rating: account.rating ?? player.rating,
               ratedGamesPlayed: account.ratedGamesPlayed ?? player.ratedGamesPlayed,
               gender: player.gender ?? account.gender ?? null,
@@ -1060,6 +1065,7 @@ export class InMemoryRepositories implements DomainRepository {
           if (guest) {
             return {
               ...player,
+              competitorId,
               name: guest.name,
               gender: player.gender ?? guest.gender ?? null,
               initialRating: guest.initialRating,
@@ -1069,7 +1075,7 @@ export class InMemoryRepositories implements DomainRepository {
             };
           }
         }
-        return player;
+        return { ...player, competitorId };
       });
   }
 
@@ -1359,47 +1365,20 @@ export class InMemoryRepositories implements DomainRepository {
     })[],
     snapshots: ReadonlyMap<string, readonly RatingSnapshot[]>,
   ) {
-    const ratings = new Map(players.map((player) => [player.id, player]));
-    const accountRatings = new Map<string, Pick<PlayerRecord, "rating" | "ratedGamesPlayed">>();
-    const guestAccountRatings = new Map<string, Pick<PlayerRecord, "rating" | "ratedGamesPlayed">>();
-
-    for (const player of this.state.players) {
-      const updated = ratings.get(player.id);
-      if (updated && player.accountId) {
-        accountRatings.set(player.accountId, updated);
-      }
-      if (updated && player.guestAccountId) {
-        guestAccountRatings.set(player.guestAccountId, updated);
-      }
+    // Each stored row resolves to its competitor; the last value given for one wins.
+    const stored = new Map(this.state.players.map((player) => [player.id, player]));
+    const desired = new Map<string, Pick<PlayerRecord, "rating" | "ratedGamesPlayed">>();
+    for (const player of players) {
+      const row = stored.get(player.id);
+      if (row) desired.set(competitorKey(row), player);
     }
-
-    this.state.playerAccounts = this.state.playerAccounts.map((account) => {
-      const updated = accountRatings.get(account.id);
-      if (!updated) return account;
-      return { ...account, rating: updated.rating, ratedGamesPlayed: updated.ratedGamesPlayed };
-    });
-
-    this.state.guestAccounts = this.state.guestAccounts.map((guest) => {
-      const updated = guestAccountRatings.get(guest.id);
-      if (!updated) return guest;
-      return { ...guest, rating: updated.rating, ratedGamesPlayed: updated.ratedGamesPlayed };
-    });
-
-    this.state.players = this.state.players.map((player) => {
-      if (player.accountId && accountRatings.has(player.accountId)) {
-        const updated = accountRatings.get(player.accountId)!;
-        return { ...player, rating: updated.rating, ratedGamesPlayed: updated.ratedGamesPlayed };
-      }
-      if (player.guestAccountId && guestAccountRatings.has(player.guestAccountId)) {
-        const updated = guestAccountRatings.get(player.guestAccountId)!;
-        return { ...player, rating: updated.rating, ratedGamesPlayed: updated.ratedGamesPlayed };
-      }
-      const updated = ratings.get(player.id);
-      if (updated) {
-        return { ...player, rating: updated.rating, ratedGamesPlayed: updated.ratedGamesPlayed };
-      }
-      return player;
-    });
+    const apply = <T extends object>(record: T, key: string): T => {
+      const updated = desired.get(key);
+      return updated ? { ...record, rating: updated.rating, ratedGamesPlayed: updated.ratedGamesPlayed } : record;
+    };
+    this.state.playerAccounts = this.state.playerAccounts.map((account) => apply(account, accountCompetitorId(account.id)));
+    this.state.guestAccounts = this.state.guestAccounts.map((guest) => apply(guest, guestCompetitorId(guest.id)));
+    this.state.players = this.state.players.map((player) => apply(player, competitorKey(player)));
     this.state.ratingSnapshots = new Map(snapshots);
     this.state.matchPlayers = this.state.matchPlayers.map((item) => {
       const snapshot = snapshots.get(item.matchId)?.find((entry) => entry.playerId === item.playerId);

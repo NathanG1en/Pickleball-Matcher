@@ -17,8 +17,8 @@ export class PostgresRecapQueries extends PostgresArea implements RecapQueries {
       session_name?: string | null;
     }[]>`
       with memberships as (
-        select p.id, p.group_id, coalesce(a.initial_rating, p.initial_rating) as initial_rating
-        from players p left join player_accounts a on a.id = p.account_id
+        select p.id, p.group_id, c.initial_rating
+        from players p join competitors c on c.id = p.competitor_id
         where p.account_id = ${accountId}
       ), results as (
         select mp.player_id, s.id as session_id,

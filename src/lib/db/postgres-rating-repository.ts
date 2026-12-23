@@ -211,63 +211,48 @@ export class PostgresRatingRepository extends PostgresArea implements RatingRepo
   ) {
     let ratingWrites = this.query``;
     if (players.length > 0) {
-      // Preserve the existing last-input-wins rule for account aliases. Roster
-      // propagation must also run when the account itself is already current.
-      const accountMap = new Map<string, { rating: number; ratedGamesPlayed: number }>();
-      const guestAccountMap = new Map<string, { rating: number; ratedGamesPlayed: number }>();
-      for (const player of players) {
-        if (player.accountId) accountMap.set(player.accountId, player);
-        if (player.guestAccountId) guestAccountMap.set(player.guestAccountId, player);
-      }
-      const accountIds = [...accountMap.keys()];
-      const guestAccountIds = [...guestAccountMap.keys()];
+      // Each roster row resolves to its competitor here, so callers can't send a wrong key.
+      // The last value given for a competitor wins, as it did for an account's rows. The
+      // copies on accounts, guest profiles and roster rows are still written (#229 step 2):
+      // the previous build reads them until this one is live.
       ratingWrites = this.query`
         desired_players as (
           select * from unnest(
             ${players.map(player => player.id)}::text[],
             ${players.map(player => player.rating)}::float8[],
             ${players.map(player => player.ratedGamesPlayed)}::int[]
-          ) as v(id, rating, games)
-        ), desired_accounts as (
-          select * from unnest(
-            ${accountIds}::text[],
-            ${accountIds.map(id => accountMap.get(id)!.rating)}::float8[],
-            ${accountIds.map(id => accountMap.get(id)!.ratedGamesPlayed)}::int[]
-          ) as v(account_id, rating, games)
-        ), desired_guest_accounts as (
-          select * from unnest(
-            ${guestAccountIds}::text[],
-            ${guestAccountIds.map(id => guestAccountMap.get(id)!.rating)}::float8[],
-            ${guestAccountIds.map(id => guestAccountMap.get(id)!.ratedGamesPlayed)}::int[]
-          ) as v(guest_account_id, rating, games)
+          ) with ordinality as v(id, rating, games, position)
+        ), desired_competitors as (
+          select distinct on (p.competitor_id) p.competitor_id, d.rating, d.games
+          from desired_players d
+          join players p on p.id = d.id
+          order by p.competitor_id, d.position desc
+        ), updated_competitors as (
+          update competitors as c
+          set rating = v.rating, rated_games_played = v.games
+          from desired_competitors v
+          where c.id = v.competitor_id
+            and (c.rating, c.rated_games_played) is distinct from (v.rating, v.games)
+          returning c.id
         ), updated_accounts as (
           update player_accounts as a
           set rating = v.rating, rated_games_played = v.games
-          from desired_accounts v
-          where a.id = v.account_id
+          from desired_competitors v
+          where a.competitor_id = v.competitor_id
             and (a.rating, a.rated_games_played) is distinct from (v.rating, v.games)
           returning a.id
         ), updated_guest_accounts as (
           update guest_accounts as ga
           set rating = v.rating, rated_games_played = v.games
-          from desired_guest_accounts v
-          where ga.id = v.guest_account_id
+          from desired_competitors v
+          where ga.competitor_id = v.competitor_id
             and (ga.rating, ga.rated_games_played) is distinct from (v.rating, v.games)
           returning ga.id
-        ), desired_rosters as (
-          select p.id,
-                 coalesce(a.rating, ga.rating, d.rating) as rating,
-                 coalesce(a.games, ga.games, d.games) as games
-          from players p
-          left join desired_players d on d.id = p.id
-          left join desired_accounts a on a.account_id = p.account_id
-          left join desired_guest_accounts ga on ga.guest_account_id = p.guest_account_id
-          where d.id is not null or a.account_id is not null or ga.guest_account_id is not null
         ), updated_rosters as (
           update players as p
           set rating = v.rating, rated_games_played = v.games
-          from desired_rosters v
-          where p.id = v.id
+          from desired_competitors v
+          where p.competitor_id = v.competitor_id
             and (p.rating, p.rated_games_played) is distinct from (v.rating, v.games)
           returning p.id
         ),
