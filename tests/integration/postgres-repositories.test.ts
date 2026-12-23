@@ -7,6 +7,7 @@ import { PostgresIdentityRepository } from "@/lib/db/postgres-identity-repositor
 import type { StartedRoundRecord, TournamentRecord } from "@/lib/domain/types";
 import { identityRepositoryContract } from "../fixtures/identity-repository-contract";
 import { versionedUpdateContract } from "../fixtures/versioned-update-contract";
+import { insertCompetitors, insertRosterRows } from "../fixtures/competitors";
 
 const testDbUrl = process.env.TEST_DATABASE_URL;
 if (!testDbUrl) {
@@ -32,9 +33,7 @@ const scoreBreakdown = {
 async function seedPlayers() {
   await sql`insert into groups (id, name)
             values ('group-1', 'Tuesday Pickleball')`;
-  await sql`insert into players (id, group_id, name) values
-            ('a', 'group-1', 'A'), ('b', 'group-1', 'B'),
-            ('c', 'group-1', 'C'), ('d', 'group-1', 'D')`;
+  await insertRosterRows(sql, "group-1", [["a", "A"], ["b", "B"], ["c", "C"], ["d", "D"]]);
 }
 
 function roundRecord(): StartedRoundRecord {
@@ -76,7 +75,7 @@ function roundRecord(): StartedRoundRecord {
 
 describe("PostgresRepositories", () => {
   beforeEach(async () => {
-    await sql`truncate groups, player_accounts cascade`;
+    await sql`truncate groups, player_accounts, competitors cascade`;
     await seedPlayers();
   });
 
@@ -154,7 +153,7 @@ describe("PostgresRepositories", () => {
       id: "session-1", groupId: "group-1", courtCount: 1, status: "active",
       currentRoundNumber: 0, startedAt: new Date("2026-10-06T12:00:00Z"), endedAt: null, version: 1,
     }, []);
-    await sql`insert into players (id, group_id, name) values ('sitting', 'group-1', 'Sitting')`;
+    await insertRosterRows(sql, "group-1", [["sitting", "Sitting"]]);
     let capture = false;
     let statements = 0;
     const client = postgres(testDbUrl!, { prepare: true, onnotice: () => {}, debug: () => { if (capture) statements++; } });
@@ -217,7 +216,7 @@ describe("PostgresRepositories", () => {
       id: "session-1", groupId: "group-1", courtCount: 2, status: "active",
       currentRoundNumber: 0, startedAt: new Date("2026-10-06T12:00:00Z"), endedAt: null, version: 1,
     }, []);
-    await sql`insert into players (id, group_id, name) values ('sitting', 'group-1', 'Sitting')`;
+    await insertRosterRows(sql, "group-1", [["sitting", "Sitting"]]);
     const base = roundRecord();
     const completedAt = new Date("2026-10-06T12:05:00.123Z");
     const matches = [
@@ -487,8 +486,9 @@ describe("PostgresRepositories", () => {
   });
 
   it("soft-deletes a registered account player when removed even with 0 games", async () => {
-    await sql`insert into player_accounts (id, username, name, password_hash, skill_level, initial_rating, rating, rated_games_played)
-              values ('acc-member', 'member', 'Member User', 'hash', 'intermediate', 1000, 1000, 0)`;
+    await insertCompetitors(sql, ["cmp_a_acc-member"]);
+    await sql`insert into player_accounts (id, username, name, password_hash, skill_level, competitor_id)
+              values ('acc-member', 'member', 'Member User', 'hash', 'intermediate', 'cmp_a_acc-member')`;
 
     await repository.createPlayer({
       id: "player-member",

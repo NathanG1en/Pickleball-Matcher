@@ -1,5 +1,6 @@
 import postgres from "postgres";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { insertRosterRows } from "../fixtures/competitors";
 
 const sql = postgres(
   process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
@@ -9,9 +10,7 @@ const sql = postgres(
 async function seedCore() {
   await sql`insert into groups (id, name)
             values ('group-1', 'Tuesday Pickleball')`;
-  await sql`insert into players (id, group_id, name) values
-            ('a', 'group-1', 'A'), ('b', 'group-1', 'B'),
-            ('c', 'group-1', 'C'), ('d', 'group-1', 'D')`;
+  await insertRosterRows(sql, "group-1", [["a", "A"], ["b", "B"], ["c", "C"], ["d", "D"]]);
   await sql`insert into sessions (id, group_id, court_count, status)
             values ('session-1', 'group-1', 1, 'active')`;
   await sql`insert into rounds (id, session_id, round_number, status, seed, score_breakdown, started_at)
@@ -22,7 +21,7 @@ async function seedCore() {
 
 describe("initial PostgreSQL schema", () => {
   beforeEach(async () => {
-    await sql`truncate groups cascade`;
+    await sql`truncate groups, competitors cascade`;
     await seedCore();
   });
 
@@ -32,7 +31,7 @@ describe("initial PostgreSQL schema", () => {
 
   it("enforces foreign keys", async () => {
     await expect(
-      sql`insert into players (id, group_id, name) values ('orphan', 'missing', 'Orphan')`,
+      insertRosterRows(sql, "missing", [["orphan", "Orphan"]]),
     ).rejects.toMatchObject({ code: "23503" });
   });
 

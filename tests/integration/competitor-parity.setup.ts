@@ -4,9 +4,9 @@ import { afterAll, afterEach, expect } from "vitest";
 import { competitorMismatches } from "../fixtures/competitor-parity";
 
 /**
- * #229 step 1: after every integration test, whatever the app wrote to the rating copies
- * must have reached the competitors through the triggers. Files run one at a time, so the
- * public schema holds only the finished test's data.
+ * #229: after every integration test, every account, guest profile and roster row must
+ * point at the right competitor. Files run one at a time, so the public schema holds only
+ * the finished test's data.
  */
 const sql = postgres(process.env.TEST_DATABASE_URL!, { max: 1, prepare: false, onnotice: () => {} });
 

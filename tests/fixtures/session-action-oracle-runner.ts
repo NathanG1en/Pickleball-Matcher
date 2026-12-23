@@ -21,6 +21,10 @@ async function runScenario(prepare: boolean) {
     // The frozen source (88655f2) still reads and writes groups.organizer_pin_hash, which
     // #226 dropped; restore it on this connection's shadow table for both runs.
     await sql`alter table pg_temp.groups add column organizer_pin_hash text`;
+    // It also predates competitors (#229): it writes no competitor_id, only the rating copies.
+    for (const table of ["player_accounts", "guest_accounts", "players"]) {
+      await sql.unsafe(`alter table pg_temp.${table} alter column competitor_id drop not null`);
+    }
     const repository = new PostgresRepositories(sql);
     const { inputs } = await seedBatchScores(repository, 3);
     await sql`update groups set owner_account_id='batch-account-0' where id='batch-group'`;

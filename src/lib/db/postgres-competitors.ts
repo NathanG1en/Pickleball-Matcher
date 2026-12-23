@@ -13,3 +13,17 @@ export function freshCompetitorId(query: postgres.Sql, preferredId: string) {
       else ${preferredId} end
   )`;
 }
+
+/**
+ * Deletes the given competitors that nothing uses any more: no account, guest profile or
+ * roster row points at them. Called after an owner or an ownerless roster row is deleted.
+ */
+export function deleteUnusedCompetitors(query: postgres.Sql, competitorIds: readonly string[]) {
+  return query`
+    delete from competitors c
+    where c.id = any(${competitorIds as string[]}::text[])
+      and not exists (select 1 from players p where p.competitor_id = c.id)
+      and not exists (select 1 from player_accounts a where a.competitor_id = c.id)
+      and not exists (select 1 from guest_accounts g where g.competitor_id = c.id)
+  `;
+}

@@ -4,6 +4,7 @@ import { PostgresRepositories } from "@/lib/db/postgres-repositories";
 import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
 import { buildOpenPlaySyncStamp } from "@/lib/sessions/open-play-sync-stamp";
 import { viewOpenPlaySession } from "@/lib/sessions/open-play-auto-close";
+import { insertRosterRows } from "../fixtures/competitors";
 
 const sql = postgres(process.env.TEST_DATABASE_URL!, { max: 1, prepare: false, onnotice: () => {} });
 afterAll(async () => { await sql.end(); });
@@ -44,8 +45,7 @@ it("builds the same Open Play sync stamp and inactivity view from the lean query
   await sql.begin(async (transaction) => {
     const tx = transaction as unknown as postgres.Sql;
     await tx`insert into groups (id, name) values ('grp_ops', 'Open play stamp group')`;
-    await tx`insert into players (id, group_id, name) values
-      ('p_a', 'grp_ops', 'A'), ('p_b', 'grp_ops', 'B'), ('p_c', 'grp_ops', 'C'), ('p_d', 'grp_ops', 'D')`;
+    await insertRosterRows(tx, "grp_ops", [["p_a", "A"], ["p_b", "B"], ["p_c", "C"], ["p_d", "D"]]);
     // Started five hours ago with its last game four and a half hours ago: past the inactivity window.
     await tx`insert into sessions (id, group_id, court_count, status, type, started_at, recorded_at)
       values ('ses_ops', 'grp_ops', 2, 'active', 'open_play', now() - interval '5 hours', now() - interval '5 hours')`;

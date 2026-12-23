@@ -157,8 +157,8 @@ export class PostgresIdentityRepository implements IdentityRepository {
         values (${freshCompetitorId(this.query, accountCompetitorId(account.id))}, ${account.initialRating}, ${account.initialRating}, 0, ${account.createdAt})
         returning id
       )
-      insert into player_accounts (id, username, name, gender, is_public, visibility_settings, initial_rating, rating, rated_games_played, password_hash, skill_level, email, email_verified, created_at, competitor_id)
-      select ${account.id}, ${account.username.trim().toLowerCase()}, ${account.name}, ${account.gender ?? null}, ${account.isPublic ?? true}, ${visibilityJson}::jsonb, ${account.initialRating}, ${account.initialRating}, 0, ${account.passwordHash ?? null}, ${account.skillLevel}, ${account.email?.trim().toLowerCase() ?? null}, ${account.emailVerified ?? false}, ${account.createdAt}, competitor.id
+      insert into player_accounts (id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, email, email_verified, created_at, competitor_id)
+      select ${account.id}, ${account.username.trim().toLowerCase()}, ${account.name}, ${account.gender ?? null}, ${account.isPublic ?? true}, ${visibilityJson}::jsonb, ${account.passwordHash ?? null}, ${account.skillLevel}, ${account.email?.trim().toLowerCase() ?? null}, ${account.emailVerified ?? false}, ${account.createdAt}, competitor.id
       from competitor
     `;
   }

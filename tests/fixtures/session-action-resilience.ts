@@ -3,6 +3,7 @@ import { hash } from "bcryptjs";
 import postgres from "postgres";
 import { expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { createTestGroup } from "../e2e/test-helpers";
+import { insertCompetitors } from "./competitors";
 
 export type SessionAction = "start" | "save" | "next";
 const password = "Password123";
@@ -52,22 +53,23 @@ export async function createResilienceFixture(page: Page, sql: postgres.Sql): Pr
     // postgres.js's TransactionSql type omits the callable tag signature.
     const tx = transaction as unknown as postgres.Sql;
     for (let i = 1; i < accountIds.length; i++) {
+      await insertCompetitors(tx, [`cmp_a_${accountIds[i]}`]);
       await tx`insert into player_accounts
-        (id, username, name, password_hash, skill_level, initial_rating, rating, rated_games_played, created_at)
+        (id, username, name, password_hash, skill_level, competitor_id, created_at)
         values (${accountIds[i]}, ${`res_${suffix}_${i}`}, ${`Resilience Player ${i}`},
-          ${passwordHash}, 'intermediate', 1000, 1000, 0, ${fixtureTime})`;
-      await tx`insert into players (id, group_id, account_id, name, initial_rating, rating, rated_games_played, active, created_at)
+          ${passwordHash}, 'intermediate', ${`cmp_a_${accountIds[i]}`}, ${fixtureTime})`;
+      await tx`insert into players (id, group_id, account_id, name, competitor_id, active, created_at)
         values (${`ply_resilience_${suffix}_${i}`}, ${groupId}, ${accountIds[i]}, ${`Resilience Player ${i}`},
-          1000, 1000, 0, true, ${fixtureTime})`;
+          ${`cmp_a_${accountIds[i]}`}, true, ${fixtureTime})`;
     }
     // Separate group aliases exercise account-wide propagation, including inactive roster rows.
     await tx`insert into groups (id, name, owner_account_id, created_at)
       values (${shadowGroupId}, ${`Action resilience shadow ${suffix}`},
         ${host.id}, ${fixtureTime})`;
     for (let i = 0; i < accountIds.length; i++) {
-      await tx`insert into players (id, group_id, account_id, name, initial_rating, rating, rated_games_played, active, created_at)
+      await tx`insert into players (id, group_id, account_id, name, competitor_id, active, created_at)
         values (${`ply_resilience_alias_${suffix}_${i}`}, ${shadowGroupId}, ${accountIds[i]},
-          ${`Shared Resilience ${i}`}, 1000, 1000, 0, ${i !== 11}, ${fixtureTime})`;
+          ${`Shared Resilience ${i}`}, (select competitor_id from player_accounts where id = ${accountIds[i]}), ${i !== 11}, ${fixtureTime})`;
     }
   });
   await page.reload();
@@ -174,10 +176,12 @@ export async function scopedState(fixture: ResilienceFixture) {
       where p.group_id = any(${groups}::text[]) order by rs.round_id, rs.player_id`,
     sql`select a.* from session_attendance a join sessions s on s.id = a.session_id
       where s.group_id = any(${groups}::text[]) order by a.session_id, a.player_id`,
-    sql`select id, initial_rating, rating, rated_games_played from player_accounts
-      where id = any(${accountIds}::text[]) order by id`,
-    sql`select id, group_id, account_id, active, initial_rating, rating, rated_games_played from players
-      where account_id = any(${accountIds}::text[]) order by id`,
+    sql`select a.id, c.initial_rating, c.rating, c.rated_games_played
+      from player_accounts a join competitors c on c.id = a.competitor_id
+      where a.id = any(${accountIds}::text[]) order by a.id`,
+    sql`select p.id, p.group_id, p.account_id, p.active, c.initial_rating, c.rating, c.rated_games_played
+      from players p join competitors c on c.id = p.competitor_id
+      where p.account_id = any(${accountIds}::text[]) order by p.id`,
     sql`select account_id_1, account_id_2, matches_played, wins, synergy_score, weight_sum, contribution_sum, weight_sq_sum from player_synergy
       where account_id_1 = any(${accountIds}::text[]) or account_id_2 = any(${accountIds}::text[])
       order by account_id_1, account_id_2`,

@@ -212,9 +212,7 @@ export class PostgresRatingRepository extends PostgresArea implements RatingRepo
     let ratingWrites = this.query``;
     if (players.length > 0) {
       // Each roster row resolves to its competitor here, so callers can't send a wrong key.
-      // The last value given for a competitor wins, as it did for an account's rows. The
-      // copies on accounts, guest profiles and roster rows are still written (#229 step 2):
-      // the previous build reads them until this one is live.
+      // The last value given for a competitor wins, as it did for an account's rows.
       ratingWrites = this.query`
         desired_players as (
           select * from unnest(
@@ -234,27 +232,6 @@ export class PostgresRatingRepository extends PostgresArea implements RatingRepo
           where c.id = v.competitor_id
             and (c.rating, c.rated_games_played) is distinct from (v.rating, v.games)
           returning c.id
-        ), updated_accounts as (
-          update player_accounts as a
-          set rating = v.rating, rated_games_played = v.games
-          from desired_competitors v
-          where a.competitor_id = v.competitor_id
-            and (a.rating, a.rated_games_played) is distinct from (v.rating, v.games)
-          returning a.id
-        ), updated_guest_accounts as (
-          update guest_accounts as ga
-          set rating = v.rating, rated_games_played = v.games
-          from desired_competitors v
-          where ga.competitor_id = v.competitor_id
-            and (ga.rating, ga.rated_games_played) is distinct from (v.rating, v.games)
-          returning ga.id
-        ), updated_rosters as (
-          update players as p
-          set rating = v.rating, rated_games_played = v.games
-          from desired_competitors v
-          where p.competitor_id = v.competitor_id
-            and (p.rating, p.rated_games_played) is distinct from (v.rating, v.games)
-          returning p.id
         ),
       `;
     }

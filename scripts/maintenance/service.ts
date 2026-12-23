@@ -112,16 +112,12 @@ export async function runRatingMaintenance(database: postgres.Sql, request: Corr
         changes: [...changesByEntity.values()],
       };
       if (request.apply) {
-        // The competitor owns the rating (#229); the copies are still kept for the previous build.
+        // The competitor owns the rating (#229).
         await tx`update public.competitors set initial_rating = ${newElo} where id = ${account.competitor_id}`;
-        await tx`update public.player_accounts set initial_rating = ${newElo} where id = ${account.id}`;
-        await tx`update public.players set initial_rating = ${newElo} where account_id = ${account.id}`;
         await repository.replaceRatingState("", replay.players, replay.snapshots);
         // Accounts without roster memberships are absent from normal replay inputs.
         await tx`update public.competitors set rating = ${targetState?.rating ?? newElo},
           rated_games_played = ${targetState?.ratedGamesPlayed ?? 0} where id = ${account.competitor_id}`;
-        await tx`update public.player_accounts set rating = ${targetState?.rating ?? newElo},
-          rated_games_played = ${targetState?.ratedGamesPlayed ?? 0} where id = ${account.id}`;
         await tx`insert into public.rating_correction_audit
           (id, environment, account_id, username, old_starting_elo, new_starting_elo, reason, report)
           values (${report.correctionId!}, ${request.environment}, ${account.id}, ${account.username},
