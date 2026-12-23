@@ -1,10 +1,16 @@
-import type { DomainRepository } from "@/lib/domain/repositories";
+import type { DomainRepository, GroupRepository } from "@/lib/domain/repositories";
 import { replayRatings } from "@/lib/domain/rating-replay";
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import type { PlayerRecord } from "@/lib/domain/types";
 
 const SHARED_GAME_LINK = "Cannot link: these players played in the same match.";
 const SHARED_GAME_CLAIM = "Cannot claim: this guest and your account played in the same match.";
+
+/** The roster row as screens read it, rating joined in (#229). */
+async function readPlayer(tx: GroupRepository, groupId: string, playerId: string): Promise<PlayerRecord | null> {
+  const roster = await tx.listPlayers(groupId, { includeInactive: true });
+  return roster.find((player) => player.id === playerId) ?? null;
+}
 
 /**
  * The rules for linking, claiming and merging guests (#224), in one place for every
@@ -43,8 +49,7 @@ export class GuestIdentityService {
         });
         if (oldGuestAccountId) await tx.deleteGuestAccount(oldGuestAccountId, { onlyIfUnused: true });
         await replayRatingsAndSynergies(groupId, tx);
-        const linked = await tx.getRosterEntry(groupId, existing.id);
-        return linked && { ...linked, username: account.username };
+        return readPlayer(tx, groupId, existing.id);
       }
 
       const converted = await tx.updateRosterEntry(playerId, {
@@ -58,12 +63,7 @@ export class GuestIdentityService {
       if (!converted) return null;
       if (oldGuestAccountId) await tx.deleteGuestAccount(oldGuestAccountId, { onlyIfUnused: true });
       await replayRatingsAndSynergies(groupId, tx);
-      return {
-        ...converted,
-        username: account.username,
-        isPublic: account.isPublic,
-        visibilitySettings: account.visibilitySettings,
-      };
+      return readPlayer(tx, groupId, converted.id);
     });
   }
 
@@ -138,7 +138,7 @@ export class GuestIdentityService {
       if (!targetGuest) return null;
       const sourceGuest = oldGuestAccountId ? await tx.getGuestAccount(oldGuestAccountId) : null;
       const chosenInitialRating = options?.startingRatingSource === "source"
-        ? sourceGuest?.initialRating ?? source.initialRating
+        ? sourceGuest?.initialRating ?? (await readPlayer(tx, groupId, playerId))?.initialRating ?? targetGuest.initialRating
         : targetGuest.initialRating;
 
       const targetEntries = await tx.listGuestProfileEntries(targetGuestAccountId);
@@ -147,7 +147,7 @@ export class GuestIdentityService {
         .some((entry) => entry.initialRatingEdited);
 
       if (oldGuestAccountId === targetGuestAccountId) {
-        return { ...source, guestShareToken: targetGuest.shareToken };
+        return readPlayer(tx, groupId, playerId);
       }
 
       const sourceEntries = oldGuestAccountId ? sourceProfileEntries : [source];
@@ -180,8 +180,7 @@ export class GuestIdentityService {
       if (oldGuestAccountId) await tx.deleteGuestAccount(oldGuestAccountId, { onlyIfUnused: true });
       await replayRatings(groupId, tx);
 
-      const roster = await tx.listPlayers(groupId, { includeInactive: true });
-      return roster.find((player) => player.id === resultPlayerId) ?? null;
+      return readPlayer(tx, groupId, resultPlayerId);
     });
   }
 
@@ -216,7 +215,7 @@ export class GuestIdentityService {
       for (const id of sourceProfileIds) await tx.deleteGuestAccount(id, { onlyIfUnused: true });
       await replayRatings(groupId, tx);
 
-      const merged = await tx.getRosterEntry(groupId, targetPlayerId);
+      const merged = await readPlayer(tx, groupId, targetPlayerId);
       if (!merged) throw new Error("Failed to retrieve merged player.");
       return merged;
     });

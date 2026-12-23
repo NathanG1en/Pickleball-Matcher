@@ -11,7 +11,7 @@ it("persists friend pairs and rotates nine individual bench turns over real save
     const repository = new SqliteDomainRepository(db);
     await repository.insertGroup({ id: "club", name: "School club", createdAt: new Date() });
     const ids = Array.from({ length: 9 }, (_, i) => `p${i}`);
-    for (const id of ids) await repository.createPlayer({ id, groupId: "club", name: id, active: true, initialRating: 1000, rating: 1000, ratedGamesPlayed: 0 });
+    for (const id of ids) await repository.createPlayer({ id, groupId: "club", name: id, active: true}, { initialRating: 1000 });
     const pairs: StayTogetherPair[] = [["p0", "p1"], ["p2", "p3"], ["p4", "p5"], ["p6", "p7"]];
     let sequence = 0;
     const service = new SessionService(repository, { now: () => new Date(), nextId: kind => `${kind}-${++sequence}`, nextSeed: () => sequence });

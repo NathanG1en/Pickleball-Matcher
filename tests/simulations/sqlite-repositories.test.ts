@@ -51,11 +51,8 @@ describe("SqliteDomainRepository", () => {
         id,
         groupId: "public-group",
         name: `Roster ${index}`,
-        initialRating: 1_000,
-        rating: 1_000,
-        ratedGamesPlayed: 0,
         active: true,
-      });
+      }, { initialRating: 1_000 });
     }
     const service = new SessionService(repository, {
       now: () => new Date("2026-10-06T12:00:00Z"),
@@ -98,11 +95,8 @@ describe("SqliteDomainRepository", () => {
         id,
         groupId: "group-1",
         name: `Player ${i}`,
-        initialRating: 1000,
-        rating: 1000,
-        ratedGamesPlayed: 0,
         active: true,
-      });
+      }, { initialRating: 1000 });
     }
 
     let seed = 100;
@@ -177,12 +171,9 @@ describe("SqliteDomainRepository", () => {
         id,
         groupId: "group-1",
         name: `Player ${index}`,
-        initialRating: 1000,
-        rating: 1000,
-        ratedGamesPlayed: 0,
         active: true,
         accountId: index === 4 ? "acc-4" : undefined,
-      });
+      }, { initialRating: 1000 });
     }
 
     const service = new SessionService(repository, {
@@ -225,11 +216,8 @@ describe("SqliteDomainRepository", () => {
       id: "guest-1",
       groupId: "group-1",
       name: "Guest Player",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
-    });
+    }, { initialRating: 1000 });
 
     const removed = await repository.removePlayerFromGroup("guest-1", "group-1");
     expect(removed).toBe(true);

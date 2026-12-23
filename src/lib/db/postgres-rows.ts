@@ -1,7 +1,7 @@
 /** Row shapes and row-to-record mappers shared by the Postgres repository areas (#224). */
 import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
 import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
-import type { AttendanceRecord, PartnerRequestRecord, GroupRecord, GuestAccountRecord, MatchPlayerRecord, MatchRecord, PlayerRecord, PlayerSynergyRecord, RoundRecord, RoundSitRecord, SessionRecord, SessionType, TournamentRecord, TournamentDivision, TournamentBracket, TournamentFormat, TeamTournamentData, ChallengeTemplateRecord, ChallengeTrackingFormat, ChallengeParticipantFormat, ChallengeSkillCategory, GroupTrainingPlanRecord, GroupTrainingPlanItemRecord, PersonalTrainingPlanRecord, PersonalTrainingPlanItemRecord, TrainingResultRecord } from "@/lib/domain/types";
+import type { AttendanceRecord, PartnerRequestRecord, GroupRecord, GuestAccountRecord, MatchPlayerRecord, MatchRecord, PlayerRecord, PlayerSynergyRecord, RosterEntry, RoundRecord, RoundSitRecord, SessionRecord, SessionType, TournamentRecord, TournamentDivision, TournamentBracket, TournamentFormat, TeamTournamentData, ChallengeTemplateRecord, ChallengeTrackingFormat, ChallengeParticipantFormat, ChallengeSkillCategory, GroupTrainingPlanRecord, GroupTrainingPlanItemRecord, PersonalTrainingPlanRecord, PersonalTrainingPlanItemRecord, TrainingResultRecord } from "@/lib/domain/types";
 import type { ScoreBreakdown } from "@/lib/matchmaking/types";
 import { normalizeDrillSkillLevels } from "@/lib/domain/drill-skill-levels";
 
@@ -57,6 +57,20 @@ export type PlayerRow = {
   visibility_settings?: unknown;
   avatar_color?: string | null;
   avatar_icon?: string | null;
+  pinned?: boolean;
+  initial_rating_edited?: boolean;
+};
+
+/** A stored roster row, with no rating (#229). */
+export type RosterEntryRow = {
+  id: string;
+  competitor_id: string;
+  group_id: string;
+  name: string;
+  gender?: "male" | "female" | null;
+  active: boolean;
+  account_id: string | null;
+  guest_account_id?: string | null;
   pinned?: boolean;
   initial_rating_edited?: boolean;
 };
@@ -437,6 +451,19 @@ export const mapPlayer = (row: PlayerRow): PlayerRecord => ({
     : undefined,
   avatarColor: row.avatar_color ?? null,
   avatarIcon: row.avatar_icon ?? null,
+  pinned: row.pinned ?? false,
+  initialRatingEdited: row.initial_rating_edited ?? false,
+});
+
+export const mapRosterEntry = (row: RosterEntryRow): RosterEntry => ({
+  id: row.id,
+  groupId: row.group_id,
+  competitorId: row.competitor_id,
+  name: row.name,
+  gender: row.gender ?? null,
+  active: row.active,
+  accountId: row.account_id,
+  guestAccountId: row.guest_account_id ?? null,
   pinned: row.pinned ?? false,
   initialRatingEdited: row.initial_rating_edited ?? false,
 });

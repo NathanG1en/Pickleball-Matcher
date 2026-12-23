@@ -13,9 +13,8 @@ const competitorOf = async (table: "players" | "guest_accounts", id: string) =>
   (await sql<{ competitor_id: string }[]>`select competitor_id from ${sql(table)} where id = ${id}`)[0]?.competitor_id;
 const competitorExists = async (id: string) =>
   (await sql`select 1 from competitors where id = ${id}`).length === 1;
-const guest = (id: string, groupId: string) => ({
-  id, groupId, name: id, initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true,
-});
+const guest = (id: string, groupId: string) => ({ id, groupId, name: id, active: true });
+const startAt1000 = { initialRating: 1000 };
 
 beforeEach(async () => {
   await sql`truncate groups, player_accounts, guest_accounts, competitors cascade`;
@@ -28,7 +27,7 @@ afterAll(async () => {
 });
 
 it("removing an unplayed guest deletes its profile and competitor", async () => {
-  await repository.createPlayer(guest("life-guest", "life-a"));
+  await repository.createPlayer(guest("life-guest", "life-a"), startAt1000);
   const competitor = await competitorOf("players", "life-guest");
   expect(competitor).toBe(await competitorOf("guest_accounts", "guest_life-guest"));
 
@@ -38,7 +37,7 @@ it("removing an unplayed guest deletes its profile and competitor", async () => 
 });
 
 it("deleting a guest profile in use gives each of its rows its own competitor with the profile's rating", async () => {
-  await repository.createPlayer(guest("life-shared", "life-a"));
+  await repository.createPlayer(guest("life-shared", "life-a"), startAt1000);
   await repository.addGuestAccountToGroup("guest_life-shared", "life-b");
   const shared = await competitorOf("guest_accounts", "guest_life-shared");
   await sql`update competitors set rating = 1111, rated_games_played = 4 where id = ${shared!}`;
@@ -57,7 +56,7 @@ it("deleting a guest profile in use gives each of its rows its own competitor wi
 
 it("deleting a group deletes the competitors of its rows with no owner and keeps guest profiles'", async () => {
   await insertRosterRows(sql, "life-a", [["life-ownerless", "Ownerless"]]);
-  await repository.createPlayer(guest("life-kept", "life-a"));
+  await repository.createPlayer(guest("life-kept", "life-a"), startAt1000);
   const kept = await competitorOf("guest_accounts", "guest_life-kept");
 
   await repository.deleteGroup("life-a");
@@ -68,7 +67,7 @@ it("deleting a group deletes the competitors of its rows with no owner and keeps
 
 it("linking a row with no owner to a guest profile drops the row's own competitor", async () => {
   await insertRosterRows(sql, "life-b", [["life-loose", "Loose"]]);
-  await repository.createPlayer(guest("life-owner", "life-a"));
+  await repository.createPlayer(guest("life-owner", "life-a"), startAt1000);
 
   await repository.updateRosterEntry("life-loose", { guestAccountId: "guest_life-owner" });
   expect(await competitorOf("players", "life-loose")).toBe(await competitorOf("guest_accounts", "guest_life-owner"));

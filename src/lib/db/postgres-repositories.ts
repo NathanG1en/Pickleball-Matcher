@@ -117,6 +117,7 @@ export class PostgresRepositories implements DomainRepository {
   listPlayers(...args: Parameters<GroupRepository["listPlayers"]>) { return this.groups.listPlayers(...args); }
   createPlayer(...args: Parameters<GroupRepository["createPlayer"]>) { return this.groups.createPlayer(...args); }
   updatePlayer(...args: Parameters<GroupRepository["updatePlayer"]>) { return this.groups.updatePlayer(...args); }
+  setStartingRating(...args: Parameters<GroupRepository["setStartingRating"]>) { return this.groups.setStartingRating(...args); }
   deletePlayer(...args: Parameters<GroupRepository["deletePlayer"]>) { return this.groups.deletePlayer(...args); }
   removePlayerFromGroup(...args: Parameters<GroupRepository["removePlayerFromGroup"]>) { return this.groups.removePlayerFromGroup(...args); }
   addPlayerToGroup(...args: Parameters<GroupRepository["addPlayerToGroup"]>) { return this.groups.addPlayerToGroup(...args); }

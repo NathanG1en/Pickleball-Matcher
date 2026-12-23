@@ -127,7 +127,7 @@ select count(*) from players where account_id is null and guest_account_id is nu
   - deleting a guest profile still in use gives each of its rows its own competitor, starting from the profile's values.
 - `competitor_id` becomes not null on all three tables. The copy columns become nullable with no default, because new rows leave them empty.
 - Tests that insert rows with raw SQL create competitors first (`tests/fixtures/competitors.ts`). The frozen session oracle predates competitors, so its shadow tables allow a missing `competitor_id` and it is compared on its copies.
-- Splitting `RosterEntry` from `PlayerRecord` (see Target) moves to its own change after step 4, since it touches every caller and no data.
+- Splitting `RosterEntry` from `PlayerRecord` (see Target) moves to its own change after step 4, since it touches every caller and no data. See "After step 4".
 
 ### Step 4: drop the copy columns (contract, migration only)
 
@@ -137,6 +137,13 @@ select count(*) from players where account_id is null and guest_account_id is nu
 - No app code reads or writes the columns since step 3, so the step 3 build keeps working while this migration runs.
 - The frozen session oracle still writes the columns, so its shadow tables add them back. `persistedReplayState` reads them only for that oracle (`withCopies`).
 - The rating-persistence benchmark and its old-writer fixture are removed: the writer they measured against no longer exists. `docs/benchmarks/2026-11-03-rating-persistence.md` keeps the old results.
+
+### After step 4: split the roster row from the read model (types only)
+
+- No migration and no data change.
+- `RosterEntry` (`src/lib/domain/types.ts`) is the stored roster row: group, owner, `competitorId`, `active`, `pinned`, `initialRatingEdited`, name and gender. It has no rating. `getRosterEntry`, `findRosterEntry`, `listGuestProfileEntries` and `updateRosterEntry` return it.
+- `PlayerRecord` is the read-only read model: the row with its competitor's `initialRating`, `rating` and `ratedGamesPlayed`, and its owner's username, avatar and visibility, joined in. `listPlayers` and the actions that hand a player to the screens return it. `GuestIdentityService` returns the roster row as `listPlayers` reads it.
+- Writes carry no rating. `createPlayer(entry: NewRosterEntry, newCompetitor?)` takes the starting rating only for a row with no owner, which gets a new guest profile and competitor; a row with an owner takes its owner's competitor. `updatePlayer` takes `RosterEntryUpdate`, and the starting rating is set on the row's competitor with `setStartingRating`.
 
 ## Risks
 

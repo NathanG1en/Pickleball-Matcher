@@ -28,7 +28,10 @@ import type {
   MatchRecord,
   MatchResultContext,
   OAuthAccountRecord,
+  NewRosterEntry,
   PlayerRecord,
+  RosterEntry,
+  RosterEntryUpdate,
   RatingSnapshot,
   ReplayMatch,
   RoundRecord,
@@ -88,6 +91,9 @@ interface InMemoryState {
 type InMemorySeed = Partial<Omit<InMemoryState, "ratingSnapshots">> & {
   ratingSnapshots?: ReadonlyMap<string, readonly RatingSnapshot[]>;
 };
+
+/** Starting rating for a row whose owner this store doesn't hold. */
+const DEFAULT_INITIAL_RATING = 1000;
 
 /** Account lists and searches never carry the password hash or email (matches Postgres). */
 function withoutPrivateAccountFields(account: PlayerAccountRecord): PlayerAccountRecord {
@@ -871,8 +877,27 @@ export class InMemoryRepositories implements DomainRepository {
       .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
   }
 
-  async createPlayer(player: PlayerRecord) {
-    const cloned = structuredClone(player);
+  async createPlayer(entry: NewRosterEntry, newCompetitor?: { readonly initialRating: number }) {
+    // The stored row keeps a copy of its competitor's rating: the owner's record stands in
+    // for the competitor (#229), and the copy counts only once a row loses its owner.
+    const fields = structuredClone(entry);
+    const owner = fields.accountId
+      ? this.state.playerAccounts.find((a) => a.id === fields.accountId)
+      : fields.guestAccountId
+        ? this.state.guestAccounts.find((g) => g.id === fields.guestAccountId)
+        : undefined;
+    if (!fields.accountId && !fields.guestAccountId && !newCompetitor) {
+      throw new Error("A roster row with no owner needs a starting rating.");
+    }
+    const initialRating = owner?.initialRating ?? newCompetitor?.initialRating ?? DEFAULT_INITIAL_RATING;
+    const cloned: PlayerRecord = {
+      ...fields,
+      // The competitor follows from the owner; a record passed in may carry another one.
+      competitorId: null,
+      initialRating,
+      rating: owner?.rating ?? initialRating,
+      ratedGamesPlayed: owner?.ratedGamesPlayed ?? 0,
+    };
     if (!cloned.accountId && !cloned.guestAccountId) {
       const guestAccountId = `guest_${cloned.id}`;
       const shareToken = cloned.guestShareToken ?? randomBytes(16).toString("hex");
@@ -895,7 +920,7 @@ export class InMemoryRepositories implements DomainRepository {
     this.writeCount += 1;
   }
 
-  async updatePlayer(player: Partial<PlayerRecord> & { id: string; groupId: string }) {
+  async updatePlayer(player: RosterEntryUpdate) {
     const existing = this.state.players.find(
       (p) => p.id === player.id && p.groupId === player.groupId,
     );
@@ -937,27 +962,33 @@ export class InMemoryRepositories implements DomainRepository {
           }
         }
       }
-      if (player.initialRating !== undefined) {
-        Object.assign(existing, { initialRating: player.initialRating });
-        if (existing.accountId) {
-          const account = this.state.playerAccounts.find((a) => a.id === existing.accountId);
-          if (account) (account as { initialRating: number }).initialRating = player.initialRating;
-          for (const p of this.state.players) {
-            if (p.accountId === existing.accountId) {
-              Object.assign(p, { initialRating: player.initialRating });
-            }
-          }
-        } else if (guestAccount) {
-          (guestAccount as { initialRating: number }).initialRating = player.initialRating;
-          for (const p of this.state.players) {
-            if (p.guestAccountId === guestAccount.id) {
-              Object.assign(p, { initialRating: player.initialRating });
-            }
-          }
-        }
-      }
       this.writeCount += 1;
     }
+  }
+  async setStartingRating(groupId: string, playerId: string, initialRating: number) {
+    const existing = this.state.players.find((p) => p.id === playerId && p.groupId === groupId);
+    if (!existing) return;
+    const guestAccount = existing.guestAccountId
+      ? this.state.guestAccounts.find((g) => g.id === existing.guestAccountId)
+      : undefined;
+    Object.assign(existing, { initialRating });
+    if (existing.accountId) {
+      const account = this.state.playerAccounts.find((a) => a.id === existing.accountId);
+      if (account) (account as { initialRating: number }).initialRating = initialRating;
+      for (const p of this.state.players) {
+        if (p.accountId === existing.accountId) {
+          Object.assign(p, { initialRating });
+        }
+      }
+    } else if (guestAccount) {
+      (guestAccount as { initialRating: number }).initialRating = initialRating;
+      for (const p of this.state.players) {
+        if (p.guestAccountId === guestAccount.id) {
+          Object.assign(p, { initialRating });
+        }
+      }
+    }
+    this.writeCount += 1;
   }
 
   async removePlayerFromGroup(playerId: string, groupId: string): Promise<boolean> {
@@ -975,7 +1006,9 @@ export class InMemoryRepositories implements DomainRepository {
 
     const isGuest = !player.accountId;
     const hasMatches = this.state.matchPlayers.some((mp) => mp.playerId === playerId);
-    const gamesPlayed = player.ratedGamesPlayed ?? 0;
+    // The competitor's count, as Postgres reads it: the guest profile's when the row has one.
+    const guestProfile = player.guestAccountId ? this.state.guestAccounts.find((g) => g.id === player.guestAccountId) : undefined;
+    const gamesPlayed = (guestProfile ?? player).ratedGamesPlayed ?? 0;
 
     if (isGuest && !hasMatches && gamesPlayed === 0) {
       this.state.roundSits = this.state.roundSits.filter((s) => s.playerId !== playerId);
@@ -2090,39 +2123,39 @@ export class InMemoryRepositories implements DomainRepository {
 
   // Guest rule steps (#224): plain loads and saves. GuestIdentityService decides what to do.
 
-  /** A roster row with its competitor's rating: the owner's record stands in for it (#229). */
-  private withCompetitor(player: PlayerRecord): PlayerRecord {
-    const owner = player.accountId
-      ? this.state.playerAccounts.find((a) => a.id === player.accountId)
-      : player.guestAccountId
-        ? this.state.guestAccounts.find((g) => g.id === player.guestAccountId)
-        : undefined;
+  /** The roster row as stored, without the rating copy this store keeps on it (#229). */
+  private toRosterEntry(player: PlayerRecord): RosterEntry {
     return {
-      ...player,
+      id: player.id,
+      groupId: player.groupId,
       competitorId: competitorKey(player),
-      ...(owner
-        ? { initialRating: owner.initialRating, rating: owner.rating ?? player.rating, ratedGamesPlayed: owner.ratedGamesPlayed ?? player.ratedGamesPlayed }
-        : {}),
+      name: player.name,
+      gender: player.gender ?? null,
+      active: player.active,
+      accountId: player.accountId ?? null,
+      guestAccountId: player.guestAccountId ?? null,
+      pinned: player.pinned ?? false,
+      initialRatingEdited: player.initialRatingEdited ?? false,
     };
   }
 
-  async getRosterEntry(groupId: string, playerId: string): Promise<PlayerRecord | null> {
+  async getRosterEntry(groupId: string, playerId: string): Promise<RosterEntry | null> {
     const entry = this.state.players.find((p) => p.id === playerId && p.groupId === groupId);
-    return entry ? this.withCompetitor(entry) : null;
+    return entry ? this.toRosterEntry(entry) : null;
   }
 
-  async findRosterEntry(groupId: string, owner: RosterOwner): Promise<PlayerRecord | null> {
+  async findRosterEntry(groupId: string, owner: RosterOwner): Promise<RosterEntry | null> {
     const entry = this.state.players
       .filter((p) => p.groupId === groupId && ownedBy(p, owner))
       .sort((a, b) => a.id.localeCompare(b.id))[0];
-    return entry ? this.withCompetitor(entry) : null;
+    return entry ? this.toRosterEntry(entry) : null;
   }
 
-  async listGuestProfileEntries(guestAccountId: string): Promise<readonly PlayerRecord[]> {
+  async listGuestProfileEntries(guestAccountId: string): Promise<readonly RosterEntry[]> {
     return this.state.players
       .filter((p) => p.guestAccountId === guestAccountId)
       .sort((a, b) => a.groupId.localeCompare(b.groupId) || a.id.localeCompare(b.id))
-      .map((p) => this.withCompetitor(p));
+      .map((p) => this.toRosterEntry(p));
   }
 
   async lockGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null> {
@@ -2198,12 +2231,14 @@ export class InMemoryRepositories implements DomainRepository {
     playerId: string,
     changes: RosterEntryChanges,
     options?: { onlyIfGuest?: boolean },
-  ): Promise<PlayerRecord | null> {
+  ): Promise<RosterEntry | null> {
     const index = this.state.players.findIndex((p) => p.id === playerId);
     if (index === -1) return null;
     const current = this.state.players[index];
     if (options?.onlyIfGuest && current.accountId) return null;
-    const updated: PlayerRecord = { ...current, ...changes };
+    const ownerChanged = "accountId" in changes || "guestAccountId" in changes;
+    // A new owner brings its own competitor, so a stored one no longer applies.
+    const updated: PlayerRecord = { ...current, ...changes, ...(ownerChanged ? { competitorId: null } : {}) };
     // Keep the denormalized username and share token in step with the owner, as Postgres joins them.
     const withOwner: PlayerRecord = {
       ...updated,
@@ -2216,7 +2251,7 @@ export class InMemoryRepositories implements DomainRepository {
     };
     this.state.players[index] = withOwner;
     this.writeCount += 1;
-    return this.withCompetitor(withOwner);
+    return this.toRosterEntry(withOwner);
   }
 
   async deleteGuestAccount(guestAccountId: string, options?: { onlyIfUnused?: boolean }): Promise<void> {

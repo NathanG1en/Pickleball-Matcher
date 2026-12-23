@@ -194,12 +194,9 @@ describe("searchPlayersByUsernameAction and updatePlayerPrivacyAction", () => {
         id: "p_guest",
         groupId: "grp_1",
         name: "Old Guest Name",
-        initialRating: 1000,
-        rating: 1000,
-        ratedGamesPlayed: 0,
         active: true,
         accountId: null,
-      });
+      }, { initialRating: 1000 });
       // Make acc_pub an organizer of grp_1
       await repository.addGroupOrganizer("grp_1", "acc_pub");
     });

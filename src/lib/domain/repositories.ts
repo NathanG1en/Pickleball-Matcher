@@ -14,7 +14,10 @@ import type {
   MatchRecord,
   MatchResultContext,
   OAuthAccountRecord,
+  NewRosterEntry,
   PlayerRecord,
+  RosterEntry,
+  RosterEntryUpdate,
   PlayerAccountRecord,
   PlayerGender,
   PlayerRecapMatch,
@@ -127,8 +130,15 @@ export interface GroupRepository {
   joinPublicGroup(accountId: string, groupId: string): Promise<PlayerRecord | null>;
   leavePublicGroup(accountId: string, groupId: string): Promise<boolean>;
   listPlayers(groupId?: string, options?: { includeInactive?: boolean }): Promise<readonly PlayerRecord[]>;
-  createPlayer(player: PlayerRecord): Promise<void>;
-  updatePlayer(player: Partial<PlayerRecord> & { id: string; groupId: string }): Promise<void>;
+  /**
+   * Stores a new roster row. A row with no owner gets a new guest profile, whose competitor
+   * starts at `newCompetitor.initialRating`; that argument is required for such a row and
+   * ignored otherwise, since the row then takes its owner's competitor.
+   */
+  createPlayer(entry: NewRosterEntry, newCompetitor?: { readonly initialRating: number }): Promise<void>;
+  updatePlayer(update: RosterEntryUpdate): Promise<void>;
+  /** Sets the starting rating of the roster row's competitor. */
+  setStartingRating(groupId: string, playerId: string, initialRating: number): Promise<void>;
   deletePlayer(playerId: string, groupId: string): Promise<void>;
   removePlayerFromGroup(playerId: string, groupId: string): Promise<boolean>;
   addPlayerToGroup(accountId: string, groupId: string): Promise<PlayerRecord | null>;
@@ -148,11 +158,11 @@ export interface GroupRepository {
   countGuestAccountRatedGroups(guestAccountId: string): Promise<number>;
   // Guest rule steps (#224): plain loads and saves. GuestIdentityService decides what to do.
   /** The roster row as stored, without the account or guest profile overlay listPlayers applies. */
-  getRosterEntry(groupId: string, playerId: string): Promise<PlayerRecord | null>;
+  getRosterEntry(groupId: string, playerId: string): Promise<RosterEntry | null>;
   /** The group's roster row owned by this account or guest profile, as stored (lowest id first). */
-  findRosterEntry(groupId: string, owner: RosterOwner): Promise<PlayerRecord | null>;
+  findRosterEntry(groupId: string, owner: RosterOwner): Promise<RosterEntry | null>;
   /** Every roster row that uses this guest profile, as stored, ordered by group then id. */
-  listGuestProfileEntries(guestAccountId: string): Promise<readonly PlayerRecord[]>;
+  listGuestProfileEntries(guestAccountId: string): Promise<readonly RosterEntry[]>;
   /** Reads the guest profile and locks it for the rest of the transaction. */
   lockGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null>;
   /** True when one of these players shared a game with a different roster row owned by `owner`. */
@@ -171,7 +181,7 @@ export interface GroupRepository {
     playerId: string,
     changes: RosterEntryChanges,
     options?: { onlyIfGuest?: boolean },
-  ): Promise<PlayerRecord | null>;
+  ): Promise<RosterEntry | null>;
   /** Deletes the guest profile; with `onlyIfUnused`, only when no roster row still uses it. */
   deleteGuestAccount(guestAccountId: string, options?: { onlyIfUnused?: boolean }): Promise<void>;
   /** Sets the starting rating on the guest profile and on every roster row that uses it. */
