@@ -13,7 +13,7 @@ it("returns carried historical ratings for sessions without a rated result inste
     }
     const repository = new PostgresRepositories(sql, transaction);
     await seedRatingHistory(repository);
-    await transaction.unsafe("update player_accounts set rating = 1120, rated_games_played = 2 where id = 'history-account'");
+    await transaction.unsafe("update competitors set rating = 1120, rated_games_played = 2 where id = (select competitor_id from player_accounts where id = 'history-account')");
     const history = await repository.listPlayerSessionHistory("history-account");
     expect(Object.fromEntries(history.map(session => [session.sessionId, session.rating]))).toEqual(expectedHistoryRatings);
     expect(history.find(session => session.sessionId === "empty")).toMatchObject({ wins: 0, losses: 0 });

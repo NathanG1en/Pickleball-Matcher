@@ -132,7 +132,11 @@ select count(*) from players where account_id is null and guest_account_id is nu
 ### Step 4: drop the copy columns (contract, migration only)
 
 - Merge only once step 3 is live on Netlify production, and its deploy's `commit_ref` shows that.
-- Drop `rating`, `rated_games_played` and `initial_rating` from `players`, `player_accounts` and `guest_accounts`. Remove them from the maintenance grants.
+- Merged after step 3 went live on 2026-12-23 (deploy of `14d157b9`).
+- Migration `202612230007` drops `rating`, `rated_games_played` and `initial_rating` from `players`, `player_accounts` and `guest_accounts`. Dropping a column also drops the maintenance role's grants on it.
+- No app code reads or writes the columns since step 3, so the step 3 build keeps working while this migration runs.
+- The frozen session oracle still writes the columns, so its shadow tables add them back. `persistedReplayState` reads them only for that oracle (`withCopies`).
+- The rating-persistence benchmark and its old-writer fixture are removed: the writer they measured against no longer exists. `docs/benchmarks/2026-11-03-rating-persistence.md` keeps the old results.
 
 ## Risks
 
