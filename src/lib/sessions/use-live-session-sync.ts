@@ -74,6 +74,8 @@ export function useLiveSessionSync({
     if (!polling) return;
     let cancelled = false;
     let inFlight = false;
+    // Failed polls in a row; each one lengthens the wait (#292).
+    let failures = 0;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     const pollUrl = `/api/groups/${encodeURIComponent(groupId)}/sessions/${encodeURIComponent(sessionId)}/live-stamp`;
 
@@ -82,8 +84,12 @@ export function useLiveSessionSync({
       inFlight = true;
       try {
         const response = await fetch(`${pollUrl}?stamp=${encodeURIComponent(liveStampDigest(stampRef.current))}`, { cache: "no-store" });
-        if (!response.ok) return;
+        if (!response.ok) {
+          failures += 1;
+          return;
+        }
         const result = (await response.json()) as { ok: boolean; data?: LiveStampPollResult };
+        failures = 0;
         if (cancelled || !result.ok || !result.data) return;
         const serverStamp = result.data.stamp;
         const step = liveSessionPollStep({ stamp: stampRef.current, status: statusRef.current }, result.data);
@@ -98,7 +104,9 @@ export function useLiveSessionSync({
           router.refresh();
         }
       } catch {
-        // Background checks fail quietly; the next tick or focus retries.
+        // Offline or a bad response: wait longer before the next try. Focus and coming back
+        // online still check at once.
+        failures += 1;
       } finally {
         inFlight = false;
       }
@@ -110,7 +118,7 @@ export function useLiveSessionSync({
       timeoutId = setTimeout(() => {
         timeoutId = null;
         void check().finally(scheduleNext);
-      }, getSessionPollDelay(typeof document !== "undefined" && document.hidden));
+      }, getSessionPollDelay(typeof document !== "undefined" && document.hidden, Math.random, failures));
     };
     const checkNow = () => {
       if (timeoutId !== null) clearTimeout(timeoutId);

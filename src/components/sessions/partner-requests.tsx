@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { CustomDropdown } from "@/components/ui";
 import { isStaleSessionError } from "@/lib/sessions/stale-session";
 import { listPartnerRequestsAction, submitPartnerRequestAction, cancelPartnerRequestAction, decidePartnerRequestAction } from "@/app/actions/partner-requests";
-import type { ActionResult } from "@/app/actions/auth";
+import type { ActionResult } from "@/app/actions/action-result";
 import type { PartnerRequestRecord, PartnerRequestView, SessionRecord } from "@/lib/domain/types";
 
 export function PartnerRequests({ groupId, session, players, presentPlayerIds, currentViewerPlayerId, canManage, initialRequests, disabled = false, onBusyChange, onSessionUpdated }: {

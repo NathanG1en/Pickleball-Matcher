@@ -8,7 +8,7 @@ import {
   getActionRepository,
   requireOrganizer,
 } from "@/app/actions/action-context";
-import type { ActionResult } from "@/app/actions/auth";
+import type { ActionResult } from "@/app/actions/action-result";
 import type {
   TeamTournamentLine,
   TeamTournamentPair,
