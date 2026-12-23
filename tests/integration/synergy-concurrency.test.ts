@@ -33,6 +33,12 @@ beforeAll(async () => {
   for (const table of ["groups", "player_accounts", "guest_accounts", "players", "group_organizers", "sessions", "session_attendance", "rounds", "matches", "match_players", "round_sits", "player_synergy"]) {
     await admin.unsafe(`create table "${schema}"."${table}" (like public."${table}" including all)`);
   }
+  // LIKE copies no triggers. These keep a game's session filled in from its round (#230);
+  // the functions use unqualified names, so they act on this schema's tables.
+  await admin.unsafe(`create trigger matches_fill_session_id before insert or update of round_id, session_id
+    on "${schema}".matches for each row execute function public.fill_match_session_id()`);
+  await admin.unsafe(`create trigger matches_fill_session_id_after_insert after insert on "${schema}".matches
+    for each row when (new.session_id is null) execute function public.fill_match_session_id_after_insert()`);
   // Set and verify each direct connection explicitly before any fixture writes.
   const connections = await Promise.all([sql.reserve(), sql.reserve(), sql.reserve()]);
   try {
