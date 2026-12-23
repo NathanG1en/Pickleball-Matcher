@@ -7,8 +7,10 @@ import { PostgresRatingRepository } from "@/lib/db/postgres-rating-repository";
 import { PostgresTournamentRepository } from "@/lib/db/postgres-tournament-repository";
 import { PostgresTrainingRepository } from "@/lib/db/postgres-training-repository";
 import { PostgresRecapQueries } from "@/lib/db/postgres-recap-queries";
+import type { GameFields } from "@/lib/domain/types";
 import type {
   DomainRepository,
+  VersionedUpdate,
   GroupRepository,
   IdentityRepository,
   PlayRepository,
@@ -147,7 +149,9 @@ export class PostgresRepositories implements DomainRepository {
   saveAttendance(...args: Parameters<PlayRepository["saveAttendance"]>) { return this.play.saveAttendance(...args); }
   listStartedRounds(...args: Parameters<PlayRepository["listStartedRounds"]>) { return this.play.listStartedRounds(...args); }
   listLiveStampRounds(...args: Parameters<PlayRepository["listLiveStampRounds"]>) { return this.play.listLiveStampRounds(...args); }
-  listOpenPlaySyncRounds(...args: Parameters<PlayRepository["listOpenPlaySyncRounds"]>) { return this.play.listOpenPlaySyncRounds(...args); }
+  listOpenPlaySyncGames(...args: Parameters<PlayRepository["listOpenPlaySyncGames"]>) { return this.play.listOpenPlaySyncGames(...args); }
+  listSessionGames(...args: Parameters<PlayRepository["listSessionGames"]>) { return this.play.listSessionGames(...args); }
+  insertSessionGame(...args: Parameters<PlayRepository["insertSessionGame"]>) { return this.play.insertSessionGame(...args); }
   getRound(...args: Parameters<PlayRepository["getRound"]>) { return this.play.getRound(...args); }
   getRoundCompletionContext(...args: Parameters<PlayRepository["getRoundCompletionContext"]>) { return this.play.getRoundCompletionContext(...args); }
   insertStartedRound(...args: Parameters<PlayRepository["insertStartedRound"]>) { return this.play.insertStartedRound(...args); }
@@ -158,8 +162,8 @@ export class PostgresRepositories implements DomainRepository {
   getMatch(...args: Parameters<PlayRepository["getMatch"]>) { return this.play.getMatch(...args); }
   getMatchResultContexts(...args: Parameters<PlayRepository["getMatchResultContexts"]>) { return this.play.getMatchResultContexts(...args); }
   insertMatch(...args: Parameters<PlayRepository["insertMatch"]>) { return this.play.insertMatch(...args); }
-  updateMatch(...args: Parameters<PlayRepository["updateMatch"]>) { return this.play.updateMatch(...args); }
-  updateMatches(...args: Parameters<PlayRepository["updateMatches"]>) { return this.play.updateMatches(...args); }
+  updateMatch<M extends GameFields>(match: M, expectedVersion: number) { return this.play.updateMatch(match, expectedVersion); }
+  updateMatches<M extends GameFields>(updates: readonly VersionedUpdate<M>[]) { return this.play.updateMatches(updates); }
   updateMatchPlayers(...args: Parameters<PlayRepository["updateMatchPlayers"]>) { return this.play.updateMatchPlayers(...args); }
   deleteMatch(...args: Parameters<PlayRepository["deleteMatch"]>) { return this.play.deleteMatch(...args); }
   lockPartnerRequests(...args: Parameters<PlayRepository["lockPartnerRequests"]>) { return this.play.lockPartnerRequests(...args); }

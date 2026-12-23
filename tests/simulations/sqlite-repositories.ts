@@ -15,7 +15,9 @@ import type {
   PlayerSynergyRecord,
   MatchPlayerRecord,
   LiveStampRound,
-  OpenPlaySyncRound,
+  OpenPlaySyncGame,
+  GameFields,
+  SessionGame,
   MatchRecord,
   MatchResultContext,
   OAuthAccountRecord,
@@ -46,6 +48,7 @@ import { parseGroupOrganizerPermissions } from "@/lib/auth/group-permissions";
 import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
 import type { ScoreBreakdown } from "@/lib/matchmaking/types";
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
+import { sessionGameRecord } from "@/lib/domain/open-play-store";
 
 interface GroupRow {
   id: string;
@@ -1135,8 +1138,22 @@ export class SqliteDomainRepository implements DomainRepository {
     return (await this.listStartedRounds(sessionId)).map(({ round, matches }) => ({ round, matches }));
   }
 
-  async listOpenPlaySyncRounds(sessionId: string): Promise<readonly OpenPlaySyncRound[]> {
-    return (await this.listStartedRounds(sessionId)).map(({ round, matches, matchPlayers }) => ({ round, matches, matchPlayers }));
+  async listOpenPlaySyncGames(sessionId: string): Promise<readonly OpenPlaySyncGame[]> {
+    return this.listSessionGames(sessionId);
+  }
+
+  /** Simulations play normal sessions only, so every game here is in a round. */
+  async listSessionGames(sessionId: string): Promise<readonly SessionGame[]> {
+    return (await this.listStartedRounds(sessionId))
+      .flatMap(({ matches, matchPlayers }) => matches.map((match) => ({
+        game: sessionGameRecord(match, sessionId),
+        matchPlayers: matchPlayers.filter((member) => member.matchId === match.id),
+      })))
+      .toSorted((a, b) => a.game.courtNumber - b.game.courtNumber || a.game.id.localeCompare(b.game.id));
+  }
+
+  async insertSessionGame(): Promise<void> {
+    throw new Error("The simulation repository stores games in rounds only.");
   }
 
   async listStartedRounds(sessionId: string): Promise<readonly StartedRoundRecord[]> {
@@ -1435,7 +1452,7 @@ export class SqliteDomainRepository implements DomainRepository {
     }
   }
 
-  async updateMatch(match: MatchRecord, expectedVersion: number): Promise<MatchRecord> {
+  async updateMatch<M extends GameFields>(match: M, expectedVersion: number): Promise<M> {
     const result = this.db
       .prepare(
         "UPDATE matches SET status = ?, team1_score = ?, team2_score = ?, completed_at = ?, version = ?, rated = ? WHERE id = ? AND version = ?",
@@ -1467,11 +1484,11 @@ export class SqliteDomainRepository implements DomainRepository {
       groupId: row.group_id, sessionId: row.session_id, roundStatus: row.round_status, sessionStatus: row.session_status }));
   }
 
-  async updateMatches(updates: readonly VersionedUpdate<MatchRecord>[]): Promise<readonly MatchRecord[]> {
+  async updateMatches<M extends GameFields>(updates: readonly VersionedUpdate<M>[]): Promise<readonly M[]> {
     if (updates.length === 0) return [];
     if (new Set(updates.map(update => update.record.id)).size !== updates.length) throw new RepositoryConflictError();
     return this.transaction(async () => {
-      const saved: MatchRecord[] = [];
+      const saved: M[] = [];
       for (const update of updates) saved.push(await this.updateMatch(update.record, update.expectedVersion));
       return saved;
     });

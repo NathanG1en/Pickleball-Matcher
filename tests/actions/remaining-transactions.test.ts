@@ -171,17 +171,4 @@ describe("multi-write actions are single transactions (#225)", () => {
     expect((await repository.listPlayers("g1")).some((p) => p.name === "Walk In")).toBe(false);
   });
 
-  it("a duplicated open play session is not left without its round", async () => {
-    await repository.insertSession(
-      { id: "s-old", groupId: "g1", courtCount: 1, courtPlayerCounts: [4], status: "completed", currentRoundNumber: 1,
-        startedAt: new Date(Date.now() - 3_600_000), endedAt: new Date(Date.now() - 1_800_000), version: 2, type: "open_play" },
-      [{ sessionId: "s-old", playerId: "p-man", joinedRound: 1, leftRound: null }],
-    );
-    vi.spyOn(repository, "insertStartedRound").mockImplementation(fail);
-
-    const result = await duplicateSessionAction({ groupId: "g1", sessionId: "s-old" });
-
-    expect(result.ok).toBe(false);
-    expect((await repository.listSessions("g1")).map((s) => s.id)).toEqual(["s-old"]);
-  });
 });

@@ -182,10 +182,9 @@ describe("duplicateSessionAction", () => {
       expect(a.leftRound).toBeNull();
     }
 
-    // Round 1 was started
-    const rounds = await repository.listStartedRounds(newSession.id);
-    expect(rounds.length).toBe(1);
-    expect(rounds[0].round.status).toBe("started");
+    // Open play has no rounds and starts with no games (#230)
+    expect(await repository.listStartedRounds(newSession.id)).toEqual([]);
+    expect(await repository.listSessionGames(newSession.id)).toEqual([]);
 
     // People can still be added / removed in open play
     const addP3Result = await addOpenPlayPlayerAction({

@@ -1,4 +1,4 @@
-import type { AttendanceRecord, PlayerRecord, SessionRecord, StartedRoundRecord } from "@/lib/domain/types";
+import type { AttendanceRecord, PlayerRecord, SessionGame, SessionRecord } from "@/lib/domain/types";
 
 /**
  * Applying the open play live-sync payload (#233): JSON dates revived, and the server's copy
@@ -9,7 +9,7 @@ export interface OpenPlaySyncData {
   readonly session: SessionRecord;
   readonly players: PlayerRecord[];
   readonly attendance: AttendanceRecord[];
-  readonly startedRounds: StartedRoundRecord[];
+  readonly games: SessionGame[];
 }
 
 /** The sync route's JSON body. */
@@ -34,16 +34,7 @@ export function reviveSyncData(data: OpenPlaySyncData): OpenPlaySyncData {
       startedAt: reviveDate(data.session.startedAt) ?? new Date(),
       endedAt: reviveDate(data.session.endedAt),
     },
-    startedRounds: data.startedRounds.map((sr) => ({
-      ...sr,
-      round: {
-        ...sr.round,
-        createdAt: reviveDate(sr.round.createdAt) ?? new Date(),
-        startedAt: reviveDate(sr.round.startedAt) ?? new Date(),
-        completedAt: reviveDate(sr.round.completedAt),
-      },
-      matches: sr.matches.map((m) => ({ ...m, completedAt: reviveDate(m.completedAt) })),
-    })),
+    games: data.games.map((g) => ({ ...g, game: { ...g.game, completedAt: reviveDate(g.game.completedAt) } })),
   };
 }
 
@@ -63,23 +54,14 @@ export function mergeSyncedAttendance(
 }
 
 /**
- * The server's rounds, with games still being saved here (their ids start with "opt_") added to
- * the first round. Unlike a page refresh (mergeServerGames), only those optimistic games are
- * kept, and they are dropped if the server has no rounds.
+ * The server's games, then games still being saved here (their ids start with "opt_"). Unlike
+ * a page refresh (mergeServerGames), only those optimistic games are kept.
  */
 export function mergeSyncedGames(
-  server: readonly StartedRoundRecord[],
-  local: readonly StartedRoundRecord[],
-): readonly StartedRoundRecord[] {
-  const serverMatchIds = new Set(server.flatMap((sr) => sr.matches.map((m) => m.id)));
-  const pendingLocalMatches = local.flatMap((sr) => sr.matches.filter((m) => !serverMatchIds.has(m.id) && m.id.startsWith("opt_")));
-  const pendingLocalMatchPlayers = local.flatMap((sr) =>
-    sr.matchPlayers.filter((mp) => !serverMatchIds.has(mp.matchId) && mp.matchId.startsWith("opt_")),
-  );
-  if (server.length === 0) return server;
-  return server.map((sr, idx) =>
-    idx === 0
-      ? { ...sr, matches: [...sr.matches, ...pendingLocalMatches], matchPlayers: [...sr.matchPlayers, ...pendingLocalMatchPlayers] }
-      : sr,
-  );
+  server: readonly SessionGame[],
+  local: readonly SessionGame[],
+): readonly SessionGame[] {
+  const serverIds = new Set(server.map((g) => g.game.id));
+  const pending = local.filter((g) => !serverIds.has(g.game.id) && g.game.id.startsWith("opt_"));
+  return pending.length > 0 ? [...server, ...pending] : server;
 }

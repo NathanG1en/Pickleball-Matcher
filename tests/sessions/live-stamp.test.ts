@@ -45,14 +45,20 @@ describe("buildSessionLiveStamp", () => {
 });
 
 describe("buildOpenPlaySyncStamp", () => {
-  const base = buildOpenPlaySyncStamp(session, [player], [{ playerId: "pl-1", joinedRound: 1, leftRound: null }], [{ round, matches: [match], matchPlayers: [] }]);
+  const base = buildOpenPlaySyncStamp(session, [player], [{ playerId: "pl-1", joinedRound: 1, leftRound: null }], [{ game: match, matchPlayers: [] }]);
 
   it("returns an opaque SHA-256 stamp that changes with player or attendance state", () => {
     expect(base).toMatch(/^[a-f0-9]{64}$/);
     expect(base).not.toContain("Alex");
     expect(base).not.toContain("pl-1");
-    expect(buildOpenPlaySyncStamp(session, [{ ...player, name: "Alex B" }], [{ playerId: "pl-1", joinedRound: 1, leftRound: null }], [{ round, matches: [match], matchPlayers: [] }])).not.toBe(base);
-    expect(buildOpenPlaySyncStamp(session, [player], [{ playerId: "pl-1", joinedRound: 1, leftRound: 1 }], [{ round, matches: [match], matchPlayers: [] }])).not.toBe(base);
+    expect(buildOpenPlaySyncStamp(session, [{ ...player, name: "Alex B" }], [{ playerId: "pl-1", joinedRound: 1, leftRound: null }], [{ game: match, matchPlayers: [] }])).not.toBe(base);
+    expect(buildOpenPlaySyncStamp(session, [player], [{ playerId: "pl-1", joinedRound: 1, leftRound: 1 }], [{ game: match, matchPlayers: [] }])).not.toBe(base);
+  });
+
+  it("changes when a game's score or players change", () => {
+    const attendance = [{ playerId: "pl-1", joinedRound: 1, leftRound: null }];
+    expect(buildOpenPlaySyncStamp(session, [player], attendance, [{ game: { ...match, team1Score: 11, team2Score: 4 }, matchPlayers: [] }])).not.toBe(base);
+    expect(buildOpenPlaySyncStamp(session, [player], attendance, [{ game: match, matchPlayers: [{ matchId: match.id, team: 1, playerId: "pl-1" }] }])).not.toBe(base);
   });
 });
 

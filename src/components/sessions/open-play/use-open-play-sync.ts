@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 
-import type { AttendanceRecord, PlayerRecord, SessionRecord, StartedRoundRecord } from "@/lib/domain/types";
+import type { AttendanceRecord, PlayerRecord, SessionRecord, SessionGame } from "@/lib/domain/types";
 import { getSessionPollDelay } from "@/lib/sessions/adaptive-polling";
 import {
   mergeSyncedAttendance,
@@ -27,7 +27,7 @@ export function useOpenPlaySync({
   router,
   setLocalPlayers,
   setLocalAttendance,
-  setLocalStartedRounds,
+  setLocalGames,
   setCurrentSession,
 }: {
   readonly groupId: string;
@@ -37,7 +37,7 @@ export function useOpenPlaySync({
   readonly router: { refresh: () => void };
   readonly setLocalPlayers: Dispatch<SetStateAction<readonly PlayerRecord[]>>;
   readonly setLocalAttendance: Dispatch<SetStateAction<readonly AttendanceRecord[]>>;
-  readonly setLocalStartedRounds: Dispatch<SetStateAction<readonly StartedRoundRecord[]>>;
+  readonly setLocalGames: Dispatch<SetStateAction<readonly SessionGame[]>>;
   readonly setCurrentSession: Dispatch<SetStateAction<SessionRecord>>;
 }): () => void {
   const stampRef = useRef<string>("");
@@ -70,7 +70,7 @@ export function useOpenPlaySync({
         const server = reviveSyncData(res.data);
         setLocalPlayers((prev) => mergeSyncedPlayers(server.players, prev));
         setLocalAttendance((prev) => mergeSyncedAttendance(server.attendance, prev));
-        setLocalStartedRounds((prev) => mergeSyncedGames(server.startedRounds, prev));
+        setLocalGames((prev) => mergeSyncedGames(server.games, prev));
 
         if (server.session.status === "completed" && currentSessionStatus === "active") {
           setCurrentSession(server.session);

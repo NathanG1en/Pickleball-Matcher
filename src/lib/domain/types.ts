@@ -255,6 +255,12 @@ export interface SessionRecord {
   version: number;
   type?: SessionType;
   name?: string | null;
+  /**
+   * Open play only (#230): when the session was last set up on the clock, created or moved
+   * to a new date while active. It counts as activity for the inactivity close. Left out
+   * when not set.
+   */
+  recordedAt?: Date | null;
 }
 
 export interface PartnerRequestView {
@@ -314,6 +320,30 @@ export interface MatchRecord {
   team2Score: number | null;
   completedAt: Date | null;
   version: number;
+}
+
+/** A game's own fields, wherever it is filed. */
+export type GameFields = Omit<MatchRecord, "roundId">;
+
+/** An open play game (#230): filed against its session, not a round. */
+export interface SessionGameRecord extends GameFields {
+  readonly sessionId: string;
+}
+
+/**
+ * Games shown together, with the round they were played in if they have one. A
+ * StartedRoundRecord fits; open play's games form one group with no round (#230).
+ */
+export interface GameGroup {
+  readonly round?: Pick<RoundRecord, "status" | "roundNumber">;
+  readonly matches: readonly GameFields[];
+  readonly matchPlayers: readonly MatchPlayerRecord[];
+}
+
+/** An open play game with who played on each side. */
+export interface SessionGame {
+  readonly game: SessionGameRecord;
+  readonly matchPlayers: readonly MatchPlayerRecord[];
 }
 
 export interface MatchPlayerRecord {
@@ -682,11 +712,10 @@ export interface LiveStampRound {
 }
 
 /**
- * The fields of a round the Open Play sync poll reads (#234): what its stamp and the
- * inactivity check use. A full StartedRoundRecord satisfies it.
+ * The fields of an open play session's games the sync poll reads (#234, #230): what its
+ * stamp and the inactivity check use. A list of SessionGame satisfies it.
  */
-export interface OpenPlaySyncRound {
-  readonly round: Pick<RoundRecord, "id" | "status" | "createdAt" | "startedAt" | "completedAt" | "version">;
-  readonly matches: readonly Pick<MatchRecord, "id" | "courtNumber" | "status" | "team1Score" | "team2Score" | "completedAt">[];
+export interface OpenPlaySyncGame {
+  readonly game: Pick<SessionGameRecord, "id" | "courtNumber" | "status" | "team1Score" | "team2Score" | "completedAt">;
   readonly matchPlayers: readonly Pick<MatchPlayerRecord, "matchId" | "team" | "playerId">[];
 }
