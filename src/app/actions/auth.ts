@@ -6,7 +6,6 @@ import { getActionRepository, requirePlayer } from "@/app/actions/action-context
 import { createAccountGroupSchema } from "@/lib/validation/group";
 
 import { runAction, type ActionResult } from "@/app/actions/action-result";
-export type { ActionResult };
 
 export async function createAccountGroupAction(input: unknown): Promise<ActionResult<{ groupId: string; name: string }>> {
   return runAction(input, {
