@@ -2,14 +2,23 @@ import type { DomainRepository, GroupRepository } from "@/lib/domain/repositorie
 import { replayRatings } from "@/lib/domain/rating-replay";
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import type { PlayerRecord } from "@/lib/domain/types";
+import { conflict, notFound } from "@/lib/domain/errors";
 
 const SHARED_GAME_LINK = "Cannot link: these players played in the same match.";
 const SHARED_GAME_CLAIM = "Cannot claim: this guest and your account played in the same match.";
+const LINK_TO_ACCOUNT_FAILED = "Unable to link guest player to that account.";
+const CLAIM_FAILED = "Unable to claim this guest profile.";
+const LINK_TO_PROFILE_FAILED = "Unable to link to that guest profile.";
 
 /** The roster row as screens read it, rating joined in (#229). */
-async function readPlayer(tx: GroupRepository, groupId: string, playerId: string): Promise<PlayerRecord | null> {
+async function findPlayer(tx: GroupRepository, groupId: string, playerId: string): Promise<PlayerRecord | null> {
   const roster = await tx.listPlayers(groupId, { includeInactive: true });
   return roster.find((player) => player.id === playerId) ?? null;
+}
+
+/** findPlayer for a row the write just saved: refused with `missing` if it is gone. */
+async function readPlayer(tx: GroupRepository, groupId: string, playerId: string, missing: string): Promise<PlayerRecord> {
+  return (await findPlayer(tx, groupId, playerId)) ?? notFound(missing);
 }
 
 /**
@@ -18,6 +27,9 @@ async function readPlayer(tx: GroupRepository, groupId: string, playerId: string
  * rating win, when a guest's history folds into another roster row and when the row
  * converts, which guest profiles go away, and what to replay. Each method is one
  * transaction. tests/fixtures/guest-rules-contract.ts pins the results.
+ *
+ * Refusals throw DomainError (#289) with the message the player sees, which rolls the
+ * transaction back.
  */
 export class GuestIdentityService {
   constructor(private readonly repository: DomainRepository) {}
@@ -25,19 +37,19 @@ export class GuestIdentityService {
   /**
    * Links a guest roster row to a player account. If the account already has a row in the
    * group, the guest's history folds into it; otherwise the guest row becomes the account's.
-   * Null when the account or guest row is missing, or the row already has an account.
+   * Refused when the account or guest row is missing, or the row already has an account.
    */
-  linkGuestPlayer(groupId: string, playerId: string, accountId: string): Promise<PlayerRecord | null> {
+  linkGuestPlayer(groupId: string, playerId: string, accountId: string): Promise<PlayerRecord> {
     return this.repository.transaction(async (tx) => {
       // Keep the rating baseline stable through linking and replay, including maintenance corrections.
       await tx.lockSynergyState();
       const account = await tx.lockPlayerAccount(accountId);
-      if (!account) return null;
+      if (!account) return notFound(LINK_TO_ACCOUNT_FAILED);
       const guest = await tx.getRosterEntry(groupId, playerId);
-      if (!guest || guest.accountId) return null;
+      if (!guest || guest.accountId) return notFound(LINK_TO_ACCOUNT_FAILED);
       const oldGuestAccountId = guest.guestAccountId ?? null;
 
-      if (await tx.sharedAGame([playerId], { accountId })) throw new Error(SHARED_GAME_LINK);
+      if (await tx.sharedAGame([playerId], { accountId })) conflict(SHARED_GAME_LINK);
 
       const existing = await tx.findRosterEntry(groupId, { accountId });
       if (existing) {
@@ -49,7 +61,7 @@ export class GuestIdentityService {
         });
         if (oldGuestAccountId) await tx.deleteGuestAccount(oldGuestAccountId, { onlyIfUnused: true });
         await replayRatingsAndSynergies(groupId, tx);
-        return readPlayer(tx, groupId, existing.id);
+        return readPlayer(tx, groupId, existing.id, LINK_TO_ACCOUNT_FAILED);
       }
 
       const converted = await tx.updateRosterEntry(playerId, {
@@ -60,29 +72,29 @@ export class GuestIdentityService {
         // The row takes the account's competitor, and with it the account's rating (#229).
         active: true,
       }, { onlyIfGuest: true });
-      if (!converted) return null;
+      if (!converted) return notFound(LINK_TO_ACCOUNT_FAILED);
       if (oldGuestAccountId) await tx.deleteGuestAccount(oldGuestAccountId, { onlyIfUnused: true });
       await replayRatingsAndSynergies(groupId, tx);
-      return readPlayer(tx, groupId, converted.id);
+      return readPlayer(tx, groupId, converted.id, LINK_TO_ACCOUNT_FAILED);
     });
   }
 
   /**
    * Claims a guest profile for a player account in every group the guest played in, then
-   * deletes the guest profile. Null when the account or guest profile is missing.
+   * deletes the guest profile. Refused when the account or guest profile is missing.
    */
   claimGuestAccount(
     guestAccountId: string,
     accountId: string,
-  ): Promise<{ username: string; mergedGroupIds: readonly string[] } | null> {
+  ): Promise<{ username: string; mergedGroupIds: readonly string[] }> {
     return this.repository.transaction(async (tx) => {
       await tx.lockSynergyState();
       const account = await tx.lockPlayerAccount(accountId);
-      if (!account) return null;
-      if (!(await tx.lockGuestAccount(guestAccountId))) return null;
+      if (!account) return notFound(CLAIM_FAILED);
+      if (!(await tx.lockGuestAccount(guestAccountId))) return notFound(CLAIM_FAILED);
 
       const entries = await tx.listGuestProfileEntries(guestAccountId);
-      if (await tx.sharedAGame(entries.map((entry) => entry.id), { accountId })) throw new Error(SHARED_GAME_CLAIM);
+      if (await tx.sharedAGame(entries.map((entry) => entry.id), { accountId })) conflict(SHARED_GAME_CLAIM);
 
       const mergedGroupIds: string[] = [];
       for (const guest of entries.filter((entry) => !entry.accountId)) {
@@ -116,18 +128,18 @@ export class GuestIdentityService {
    * Moves a guest roster row (and every other row of its guest profile) onto another guest
    * profile. Where the target profile already has a row in a group the history folds into
    * it; elsewhere the row switches profile. The profile keeps the target's starting rating
-   * unless `startingRatingSource` is "source". Null when a record is missing or the row has
-   * an account.
+   * unless `startingRatingSource` is "source". Refused when a record is missing or the row
+   * has an account.
    */
   linkGuestToGuestAccount(
     groupId: string,
     playerId: string,
     targetGuestAccountId: string,
     options?: { startingRatingSource?: "source" | "target" },
-  ): Promise<PlayerRecord | null> {
+  ): Promise<PlayerRecord> {
     return this.repository.transaction(async (tx) => {
       const source = await tx.getRosterEntry(groupId, playerId);
-      if (!source || source.accountId) return null;
+      if (!source || source.accountId) return notFound(LINK_TO_PROFILE_FAILED);
       const oldGuestAccountId = source.guestAccountId ?? null;
 
       // Lock both guest profiles in a fixed order so concurrent links cannot deadlock.
@@ -135,10 +147,10 @@ export class GuestIdentityService {
         await tx.lockGuestAccount(id);
       }
       const targetGuest = await tx.getGuestAccount(targetGuestAccountId);
-      if (!targetGuest) return null;
+      if (!targetGuest) return notFound(LINK_TO_PROFILE_FAILED);
       const sourceGuest = oldGuestAccountId ? await tx.getGuestAccount(oldGuestAccountId) : null;
       const chosenInitialRating = options?.startingRatingSource === "source"
-        ? sourceGuest?.initialRating ?? (await readPlayer(tx, groupId, playerId))?.initialRating ?? targetGuest.initialRating
+        ? sourceGuest?.initialRating ?? (await findPlayer(tx, groupId, playerId))?.initialRating ?? targetGuest.initialRating
         : targetGuest.initialRating;
 
       const targetEntries = await tx.listGuestProfileEntries(targetGuestAccountId);
@@ -147,12 +159,12 @@ export class GuestIdentityService {
         .some((entry) => entry.initialRatingEdited);
 
       if (oldGuestAccountId === targetGuestAccountId) {
-        return readPlayer(tx, groupId, playerId);
+        return readPlayer(tx, groupId, playerId, LINK_TO_PROFILE_FAILED);
       }
 
       const sourceEntries = oldGuestAccountId ? sourceProfileEntries : [source];
       if (await tx.sharedAGame(sourceEntries.map((entry) => entry.id), { guestAccountId: targetGuestAccountId })) {
-        throw new Error(SHARED_GAME_LINK);
+        conflict(SHARED_GAME_LINK);
       }
 
       let resultPlayerId = playerId;
@@ -180,7 +192,7 @@ export class GuestIdentityService {
       if (oldGuestAccountId) await tx.deleteGuestAccount(oldGuestAccountId, { onlyIfUnused: true });
       await replayRatings(groupId, tx);
 
-      return readPlayer(tx, groupId, resultPlayerId);
+      return readPlayer(tx, groupId, resultPlayerId, LINK_TO_PROFILE_FAILED);
     });
   }
 
@@ -196,13 +208,13 @@ export class GuestIdentityService {
   ): Promise<PlayerRecord> {
     return this.repository.transaction(async (tx) => {
       const target = await tx.getRosterEntry(groupId, targetPlayerId);
-      if (!target || target.accountId) throw new Error("Target player is not a valid guest player in this group.");
+      if (!target || target.accountId) notFound("Target player is not a valid guest player in this group.");
       const sources = sourcePlayerIds.filter((id) => id !== targetPlayerId);
       const sourceProfileIds = new Set<string>();
       for (const id of sources) {
         const entry = await tx.getRosterEntry(groupId, id);
         if (!entry || entry.accountId) {
-          throw new Error("One or more players to merge are not valid guest players in this group.");
+          notFound("One or more players to merge are not valid guest players in this group.");
         }
         if (entry.guestAccountId && entry.guestAccountId !== target.guestAccountId) sourceProfileIds.add(entry.guestAccountId);
       }
@@ -215,9 +227,7 @@ export class GuestIdentityService {
       for (const id of sourceProfileIds) await tx.deleteGuestAccount(id, { onlyIfUnused: true });
       await replayRatings(groupId, tx);
 
-      const merged = await readPlayer(tx, groupId, targetPlayerId);
-      if (!merged) throw new Error("Failed to retrieve merged player.");
-      return merged;
+      return readPlayer(tx, groupId, targetPlayerId, "Failed to retrieve merged player.");
     });
   }
 }

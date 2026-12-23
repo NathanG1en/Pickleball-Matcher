@@ -143,10 +143,10 @@ export function guestRulesContract(repository: () => DomainRepository | Promise<
     expect(await view(repo)).toEqual(before);
   });
 
-  it("returns null when linking an account player or an unknown account", async () => {
+  it("refuses to link an account player or an unknown account", async () => {
     const repo = await seed();
-    expect(await new GuestIdentityService(repo).linkGuestPlayer("g1", "riley_g1", "acc_sam")).toBeNull();
-    expect(await new GuestIdentityService(repo).linkGuestPlayer("g1", "hal", "acc_missing")).toBeNull();
+    await expect(new GuestIdentityService(repo).linkGuestPlayer("g1", "riley_g1", "acc_sam")).rejects.toThrow("Unable to link guest player to that account.");
+    await expect(new GuestIdentityService(repo).linkGuestPlayer("g1", "hal", "acc_missing")).rejects.toThrow("Unable to link guest player to that account.");
   });
 
   it("claims a guest profile across groups, folding where the account plays and converting elsewhere", async () => {
@@ -162,7 +162,7 @@ export function guestRulesContract(repository: () => DomainRepository | Promise<
     const before = await view(repo);
     await expect(new GuestIdentityService(repo).claimGuestAccount("guest_f1", "acc_riley")).rejects.toThrow("Cannot claim: this guest and your account played in the same match.");
     expect(await view(repo)).toEqual(before);
-    expect(await new GuestIdentityService(repo).claimGuestAccount("guest_missing", "acc_riley")).toBeNull();
+    await expect(new GuestIdentityService(repo).claimGuestAccount("guest_missing", "acc_riley")).rejects.toThrow("Unable to claim this guest profile.");
   });
 
   it("links a guest to another guest profile in the same group, keeping the source starting rating when asked", async () => {
@@ -185,7 +185,7 @@ export function guestRulesContract(repository: () => DomainRepository | Promise<
     expect(await view(repo)).toEqual(before);
     expect((await new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "gus", "guest_gus"))?.id).toBe("gus");
     expect(await view(repo)).toEqual(before);
-    expect(await new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "riley_g1", "guest_gus")).toBeNull();
+    await expect(new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "riley_g1", "guest_gus")).rejects.toThrow("Unable to link to that guest profile.");
   });
 
   it("merges guest duplicates into one roster entry under a trimmed name", async () => {

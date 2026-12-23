@@ -388,10 +388,6 @@ export async function linkGuestPlayerAction(
       values.targetAccountId,
     );
 
-    if (!linked) {
-      return { ok: false, error: "Unable to link guest player to that account." };
-    }
-
     try {
       await replayRatings(values.groupId, repository);
     } catch {
@@ -1039,9 +1035,6 @@ export async function linkGuestToGuestAccountAction(
         ? { startingRatingSource: values.startingRatingSource }
         : undefined,
     );
-    if (!linked) {
-      return { ok: false, error: "Unable to link to that guest profile." };
-    }
 
     try {
       for (const groupId of affectedGroupIds) {
@@ -1079,9 +1072,6 @@ export async function claimGuestProfileAction(
     }
 
     const result = await new GuestIdentityService(repository).claimGuestAccount(guest.id, callerAccountId);
-    if (!result) {
-      return { ok: false, error: "Unable to claim this guest profile." };
-    }
 
     try {
       for (const groupId of result.mergedGroupIds) {
