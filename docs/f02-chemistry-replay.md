@@ -63,7 +63,7 @@ To close that race, Open Play submission and editing now use the same transactio
 | Actions | `src/app/actions/sessions.ts`, `src/app/actions/open-play.ts` | Transactional session deletion and Open Play saves. |
 | Persistence contract | `src/lib/domain/repositories.ts`, `src/lib/domain/rating-types.ts` | Lock/replacement methods and replay eligibility metadata. |
 | Postgres | `src/lib/db/postgres-repositories.ts` | Eligibility query, advisory lock, bulk replacement, weighted-state reads. |
-| Test adapters | `src/test-support/in-memory-repositories.ts`, `tests/simulations/sqlite-repositories.ts` | Match the new interface and eligibility metadata. The SQLite simulation adapter retains its existing chemistry storage stubs. |
+| Test adapters | `src/test-support/in-memory-repositories.ts` (areas in `src/test-support/in-memory/`), `tests/simulations/sqlite-repositories.ts` | Match the new interface and eligibility metadata. The SQLite simulation adapter retains its existing chemistry storage stubs. |
 | Regression tests | `tests/domain/session-synergy.test.ts`, `tests/domain/synergy-replay.test.ts`, `tests/actions/open-play.test.ts`, `tests/actions/session-deletion.test.ts` | Corrections, chronology, cross-group effects, idempotence, removal, and rollback. |
 | Postgres regressions | `tests/integration/synergy-replay.test.ts`, `tests/integration/synergy-concurrency.test.ts` | Weighted-state persistence, replacement/removal, concurrent normal/Open Play corrections. |
 | Browser regressions | `tests/e2e/corrections.spec.ts`, `tests/e2e/open-play.spec.ts` | Profile chemistry after real normal/Open Play edits and refreshes. |
