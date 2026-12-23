@@ -1,6 +1,6 @@
 import postgres from "postgres";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { PostgresCourtPollRepository } from "@/lib/polls/repository";
+import { PostgresCourtPollRepository } from "@/lib/polls/postgres-court-poll-repository";
 import { insertCompetitors } from "../fixtures/competitors";
 
 const sql = postgres(

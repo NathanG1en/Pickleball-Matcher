@@ -6,7 +6,7 @@ import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
 import { DomainError } from "@/lib/domain/errors";
 import { AppError } from "@/lib/errors/app-error";
 import { isUniqueViolation } from "@/lib/errors/unique-violation";
-import { PollError } from "@/lib/polls/repository";
+import { PollError } from "@/lib/polls/errors";
 
 vi.mock("server-only", () => ({}));
 

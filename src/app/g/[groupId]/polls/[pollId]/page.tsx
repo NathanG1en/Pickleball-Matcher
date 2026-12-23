@@ -4,7 +4,8 @@ import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/act
 import { BackButton } from "@/components/ui/back-button";
 import { CourtPollClient } from "@/components/polls/court-poll-client";
 import { getPollRepository, getPushTransport } from "@/lib/polls/context";
-import { PollError, serializePollDetails } from "@/lib/polls/repository";
+import { serializePollDetails } from "@/lib/polls/details";
+import { PollError } from "@/lib/polls/errors";
 import { getCourtPollForViewer } from "@/lib/polls/service";
 import type { CourtPollVoter } from "@/lib/polls/types";
 

@@ -9,7 +9,8 @@ import { getDatabase } from "@/lib/db/server-database";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { SessionServiceDependencies } from "@/lib/domain/types";
 import { WebPushTransport, type PushTransport } from "@/lib/polls/push";
-import { PostgresCourtPollRepository, type CourtPollRepository } from "@/lib/polls/repository";
+import { PostgresCourtPollRepository } from "@/lib/polls/postgres-court-poll-repository";
+import type { CourtPollRepository } from "@/lib/polls/repository";
 
 /**
  * The composition root (#232): every server-side dependency is chosen here and only here.
