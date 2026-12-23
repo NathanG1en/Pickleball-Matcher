@@ -1,14 +1,19 @@
 "use server";
-import { can, getGroupAccess } from "@/app/actions/group-access";
+import { getGroupAccess } from "@/app/actions/group-access";
 
-import { guardAction, runAction, whenUniqueViolation } from "@/app/actions/action-result";
+import { domainRefusal, guardAction, runAction, whenUniqueViolation } from "@/app/actions/action-result";
 import type { ActionResult } from "@/app/actions/action-result";
 import { publicErrorMessage } from "@/lib/errors/public-error";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { compare, hash } from "bcryptjs";
 import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { getActionRepository, getActivePlayerAccountId, getLoginThrottle, requirePlayer } from "@/app/actions/action-context";
+import {
+  getActionRepository,
+  getActivePlayerAccountId,
+  getLoginThrottle,
+  getPlayerAccountService,
+  requirePlayer,
+} from "@/app/actions/action-context";
+import { PlayerAccountService } from "@/lib/domain/player-account-service";
 import { clientAddressFrom, lockedOutMessage, loginSubjectHash } from "@/lib/auth/login-throttle";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import { createPlayerSession, PLAYER_SESSION_COOKIE, playerSessionCookieOptions } from "@/lib/auth/player-session";
@@ -38,9 +43,10 @@ import {
   neonVerifyEmailOtp,
 } from "@/lib/auth/neon-auth";
 
-const PASSWORD_HASH_COST = 12;
-const DUMMY_PASSWORD_HASH = "$2b$12$yoKkl6R41eRMnWhvkZXPwee8aIS8qKjN5GbU0DiCsria7Dpjo5rDC";
-const DEFAULT_RATING = { beginner: 900, intermediate: 1_000, advanced: 1_100 } as const;
+// The account rules live in lib/domain/player-account-service.ts (#288). These actions parse
+// input and keep what belongs to the request: cookies, the sign-in throttle, Neon Auth calls
+// and page refreshes. A service refusal throws DomainError; actions that hide error details
+// still show refusals through `onError: domainRefusal` (#289).
 
 function getAppBaseUrl(): string {
   if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
@@ -87,13 +93,13 @@ export async function playerSignupAction(input: unknown): Promise<PlayerActionRe
       : undefined;
 
   const usernameValidation = playerSignupSchema.shape.username.safeParse(submittedUsername);
-  const repository = getActionRepository();
+  const service = getPlayerAccountService();
   let usernameTaken = false;
   let emailTaken = false;
 
   if (usernameValidation.success) {
     try {
-      usernameTaken = Boolean(await repository.getPlayerAccountByUsername(submittedUsername));
+      usernameTaken = await service.isUsernameTaken(submittedUsername);
     } catch {
       return { ok: false, error: "Unable to check username availability. Please try again." };
     }
@@ -101,7 +107,7 @@ export async function playerSignupAction(input: unknown): Promise<PlayerActionRe
 
   if (submittedEmail) {
     try {
-      emailTaken = Boolean(await repository.getPlayerAccountByEmail(submittedEmail));
+      emailTaken = await service.isEmailTaken(submittedEmail);
     } catch {
       return { ok: false, error: "Unable to check email availability. Please try again." };
     }
@@ -120,7 +126,6 @@ export async function playerSignupAction(input: unknown): Promise<PlayerActionRe
     return { ok: false, error: "Please check your player details and try again.", fieldErrors };
   }
 
-  const username = parsed.data.username.toLowerCase();
   return guardAction({
     fallback: "Unable to create player account.",
     onError: whenUniqueViolation({ ok: false, error: "That username or email is already taken.", fieldErrors: { username: ["That username is already taken."] } }),
@@ -135,54 +140,15 @@ export async function playerSignupAction(input: unknown): Promise<PlayerActionRe
         fieldErrors,
       };
     }
-    const accountId = `usr_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
-    const emailToSave = submittedEmail || null;
-    const account = {
-      id: accountId,
-      username,
-      name: parsed.data.name,
-      gender: parsed.data.gender,
-      passwordHash: await hash(parsed.data.password, PASSWORD_HASH_COST),
-      skillLevel: parsed.data.skillLevel,
-      initialRating: parsed.data.customRating ? parsed.data.initialRating : DEFAULT_RATING[parsed.data.skillLevel],
-      email: emailToSave,
-      emailVerified: false,
-      createdAt: new Date(),
-    };
-    const rawToken = randomBytes(32).toString("hex");
-    const tokenHash = createHash("sha256").update(rawToken).digest("hex");
-    // The account and its first verification link are created together (#225).
-    await repository.transaction(async (transaction) => {
-      await transaction.createPlayerAccount(account);
-      if (emailToSave) {
-        await transaction.createEmailVerificationToken({
-            id: `evt_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
-            accountId,
-            email: emailToSave,
-            tokenHash,
-            expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
-            createdAt: new Date(),
-          });
-      }
-    });
-    // Best effort, outside the transaction: a failed write here must not undo the signup.
-    const { DEFAULT_UI_PREFERENCES } = await import("@/lib/preferences/ui-preferences");
-    await repository
-      .updatePlayerAccountUiPreferences(accountId, {
-        ...DEFAULT_UI_PREFERENCES,
-        onboardingStatus: "pending",
-      })
-      .catch(() => {});
+    const email = submittedEmail || null;
+    const { accountId } = await getPlayerAccountService().signUp({ ...parsed.data, email });
 
-    if (emailToSave) {
-
-      if (isNeonAuthConfigured()) {
-        await neonTriggerEmailVerification({
-          email: emailToSave,
-          password: parsed.data.password,
-          name: parsed.data.name,
-        }).catch(() => {});
-      }
+    if (email && isNeonAuthConfigured()) {
+      await neonTriggerEmailVerification({
+        email,
+        password: parsed.data.password,
+        name: parsed.data.name,
+      }).catch(() => {});
     }
 
     const token = await createPlayerSession(accountId);
@@ -205,50 +171,20 @@ export async function completeGoogleSignupAction(input: unknown): Promise<Player
   if (!pending) {
     return { ok: false, error: "Your Google sign-in timed out. Go back and choose Continue with Google again." };
   }
+  const takenUsername = whenUniqueViolation({ ok: false, error: "That username is already taken.", fieldErrors: { username: ["That username is already taken."] } });
   return runAction(input, {
     schema: completeGoogleSignupSchema,
     invalid: { message: "Please check your player details and try again.", fieldErrors: true },
     fallback: "Couldn't create your account. Please try again.",
     hideErrorDetails: true,
-    onError: whenUniqueViolation({ ok: false, error: "That username is already taken.", fieldErrors: { username: ["That username is already taken."] } }),
+    onError: (error) => domainRefusal(error) ?? takenUsername(error),
   }, async (data) => {
-    const repository = getActionRepository();
-    const username = data.username.toLowerCase();
-
     // Someone may have taken the email (or username) since Google sign-in started.
-    const existingForEmail = await repository.getPlayerAccountByEmail(pending.email);
-    if (existingForEmail) {
-      await clearPendingGoogleSignup();
-      const token = await sessionTokenForAccount(repository, existingForEmail.id);
-      (await cookies()).set(PLAYER_SESSION_COOKIE, token, playerSessionCookieOptions);
-      return { ok: true, data: { accountId: existingForEmail.id } };
-    }
-    if (await repository.getPlayerAccountByUsername(username)) {
-      return { ok: false, error: "That username is already taken.", fieldErrors: { username: ["That username is already taken."] } };
-    }
-
-    const accountId = `usr_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
-    await repository.createPlayerAccount({
-      id: accountId,
-      username,
-      name: data.name,
-      gender: data.gender,
-      passwordHash: null,
-      skillLevel: data.skillLevel,
-      initialRating: data.initialRating,
-      email: pending.email,
-      emailVerified: true,
-      createdAt: new Date(),
-    });
-    const { DEFAULT_UI_PREFERENCES } = await import("@/lib/preferences/ui-preferences");
-    await repository
-      .updatePlayerAccountUiPreferences(accountId, {
-        ...DEFAULT_UI_PREFERENCES,
-        onboardingStatus: "pending",
-      })
-      .catch(() => {});
+    const { accountId, existing } = await getPlayerAccountService().completeGoogleSignup(pending.email, data);
     await clearPendingGoogleSignup();
-    const token = await createPlayerSession(accountId);
+    const token = existing
+      ? await sessionTokenForAccount(getActionRepository(), accountId)
+      : await createPlayerSession(accountId);
     (await cookies()).set(PLAYER_SESSION_COOKIE, token, playerSessionCookieOptions);
     return { ok: true, data: { accountId } };
   });
@@ -283,12 +219,8 @@ export async function playerLoginAction(input: unknown): Promise<PlayerActionRes
     const gate = await throttleRecord("check");
     if (!gate.allowed) return { ok: false, error: lockedOutMessage(gate.retryAfterSeconds) };
 
-    let account = await repository.getPlayerAccountByUsername(rawIdentifier);
+    const account = await getPlayerAccountService().authenticate(rawIdentifier, values.password);
     if (!account) {
-      account = await repository.getPlayerAccountByEmail(rawIdentifier);
-    }
-    const validPassword = await compare(values.password, account?.passwordHash ?? DUMMY_PASSWORD_HASH);
-    if (!account || !validPassword) {
       const after = await throttleRecord("failure");
       if (!after.allowed) return { ok: false, error: lockedOutMessage(after.retryAfterSeconds) };
       return { ok: false, error: "Unable to sign in. Check your username or email and password." };
@@ -320,18 +252,7 @@ export async function updatePlayerProfileAction(input: unknown): Promise<PlayerA
     fallback: "Unable to update your profile.",
     hideErrorDetails: true,
   }, async (values) => {
-    const accountId = await requirePlayer();
-    const repository = getActionRepository();
-    const existing = await repository.getPlayerAccount(accountId);
-    // Save the whole profile or none of it (#225).
-    await repository.transaction(async (transaction) => {
-      if (values.name !== undefined && (!existing || existing.name !== values.name)) {
-        await transaction.updatePlayerAccountName(accountId, values.name);
-      }
-      if (values.gender !== undefined && (!existing || existing.gender !== values.gender)) {
-        await transaction.updatePlayerAccountGender(accountId, values.gender);
-      }
-    });
+    await getPlayerAccountService().updateProfile(await requirePlayer(), values);
     return { ok: true, data: undefined };
   });
 }
@@ -343,13 +264,7 @@ export async function updatePlayerGenderAction(input: unknown): Promise<PlayerAc
     fallback: "Unable to update your gender.",
     hideErrorDetails: true,
   }, async (values) => {
-    const accountId = await requirePlayer();
-    const repository = getActionRepository();
-    const existing = await repository.getPlayerAccount(accountId);
-    if (existing && existing.gender === values.gender) {
-      return { ok: true, data: { gender: values.gender } };
-    }
-    await repository.updatePlayerAccountGender(accountId, values.gender);
+    await getPlayerAccountService().updateGender(await requirePlayer(), values.gender);
     return { ok: true, data: { gender: values.gender } };
   });
 }
@@ -376,9 +291,7 @@ export async function updatePlayerAvatarAction(input: unknown): Promise<
     fallback: "Unable to update your avatar.",
     hideErrorDetails: true,
   }, async () => {
-    const accountId = await requirePlayer();
-    const repository = getActionRepository();
-    await repository.updatePlayerAccountAvatar(accountId, avatarColor, avatarIcon);
+    await getPlayerAccountService().updateAvatar(await requirePlayer(), avatarColor, avatarIcon);
     return { ok: true, data: { avatarColor, avatarIcon } };
   });
 }
@@ -396,15 +309,7 @@ export async function updatePlayerUsernameAction(input: unknown): Promise<Player
     fallback: "Unable to update username.",
     onError: whenUniqueViolation({ ok: false, error: "That username is already taken." }),
   }, async (data) => {
-    const username = data.username.toLowerCase();
-
-    const accountId = await requirePlayer();
-    const repository = getActionRepository();
-    const existing = await repository.getPlayerAccountByUsername(username);
-    if (existing && existing.id !== accountId) {
-      return { ok: false, error: "That username is already taken." };
-    }
-    await repository.updatePlayerAccountUsername(accountId, username);
+    const username = await getPlayerAccountService().changeUsername(await requirePlayer(), data.username);
     return { ok: true, data: { username } };
   });
 }
@@ -422,12 +327,7 @@ export async function checkUsernameAvailabilityAction(input: unknown): Promise<{
   }
   try {
     const accountId = await getActivePlayerAccountId();
-    const repository = getActionRepository();
-    const existing = await repository.getPlayerAccountByUsername(normalized);
-    if (existing && existing.id !== accountId) {
-      return { available: false };
-    }
-    return { available: true };
+    return { available: await getPlayerAccountService().isUsernameAvailable(accountId, normalized) };
   } catch {
     return { available: true };
   }
@@ -439,10 +339,9 @@ export async function joinPublicGroupAction(input: unknown): Promise<PlayerActio
     invalid: "Choose a valid group.",
     fallback: "Unable to join this group. Please sign in and try again.",
     hideErrorDetails: true,
+    onError: domainRefusal,
   }, async (values) => {
-    const accountId = await requirePlayer();
-    const player = await getActionRepository().joinPublicGroup(accountId, values.groupId);
-    if (!player) return { ok: false, error: "This group is private or no longer available." };
+    await getPlayerAccountService().joinPublicGroup(await requirePlayer(), values.groupId);
     return { ok: true, data: { groupId: values.groupId } };
   });
 }
@@ -453,15 +352,12 @@ export async function leavePublicGroupAction(input: unknown): Promise<PlayerActi
     invalid: "Choose a valid group.",
     fallback: "Unable to leave this group. Please sign in and try again.",
     hideErrorDetails: true,
+    onError: domainRefusal,
   }, async (values) => {
     const accountId = await requirePlayer();
-    const repository = getActionRepository();
-    const group = await repository.getGroup(values.groupId);
-    if ((await can(await getGroupAccess(values.groupId, { group, accountId }), "host")).allowed) {
-      return { ok: false, error: "Hosts cannot leave their own group." };
-    }
-    const left = await repository.leavePublicGroup(accountId, values.groupId);
-    if (!left) return { ok: false, error: "You are no longer a member of this group." };
+    const group = await getActionRepository().getGroup(values.groupId);
+    const access = await getGroupAccess(values.groupId, { group, accountId });
+    await getPlayerAccountService().leaveGroup(access, accountId, values.groupId);
     return { ok: true, data: { groupId: values.groupId } };
   });
 }
@@ -472,13 +368,9 @@ export async function joinGroupViaInviteAction(input: unknown): Promise<PlayerAc
     invalid: "Choose a valid group.",
     fallback: "Unable to join this group. Please sign in and try again.",
     hideErrorDetails: true,
+    onError: domainRefusal,
   }, async (values) => {
-    const accountId = await requirePlayer();
-    const repository = getActionRepository();
-    const group = await repository.getGroup(values.groupId);
-    if (!group) return { ok: false, error: "This group does not exist." };
-    const player = await repository.addPlayerToGroup(accountId, values.groupId);
-    if (!player) return { ok: false, error: "Unable to join this group." };
+    await getPlayerAccountService().joinGroupViaInvite(await requirePlayer(), values.groupId);
     revalidatePath(`/g/${values.groupId}`);
     revalidatePath(`/g/${values.groupId}/join`);
     revalidatePath(`/g/${values.groupId}/players`);
@@ -513,18 +405,12 @@ export async function requestPasswordResetAction(
     hideErrorDetails: true,
   }, async (data) => {
     const identifier = data.identifier.toLowerCase();
-
-    const repository = getActionRepository();
-    let account = await repository.getPlayerAccountByUsername(identifier);
-    if (!account && identifier.includes("@")) {
-      account = await repository.getPlayerAccountByEmail(identifier);
-    }
+    const issued = await getPlayerAccountService().requestPasswordReset(identifier);
 
     let localDevUrl: string | undefined;
-
-    if (account && account.email) {
+    if (issued) {
       if (isNeonAuthConfigured()) {
-        const otpRes = await neonSendPasswordResetOtp(account.email).catch((err) => ({
+        const otpRes = await neonSendPasswordResetOtp(issued.email).catch((err) => ({
           success: false,
           error: publicErrorMessage(err, "Network error"),
         }));
@@ -532,24 +418,8 @@ export async function requestPasswordResetAction(
           console.error("[Neon Auth] Password reset OTP failed:", otpRes.error);
         }
       }
-
-      const rawToken = randomBytes(32).toString("hex");
-      const tokenHash = createHash("sha256").update(rawToken).digest("hex");
-      const accountIdForReset = account.id;
-      // Replace older links with the new one in one step (#225).
-      await repository.transaction(async (transaction) => {
-        await transaction.deletePasswordResetTokensForAccount(accountIdForReset);
-        await transaction.createPasswordResetToken({
-          id: `rst_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
-          accountId: accountIdForReset,
-          tokenHash,
-          expiresAt: new Date(Date.now() + 60 * 60 * 1000), // 1 hour
-          createdAt: new Date(),
-        });
-      });
-
       if (process.env.NODE_ENV !== "production") {
-        localDevUrl = `${getAppBaseUrl()}/reset-password?token=${rawToken}`;
+        localDevUrl = `${getAppBaseUrl()}/reset-password?token=${issued.reset.rawToken}`;
       }
     } else if (identifier.includes("@")) {
       if (isNeonAuthConfigured()) {
@@ -573,62 +443,29 @@ export async function resetPasswordAction(input: unknown): Promise<PlayerActionR
     invalid: "Password must be at least 10 characters.",
     fallback: "Unable to reset password. Please try again.",
     hideErrorDetails: true,
+    onError: domainRefusal,
   }, async (data) => {
-    if (Buffer.byteLength(data.password, "utf8") > 72) {
-      return { ok: false, error: "Password must be 72 bytes or fewer." };
-    }
-
+    const service = getPlayerAccountService();
     const repository = getActionRepository();
-    const tokenHash = createHash("sha256").update(data.token).digest("hex");
-    const tokenRecord = await repository.getPasswordResetToken(tokenHash);
-
-    if (tokenRecord) {
-      if (new Date() > tokenRecord.expiresAt) {
-        return { ok: false, error: "This reset code or link is invalid or has expired. Please request a new one." };
-      }
-      const newHash = await hash(data.password, PASSWORD_HASH_COST);
-      const signedInAsTarget = (await getActivePlayerAccountId()) === tokenRecord.accountId;
-      // Spend the link and change the password together (#225): only the request that
-      // actually deletes the token changes the password, and a failure undoes both.
-      const used = await repository.transaction(async (transaction) => {
-        if (!(await transaction.deletePasswordResetToken(tokenRecord.id))) return false;
-        await transaction.updatePlayerAccountPassword(tokenRecord.accountId, newHash);
-        return true;
-      });
-      if (!used) {
-        return { ok: false, error: "This reset code or link is invalid or has expired. Please request a new one." };
-      }
+    const resetAccountId = await service.resetPasswordWithLink(data.token, data.password);
+    if (resetAccountId) {
       // A reset signs every other device out (#220); a device already signed in to this account stays in.
-      if (signedInAsTarget) await reissueSessionCookie(repository, tokenRecord.accountId);
+      if ((await getActivePlayerAccountId()) === resetAccountId) await reissueSessionCookie(repository, resetAccountId);
       return { ok: true, data: { success: true } };
     }
 
     if (isNeonAuthConfigured()) {
-      let targetEmail = data.email?.trim().toLowerCase();
-      let targetAccountId: string | undefined;
-      if (targetEmail) {
-        const acc = await repository.getPlayerAccountByEmail(targetEmail);
-        targetAccountId = acc?.id;
-      } else {
-        const activeId = await getActivePlayerAccountId();
-        if (activeId) {
-          const acc = await repository.getPlayerAccount(activeId);
-          targetEmail = acc?.email?.trim().toLowerCase() || undefined;
-          targetAccountId = activeId;
-        }
-      }
-
-      if (targetEmail && targetAccountId) {
+      const target = await service.codeTarget(data.email, await getActivePlayerAccountId(), true);
+      if (target.email && target.accountId) {
         const neonRes = await neonResetPasswordWithOtp({
-          email: targetEmail,
+          email: target.email,
           otp: data.token,
           password: data.password,
         });
         if (neonRes.success) {
-          const newHash = await hash(data.password, PASSWORD_HASH_COST);
-          const signedInAsTarget = (await getActivePlayerAccountId()) === targetAccountId;
-          await repository.updatePlayerAccountPassword(targetAccountId, newHash);
-          if (signedInAsTarget) await reissueSessionCookie(repository, targetAccountId);
+          const signedInAsTarget = (await getActivePlayerAccountId()) === target.accountId;
+          await service.setPassword(target.accountId, data.password);
+          if (signedInAsTarget) await reissueSessionCookie(repository, target.accountId);
           return { ok: true, data: { success: true } };
         }
         console.error("[Neon Auth] Password reset verification failed:", neonRes.error);
@@ -652,57 +489,19 @@ export async function updatePlayerEmailAction(
     fallback: "Unable to update email.",
     onError: whenUniqueViolation({ ok: false, error: "That email is already registered to another account.", fieldErrors: { email: ["That email is already registered to another account."] } }),
   }, async (data) => {
-    const email = data.email.trim().toLowerCase();
+    // The email changes first; the verification email is sent only once that commits.
+    const { email, account, verification } = await getPlayerAccountService().changeEmail(await requirePlayer(), data.email);
 
-    const accountId = await requirePlayer();
-    const repository = getActionRepository();
-    const existing = await repository.getPlayerAccountByEmail(email);
-    if (existing && existing.id !== accountId) {
-      return {
-        ok: false,
-        error: "That email is already registered to another account.",
-        fieldErrors: { email: ["That email is already registered to another account."] },
-      };
-    }
-    const currentAccount = await repository.getPlayerAccount(accountId);
-    const isSameEmail = currentAccount?.email?.trim().toLowerCase() === email;
-    if (isSameEmail) {
-      return {
-        ok: false,
-        error: "New email address must be different from current email address.",
-        fieldErrors: { email: ["New email address must be different from current email address."] },
-      };
-    }
-
-    const rawToken = randomBytes(32).toString("hex");
-    const tokenHash = createHash("sha256").update(rawToken).digest("hex");
-    // Replace the verification links and change the email in one step (#225), and
-    // send the email only after it commits: a taken address leaves nothing behind.
-    await repository.transaction(async (transaction) => {
-      await transaction.deleteEmailVerificationTokensForAccount(accountId);
-      await transaction.createEmailVerificationToken({
-        id: `evt_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
-        accountId,
-        email,
-        tokenHash,
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
-        createdAt: new Date(),
-      });
-      // Update email and reset verification status to false (must be re-verified)
-      await transaction.updatePlayerAccountEmail(accountId, email, false);
-    });
-
-    // Dispatch Neon recovery / verification email
     if (isNeonAuthConfigured()) {
       await neonTriggerEmailVerification({
         email,
-        name: currentAccount?.name,
+        name: account?.name,
       }).catch(() => {});
     }
     try {
       revalidatePath("/players");
-      if (currentAccount?.username) {
-        revalidatePath(`/players/${encodeURIComponent(currentAccount.username)}`);
+      if (account?.username) {
+        revalidatePath(`/players/${encodeURIComponent(account.username)}`);
       }
     } catch {
       // Non-request test contexts.
@@ -710,7 +509,7 @@ export async function updatePlayerEmailAction(
 
     const localDevUrl =
       process.env.NODE_ENV !== "production"
-        ? `${getAppBaseUrl()}/verify-email?token=${rawToken}`
+        ? `${getAppBaseUrl()}/verify-email?token=${verification.rawToken}`
         : undefined;
 
     return {
@@ -718,7 +517,7 @@ export async function updatePlayerEmailAction(
       data: {
         email,
         verificationRequired: true,
-        verificationToken: process.env.NODE_ENV === "test" ? rawToken : undefined,
+        verificationToken: process.env.NODE_ENV === "test" ? verification.rawToken : undefined,
         localDevUrl,
       },
     };
@@ -731,30 +530,8 @@ export async function resendVerificationEmailAction(): Promise<
   PlayerActionResult<{ email: string; verificationToken?: string; localDevUrl?: string }>
 > {
   return guardAction({ fallback: "Unable to resend verification email." }, async () => {
-    const accountId = await requirePlayer();
-    const repository = getActionRepository();
-    const account = await repository.getPlayerAccount(accountId);
-    if (!account?.email) {
-      return { ok: false, error: "No recovery email attached to this account." };
-    }
+    const { account, verification } = await getPlayerAccountService().resendVerification(await requirePlayer());
 
-    const rawToken = randomBytes(32).toString("hex");
-    const tokenHash = createHash("sha256").update(rawToken).digest("hex");
-    const verificationEmail = account.email;
-    // Replace older links with the new one in one step (#225).
-    await repository.transaction(async (transaction) => {
-      await transaction.deleteEmailVerificationTokensForAccount(accountId);
-      await transaction.createEmailVerificationToken({
-        id: `evt_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
-        accountId,
-        email: verificationEmail,
-        tokenHash,
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
-        createdAt: new Date(),
-      });
-    });
-
-    // Dispatch Neon verification / recovery email
     if (isNeonAuthConfigured()) {
       await neonTriggerEmailVerification({
         email: account.email,
@@ -764,14 +541,14 @@ export async function resendVerificationEmailAction(): Promise<
 
     const localDevUrl =
       process.env.NODE_ENV !== "production"
-        ? `${getAppBaseUrl()}/verify-email?token=${rawToken}`
+        ? `${getAppBaseUrl()}/verify-email?token=${verification.rawToken}`
         : undefined;
 
     return {
       ok: true,
       data: {
         email: account.email,
-        verificationToken: process.env.NODE_ENV === "test" ? rawToken : undefined,
+        verificationToken: process.env.NODE_ENV === "test" ? verification.rawToken : undefined,
         localDevUrl,
       },
     };
@@ -787,68 +564,40 @@ export async function verifyEmailAction(
     fallback: "Unable to verify email.",
     hideErrorDetails: true,
   }, async (data) => {
-    const repository = getActionRepository();
-    const tokenHash = createHash("sha256").update(data.token).digest("hex");
-    const tokenRecord = await repository.getEmailVerificationToken(tokenHash);
-
-    // Spend the link and verify the email together (#225), so a link works once.
-    const verified = tokenRecord && new Date() <= tokenRecord.expiresAt &&
-      await repository.transaction(async (transaction) => {
-        if (!(await transaction.deleteEmailVerificationToken(tokenRecord.id))) return false;
-        await transaction.updatePlayerAccountEmail(tokenRecord.accountId, tokenRecord.email, true);
-        return true;
-      });
-    if (tokenRecord && verified) {
-
-      try {
-        revalidatePath("/players");
-        revalidatePath("/");
-      } catch {
-        // Non-request test contexts.
-      }
-      return { ok: true, data: { email: tokenRecord.email } };
+    const service = getPlayerAccountService();
+    const verifiedEmail = await service.verifyEmailWithLink(data.token);
+    if (verifiedEmail) {
+      revalidateAfterVerification();
+      return { ok: true, data: { email: verifiedEmail } };
     }
 
     // Fallback: Verify Neon Auth 6-digit OTP code
     if (isNeonAuthConfigured()) {
-      let targetEmail = data.email;
-      let targetAccountId: string | undefined;
-      if (targetEmail) {
-        const acc = await repository.getPlayerAccountByEmail(targetEmail);
-        targetAccountId = acc?.id;
-      } else {
-        const activeId = await getActivePlayerAccountId();
-        if (activeId) {
-          const acc = await repository.getPlayerAccount(activeId);
-          targetEmail = acc?.email || undefined;
-          targetAccountId = activeId;
-        }
-      }
-
-      if (targetEmail) {
+      const target = await service.codeTarget(data.email, data.email ? null : await getActivePlayerAccountId(), false);
+      if (target.email) {
         const neonRes = await neonVerifyEmailOtp({
-          email: targetEmail,
+          email: target.email,
           otp: data.token,
         });
         if (neonRes.success) {
-          if (targetAccountId) {
-            await repository.updatePlayerAccountEmail(targetAccountId, targetEmail, true);
-          }
-          try {
-            revalidatePath("/players");
-            revalidatePath("/");
-          } catch {
-            // Non-request test contexts.
-          }
-          return { ok: true, data: { email: targetEmail } };
+          if (target.accountId) await service.markEmailVerified(target.accountId, target.email);
+          revalidateAfterVerification();
+          return { ok: true, data: { email: target.email } };
         }
       }
     }
 
-
-
     return { ok: false, error: "This email verification link is invalid or has expired." };
   });
+}
+
+function revalidateAfterVerification(): void {
+  try {
+    revalidatePath("/players");
+    revalidatePath("/");
+  } catch {
+    // Non-request test contexts.
+  }
 }
 
 export async function updatePlayerPasswordAction(
@@ -859,43 +608,11 @@ export async function updatePlayerPasswordAction(
     invalid: { firstIssue: "Please check password requirements.", fieldErrors: true },
     fallback: "Unable to update password.",
   }, async (data): Promise<PlayerActionResult<void>> => {
-    if (Buffer.byteLength(data.newPassword, "utf8") > 72) {
-      return {
-        ok: false,
-        error: "Password must be 72 bytes or fewer.",
-        fieldErrors: { newPassword: ["Password must be 72 bytes or fewer."] },
-      };
-    }
-
+    PlayerAccountService.checkPasswordLength(data.newPassword, "newPassword");
     const accountId = await requirePlayer();
-    const repository = getActionRepository();
-    const account = await repository.getPlayerAccount(accountId);
-    if (!account) {
-      return { ok: false, error: "Player account not found." };
-    }
-
-    if (account.passwordHash) {
-      if (!data.currentPassword) {
-        return {
-          ok: false,
-          error: "Current password is required.",
-          fieldErrors: { currentPassword: ["Current password is required."] },
-        };
-      }
-      const isMatch = await compare(data.currentPassword, account.passwordHash);
-      if (!isMatch) {
-        return {
-          ok: false,
-          error: "Current password is incorrect.",
-          fieldErrors: { currentPassword: ["Current password is incorrect."] },
-        };
-      }
-    }
-
-    const newHash = await hash(data.newPassword, PASSWORD_HASH_COST);
-    await repository.updatePlayerAccountPassword(accountId, newHash);
+    await getPlayerAccountService().changePassword(accountId, data.currentPassword, data.newPassword);
     // The change signs other devices out (#220); keep this device signed in.
-    await reissueSessionCookie(repository, accountId);
+    await reissueSessionCookie(getActionRepository(), accountId);
     return { ok: true, data: undefined };
   });
 }
@@ -903,29 +620,17 @@ export async function updatePlayerPasswordAction(
 export async function updateUiPreferencesAction(
   input: unknown,
 ): Promise<PlayerActionResult<import("@/lib/preferences/ui-preferences").ResolvedUiPreferences>> {
-  const { uiPreferencesPatchSchema, parseUiPreferences, mergeUiPreferences } = await import(
-    "@/lib/preferences/ui-preferences"
-  );
+  const { uiPreferencesPatchSchema } = await import("@/lib/preferences/ui-preferences");
   return runAction(input, {
     schema: uiPreferencesPatchSchema,
     invalid: "Invalid UI preferences update.",
     fallback: "Unable to update preferences.",
   }, async (data) => {
-    const accountId = await getActivePlayerAccountId();
-    if (!accountId) {
-      return { ok: false, error: "Not signed in." };
-    }
-    const repository = getActionRepository();
-    const account = await repository.getPlayerAccount(accountId);
-    if (!account) {
-      return { ok: false, error: "Player account not found." };
-    }
-    const current = parseUiPreferences(account.uiPreferences);
-    const updated = mergeUiPreferences(current, data);
-    await repository.updatePlayerAccountUiPreferences(accountId, updated);
+    const updated = await getPlayerAccountService().updateUiPreferences(await getActivePlayerAccountId(), data);
     if (data.markRecapYearSeen !== undefined) {
       revalidatePath("/");
     }
     return { ok: true, data: updated };
   });
 }
+

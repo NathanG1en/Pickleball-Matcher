@@ -11,6 +11,7 @@ import type { DomainRepository } from "@/lib/domain/repositories";
 import { serverDependencies } from "@/lib/server/dependencies";
 import { SessionService } from "@/lib/domain/session-service";
 import { TrainingService } from "@/lib/domain/training-service";
+import { PlayerAccountService } from "@/lib/domain/player-account-service";
 import type {
   GroupRecord,
   PlayerAccountRecord,
@@ -42,7 +43,15 @@ export function getActionSessionService(): SessionService {
 export function getTrainingService(): TrainingService {
   return new TrainingService(getActionRepository(), {
     now: () => serverDependencies().session.now(),
-    nextId: (prefix) => serverDependencies().newId(prefix),
+    nextId: (prefix) => `${prefix}_${serverDependencies().uuid().slice(0, 12)}`,
+  });
+}
+
+export function getPlayerAccountService(): PlayerAccountService {
+  return new PlayerAccountService(getActionRepository(), {
+    now: () => serverDependencies().session.now(),
+    nextId: (prefix) => `${prefix}_${serverDependencies().uuid().replace(/-/g, "").slice(0, 16)}`,
+    passwords: serverDependencies().passwords,
   });
 }
 
