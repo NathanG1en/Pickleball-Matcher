@@ -120,13 +120,14 @@ it("rolls account and roster changes back if snapshot persistence fails", async 
   expect(await persistedReplayState(sql)).toEqual(before);
 });
 
-it("uses actual roster linkage for account propagation when input account IDs are omitted or different", async () => {
+it("writes each roster row's own competitor, whatever account ids the input claims (#229)", async () => {
   await repository.replaceRatingState("batch-group", [
     { id: "batch-player-0", rating: 1090, ratedGamesPlayed: 2 },
     { id: "batch-player-1", accountId: "batch-account-0", rating: 1120, ratedGamesPlayed: 3 },
   ], new Map());
-  expect(await player("batch-player-0")).toMatchObject({ rating: 1120, ratedGamesPlayed: 3 });
+  // batch-player-1 belongs to batch-account-1, so its value goes there, not to the account it claims.
+  expect(await player("batch-player-0")).toMatchObject({ rating: 1090, ratedGamesPlayed: 2 });
   expect(await player("batch-player-1")).toMatchObject({ rating: 1120, ratedGamesPlayed: 3 });
-  expect(await repository.getPlayerAccount("batch-account-0")).toMatchObject({ rating: 1120, ratedGamesPlayed: 3 });
-  expect(await repository.getPlayerAccount("batch-account-1")).toMatchObject({ rating: 1000, ratedGamesPlayed: 0 });
+  expect(await repository.getPlayerAccount("batch-account-0")).toMatchObject({ rating: 1090, ratedGamesPlayed: 2 });
+  expect(await repository.getPlayerAccount("batch-account-1")).toMatchObject({ rating: 1120, ratedGamesPlayed: 3 });
 });

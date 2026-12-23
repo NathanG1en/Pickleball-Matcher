@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type postgres from "postgres";
 import { PostgresRepositories } from "../../src/lib/db/postgres-repositories";
 import { calculateRatingReplay } from "../../src/lib/domain/rating-replay";
+import { competitorKey } from "../../src/lib/domain/competitor";
 import { duprToElo, formatDupr } from "../../src/lib/domain/rating-display";
 import { MaintenanceError, type CorrectionRequest, type MaintenanceTarget } from "./options";
 
@@ -62,8 +63,10 @@ export async function runRatingMaintenance(database: postgres.Sql, request: Corr
         await authorize(tx);
         await verifyTarget(tx, target);
       }
-      const accounts = await tx<{ id: string; username: string; name: string; initial_rating: number; rating: number }[]>`
-        select id, username, name, initial_rating, rating from public.player_accounts where username = ${request.username}`;
+      const accounts = await tx<{ id: string; username: string; name: string; initial_rating: number; rating: number; competitor_id: string }[]>`
+        select a.id, a.username, a.name, c.initial_rating, c.rating, a.competitor_id
+        from public.player_accounts a join public.competitors c on c.id = a.competitor_id
+        where a.username = ${request.username}`;
       const account = accounts[0];
       if (!account) throw new MaintenanceError("No account matches that exact username.");
       const newElo = duprToElo(request.startingRating);
@@ -83,7 +86,7 @@ export async function runRatingMaintenance(database: postgres.Sql, request: Corr
       for (const player of players) {
         const after = replayById.get(player.id)!;
         if (player.rating === after.rating && player.accountId !== account.id) continue;
-        const key = player.accountId ?? player.id;
+        const key = competitorKey(player);
         const change = changesByEntity.get(key) ?? {
           accountId: player.accountId ?? null, username: player.username ?? null, name: player.name,
           playerIds: [], groupIds: [], beforeElo: player.rating, afterElo: after.rating,
@@ -109,10 +112,14 @@ export async function runRatingMaintenance(database: postgres.Sql, request: Corr
         changes: [...changesByEntity.values()],
       };
       if (request.apply) {
+        // The competitor owns the rating (#229); the copies are still kept for the previous build.
+        await tx`update public.competitors set initial_rating = ${newElo} where id = ${account.competitor_id}`;
         await tx`update public.player_accounts set initial_rating = ${newElo} where id = ${account.id}`;
         await tx`update public.players set initial_rating = ${newElo} where account_id = ${account.id}`;
         await repository.replaceRatingState("", replay.players, replay.snapshots);
         // Accounts without roster memberships are absent from normal replay inputs.
+        await tx`update public.competitors set rating = ${targetState?.rating ?? newElo},
+          rated_games_played = ${targetState?.ratedGamesPlayed ?? 0} where id = ${account.competitor_id}`;
         await tx`update public.player_accounts set rating = ${targetState?.rating ?? newElo},
           rated_games_played = ${targetState?.ratedGamesPlayed ?? 0} where id = ${account.id}`;
         await tx`insert into public.rating_correction_audit

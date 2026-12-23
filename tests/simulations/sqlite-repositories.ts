@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { competitorKey } from "@/lib/domain/competitor";
 import { DatabaseSync } from "node:sqlite";
 import type { DomainRepository, VersionedUpdate } from "@/lib/domain/repositories";
 import type {
@@ -999,6 +1000,7 @@ export class SqliteDomainRepository implements DomainRepository {
         SELECT p.*,
                a.username AS username,
                COALESCE(a.name, p.name) AS name,
+               COALESCE(a.initial_rating, p.initial_rating) AS initial_rating,
                COALESCE(a.rating, p.rating) AS rating,
                COALESCE(a.rated_games_played, p.rated_games_played) AS rated_games_played
         FROM players p
@@ -1007,7 +1009,11 @@ export class SqliteDomainRepository implements DomainRepository {
         ORDER BY p.created_at, p.id
       `)
       .all(...params) as unknown as PlayerRow[];
-    return rows.map((row) => this.mapPlayerRecord(row));
+    // An account, or the row itself, is the competitor (#229); simulations have no guest profiles.
+    return rows.map((row) => {
+      const player = this.mapPlayerRecord(row);
+      return { ...player, competitorId: competitorKey(player) };
+    });
   }
 
   async createPlayer(player: PlayerRecord): Promise<void> {

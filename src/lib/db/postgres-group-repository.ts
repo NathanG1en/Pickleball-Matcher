@@ -1,6 +1,8 @@
 import { PostgresArea } from "@/lib/db/postgres-area";
 import type { GroupRepository, RosterEntryChanges, RosterOwner } from "@/lib/domain/repositories";
 import { randomBytes } from "node:crypto";
+import { guestCompetitorId } from "@/lib/domain/competitor";
+import { freshCompetitorId } from "@/lib/db/postgres-competitors";
 import { type GroupRecord, type GroupOrganizerPermissions, type GroupOrganizerRecord, type GuestAccountRecord, type SharedGroupGuestSummary, DEFAULT_GROUP_ORGANIZER_PERMISSIONS, type PlayerRecord, type PublicGroupRecord } from "@/lib/domain/types";
 import { type GroupRow, type PlayerRow, type GuestAccountRow, type AttendanceRow, type MatchPlayerRow, type SitRow, mapGroup, mapPlayer, mapGuestAccount } from "@/lib/db/postgres-rows";
 
@@ -140,24 +142,25 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
 
   async addPlayerToGroup(accountId: string, groupId: string): Promise<PlayerRecord | null> {
     await this.query`
-      insert into players (id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id)
+      insert into players (id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, competitor_id)
       select 'ply_' || substr(md5(random()::text || clock_timestamp()::text), 1, 12),
-             g.id, a.name, a.gender, a.initial_rating, a.rating, a.rated_games_played, true, a.id
+             g.id, a.name, a.gender, c.initial_rating, c.rating, c.rated_games_played, true, a.id, a.competitor_id
       from groups g cross join player_accounts a
+      join competitors c on c.id = a.competitor_id
       where g.id = ${groupId} and a.id = ${accountId}
       on conflict (group_id, account_id) where account_id is not null do update set active = true, rating = excluded.rating, rated_games_played = excluded.rated_games_played
     `;
 
     const existing = await this.query<PlayerRow[]>`
-      select p.id, p.group_id, coalesce(a.name, p.name) as name, coalesce(p.gender, a.gender) as gender, p.initial_rating,
-             coalesce(a.rating, p.rating) as rating,
-             coalesce(a.rated_games_played, p.rated_games_played) as rated_games_played,
+      select p.id, p.group_id, p.competitor_id, coalesce(a.name, p.name) as name, coalesce(p.gender, a.gender) as gender,
+             c.initial_rating, c.rating, c.rated_games_played,
              p.active, p.account_id, a.username,
              a.is_public as is_public,
              a.visibility_settings as visibility_settings,
              a.avatar_color as avatar_color,
              a.avatar_icon as avatar_icon
       from players p
+      join competitors c on c.id = p.competitor_id
       left join player_accounts a on a.id = p.account_id
       where p.account_id = ${accountId} and p.group_id = ${groupId}
     `;
@@ -166,9 +169,9 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
 
   async getGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null> {
     const rows = await this.query<GuestAccountRow[]>`
-      select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
-      from guest_accounts
-      where id = ${guestAccountId}
+      select ga.id, ga.competitor_id, ga.name, ga.gender, c.initial_rating, c.rating, c.rated_games_played, ga.share_token, ga.created_in_group_id, ga.created_at
+      from guest_accounts ga join competitors c on c.id = ga.competitor_id
+      where ga.id = ${guestAccountId}
     `;
     return rows[0] ? mapGuestAccount(rows[0]) : null;
   }
@@ -177,9 +180,9 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
     const trimmed = shareToken.trim();
     if (!trimmed) return null;
     const rows = await this.query<GuestAccountRow[]>`
-      select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
-      from guest_accounts
-      where share_token = ${trimmed}
+      select ga.id, ga.competitor_id, ga.name, ga.gender, c.initial_rating, c.rating, c.rated_games_played, ga.share_token, ga.created_in_group_id, ga.created_at
+      from guest_accounts ga join competitors c on c.id = ga.competitor_id
+      where ga.share_token = ${trimmed}
     `;
     return rows[0] ? mapGuestAccount(rows[0]) : null;
   }
@@ -256,13 +259,14 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
         ga.id as guest_account_id,
         ga.name,
         ga.gender,
-        ga.initial_rating,
-        ga.rating,
-        ga.rated_games_played,
+        c.initial_rating,
+        c.rating,
+        c.rated_games_played,
         ga.share_token,
         g.id as source_group_id,
         g.name as source_group_name
       from guest_accounts ga
+      join competitors c on c.id = ga.competitor_id
       join players p on p.guest_account_id = ga.id and p.active = true
       join groups g on g.id = p.group_id
       where p.group_id <> ${excludeGroupId}
@@ -298,21 +302,20 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
 
   async addGuestAccountToGroup(guestAccountId: string, groupId: string): Promise<PlayerRecord | null> {
     const guestRows = await this.query<GuestAccountRow[]>`
-      select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
-      from guest_accounts
-      where id = ${guestAccountId}
+      select ga.id, ga.competitor_id, ga.name, ga.gender, c.initial_rating, c.rating, c.rated_games_played, ga.share_token, ga.created_in_group_id, ga.created_at
+      from guest_accounts ga join competitors c on c.id = ga.competitor_id
+      where ga.id = ${guestAccountId}
     `;
     if (!guestRows[0]) return null;
     const guest = mapGuestAccount(guestRows[0]);
 
     const existing = await this.query<PlayerRow[]>`
-      select p.id, p.group_id, coalesce(ga.name, p.name) as name, coalesce(p.gender, ga.gender) as gender,
-             coalesce(ga.initial_rating, p.initial_rating) as initial_rating,
-             coalesce(ga.rating, p.rating) as rating,
-             coalesce(ga.rated_games_played, p.rated_games_played) as rated_games_played,
+      select p.id, p.group_id, p.competitor_id, coalesce(ga.name, p.name) as name, coalesce(p.gender, ga.gender) as gender,
+             c.initial_rating, c.rating, c.rated_games_played,
              p.active, p.account_id, p.guest_account_id, ga.share_token as guest_share_token,
              p.pinned, p.initial_rating_edited
       from players p
+      join competitors c on c.id = p.competitor_id
       left join guest_accounts ga on ga.id = p.guest_account_id
       where p.group_id = ${groupId} and p.guest_account_id = ${guestAccountId}
     `;
@@ -337,16 +340,17 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
     const playerId = `ply_${randomBytes(6).toString("hex")}`;
     await this.query`
       insert into players (
-        id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, pinned
+        id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, pinned, competitor_id
       )
       values (
         ${playerId}, ${groupId}, ${guest.name}, ${guest.gender ?? null},
-        ${guest.initialRating}, ${guest.rating}, ${guest.ratedGamesPlayed}, true, null, ${guest.id}, false
+        ${guest.initialRating}, ${guest.rating}, ${guest.ratedGamesPlayed}, true, null, ${guest.id}, false, ${guest.competitorId ?? null}
       )
     `;
 
     return {
       id: playerId,
+      competitorId: guest.competitorId ?? null,
       groupId,
       name: guest.name,
       gender: guest.gender ?? null,
@@ -380,22 +384,23 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
 
   async joinPublicGroup(accountId: string, groupId: string): Promise<PlayerRecord | null> {
     await this.query`
-      insert into players (id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id)
+      insert into players (id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, competitor_id)
       select 'ply_' || substr(md5(random()::text || clock_timestamp()::text), 1, 12),
-             g.id, a.name, a.gender, a.initial_rating, a.rating, a.rated_games_played, true, a.id
+             g.id, a.name, a.gender, c.initial_rating, c.rating, c.rated_games_played, true, a.id, a.competitor_id
       from groups g cross join player_accounts a
+      join competitors c on c.id = a.competitor_id
       where g.id = ${groupId} and (g.is_public = true or g.owner_account_id = ${accountId}) and a.id = ${accountId}
       on conflict (group_id, account_id) where account_id is not null do update set active = true, rating = excluded.rating, rated_games_played = excluded.rated_games_played
     `;
 
     const existing = await this.query<PlayerRow[]>`
-      select p.id, p.group_id, coalesce(a.name, p.name) as name, coalesce(p.gender, a.gender) as gender, p.initial_rating,
-             coalesce(a.rating, p.rating) as rating,
-             coalesce(a.rated_games_played, p.rated_games_played) as rated_games_played,
+      select p.id, p.group_id, p.competitor_id, coalesce(a.name, p.name) as name, coalesce(p.gender, a.gender) as gender,
+             c.initial_rating, c.rating, c.rated_games_played,
              p.active, p.account_id, a.username,
              a.is_public as is_public,
              a.visibility_settings as visibility_settings
       from players p
+      join competitors c on c.id = p.competitor_id
       left join player_accounts a on a.id = p.account_id
       where p.account_id = ${accountId} and p.group_id = ${groupId}
     `;
@@ -449,21 +454,31 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
     if (!player.accountId && !guestAccountId) {
       guestAccountId = `guest_${player.id}`;
       const shareToken = player.guestShareToken ?? randomBytes(16).toString("hex");
+      // Only a guest profile this statement creates gets a new competitor.
       await this.query`
+        with competitor as (
+          insert into competitors (id, initial_rating, rating, rated_games_played)
+          select ${freshCompetitorId(this.query, guestCompetitorId(guestAccountId))}, ${player.initialRating}, ${player.rating}, ${player.ratedGamesPlayed}
+          where not exists (select 1 from guest_accounts where id = ${guestAccountId})
+          returning id
+        )
         insert into guest_accounts (
-          id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id
+          id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, competitor_id
         )
-        values (
-          ${guestAccountId}, ${player.name}, ${player.gender ?? null},
+        select ${guestAccountId}, ${player.name}, ${player.gender ?? null},
           ${player.initialRating}, ${player.rating}, ${player.ratedGamesPlayed},
-          ${shareToken}, ${player.groupId}
-        )
+          ${shareToken}, ${player.groupId}, competitor.id
+        from competitor
         on conflict (id) do nothing
       `;
     }
     await this.query`
-      insert into players (id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, pinned)
-      values (${player.id}, ${player.groupId}, ${player.name}, ${player.gender ?? null}, ${player.initialRating}, ${player.rating}, ${player.ratedGamesPlayed}, ${player.active}, ${player.accountId ?? null}, ${guestAccountId}, ${player.pinned ?? false})
+      insert into players (id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, pinned, competitor_id)
+      values (${player.id}, ${player.groupId}, ${player.name}, ${player.gender ?? null}, ${player.initialRating}, ${player.rating}, ${player.ratedGamesPlayed}, ${player.active}, ${player.accountId ?? null}, ${guestAccountId}, ${player.pinned ?? false},
+        coalesce(
+          (select competitor_id from player_accounts where id = ${player.accountId ?? null}),
+          (select competitor_id from guest_accounts where id = ${guestAccountId})
+        ))
     `;
   }
 
@@ -532,6 +547,10 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
     }
     if (player.initialRating !== undefined) {
       await this.query`
+        update competitors set initial_rating = ${player.initialRating}
+        where id = (select competitor_id from players where id = ${player.id} and group_id = ${player.groupId})
+      `;
+      await this.query`
         update players set initial_rating = ${player.initialRating}
         where id = ${player.id} and group_id = ${player.groupId}
       `;
@@ -559,7 +578,9 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
 
   async removePlayerFromGroup(playerId: string, groupId: string): Promise<boolean> {
     const playerRows = await this.query<{ account_id: string | null; guest_account_id: string | null; rated_games_played: number }[]>`
-      select account_id, guest_account_id, rated_games_played from players where id = ${playerId} and group_id = ${groupId}
+      select p.account_id, p.guest_account_id, c.rated_games_played
+      from players p join competitors c on c.id = p.competitor_id
+      where p.id = ${playerId} and p.group_id = ${groupId}
     `;
     if (!playerRows[0]) return false;
     const accountId = playerRows[0].account_id;
@@ -634,11 +655,9 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
   async listPlayers(groupId?: string, options?: { includeInactive?: boolean }): Promise<readonly PlayerRecord[]> {
     const rows = options?.includeInactive
       ? await this.query<PlayerRow[]>`
-          select p.id, p.group_id, coalesce(a.name, ga.name, p.name) as name,
+          select p.id, p.group_id, p.competitor_id, coalesce(a.name, ga.name, p.name) as name,
                  coalesce(p.gender, a.gender, ga.gender) as gender,
-                 coalesce(ga.initial_rating, p.initial_rating) as initial_rating,
-                 coalesce(a.rating, ga.rating, p.rating) as rating,
-                 coalesce(a.rated_games_played, ga.rated_games_played, p.rated_games_played) as rated_games_played,
+                 c.initial_rating, c.rating, c.rated_games_played,
                  p.active, p.account_id, p.guest_account_id, ga.share_token as guest_share_token,
                  p.pinned, p.initial_rating_edited,
                  a.username as username,
@@ -647,17 +666,16 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
                  a.avatar_color as avatar_color,
                  a.avatar_icon as avatar_icon
           from players p
+          join competitors c on c.id = p.competitor_id
           left join player_accounts a on a.id = p.account_id
           left join guest_accounts ga on ga.id = p.guest_account_id
           where ${groupId ? this.query`p.group_id = ${groupId}` : this.query`1=1`}
           order by p.created_at, p.id
         `
       : await this.query<PlayerRow[]>`
-          select p.id, p.group_id, coalesce(a.name, ga.name, p.name) as name,
+          select p.id, p.group_id, p.competitor_id, coalesce(a.name, ga.name, p.name) as name,
                  coalesce(p.gender, a.gender, ga.gender) as gender,
-                 coalesce(ga.initial_rating, p.initial_rating) as initial_rating,
-                 coalesce(a.rating, ga.rating, p.rating) as rating,
-                 coalesce(a.rated_games_played, ga.rated_games_played, p.rated_games_played) as rated_games_played,
+                 c.initial_rating, c.rating, c.rated_games_played,
                  p.active, p.account_id, p.guest_account_id, ga.share_token as guest_share_token,
                  p.pinned, p.initial_rating_edited,
                  a.username as username,
@@ -666,6 +684,7 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
                  a.avatar_color as avatar_color,
                  a.avatar_icon as avatar_icon
           from players p
+          join competitors c on c.id = p.competitor_id
           left join player_accounts a on a.id = p.account_id
           left join guest_accounts ga on ga.id = p.guest_account_id
           where ${groupId ? this.query`p.group_id = ${groupId}` : this.query`1=1`}
@@ -679,20 +698,20 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
 
   async getRosterEntry(groupId: string, playerId: string): Promise<PlayerRecord | null> {
     const rows = await this.query<PlayerRow[]>`
-      select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, pinned, initial_rating_edited
-      from players
-      where id = ${playerId} and group_id = ${groupId}
+      select p.id, p.group_id, p.competitor_id, p.name, p.gender, c.initial_rating, c.rating, c.rated_games_played, p.active, p.account_id, p.guest_account_id, p.pinned, p.initial_rating_edited
+      from players p join competitors c on c.id = p.competitor_id
+      where p.id = ${playerId} and p.group_id = ${groupId}
     `;
     return rows[0] ? mapPlayer(rows[0]) : null;
   }
 
   async findRosterEntry(groupId: string, owner: RosterOwner): Promise<PlayerRecord | null> {
     const rows = await this.query<PlayerRow[]>`
-      select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, pinned, initial_rating_edited
-      from players
-      where group_id = ${groupId}
-        and ${"accountId" in owner ? this.query`account_id = ${owner.accountId}` : this.query`guest_account_id = ${owner.guestAccountId}`}
-      order by id
+      select p.id, p.group_id, p.competitor_id, p.name, p.gender, c.initial_rating, c.rating, c.rated_games_played, p.active, p.account_id, p.guest_account_id, p.pinned, p.initial_rating_edited
+      from players p join competitors c on c.id = p.competitor_id
+      where p.group_id = ${groupId}
+        and ${"accountId" in owner ? this.query`p.account_id = ${owner.accountId}` : this.query`p.guest_account_id = ${owner.guestAccountId}`}
+      order by p.id
       limit 1
     `;
     return rows[0] ? mapPlayer(rows[0]) : null;
@@ -700,19 +719,19 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
 
   async listGuestProfileEntries(guestAccountId: string): Promise<readonly PlayerRecord[]> {
     const rows = await this.query<PlayerRow[]>`
-      select id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, pinned, initial_rating_edited
-      from players
-      where guest_account_id = ${guestAccountId}
-      order by group_id, id
+      select p.id, p.group_id, p.competitor_id, p.name, p.gender, c.initial_rating, c.rating, c.rated_games_played, p.active, p.account_id, p.guest_account_id, p.pinned, p.initial_rating_edited
+      from players p join competitors c on c.id = p.competitor_id
+      where p.guest_account_id = ${guestAccountId}
+      order by p.group_id, p.id
     `;
     return rows.map(mapPlayer);
   }
 
   async lockGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null> {
     const rows = await this.query<GuestAccountRow[]>`
-      select id, name, gender, initial_rating, rating, rated_games_played, share_token, created_in_group_id, created_at
-      from guest_accounts
-      where id = ${guestAccountId}
+      select ga.id, ga.competitor_id, ga.name, ga.gender, c.initial_rating, c.rating, c.rated_games_played, ga.share_token, ga.created_in_group_id, ga.created_at
+      from guest_accounts ga join competitors c on c.id = ga.competitor_id
+      where ga.id = ${guestAccountId}
       for update
     `;
     return rows[0] ? mapGuestAccount(rows[0]) : null;
@@ -844,6 +863,7 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
     // One statement, so `onlyIfGuest` is checked against the row as it stands once locked.
     const has = (field: keyof RosterEntryChanges) => field in changes;
     const rows = await this.query<PlayerRow[]>`
+      with updated as (
       update players set
         name = case when ${has("name")} then ${changes.name ?? null}::text else name end,
         gender = case when ${has("gender")} then ${changes.gender ?? null}::text else gender end,
@@ -853,10 +873,18 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
         initial_rating = case when ${has("initialRating")} then ${changes.initialRating ?? null}::double precision else initial_rating end,
         rating = case when ${has("rating")} then ${changes.rating ?? null}::double precision else rating end,
         rated_games_played = case when ${has("ratedGamesPlayed")} then ${changes.ratedGamesPlayed ?? null}::integer else rated_games_played end,
-        initial_rating_edited = case when ${has("initialRatingEdited")} then ${changes.initialRatingEdited ?? null}::boolean else initial_rating_edited end
+        initial_rating_edited = case when ${has("initialRatingEdited")} then ${changes.initialRatingEdited ?? null}::boolean else initial_rating_edited end,
+        competitor_id = case when ${has("accountId") || has("guestAccountId")} then coalesce(
+          (select a.competitor_id from player_accounts a where a.id = ${changes.accountId ?? null}),
+          (select ga.competitor_id from guest_accounts ga where ga.id = ${changes.guestAccountId ?? null}),
+          competitor_id
+        ) else competitor_id end
       where id = ${playerId}
         ${options?.onlyIfGuest ? this.query`and account_id is null` : this.query``}
-      returning id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, guest_account_id, pinned, initial_rating_edited
+      returning id, competitor_id, group_id, name, gender, active, account_id, guest_account_id, pinned, initial_rating_edited
+      )
+      select u.*, c.initial_rating, c.rating, c.rated_games_played
+      from updated u join competitors c on c.id = u.competitor_id
     `;
     return rows[0] ? mapPlayer(rows[0]) : null;
   }
@@ -877,6 +905,11 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
   }
 
   async setGuestProfileStartingRating(guestAccountId: string, initialRating: number, initialRatingEdited: boolean): Promise<void> {
+    await this.query`
+      update competitors
+      set initial_rating = ${initialRating}
+      where id = (select competitor_id from guest_accounts where id = ${guestAccountId})
+    `;
     await this.query`
       update guest_accounts
       set initial_rating = ${initialRating}

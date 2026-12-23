@@ -41,6 +41,7 @@ export type SessionRow = {
 
 export type PlayerRow = {
   id: string;
+  competitor_id?: string | null;
   group_id: string;
   name: string;
   gender?: "male" | "female" | null;
@@ -62,6 +63,7 @@ export type PlayerRow = {
 
 export type GuestAccountRow = {
   id: string;
+  competitor_id?: string | null;
   name: string;
   gender?: "male" | "female" | null;
   initial_rating: number;
@@ -425,6 +427,7 @@ export const mapPlayer = (row: PlayerRow): PlayerRecord => ({
   active: row.active,
   accountId: row.account_id,
   guestAccountId: row.guest_account_id ?? null,
+  competitorId: row.competitor_id ?? null,
   guestShareToken: row.guest_share_token ?? null,
   username: row.username ?? null,
   gender: row.gender ?? null,
@@ -440,6 +443,7 @@ export const mapPlayer = (row: PlayerRow): PlayerRecord => ({
 
 export const mapGuestAccount = (row: GuestAccountRow): GuestAccountRecord => ({
   id: row.id,
+  competitorId: row.competitor_id ?? null,
   name: row.name,
   gender: row.gender ?? null,
   initialRating: row.initial_rating,

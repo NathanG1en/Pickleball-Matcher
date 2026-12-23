@@ -30,7 +30,7 @@ const service = new SessionService(repository, {
 beforeAll(async () => {
   // Clone table definitions only. All test data and writes stay in this owned schema.
   await admin.unsafe(`create schema "${schema}"`);
-  for (const table of ["groups", "player_accounts", "guest_accounts", "players", "group_organizers", "sessions", "session_attendance", "rounds", "matches", "match_players", "round_sits", "player_synergy"]) {
+  for (const table of ["groups", "competitors", "player_accounts", "guest_accounts", "players", "group_organizers", "sessions", "session_attendance", "rounds", "matches", "match_players", "round_sits", "player_synergy"]) {
     await admin.unsafe(`create table "${schema}"."${table}" (like public."${table}" including all)`);
   }
   // LIKE copies no triggers. These keep a game's session filled in from its round (#230);

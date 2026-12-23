@@ -99,15 +99,19 @@ select count(*) from players where account_id is null and guest_account_id is nu
 
 ### Step 2: read and write the competitor (switch)
 
-- `listPlayers` and the other readers join `competitors` for the three values. `PlayerRecord` gains `competitorId`.
-- `calculateRatingReplay` keys by `competitorId`, and the six hand-written keys use it too.
-- `replaceRatingState` takes `competitorId → { rating, ratedGamesPlayed }`. It writes `competitors`, and still writes the old copies in the same statement. The previous build reads those copies while this deploys, and the step 1 triggers keep them in step for that build's own writes.
-- Starting-rating edits, linking, claiming and merging write the competitor's `initial_rating`, and keep the copies the same way.
-- The maintenance tool reads and writes `competitors`, and still updates the copies.
-- The same changes go into the in-memory and SQLite repositories. A rating contract test, like `guest-rules-contract.ts`, runs on Postgres and in-memory.
-- **Proof that ratings don't move:**
-  - Replay a Neon branch of production on the old and the new code, and compare every rating, `rated_games_played` and `match_players` snapshot.
-  - Run `npm run test:simulation`, plus the rating E2E specs.
+- Every rating read joins `competitors`: `listPlayers`, roster entries, accounts, guest profiles, the session recap and the maintenance tool. `PlayerRecord`, `PlayerAccountRecord` and `GuestAccountRecord` carry `competitorId`.
+- `competitorKey` (`src/lib/domain/competitor.ts`) is the one identity key. The replay and the maintenance report use it.
+  - The training pages and the guest rules contract still use `accountId ?? id`, but only to list each signed-up player once. Switching them would merge a guest's rows across groups in those lists, which changes the UI.
+- `replaceRatingState` resolves each roster row to its stored competitor in SQL, ignoring the account ids the caller sends. It writes `competitors` and the copies in one statement.
+- Code now creates and points competitors itself, so tests on trigger-less table copies work. That covers new accounts and guest profiles, rows joining a group, and linking and claiming. A new owner whose usual id is taken gets a suffixed one (`freshCompetitorId`). The step 1 triggers stay as the previous build's safety net.
+- Starting-rating edits write the competitor, then the copies. The maintenance tool reads and writes `competitors` and still updates the copies.
+- Migration `202612230005`:
+  - lets the maintenance role read `player_accounts.competitor_id`;
+  - adds `competitors` and `guest_accounts` to the maintenance lock.
+- **In-memory and SQLite:** the owner's record stands in for the competitor, with ids from `competitorKey`. The guest rules contract and the integration parity check (copies against competitors after every test) cover both.
+- **Proof that ratings don't move** (done 2026-12-23 on a Neon branch of production: 172 roster rows, 498 rated games):
+  - The old and new replay agree exactly on every rating, game count and snapshot.
+  - The new replay matches production's stored snapshots to 6 decimals. Ratings match to within 2.3e-13; those last-digit differences come from the Node.js version, and the old code produces them too.
 
 **Done when** the comparison shows no differences and every rating reader goes through the competitor.
 
@@ -117,6 +121,7 @@ select count(*) from players where account_id is null and guest_account_id is nu
 
 - Merge only once step 2 is live on Netlify production.
 - Code stops writing and selecting the copy columns. The migration drops the step 1 triggers, because step 2's build no longer needs them during this deploy.
+- Deleting an account, a guest profile or an ownerless row deletes its competitor when nothing else uses it, and a row that loses its owner gets its own competitor. Both are trigger jobs until now, so the code takes them over.
 - `competitor_id` becomes not null on all three tables.
 - Split `RosterEntry` from `PlayerRecord`, as described in Target.
 
