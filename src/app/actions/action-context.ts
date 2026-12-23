@@ -12,6 +12,7 @@ import { serverDependencies } from "@/lib/server/dependencies";
 import { SessionService } from "@/lib/domain/session-service";
 import { TrainingService } from "@/lib/domain/training-service";
 import { PlayerAccountService } from "@/lib/domain/player-account-service";
+import { RosterService } from "@/lib/domain/roster-service";
 import type {
   GroupRecord,
   PlayerAccountRecord,
@@ -52,6 +53,12 @@ export function getPlayerAccountService(): PlayerAccountService {
     now: () => serverDependencies().session.now(),
     nextId: (prefix) => `${prefix}_${serverDependencies().uuid().replace(/-/g, "").slice(0, 16)}`,
     passwords: serverDependencies().passwords,
+  });
+}
+
+export function getRosterService(): RosterService {
+  return new RosterService(getActionRepository(), {
+    nextId: (prefix) => `${prefix}_${serverDependencies().uuid().slice(0, 10)}`,
   });
 }
 

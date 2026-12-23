@@ -5,7 +5,7 @@ import { can } from "@/lib/auth/group-access";
 import type { PasswordHasher } from "@/lib/auth/passwords";
 import { conflict, invalid, notAllowed, notFound } from "@/lib/domain/errors";
 import type { DomainRepository } from "@/lib/domain/repositories";
-import type { PlayerAccountRecord, PlayerGender, PlayerSkillLevel } from "@/lib/domain/types";
+import type { PlayerAccountRecord, PlayerGender, PlayerSkillLevel, ProfileVisibilitySettings } from "@/lib/domain/types";
 import {
   DEFAULT_UI_PREFERENCES,
   mergeUiPreferences,
@@ -39,6 +39,7 @@ export type PlayerAccountRepository = Pick<
   | "updatePlayerAccountUiPreferences"
   | "updatePlayerAccountEmail"
   | "updatePlayerAccountPassword"
+  | "updatePlayerPrivacy"
   | "createPasswordResetToken"
   | "getPasswordResetToken"
   | "deletePasswordResetToken"
@@ -386,6 +387,18 @@ export class PlayerAccountService {
     if (!signedInAccountId) return {};
     const account = await this.repository.getPlayerAccount(signedInAccountId);
     return { email: clean(account?.email), accountId: signedInAccountId };
+  }
+
+  /** Sets who may see each part of the player's profile; answers the account for page refreshes. */
+  async updatePrivacy(
+    accountId: string | null,
+    isPublic: boolean,
+    visibilitySettings: ProfileVisibilitySettings | undefined,
+  ): Promise<PlayerAccountRecord | null> {
+    if (!accountId) notAllowed("You must be signed in to change privacy settings.");
+    const account = await this.repository.getPlayerAccount(accountId);
+    await this.repository.updatePlayerPrivacy(accountId, isPublic, visibilitySettings);
+    return account;
   }
 
   /** Applies a change to the player's UI preferences and answers the result. */
