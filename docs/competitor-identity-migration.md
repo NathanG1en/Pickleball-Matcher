@@ -1,0 +1,130 @@
+# One competitor identity per player (#229)
+
+How to move ratings onto a single competitor row, in steps that are each safe to deploy.
+This is the plan. The steps land as separate PRs, and nothing in the UI changes.
+
+## Today
+
+A person can show up in three tables:
+
+| Table | One row per | Rating columns |
+|---|---|---|
+| `players` | person per group (the roster row) | `initial_rating`, `rating`, `rated_games_played` |
+| `player_accounts` | signed-up person | the same three |
+| `guest_accounts` | guest profile shared across groups | the same three |
+
+Each roster row has exactly one owner. Either `players.account_id` or `players.guest_account_id` is set; `players_single_identity_check` stops both being set, and `createPlayer` gives every guest row a guest profile. The one gap: deleting a guest profile sets `guest_account_id` to null, which leaves a row with no owner.
+
+**What is input and what is output.** `initial_rating` is the only input. `rating` and `rated_games_played` are whatever the last replay produced (`calculateRatingReplay` in `src/lib/domain/rating-replay.ts`). They are a cache, stored on every copy.
+
+**How the copies stay in step.** Each write copies by hand:
+
+- `replaceRatingState` updates the account or guest profile, then every roster row that points at it. This is done separately in all three repositories: Postgres, in-memory and SQLite.
+- `updatePlayer` and `setGuestProfileStartingRating` write a new starting rating onto the profile and all its roster rows.
+- `linkGuestPlayer` copies the account's starting rating onto the roster row it converts.
+- The maintenance tool (`scripts/maintenance/service.ts`) writes `player_accounts` and `players` itself.
+
+**Where the copies are read, and which copy wins:**
+
+| Reader | Starting rating comes from | Rating comes from |
+|---|---|---|
+| `listPlayers` (replay input, roster, matchmaking) | guest profile, else **roster row**, even for accounts | account, else guest profile, else roster row |
+| `listPlayerSessionHistory` | **account**, else roster row | match history |
+
+For an account, the replay starts from the roster row's copy. When an account has rows in several groups, it uses the oldest row, because `listPlayers` orders by `created_at`. The copies are meant to be equal, so this only matters if they have drifted. Step 0 checks for that.
+
+**The identity key.** Code finds "this person" with `accountId ?? guestAccountId ?? id`. That appears five times in `rating-replay.ts` and once each in the maintenance tool, two training pages, a training action and the guest rules contract.
+
+## Target
+
+```
+competitors (id, initial_rating, rating, rated_games_played, created_at)
+player_accounts.competitor_id ─┐
+guest_accounts.competitor_id ──┼─► competitors.id   (each account and guest profile owns one)
+players.competitor_id ─────────┘                    (a roster row points at its owner's)
+```
+
+- **The rating is stored once**, on `competitors`, so the copies go away.
+- **`competitorId` is the identity key**, replacing `accountId ?? guestAccountId ?? id`.
+- **Linking a guest to an account** points the roster row at the account's competitor. The guest profile's competitor is deleted with the profile when nothing else uses it.
+- **Synergy stays keyed by account.** Guests are left out of chemistry on purpose (`synergy-and-privacy-system.md`), and that doesn't change.
+- **Write and read models split.** `RosterEntry` is the stored roster row: group, owner, `competitorId`, `active`, `pinned`. `PlayerRecord` becomes the read model the screens already use: name, avatar and rating, joined in. `initialRatingEdited` stays on the roster row, because it is a per-group flag.
+
+## Steps
+
+The production rule: Netlify runs `npm run db:migrate` while the previous build still serves traffic. So every migration has to work with the build before it, and columns are dropped only after production serves code that no longer reads them. Check the production deploy's `commit_ref` before merging a contract step. #230 followed the same pattern.
+
+### Step 0: check the data (read-only, before any code)
+
+Run these against a **Neon branch of production**, never production itself:
+
+```sql
+-- Roster rows whose starting rating differs from their account's or guest profile's.
+select count(*) from players p join player_accounts a on a.id = p.account_id where p.initial_rating <> a.initial_rating;
+select count(*) from players p join guest_accounts g on g.id = p.guest_account_id where p.initial_rating <> g.initial_rating;
+-- Ratings that drifted (should be 0 after any replay).
+select count(*) from players p join player_accounts a on a.id = p.account_id
+  where (p.rating, p.rated_games_played) is distinct from (a.rating, a.rated_games_played);
+select count(*) from players p join guest_accounts g on g.id = p.guest_account_id
+  where (p.rating, p.rated_games_played) is distinct from (g.rating, g.rated_games_played);
+-- Roster rows with no owner.
+select count(*) from players where account_id is null and guest_account_id is null;
+```
+
+**Done when** every count is 0, or each non-zero one has a decision recorded on #229. A drifted rating fixes itself at the next replay. A starting rating that differs needs a choice of which copy is right, because the replay currently uses the roster row's.
+
+### Step 1: add competitors alongside the copies (expand, migration only)
+
+- Create `competitors`. Add a nullable `competitor_id` to `player_accounts`, `guest_accounts` and `players`, each with an index.
+- **Backfill.**
+  - One competitor per account and per guest profile, copying that row's three values. Ids are `cmp_` plus the owner's id, so they are stable and easy to trace.
+  - Roster rows take their owner's competitor.
+  - Ownerless rows (Step 0) get their own competitor from the roster row.
+- **Triggers that keep it right for code that doesn't know about competitors:**
+  - Before insert on `player_accounts` or `guest_accounts` with no `competitor_id`: create a competitor from the row's values.
+  - Before insert or update of `account_id`/`guest_account_id` on `players`: take the owner's competitor.
+  - After update of the rating columns on `player_accounts` or `guest_accounts`: copy them onto the competitor.
+  - After update of `initial_rating` on an ownerless roster row: copy it onto that row's competitor.
+- Grant `pickleball_rating_maintenance` select on `competitors` and update on its three rating columns.
+- No app code changes. An integration test checks the copies against the competitors after the app's own writes, including link, claim, merge and replay.
+
+**Rollback:** drop the triggers, columns and table. Nothing reads them.
+
+### Step 2: read and write the competitor (switch)
+
+- `listPlayers` and the other readers join `competitors` for the three values. `PlayerRecord` gains `competitorId`.
+- `calculateRatingReplay` keys by `competitorId`, and the six hand-written keys use it too.
+- `replaceRatingState` takes `competitorId → { rating, ratedGamesPlayed }`. It writes `competitors`, and still writes the old copies in the same statement. The previous build reads those copies while this deploys, and the step 1 triggers keep them in step for that build's own writes.
+- Starting-rating edits, linking, claiming and merging write the competitor's `initial_rating`, and keep the copies the same way.
+- The maintenance tool reads and writes `competitors`, and still updates the copies.
+- The same changes go into the in-memory and SQLite repositories. A rating contract test, like `guest-rules-contract.ts`, runs on Postgres and in-memory.
+- **Proof that ratings don't move:**
+  - Replay a Neon branch of production on the old and the new code, and compare every rating, `rated_games_played` and `match_players` snapshot.
+  - Run `npm run test:simulation`, plus the rating E2E specs.
+
+**Done when** the comparison shows no differences and every rating reader goes through the competitor.
+
+**Rollback:** revert the code. The copies are still written, so the old build reads correct values.
+
+### Step 3: stop writing the copies (contract, code)
+
+- Merge only once step 2 is live on Netlify production.
+- Code stops writing and selecting the copy columns. The migration drops the step 1 triggers, because step 2's build no longer needs them during this deploy.
+- `competitor_id` becomes not null on all three tables.
+- Split `RosterEntry` from `PlayerRecord`, as described in Target.
+
+### Step 4: drop the copy columns (contract, migration only)
+
+- Merge only once step 3 is live on Netlify production, and its deploy's `commit_ref` shows that.
+- Drop `rating`, `rated_games_played` and `initial_rating` from `players`, `player_accounts` and `guest_accounts`. Remove them from the maintenance grants.
+
+## Risks
+
+- **Starting ratings that differ between copies.** Step 0 finds them before anything moves.
+- **The previous build during each deploy.** Steps 1 and 2 keep the copies correct for it. Steps 3 and 4 wait for production, as #230 did.
+- **The maintenance tool.** It runs as its own database role with column grants. Each step updates those grants in the same migration, and `npm run test:maintenance` runs on every step.
+- **A guest profile shared across groups, linked in one group.** Today the other groups' rows keep the guest profile's rating. With competitors they keep the guest profile's competitor, which is the same thing.
+
+## Scale
+
+Production on 2026-12-22 had 172 roster rows, 16 accounts and 5 groups. Every backfill is a single statement over a few hundred rows.
