@@ -40,26 +40,27 @@ it("builds the same live-session fingerprint from the narrow query as from full 
   }).catch((error) => { if (!(error instanceof Rollback)) throw error; });
 });
 
-it("builds the same Open Play sync stamp and inactivity view from the lean query as from full rounds (#234)", async () => {
+it("builds the same Open Play sync stamp and inactivity view from the lean query as from full games (#234, #230)", async () => {
   await sql.begin(async (transaction) => {
     const tx = transaction as unknown as postgres.Sql;
     await tx`insert into groups (id, name) values ('grp_ops', 'Open play stamp group')`;
     await tx`insert into players (id, group_id, name) values
       ('p_a', 'grp_ops', 'A'), ('p_b', 'grp_ops', 'B'), ('p_c', 'grp_ops', 'C'), ('p_d', 'grp_ops', 'D')`;
     // Started five hours ago with its last game four and a half hours ago: past the inactivity window.
-    await tx`insert into sessions (id, group_id, court_count, status, type, started_at)
-      values ('ses_ops', 'grp_ops', 2, 'active', 'open_play', now() - interval '5 hours')`;
+    await tx`insert into sessions (id, group_id, court_count, status, type, started_at, recorded_at)
+      values ('ses_ops', 'grp_ops', 2, 'active', 'open_play', now() - interval '5 hours', now() - interval '5 hours')`;
     await tx`insert into session_attendance (session_id, player_id, joined_round, left_round) values
       ('ses_ops', 'p_a', 1, null), ('ses_ops', 'p_b', 1, null), ('ses_ops', 'p_c', 1, 1), ('ses_ops', 'p_d', 1, null)`;
+    // A session from before #230 keeps its old round's games; newer games have no round.
     await tx`insert into rounds (id, session_id, round_number, status, seed, score_breakdown, created_at, started_at, completed_at) values
-      ('rnd_ops_1', 'ses_ops', 1, 'started', 1, '{}', now() - interval '5 hours', now() - interval '5 hours', null),
-      ('rnd_ops_2', 'ses_ops', 2, 'started', 2, '{}', now() - interval '5 hours', now() - interval '5 hours', null)`;
-    // Doubles and singles games, a cancelled game, a game with nobody on it, out-of-order courts.
+      ('rnd_ops_1', 'ses_ops', 1, 'started', 1, '{}', now() - interval '5 hours', now() - interval '5 hours', null)`;
     await tx`insert into matches (id, round_id, court_number, status, team1_score, team2_score, completed_at) values
-      ('mat_ops_c', 'rnd_ops_1', 3, 'completed', 11, 7, now() - interval '270 minutes'),
       ('mat_ops_a', 'rnd_ops_1', 1, 'completed', 8, 11, now() - interval '280 minutes'),
-      ('mat_ops_b', 'rnd_ops_1', 2, 'cancelled', null, null, null),
-      ('mat_ops_e', 'rnd_ops_1', 4, 'pending', null, null, null)`;
+      ('mat_ops_b', 'rnd_ops_1', 2, 'cancelled', null, null, null)`;
+    // Doubles and singles games, a cancelled game, a game with nobody on it, out-of-order courts.
+    await tx`insert into matches (id, round_id, session_id, court_number, status, team1_score, team2_score, completed_at) values
+      ('mat_ops_c', null, 'ses_ops', 3, 'completed', 11, 7, now() - interval '270 minutes'),
+      ('mat_ops_e', null, 'ses_ops', 4, 'pending', null, null, null)`;
     await tx`insert into match_players (match_id, player_id, team) values
       ('mat_ops_a', 'p_d', 2), ('mat_ops_a', 'p_a', 1), ('mat_ops_a', 'p_b', 1), ('mat_ops_a', 'p_c', 2),
       ('mat_ops_c', 'p_b', 2), ('mat_ops_c', 'p_a', 1), ('mat_ops_b', 'p_c', 1), ('mat_ops_b', 'p_d', 2)`;
@@ -68,23 +69,24 @@ it("builds the same Open Play sync stamp and inactivity view from the lean query
     const session = (await repository.getSession("ses_ops"))!;
     const players = await repository.listPlayers("grp_ops", { includeInactive: false });
     const attendance = await repository.listAttendance("ses_ops");
-    const lean = await repository.listOpenPlaySyncRounds("ses_ops");
-    const full = await repository.listStartedRounds("ses_ops");
-    const stamp = (rounds: Parameters<typeof buildOpenPlaySyncStamp>[3], s = session) => buildOpenPlaySyncStamp(s, players, attendance, rounds);
+    const lean = await repository.listOpenPlaySyncGames("ses_ops");
+    const full = await repository.listSessionGames("ses_ops");
+    const stamp = (games: Parameters<typeof buildOpenPlaySyncStamp>[3], s = session) => buildOpenPlaySyncStamp(s, players, attendance, games);
 
     expect(stamp(lean)).toBe(stamp(full));
-    expect(lean.map((r) => r.round)).toEqual(full.map((r) => ({ id: r.round.id, status: r.round.status,
-      createdAt: r.round.createdAt, startedAt: r.round.startedAt, completedAt: r.round.completedAt, version: r.round.version })));
-    expect(lean[0].matchPlayers).toHaveLength(8);
-    expect(lean[1].matches).toEqual([]);
+    expect(full.map((g) => g.game.id)).toEqual(["mat_ops_a", "mat_ops_b", "mat_ops_c", "mat_ops_e"]);
+    expect(full.every((g) => g.game.sessionId === "ses_ops")).toBe(true);
+    expect(lean.flatMap((g) => g.matchPlayers)).toHaveLength(8);
+    expect(full.find((g) => g.game.id === "mat_ops_e")?.matchPlayers).toEqual([]);
+    expect(session.recordedAt).toBeInstanceOf(Date);
 
     // Both reads see the session as inactive and close it the same way.
     const now = new Date();
     const leanView = viewOpenPlaySession(session, lean, now);
     const fullView = viewOpenPlaySession(session, full, now);
-    expect(leanView.session).toEqual(fullView.session);
-    expect(leanView.session.status).toBe("completed");
-    expect(stamp(leanView.startedRounds, leanView.session)).toBe(stamp(fullView.startedRounds, fullView.session));
+    expect(leanView).toEqual(fullView);
+    expect(leanView.status).toBe("completed");
+    expect(stamp(lean, leanView)).toBe(stamp(full, fullView));
     throw new Rollback();
   }).catch((error) => { if (!(error instanceof Rollback)) throw error; });
 });

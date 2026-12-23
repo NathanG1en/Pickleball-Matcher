@@ -21,7 +21,10 @@ import type {
   PairMatchSynergyResult,
   MatchPlayerRecord,
   LiveStampRound,
-  OpenPlaySyncRound,
+  OpenPlaySyncGame,
+  GameFields,
+  SessionGame,
+  SessionGameRecord,
   MatchRecord,
   MatchResultContext,
   OAuthAccountRecord,
@@ -48,6 +51,7 @@ import { updateSynergyState } from "@/lib/synergy/calculator";
 import { calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
 import { SYSTEM_CHALLENGE_TEMPLATES } from "@/lib/domain/default-challenges";
+import { sessionGameRecord } from "@/lib/domain/open-play-store";
 
 interface InMemoryState {
   groups: GroupRecord[];
@@ -63,6 +67,8 @@ interface InMemoryState {
   attendance: AttendanceRecord[];
   rounds: RoundRecord[];
   matches: MatchRecord[];
+  /** Games filed against their session with no round: open play (#230). */
+  sessionGames: SessionGameRecord[];
   matchPlayers: MatchPlayerRecord[];
   roundSits: RoundSitRecord[];
   replayMatches: ReplayMatch[];
@@ -114,6 +120,7 @@ export class InMemoryRepositories implements DomainRepository {
       attendance: structuredClone(seed.attendance ?? []),
       rounds: structuredClone(seed.rounds ?? []),
       matches: structuredClone(seed.matches ?? []),
+      sessionGames: structuredClone(seed.sessionGames ?? []),
       matchPlayers: structuredClone(seed.matchPlayers ?? []),
       roundSits: structuredClone(seed.roundSits ?? []),
       replayMatches: structuredClone(seed.replayMatches ?? []),
@@ -134,6 +141,15 @@ export class InMemoryRepositories implements DomainRepository {
       trainingResults: structuredClone(seed.trainingResults ?? []),
       trainingParticipants: structuredClone(seed.trainingParticipants ?? []),
     };
+  }
+
+  /** Every game with its session: round games through their round, and games filed by session. */
+  private get games(): (GameFields & { readonly roundId: string | null; readonly sessionId: string | undefined })[] {
+    const sessionOfRound = new Map(this.state.rounds.map((round) => [round.id, round.sessionId]));
+    return [
+      ...this.state.matches.map((match) => ({ ...match, sessionId: sessionOfRound.get(match.roundId) })),
+      ...this.state.sessionGames.map((game) => ({ ...game, roundId: null })),
+    ];
   }
 
   async transaction<T>(operation: (repository: DomainRepository) => Promise<T>): Promise<T> {
@@ -461,8 +477,7 @@ export class InMemoryRepositories implements DomainRepository {
         .filter((p) => p.guestAccountId === guestAccountId)
         .map((p) => p.id),
     );
-    const matchById = new Map(this.state.matches.map((m) => [m.id, m]));
-    const roundById = new Map(this.state.rounds.map((r) => [r.id, r]));
+    const matchById = new Map(this.games.map((m) => [m.id, m]));
     const sessionIds = new Set<string>();
     let wins = 0;
     let losses = 0;
@@ -472,8 +487,7 @@ export class InMemoryRepositories implements DomainRepository {
       const match = matchById.get(mp.matchId);
       if (!match || match.status !== "completed") continue;
       if (match.team1Score === null || match.team2Score === null) continue;
-      const round = roundById.get(match.roundId);
-      if (round) sessionIds.add(round.sessionId);
+      if (match.sessionId) sessionIds.add(match.sessionId);
       const won =
         (mp.team === 1 && match.team1Score > match.team2Score) ||
         (mp.team === 2 && match.team2Score > match.team1Score);
@@ -643,8 +657,9 @@ export class InMemoryRepositories implements DomainRepository {
     const memberships = this.state.players.filter((player) => player.accountId === accountId);
     const account = this.state.playerAccounts.find(item => item.id === accountId);
     const memberIds = new Set(memberships.map(player => player.id));
+    const games = this.games;
     const ratingHistory = this.state.matchPlayers.flatMap(member => {
-      const match = this.state.matches.find(item => item.id === member.matchId);
+      const match = games.find(item => item.id === member.matchId);
       return memberIds.has(member.playerId) && member.ratingAfter != null && match?.status === "completed" && match.rated !== false && match.completedAt
         ? [{ rating: member.ratingAfter, completedAt: match.completedAt, matchId: match.id }]
         : [];
@@ -657,29 +672,22 @@ export class InMemoryRepositories implements DomainRepository {
         sessionIds.add(entry.sessionId);
       }
       for (const matchPlayer of this.state.matchPlayers.filter((mp) => mp.playerId === player.id)) {
-        const match = this.state.matches.find((m) => m.id === matchPlayer.matchId);
-        if (match) {
-          const round = this.state.rounds.find((r) => r.id === match.roundId);
-          if (round) {
-            sessionIds.add(round.sessionId);
-          }
-        }
+        const match = games.find((m) => m.id === matchPlayer.matchId);
+        if (match?.sessionId) sessionIds.add(match.sessionId);
       }
       for (const sId of sessionIds) {
         const session = this.state.sessions.find((item) => item.id === sId);
         if (!session || !group) continue;
-        const rounds = this.state.rounds.filter((round) => round.sessionId === session.id);
-        const roundIds = new Set(rounds.map((round) => round.id));
-        const matchIds = new Set(this.state.matches.filter((match) => roundIds.has(match.roundId) && match.status === "completed").map((match) => match.id));
+        const matchIds = new Set(games.filter((match) => match.sessionId === session.id && match.status === "completed").map((match) => match.id));
         let wins = 0;
         let losses = 0;
         const prior = ratingHistory.find(item => item.completedAt.getTime() <= session.startedAt.getTime());
         let rating = prior?.rating ?? account?.initialRating ?? player.initialRating;
         const playerMatches = this.state.matchPlayers
           .filter((membership) => membership.playerId === player.id && matchIds.has(membership.matchId))
-          .sort((first, second) => (this.state.matches.find((match) => match.id === first.matchId)?.completedAt?.getTime() ?? 0) - (this.state.matches.find((match) => match.id === second.matchId)?.completedAt?.getTime() ?? 0) || first.matchId.localeCompare(second.matchId));
+          .sort((first, second) => (games.find((match) => match.id === first.matchId)?.completedAt?.getTime() ?? 0) - (games.find((match) => match.id === second.matchId)?.completedAt?.getTime() ?? 0) || first.matchId.localeCompare(second.matchId));
         for (const matchPlayer of playerMatches) {
-          const match = this.state.matches.find((item) => item.id === matchPlayer.matchId);
+          const match = games.find((item) => item.id === matchPlayer.matchId);
           if (!match || match.team1Score === null || match.team2Score === null) continue;
           const won = (matchPlayer.team === 1 && match.team1Score > match.team2Score) || (matchPlayer.team === 2 && match.team2Score > match.team1Score);
           if (won) wins += 1;
@@ -709,13 +717,12 @@ export class InMemoryRepositories implements DomainRepository {
     if (playerIds.size === 0) return [];
 
     const results: PlayerRecapMatch[] = [];
+    const games = this.games;
     for (const mpSelf of this.state.matchPlayers) {
       if (!playerIds.has(mpSelf.playerId)) continue;
-      const match = this.state.matches.find((m) => m.id === mpSelf.matchId);
+      const match = games.find((m) => m.id === mpSelf.matchId);
       if (!match || match.status !== "completed" || match.team1Score === null || match.team2Score === null) continue;
-      const round = this.state.rounds.find((r) => r.id === match.roundId);
-      if (!round) continue;
-      const session = this.state.sessions.find((s) => s.id === round.sessionId);
+      const session = this.state.sessions.find((s) => s.id === match.sessionId);
       if (!session) continue;
       const group = this.state.groups.find((g) => g.id === session.groupId);
       if (!group) continue;
@@ -768,11 +775,9 @@ export class InMemoryRepositories implements DomainRepository {
     const yearEnd = Date.UTC(year + 1, 0, 1, 0, 0, 0, 0);
     const results: GroupRecapMatch[] = [];
 
-    for (const match of this.state.matches) {
+    for (const match of this.games) {
       if (match.status !== "completed" || match.team1Score === null || match.team2Score === null) continue;
-      const round = this.state.rounds.find((r) => r.id === match.roundId);
-      if (!round) continue;
-      const session = this.state.sessions.find((s) => s.id === round.sessionId);
+      const session = this.state.sessions.find((s) => s.id === match.sessionId);
       if (!session || session.groupId !== groupId) continue;
       const completedAt = match.completedAt ?? session.startedAt;
       const time = completedAt.getTime();
@@ -841,8 +846,12 @@ export class InMemoryRepositories implements DomainRepository {
     this.state.sessions = this.state.sessions.filter((s) => s.groupId !== groupId);
     const roundIds = new Set(this.state.rounds.filter((r) => sessionIds.has(r.sessionId)).map((r) => r.id));
     this.state.rounds = this.state.rounds.filter((r) => !sessionIds.has(r.sessionId));
-    const matchIds = new Set(this.state.matches.filter((m) => roundIds.has(m.roundId)).map((m) => m.id));
+    const matchIds = new Set([
+      ...this.state.matches.filter((m) => roundIds.has(m.roundId)).map((m) => m.id),
+      ...this.state.sessionGames.filter((g) => sessionIds.has(g.sessionId)).map((g) => g.id),
+    ]);
     this.state.matches = this.state.matches.filter((m) => !roundIds.has(m.roundId));
+    this.state.sessionGames = this.state.sessionGames.filter((g) => !sessionIds.has(g.sessionId));
     this.state.matchPlayers = this.state.matchPlayers.filter((mp) => !matchIds.has(mp.matchId));
     this.state.roundSits = this.state.roundSits.filter((rs) => !roundIds.has(rs.roundId));
     this.state.attendance = this.state.attendance.filter((a) => !sessionIds.has(a.sessionId));
@@ -1072,15 +1081,32 @@ export class InMemoryRepositories implements DomainRepository {
     return (await this.listStartedRounds(sessionId)).map(({ round, matches }) => ({ round, matches }));
   }
 
-  async listOpenPlaySyncRounds(sessionId: string): Promise<readonly OpenPlaySyncRound[]> {
-    return this.state.rounds
-      .filter((round) => round.sessionId === sessionId)
-      .toSorted((a, b) => a.roundNumber - b.roundNumber)
-      .map((round) => {
-        const matches = this.state.matches.filter((match) => match.roundId === round.id);
-        const matchIds = new Set(matches.map((match) => match.id));
-        return { round, matches, matchPlayers: this.state.matchPlayers.filter((item) => matchIds.has(item.matchId)) };
-      });
+  async listOpenPlaySyncGames(sessionId: string): Promise<readonly OpenPlaySyncGame[]> {
+    return this.sessionGames(sessionId);
+  }
+
+  async listSessionGames(sessionId: string): Promise<readonly SessionGame[]> {
+    return this.sessionGames(sessionId);
+  }
+
+  private sessionGames(sessionId: string): SessionGame[] {
+    return this.games
+      .filter((game) => game.sessionId === sessionId)
+      .toSorted((a, b) => a.courtNumber - b.courtNumber || a.id.localeCompare(b.id))
+      .map((game) => ({
+        game: sessionGameRecord(game, sessionId),
+        matchPlayers: this.state.matchPlayers
+          .filter((member) => member.matchId === game.id)
+          .toSorted((a, b) => a.team - b.team || a.playerId.localeCompare(b.playerId)),
+      }));
+  }
+
+  async insertSessionGame(game: SessionGameRecord, matchPlayers: readonly MatchPlayerRecord[]): Promise<void> {
+    const taken = this.games.some((other) => other.sessionId === game.sessionId && other.roundId === null && other.courtNumber === game.courtNumber);
+    if (taken) throw new Error("Court number already used by another game in this session.");
+    this.state.sessionGames.push(structuredClone(game));
+    this.state.matchPlayers.push(...structuredClone(matchPlayers));
+    this.writeCount += 1;
   }
 
   async listStartedRounds(sessionId: string): Promise<readonly StartedRoundRecord[]> {
@@ -1144,13 +1170,14 @@ export class InMemoryRepositories implements DomainRepository {
     if (!session) return;
 
     const sessionRoundIds = new Set(this.state.rounds.filter((r) => r.sessionId === sessionId).map((r) => r.id));
-    const sessionMatchIds = new Set(this.state.matches.filter((m) => sessionRoundIds.has(m.roundId)).map((m) => m.id));
+    const sessionMatchIds = new Set(this.games.filter((m) => m.sessionId === sessionId).map((m) => m.id));
 
     this.state.sessions = this.state.sessions.filter((s) => s.id !== sessionId);
     this.state.attendance = this.state.attendance.filter((a) => a.sessionId !== sessionId);
     this.state.matchPlayers = this.state.matchPlayers.filter((mp) => !sessionMatchIds.has(mp.matchId));
     this.state.roundSits = this.state.roundSits.filter((rs) => !sessionRoundIds.has(rs.roundId));
     this.state.matches = this.state.matches.filter((m) => !sessionRoundIds.has(m.roundId));
+    this.state.sessionGames = this.state.sessionGames.filter((g) => g.sessionId !== sessionId);
     this.state.rounds = this.state.rounds.filter((r) => !sessionRoundIds.has(r.id));
     this.writeCount += 1;
   }
@@ -1202,13 +1229,32 @@ export class InMemoryRepositories implements DomainRepository {
     this.writeCount += 1;
   }
 
-  async updateMatch(match: MatchRecord, expectedVersion: number): Promise<MatchRecord> {
-    const index = this.state.matches.findIndex((item) => item.id === match.id && item.version === expectedVersion);
-    if (index === -1) throw new RepositoryConflictError();
-    const saved = { ...match, version: expectedVersion + 1 };
-    this.state.matches[index] = structuredClone(saved);
+  /** A game's own fields, written over the stored game; where it is filed never changes (as in Postgres). */
+  private gameFields(match: GameFields, version: number): GameFields {
+    return { id: match.id, courtNumber: match.courtNumber, rated: match.rated, status: match.status,
+      team1Score: match.team1Score, team2Score: match.team2Score, completedAt: match.completedAt, version };
+  }
+
+  private storedGameVersion(matchId: string): number | undefined {
+    return (this.state.matches.find((item) => item.id === matchId) ?? this.state.sessionGames.find((item) => item.id === matchId))?.version;
+  }
+
+  private writeGame(match: GameFields, version: number): void {
+    const fields = this.gameFields(match, version);
+    const roundIndex = this.state.matches.findIndex((item) => item.id === match.id);
+    if (roundIndex !== -1) {
+      this.state.matches[roundIndex] = structuredClone({ ...this.state.matches[roundIndex], ...fields, courtNumber: this.state.matches[roundIndex].courtNumber });
+      return;
+    }
+    const sessionIndex = this.state.sessionGames.findIndex((item) => item.id === match.id);
+    this.state.sessionGames[sessionIndex] = structuredClone({ ...this.state.sessionGames[sessionIndex], ...fields, courtNumber: this.state.sessionGames[sessionIndex].courtNumber });
+  }
+
+  async updateMatch<M extends GameFields>(match: M, expectedVersion: number): Promise<M> {
+    if (this.storedGameVersion(match.id) !== expectedVersion) throw new RepositoryConflictError();
+    this.writeGame(match, expectedVersion + 1);
     this.writeCount += 1;
-    return saved;
+    return { ...match, version: expectedVersion + 1 };
   }
 
   async getMatchResultContexts(matchIds: readonly string[]): Promise<readonly MatchResultContext[]> {
@@ -1221,14 +1267,13 @@ export class InMemoryRepositories implements DomainRepository {
     });
   }
 
-  async updateMatches(updates: readonly VersionedUpdate<MatchRecord>[]): Promise<readonly MatchRecord[]> {
+  async updateMatches<M extends GameFields>(updates: readonly VersionedUpdate<M>[]): Promise<readonly M[]> {
     if (updates.length === 0) return [];
-    if (new Set(updates.map(update => update.record.id)).size !== updates.length || updates.some(update => !this.state.matches.some(item => item.id === update.record.id && item.version === update.expectedVersion))) {
+    if (new Set(updates.map(update => update.record.id)).size !== updates.length || updates.some(update => this.storedGameVersion(update.record.id) !== update.expectedVersion)) {
       throw new RepositoryConflictError();
     }
     const saved = updates.map(update => ({ ...update.record, version: update.expectedVersion + 1 }));
-    const byId = new Map(saved.map(match => [match.id, match]));
-    this.state.matches = this.state.matches.map(match => structuredClone(byId.get(match.id) ?? match));
+    for (const match of saved) this.writeGame(match, match.version);
     this.writeCount += 1;
     return saved;
   }
@@ -1241,6 +1286,7 @@ export class InMemoryRepositories implements DomainRepository {
 
   async deleteMatch(matchId: string) {
     this.state.matches = this.state.matches.filter((m) => m.id !== matchId);
+    this.state.sessionGames = this.state.sessionGames.filter((g) => g.id !== matchId);
     this.state.matchPlayers = this.state.matchPlayers.filter((mp) => mp.matchId !== matchId);
     this.state.ratingSnapshots.delete(matchId);
     this.writeCount += 1;
@@ -1275,15 +1321,12 @@ export class InMemoryRepositories implements DomainRepository {
         .filter((session) => !groupId || session.groupId === groupId)
         .map((session) => [session.id, session]),
     );
-    const rounds = new Map(
-      this.state.rounds
-        .filter((round) => sessions.has(round.sessionId))
-        .map((round) => [round.id, round]),
-    );
-    const actual = this.state.matches.flatMap((match): ReplayMatch[] => {
-      if (!rounds.has(match.roundId) || match.rated === false || match.status === "pending" || !match.completedAt) return [];
-      const session = sessions.get(rounds.get(match.roundId)!.sessionId);
+    const rounds = new Map(this.state.rounds.map((round) => [round.id, round]));
+    const actual = this.games.flatMap((match): ReplayMatch[] => {
+      if (match.rated === false || match.status === "pending" || !match.completedAt) return [];
+      const session = match.sessionId ? sessions.get(match.sessionId) : undefined;
       if (!session) return [];
+      const round = match.roundId ? rounds.get(match.roundId) : undefined;
       const members = this.state.matchPlayers.filter((item) => item.matchId === match.id);
       const team1 = members.filter((item) => item.team === 1).map((item) => item.playerId);
       const team2 = members.filter((item) => item.team === 2).map((item) => item.playerId);
@@ -1292,7 +1335,7 @@ export class InMemoryRepositories implements DomainRepository {
         {
           id: match.id,
           groupId: session.groupId,
-          synergyEligible: rounds.get(match.roundId)!.status === "completed" || session.type === "open_play",
+          synergyEligible: round?.status === "completed" || session.type === "open_play",
           status: match.status,
           completedAt: match.completedAt,
           team1: [team1[0], team1[1]],

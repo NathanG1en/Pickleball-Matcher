@@ -8,11 +8,10 @@ import { runAction, type ActionResult } from "@/app/actions/action-result";
 import { getGroupAccess } from "@/app/actions/group-access";
 import type {
   AttendanceRecord,
-  MatchPlayerRecord,
-  MatchRecord,
   PlayerRecord,
+  SessionGame,
+  SessionGameRecord,
   SessionRecord,
-  StartedRoundRecord,
 } from "@/lib/domain/types";
 import { OpenPlayService } from "@/lib/domain/open-play-service";
 import { normalizeInitialRating } from "@/lib/domain/rating-display";
@@ -183,7 +182,7 @@ const submitOpenPlayGameSchema = z
 
 export async function submitOpenPlayGameAction(
   input: unknown,
-): Promise<ActionResult<MatchRecord>> {
+): Promise<ActionResult<SessionGameRecord>> {
   return runAction(input, {
     schema: submitOpenPlayGameSchema,
     invalid: { firstIssue: "Invalid game submission." },
@@ -229,7 +228,7 @@ const updateOpenPlayGameSchema = z
 
 export async function updateOpenPlayGameAction(
   input: unknown,
-): Promise<ActionResult<MatchRecord>> {
+): Promise<ActionResult<SessionGameRecord>> {
   return runAction(input, {
     schema: updateOpenPlayGameSchema,
     invalid: { firstIssue: "Invalid game edit submission." },
@@ -289,78 +288,28 @@ export async function getPlayerLastOpenPlayGameAction(
   }, async (data) => {
     const repository = getActionRepository();
 
-    // 1. Check current session's started rounds first
-    const startedRounds = await repository.listStartedRounds(data.sessionId);
-    const sessionMatches: { match: MatchRecord; matchPlayers: MatchPlayerRecord[] }[] = [];
-    for (const sr of startedRounds) {
-      for (const m of sr.matches) {
-        if (m.status === "completed") {
-          const mps = sr.matchPlayers.filter((mp) => mp.matchId === m.id);
-          sessionMatches.push({ match: m, matchPlayers: mps });
-        }
-      }
-    }
+    /** The player's latest completed game in a session, if they played one. */
+    const lastGameIn = async (sessionId: string) => {
+      const played = (await repository.listSessionGames(sessionId))
+        .filter(({ game, matchPlayers }) => game.status === "completed" && matchPlayers.some((mp) => mp.playerId === data.playerId))
+        .toSorted((a, b) => (b.game.completedAt?.getTime() ?? 0) - (a.game.completedAt?.getTime() ?? 0));
+      const latest = played[0];
+      if (!latest) return null;
+      const t1 = latest.matchPlayers.filter((mp) => mp.team === 1).map((mp) => mp.playerId);
+      const t2 = latest.matchPlayers.filter((mp) => mp.team === 2).map((mp) => mp.playerId);
+      return { matchType: resolveOpenPlayMatchType(t1.length, t2.length), team1PlayerIds: t1, team2PlayerIds: t2 };
+    };
 
-    sessionMatches.sort((a, b) => {
-      const tA = a.match.completedAt?.getTime() ?? 0;
-      const tB = b.match.completedAt?.getTime() ?? 0;
-      return tB - tA;
-    });
+    // This session first, then the group's earlier open play sessions, newest first.
+    const current = await lastGameIn(data.sessionId);
+    if (current) return { ok: true, data: current };
 
-    const currentMatch = sessionMatches.find((sm) =>
-      sm.matchPlayers.some((mp) => mp.playerId === data.playerId),
-    );
-
-    if (currentMatch) {
-      const t1 = currentMatch.matchPlayers.filter((mp) => mp.team === 1).map((mp) => mp.playerId);
-      const t2 = currentMatch.matchPlayers.filter((mp) => mp.team === 2).map((mp) => mp.playerId);
-      return {
-        ok: true,
-        data: {
-          matchType: resolveOpenPlayMatchType(t1.length, t2.length),
-          team1PlayerIds: t1,
-          team2PlayerIds: t2,
-        },
-      };
-    }
-
-    // 2. Check previous open play sessions for the group
-    const allSessions = await repository.listSessions(data.groupId);
-    const prevSessions = allSessions
+    const prevSessions = (await repository.listSessions(data.groupId))
       .filter((s) => s.type === "open_play" && s.id !== data.sessionId)
       .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
-
     for (const prevSession of prevSessions) {
-      const prevRounds = await repository.listStartedRounds(prevSession.id);
-      const prevMatches: { match: MatchRecord; matchPlayers: MatchPlayerRecord[] }[] = [];
-      for (const sr of prevRounds) {
-        for (const m of sr.matches) {
-          if (m.status === "completed") {
-            const mps = sr.matchPlayers.filter((mp) => mp.matchId === m.id);
-            prevMatches.push({ match: m, matchPlayers: mps });
-          }
-        }
-      }
-      prevMatches.sort((a, b) => {
-        const tA = a.match.completedAt?.getTime() ?? 0;
-        const tB = b.match.completedAt?.getTime() ?? 0;
-        return tB - tA;
-      });
-      const matchFound = prevMatches.find((sm) =>
-        sm.matchPlayers.some((mp) => mp.playerId === data.playerId),
-      );
-      if (matchFound) {
-        const t1 = matchFound.matchPlayers.filter((mp) => mp.team === 1).map((mp) => mp.playerId);
-        const t2 = matchFound.matchPlayers.filter((mp) => mp.team === 2).map((mp) => mp.playerId);
-        return {
-          ok: true,
-          data: {
-            matchType: resolveOpenPlayMatchType(t1.length, t2.length),
-            team1PlayerIds: t1,
-            team2PlayerIds: t2,
-          },
-        };
-      }
+      const found = await lastGameIn(prevSession.id);
+      if (found) return { ok: true, data: found };
     }
 
     return { ok: true, data: null };
@@ -399,7 +348,7 @@ export async function syncOpenPlaySessionAction(
   session: SessionRecord;
   players: readonly PlayerRecord[];
   attendance: readonly AttendanceRecord[];
-  startedRounds: readonly StartedRoundRecord[];
+  games: readonly SessionGame[];
 }>> {
   return runAction(input, {
     schema: syncOpenPlaySessionSchema,
@@ -407,27 +356,24 @@ export async function syncOpenPlaySessionAction(
     fallback: "Failed to sync open play session",
   }, async (data) => {
     const repository = getActionRepository();
-    const [session, players, attendance, startedRounds] = await Promise.all([
+    const [session, players, attendance, games] = await Promise.all([
       repository.getSession(data.sessionId),
       repository.listPlayers(data.groupId, { includeInactive: false }),
       repository.listAttendance(data.sessionId),
-      repository.listStartedRounds(data.sessionId),
+      repository.listSessionGames(data.sessionId),
     ]);
     if (!session || session.groupId !== data.groupId) {
       return { ok: false, error: "Open play session not found." };
     }
 
     // Syncing never writes (#231): a session past the inactivity window is shown closed.
-    const { session: effectiveSession, startedRounds: effectiveRounds } =
-      viewOpenPlaySession(session, startedRounds, defaultDependencies.now());
-
     return {
       ok: true,
       data: {
-        session: effectiveSession,
+        session: viewOpenPlaySession(session, games, defaultDependencies.now()),
         players,
         attendance,
-        startedRounds: effectiveRounds,
+        games,
       },
     };
   });

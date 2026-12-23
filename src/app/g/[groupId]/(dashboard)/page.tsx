@@ -33,11 +33,30 @@ import { GroupLeaderboard } from "@/components/groups/group-leaderboard";
 import { PlayerPreviewProvider } from "@/components/groups/player-preview-provider";
 import { RecentSessionSummaryStrip } from "@/components/groups/recent-session-summary-strip";
 import { GroupHeaderTitle } from "@/components/groups/group-header-title";
-import type { MatchRecord } from "@/lib/domain/types";
+import type { GameFields, SessionGame, SessionRecord } from "@/lib/domain/types";
 import { getWeekNumberFromDate } from "@/lib/domain/training-calculator";
 import { toLastResultRecord } from "@/lib/domain/training-history";
 
 /** Request-time check used to surface a session summary shortly after it ends. */
+/**
+ * An open play session's games as the single group the past sessions list shows (#230).
+ * Open play has no rounds; this is only the list's grouping.
+ */
+function openPlayGamesAsOneGroup(session: SessionRecord, games: readonly SessionGame[]) {
+  return [{
+    round: {
+      id: session.id,
+      roundNumber: 1,
+      status: session.status === "completed" ? "completed" as const : "started" as const,
+      startedAt: session.startedAt,
+      completedAt: session.endedAt,
+    },
+    matches: games.map((g) => g.game),
+    matchPlayers: games.flatMap((g) => g.matchPlayers),
+    sits: [] as readonly { readonly playerId: string }[],
+  }];
+}
+
 function endedWithinHours(endedAt: Date | null, hours: number): boolean {
   return endedAt !== null && Date.now() - endedAt.getTime() < hours * 60 * 60 * 1000;
 }
@@ -81,9 +100,9 @@ export default async function GroupDashboardPage({
     // Viewing never writes (#231): a session past the inactivity window is shown closed.
     const viewed = viewOpenPlaySession(
       initialActiveOpenPlay,
-      await repository.listStartedRounds(initialActiveOpenPlay.id),
+      await repository.listOpenPlaySyncGames(initialActiveOpenPlay.id),
       defaultDependencies.now(),
-    ).session;
+    );
     if (viewed !== initialActiveOpenPlay) {
       sessions = sessions.map((s) => (s.id === viewed.id ? viewed : s));
     }
@@ -161,9 +180,14 @@ export default async function GroupDashboardPage({
       .map((r) => r.challengeId);
   }
 
-  let currentRoundMatches: readonly MatchRecord[] = [];
+  let currentRoundMatches: readonly GameFields[] = [];
   let currentMatchPlayers: readonly { matchId: string; playerId: string; team: 1 | 2 }[] = [];
-  if (activeSession) {
+  if (activeSession?.type === "open_play") {
+    // Open play games belong to the session, not a round (#230).
+    const games = await repository.listSessionGames(activeSession.id);
+    currentRoundMatches = games.map((g) => g.game).filter((m) => m.status !== "cancelled");
+    currentMatchPlayers = games.flatMap((g) => g.matchPlayers);
+  } else if (activeSession) {
     const startedRounds = await repository.listStartedRounds(activeSession.id);
     const latestStarted = startedRounds.at(-1);
     if (latestStarted && latestStarted.round.status === "started") {
@@ -183,7 +207,10 @@ export default async function GroupDashboardPage({
 
   const pastSessionsData = await Promise.all(
     pastSessions.map(async (s) => {
-      const startedRounds = await repository.listStartedRounds(s.id);
+      // Open play games belong to the session (#230); the list shows them as one group.
+      const startedRounds = s.type === "open_play"
+        ? openPlayGamesAsOneGroup(s, await repository.listSessionGames(s.id))
+        : await repository.listStartedRounds(s.id);
       let totalGames = 0;
       const rounds = startedRounds.map((sr) => {
         const roundMatches = sr.matches

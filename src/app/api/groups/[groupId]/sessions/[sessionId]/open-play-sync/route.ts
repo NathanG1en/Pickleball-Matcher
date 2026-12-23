@@ -33,12 +33,12 @@ export async function GET(
   try {
     const repository = getActionRepository();
     // Most polls find nothing new, so check with the lean read first (#234) and load
-    // the full round history only when the stamp differs from the client's.
-    const [session, players, attendance, syncRounds] = await Promise.all([
+    // the full games only when the stamp differs from the client's.
+    const [session, players, attendance, syncGames] = await Promise.all([
       repository.getSession(sessionId),
       repository.listPlayers(groupId, { includeInactive: false }),
       repository.listAttendance(sessionId),
-      repository.listOpenPlaySyncRounds(sessionId),
+      repository.listOpenPlaySyncGames(sessionId),
     ]);
 
     // Visitors who may not open the session page get the same answer as a missing session,
@@ -53,9 +53,9 @@ export async function GET(
 
     // Polling never writes (#231): a session past the inactivity window is shown closed.
     const now = defaultDependencies.now();
-    const leanView = viewOpenPlaySession(session, syncRounds, now);
+    const leanSession = viewOpenPlaySession(session, syncGames, now);
     const clientStamp = request.nextUrl.searchParams.get("stamp");
-    if (clientStamp && clientStamp === buildOpenPlaySyncStamp(leanView.session, players, attendance, leanView.startedRounds)) {
+    if (clientStamp && clientStamp === buildOpenPlaySyncStamp(leanSession, players, attendance, syncGames)) {
       return NextResponse.json(
         { ok: true, unchanged: true, stamp: clientStamp },
         { headers: NO_STORE_HEADERS },
@@ -63,9 +63,9 @@ export async function GET(
     }
 
     // Something changed: send the full state, with a stamp computed from exactly what is sent.
-    const { session: effectiveSession, startedRounds: effectiveRounds } =
-      viewOpenPlaySession(session, await repository.listStartedRounds(sessionId), now);
-    const stamp = buildOpenPlaySyncStamp(effectiveSession, players, attendance, effectiveRounds);
+    const games = await repository.listSessionGames(sessionId);
+    const effectiveSession = viewOpenPlaySession(session, games, now);
+    const stamp = buildOpenPlaySyncStamp(effectiveSession, players, attendance, games);
 
     return NextResponse.json(
       {
@@ -76,7 +76,7 @@ export async function GET(
           session: effectiveSession,
           players,
           attendance,
-          startedRounds: effectiveRounds,
+          games,
         },
       },
       { headers: NO_STORE_HEADERS },

@@ -30,6 +30,7 @@ import {
   filterGames,
   listOpenPlayGames,
   mergeServerGames,
+  gamesAsGroup,
   numberGames,
   openPlayStandings,
   sessionDuration,
@@ -69,10 +70,10 @@ import type {
   SharedGroupGuestSummary,
   AttendanceRecord,
   MatchPlayerRecord,
-  MatchRecord,
+  SessionGame,
+  SessionGameRecord,
   PlayerRecord,
   SessionRecord,
-  StartedRoundRecord,
 } from "@/lib/domain/types";
 
 import { RATING_TICKS, type RatingTick } from "@/components/ui/rating-slider";
@@ -87,7 +88,7 @@ export interface OpenPlayManagerClientProps {
   readonly session: SessionRecord;
   readonly players: readonly PlayerRecord[];
   readonly attendance?: readonly AttendanceRecord[];
-  readonly startedRounds: readonly StartedRoundRecord[];
+  readonly games: readonly SessionGame[];
   readonly isOrganizer?: boolean;
   readonly isHost?: boolean;
   readonly isMember?: boolean;
@@ -103,7 +104,7 @@ export function OpenPlayManagerClient({
   session,
   players,
   attendance = [],
-  startedRounds,
+  games,
   isOrganizer = false,
   isHost = false,
   isMember = false,
@@ -191,21 +192,22 @@ export function OpenPlayManagerClient({
 
   const selectableGamePlayers = checkedInPlayers;
 
-  const [prevStartedRounds, setPrevStartedRounds] = useState(startedRounds);
-  const [localStartedRounds, setLocalStartedRounds] = useState<readonly StartedRoundRecord[]>(startedRounds);
-  if (startedRounds !== prevStartedRounds) {
-    setPrevStartedRounds(startedRounds);
-    setLocalStartedRounds(mergeServerGames(startedRounds, localStartedRounds));
+  const [prevGames, setPrevGames] = useState(games);
+  const [localGames, setLocalGames] = useState<readonly SessionGame[]>(games);
+  if (games !== prevGames) {
+    setPrevGames(games);
+    setLocalGames(mergeServerGames(games, localGames));
   }
 
   const [deletedMatchIds, setDeletedMatchIds] = useState<Set<string>>(() => new Set());
   const [gamesFilter, setGamesFilter] = useState<"all" | "my_games">("all");
 
-  // Games list from started rounds (excludes deleted/cancelled games)
+  // Every game except deleted/cancelled ones
   const allMatches = useMemo(
-    () => listOpenPlayGames(localStartedRounds, playerMap, deletedMatchIds),
-    [localStartedRounds, playerMap, deletedMatchIds],
+    () => listOpenPlayGames(localGames, playerMap, deletedMatchIds),
+    [localGames, playerMap, deletedMatchIds],
   );
+  const gameGroups = useMemo(() => gamesAsGroup(localGames), [localGames]);
 
   const completedMatches = useMemo(
     () => allMatches.filter((m) => m.status === "completed"),
@@ -229,8 +231,8 @@ export function OpenPlayManagerClient({
   const viewerSessionStats = viewerStanding(openPlayPlayerStats, currentViewerPlayerId, playerMap);
 
   const viewerRatingChange = useMemo(
-    () => computeViewerRatingChange(localStartedRounds, currentViewerPlayerId, deletedMatchIds),
-    [localStartedRounds, deletedMatchIds, currentViewerPlayerId],
+    () => computeViewerRatingChange(gameGroups, currentViewerPlayerId, deletedMatchIds),
+    [gameGroups, deletedMatchIds, currentViewerPlayerId],
   );
 
   const [showReviseSession, setShowReviseSession] = useState(false);
@@ -315,7 +317,7 @@ export function OpenPlayManagerClient({
     router,
     setLocalPlayers,
     setLocalAttendance,
-    setLocalStartedRounds,
+    setLocalGames,
     setCurrentSession,
   });
 
@@ -539,13 +541,11 @@ export function OpenPlayManagerClient({
   ) => {
     // Optimistic match generation for instant feedback
     const optimisticMatchId = createIdempotencyKey("opt");
-    const targetRoundId = localStartedRounds[0]?.round.id ?? `rnd_${session.id}`;
-    const courtNumber = 1;
 
-    const optimisticMatch: MatchRecord = {
+    const optimisticMatch: SessionGameRecord = {
       id: optimisticMatchId,
-      roundId: targetRoundId,
-      courtNumber,
+      sessionId: session.id,
+      courtNumber: 1,
       status: "completed",
       team1Score: s1,
       team2Score: s2,
@@ -571,60 +571,16 @@ export function OpenPlayManagerClient({
       })),
     ];
 
-    setLocalStartedRounds((prev) => {
-      if (prev.length === 0) {
-        const newSr: StartedRoundRecord = {
-          round: {
-            id: targetRoundId,
-            sessionId: session.id,
-            roundNumber: 1,
-            status: "started",
-            seed: 0,
-            scoreBreakdown: {
-              playingTime: 0,
-              consecutiveSit: 0,
-              partnerRepeat: 0,
-              skillBalance: 0,
-              opponentRepeat: 0,
-              tieBreak: 0,
-              total: 0,
-            },
-            createdAt: new Date(),
-            startedAt: new Date(),
-            completedAt: null,
-            version: 1,
-          },
-          matches: [optimisticMatch],
-          matchPlayers: optimisticMatchPlayers,
-          sits: [],
-        };
-        return [newSr];
-      }
-      return prev.map((sr) =>
-        sr.round.id === targetRoundId || prev.length === 1
-          ? {
-              ...sr,
-              matches: [...sr.matches.filter((m) => m.id !== optimisticMatchId), optimisticMatch],
-              matchPlayers: [
-                ...sr.matchPlayers.filter((mp) => mp.matchId !== optimisticMatchId),
-                ...optimisticMatchPlayers,
-              ],
-            }
-          : sr
-      );
-    });
+    setLocalGames((prev) => [
+      ...prev.filter((g) => g.game.id !== optimisticMatchId),
+      { game: optimisticMatch, matchPlayers: optimisticMatchPlayers },
+    ]);
 
     setT1Score("");
     setT2Score("");
     setIsSubmittingGame(true);
     const rollbackOptimisticGame = (message: string) => {
-      setLocalStartedRounds((prev) =>
-        prev.map((sr) => ({
-          ...sr,
-          matches: sr.matches.filter((m) => m.id !== optimisticMatchId),
-          matchPlayers: sr.matchPlayers.filter((mp) => mp.matchId !== optimisticMatchId),
-        }))
-      );
+      setLocalGames((prev) => prev.filter((g) => g.game.id !== optimisticMatchId));
       setPickledGameId(null);
       setT1Score(String(s1));
       setT2Score(String(s2));
@@ -647,14 +603,12 @@ export function OpenPlayManagerClient({
           team1PlayerIds: team1Ids,
           team2PlayerIds: team2Ids,
         });
-        setLocalStartedRounds((prev) =>
-          prev.map((sr) => ({
-            ...sr,
-            matches: sr.matches.map((m) => (m.id === optimisticMatchId ? newMatch : m)),
-            matchPlayers: sr.matchPlayers.map((mp) =>
-              mp.matchId === optimisticMatchId ? { ...mp, matchId: newMatch.id } : mp
-            ),
-          }))
+        setLocalGames((prev) =>
+          prev.map((g) =>
+            g.game.id === optimisticMatchId
+              ? { game: newMatch, matchPlayers: g.matchPlayers.map((mp) => ({ ...mp, matchId: newMatch.id })) }
+              : g
+          )
         );
         showToast("Game submitted successfully!");
         triggerOpenPlaySync();
@@ -765,19 +719,15 @@ export function OpenPlayManagerClient({
           ...team2Ids.map((p) => ({ matchId: updatedMatchId, playerId: p, team: 2 as const, ratingBefore: null, ratingAfter: null })),
         ];
 
-        setLocalStartedRounds((prev) =>
-          prev.map((sr) => ({
-            ...sr,
-            matches: sr.matches.map((m) =>
-              m.id === updatedMatchId
-                ? { ...m, team1Score: s1, team2Score: s2, rated: team1Ids.length === 2 && team2Ids.length === 2 }
-                : m
-            ),
-            matchPlayers: [
-              ...sr.matchPlayers.filter((mp) => mp.matchId !== updatedMatchId),
-              ...updatedMatchPlayers,
-            ],
-          }))
+        setLocalGames((prev) =>
+          prev.map((g) =>
+            g.game.id === updatedMatchId
+              ? {
+                  game: { ...g.game, team1Score: s1, team2Score: s2, rated: team1Ids.length === 2 && team2Ids.length === 2 },
+                  matchPlayers: updatedMatchPlayers,
+                }
+              : g
+          )
         );
 
         if (pickledGameId === editingMatchId) setPickledGameId(null);
@@ -941,7 +891,7 @@ export function OpenPlayManagerClient({
       />
 
       {session.status === "completed" && (
-        <SessionHighlights rounds={localStartedRounds} players={players} excludedMatchIds={deletedMatchIds} />
+        <SessionHighlights rounds={gameGroups} players={players} excludedMatchIds={deletedMatchIds} />
       )}
 
       {session.status === "completed" && (

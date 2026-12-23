@@ -120,7 +120,7 @@ describe("open play changes are single transactions (#225)", () => {
     });
 
     expect(result).toEqual({ ok: false, error: "Open play session not found." });
-    expect((await repository.listStartedRounds("s1")).flatMap((r) => r.matches)).toHaveLength(0);
+    expect(await repository.listSessionGames("s1")).toHaveLength(0);
   });
 
   it("still lets a member log a game in a running session", async () => {
@@ -130,7 +130,7 @@ describe("open play changes are single transactions (#225)", () => {
     });
 
     expect(result.ok).toBe(true);
-    expect((await repository.listStartedRounds("s1")).flatMap((r) => r.matches)).toHaveLength(1);
+    expect(await repository.listSessionGames("s1")).toHaveLength(1);
   });
 
   it("closes a stale open play session only if the new session is saved too", async () => {

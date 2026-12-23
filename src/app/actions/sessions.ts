@@ -497,7 +497,7 @@ export async function duplicateSessionAction(
         checkedIn: attendedPlayerIds.map((playerId) => ({ sessionId, playerId, joinedRound: 1, leftRound: null })),
       });
       const inserted = await insertIfNoActiveSession((transaction) =>
-        openPlayStore(transaction, defaultDependencies).create(openPlay));
+        openPlayStore(transaction).create(openPlay));
       if (!inserted) return activeSessionRefusal;
 
       revalidatePath(`/g/${values.groupId}`);
