@@ -61,7 +61,7 @@ To close that race, Open Play submission and editing now use the same transactio
 | Calculation | `src/lib/domain/synergy-replay.ts` | Deterministic chemistry reconstruction using historical pre-match Elo. |
 | Normal-session lifecycle | `src/lib/domain/session-service.ts` | Replay after score corrections and lifecycle changes; preserve completion times. |
 | Actions | `src/app/actions/sessions.ts`, `src/app/actions/open-play.ts` | Transactional session deletion and Open Play saves. |
-| Persistence contract | `src/lib/domain/repositories.ts`, `src/lib/domain/types.ts` | Lock/replacement methods and replay eligibility metadata. |
+| Persistence contract | `src/lib/domain/repositories.ts`, `src/lib/domain/rating-types.ts` | Lock/replacement methods and replay eligibility metadata. |
 | Postgres | `src/lib/db/postgres-repositories.ts` | Eligibility query, advisory lock, bulk replacement, weighted-state reads. |
 | Test adapters | `src/test-support/in-memory-repositories.ts`, `tests/simulations/sqlite-repositories.ts` | Match the new interface and eligibility metadata. The SQLite simulation adapter retains its existing chemistry storage stubs. |
 | Regression tests | `tests/domain/session-synergy.test.ts`, `tests/domain/synergy-replay.test.ts`, `tests/actions/open-play.test.ts`, `tests/actions/session-deletion.test.ts` | Corrections, chronology, cross-group effects, idempotence, removal, and rollback. |
