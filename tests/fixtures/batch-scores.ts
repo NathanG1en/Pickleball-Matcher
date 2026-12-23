@@ -11,12 +11,19 @@ export const batchNow = new Date("2026-10-31T12:00:00Z");
 export const LEGACY_GROUP_FIELDS = { organizerPinHash: "fixture" };
 const breakdown = { playingTime: 0, consecutiveSit: 0, partnerRepeat: 0, skillBalance: 0, opponentRepeat: 0, tieBreak: 0, total: 0 };
 
+/**
+ * The frozen session oracle (session-action-oracle-runner.ts) runs this seed with its own
+ * `createPlayer`, which still reads the rating off the row. Today's takes the account's
+ * competitor and ignores these.
+ */
+const ORACLE_ROW_RATING = { initialRating: 1000, rating: 1000, ratedGamesPlayed: 0 };
+
 export async function seedBatchScores(repository: DomainRepository, courts = 4) {
   await repository.insertGroup({ id: "batch-group", name: "Batch Scores", createdAt: batchNow, ...LEGACY_GROUP_FIELDS });
   const playerIds = Array.from({ length: courts * 4 }, (_, i) => `batch-player-${i}`);
   for (const [i, id] of playerIds.entries()) {
     await repository.createPlayerAccount({ id: `batch-account-${i}`, username: `batch_${i}`, name: id, passwordHash: "fixture", initialRating: 1000, skillLevel: "intermediate", createdAt: batchNow });
-    await repository.createPlayer({ id, accountId: `batch-account-${i}`, groupId: "batch-group", name: id, initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true });
+    await repository.createPlayer({ id, accountId: `batch-account-${i}`, groupId: "batch-group", name: id, active: true, ...ORACLE_ROW_RATING });
   }
   await repository.insertSession({ id: "batch-session", groupId: "batch-group", courtCount: courts, status: "active", currentRoundNumber: 1, startedAt: batchNow, endedAt: null, version: 1 },
     playerIds.map(playerId => ({ sessionId: "batch-session", playerId, joinedRound: 1, leftRound: null })));

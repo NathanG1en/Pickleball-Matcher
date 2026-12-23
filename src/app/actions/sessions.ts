@@ -18,6 +18,7 @@ import type {
   AttendanceRecord,
   MatchPlayerRecord,
   MatchRecord,
+  NewRosterEntry,
   PlayerRecord,
   RoundProposal,
   RoundRecord,
@@ -135,18 +136,20 @@ export async function addSessionGuestAction(
 
     const repository = getActionRepository();
     const playerId = `p_${randomUUID().slice(0, 10)}`;
-    const guestPlayer: PlayerRecord = {
+    const entry: NewRosterEntry = {
       id: playerId,
       groupId: values.groupId,
       name: values.guestName,
       gender: values.gender,
+      active: true,
+    };
+    await repository.createPlayer(entry, { initialRating: values.initialRating });
+    const guestPlayer: PlayerRecord = {
+      ...entry,
       initialRating: values.initialRating,
       rating: values.initialRating,
       ratedGamesPlayed: 0,
-      active: true,
     };
-
-    await repository.createPlayer(guestPlayer);
     await getActionSessionService().changeAttendance({
       sessionId: session.id,
       playerId: guestPlayer.id,

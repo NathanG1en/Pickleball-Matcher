@@ -174,27 +174,57 @@ export interface SharedGroupGuestSummary {
   readonly sourceGroupName: string;
 }
 
-export interface PlayerRecord {
+/**
+ * A roster row as stored (#229): who it is, in which group, and its per-group flags. It
+ * carries no rating: the rating belongs to the competitor `competitorId` points at. Writes
+ * to the roster take this shape; screens read `PlayerRecord`.
+ */
+export interface RosterEntry {
   readonly id: string;
-  /** The competitor that owns this rating (#229). Set on every stored record. */
-  readonly competitorId?: string | null;
   readonly groupId: string;
+  /** The competitor that owns this row's rating: its account's or guest profile's. */
+  readonly competitorId: string;
   readonly name: string;
-  readonly initialRating: number;
-  rating: number;
-  ratedGamesPlayed: number;
+  readonly gender?: PlayerGender | null;
   readonly active: boolean;
   readonly accountId?: string | null;
   readonly guestAccountId?: string | null;
+  readonly pinned?: boolean;
+  /** A per-group flag: this guest's starting rating was edited once and is now fixed. */
+  readonly initialRatingEdited?: boolean;
+}
+
+/**
+ * A roster row to create. The repository picks its competitor: the account's or guest
+ * profile's, or a new guest profile's for a row with no owner.
+ */
+export type NewRosterEntry = Omit<RosterEntry, "competitorId"> & {
+  /** Share token for the guest profile created for a row with no owner. */
+  readonly guestShareToken?: string | null;
+};
+
+/** Roster row fields `updatePlayer` writes; a field left out is not touched. */
+export type RosterEntryUpdate = Partial<Pick<RosterEntry, "name" | "gender" | "active" | "pinned" | "initialRatingEdited">> & {
+  readonly id: string;
+  readonly groupId: string;
+};
+
+/**
+ * The read model of a roster row (#229): the stored row with its competitor's rating and
+ * its owner's name, username, avatar and visibility joined in. Never written back.
+ */
+export interface PlayerRecord extends Omit<RosterEntry, "competitorId"> {
+  /** The competitor that owns this rating. Set on every record a repository returns. */
+  readonly competitorId?: string | null;
+  readonly initialRating: number;
+  readonly rating: number;
+  readonly ratedGamesPlayed: number;
   readonly guestShareToken?: string | null;
   readonly username?: string | null;
-  gender?: PlayerGender | null;
   readonly isPublic?: boolean;
   readonly visibilitySettings?: ProfileVisibilitySettings;
   readonly avatarColor?: string | null;
   readonly avatarIcon?: string | null;
-  readonly pinned?: boolean;
-  readonly initialRatingEdited?: boolean;
 }
 
 export type SessionType = "regular" | "open_play";

@@ -143,12 +143,9 @@ export async function saveTemporaryGroupAction(input: unknown): Promise<{ ok: bo
               id: playerId,
               groupId: targetGroupId,
               name: player.name.trim(),
-              initialRating: player.rating,
-              rating: player.rating,
-              ratedGamesPlayed: 0,
               active: true,
               accountId: isMatchingHost ? accountId : null,
-            });
+            }, { initialRating: player.rating });
             playerIds.set(player.id, playerId);
           }
         }
@@ -190,12 +187,9 @@ export async function saveTemporaryGroupAction(input: unknown): Promise<{ ok: bo
           id: playerId,
           groupId,
           name: player.name,
-          initialRating: player.rating,
-          rating: player.rating,
-          ratedGamesPlayed: 0,
           active: true,
           accountId: player.id === hostPlayerId ? accountId : null,
-        });
+        }, { initialRating: player.rating });
       }
 
       await recordSessionRounds(

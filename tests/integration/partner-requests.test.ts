@@ -18,7 +18,7 @@ it("serializes competing approvals, cancellation and manual pair edits without o
   const requests = new PartnerRequestService(repository, { now: () => new Date(), nextRequestId: () => `request_test_${++sequence}_${randomUUID()}` });
   try {
     await repository.insertGroup({ id: groupId, name: `Request concurrency ${randomUUID()}`, createdAt: new Date() });
-    for (const id of ids) await repository.createPlayer({ id, groupId, name: id, active: true, rating: 1000, initialRating: 1000, ratedGamesPlayed: 0 });
+    for (const id of ids) await repository.createPlayer({ id, groupId, name: id, active: true}, { initialRating: 1000 });
     const session = await sessions.startSession({ groupId, courtCount: 1, playerIds: ids });
     const [first, second] = await Promise.all([requests.submit(session.id, ids[0], ids[1]), requests.submit(session.id, ids[2], ids[1])]);
     const decided = await Promise.allSettled([requests.decide(session.id, first.id, "approved"), requests.decide(session.id, second.id, "approved")]);

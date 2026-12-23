@@ -453,11 +453,8 @@ describe("PostgresRepositories", () => {
       id: "guest-zero",
       groupId: "group-1",
       name: "Guest Zero",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
-    });
+    }, { initialRating: 1000 });
 
     const removed = await repository.removePlayerFromGroup("guest-zero", "group-1");
     expect(removed).toBe(true);
@@ -471,11 +468,11 @@ describe("PostgresRepositories", () => {
       id: "guest-played",
       groupId: "group-1",
       name: "Guest Played",
-      initialRating: 1000,
-      rating: 1050,
-      ratedGamesPlayed: 2,
       active: true,
-    });
+    }, { initialRating: 1000 });
+    // Two rated games on the guest's competitor.
+    await sql`update competitors set rating = 1050, rated_games_played = 2
+      where id = (select competitor_id from players where id = 'guest-played')`;
 
     const removed = await repository.removePlayerFromGroup("guest-played", "group-1");
     expect(removed).toBe(true);
@@ -494,12 +491,9 @@ describe("PostgresRepositories", () => {
       id: "player-member",
       groupId: "group-1",
       name: "Member User",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: "acc-member",
-    });
+    }, { initialRating: 1000 });
 
     const removed = await repository.removePlayerFromGroup("player-member", "group-1");
     expect(removed).toBe(true);

@@ -71,22 +71,16 @@ describe("setPlayerPinnedAction", () => {
       id: "p-1",
       groupId: "g-1",
       name: "Host User",
-      initialRating: 1200,
-      rating: 1200,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: "acc-host",
-    });
+    }, { initialRating: 1200 });
     await repo.createPlayer({
       id: "p-2",
       groupId: "g-1",
       name: "Member User",
-      initialRating: 1200,
-      rating: 1200,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: "acc-member",
-    });
+    }, { initialRating: 1200 });
     mockState.repository = repo;
     mockState.accountId = "acc-host";
   });

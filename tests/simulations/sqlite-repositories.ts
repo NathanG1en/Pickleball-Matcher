@@ -22,7 +22,9 @@ import type {
   MatchRecord,
   MatchResultContext,
   OAuthAccountRecord,
+  NewRosterEntry,
   PlayerRecord,
+  RosterEntryUpdate,
   RatingSnapshot,
   ReplayMatch,
   RoundRecord,
@@ -708,8 +710,10 @@ export class SqliteDomainRepository implements DomainRepository {
       this.db.prepare("UPDATE players SET active = 1 WHERE id = ?").run(existing.id);
       return { ...this.mapPlayerRecord(existing), active: true };
     }
-    const player: PlayerRecord = {
-      id: `ply_${randomUUID().slice(0, 12)}`,
+    const id = `ply_${randomUUID().slice(0, 12)}`;
+    await this.createPlayer({ id, groupId, accountId, name: account.name, active: true });
+    return {
+      id,
       groupId,
       accountId,
       name: account.name,
@@ -718,8 +722,6 @@ export class SqliteDomainRepository implements DomainRepository {
       ratedGamesPlayed: account.ratedGamesPlayed ?? 0,
       active: true,
     };
-    await this.createPlayer(player);
-    return player;
   }
 
   async getGuestAccount(): Promise<null> {
@@ -1016,7 +1018,11 @@ export class SqliteDomainRepository implements DomainRepository {
     });
   }
 
-  async createPlayer(player: PlayerRecord): Promise<void> {
+  /** This schema keeps the rating on the roster row, starting from its account's (#229). */
+  async createPlayer(player: NewRosterEntry, newCompetitor?: { readonly initialRating: number }): Promise<void> {
+    const account = player.accountId ? await this.getPlayerAccount(player.accountId) : null;
+    if (!account && !newCompetitor) throw new Error("A roster row with no account needs a starting rating.");
+    const initialRating = newCompetitor?.initialRating ?? account?.initialRating ?? 1000;
     this.db
       .prepare(
         "INSERT INTO players (id, group_id, name, gender, initial_rating, rating, rated_games_played, active, account_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -1026,16 +1032,16 @@ export class SqliteDomainRepository implements DomainRepository {
         player.groupId,
         player.name,
         player.gender ?? null,
-        player.initialRating,
-        player.rating,
-        player.ratedGamesPlayed,
+        initialRating,
+        account?.rating ?? initialRating,
+        account?.ratedGamesPlayed ?? 0,
         player.active ? 1 : 0,
         player.accountId ?? null,
         new Date().toISOString(),
       );
   }
 
-  async updatePlayer(player: Partial<PlayerRecord> & { id: string; groupId: string }): Promise<void> {
+  async updatePlayer(player: RosterEntryUpdate): Promise<void> {
     if (player.name !== undefined) {
       this.db
         .prepare("UPDATE players SET name = ? WHERE id = ? AND group_id = ?")
@@ -1055,17 +1061,18 @@ export class SqliteDomainRepository implements DomainRepository {
         .run(player.active ? 1 : 0, player.id, player.groupId);
       if (wasActive && !player.active) this.closeAttendanceOnDeactivation(player.id, player.groupId);
     }
-    if (player.initialRating !== undefined) {
-      this.db
-        .prepare("UPDATE players SET initial_rating = ? WHERE id = ? AND group_id = ?")
-        .run(player.initialRating, player.id, player.groupId);
-      const row = this.db
-        .prepare("SELECT account_id FROM players WHERE id = ? AND group_id = ?")
-        .get(player.id, player.groupId) as { account_id: string | null } | undefined;
-      if (row?.account_id) {
-        this.db.prepare("UPDATE player_accounts SET initial_rating = ? WHERE id = ?").run(player.initialRating, row.account_id);
-        this.db.prepare("UPDATE players SET initial_rating = ? WHERE account_id = ?").run(player.initialRating, row.account_id);
-      }
+  }
+
+  async setStartingRating(groupId: string, playerId: string, initialRating: number): Promise<void> {
+    this.db
+      .prepare("UPDATE players SET initial_rating = ? WHERE id = ? AND group_id = ?")
+      .run(initialRating, playerId, groupId);
+    const row = this.db
+      .prepare("SELECT account_id FROM players WHERE id = ? AND group_id = ?")
+      .get(playerId, groupId) as { account_id: string | null } | undefined;
+    if (row?.account_id) {
+      this.db.prepare("UPDATE player_accounts SET initial_rating = ? WHERE id = ?").run(initialRating, row.account_id);
+      this.db.prepare("UPDATE players SET initial_rating = ? WHERE account_id = ?").run(initialRating, row.account_id);
     }
   }
 

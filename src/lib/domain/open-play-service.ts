@@ -6,6 +6,7 @@ import type { DomainRepository } from "@/lib/domain/repositories";
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import type {
   AttendanceRecord,
+  NewRosterEntry,
   PlayerRecord,
   SessionGameRecord,
   SessionRecord,
@@ -209,7 +210,7 @@ export class OpenPlayService {
   /** Adds a new guest to the roster and checks them in: both or neither. */
   async addGuest(
     access: GroupAccess,
-    input: { groupId: string; sessionId: string; guest: PlayerRecord },
+    input: { groupId: string; sessionId: string; guest: NewRosterEntry; initialRating: number },
   ): Promise<OpenPlayResult<{ session: SessionRecord; guest: PlayerRecord }>> {
     return this.repository.transaction(async (repository) => {
       const changeable = await this.changeableSession(repository, this.store(repository), access, input.groupId,
@@ -217,9 +218,15 @@ export class OpenPlayService {
       if (!changeable.ok) return changeable;
       const openPlay = changeable.data;
 
-      await repository.createPlayer(input.guest);
+      await repository.createPlayer(input.guest, { initialRating: input.initialRating });
       await repository.saveAttendance(openPlay.checkIn(input.guest.id, this.dependencies.now()));
-      return done({ session: openPlay.session, guest: input.guest });
+      const guest: PlayerRecord = {
+        ...input.guest,
+        initialRating: input.initialRating,
+        rating: input.initialRating,
+        ratedGamesPlayed: 0,
+      };
+      return done({ session: openPlay.session, guest });
     });
   }
 

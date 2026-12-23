@@ -19,8 +19,8 @@ export async function expectDeactivationClosesAttendance(repository: DomainRepos
   const playerIds = [`ply_deact_a_${suffix}`, `ply_deact_b_${suffix}`];
   for (const [index, id] of playerIds.entries()) {
     await repository.createPlayer({
-      id, groupId, name: `Player ${index} ${suffix}`, initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true,
-    });
+      id, groupId, name: `Player ${index} ${suffix}`, active: true,
+    }, { initialRating: 1000 });
   }
   const session = (id: string, status: SessionRecord["status"]): SessionRecord => ({
     id,

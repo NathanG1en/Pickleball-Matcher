@@ -110,20 +110,17 @@ export async function addOpenPlayGuestAction(
     fallback: "Failed to add guest to session",
   }, async (data) => {
     const initialRating = data.initialRating ?? 1000;
-    const guest: PlayerRecord = {
-      id: `p_${randomUUID().slice(0, 10)}`,
-      groupId: data.groupId,
-      name: data.guestName,
-      gender: data.gender,
-      initialRating,
-      rating: initialRating,
-      ratedGamesPlayed: 0,
-      active: true,
-    };
     const result = await openPlayService().addGuest(await getGroupAccess(data.groupId), {
       groupId: data.groupId,
       sessionId: data.sessionId,
-      guest,
+      guest: {
+        id: `p_${randomUUID().slice(0, 10)}`,
+        groupId: data.groupId,
+        name: data.guestName,
+        gender: data.gender,
+        active: true,
+      },
+      initialRating,
     });
     if (!result.ok) return result;
     revalidatePath(`/g/${data.groupId}`);

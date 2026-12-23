@@ -15,6 +15,7 @@ import {
 import type { ActionResult } from "@/app/actions/auth";
 import type {
   PlayerGender,
+  NewRosterEntry,
   PlayerRecord,
   ProfileVisibilitySettings,
   SharedGroupGuestSummary,
@@ -113,17 +114,20 @@ export async function createPlayerAction(input: unknown): Promise<ActionResult<P
   }, async (values) => {
     await requireOrganizer(values.groupId);
     const repository = getActionRepository();
-    const newPlayer: PlayerRecord = {
+    const entry: NewRosterEntry = {
       id: `p_${randomUUID().slice(0, 10)}`,
       groupId: values.groupId,
       name: values.name,
       gender: values.gender ?? null,
+      active: true,
+    };
+    await repository.createPlayer(entry, { initialRating: values.initialRating });
+    const newPlayer: PlayerRecord = {
+      ...entry,
       initialRating: values.initialRating,
       rating: values.initialRating,
       ratedGamesPlayed: 0,
-      active: true,
     };
-    await repository.createPlayer(newPlayer);
     revalidatePath(`/g/${values.groupId}`);
     revalidatePath(`/g/${values.groupId}/players`);
     revalidatePath("/players");
@@ -180,13 +184,11 @@ export async function updatePlayerAction(input: unknown): Promise<ActionResult> 
       name: values.name,
       gender: values.gender,
       active: values.active,
-      ...(values.initialRating !== undefined
-        ? {
-            initialRating: values.initialRating,
-            initialRatingEdited: true,
-          }
-        : {}),
+      ...(values.initialRating !== undefined ? { initialRatingEdited: true } : {}),
     });
+    if (values.initialRating !== undefined) {
+      await repository.setStartingRating(values.groupId, values.playerId, values.initialRating);
+    }
 
     if (values.initialRating !== undefined) {
       await replayRatings(values.groupId, repository);
@@ -840,22 +842,25 @@ export async function importPlayersAction(
           continue;
         }
 
-        const newPlayer: PlayerRecord = {
+        const rosterEntry: NewRosterEntry = {
           id: `p_${randomUUID().slice(0, 10)}`,
           groupId: values.groupId,
           name: entry.name.replace(/\s+/g, " ").trim(),
           gender: entry.gender ?? null,
+          active: true,
+        };
+        const newPlayer: PlayerRecord = {
+          ...rosterEntry,
           initialRating: entry.initialRating,
           rating: entry.initialRating,
           ratedGamesPlayed: 0,
-          active: true,
         };
         try {
           // Add the guest and check them in together (#225), so a failed check-in
           // reports an error without leaving the guest on the roster.
           const sessionIdForGuest = targetSessionId;
           await repository.transaction(async (transaction) => {
-            await transaction.createPlayer(newPlayer);
+            await transaction.createPlayer(rosterEntry, { initialRating: entry.initialRating });
             if (sessionIdForGuest) {
               await transaction.saveAttendance({
                 sessionId: sessionIdForGuest,

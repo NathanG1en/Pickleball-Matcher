@@ -3,8 +3,8 @@ import type { GroupRepository, RosterEntryChanges, RosterOwner } from "@/lib/dom
 import { randomBytes } from "node:crypto";
 import { guestCompetitorId, rosterCompetitorId } from "@/lib/domain/competitor";
 import { deleteUnusedCompetitors, freshCompetitorId } from "@/lib/db/postgres-competitors";
-import { type GroupRecord, type GroupOrganizerPermissions, type GroupOrganizerRecord, type GuestAccountRecord, type SharedGroupGuestSummary, DEFAULT_GROUP_ORGANIZER_PERMISSIONS, type PlayerRecord, type PublicGroupRecord } from "@/lib/domain/types";
-import { type GroupRow, type PlayerRow, type GuestAccountRow, type AttendanceRow, type MatchPlayerRow, type SitRow, mapGroup, mapPlayer, mapGuestAccount } from "@/lib/db/postgres-rows";
+import { type GroupRecord, type GroupOrganizerPermissions, type GroupOrganizerRecord, type GuestAccountRecord, type SharedGroupGuestSummary, DEFAULT_GROUP_ORGANIZER_PERMISSIONS, type NewRosterEntry, type PlayerRecord, type PublicGroupRecord, type RosterEntry, type RosterEntryUpdate } from "@/lib/domain/types";
+import { type GroupRow, type PlayerRow, type GuestAccountRow, type AttendanceRow, type MatchPlayerRow, type SitRow, type RosterEntryRow, mapGroup, mapPlayer, mapGuestAccount, mapRosterEntry } from "@/lib/db/postgres-rows";
 
 /** Groups, organizers, the roster and guest profiles in Postgres (#224). */
 export class PostgresGroupRepository extends PostgresArea implements GroupRepository {
@@ -446,16 +446,17 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
     `;
   }
 
-  async createPlayer(player: PlayerRecord): Promise<void> {
+  async createPlayer(player: NewRosterEntry, newCompetitor?: { readonly initialRating: number }): Promise<void> {
     let guestAccountId = player.guestAccountId ?? null;
     if (!player.accountId && !guestAccountId) {
+      if (!newCompetitor) throw new Error("A roster row with no owner needs a starting rating.");
       guestAccountId = `guest_${player.id}`;
       const shareToken = player.guestShareToken ?? randomBytes(16).toString("hex");
       // Only a guest profile this statement creates gets a new competitor.
       await this.query`
         with competitor as (
           insert into competitors (id, initial_rating, rating, rated_games_played)
-          select ${freshCompetitorId(this.query, guestCompetitorId(guestAccountId))}, ${player.initialRating}, ${player.rating}, ${player.ratedGamesPlayed}
+          select ${freshCompetitorId(this.query, guestCompetitorId(guestAccountId))}, ${newCompetitor.initialRating}, ${newCompetitor.initialRating}, 0
           where not exists (select 1 from guest_accounts where id = ${guestAccountId})
           returning id
         )
@@ -475,7 +476,7 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
     `;
   }
 
-  async updatePlayer(player: Partial<PlayerRecord> & { id: string; groupId: string }): Promise<void> {
+  async updatePlayer(player: RosterEntryUpdate): Promise<void> {
     const identityRows = await this.query<{ guest_account_id: string | null }[]>`
       select guest_account_id from players where id = ${player.id} and group_id = ${player.groupId}
     `;
@@ -537,12 +538,13 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
         `;
       }
     }
-    if (player.initialRating !== undefined) {
-      await this.query`
-        update competitors set initial_rating = ${player.initialRating}
-        where id = (select competitor_id from players where id = ${player.id} and group_id = ${player.groupId})
-      `;
-    }
+  }
+
+  async setStartingRating(groupId: string, playerId: string, initialRating: number): Promise<void> {
+    await this.query`
+      update competitors set initial_rating = ${initialRating}
+      where id = (select competitor_id from players where id = ${playerId} and group_id = ${groupId})
+    `;
   }
 
   async removePlayerFromGroup(playerId: string, groupId: string): Promise<boolean> {
@@ -666,35 +668,35 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
 
   // Guest rule steps (#224): plain loads and saves. GuestIdentityService decides what to do.
 
-  async getRosterEntry(groupId: string, playerId: string): Promise<PlayerRecord | null> {
-    const rows = await this.query<PlayerRow[]>`
-      select p.id, p.group_id, p.competitor_id, p.name, p.gender, c.initial_rating, c.rating, c.rated_games_played, p.active, p.account_id, p.guest_account_id, p.pinned, p.initial_rating_edited
-      from players p join competitors c on c.id = p.competitor_id
+  async getRosterEntry(groupId: string, playerId: string): Promise<RosterEntry | null> {
+    const rows = await this.query<RosterEntryRow[]>`
+      select p.id, p.group_id, p.competitor_id, p.name, p.gender, p.active, p.account_id, p.guest_account_id, p.pinned, p.initial_rating_edited
+      from players p
       where p.id = ${playerId} and p.group_id = ${groupId}
     `;
-    return rows[0] ? mapPlayer(rows[0]) : null;
+    return rows[0] ? mapRosterEntry(rows[0]) : null;
   }
 
-  async findRosterEntry(groupId: string, owner: RosterOwner): Promise<PlayerRecord | null> {
-    const rows = await this.query<PlayerRow[]>`
-      select p.id, p.group_id, p.competitor_id, p.name, p.gender, c.initial_rating, c.rating, c.rated_games_played, p.active, p.account_id, p.guest_account_id, p.pinned, p.initial_rating_edited
-      from players p join competitors c on c.id = p.competitor_id
+  async findRosterEntry(groupId: string, owner: RosterOwner): Promise<RosterEntry | null> {
+    const rows = await this.query<RosterEntryRow[]>`
+      select p.id, p.group_id, p.competitor_id, p.name, p.gender, p.active, p.account_id, p.guest_account_id, p.pinned, p.initial_rating_edited
+      from players p
       where p.group_id = ${groupId}
         and ${"accountId" in owner ? this.query`p.account_id = ${owner.accountId}` : this.query`p.guest_account_id = ${owner.guestAccountId}`}
       order by p.id
       limit 1
     `;
-    return rows[0] ? mapPlayer(rows[0]) : null;
+    return rows[0] ? mapRosterEntry(rows[0]) : null;
   }
 
-  async listGuestProfileEntries(guestAccountId: string): Promise<readonly PlayerRecord[]> {
-    const rows = await this.query<PlayerRow[]>`
-      select p.id, p.group_id, p.competitor_id, p.name, p.gender, c.initial_rating, c.rating, c.rated_games_played, p.active, p.account_id, p.guest_account_id, p.pinned, p.initial_rating_edited
-      from players p join competitors c on c.id = p.competitor_id
+  async listGuestProfileEntries(guestAccountId: string): Promise<readonly RosterEntry[]> {
+    const rows = await this.query<RosterEntryRow[]>`
+      select p.id, p.group_id, p.competitor_id, p.name, p.gender, p.active, p.account_id, p.guest_account_id, p.pinned, p.initial_rating_edited
+      from players p
       where p.guest_account_id = ${guestAccountId}
       order by p.group_id, p.id
     `;
-    return rows.map(mapPlayer);
+    return rows.map(mapRosterEntry);
   }
 
   async lockGuestAccount(guestAccountId: string): Promise<GuestAccountRecord | null> {
@@ -831,14 +833,13 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
     playerId: string,
     changes: RosterEntryChanges,
     options?: { onlyIfGuest?: boolean },
-  ): Promise<PlayerRecord | null> {
+  ): Promise<RosterEntry | null> {
     // One statement, so `onlyIfGuest` is checked against the row as it stands once locked.
     const has = (field: keyof RosterEntryChanges) => field in changes;
     const before = await this.query<{ competitor_id: string }[]>`
       select competitor_id from players where id = ${playerId}
     `;
-    const rows = await this.query<PlayerRow[]>`
-      with updated as (
+    const rows = await this.query<RosterEntryRow[]>`
       update players set
         name = case when ${has("name")} then ${changes.name ?? null}::text else name end,
         gender = case when ${has("gender")} then ${changes.gender ?? null}::text else gender end,
@@ -854,15 +855,12 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
       where id = ${playerId}
         ${options?.onlyIfGuest ? this.query`and account_id is null` : this.query``}
       returning id, competitor_id, group_id, name, gender, active, account_id, guest_account_id, pinned, initial_rating_edited
-      )
-      select u.*, c.initial_rating, c.rating, c.rated_games_played
-      from updated u join competitors c on c.id = u.competitor_id
     `;
     // A row with no owner that gains one leaves its own competitor behind.
     if (rows[0] && before[0] && before[0].competitor_id !== rows[0].competitor_id) {
       await deleteUnusedCompetitors(this.query, [before[0].competitor_id]);
     }
-    return rows[0] ? mapPlayer(rows[0]) : null;
+    return rows[0] ? mapRosterEntry(rows[0]) : null;
   }
 
   async deleteGuestAccount(guestAccountId: string, options?: { onlyIfUnused?: boolean }): Promise<void> {
