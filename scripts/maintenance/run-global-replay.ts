@@ -46,10 +46,12 @@ async function main() {
     // Baseline stats
     const [playersBefore, accountsBefore, matchesBefore, synergiesBefore] = await Promise.all([
       sql<{ id: string; name: string; account_id: string | null; rating: number; rated_games_played: number }[]>`
-        select id, name, account_id, rating, rated_games_played from players
+        select p.id, p.name, p.account_id, c.rating, c.rated_games_played
+        from players p join competitors c on c.id = p.competitor_id
       `,
       sql<{ id: string; username: string; name: string; rating: number; rated_games_played: number }[]>`
-        select id, username, name, rating, rated_games_played from player_accounts
+        select a.id, a.username, a.name, c.rating, c.rated_games_played
+        from player_accounts a join competitors c on c.id = a.competitor_id
       `,
       sql<{ count: string }[]>`
         select count(*) as count from matches where status = 'completed'
@@ -103,10 +105,12 @@ async function main() {
 
         const [playersAfter, accountsAfter, synergiesAfter] = await Promise.all([
           txSql<{ id: string; name: string; account_id: string | null; rating: number; rated_games_played: number }[]>`
-            select id, name, account_id, rating, rated_games_played from players
+            select p.id, p.name, p.account_id, c.rating, c.rated_games_played
+            from players p join competitors c on c.id = p.competitor_id
           `,
           txSql<{ id: string; username: string; name: string; rating: number; rated_games_played: number }[]>`
-            select id, username, name, rating, rated_games_played from player_accounts
+            select a.id, a.username, a.name, c.rating, c.rated_games_played
+            from player_accounts a join competitors c on c.id = a.competitor_id
           `,
           txSql<{ count: string }[]>`
             select count(*) as count from player_synergy

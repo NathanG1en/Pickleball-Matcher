@@ -11,9 +11,12 @@ import type {
 } from "@/lib/domain/types";
 import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
 import { parseUiPreferences, type ResolvedUiPreferences } from "@/lib/preferences/ui-preferences";
+import { accountCompetitorId } from "@/lib/domain/competitor";
+import { freshCompetitorId } from "@/lib/db/postgres-competitors";
 
 export type PlayerAccountRow = {
   id: string;
+  competitor_id?: string | null;
   username: string;
   name: string;
   gender?: "male" | "female" | null;
@@ -60,6 +63,7 @@ type EmailVerificationTokenRow = {
 
 export const mapPlayerAccount = (row: PlayerAccountRow): PlayerAccountRecord => ({
   id: row.id,
+  competitorId: row.competitor_id ?? null,
   username: row.username,
   name: row.name,
   gender: (row.gender as PlayerGender) ?? undefined,
@@ -113,33 +117,33 @@ export class PostgresIdentityRepository implements IdentityRepository {
 
   async getPlayerAccount(accountId: string): Promise<PlayerAccountRecord | null> {
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
-      from player_accounts where id = ${accountId}
+      select a.id, a.username, a.name, a.gender, a.is_public, a.visibility_settings, a.password_hash, a.skill_level, c.initial_rating, c.rating, c.rated_games_played, a.email, a.email_verified, a.avatar_color, a.avatar_icon, a.ui_preferences, a.created_at, a.competitor_id
+      from player_accounts a join competitors c on c.id = a.competitor_id where a.id = ${accountId}
     `;
     return rows[0] ? mapPlayerAccount(rows[0]) : null;
   }
 
   async getPlayerAccountByUsername(username: string): Promise<PlayerAccountRecord | null> {
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
-      from player_accounts where username = ${username.trim().toLowerCase()}
+      select a.id, a.username, a.name, a.gender, a.is_public, a.visibility_settings, a.password_hash, a.skill_level, c.initial_rating, c.rating, c.rated_games_played, a.email, a.email_verified, a.avatar_color, a.avatar_icon, a.ui_preferences, a.created_at, a.competitor_id
+      from player_accounts a join competitors c on c.id = a.competitor_id where a.username = ${username.trim().toLowerCase()}
     `;
     return rows[0] ? mapPlayerAccount(rows[0]) : null;
   }
 
   async getPlayerAccountByEmail(email: string): Promise<PlayerAccountRecord | null> {
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
-      from player_accounts where lower(trim(email)) = ${email.trim().toLowerCase()}
+      select a.id, a.username, a.name, a.gender, a.is_public, a.visibility_settings, a.password_hash, a.skill_level, c.initial_rating, c.rating, c.rated_games_played, a.email, a.email_verified, a.avatar_color, a.avatar_icon, a.ui_preferences, a.created_at, a.competitor_id
+      from player_accounts a join competitors c on c.id = a.competitor_id where lower(trim(a.email)) = ${email.trim().toLowerCase()}
     `;
     return rows[0] ? mapPlayerAccount(rows[0]) : null;
   }
 
   async lockPlayerAccount(accountId: string): Promise<PlayerAccountRecord | null> {
     const rows = await this.query<PlayerAccountRow[]>`
-      select id, username, name, gender, is_public, visibility_settings, password_hash, skill_level, initial_rating, rating, rated_games_played, email, email_verified, avatar_color, avatar_icon, ui_preferences, created_at
-      from player_accounts
-      where id = ${accountId}
+      select a.id, a.username, a.name, a.gender, a.is_public, a.visibility_settings, a.password_hash, a.skill_level, c.initial_rating, c.rating, c.rated_games_played, a.email, a.email_verified, a.avatar_color, a.avatar_icon, a.ui_preferences, a.created_at, a.competitor_id
+      from player_accounts a join competitors c on c.id = a.competitor_id
+      where a.id = ${accountId}
       for update
     `;
     return rows[0] ? mapPlayerAccount(rows[0]) : null;
@@ -148,8 +152,14 @@ export class PostgresIdentityRepository implements IdentityRepository {
   async createPlayerAccount(account: PlayerAccountRecord): Promise<void> {
     const visibilityJson = account.visibilitySettings ? JSON.stringify(account.visibilitySettings) : null;
     await this.query`
-      insert into player_accounts (id, username, name, gender, is_public, visibility_settings, initial_rating, rating, rated_games_played, password_hash, skill_level, email, email_verified, created_at)
-      values (${account.id}, ${account.username.trim().toLowerCase()}, ${account.name}, ${account.gender ?? null}, ${account.isPublic ?? true}, ${visibilityJson}::jsonb, ${account.initialRating}, ${account.initialRating}, 0, ${account.passwordHash ?? null}, ${account.skillLevel}, ${account.email?.trim().toLowerCase() ?? null}, ${account.emailVerified ?? false}, ${account.createdAt})
+      with competitor as (
+        insert into competitors (id, initial_rating, rating, rated_games_played, created_at)
+        values (${freshCompetitorId(this.query, accountCompetitorId(account.id))}, ${account.initialRating}, ${account.initialRating}, 0, ${account.createdAt})
+        returning id
+      )
+      insert into player_accounts (id, username, name, gender, is_public, visibility_settings, initial_rating, rating, rated_games_played, password_hash, skill_level, email, email_verified, created_at, competitor_id)
+      select ${account.id}, ${account.username.trim().toLowerCase()}, ${account.name}, ${account.gender ?? null}, ${account.isPublic ?? true}, ${visibilityJson}::jsonb, ${account.initialRating}, ${account.initialRating}, 0, ${account.passwordHash ?? null}, ${account.skillLevel}, ${account.email?.trim().toLowerCase() ?? null}, ${account.emailVerified ?? false}, ${account.createdAt}, competitor.id
+      from competitor
     `;
   }
 
@@ -318,8 +328,8 @@ export class PostgresIdentityRepository implements IdentityRepository {
     const searchTerm = `%${trimmed}%`;
     const rows = await this.query<PlayerAccountRow[]>`
       -- Lists and searches feed pages and other players' views: never the password hash or email.
-      select id, username, name, gender, is_public, visibility_settings, null::text as password_hash, skill_level, initial_rating, rating, rated_games_played, null::text as email, false as email_verified, avatar_color, avatar_icon, ui_preferences, created_at
-      from player_accounts
+      select a.id, a.username, a.name, a.gender, a.is_public, a.visibility_settings, null::text as password_hash, a.skill_level, c.initial_rating, c.rating, c.rated_games_played, null::text as email, false as email_verified, a.avatar_color, a.avatar_icon, a.ui_preferences, a.created_at, a.competitor_id
+      from player_accounts a join competitors c on c.id = a.competitor_id
       where (username ilike ${searchTerm} or name ilike ${searchTerm})
       order by (username = ${trimmed}) desc, username asc
       limit ${limit}
@@ -332,8 +342,8 @@ export class PostgresIdentityRepository implements IdentityRepository {
     const searchTerm = `%${trimmed}%`;
     const rows = await this.query<PlayerAccountRow[]>`
       -- Lists and searches feed pages and other players' views: never the password hash or email.
-      select id, username, name, gender, is_public, visibility_settings, null::text as password_hash, skill_level, initial_rating, rating, rated_games_played, null::text as email, false as email_verified, avatar_color, avatar_icon, ui_preferences, created_at
-      from player_accounts
+      select a.id, a.username, a.name, a.gender, a.is_public, a.visibility_settings, null::text as password_hash, a.skill_level, c.initial_rating, c.rating, c.rated_games_played, null::text as email, false as email_verified, a.avatar_color, a.avatar_icon, a.ui_preferences, a.created_at, a.competitor_id
+      from player_accounts a join competitors c on c.id = a.competitor_id
       where (${trimmed} = '' or username ilike ${searchTerm} or name ilike ${searchTerm})
       order by (${trimmed} != '' and username = ${trimmed}) desc, name asc, username asc
       limit ${limit}

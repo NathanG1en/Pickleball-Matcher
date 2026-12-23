@@ -4,7 +4,7 @@ import { batchNow, seedBatchScores } from "./batch-scores";
 
 /** Connection-local shadow tables; all writes disappear when this connection closes. */
 export async function createReplayTables(sql: postgres.Sql) {
-  const tables = ["groups", "player_accounts", "guest_accounts", "players", "group_organizers", "sessions", "session_attendance", "rounds", "matches", "match_players", "round_sits", "player_synergy"];
+  const tables = ["groups", "competitors", "player_accounts", "guest_accounts", "players", "group_organizers", "sessions", "session_attendance", "rounds", "matches", "match_players", "round_sits", "player_synergy"];
   for (const table of tables) await sql.unsafe(`create temporary table ${table} (like public.${table} including all)`);
   const namespaces = await sql<{ name: string; isolated: boolean }[]>`
     select name, (select relnamespace = pg_my_temp_schema() from pg_class where oid = to_regclass(name)) as isolated

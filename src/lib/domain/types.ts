@@ -65,6 +65,8 @@ export const DEFAULT_PROFILE_VISIBILITY_SETTINGS: ProfileVisibilitySettings = {
 
 export interface PlayerAccountRecord {
   readonly id: string;
+  /** The competitor that owns this rating (#229). Set on every stored record. */
+  readonly competitorId?: string | null;
   readonly username: string;
   name: string;
   gender?: PlayerGender;
@@ -148,6 +150,8 @@ export interface GroupOrganizerRecord {
 
 export interface GuestAccountRecord {
   readonly id: string;
+  /** The competitor that owns this rating (#229). Set on every stored record. */
+  readonly competitorId?: string | null;
   name: string;
   gender?: PlayerGender | null;
   readonly initialRating: number;
@@ -172,6 +176,8 @@ export interface SharedGroupGuestSummary {
 
 export interface PlayerRecord {
   readonly id: string;
+  /** The competitor that owns this rating (#229). Set on every stored record. */
+  readonly competitorId?: string | null;
   readonly groupId: string;
   readonly name: string;
   readonly initialRating: number;
