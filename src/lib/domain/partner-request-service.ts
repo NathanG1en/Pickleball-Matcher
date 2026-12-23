@@ -1,9 +1,7 @@
 import type { DomainRepository } from "./repositories";
 import type { PartnerRequestRecord, SessionRecord } from "./types";
-import { DomainError } from "./errors";
+import { invalid } from "./errors";
 import { canonicalPairs } from "@/lib/matchmaking/stay-together";
-
-const invalid = (message: string): never => { throw new DomainError("INVALID_STATE", message); };
 
 /** Caller actions enforce identity/organizer authorization; this service enforces transitions. */
 export class PartnerRequestService {
