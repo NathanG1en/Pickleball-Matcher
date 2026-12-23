@@ -2,6 +2,7 @@ import postgres from "postgres";
 import { afterAll, expect, it } from "vitest";
 import { PostgresRepositories } from "@/lib/db/postgres-repositories";
 import type { PlayerSynergyRecord } from "@/lib/domain/types";
+import { insertCompetitors } from "../fixtures/competitors";
 
 const sql = postgres(process.env.TEST_DATABASE_URL!, { max: 1, prepare: false, onnotice: () => {} });
 afterAll(async () => { await sql.end(); });
@@ -19,8 +20,9 @@ it("replaces chemistry by writing only the pairs that changed (#223)", async () 
     // TransactionSql isn't callable in postgres.js types; it is at runtime.
     const tx = transaction as unknown as postgres.Sql;
     for (const id of ["acc_syn_a", "acc_syn_b", "acc_syn_c", "acc_syn_d"]) {
-      await tx`insert into player_accounts (id, username, name, password_hash, skill_level, initial_rating)
-        values (${id}, ${id}, ${id}, 'not-a-real-hash', 'intermediate', 1000)`;
+      await insertCompetitors(tx, [`cmp_a_${id}`]);
+      await tx`insert into player_accounts (id, username, name, password_hash, skill_level, competitor_id)
+        values (${id}, ${id}, ${id}, 'not-a-real-hash', 'intermediate', ${`cmp_a_${id}`})`;
     }
     const repository = new PostgresRepositories(sql, transaction);
     const kept = pair("acc_syn_a", "acc_syn_b", 3, 61);

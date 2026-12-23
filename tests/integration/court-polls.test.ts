@@ -1,6 +1,7 @@
 import postgres from "postgres";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { PostgresCourtPollRepository } from "@/lib/polls/repository";
+import { insertCompetitors } from "../fixtures/competitors";
 
 const sql = postgres(
   process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
@@ -10,13 +11,14 @@ const sql = postgres(
 const repo = new PostgresCourtPollRepository(sql);
 
 async function seedGroupAndAccounts() {
+  await insertCompetitors(sql, ["cmp_a_acc_host", "cmp_a_acc_p1", "cmp_a_acc_p2", "cmp_a_acc_outsider"]);
   await sql`
-    insert into player_accounts (id, username, name, password_hash, skill_level, initial_rating, rating)
+    insert into player_accounts (id, username, name, password_hash, skill_level, competitor_id)
     values
-      ('acc_host', 'pollhost', 'Host Player', 'hash', 'intermediate', 1000, 1000),
-      ('acc_p1', 'pollp1', 'Player One', 'hash', 'intermediate', 1000, 1000),
-      ('acc_p2', 'pollp2', 'Player Two', 'hash', 'intermediate', 1000, 1000),
-      ('acc_outsider', 'pollout', 'Outside Player', 'hash', 'intermediate', 1000, 1000)
+      ('acc_host', 'pollhost', 'Host Player', 'hash', 'intermediate', 'cmp_a_acc_host'),
+      ('acc_p1', 'pollp1', 'Player One', 'hash', 'intermediate', 'cmp_a_acc_p1'),
+      ('acc_p2', 'pollp2', 'Player Two', 'hash', 'intermediate', 'cmp_a_acc_p2'),
+      ('acc_outsider', 'pollout', 'Outside Player', 'hash', 'intermediate', 'cmp_a_acc_outsider')
   `;
   await sql`
     insert into groups (id, name, owner_account_id)
@@ -26,7 +28,7 @@ async function seedGroupAndAccounts() {
 
 describe("PostgresCourtPollRepository integration", () => {
   beforeEach(async () => {
-    await sql`truncate groups, player_accounts cascade`;
+    await sql`truncate groups, player_accounts, competitors cascade`;
     await seedGroupAndAccounts();
   });
 

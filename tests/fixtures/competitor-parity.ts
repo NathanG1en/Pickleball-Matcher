@@ -1,18 +1,16 @@
 import type postgres from "postgres";
 
 /**
- * #229 step 1: every rating copy agrees with its competitor. Returns one line per problem,
- * so an empty list means the competitors are a faithful copy. Reads the public schema only.
+ * #229: every account, guest profile and roster row points at the right competitor. Returns
+ * one line per problem, so an empty list means the links are sound. Reads the public schema only.
  *
  * Checked:
  * - every account, guest profile and roster row has a competitor;
  * - a roster row uses its owner's competitor;
- * - each competitor's three values equal its owner's (or, for a roster row with no owner,
- *   the row's), and every roster row's copy equals them too;
  * - a competitor belongs to one account or guest profile at most;
  * - with `includeUnused`, no competitor is left with nothing using it. Off by default:
- *   `truncate ... cascade` fires no delete triggers, so tests that clear data that way
- *   leave harmless unused competitors behind.
+ *   `truncate ... cascade` skips the code that deletes them, so tests that clear data
+ *   that way leave harmless unused competitors behind.
  */
 export async function competitorMismatches(sql: postgres.Sql, options: { includeUnused?: boolean } = {}): Promise<string[]> {
   const rows = await sql<{ problem: string }[]>`
@@ -31,18 +29,6 @@ export async function competitorMismatches(sql: postgres.Sql, options: { include
     left join guest_accounts g on g.id = p.guest_account_id
     where coalesce(a.competitor_id, g.competitor_id) is not null
       and p.competitor_id is distinct from coalesce(a.competitor_id, g.competitor_id)
-    union all
-    select 'account ' || a.id || ' differs from competitor ' || c.id
-    from player_accounts a join competitors c on c.id = a.competitor_id
-    where (a.initial_rating, a.rating, a.rated_games_played) is distinct from (c.initial_rating, c.rating, c.rated_games_played)
-    union all
-    select 'guest profile ' || g.id || ' differs from competitor ' || c.id
-    from guest_accounts g join competitors c on c.id = g.competitor_id
-    where (g.initial_rating, g.rating, g.rated_games_played) is distinct from (c.initial_rating, c.rating, c.rated_games_played)
-    union all
-    select 'roster row ' || p.id || ' differs from competitor ' || c.id
-    from players p join competitors c on c.id = p.competitor_id
-    where (p.initial_rating, p.rating, p.rated_games_played) is distinct from (c.initial_rating, c.rating, c.rated_games_played)
     union all
     select 'competitor ' || c.id || ' has two owners'
     from competitors c

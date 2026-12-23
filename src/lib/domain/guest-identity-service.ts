@@ -52,10 +52,7 @@ export class GuestIdentityService {
         guestAccountId: null,
         name: account.name,
         gender: guest.gender ?? account.gender ?? null,
-        initialRating: account.initialRating,
-        // The account's rating, or the guest row's starting rating as it stood before the link.
-        rating: account.rating ?? guest.initialRating,
-        ratedGamesPlayed: account.ratedGamesPlayed ?? 0,
+        // The row takes the account's competitor, and with it the account's rating (#229).
         active: true,
       }, { onlyIfGuest: true });
       if (!converted) return null;
@@ -104,9 +101,6 @@ export class GuestIdentityService {
             guestAccountId: null,
             name: account.name,
             gender: guest.gender ?? account.gender ?? null,
-            initialRating: account.initialRating,
-            rating: account.rating ?? guest.initialRating,
-            ratedGamesPlayed: account.ratedGamesPlayed ?? 0,
             active: true,
           }, { onlyIfGuest: true });
         }
@@ -177,7 +171,6 @@ export class GuestIdentityService {
             guestAccountId: targetGuestAccountId,
             name: targetGuest.name,
             gender: entry.gender ?? targetGuest.gender ?? null,
-            initialRating: chosenInitialRating,
             initialRatingEdited,
           }, { onlyIfGuest: true });
         }

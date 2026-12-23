@@ -43,8 +43,16 @@ export async function seedReplayHistory(repository: DomainRepository, roundCount
 
 /** Full persisted replay outputs/source matches, sorted deterministically. No data is logged. */
 export async function persistedReplayState(sql: postgres.Sql) {
-  const players = await sql`select id, account_id, group_id, active, initial_rating, rating, rated_games_played from players order by id`;
-  const accounts = await sql`select id, initial_rating, rating, rated_games_played from player_accounts order by id`;
+  // Ratings live on the competitor (#229). The frozen session oracle predates competitors and
+  // writes only the old copies, so a row without a competitor reports its copy instead.
+  const players = await sql`select p.id, p.account_id, p.group_id, p.active,
+      coalesce(c.initial_rating, p.initial_rating) as initial_rating, coalesce(c.rating, p.rating) as rating,
+      coalesce(c.rated_games_played, p.rated_games_played) as rated_games_played
+    from players p left join competitors c on c.id = p.competitor_id order by p.id`;
+  const accounts = await sql`select a.id,
+      coalesce(c.initial_rating, a.initial_rating) as initial_rating, coalesce(c.rating, a.rating) as rating,
+      coalesce(c.rated_games_played, a.rated_games_played) as rated_games_played
+    from player_accounts a left join competitors c on c.id = a.competitor_id order by a.id`;
   const matches = await sql`select id, round_id, court_number, status, team1_score, team2_score, completed_at, version, rated from matches order by id`;
   const snapshots = await sql`select match_id, player_id, team, rating_before, rating_after from match_players order by match_id, team, player_id`;
   const chemistry = await sql`select * from player_synergy order by account_id_1, account_id_2`;
