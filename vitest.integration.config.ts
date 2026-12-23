@@ -19,7 +19,7 @@ export default defineConfig({
       "tests/integration/**/*.test.ts",
       "tests/auth/rate-limit.test.ts",
     ],
-    setupFiles: ["tests/integration/setup-env.ts"],
+    setupFiles: ["tests/integration/setup-env.ts", "tests/integration/competitor-parity.setup.ts"],
     fileParallelism: false,
     maxWorkers: 1,
     testTimeout: 20_000,
