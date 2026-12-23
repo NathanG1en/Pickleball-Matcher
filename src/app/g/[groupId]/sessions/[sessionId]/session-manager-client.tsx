@@ -92,7 +92,6 @@ import { createIdempotencyKey } from "@/lib/utils/idempotency";
 import type { PairSynergiesMap } from "@/lib/synergy/lineup";
 import { formatSessionDate } from "@/lib/utils/date";
 import { useHydrated } from "@/lib/utils/hydration";
-import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
 import { readScoreDrafts, scoreDraftsKey, writeScoreDrafts } from "@/lib/rounds/score-drafts";
 import { buildPlayCounts } from "@/lib/sessions/play-count";
 import { useLiveSessionSync } from "@/lib/sessions/use-live-session-sync";
@@ -122,13 +121,16 @@ export interface SessionManagerClientProps {
   readonly initialUiPreferences?: ResolvedUiPreferences | null;
 }
 
+/** One empty list, so a missing attendance prop keeps the same identity between renders. */
+const NO_ATTENDANCE: readonly AttendanceRecord[] = [];
+
 export function SessionManagerClient({
   groupId,
   groupName,
-  session,
-  players,
-  attendance = [],
-  startedRounds,
+  session: serverSession,
+  players: serverPlayers,
+  attendance: serverAttendance = NO_ATTENDANCE,
+  startedRounds: serverStartedRounds,
   initialProposal,
   partnerRequests = [],
   initialProposalError = null,
@@ -146,6 +148,16 @@ export function SessionManagerClient({
 }: SessionManagerClientProps) {
   const router = useRouter();
   const isHydrated = useHydrated();
+
+  // Players watching a live session follow the organizer's round changes, scores,
+  // and session end without reloading: the poll's changes replace the server render's
+  // values in place (#233). Organizers already refresh after their own actions, and
+  // polling under them could disturb score drafts mid-entry (#286).
+  const { session, players, attendance, startedRounds } = useLiveSessionSync({
+    enabled: !canManage,
+    groupId,
+    server: { session: serverSession, players: serverPlayers, attendance: serverAttendance, startedRounds: serverStartedRounds },
+  });
 
   const [prevPlayers, setPrevPlayers] = useState(players);
   const [sessionPlayers, setSessionPlayers] = useState(players);
@@ -172,17 +184,6 @@ export function SessionManagerClient({
     }, 3000);
     return () => clearTimeout(timeoutId);
   }, [successToast]);
-
-  // Players watching a live session follow the organizer's round changes, scores,
-  // and session end without reloading. Organizers already refresh after their own
-  // actions, and polling under them could disturb score drafts mid-entry.
-  const liveStamp = useMemo(() => buildSessionLiveStamp(session, startedRounds), [session, startedRounds]);
-  useLiveSessionSync({
-    enabled: !canManage && session.status === "active",
-    groupId,
-    sessionId: session.id,
-    stamp: liveStamp,
-  });
 
   const pinnedPlayerIds = usePinnedPlayerIds(groupId, sessionPlayers);
   const [attendanceSearchQuery, setAttendanceSearchQuery] = useState("");

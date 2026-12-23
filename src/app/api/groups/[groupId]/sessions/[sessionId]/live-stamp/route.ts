@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { getActionRepository } from "@/app/actions/action-context";
 import { canViewGroupSession } from "@/app/actions/session-access";
-import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
+import { buildSessionLiveStamp, liveStampDigest } from "@/lib/sessions/live-stamp";
+import type { LiveSessionSnapshot } from "@/lib/sessions/live-session-snapshot";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +15,13 @@ const NO_STORE_HEADERS = {
  * Lightweight GET poll target for live session viewers.
  * Runs outside Next.js's sequential Server Action queue so background polling
  * never delays user-triggered mutations.
+ *
+ * With `?stamp=` (the digest of the stamp on screen), a changed session also returns its snapshot: the
+ * session, roster, attendance and started rounds the page would load (#233). The screen
+ * applies it in place instead of refreshing the page. Without it, only the stamp is returned.
  */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ groupId: string; sessionId: string }> },
 ) {
   const { groupId, sessionId } = await params;
@@ -43,8 +48,21 @@ export async function GET(
       );
     }
 
+    const stamp = buildSessionLiveStamp(session, startedRounds);
+    const clientStamp = request.nextUrl.searchParams.get("stamp");
+    if (!clientStamp || clientStamp === liveStampDigest(stamp)) {
+      return NextResponse.json({ ok: true, data: { stamp } }, { headers: NO_STORE_HEADERS });
+    }
+
+    // Something changed: load what the page would, with a stamp from exactly what is sent.
+    const [players, attendance, fullRounds] = await Promise.all([
+      repository.listPlayers(groupId, { includeInactive: true }),
+      repository.listAttendance(sessionId),
+      repository.listStartedRounds(sessionId),
+    ]);
+    const snapshot: LiveSessionSnapshot = { session, players, attendance, startedRounds: fullRounds };
     return NextResponse.json(
-      { ok: true, data: { stamp: buildSessionLiveStamp(session, startedRounds) } },
+      { ok: true, data: { stamp: buildSessionLiveStamp(session, fullRounds), snapshot } },
       { headers: NO_STORE_HEADERS },
     );
   } catch {

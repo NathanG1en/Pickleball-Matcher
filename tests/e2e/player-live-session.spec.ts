@@ -42,6 +42,11 @@ test("players follow a live session without reloading and always see where they 
 
   await player.goto(sessionPath);
   await expect(player.getByText("Waiting for Next Round")).toBeVisible();
+  // The player's page takes each change in place (#233): no server re-render of the page.
+  let pageRefreshes = 0;
+  player.on("request", (request) => {
+    if (request.headers()["rsc"] === "1" && new URL(request.url()).pathname === sessionPath) pageRefreshes += 1;
+  });
 
   await page.click("button:has-text('Start Round')");
   const confirm = page.locator("button:has-text('Confirm & Start')");
@@ -61,6 +66,7 @@ test("players follow a live session without reloading and always see where they 
   await c1Team2.blur();
   await expect(page.locator("[data-testid='court-match-1'] >> text=✓ Recorded")).toBeVisible();
   await expect(player.getByTestId("court-match-1").getByText("✓ Recorded")).toBeVisible({ timeout: 15_000 });
+  expect(pageRefreshes).toBe(0);
 
   // Home is one tap from the court for the player, and signed-out visitors see the welcome screen and are sent to sign in when opening a private group.
   await player.goto("/");
@@ -73,6 +79,15 @@ test("players follow a live session without reloading and always see where they 
   await expect(visitor.getByRole("heading", { name: "Your groups" })).toHaveCount(0);
   await visitor.goto(`/g/${groupId}`);
   await expect(visitor).toHaveURL(`/player-login?next=${encodeURIComponent(`/g/${groupId}`)}`);
+
+  // Ending the session reaches a player watching it, without a reload, and shows the summary.
+  await player.goto(sessionPath);
+  await expect(player.getByTestId("viewer-round-card")).toBeVisible();
+  await page.goto(`/g/${groupId}`);
+  await page.getByTestId("end-session-now-button").click();
+  await page.getByTestId("confirm-end-session-now").click();
+  await expect(page.getByTestId("active-session-card")).toHaveCount(0);
+  await expect(player.getByTestId("completed-session-full-view")).toBeVisible({ timeout: 15_000 });
 
   await playerContext.close();
   await visitorContext.close();
