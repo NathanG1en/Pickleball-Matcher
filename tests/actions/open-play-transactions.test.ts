@@ -9,7 +9,7 @@ import {
 import { startSessionAction } from "@/app/actions/sessions";
 import { OPEN_PLAY_INACTIVITY_TIMEOUT_MS } from "@/lib/sessions/open-play-auto-close";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
-import type { MatchRecord, PlayerRecord, SessionRecord } from "@/lib/domain/types";
+import type { PlayerRecord, SessionGameRecord, SessionRecord } from "@/lib/domain/types";
 import { setTestDependencies } from "@/lib/server/dependencies";
 
 /**
@@ -64,21 +64,11 @@ describe("open play changes are single transactions (#225)", () => {
       );
     }
     // A game in the other group's session.
-    await repository.insertStartedRound({
-      round: {
-        id: "s2-round", sessionId: "s2", roundNumber: 1, status: "started", seed: 1,
-        scoreBreakdown: { playingTime: 0, consecutiveSit: 0, partnerRepeat: 0, skillBalance: 0, opponentRepeat: 0, tieBreak: 0, total: 0 },
-        createdAt: new Date(NOW - 60_000), startedAt: new Date(NOW - 60_000), completedAt: null, version: 1,
-      },
-      matches: [],
-      matchPlayers: [],
-      sits: [],
-    });
-    const foreign: MatchRecord = {
-      id: "g2-game", roundId: "s2-round", courtNumber: 1, status: "completed", team1Score: 11, team2Score: 4,
+    const foreign: SessionGameRecord = {
+      id: "g2-game", sessionId: "s2", courtNumber: 1, status: "completed", team1Score: 11, team2Score: 4,
       completedAt: new Date(NOW - 30_000), version: 1, rated: true,
     };
-    await repository.insertMatch(foreign, ["g2-host", "g2-b", "g2-c", "g2-d"].map((playerId, i) => ({
+    await repository.insertSessionGame(foreign, ["g2-host", "g2-b", "g2-c", "g2-d"].map((playerId, i) => ({
       matchId: foreign.id, playerId, team: (i < 2 ? 1 : 2) as 1 | 2, ratingBefore: null, ratingAfter: null,
     })));
     setTestDependencies({ repository });
@@ -100,7 +90,7 @@ describe("open play changes are single transactions (#225)", () => {
     });
 
     expect(result).toEqual({ ok: false, error: "Match not found." });
-    expect(await repository.getMatch("g2-game")).toMatchObject({ team1Score: 11, team2Score: 4, version: 1 });
+    expect((await repository.listSessionGames("s2"))[0]?.game).toMatchObject({ id: "g2-game", team1Score: 11, team2Score: 4, version: 1 });
   });
 
   it("will not delete a game from another group's session", async () => {
@@ -108,7 +98,7 @@ describe("open play changes are single transactions (#225)", () => {
 
     // Answered like a game that is already gone, so the id reveals nothing.
     expect(result).toEqual({ ok: true, data: { id: "g2-game" } });
-    expect(await repository.getMatch("g2-game")).not.toBeNull();
+    expect((await repository.listSessionGames("s2")).map((g) => g.game.id)).toEqual(["g2-game"]);
   });
 
   it("only lets people who can open a running session log games in it", async () => {

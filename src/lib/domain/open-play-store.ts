@@ -7,21 +7,12 @@ import type { PlayRepository } from "@/lib/domain/repositories";
 import type {
   GameFields,
   MatchPlayerRecord,
-  RoundRecord,
   SessionGame,
   SessionGameRecord,
   SessionRecord,
 } from "@/lib/domain/types";
 
-/**
- * Loads and saves the open play aggregate (#230). Games are stored against their session,
- * with no round.
- *
- * Sessions from before #230 step 2 still have the round they were created with. The store
- * keeps that round's status and times in step with the session (ending and moving it), and
- * falls back to its creation time when the session row has no `recordedAt`. That is the only
- * round handling left here, and it goes once a later migration removes those rounds.
- */
+/** Loads and saves the open play aggregate (#230). Games are stored against their session. */
 export interface OpenPlayStore {
   /** The open play session with its attendance and games, or null if none (or not open play). */
   load(sessionId: string): Promise<OpenPlaySession | null>;
@@ -59,18 +50,8 @@ export function openPlayGameRecords(games: readonly SessionGame[]): OpenPlayGame
   }));
 }
 
-/** When a pre-#230 session was set up on the clock: its old round's creation. */
-function legacyRecordedAt(rounds: readonly Pick<RoundRecord, "createdAt">[]): Date | null {
-  if (rounds.length === 0) return null;
-  return new Date(Math.max(...rounds.map((round) => round.createdAt.getTime())));
-}
-
 /** The store for one transaction. */
 export function openPlayStore(repository: PlayRepository): OpenPlayStore {
-  // A pre-#230 session's old round, read only when it is needed.
-  const legacyRounds = async (sessionId: string): Promise<readonly RoundRecord[]> =>
-    (await repository.listStartedRounds(sessionId)).map((sr) => sr.round);
-
   return {
     async load(sessionId) {
       const session = await repository.getSession(sessionId);
@@ -79,8 +60,7 @@ export function openPlayStore(repository: PlayRepository): OpenPlayStore {
         repository.listAttendance(sessionId),
         repository.listSessionGames(sessionId),
       ]);
-      const recordedAt = session.recordedAt ?? legacyRecordedAt(await legacyRounds(sessionId));
-      return OpenPlaySession.fromState({ session, attendance, games: openPlayGameRecords(games), recordedAt });
+      return OpenPlaySession.fromState({ session, attendance, games: openPlayGameRecords(games), recordedAt: session.recordedAt ?? null });
     },
 
     async create(openPlay) {
@@ -114,27 +94,11 @@ export function openPlayStore(repository: PlayRepository): OpenPlayStore {
     },
 
     async saveEnded(openPlay, endedAt) {
-      for (const round of await legacyRounds(openPlay.session.id)) {
-        if (round.status === "started") {
-          await repository.updateRound({ ...round, status: "completed", completedAt: endedAt }, round.version);
-        }
-      }
       return repository.updateSession({ ...openPlay.session, status: "completed", endedAt }, openPlay.session.version);
     },
 
     async saveMoved(before, after) {
-      const deltaMs = after.session.startedAt.getTime() - before.session.startedAt.getTime();
       const moved = await repository.updateSession({ ...after.session, recordedAt: after.recordedAt }, before.session.version);
-      for (const round of await legacyRounds(before.session.id)) {
-        await repository.updateRound({
-          ...round,
-          createdAt: after.session.status === "active" && after.recordedAt
-            ? after.recordedAt
-            : new Date(round.createdAt.getTime() + deltaMs),
-          startedAt: new Date(round.startedAt.getTime() + deltaMs),
-          completedAt: round.completedAt ? new Date(round.completedAt.getTime() + deltaMs) : null,
-        }, round.version);
-      }
       // movedTo keeps each game's version, so it is the version this transaction read.
       if (after.games.length > 0) {
         await repository.updateMatches(after.games.map((g) => ({ record: g.match, expectedVersion: g.match.version })));

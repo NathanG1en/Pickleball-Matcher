@@ -880,34 +880,10 @@ describe("Open Play Server Actions", () => {
         endedAt: null,
         version: 1,
         type: "open_play",
+        recordedAt: fiveHoursAgo,
       },
       [],
     );
-    await repository.insertStartedRound({
-      round: {
-        id: "r_stale_1",
-        sessionId: staleId,
-        roundNumber: 1,
-        status: "started",
-        seed: 1,
-        scoreBreakdown: {
-          playingTime: 0,
-          consecutiveSit: 0,
-          partnerRepeat: 0,
-          skillBalance: 0,
-          opponentRepeat: 0,
-          tieBreak: 0,
-          total: 0,
-        },
-        createdAt: fiveHoursAgo,
-        startedAt: fiveHoursAgo,
-        completedAt: null,
-        version: 1,
-      },
-      matches: [],
-      matchPlayers: [],
-      sits: [],
-    });
     return { staleId, fiveHoursAgo };
   }
 
@@ -933,7 +909,7 @@ describe("Open Play Server Actions", () => {
 
     const stored = await repository.getSession(staleId);
     expect(stored?.status).toBe("active");
-    expect((await repository.listStartedRounds(staleId))[0].round.status).toBe("started");
+
   });
 
   it("closes a stale Open Play session at its last activity before ending it (#231)", async () => {
