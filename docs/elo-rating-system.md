@@ -151,4 +151,4 @@ Instead of mutating player ratings permanently in place, the application uses an
 2. **Exclusion of Non-Doubles Games**: Singles (1-vs-1) and 2-vs-1 matches do not affect doubles Elo ratings and are excluded from rating replays.
 3. **Inactivity Replay Without Schema Additions**: During chronological replay, each player's prior match timestamp is tracked in-memory, computing elapsed inactivity days without requiring extra database persistence or schema migrations.
 4. **Score Corrections & Cancellations**: If an organizer edits a score, fixes an error, or cancels a match, [`replayRatings()`](../src/lib/domain/rating-replay.ts) recalculates the entire timeline starting from each player's `initialRating`.
-5. **Audit Trail**: Every match retains an explicit [`RatingSnapshot`](../src/lib/domain/types.ts) showing each participant's rating before and after the match.
+5. **Audit Trail**: Every match retains an explicit [`RatingSnapshot`](../src/lib/domain/rating-types.ts) showing each participant's rating before and after the match.

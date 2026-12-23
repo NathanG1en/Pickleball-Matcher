@@ -3,7 +3,8 @@
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
 import { guardAction, type ActionResult } from "@/app/actions/action-result";
 import { getPollRepository, getPushTransport } from "@/lib/polls/context";
-import { PollError, serializePollDetails } from "@/lib/polls/repository";
+import { serializePollDetails } from "@/lib/polls/details";
+import { PollError } from "@/lib/polls/errors";
 import {
   addCourtPollOption,
   confirmCourtPoll,

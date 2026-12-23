@@ -3,7 +3,7 @@ import { can, type GroupAccess } from "@/lib/auth/group-access";
 import { conflict, invalid, notAllowed, notFound } from "@/lib/domain/errors";
 import { OpenPlaySession, type GameLineup } from "@/lib/domain/open-play";
 import { openPlayStore, type OpenPlayStore } from "@/lib/domain/open-play-store";
-import type { DomainRepository } from "@/lib/domain/repositories";
+import type { GroupRepository, PlayRepository, Transactional } from "@/lib/domain/repositories";
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import type {
   AttendanceRecord,
@@ -13,7 +13,7 @@ import type {
   SessionRecord,
   SessionServiceDependencies,
 } from "@/lib/domain/types";
-import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
+import { autoCloseOpenPlaySessionIfInactive, type OpenPlayAutoCloseSteps } from "@/lib/sessions/open-play-auto-close";
 
 /**
  * Open play changes (#225). Each method is one use case: it loads the session, applies the
@@ -38,18 +38,25 @@ export interface GameInput extends GameLineup {
   readonly team2PlayerIds: readonly string[];
 }
 
+/** The repository areas open play uses (#290): the store, session starts, the roster and replays. */
+export type OpenPlayServiceRepository = Transactional<
+  OpenPlayAutoCloseSteps &
+    Pick<PlayRepository, "listSessions" | "lockGroupSessionStart" | "saveAttendance"> &
+    Pick<GroupRepository, "createPlayer">
+>;
+
 export class OpenPlayService {
   constructor(
-    private readonly repository: DomainRepository,
+    private readonly repository: OpenPlayServiceRepository,
     private readonly dependencies: SessionServiceDependencies,
   ) {}
 
-  private store(repository: DomainRepository): OpenPlayStore {
+  private store(repository: OpenPlayServiceRepository): OpenPlayStore {
     return openPlayStore(repository);
   }
 
   /** The session as a write sees it: one past the inactivity window is closed first (#231). */
-  private async load(repository: DomainRepository, store: OpenPlayStore, sessionId: string): Promise<OpenPlaySession | null> {
+  private async load(repository: OpenPlayServiceRepository, store: OpenPlayStore, sessionId: string): Promise<OpenPlaySession | null> {
     const now = this.dependencies.now();
     const openPlay = await store.load(sessionId);
     if (!openPlay || !openPlay.shouldAutoClose(now)) return openPlay;
@@ -74,7 +81,7 @@ export class OpenPlayService {
    * anyone who can open it while it runs (#219), and revisers once it has ended.
    */
   private async changeableSession(
-    repository: DomainRepository,
+    repository: OpenPlayServiceRepository,
     store: OpenPlayStore,
     access: GroupAccess,
     groupId: string,
@@ -95,7 +102,7 @@ export class OpenPlayService {
 
   /** An active open play session of this group. */
   private async activeSession(
-    repository: DomainRepository,
+    repository: OpenPlayServiceRepository,
     store: OpenPlayStore,
     groupId: string,
     sessionId: string,
@@ -114,7 +121,7 @@ export class OpenPlayService {
     if (!callerPlayer || !openPlay.isCheckedIn(callerPlayer.id)) notAllowed(message);
   }
 
-  private async activeRosterIds(repository: DomainRepository, groupId: string): Promise<Set<string>> {
+  private async activeRosterIds(repository: OpenPlayServiceRepository, groupId: string): Promise<Set<string>> {
     return new Set((await repository.listPlayers(groupId, { includeInactive: false })).map((p) => p.id));
   }
 

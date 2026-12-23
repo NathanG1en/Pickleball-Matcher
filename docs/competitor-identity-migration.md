@@ -141,7 +141,7 @@ select count(*) from players where account_id is null and guest_account_id is nu
 ### After step 4: split the roster row from the read model (types only)
 
 - No migration and no data change.
-- `RosterEntry` (`src/lib/domain/types.ts`) is the stored roster row: group, owner, `competitorId`, `active`, `pinned`, `initialRatingEdited`, name and gender. It has no rating. `getRosterEntry`, `findRosterEntry`, `listGuestProfileEntries` and `updateRosterEntry` return it.
+- `RosterEntry` (`src/lib/domain/group-types.ts`) is the stored roster row: group, owner, `competitorId`, `active`, `pinned`, `initialRatingEdited`, name and gender. It has no rating. `getRosterEntry`, `findRosterEntry`, `listGuestProfileEntries` and `updateRosterEntry` return it.
 - `PlayerRecord` is the read-only read model: the row with its competitor's `initialRating`, `rating` and `ratedGamesPlayed`, and its owner's username, avatar and visibility, joined in. `listPlayers` and the actions that hand a player to the screens return it. `GuestIdentityService` returns the roster row as `listPlayers` reads it.
 - Writes carry no rating. `createPlayer(entry: NewRosterEntry, newCompetitor?)` takes the starting rating only for a row with no owner, which gets a new guest profile and competitor; a row with an owner takes its owner's competitor. `updatePlayer` takes `RosterEntryUpdate`, and the starting rating is set on the row's competitor with `setStartingRating`.
 

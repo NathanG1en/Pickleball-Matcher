@@ -50,8 +50,23 @@ export function openPlayGameRecords(games: readonly SessionGame[]): OpenPlayGame
   }));
 }
 
+/** The play steps the store reads and writes (#290). */
+export type OpenPlayStoreRepository = Pick<
+  PlayRepository,
+  | "getSession"
+  | "listAttendance"
+  | "listSessionGames"
+  | "insertSession"
+  | "updateSession"
+  | "insertSessionGame"
+  | "updateMatch"
+  | "updateMatches"
+  | "updateMatchPlayers"
+  | "deleteMatch"
+>;
+
 /** The store for one transaction. */
-export function openPlayStore(repository: PlayRepository): OpenPlayStore {
+export function openPlayStore(repository: OpenPlayStoreRepository): OpenPlayStore {
   return {
     async load(sessionId) {
       const session = await repository.getSession(sessionId);

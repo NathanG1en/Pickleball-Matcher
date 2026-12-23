@@ -1,4 +1,4 @@
-import type { DomainRepository, GroupRepository } from "@/lib/domain/repositories";
+import type { GroupRepository, IdentityRepository, RatingRepository, Transactional } from "@/lib/domain/repositories";
 import { replayRatings } from "@/lib/domain/rating-replay";
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import type { PlayerRecord } from "@/lib/domain/types";
@@ -11,13 +11,33 @@ const CLAIM_FAILED = "Unable to claim this guest profile.";
 const LINK_TO_PROFILE_FAILED = "Unable to link to that guest profile.";
 
 /** The roster row as screens read it, rating joined in (#229). */
-async function findPlayer(tx: GroupRepository, groupId: string, playerId: string): Promise<PlayerRecord | null> {
+/** The guest rule steps (#224) plus the account lock and rating replays the rules need (#290). */
+export type GuestIdentitySteps = Pick<
+  GroupRepository,
+  | "listPlayers"
+  | "updatePlayer"
+  | "getGuestAccount"
+  | "getRosterEntry"
+  | "findRosterEntry"
+  | "listGuestProfileEntries"
+  | "lockGuestAccount"
+  | "sharedAGame"
+  | "foldPlayerInto"
+  | "updateRosterEntry"
+  | "deleteGuestAccount"
+  | "setGuestProfileStartingRating"
+> &
+  Pick<IdentityRepository, "lockPlayerAccount"> &
+  RatingRepository;
+export type GuestIdentityRepository = Transactional<GuestIdentitySteps>;
+
+async function findPlayer(tx: Pick<GroupRepository, "listPlayers">, groupId: string, playerId: string): Promise<PlayerRecord | null> {
   const roster = await tx.listPlayers(groupId, { includeInactive: true });
   return roster.find((player) => player.id === playerId) ?? null;
 }
 
 /** findPlayer for a row the write just saved: refused with `missing` if it is gone. */
-async function readPlayer(tx: GroupRepository, groupId: string, playerId: string, missing: string): Promise<PlayerRecord> {
+async function readPlayer(tx: Pick<GroupRepository, "listPlayers">, groupId: string, playerId: string, missing: string): Promise<PlayerRecord> {
   return (await findPlayer(tx, groupId, playerId)) ?? notFound(missing);
 }
 
@@ -32,7 +52,7 @@ async function readPlayer(tx: GroupRepository, groupId: string, playerId: string
  * transaction back.
  */
 export class GuestIdentityService {
-  constructor(private readonly repository: DomainRepository) {}
+  constructor(private readonly repository: GuestIdentityRepository) {}
 
   /**
    * Links a guest roster row to a player account. If the account already has a row in the

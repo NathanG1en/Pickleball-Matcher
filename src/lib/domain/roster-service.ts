@@ -2,10 +2,10 @@ import type { z } from "zod";
 
 import { can, type GroupAccess } from "@/lib/auth/group-access";
 import { invalid, notAllowed, notFound } from "@/lib/domain/errors";
-import { GuestIdentityService } from "@/lib/domain/guest-identity-service";
+import { GuestIdentityService, type GuestIdentitySteps } from "@/lib/domain/guest-identity-service";
 import { normalizePlayerNameKey } from "@/lib/domain/player-import";
 import { replayRatings } from "@/lib/domain/rating-replay";
-import type { DomainRepository } from "@/lib/domain/repositories";
+import type { GroupRepository, IdentityRepository, PlayRepository, Transactional } from "@/lib/domain/repositories";
 import type {
   NewRosterEntry,
   PlayerAccountRecord,
@@ -100,9 +100,31 @@ function guestShareToken(rawInput: string): string {
   return trimmed.match(/\/guests\/([A-Za-z0-9_-]+)/i)?.[1] ?? trimmed;
 }
 
+/** What roster changes use (#290): the guest rules, roster writes, account lookups and attendance. */
+export type RosterServiceRepository = Transactional<
+  GuestIdentitySteps &
+    Pick<
+      GroupRepository,
+      | "listPlayers"
+      | "createPlayer"
+      | "updatePlayer"
+      | "deletePlayer"
+      | "setStartingRating"
+      | "addPlayerToGroup"
+      | "addGuestAccountToGroup"
+      | "listAccountGroups"
+      | "listGuestAccountGroups"
+      | "listSharedGroupGuests"
+      | "getGuestAccountByShareToken"
+      | "countGuestAccountRatedGroups"
+    > &
+    Pick<IdentityRepository, "getPlayerAccount" | "getPlayerAccountByUsername" | "searchPlayerAccounts" | "listPlayerAccounts"> &
+    Pick<PlayRepository, "getSession" | "listAttendance" | "saveAttendance">
+>;
+
 export class RosterService {
   constructor(
-    private readonly repository: DomainRepository,
+    private readonly repository: RosterServiceRepository,
     private readonly dependencies: RosterServiceDependencies,
   ) {}
 

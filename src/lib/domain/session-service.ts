@@ -2,7 +2,7 @@ import { canonicalPairs, validateStayTogetherPairs, validateStayTogetherLineup }
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import { DomainError } from "@/lib/domain/errors";
 import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
-import type { DomainRepository } from "@/lib/domain/repositories";
+import type { PlayRepository, ReplayRepository, Transactional } from "@/lib/domain/repositories";
 import { replayRatings } from "@/lib/domain/rating-replay";
 import { replayRatingsAndSynergies, replaySynergies } from "@/lib/domain/synergy-replay";
 import type {
@@ -28,19 +28,23 @@ import {
   sessionPairHistory,
 } from "@/lib/matchmaking/proposal";
 
-async function requiredSession(repository: DomainRepository, sessionId: string) {
+/** The steps sessions use (#290): the play area, the roster and rating replays. */
+export type SessionServiceSteps = PlayRepository & ReplayRepository;
+export type SessionServiceRepository = Transactional<SessionServiceSteps>;
+
+async function requiredSession(repository: SessionServiceRepository, sessionId: string) {
   const session = await repository.getSession(sessionId);
   if (!session) throw new DomainError("NOT_FOUND", "Session not found.");
   return session;
 }
 
-async function requiredRound(repository: DomainRepository, roundId: string) {
+async function requiredRound(repository: SessionServiceRepository, roundId: string) {
   const round = await repository.getRound(roundId);
   if (!round) throw new DomainError("NOT_FOUND", "Round not found.");
   return round;
 }
 
-async function requiredMatch(repository: DomainRepository, matchId: string) {
+async function requiredMatch(repository: SessionServiceRepository, matchId: string) {
   const match = await repository.getMatch(matchId);
   if (!match) throw new DomainError("NOT_FOUND", "Match not found.");
   return match;
@@ -48,7 +52,7 @@ async function requiredMatch(repository: DomainRepository, matchId: string) {
 
 export class SessionService {
   constructor(
-    private readonly repository: DomainRepository,
+    private readonly repository: SessionServiceRepository,
     private readonly dependencies: SessionServiceDependencies,
   ) {}
 
@@ -287,7 +291,7 @@ export class SessionService {
     return result.value;
   }
 
-  private async validateSuppliedLineup(repository: DomainRepository, session: SessionRecord, proposal: RoundProposal): Promise<void> {
+  private async validateSuppliedLineup(repository: SessionServiceRepository, session: SessionRecord, proposal: RoundProposal): Promise<void> {
     const [roster, attendance, rounds] = await Promise.all([repository.listPlayers(session.groupId), repository.listAttendance(session.id), repository.listStartedRounds(session.id)]);
     const present = matchmakingPlayers(roster, attendance, rounds, session.currentRoundNumber, Boolean(session.stayTogetherPairs?.length)).map(p => p.id);
     const all = [...proposal.courts.flatMap(c => [...c.team1, ...c.team2]), ...proposal.sitting];

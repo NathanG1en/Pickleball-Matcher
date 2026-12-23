@@ -14,8 +14,8 @@ vi.mock("@/lib/polls/context", () => ({
   getPollRepository: vi.fn(() => ({})),
   getPushTransport: vi.fn(() => ({})),
 }));
-vi.mock("@/lib/polls/repository", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/polls/repository")>()),
+vi.mock("@/lib/polls/details", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/polls/details")>()),
   serializePollDetails: vi.fn((details: { id: string }, viewer: string) => ({ serialized: details.id, viewer })),
 }));
 vi.mock("@/lib/polls/service", () => ({
@@ -31,7 +31,7 @@ vi.mock("@/lib/polls/service", () => ({
 }));
 
 import * as actions from "@/app/actions/polls";
-import { PollError } from "@/lib/polls/repository";
+import { PollError } from "@/lib/polls/errors";
 import * as service from "@/lib/polls/service";
 
 const details = { id: "poll-1" };
