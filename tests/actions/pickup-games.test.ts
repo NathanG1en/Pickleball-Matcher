@@ -13,18 +13,14 @@ vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
 }));
 
-let mockOrganizerAllowed = true;
+let signedInAs: string | null = "acc_host";
 
 vi.mock("@/app/actions/action-context", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/app/actions/action-context")>();
   return {
     ...actual,
-    requireOrganizer: vi.fn(async () => {
-      if (!mockOrganizerAllowed) {
-        throw new Error("Organizer authorization required.");
-      }
-      return null;
-    }),
+    getActivePlayerAccountId: vi.fn(async () => signedInAs),
+    getActiveGuestPlayerId: vi.fn(async () => null),
   };
 });
 
@@ -74,9 +70,9 @@ describe("submitSessionPickupGameAction", () => {
   };
 
   beforeEach(() => {
-    mockOrganizerAllowed = true;
+    signedInAs = "acc_host";
     repository = new InMemoryRepositories({
-      groups: [{ id: "g1", name: "Test Group", createdAt: new Date() }],
+      groups: [{ id: "g1", name: "Test Group", createdAt: new Date(), ownerAccountId: "acc_host" }],
       players: samplePlayers,
       sessions: [sampleSession],
       rounds: [sampleRound],
@@ -137,6 +133,26 @@ describe("submitSessionPickupGameAction", () => {
     expect(p1?.rating).toBeGreaterThan(1000); // won game
     expect(p3?.rating).toBeLessThan(1000); // lost game
   });
+
+  it.each([["a signed-out visitor", null], ["a player who doesn't organize the group", "acc_member"]])(
+    "refuses a game in a live session from %s",
+    async (_label, accountId) => {
+      signedInAs = accountId;
+      const result = await submitSessionPickupGameAction({
+        groupId: "g1",
+        sessionId: "ses_1",
+        team1PlayerIds: ["p1", "p2"],
+        team2PlayerIds: ["p3", "p4"],
+        team1Score: 11,
+        team2Score: 0,
+        rated: true,
+      });
+
+      expect(result).toMatchObject({ ok: false, error: "Only organizers can add games to a session." });
+      expect(repository.state.matches).toHaveLength(1);
+      expect(repository.state.players.every((p) => p.rating === 1000)).toBe(true);
+    },
+  );
 
   it("supports unrated pickup games without altering player ratings", async () => {
     const result = await submitSessionPickupGameAction({

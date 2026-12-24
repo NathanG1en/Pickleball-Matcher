@@ -90,6 +90,12 @@ const MAX_PASSWORD_BYTES = 72;
 
 const USERNAME_TAKEN = "That username is already taken.";
 const EMAIL_TAKEN_BY_OTHER = "That email is already registered to another account.";
+/**
+ * Anyone can type any email at sign-up, so an unverified one proves nothing about who made
+ * the account. Google sign-in must not open such an account: whoever made it still knows its password.
+ */
+export const GOOGLE_EMAIL_UNVERIFIED =
+  "An account already uses this email but hasn't verified it. Sign in with your username and password (or reset your password), verify the email, then use Google.";
 const RESET_LINK_INVALID = "This reset code or link is invalid or has expired. Please request a new one.";
 
 function hashToken(rawToken: string): string {
@@ -164,11 +170,13 @@ export class PlayerAccountService {
 
   /**
    * Creates the account for a first-time Google sign-in with its verified email. If someone
-   * created an account with that email meanwhile, answers it instead (`existing: true`).
+   * created an account with that email meanwhile, answers it instead (`existing: true`), or
+   * refuses when that account never verified the email.
    */
   async completeGoogleSignup(email: string, input: GoogleSignupInput): Promise<{ accountId: string; existing: boolean }> {
     const username = input.username.toLowerCase();
     const existingForEmail = await this.repository.getPlayerAccountByEmail(email);
+    if (existingForEmail && !existingForEmail.emailVerified) conflict(GOOGLE_EMAIL_UNVERIFIED);
     if (existingForEmail) return { accountId: existingForEmail.id, existing: true };
     if (await this.repository.getPlayerAccountByUsername(username)) conflict(USERNAME_TAKEN, "username");
 

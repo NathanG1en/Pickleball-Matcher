@@ -221,6 +221,7 @@ export default async function GuestProfilePage({
 
             <GuestAddToGroupCard
               guestAccountId={guest.id}
+              shareToken={guest.shareToken}
               guestName={guest.name}
               organizableGroups={organizableGroups}
             />

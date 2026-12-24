@@ -115,13 +115,13 @@ In the community player directory (`/players/find`):
 - **Unboxed Header**: The header sits directly on the dot-grid canvas without a surrounding card border or fill, pulling content higher above the fold.
 - **Live Search & Filters**: Features live filtering as the user types (with internal magnifying glass icon) and a compact Filter button to filter by gender and minimum DUPR rating.
 - **Tappable Player Cards**: Player cards are directly tappable links with a subtle right chevron (`>`) to open the player's profile, eliminating separate "View Profile" buttons. Usernames are displayed in full without truncation.
-- **Privacy Controls**: For private players (`Only You`), their gender and current rating are hidden from other viewers to respect their privacy settings. Athletes with viewable profiles display their username, gender, and current rating.
+- **Privacy Controls**: Gender follows the player's **Profile** setting and current rating follows their **Rating** setting, as on their profile page: `Group Members` details show only to people who share a group with them, and `Only You` details only to themselves. Hidden details don't match the gender or rating filters.
 
 ## Shareable Guest Profile (`/guests/[shareToken]`)
 
 Unclaimed guest players are backed by lightweight guest accounts so their rating stays unified across groups without appearing in global player search or Partner Chemistry.
 
-- **Unlisted & Organizer-Only Sharing:** Accessible via an unguessable `/guests/[shareToken]` link (`noindex, nofollow`). Only hosts and organizers of a group the guest belongs to can see the **Share** button (in the profile header, guest bottom sheet, and roster `···` menu) to copy or send the link.
+- **Unlisted & Organizer-Only Sharing:** Accessible via an unguessable `/guests/[shareToken]` link (`noindex, nofollow`). Anyone with the link can claim the guest, so only hosts and organizers of a group the guest belongs to are sent it. They can use the **Share** button (in the profile header, guest bottom sheet, and roster `···` menu) to copy or send the link.
 - **Navigation & Tab Memory:** Treated as part of the **Players** navigation tab (just like `/players/[username]`), so switching back to **Groups** and tapping **Players** returns to the guest profile; opening a guest profile from a group also displays a `← Back to Group` button.
 - **Muted Gray Profile Layout:** Mirrors the structure of a registered player profile (`/players/[username]`) in a muted neutral gray palette (`#F4F4F5` surfaces, neutral avatar and rating pill) with a top-right **Share** button for hosts/organizers.
 - **Visible vs. Blurred Sections:** Displays the guest's name, gender (if set), skill tier, DUPR rating (matching the group roster), overall stats (**Sessions**, **Wins**, **Losses**, and **Win Rate %**), and shared groups (only group names the viewer also belongs to). Account-only sections (**Partner Chemistry**, **Rating Trend**, and **Recent Activity / Past Sessions**) render as blurred locked previews explaining that they unlock once linked to a registered account.
@@ -129,7 +129,7 @@ Unclaimed guest players are backed by lightweight guest accounts so their rating
   - **Signed-out visitors** see **Create Account & Claim** and **Sign in to claim** (preserving `?next=/guests/[shareToken]/claim` through signup, login, and Google OAuth so they return to the centered confirmation page instead of scrolling down the guest profile).
   - **Confirmation Page (`/guests/[shareToken]/claim`):** A centered single-card confirmation view (matching `/g/[groupId]/join`) displaying the guest's initials, name, rating, game/group summary, and **Confirm Claim** (or sign-in / sign-up links if signed out). Legacy `?claim=1` links on `/guests/[shareToken]` redirect here.
   - **Signed-in players** can confirm **Claim Profile** from either the confirmation page or the guest profile to merge all of the guest's group memberships and match history into their account (with a same-match collision guard), retire the guest share link, replay ratings and partner chemistry, and land directly on their own profile (`/players`).
-- **Organizer Add to Group:** Organizers who belong to another group without this guest can add the guest directly from the right column so their rating stays synced across groups.
+- **Organizer Add to Group:** Organizers of another group without this guest can use the share link to add the guest directly from the right column so their rating stays synced across groups.
 
 ## Visual Styling & Design System
 - **Cream Cards & White Controls**: Top-level cards (profile header, overall stats, synergy/chemistry, groups, rating history, recent activity, and practice profile) use warm cream (`#FFFDF7`), `rounded-2xl`, and crisp solid 2px borders (`border-2 border-black`) without drop shadows, while buttons, group rows, and nested boxes use pure white (`#FFFFFF`).

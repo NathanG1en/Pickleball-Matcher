@@ -213,7 +213,8 @@ export class SessionAdminService {
   /**
    * Logs a game played outside the generated courts, on a court after the session's own.
    * It joins the round in progress (or the latest; a session with none gets a completed
-   * round 1). Ended sessions take games only from those who may revise them (#226).
+   * round 1). Organizers log games in a live session; an ended one takes games only from
+   * those who may revise it (#226).
    */
   async recordPickupGame(
     access: GroupAccess,
@@ -228,6 +229,8 @@ export class SessionAdminService {
           ? SESSION_REVISION_WINDOW_CLOSED_ERROR
           : "Only organizers can add games to an ended session.");
       }
+    } else if (!(await can(access, "organize")).allowed) {
+      notAllowed("Only organizers can add games to a session.");
     }
 
     const attendance = await this.repository.listAttendance(session.id);

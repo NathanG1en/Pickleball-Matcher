@@ -45,7 +45,9 @@ describe("Scoped Guest Accounts", () => {
       accountId: null,
     }, { initialRating: 1000 });
 
-    const players = await repo.listPlayers("g1");
+    // The token can claim the guest, so a roster carries it only when asked to.
+    expect((await repo.listPlayers("g1"))[0]).not.toHaveProperty("guestShareToken");
+    const players = await repo.listPlayers("g1", { withGuestShareTokens: true });
     expect(players).toHaveLength(1);
     expect(players[0].accountId).toBeNull();
     expect(players[0].guestAccountId).toBe("guest_p_guest_1");

@@ -306,7 +306,7 @@ export async function importPlayersAction(
     fallback: "Failed to import players",
   }, async (values) => {
     await requireOrganizer(values.groupId);
-    const { sessionId, ...result } = await getRosterService().importPlayers(values.groupId, values.sessionId, values.entries);
+    const { sessionId, ...result } = await getRosterService().importPlayers(values.groupId, values.sessionId, values.entries, await getActivePlayerAccountId());
     revalidateRoster(
       values.groupId,
       ...(sessionId ? [`/g/${values.groupId}/sessions/${sessionId}`] : []),
@@ -348,7 +348,10 @@ export async function addGuestAccountToGroupAction(
     fallback: "Failed to add guest profile",
   }, async (values) => {
     await requireOrganizer(values.groupId);
-    const added = await getRosterService().addGuestProfile(values.groupId, values.guestAccountId);
+    const added = await getRosterService().addGuestProfile(values.groupId, values.guestAccountId, {
+      accountId: await getActivePlayerAccountId(),
+      shareToken: values.shareToken,
+    });
     revalidateRoster(values.groupId, ...(added.guestShareToken ? [`/guests/${added.guestShareToken}`] : []));
     return { ok: true, data: added };
   });
@@ -367,6 +370,7 @@ export async function linkGuestToGuestAccountAction(
       values.groupId,
       values.playerId,
       values.targetGuestAccountId,
+      await getActivePlayerAccountId(),
       values.startingRatingSource,
     );
     try {

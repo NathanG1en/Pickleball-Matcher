@@ -380,7 +380,8 @@ export class SessionService {
     });
   }
 
-  async recordResult(input: RecordResultInput): Promise<MatchRecord> {
+  /** Pass the group the caller was authorized for as `scope`: another group's match is refused as not found. */
+  async recordResult(input: RecordResultInput, scope?: { readonly groupId: string }): Promise<MatchRecord> {
     if (
       !Number.isSafeInteger(input.team1Score) ||
       !Number.isSafeInteger(input.team2Score) ||
@@ -393,11 +394,12 @@ export class SessionService {
     return this.repository.transaction(async (repository) => {
       await repository.lockSynergyState();
       const match = await requiredMatch(repository, input.matchId);
+      const round = await requiredRound(repository, match.roundId);
+      const session = await requiredSession(repository, round.sessionId);
+      if (scope && session.groupId !== scope.groupId) throw new DomainError("NOT_FOUND", "Match not found.");
       if (input.matchVersion !== undefined && input.matchVersion !== match.version) {
         throw new DomainError("INVALID_STATE", "A match changed. Refresh before saving.");
       }
-      const round = await requiredRound(repository, match.roundId);
-      const session = await requiredSession(repository, round.sessionId);
       const updated = await repository.updateMatch({
         ...match,
         status: "completed",
@@ -479,12 +481,14 @@ export class SessionService {
     });
   }
 
-  async cancelMatch(matchId: string): Promise<MatchRecord> {
+  /** `scope` works as in `recordResult`. */
+  async cancelMatch(matchId: string, scope?: { readonly groupId: string }): Promise<MatchRecord> {
     return this.repository.transaction(async (repository) => {
       await repository.lockSynergyState();
       const match = await requiredMatch(repository, matchId);
       const round = await requiredRound(repository, match.roundId);
       const session = await requiredSession(repository, round.sessionId);
+      if (scope && session.groupId !== scope.groupId) throw new DomainError("NOT_FOUND", "Match not found.");
       const updated = await repository.updateMatch({
         ...match,
         status: "cancelled",
