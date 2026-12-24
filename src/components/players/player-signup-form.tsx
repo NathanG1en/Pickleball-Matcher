@@ -26,8 +26,6 @@ export function validatePlayerSignupClientFields(input: {
   gender: string;
   password: string;
   confirmPassword: string;
-  customRating: boolean;
-  customDuprInput: string;
 }): Record<string, string[]> {
   const errors: Record<string, string[]> = {};
   if (!input.username.trim()) {
@@ -47,12 +45,6 @@ export function validatePlayerSignupClientFields(input: {
   } else if (input.password && input.password !== input.confirmPassword) {
     errors.confirmPassword = ["Passwords do not match."];
   }
-  if (input.customRating) {
-    const duprValue = Number(input.customDuprInput);
-    if (!input.customDuprInput.trim() || !Number.isFinite(duprValue) || duprValue < 2 || duprValue > 8) {
-      errors.initialRating = ["Enter a rating between 2.0 and 8.0."];
-    }
-  }
   return errors;
 }
 
@@ -68,8 +60,6 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
   const [signupRating, setSignupRating] = useState(3.5);
-  const [customRating, setCustomRating] = useState(false);
-  const [customDuprInput, setCustomDuprInput] = useState("3.5");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [pending, setPending] = useState(false);
@@ -86,8 +76,6 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
       gender,
       password,
       confirmPassword,
-      customRating,
-      customDuprInput,
     });
     if (Object.keys(clientErrors).length > 0) {
       setFieldErrors(clientErrors);
@@ -95,7 +83,7 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
       return;
     }
 
-    const duprValue = customRating ? Number(customDuprInput) : signupRating;
+    const duprValue = signupRating;
     const initialRatingElo = duprToElo(duprValue);
     const skillLevel: "beginner" | "intermediate" | "advanced" =
       duprValue < 3.0 ? "beginner" : duprValue < 4.0 ? "intermediate" : "advanced";
@@ -281,15 +269,12 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
         <RatingSlider
           id="player-skill"
           label="Starting skill level"
-          required={!customRating}
+          required
           value={signupRating}
-          onChange={(val) => {
-            setSignupRating(val);
-            if (!customRating) setCustomDuprInput(String(val));
-          }}
-          disabled={customRating}
+          onChange={setSignupRating}
           dataTestId="player-skill-slider"
-          showDescription={!customRating}
+          showDescription={true}
+          variant="compact"
         />
         {fieldErrors.skillLevel?.[0] && (
           <p id="player-skill-error" className="text-xs font-bold text-red-600">
@@ -297,41 +282,6 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
           </p>
         )}
       </div>
-
-      <label className="flex items-center gap-2 text-sm font-bold text-black">
-        <input
-          type="checkbox"
-          checked={customRating}
-          onChange={(event) => {
-            setCustomRating(event.target.checked);
-            if (!event.target.checked) setCustomDuprInput(String(signupRating));
-          }}
-          className="h-4 w-4 accent-black"
-        />
-        Enter custom rating (e.g. 5.0+ or specific rating)
-      </label>
-
-      {customRating && (
-        <FormField
-          id="custom-rating"
-          label="Custom rating (2.0 – 8.0)"
-          required
-          error={fieldErrors.initialRating?.[0]}
-        >
-          <Input
-            id="custom-rating"
-            type="number"
-            required
-            min={2.0}
-            max={8.0}
-            step={0.001}
-            value={customDuprInput}
-            onChange={(event) => setCustomDuprInput(event.target.value)}
-            hasError={Boolean(fieldErrors.initialRating?.length)}
-            aria-describedby={fieldErrors.initialRating?.length ? "custom-rating-error" : undefined}
-          />
-        </FormField>
-      )}
 
       <Button
         type="submit"

@@ -399,6 +399,7 @@ export async function claimGuestProfileAction(
         revalidatePath(`/g/${groupId}/players`);
       }
       revalidatePath(`/guests/${values.shareToken}`);
+      revalidatePath(`/guests/${values.shareToken}/claim`);
       revalidatePath("/players");
       revalidatePath("/players/groups");
       revalidatePath(`/players/${result.username}`);

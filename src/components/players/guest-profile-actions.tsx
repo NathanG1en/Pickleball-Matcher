@@ -151,7 +151,7 @@ export function GuestClaimCard({
   const [claiming, setClaiming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const returnPath = `/guests/${shareToken}?claim=1`;
+  const returnPath = `/guests/${shareToken}/claim`;
   const signupHref = `/player-signup?next=${encodeURIComponent(returnPath)}`;
   const loginHref = `/player-login?next=${encodeURIComponent(returnPath)}`;
 
@@ -165,7 +165,7 @@ export function GuestClaimCard({
       setClaiming(false);
       return;
     }
-    router.push(`/players/${encodeURIComponent(result.data.username)}`);
+    router.push("/players");
     router.refresh();
   };
 

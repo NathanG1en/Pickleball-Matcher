@@ -25,6 +25,8 @@ describe("PlayerSignupForm", () => {
     expect(html).toContain('id="player-confirm-password"');
     expect(html).toContain('aria-label="Show confirm password"');
     expect(html).toContain('data-testid="player-skill-slider"');
+    expect(html).not.toContain("Enter custom rating");
+    expect(html).toContain("3.50 · Advanced Intermediate");
   });
 
   it("marks required fields with asterisks and explains that recovery email is not required", () => {
@@ -53,8 +55,6 @@ describe("PlayerSignupForm", () => {
       gender: "",
       password: "",
       confirmPassword: "",
-      customRating: false,
-      customDuprInput: "3.5",
     });
 
     expect(errors.username).toEqual(["Username is required."]);
@@ -64,15 +64,13 @@ describe("PlayerSignupForm", () => {
     expect(errors.confirmPassword).toEqual(["Confirm your password."]);
   });
 
-  it("flags password mismatch and invalid custom ratings without false positives when required fields are filled", () => {
+  it("flags password mismatch without false positives when required fields are filled", () => {
     const errors = validatePlayerSignupClientFields({
       username: "alex_p",
       name: "Alex",
       gender: "male",
       password: "ValidPassword123!",
       confirmPassword: "DifferentPassword!",
-      customRating: true,
-      customDuprInput: "9.5",
     });
 
     expect(errors.username).toBeUndefined();
@@ -80,7 +78,6 @@ describe("PlayerSignupForm", () => {
     expect(errors.gender).toBeUndefined();
     expect(errors.password).toBeUndefined();
     expect(errors.confirmPassword).toEqual(["Passwords do not match."]);
-    expect(errors.initialRating).toEqual(["Enter a rating between 2.0 and 8.0."]);
   });
 });
 
@@ -94,5 +91,7 @@ describe("FinishGoogleSignupForm", () => {
     expect(html).toMatch(/<label[^>]*for="finish-name"[^>]*>Display name<span[^>]*aria-hidden="true">\*<\/span><\/label>/);
     expect(html).toMatch(/<legend[^>]*>Gender<span[^>]*aria-hidden="true">\*<\/span><\/legend>/);
     expect(html).toMatch(/<label[^>]*for="finish-skill"[^>]*>Starting skill level<span[^>]*aria-hidden="true">\*<\/span><\/label>/);
+    expect(html).not.toContain("I know my exact rating");
+    expect(html).toContain("3.50 · Advanced Intermediate");
   });
 });

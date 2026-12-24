@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import {
-  getActionRepository,
-  getActivePlayerAccountId,
-} from "@/app/actions/action-context";
+import { redirect } from "next/navigation";
+import { loadGuestProfileData, getInitials } from "./load-guest-profile";
 import {
   GuestAddToGroupCard,
   GuestClaimCard,
@@ -25,13 +22,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
-
 export default async function GuestProfilePage({
   params,
   searchParams,
@@ -42,21 +32,12 @@ export default async function GuestProfilePage({
   const { shareToken } = await params;
   const queryParams = searchParams ? await searchParams : undefined;
   const autoConfirmClaim = queryParams?.claim === "1";
-  const fromGroupId = queryParams?.fromGroup?.trim() || null;
-  const repository = getActionRepository();
-  const guest = await repository.getGuestAccountByShareToken(shareToken);
-
-  if (!guest) {
-    notFound();
+  if (autoConfirmClaim) {
+    redirect(`/guests/${encodeURIComponent(shareToken)}/claim`);
   }
-
-  const [guestGroups, stats, viewerAccountId] = await Promise.all([
-    repository.listGuestAccountGroups(guest.id),
-    repository.getGuestAccountStats(guest.id),
-    getActivePlayerAccountId(),
-  ]);
-
-  const activeGuestGroups = guestGroups.filter((g) => g.active);
+  const fromGroupId = queryParams?.fromGroup?.trim() || null;
+  const { repository, guest, activeGuestGroups, stats, viewerAccountId } =
+    await loadGuestProfileData(shareToken);
   const activeGuestGroupIds = new Set(activeGuestGroups.map((g) => g.groupId));
 
   const [viewerGroups, viewerAccount] = viewerAccountId
