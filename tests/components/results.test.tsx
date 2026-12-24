@@ -150,7 +150,7 @@ describe("ResultsEntryView Component", () => {
     expect(html).toContain("Stats");
   });
 
-  it("omits 2v2, 2v1, singles, and Pickup Game labels from court cards and wraps long names with black text and gray ampersand", () => {
+  it("omits 2v2, 2v1, singles, and Pickup Game labels from court cards and wraps long names on the court", () => {
     const pickupMatches = [
       ...sampleMatches,
       {
@@ -185,10 +185,80 @@ describe("ResultsEntryView Component", () => {
     expect(html).not.toContain("2v1 · Unrated");
     expect(html).not.toContain("Singles (Optional)");
     expect(html).toContain("break-words");
-    expect(html).toContain('<span class="text-neutral-500 font-semibold"> &amp; </span>');
-    expect(html).toContain('<span class="text-black">Christopher-Alexander Longname</span>');
-    // Serving-first team box is outlined, while non-serving viewer team box is not outlined
-    expect(html).toContain("ring-1 ring-black");
+    expect(html).toContain(">Christopher-Alexander Longname</span>");
+    expect(html).toContain('aria-label="Court 3 Team 1: Christopher-Alexander Longname &amp; Julia"');
+  });
+
+  it("puts each team on its own side of the net and marks only the viewer's own name", () => {
+    const match: MatchScoreEntry = {
+      id: "m_court",
+      courtNumber: 1,
+      team1Names: ["Alice", "Bob"],
+      team2Names: ["Charlie", "Diana"],
+      team1PlayerIds: ["p_a", "p_b"],
+      team2PlayerIds: ["p_c", "p_d"],
+      team1Score: null,
+      team2Score: null,
+      status: "pending",
+      version: 1,
+    };
+    const html = renderToStaticMarkup(
+      <ResultsEntryView roundId="r1" roundNumber={1} matches={[match]} viewerPlayerId="p_d" />
+    );
+    const [, left, right] = html.split('role="group"');
+
+    expect(left).toContain('aria-label="Court 1 Team 1: Alice &amp; Bob"');
+    expect(left).toContain('aria-label="Court 1 Team 1 score"');
+    expect(left).not.toContain("YOU");
+    expect(right).toContain('aria-label="Court 1 Team 2: Charlie &amp; Diana"');
+    expect(right).toContain('aria-label="Court 1 Team 2 score"');
+    expect(right.match(/YOU/g)).toHaveLength(1);
+    expect(right.indexOf("YOU")).toBeGreaterThan(right.indexOf("Diana"));
+  });
+
+  it("stands a singles player across both service boxes", () => {
+    const match: MatchScoreEntry = {
+      id: "m_singles",
+      courtNumber: 1,
+      team1Names: ["Alice"],
+      team2Names: ["Charlie", "Diana"],
+      team1Score: null,
+      team2Score: null,
+      status: "pending",
+      version: 1,
+    };
+    const html = renderToStaticMarkup(
+      <ResultsEntryView roundId="r1" roundNumber={1} matches={[match]} />
+    );
+    const [, left, right] = html.split('role="group"');
+
+    expect(left).not.toContain("grid-rows-2");
+    expect(right).toContain("grid-rows-2");
+  });
+
+  it("shows players the scores without inputs, and In Play once until there are any", () => {
+    const match: MatchScoreEntry = {
+      id: "m_view",
+      courtNumber: 1,
+      team1Names: ["Alice"],
+      team2Names: ["Charlie"],
+      team1Score: null,
+      team2Score: null,
+      status: "pending",
+      version: 1,
+    };
+    const render = (entry: MatchScoreEntry) => renderToStaticMarkup(
+      <ResultsEntryView roundId="r1" roundNumber={1} matches={[entry]} canManage={false} />
+    );
+    const pending = render(match);
+    expect(pending.match(/In Play/g)).toHaveLength(1);
+    expect(pending).not.toContain("<input");
+
+    const recorded = render({ ...match, team1Score: 11, team2Score: 6, status: "completed" });
+    expect(recorded).not.toContain("In Play");
+    expect(recorded).not.toContain("<input");
+    expect(recorded).toMatch(/bg-accent">11</);
+    expect(recorded).toMatch(/bg-white">6</);
   });
 
   it("flags a tied draft on the card and disables Save & Start Next Round", () => {

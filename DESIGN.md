@@ -24,6 +24,8 @@ Defined in `src/app/globals.css` (`@theme` and `:root`). Prefer semantic token u
 | `--color-danger-hover` | `#ff5252` | `hover:bg-danger-hover` | Destructive CTA hover fill |
 | `--color-emerald` / `--neo-emerald` | `#10b981` | `bg-emerald` | Success / confirmed status accents |
 | `--color-sky` / `--neo-sky` | `#7dd3fc` | `bg-sky` | Informational accents |
+| `--color-court` | `#00663a` | `bg-court` | Service boxes on the pickleball court; pair with white text |
+| `--color-court-kitchen` | `#16a34a` | `bg-court-kitchen` | Kitchens on the pickleball court; pair with black text |
 
 ### Surface Hierarchy (Cream Cards + White Controls)
 - **Top-level cards, headers, sections, modals, and sheets** use warm cream (`#FFFDF7` / `--color-surface`) with `rounded-2xl` and `border-2 border-black` (no outer dropshadow).
@@ -109,6 +111,7 @@ Before creating a new UI element, check this inventory and reuse the existing pr
 | `ClientDate`, `ClientTime` | `src/components/ui/client-date-time.tsx` | Hydration-safe localized date and time formatting |
 | `IntentPrefetchLink` | `src/components/ui/intent-prefetch-link.tsx` | Next.js `<Link>` with hover/touch intent prefetching |
 | Icons (`*Icon`) | `src/components/ui/icons.tsx` | Shared SVG icon library — add new icons here rather than inlining duplicate SVGs |
+| `PickleballCourt`, `CourtSide`, `CourtPlayerName` | `src/components/rounds/court/pickleball-court.tsx` | Top-down court with one team on each side of the net (proposed and running matches) |
 | `useDialogFocusTrap` | `src/components/ui/use-dialog-focus-trap.ts` | Focus trapping and restoration for custom dialogs |
 | `useTooltipPosition`, `calculateTooltipPosition` | `src/components/ui/use-tooltip-position.ts` | Viewport-safe floating tooltip positioning |
 | `useTimedToast` | `src/components/ui/use-timed-toast.ts` | Message state for a `Toast` that hides itself after a few seconds |

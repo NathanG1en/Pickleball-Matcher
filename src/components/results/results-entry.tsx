@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PickleCelebration, isPickleScore } from "@/components/results/pickle-celebration";
+import { CourtPlayerName, CourtSide, PickleballCourt } from "@/components/rounds/court/pickleball-court";
 import { RoundGenerationIndicator } from "@/components/rounds/round-generation-indicator";
 import { Badge } from "@/components/ui/badge";
 import { ChevronDownIcon, CrownIcon, ShuffleIcon } from "@/components/ui/icons";
@@ -536,88 +537,75 @@ export function ResultsEntryView({
             scheduleAutoSave(match, nextScores);
           };
 
-          const renderTeamRow = (team: 1 | 2) => {
-            const teamNames = team === 1 ? match.team1Names : match.team2Names;
-            const isViewer = team === 1 ? isViewerTeam1 : isViewerTeam2;
-            const isServing = firstServingTeam === team;
-            const scoreVal = team === 1 ? matchScores.team1 : matchScores.team2;
-            const isWinner = (team === 1 ? isT1Winner : isT2Winner) && !isCancelled && !isTie;
-            const bgClass = team === 1 ? "bg-team-1" : "bg-team-2";
+          const teamState = (team: 1 | 2) => ({
+            names: team === 1 ? match.team1Names : match.team2Names,
+            playerIds: team === 1 ? match.team1PlayerIds : match.team2PlayerIds,
+            score: team === 1 ? matchScores.team1 : matchScores.team2,
+            isViewer: team === 1 ? isViewerTeam1 : isViewerTeam2,
+            isWinner: (team === 1 ? isT1Winner : isT2Winner) && !isCancelled && !isTie,
+          });
 
+          const renderScore = (team: 1 | 2) => {
+            const { score, isWinner } = teamState(team);
+            const scoreClass = `h-12 w-11 rounded-lg border-2 border-black text-center font-display text-2xl font-black text-black @xl:h-20 @xl:w-20 @xl:rounded-xl @xl:text-5xl ${
+              isWinner ? "bg-accent" : "bg-white"
+            }`;
+            if (canManage) {
+              return (
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  min={0}
+                  max={99}
+                  aria-label={`Court ${match.courtNumber} Team ${team} score`}
+                  disabled={isCancelled}
+                  value={score}
+                  onChange={(e) => handleTeamScoreChange(team === 1 ? "team1" : "team2", e.target.value)}
+                  onBlur={() => trySubmitScores(match, matchScores)}
+                  placeholder="–"
+                  className={`court-score-input ${scoreClass} focus:outline-none focus:ring-4 focus:ring-inset focus:ring-black/25 disabled:opacity-40`}
+                />
+              );
+            }
+            return score === "" ? null : (
+              <span className={`inline-flex items-center justify-center ${scoreClass}`}>{score}</span>
+            );
+          };
+
+          const renderSide = (team: 1 | 2) => {
+            const { names, playerIds, isViewer } = teamState(team);
             return (
-              <div
+              <CourtSide
+                side={team === 1 ? "left" : "right"}
+                aria-label={`Court ${match.courtNumber} Team ${team}: ${names.join(" & ")}`}
                 data-viewer-team={isViewer ? "true" : undefined}
-                className={`flex flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl ${bgClass} transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
-                  isWinner && hasRecordedResult ? "ring-2 ring-black" : isServing ? "ring-1 ring-black" : ""
+                servesFirst={firstServingTeam === team}
+                serverTestId={`court-${match.courtNumber}-team-${team}-server`}
+                boxes={names.map((name, index) => (
+                  <CourtPlayerName key={`${name}-${index}`} name={name} isViewer={isViewer && playerIds?.[index] === viewerPlayerId} />
+                ))}
+                kitchen={renderScore(team)}
+              />
+            );
+          };
+
+          const renderWinButton = (team: 1 | 2) => {
+            const { isWinner } = teamState(team);
+            return (
+              <button
+                type="button"
+                onClick={() => handleSelectWinner(team)}
+                disabled={isMatchSaving}
+                data-testid={`court-${match.courtNumber}-team-${team}-winner-button`}
+                aria-label={`Select Court ${match.courtNumber} Team ${team} as Winner`}
+                className={`inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border-2 border-black px-3 text-sm font-black shadow-[2px_2px_0px_0px_#000] transition-[transform,background-color,box-shadow] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer touch-manipulation disabled:opacity-40 ${
+                  isWinner ? "bg-black text-accent" : "bg-warning hover:bg-yellow-400 text-black"
                 }`}
               >
-                <div className="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
-                  <span className="text-sm font-bold text-black break-words">
-                    {teamNames.map((name, idx) => (
-                      <React.Fragment key={`${name}-${idx}`}>
-                        {idx > 0 && <span className="text-neutral-500 font-semibold"> &amp; </span>}
-                        <span className="text-black">{name}</span>
-                      </React.Fragment>
-                    ))}
-                  </span>
-                  {isViewer && (
-                    <span className="rounded bg-black px-1.5 py-0.5 text-[10px] font-black uppercase text-accent shrink-0">
-                      YOU
-                    </span>
-                  )}
-                  {isServing && (
-                    <span
-                      data-testid={`court-${match.courtNumber}-team-${team}-server`}
-                      className="rounded-md border border-black/25 bg-white px-1.5 py-0.5 text-[11px] font-bold text-black shrink-0"
-                    >
-                      Serves first
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {canManage ? (
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      min={0}
-                      max={99}
-                      aria-label={`Court ${match.courtNumber} Team ${team} score`}
-                      disabled={isCancelled}
-                      value={scoreVal}
-                      onChange={(e) => handleTeamScoreChange(team === 1 ? "team1" : "team2", e.target.value)}
-                      onBlur={() => trySubmitScores(match, matchScores)}
-                      placeholder="–"
-                      className="min-w-12 w-12 min-h-9 py-1 bg-white border-[1.5px] border-black text-black rounded-lg text-base font-display font-black text-center focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 disabled:opacity-40"
-                    />
-                  ) : scoreVal !== "" ? (
-                    <span className="min-w-12 px-2 min-h-9 py-1 bg-white border-[1.5px] border-black text-black rounded-lg text-base font-display font-black inline-flex items-center justify-center">
-                      {scoreVal}
-                    </span>
-                  ) : (
-                    <span className="text-xs font-bold text-neutral-600 italic px-1">
-                      In Play
-                    </span>
-                  )}
-                  {canManage && !isCancelled && (
-                    <button
-                      type="button"
-                      onClick={() => handleSelectWinner(team)}
-                      disabled={isMatchSaving}
-                      data-testid={`court-${match.courtNumber}-team-${team}-winner-button`}
-                      aria-label={`Select Court ${match.courtNumber} Team ${team} as Winner`}
-                      className={`relative inline-flex min-h-9 py-1.5 items-center justify-center gap-1 px-2.5 rounded-lg border-[1.5px] border-black text-xs font-bold leading-tight transition-colors cursor-pointer touch-manipulation shrink-0 disabled:opacity-40 before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] ${
-                        isWinner
-                          ? "bg-black text-accent"
-                          : "bg-warning hover:bg-yellow-400 text-black"
-                      }`}
-                    >
-                      <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isWinner ? "fill-current" : ""}`} />
-                      <span>{isWinner ? "Won" : "Win"}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
+                <CrownIcon className={`h-4 w-4 shrink-0 ${isWinner ? "fill-current" : ""}`} />
+                <span>{isWinner ? "Won" : "Win"}</span>
+              </button>
             );
           };
 
@@ -625,7 +613,7 @@ export function ResultsEntryView({
             <div
               key={match.id}
               data-testid={`court-match-${match.courtNumber}`}
-              className={`border-2 rounded-2xl p-4 space-y-2.5 transition-[background-color,border-color,opacity] ${
+              className={`border-2 rounded-2xl p-2 sm:p-3 space-y-2 transition-[background-color,border-color,opacity] ${
                 isCancelled
                   ? "bg-neutral-100 opacity-60 border-neutral-400"
                   : hasRecordedResult
@@ -634,7 +622,7 @@ export function ResultsEntryView({
               }`}
             >
               {/* Card Header */}
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-divider">
+              <div className="flex items-center justify-between gap-2 px-1.5 pt-1">
                 <div className="flex items-center gap-2 min-w-0 flex-wrap">
                   <span className="font-display text-xl sm:text-2xl font-black uppercase text-black">
                     Court {match.courtNumber}
@@ -654,6 +642,8 @@ export function ResultsEntryView({
                     <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 border border-emerald-700 px-2 py-0.5 text-xs font-bold text-emerald-900">
                       ✓ Recorded
                     </span>
+                  ) : !canManage && !isCancelled ? (
+                    <span className="text-xs font-bold text-neutral-600">In Play</span>
                   ) : null}
                   {canManage && !isCancelled && onCancelMatch && (
                     <button
@@ -669,11 +659,18 @@ export function ResultsEntryView({
                 </div>
               </div>
 
-              {/* Single-Row Team Scoring Zones */}
-              <div className="space-y-2">
-                {renderTeamRow(1)}
-                {renderTeamRow(2)}
-              </div>
+              <PickleballCourt>
+                {renderSide(1)}
+                {renderSide(2)}
+              </PickleballCourt>
+
+              {/* Each Win button sits under its team's half of the court */}
+              {canManage && !isCancelled && (
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                  {renderWinButton(1)}
+                  {renderWinButton(2)}
+                </div>
+              )}
 
               {/* Error message */}
               {isTie && !isCancelled && canManage && !err && (

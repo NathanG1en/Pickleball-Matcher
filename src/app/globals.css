@@ -30,6 +30,8 @@
   --color-team-1: #e8f4fd;
   --color-team-2: #fef7c3;
   --color-surface-subtle: #faf8f3;
+  --color-court: #00663a;
+  --color-court-kitchen: #16a34a;
 
   --shadow-btn-sm: 2px 2px 0px 0px #000000;
   --shadow-btn-md: 4px 4px 0px 0px #000000;
@@ -181,6 +183,17 @@ body {
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Score boxes on the court are too narrow for the browser's number arrows. */
+.court-score-input {
+  appearance: textfield;
+}
+
+.court-score-input::-webkit-inner-spin-button,
+.court-score-input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
 }
 
 .mobile-action-bar {

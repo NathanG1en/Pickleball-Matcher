@@ -19,12 +19,12 @@ export function LineupPlayerChip({
   const isSelected = interaction.selectedPlayerId === playerId;
   const isTeam = variant === "team";
   const chipClass = isTeam
-    ? `flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-black font-bold text-sm text-black transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
-        isSelected
-          ? "bg-accent ring-2 ring-black scale-105"
-          : isUnlocked
-          ? "bg-white hover:bg-neutral-50 cursor-grab active:cursor-grabbing hover:scale-[1.02]"
-          : "bg-white"
+    ? `flex min-h-11 max-w-full items-center justify-center gap-0.5 rounded-lg leading-tight transition-[transform,background-color,color] @xl:gap-1.5 @xl:text-lg ${
+        isUnlocked
+          ? `border-[1.5px] border-black px-1 py-1 text-xs font-bold text-black @sm:text-sm @xl:px-3 cursor-grab active:cursor-grabbing ${
+              isSelected ? "bg-accent ring-2 ring-black" : "bg-white hover:bg-neutral-50"
+            }`
+          : "text-sm font-extrabold text-white"
       }`
     : `inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border-[1.5px] border-black text-black text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
         isSelected
@@ -36,8 +36,8 @@ export function LineupPlayerChip({
   const Tag = isTeam ? "div" : "span";
   return (
     <Tag {...interaction.chipHandlers(playerId)} className={chipClass}>
-      {isUnlocked && <span className="text-neutral-600 select-none text-xs">⋮⋮</span>}
-      {isTeam ? <span>{name}</span> : name}
+      {isUnlocked && <span className={`text-neutral-600 select-none text-xs ${isTeam ? "hidden @xl:inline" : ""}`}>⋮⋮</span>}
+      {isTeam ? <span className="min-w-0 break-words">{name}</span> : name}
       {isTeam && isUnlocked && (
         <button
           type="button"
@@ -47,7 +47,7 @@ export function LineupPlayerChip({
             e.stopPropagation();
             interaction.benchPlayer(playerId);
           }}
-          className="ml-1 p-0.5 text-neutral-600 hover:text-black rounded hover:bg-neutral-200"
+          className="relative -mr-0.5 flex h-7 w-5 shrink-0 items-center justify-center text-neutral-600 hover:text-black rounded hover:bg-neutral-200 before:absolute before:-inset-y-2 before:-inset-x-1 before:content-['']"
         >
           <XIcon className="h-3 w-3" />
         </button>
@@ -70,10 +70,10 @@ export function AddPartnerSlot({
     <button
       type="button"
       onClick={() => interaction.placeSelectedOnTeam(courtNumber, team)}
-      className={`min-h-11 px-3 py-1.5 rounded-lg border-2 border-dashed border-black/60 text-sm font-bold text-neutral-700 transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
+      className={`min-h-11 max-w-full px-2 py-1 rounded-lg border-2 border-dashed border-black text-sm font-bold leading-tight transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
         interaction.selectedPlayerId
-          ? "bg-accent/60 hover:bg-accent border-black text-black motion-safe:animate-pulse cursor-pointer"
-          : "hover:border-black hover:text-black"
+          ? "bg-accent hover:bg-accent-hover text-black motion-safe:animate-pulse cursor-pointer"
+          : "bg-white/80 text-neutral-700 hover:bg-white hover:text-black"
       }`}
     >
       Add Partner
