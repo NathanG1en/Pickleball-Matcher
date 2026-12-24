@@ -133,8 +133,8 @@ export function SubmitGameCard({
           You must be checked in to this session to record games.
         </p>
       ) : selectablePlayerCount < (matchType === "doubles" ? 4 : matchType === "2v1" ? 3 : 2) ? (
-        <p className="text-xs font-bold text-neutral-600 bg-neutral-100 p-3 rounded-xl border border-neutral-300">
-          Need at least {matchType === "doubles" ? "4 players" : matchType === "2v1" ? "3 players" : "2 players"} to record a {matchType} game. Add or join players above!
+        <p className="text-xs text-center font-bold text-neutral-600 bg-neutral-100 p-3 rounded-xl border border-neutral-300">
+          Need at least {matchType === "doubles" ? "4 players" : matchType === "2v1" ? "3 players" : "2 players"} to record a {matchType} game.
         </p>
       ) : (
         <form onSubmit={onSubmit} className="space-y-3">

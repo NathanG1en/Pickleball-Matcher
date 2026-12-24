@@ -68,8 +68,8 @@ export function GamesPlayedSection({
       </div>
 
       {totalCount === 0 ? (
-        <p className="text-xs font-bold text-neutral-600 italic py-2">
-          No games submitted yet for this session. Record your first game above!
+        <p className="text-xs text-center font-bold text-neutral-600 italic py-2">
+          Record your first game above!
         </p>
       ) : visibleGames.length === 0 ? (
         <p className="text-sm font-bold text-neutral-600">You didn&apos;t play in any games this session.</p>
