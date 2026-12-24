@@ -26,8 +26,11 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Check Package Ages
+        run: node scripts/check-package-age.mjs
+
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Run Database Migrations (Development)
         if: github.ref == 'refs/heads/development'
