@@ -29,7 +29,9 @@ The application features an Instagram-inspired responsive navigation system shar
   - Clicking the **currently active** tab button again resets that tab back to its root page (e.g., `/players/groups`, `/players/find`, `/training`, or `/players`).
 - **Instant Navigation & Loading Skeletons:**
   - The root layout streams the top header bar immediately while the player account loads in parallel (`Suspense`), reserving mobile bottom-bar space via CSS so nothing shifts on arrival.
-  - On cold load of `/`, a pure-CSS bouncing pickleball loading screen (`Warming up…`, compositor-only `transform`/`opacity`) displays immediately while session and group data stream in; it stays static when `prefers-reduced-motion: reduce` is enabled.
+  - On cold load of `/`, a pure-CSS bouncing pickleball loading screen (`Warming up…`, compositor-only `transform`/`opacity`) displays immediately while the player session loads; it stays static when `prefers-reduced-motion: reduce` is enabled.
+  - Once signed in, the hero, Recap entry card, and main action cards render immediately while **Live Now**, **Court Polls**, and **Your groups** stream independently in `<Suspense>` boundaries.
+  - In production, the service worker (`/sw.js`) registers automatically and caches immutable static assets (`/_next/static/*`) and app icons cache-first so repeat cold PWA launches avoid redundant asset downloads. HTML navigations, API routes, server actions, and RSC payloads always hit the network.
   - Navigating between routes transitions immediately into a route-matched loading skeleton (`loading.tsx`) while server data loads, rather than waiting on the previous screen.
   - Skeleton placeholders use a GPU-composited shimmer sweep (`.neo-skeleton`) inside crisp black-bordered cream cards without offset drop shadows, and fall back to static placeholders when `prefers-reduced-motion: reduce` is enabled.
 

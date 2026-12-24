@@ -16,6 +16,7 @@ import {
   AppNavigationShell,
   NavigationBarFallback,
 } from "@/components/navigation/app-navigation-shell";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className="bg-canvas">
       <body className="min-h-screen min-h-[100svh] flex flex-col bg-canvas text-ink">
+        <ServiceWorkerRegister />
         <Suspense fallback={<NavigationBarFallback />}>
           <AppNavigationShell />
         </Suspense>
