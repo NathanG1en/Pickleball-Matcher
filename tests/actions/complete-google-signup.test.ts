@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { completeGoogleSignupAction } from "@/app/actions/player-account";
+import { GOOGLE_EMAIL_UNVERIFIED } from "@/lib/domain/player-account-service";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import { setTestDependencies } from "@/lib/server/dependencies";
 
@@ -71,9 +72,16 @@ describe("completeGoogleSignupAction", () => {
   });
 
   it("signs into the existing account if that email was registered meanwhile", async () => {
-    await repo.createPlayerAccount({ id: "usr_existing", username: "existing", name: "Existing", skillLevel: "intermediate", initialRating: 1000, email: "nathan@example.com", createdAt: new Date() });
+    await repo.createPlayerAccount({ id: "usr_existing", username: "existing", name: "Existing", skillLevel: "intermediate", initialRating: 1000, email: "nathan@example.com", emailVerified: true, createdAt: new Date() });
     const result = await completeGoogleSignupAction(form);
     expect(result).toEqual({ ok: true, data: { accountId: "usr_existing" } });
     expect(await repo.getPlayerAccountByUsername("nat_plays")).toBeNull();
+  });
+
+  it("does not open an account that never verified the email", async () => {
+    await repo.createPlayerAccount({ id: "usr_squatter", username: "squatter", name: "Squatter", skillLevel: "intermediate", initialRating: 1000, email: "nathan@example.com", emailVerified: false, createdAt: new Date() });
+    const result = await completeGoogleSignupAction(form);
+    expect(result).toMatchObject({ ok: false, error: GOOGLE_EMAIL_UNVERIFIED });
+    expect(cookieJar.has("player_session")).toBe(false);
   });
 });

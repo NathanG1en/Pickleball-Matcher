@@ -1,3 +1,4 @@
+import { withoutGuestShareTokens } from "@/lib/privacy/guest-share-token";
 import { PostgresArea } from "@/lib/db/postgres-area";
 import type { GroupRepository, RosterEntryChanges, RosterOwner } from "@/lib/domain/repositories";
 import { randomBytes } from "node:crypto";
@@ -624,7 +625,7 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
     await this.removePlayerFromGroup(playerId, groupId);
   }
 
-  async listPlayers(groupId?: string, options?: { includeInactive?: boolean }): Promise<readonly PlayerRecord[]> {
+  async listPlayers(groupId?: string, options?: { includeInactive?: boolean; withGuestShareTokens?: boolean }): Promise<readonly PlayerRecord[]> {
     const rows = options?.includeInactive
       ? await this.query<PlayerRow[]>`
           select p.id, p.group_id, p.competitor_id, coalesce(a.name, ga.name, p.name) as name,
@@ -663,7 +664,8 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
             and p.active = true
           order by p.created_at, p.id
         `;
-    return rows.map(mapPlayer);
+    const players = rows.map(mapPlayer);
+    return options?.withGuestShareTokens ? players : withoutGuestShareTokens(players);
   }
 
   // Guest rule steps (#224): plain loads and saves. GuestIdentityService decides what to do.

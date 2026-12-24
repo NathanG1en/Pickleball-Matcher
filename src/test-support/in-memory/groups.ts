@@ -1,3 +1,4 @@
+import { withoutGuestShareTokens } from "@/lib/privacy/guest-share-token";
 import { randomBytes } from "node:crypto";
 import { competitorKey } from "@/lib/domain/competitor";
 import type {
@@ -543,8 +544,8 @@ export class InMemoryGroupRepository extends InMemoryArea implements GroupReposi
     await this.repository.removePlayerFromGroup(playerId, groupId);
   }
 
-  async listPlayers(groupId?: string, options?: { includeInactive?: boolean }) {
-    return this.state.players
+  async listPlayers(groupId?: string, options?: { includeInactive?: boolean; withGuestShareTokens?: boolean }) {
+    const players = this.state.players
       .filter((player) => (!groupId || player.groupId === groupId) && (options?.includeInactive ? true : player.active))
       .map((player): PlayerRecord => {
         // The owner's record stands in for the competitor (#229): its rating is the person's.
@@ -581,6 +582,7 @@ export class InMemoryGroupRepository extends InMemoryArea implements GroupReposi
         }
         return { ...player, competitorId };
       });
+    return options?.withGuestShareTokens ? players : withoutGuestShareTokens(players);
   }
 
   // Guest rule steps (#224): plain loads and saves. GuestIdentityService decides what to do.

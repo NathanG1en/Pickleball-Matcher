@@ -83,6 +83,8 @@ export const linkGuestToGuestAccountSchema = z.object({
 export const addGuestAccountToGroupSchema = z.object({
   groupId: entityIdSchema,
   guestAccountId: entityIdSchema,
+  /** The guest's share link token, for organizers who don't organize a group the guest is on. */
+  shareToken: z.string().trim().min(1).max(128).optional(),
 }).strict();
 
 export const resolveGuestShareLinkSchema = z.object({
