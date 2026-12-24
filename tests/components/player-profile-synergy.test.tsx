@@ -228,7 +228,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
       const html = renderToStaticMarkup(PageElement);
 
       expect(html).toContain("No Partner Yet");
-      expect(html).toContain("This player hasn't played enough doubles games to show chemistry.");
+      expect(html).toContain("This player hasn&#x27;t played enough doubles games to show chemistry.");
     });
 
     it("renders only display name and username when target is private and viewer is another user", async () => {
