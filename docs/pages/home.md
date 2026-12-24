@@ -28,6 +28,8 @@ The application features an Instagram-inspired responsive navigation system shar
   - Switching from another tab (for example, **Profile** or **Training**) back to **Groups** or **Players** returns directly to that tab's last visited subpage and subtab.
   - Clicking the **currently active** tab button again resets that tab back to its root page (e.g., `/players/groups`, `/players/find`, `/training`, or `/players`).
 - **Instant Navigation & Loading Skeletons:**
+  - The root layout streams the top header bar immediately while the player account loads in parallel (`Suspense`), reserving mobile bottom-bar space via CSS so nothing shifts on arrival.
+  - On cold load of `/`, a pure-CSS bouncing pickleball loading screen (`Warming up…`, compositor-only `transform`/`opacity`) displays immediately while session and group data stream in; it stays static when `prefers-reduced-motion: reduce` is enabled.
   - Navigating between routes transitions immediately into a route-matched loading skeleton (`loading.tsx`) while server data loads, rather than waiting on the previous screen.
   - Skeleton placeholders use a GPU-composited shimmer sweep (`.neo-skeleton`) inside crisp black-bordered cream cards without offset drop shadows, and fall back to static placeholders when `prefers-reduced-motion: reduce` is enabled.
 
