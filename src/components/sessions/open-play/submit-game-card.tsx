@@ -10,9 +10,7 @@ export type GameSlot = "t1p1" | "t1p2" | "t2p1" | "t2p2";
 
 export interface SubmitGameCardProps {
   readonly isSessionActive: boolean;
-  readonly isMember: boolean;
   readonly isViewerCheckedIn: boolean;
-  readonly isJoining: boolean;
   readonly selectablePlayerCount: number;
   readonly matchType: OpenPlayMatchType;
   readonly canRotate: boolean;
@@ -33,7 +31,6 @@ export interface SubmitGameCardProps {
   readonly onChangeMatchType: (matchType: OpenPlayMatchType) => void;
   readonly onClearSlots: () => void;
   readonly onRotatePartners: () => void;
-  readonly onJoin: () => void;
   readonly onSubmit: (e: React.FormEvent) => void;
   readonly onSelectWinner: (team: 1 | 2) => void;
   readonly onSelectPlayer: (slot: GameSlot, playerId: string) => void;
@@ -44,9 +41,7 @@ export interface SubmitGameCardProps {
 /** Record a game: format tabs, both sides' players and scores, and the submit button. */
 export function SubmitGameCard({
   isSessionActive,
-  isMember,
   isViewerCheckedIn,
-  isJoining,
   selectablePlayerCount,
   matchType,
   canRotate,
@@ -66,7 +61,6 @@ export function SubmitGameCard({
   onChangeMatchType,
   onClearSlots,
   onRotatePartners,
-  onJoin,
   onSubmit,
   onSelectWinner,
   onSelectPlayer,
@@ -135,22 +129,9 @@ export function SubmitGameCard({
       )}
 
       {!isViewerCheckedIn ? (
-        <div className="py-2 text-center space-y-3">
-          <p className="text-xs sm:text-sm font-bold text-neutral-700">
-            You must be checked in to this session to record games.
-          </p>
-          {isSessionActive && isMember && (
-            <button
-              type="button"
-              onClick={onJoin}
-              disabled={isJoining}
-              data-testid="join-open-play-submit-button"
-              className="py-2.5 px-5 rounded-xl bg-accent hover:bg-accent-hover text-black text-sm font-bold border-2 border-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
-            >
-              {isJoining ? "Joining..." : "Join Open Play to Record Games"}
-            </button>
-          )}
-        </div>
+        <p className="py-2 text-center text-xs sm:text-sm font-bold text-neutral-700">
+          You must be checked in to this session to record games.
+        </p>
       ) : selectablePlayerCount < (matchType === "doubles" ? 4 : matchType === "2v1" ? 3 : 2) ? (
         <p className="text-xs font-bold text-neutral-600 bg-neutral-100 p-3 rounded-xl border border-neutral-300">
           Need at least {matchType === "doubles" ? "4 players" : matchType === "2v1" ? "3 players" : "2 players"} to record a {matchType} game. Add or join players above!

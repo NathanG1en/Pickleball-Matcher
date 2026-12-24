@@ -83,9 +83,6 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
           >
             Start New Session
           </h2>
-          <p className="text-sm font-bold text-neutral-700 leading-snug mt-1">
-            Start a session with predetermined matchmaking or open play.
-          </p>
         </div>
 
         {openPlayError && (
@@ -106,7 +103,7 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
               </h3>
             </div>
             <p className="text-xs font-semibold text-neutral-600 leading-relaxed">
-              Algorithmic pairings balanced by skill rating, fair sit-outs, and official round progression.
+              Auto-paired rounds with fair sit-outs.
             </p>
             <Link
               href={`/g/${groupId}/sessions/new?type=normal`}
@@ -129,7 +126,7 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
               </h3>
             </div>
             <p className="text-xs font-semibold text-neutral-600 leading-relaxed">
-              Drop-in play where players self-organize courts and record pickup games at their own pace.
+              Pick your own teams and log games.
             </p>
             <div>
               <label

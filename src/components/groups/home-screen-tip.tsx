@@ -69,6 +69,9 @@ export function HomeScreenTip() {
   const isIOS =
     typeof window !== "undefined" &&
     Boolean(window.navigator?.userAgent && /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase()));
+  const isAndroid =
+    typeof window !== "undefined" &&
+    Boolean(window.navigator?.userAgent && /android/.test(window.navigator.userAgent.toLowerCase()));
 
   const handleDismiss = () => {
     setLocalDismissed(true);
@@ -118,12 +121,6 @@ export function HomeScreenTip() {
         </button>
       </div>
 
-      <div>
-        <p className="text-xs font-bold text-neutral-800 leading-snug">
-          Open your group straight from your home screen during match days—no links or bookmarks needed.
-        </p>
-      </div>
-
       {deferredPrompt ? (
         <button
           type="button"
@@ -139,6 +136,15 @@ export function HomeScreenTip() {
           </p>
           <p>
             2. Tap <strong className="font-black">&quot;Add to Home Screen&quot;</strong>.
+          </p>
+        </div>
+      ) : isAndroid ? (
+        <div className="text-xs font-bold text-neutral-900 space-y-1">
+          <p>
+            1. Tap the <strong className="font-black">Menu</strong> icon (<strong className="font-black">⋮</strong>) in your browser.
+          </p>
+          <p>
+            2. Tap <strong className="font-black">&quot;Install app&quot;</strong> or <strong className="font-black">&quot;Add to Home screen&quot;</strong>.
           </p>
         </div>
       ) : (

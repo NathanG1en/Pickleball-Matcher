@@ -393,9 +393,7 @@ export function OpenPlayManagerClient({
             <div className="space-y-6">
               <SubmitGameCard
                 isSessionActive={isSessionActive}
-                isMember={isMember}
                 isViewerCheckedIn={isViewerCheckedIn}
-                isJoining={isJoining}
                 selectablePlayerCount={checkedInPlayers.length}
                 matchType={gameForm.matchType}
                 canRotate={gameForm.canRotate}
@@ -415,7 +413,6 @@ export function OpenPlayManagerClient({
                 onChangeMatchType={gameForm.changeMatchType}
                 onClearSlots={gameForm.clearSlots}
                 onRotatePartners={handleRotatePartners}
-                onJoin={checkIns.join}
                 onSubmit={gameActions.submitGame}
                 onSelectWinner={gameForm.selectWinner}
                 onSelectPlayer={gameForm.selectPlayer}
