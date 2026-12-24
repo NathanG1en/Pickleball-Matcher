@@ -26,7 +26,15 @@ export default async function TournamentDetailPage({
     redirect(`/g/${groupId}`);
   }
 
-  const isOrganizer = (await can(await getGroupAccess(groupId, { group }), "organize")).allowed;
+  // Private groups show tournaments only to their own people, as on the roster page (#226).
+  const access = await getGroupAccess(groupId, { group, roster: players });
+  const isOrganizer = (await can(access, "organize")).allowed;
+  if (!group.isPublic && !isOrganizer && !(await access.isMember())) {
+    if (!access.accountId) {
+      redirect(`/player-login?next=${encodeURIComponent(`/g/${groupId}/tournaments/${tournamentId}`)}`);
+    }
+    redirect("/players");
+  }
 
   return (
     <main className="min-h-dvh p-4 sm:p-6 max-w-4xl mx-auto space-y-6 text-black">

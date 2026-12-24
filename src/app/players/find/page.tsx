@@ -18,7 +18,14 @@ export default async function FindPlayersPage({
   }
   const { q = "" } = await searchParams;
   // Send only what the cards render: never whole account records (credentials, email, preferences).
-  const players = toFindPlayerSummaries(await getActionRepository().listPlayerAccounts(q, 150), accountId);
+  const repository = getActionRepository();
+  const [accounts, viewerGroups] = await Promise.all([
+    repository.listPlayerAccounts(q, 150),
+    repository.listAccountGroups(accountId),
+  ]);
+  const rosters = await Promise.all(viewerGroups.map((group) => repository.listPlayers(group.id)));
+  const groupMateIds = new Set(rosters.flat().flatMap((player) => (player.accountId ? [player.accountId] : [])));
+  const players = toFindPlayerSummaries(accounts, accountId, groupMateIds);
 
   return (
     <main className="min-h-dvh p-4 sm:p-6 lg:p-8">

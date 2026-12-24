@@ -994,7 +994,7 @@ describe("SessionManagerClient Component", () => {
     expect(prefPanelHtml).toContain('id="tabpanel-preferences"');
     expect(prefPanelHtml).toContain("Matchup Confirmation");
     expect(prefPanelHtml).toContain('data-testid="confirm-matchups-toggle-pref"');
-    expect(prefPanelHtml).toContain("Require confirmation before starting rounds.");
+    expect(prefPanelHtml).toContain("Ask for confirmation before starting rounds.");
   });
 
   it("renders started and finished timestamps for completed games in a completed session", () => {

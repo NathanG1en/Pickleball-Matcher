@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import type { GroupAccess } from "@/lib/auth/group-access";
 import type { PasswordHasher } from "@/lib/auth/passwords";
-import { PlayerAccountService } from "@/lib/domain/player-account-service";
+import { GOOGLE_EMAIL_UNVERIFIED, PlayerAccountService } from "@/lib/domain/player-account-service";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 
 const NOW = new Date("2026-06-10T12:00:00Z");
@@ -64,6 +64,11 @@ describe("PlayerAccountService", () => {
     await expect(
       service.completeGoogleSignup("new@example.test", { username: "TAKEN", name: "N", gender: "female", skillLevel: "beginner", initialRating: 900 }),
     ).rejects.toMatchObject({ code: "CONFLICT", field: "username", message: "That username is already taken." });
+    const other = { username: "fresh", name: "N", gender: "female", skillLevel: "beginner", initialRating: 900 } as const;
+    await expect(service.completeGoogleSignup("other@example.test", other)).rejects.toMatchObject({
+      code: "CONFLICT", message: GOOGLE_EMAIL_UNVERIFIED,
+    });
+    await repository.updatePlayerAccountEmail("acc-other", "other@example.test", true);
     expect(
       await service.completeGoogleSignup("other@example.test", { username: "fresh", name: "N", gender: "female", skillLevel: "beginner", initialRating: 900 }),
     ).toEqual({ accountId: "acc-other", existing: true });

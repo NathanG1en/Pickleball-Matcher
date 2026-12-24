@@ -42,7 +42,7 @@ export function GroupJoinCard({
           Join {groupName}
         </h2>
         <p className="text-sm font-bold text-neutral-700">
-          You are viewing this public group as a visitor. Join the group to participate!
+          Join this public group to participate!
         </p>
       </div>
 
@@ -62,12 +62,20 @@ export function GroupJoinCard({
           {pending ? "Joining…" : "Join Group Now"}
         </button>
       ) : (
-        <Link
-          href="/player-login"
-          className="block text-center w-full py-3.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-lg font-bold shadow-[4px_4px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] cursor-pointer"
-        >
-          Sign In to Join Group
-        </Link>
+        <div className="space-y-2.5">
+          <Link
+            href={`/player-login?next=${encodeURIComponent(`/g/${groupId}/join`)}`}
+            className="block text-center w-full py-3.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-lg font-bold shadow-[4px_4px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] cursor-pointer"
+          >
+            Sign In to Join Group
+          </Link>
+          <Link
+            href={`/player-signup?next=${encodeURIComponent(`/g/${groupId}/join`)}`}
+            className="block text-center w-full py-3 px-4 rounded-xl bg-white hover:bg-neutral-50 text-black border-2 border-black text-base font-bold shadow-[3px_3px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+          >
+            Create Account
+          </Link>
+        </div>
       )}
     </section>
   );

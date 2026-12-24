@@ -208,7 +208,7 @@ function MergeGuestModalContent({
               Are you sure you want to merge these players together: {selectedPlayerNames}?
             </p>
             <p className="mt-1.5 text-xs font-semibold text-neutral-600">
-              Their session attendance, match results, and round sits will be combined into &quot;{mergedName.trim()}&quot;. Duplicate guest entries will be removed.
+              Combines attendance and matches into &quot;{mergedName.trim()}&quot;.
             </p>
           </div>
 
@@ -278,7 +278,7 @@ function MergeGuestModalContent({
               className="mt-1"
             />
             <p className="mt-1 text-xs font-semibold text-neutral-600">
-              Auto-populated from one of the players. You can change this to any display name.
+              Pre-filled from selected players. Edit as needed.
             </p>
           </div>
 

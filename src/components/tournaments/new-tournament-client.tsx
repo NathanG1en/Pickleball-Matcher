@@ -76,7 +76,7 @@ export function NewTournamentClient({
                 Division Brackets
               </h2>
               <p className="text-sm font-bold text-neutral-700 mt-1 leading-snug">
-                Traditional elimination brackets broken down by player divisions (Men&apos;s, Women&apos;s, Mixed).
+                Elimination brackets for Men&apos;s, Women&apos;s, and Mixed.
               </p>
             </div>
 
@@ -118,7 +118,7 @@ export function NewTournamentClient({
                 Team Tournament
               </h2>
               <p className="text-sm font-bold text-neutral-700 mt-1 leading-snug">
-                Group players into 2 or more teams. Lock doubles partners together, battle across court lines, and crown a team champion.
+                Team-vs-team play with locked doubles pairs.
               </p>
             </div>
 

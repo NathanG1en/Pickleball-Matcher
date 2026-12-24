@@ -7,6 +7,7 @@
  *  2. low-contrast-neutral: text-neutral-400 / text-neutral-300 (below 4.5:1 contrast floor)
  *  3. static-container-shadow: Offset neobrutalist dropshadows on non-clickable container elements
  *  4. duplicate-block: Copy-pasted 10+ line blocks matching another location in src/components/ or src/app/
+ *  5. long-ui-copy: Verbose <p> copy (> 12 words or > 80 chars) exceeding short mobile-first limits
  *
  * Usage:
  *   node scripts/ui-audit.mjs                      # Audit git-changed UI files (staged, unstaged, untracked)
@@ -347,12 +348,93 @@ function checkDuplicates(targetFiles, allFiles) {
   return findings;
 }
 
+const MAX_UI_COPY_WORDS = 12;
+const MAX_UI_COPY_CHARS = 80;
+
+function stripJsxExpressions(input) {
+  let out = "";
+  let depth = 0;
+  let inQuote = null;
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input[i];
+    const prev = i > 0 ? input[i - 1] : "";
+    if (inQuote) {
+      if (ch === inQuote && prev !== "\\") inQuote = null;
+      if (depth === 0) out += ch;
+      continue;
+    }
+    if (ch === "{" ) {
+      depth += 1;
+      out += " ";
+      continue;
+    }
+    if (ch === "}" && depth > 0) {
+      depth -= 1;
+      continue;
+    }
+    if (depth === 0) {
+      out += ch;
+    } else if (ch === '"' || ch === "'" || ch === "`") {
+      inQuote = ch;
+    }
+  }
+  return out;
+}
+
+function checkLongUiCopy(relPath, content, lines) {
+  if (!relPath.endsWith(".tsx") && !relPath.endsWith(".jsx")) return [];
+  const findings = [];
+  const pRe = /<p\b[^>]*>([\s\S]*?)<\/p>/g;
+
+  let match;
+  while ((match = pRe.exec(content)) !== null) {
+    const rawInner = match[1];
+    // Skip paragraphs that contain JSX ternaries or template strings (hard to measure statically without AST).
+    if (/\{[\s\S]*?[?`][\s\S]*?\}/.test(rawInner)) continue;
+    // Strip balanced JSX expressions so purely dynamic messages like {error} aren't flagged.
+    const withoutExpr = stripJsxExpressions(rawInner);
+    // Strip nested inline tags like <strong>, <span>, <a> while keeping their static text.
+    const plainText = withoutExpr
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&apos;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&ldquo;|&rdquo;/g, '"')
+      .replace(/&amp;/g, "&")
+      .replace(/&nbsp;/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (!plainText) continue;
+
+    const words = plainText.split(/\s+/).filter(Boolean);
+    const wordCount = words.length;
+    const charCount = plainText.length;
+    if (wordCount <= MAX_UI_COPY_WORDS && charCount <= MAX_UI_COPY_CHARS) {
+      continue;
+    }
+
+    const lineNum = content.slice(0, match.index).split("\n").length;
+    if (isIgnoredLine(lines, lineNum - 1)) continue;
+
+    const preview = charCount > 60 ? `${plainText.slice(0, 57)}...` : plainText;
+    findings.push({
+      rule: "long-ui-copy",
+      file: relPath,
+      line: lineNum,
+      value: preview,
+      message: `Long UI copy (${wordCount} words, ${charCount} chars): "${preview}". Keep descriptions to <= 8 words on cards/banners or <= 12 words on modals/empty states (or omit if redundant).`,
+    });
+  }
+  return findings;
+}
+
 export function auditSourceContent(relPath, content) {
   const lines = content.split("\n");
   return [
     ...checkHardcodedHex(relPath, lines),
     ...checkLowContrastNeutral(relPath, lines),
     ...checkStaticContainerShadow(relPath, content, lines),
+    ...checkLongUiCopy(relPath, content, lines),
   ];
 }
 

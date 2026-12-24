@@ -112,7 +112,7 @@ export function PartnerRequests({ groupId, session, players, presentPlayerIds, c
       <button type="submit" disabled={locked || !available.some(player => player.id === partnerId)} className={`${buttonClass} bg-accent`}>Request Stay Together</button>
       {!available.length && <p className="text-sm">No unpaired friends are currently attending.</p>}
     </form>}
-    {!canManage && active && currentViewerPlayerId && paired.has(currentViewerPlayerId) && <p className="text-sm font-bold">You already have a Stay Together partner. Ask an organizer if you want to change partners.</p>}
+    {!canManage && active && currentViewerPlayerId && paired.has(currentViewerPlayerId) && <p className="text-sm font-bold">Already paired. Ask an organizer to change.</p>}
     {!canManage && active && !currentPresentIds.includes(currentViewerPlayerId ?? "") && <p className="text-sm">Join this session before requesting a partner.</p>}
     {error && <p role="alert" className="text-sm font-bold text-red-700">{error}</p>}
     {busy && <p role="status" className="text-sm font-bold">Updating requests…</p>}

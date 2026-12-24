@@ -335,7 +335,7 @@ export default async function HomePage({
               <ChevronRightIcon className="h-5 w-5 shrink-0 stroke-[2.5] text-black mt-1 group-hover:translate-x-0.5 transition-transform" />
             </div>
             <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
-              Look up registered players by name or @username, inspect chemistry rankings, and match history.
+              Search players by name or @username.
             </p>
           </Link>
 

@@ -84,12 +84,18 @@ describe("SessionAdminService", () => {
 
   it("logs a pickup game on the next free court, only with checked-in players", async () => {
     const game = { team1PlayerIds: ["a", "b"], team2PlayerIds: ["c", "d"], team1Score: 11, team2Score: 7, rated: false };
-    const { match } = await service.recordPickupGame(access(players[0]!), "live", game);
+    const { match } = await service.recordPickupGame(access(players[0]!, true), "live", game);
     expect(match).toMatchObject({ courtNumber: 3, status: "completed" });
     expect((await repository.getSession("live"))?.currentRoundNumber).toBe(1);
-    await expect(service.recordPickupGame(access(players[0]!), "live", { ...game, team2PlayerIds: ["c", "e"] })).rejects.toThrow(
+    await expect(service.recordPickupGame(access(players[0]!, true), "live", { ...game, team2PlayerIds: ["c", "e"] })).rejects.toThrow(
       "All players in a pickup game must be currently checked in to the session.",
     );
+  });
+
+  it("takes games in a live session only from organizers", async () => {
+    const game = { team1PlayerIds: ["a"], team2PlayerIds: ["b"], team1Score: 11, team2Score: 9, rated: true };
+    await expect(service.recordPickupGame(access(null), "live", game)).rejects.toThrow("Only organizers can add games to a session.");
+    await expect(service.recordPickupGame(access(players[0]!), "live", game)).rejects.toThrow("Only organizers can add games to a session.");
   });
 
   it("refuses pickup games in an ended session from players who may not revise it", async () => {

@@ -50,7 +50,7 @@ export function ForgotPasswordForm() {
           </div>
         )}
         <p className="text-sm font-medium text-neutral-700">
-          Be sure to check your spam folder if you don&apos;t see the email within a couple of minutes.
+          Check your spam folder if it doesn&apos;t arrive soon.
         </p>
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
           <Link

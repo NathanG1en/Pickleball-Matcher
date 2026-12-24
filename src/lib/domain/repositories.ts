@@ -129,7 +129,8 @@ export interface GroupRepository {
   transferGroupHost(groupId: string, newHostAccountId: string): Promise<void>;
   joinPublicGroup(accountId: string, groupId: string): Promise<PlayerRecord | null>;
   leavePublicGroup(accountId: string, groupId: string): Promise<boolean>;
-  listPlayers(groupId?: string, options?: { includeInactive?: boolean }): Promise<readonly PlayerRecord[]>;
+  /** Guest share tokens can claim a guest, so they are left out unless `withGuestShareTokens` is set. */
+  listPlayers(groupId?: string, options?: { includeInactive?: boolean; withGuestShareTokens?: boolean }): Promise<readonly PlayerRecord[]>;
   /**
    * Stores a new roster row. A row with no owner gets a new guest profile, whose competitor
    * starts at `newCompetitor.initialRating`; that argument is required for such a row and

@@ -48,10 +48,12 @@ export function GuestShareButton({
 
 export function GuestAddToGroupCard({
   guestAccountId,
+  shareToken,
   guestName,
   organizableGroups,
 }: {
   readonly guestAccountId: string;
+  readonly shareToken: string;
   readonly guestName: string;
   readonly organizableGroups: readonly OrganizableGroup[];
 }) {
@@ -70,6 +72,7 @@ export function GuestAddToGroupCard({
     const result = await addGuestAccountToGroupAction({
       groupId: selectedGroupId,
       guestAccountId,
+      shareToken,
     });
     setAdding(false);
     if (!result.ok) {
@@ -87,7 +90,7 @@ export function GuestAddToGroupCard({
           Add to your group
         </h2>
         <p className="text-xs font-bold text-neutral-600">
-          Add {guestName} to another group you organize so their rating stays synced across groups.
+          Sync {guestName}&apos;s rating into another group you organize.
         </p>
       </div>
       {addedGroupId ? (
@@ -177,7 +180,7 @@ export function GuestClaimCard({
             Claim this profile
           </h2>
           <p className="text-xs font-bold text-neutral-600">
-            Create an account or sign in to claim {guestName}&apos;s rating and match history and unlock Partner Chemistry, rating trends, and past sessions.
+            Sign in or create an account to claim {guestName}&apos;s profile.
           </p>
         </div>
         <div className="space-y-2">

@@ -78,7 +78,7 @@ export function CheckedInPlayersSection({
       >
         {checkedInCount === 0 ? (
           <p className="text-xs font-bold text-neutral-600 italic py-1">
-            No players checked in yet. Join or tap + Add to check players in!
+            No players yet. Tap + Add to check in.
           </p>
         ) : (
           <div

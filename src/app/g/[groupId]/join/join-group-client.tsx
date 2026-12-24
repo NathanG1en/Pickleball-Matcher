@@ -203,7 +203,7 @@ export function JoinGroupClient({
       </div>
 
       <p className="text-sm font-bold text-neutral-700">
-        You were invited to join this group! Sign in or create an account to continue:
+        Sign in or create an account to join.
       </p>
 
       {/* Sign In or Create Account */}

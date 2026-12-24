@@ -373,7 +373,7 @@ export function DrillPreviewDrawer({
                       ) : (
                         <div className="p-4 rounded-2xl border-2 border-dashed border-black/20 bg-white text-center">
                           <p className="text-xs font-medium text-neutral-600">
-                            No attempts recorded yet. Switch to Log Attempt to record your first score.
+                            No attempts yet. Log your first score.
                           </p>
                         </div>
                       )}

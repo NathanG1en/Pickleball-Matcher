@@ -183,7 +183,7 @@ export function GeneralTab({
                   <strong className="font-black text-black">Public:</strong> Anyone can discover and join this group through group search.
                 </p>
                 <p>
-                  <strong className="font-black text-black">Private:</strong> Hidden from public search. Players can only join via direct invite link.
+                  <strong className="font-black text-black">Private:</strong> Hidden from search. Invite link only.
                 </p>
               </div>
             </div>

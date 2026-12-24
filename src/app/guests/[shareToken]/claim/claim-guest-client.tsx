@@ -86,10 +86,8 @@ export function ClaimGuestClient({
       {viewerUsername ? (
         <>
           <p className="text-sm font-bold text-neutral-700">
-            Merge <span className="font-black text-black">{guestName}</span>&apos;s match history
-            and group memberships into{" "}
-            <span className="font-black text-black">@{viewerUsername}</span>. This combines your
-            games and recalculates ratings.
+            Merge <span className="font-black text-black">{guestName}</span>&apos;s games and groups into{" "}
+            <span className="font-black text-black">@{viewerUsername}</span>?
           </p>
 
           {error && (
@@ -120,8 +118,7 @@ export function ClaimGuestClient({
       ) : (
         <>
           <p className="text-sm font-bold text-neutral-700">
-            Sign in or create an account to claim {guestName}&apos;s rating and match history and
-            unlock Partner Chemistry, rating trends, and past sessions.
+            Sign in or create an account to claim {guestName}&apos;s profile.
           </p>
 
           <div className="space-y-2.5 pt-1">

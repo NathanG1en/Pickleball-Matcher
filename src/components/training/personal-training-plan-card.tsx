@@ -153,7 +153,7 @@ export function PersonalTrainingPlanCard({
         </div>
 
         <p className="text-xs sm:text-sm font-medium text-neutral-700 mb-4 leading-relaxed">
-          Sign in to track your training week, record drill scores, and build consistency.
+          Sign in to track your weekly training plan.
         </p>
 
         <div>

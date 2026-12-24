@@ -462,6 +462,7 @@ export default function NeonAuthTestPage() {
               {serverCheckLoading ? "Querying Server…" : "Check Server Session"}
             </button>
           </div>
+          {/* ui-audit-ignore-next-line: developer-only diagnostic page */}
           <p className="text-xs font-bold text-neutral-600">
             Calls <code>neonAuth.getSession()</code> on the server to verify cookies are securely parsed by Server Components and Actions.
           </p>

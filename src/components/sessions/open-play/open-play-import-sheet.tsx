@@ -35,7 +35,7 @@ export function OpenPlayImportSheet({
           Import Players
         </h2>
         <p className="text-xs font-bold text-neutral-600 mt-1">
-          Paste a list, copy from another group, or upload a CSV to add players to this session.
+          Paste names, copy a group, or upload CSV.
         </p>
       </div>
       <ImportPlayersPanel

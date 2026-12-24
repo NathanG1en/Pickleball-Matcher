@@ -256,7 +256,7 @@ export function TrainingCalendar({
         </div>
 
         <p className="text-xs sm:text-sm font-medium text-neutral-700 mb-4 leading-relaxed">
-          Sign in to view your Strava-inspired training calendar, log daily practice consistency, celebrate personal bests, and inspect your full training history.
+          Sign in to view your calendar and drill history.
         </p>
 
         <div>

@@ -78,7 +78,12 @@ Key E2E specs for reference:
   - `npm run test:e2e -- --workers=4` (Optional / on-demand only; update relevant tests before running, and do not run automatically every time)
 
 ## 3. UI, Copy & Design Guidelines
-- **Keep Descriptions Short**: Keep UI descriptions, subtitles, and banner copy brief and scannable (one short phrase/sentence at most). If a heading and button already make the action clear, omit the description entirely.
+- **Keep Descriptions Short**: Keep UI copy brief and scannable (checked automatically by `long-ui-copy` in `npm run audit:ui` / `.agents/hooks.json`). Target limits:
+  - Headings / titles: 2–4 words (≤ 30 chars)
+  - Card / banner descriptions: 0–1 line, ≤ 8 words (≤ 50 chars); omit entirely if the heading + button already make the action clear
+  - Modal / empty-state body: 1 short sentence, ≤ 12 words
+  - Buttons: 1–3 words; helper/hint text: ≤ 8 words
+  - One idea only (no comma lists of benefits)
 - **No Unnecessary or Redundant Labels / Badges**: Do not add useless eyebrow pills, redundant category badges, or decorative status tags in modals, cards, or dialogs (e.g. adding a "Possible Duplicate" badge right above a clear title like "Same game?"). Keep dialogs, headers, and UI copy clean, direct, and uncluttered.
 - **Enforce Single Entry Points**: Each user action must have exactly one trigger per screen. Never duplicate actions across top bars, cards, and context menus.
 - **Limit Primary CTAs**: Use at most one primary action button per view. Demote secondary actions to a single overflow (...) menu.

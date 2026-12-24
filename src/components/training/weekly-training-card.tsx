@@ -50,8 +50,8 @@ export function WeeklyTrainingCard({
 
         <p className="text-sm font-medium text-neutral-700 mb-4">
           {isOrganizer
-            ? "Publish a weekly challenge plan from the drill library for your group members to practice and record."
-            : "No weekly training plan is currently active. Practice drills on your own in the Training Hub."}
+            ? "Publish a plan for your group to work towards."
+            : "No weekly training plan is currently active."}
         </p>
 
         <div>

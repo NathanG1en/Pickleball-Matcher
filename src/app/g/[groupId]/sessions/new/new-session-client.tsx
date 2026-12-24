@@ -181,7 +181,7 @@ export function NewSessionClient({
                 Normal Session
               </h2>
               <p className="text-sm font-bold text-neutral-700 mt-1 leading-snug">
-                Predetermined matchups generated based on player skill ratings, fair sit-out distribution, and court rotations.
+                Auto-paired rounds with fair sit-outs.
               </p>
             </div>
 
@@ -216,7 +216,7 @@ export function NewSessionClient({
                 Open Play
               </h2>
               <p className="text-sm font-bold text-neutral-700 mt-1 leading-snug">
-                Flexible format where players can leave, join, and upload their own games as courts open up.
+                Pick your own teams and log games.
               </p>
             </div>
 
@@ -274,7 +274,7 @@ export function NewSessionClient({
               Stay Together Pairings
             </h1>
             <p className="text-sm font-bold text-neutral-700 mt-1">
-              Are there any pairs of friends who want to stay together as teammates for this session?
+              Keep any pairs together as teammates?
             </p>
           </header>
 

@@ -105,6 +105,23 @@ describe("searchPlayersByUsernameAction and updatePlayerPrivacyAction", () => {
     }
   });
 
+  it("shows group-members-only ratings to members of the group, not to other viewers", async () => {
+    await repository.updatePlayerPrivacy("acc_pub", true, {
+      profile: "group_members", activities: "group_members", ratingStats: "group_members", chemistry: "group_members", groups: "group_members",
+    });
+    const alice = async (viewer: string | null) => {
+      vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(viewer);
+      const res = await searchPlayersByUsernameAction({ query: "alice", groupId: "grp_1" });
+      return res.ok ? res.data[0] : null;
+    };
+    for (const outsider of [null, "acc_priv"]) {
+      expect(await alice(outsider)).toMatchObject({ isRestricted: true });
+      expect((await alice(outsider))?.rating).toBeUndefined();
+    }
+    await repository.addPlayerToGroup("acc_priv", "grp_1");
+    expect(await alice("acc_priv")).toMatchObject({ isRestricted: false, rating: 1400 });
+  });
+
   it("successfully adds a player to a private group via addPlayerByAccountIdAction", async () => {
     const privGroup = {
       id: "grp_priv",

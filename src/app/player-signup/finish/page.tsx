@@ -40,11 +40,11 @@ export default async function FinishGoogleSignupPage({
             <span className="font-black text-black [overflow-wrap:anywhere]">{pending.email}</span>
           </p>
           <p className="text-xs font-medium text-neutral-600">
-            Already have a username account without an email?{" "}
+            Existing account?{" "}
             <Link href="/player-login" className="font-bold text-black underline">
-              Sign in with your username
+              Sign in
             </Link>{" "}
-            first and add this email in Settings instead of creating a second account.
+            to link this email in Settings.
           </p>
         </header>
         <FinishGoogleSignupForm

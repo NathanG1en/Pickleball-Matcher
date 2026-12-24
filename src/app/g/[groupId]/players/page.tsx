@@ -6,6 +6,7 @@ import {
   getActionRepository,
 } from "@/app/actions/action-context";
 import { getGroupAccess } from "@/app/actions/group-access";
+import { withoutGuestShareTokens } from "@/lib/privacy/guest-share-token";
 import { PlayersClient } from "./players-client";
 
 export default async function GroupPlayersPage({
@@ -17,7 +18,7 @@ export default async function GroupPlayersPage({
   const repository = getActionRepository();
   const [group, players] = await Promise.all([
     repository.getGroup(groupId),
-    repository.listPlayers(groupId),
+    repository.listPlayers(groupId, { withGuestShareTokens: true }),
   ]);
 
   if (!group) redirect("/setup");
@@ -57,7 +58,7 @@ export default async function GroupPlayersPage({
 
       <PlayersClient
         groupId={groupId}
-        initialPlayers={players}
+        initialPlayers={isOrganizer ? players : withoutGuestShareTokens(players)}
         canManage={isOrganizer}
         currentAccountId={accountId}
         isGroupMember={isPartOfGroup}

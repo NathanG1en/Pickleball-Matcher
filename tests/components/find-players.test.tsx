@@ -82,7 +82,7 @@ describe("Find Players", () => {
   it("renders public, group members only, and private players with username, display name, gender, and rating", () => {
     const html = renderToStaticMarkup(
       <FindPlayerList
-        players={toFindPlayerSummaries([publicPlayer, groupMemberPlayer, privatePlayer], "usr_pub")}
+        players={toFindPlayerSummaries([publicPlayer, groupMemberPlayer, privatePlayer], "usr_pub", new Set(["usr_grp"]))}
         currentAccountId="usr_pub"
       />
     );
@@ -124,6 +124,22 @@ describe("Find Players", () => {
     expect(html).toContain('placeholder="Search name or username"');
     expect(html).toContain('data-testid="find-players-filter-btn"');
     expect(html).not.toContain(">Search<");
+  });
+
+  it("sends group-members-only details to people who share a group, and not to others", async () => {
+    const repo = new InMemoryRepositories({
+      playerAccounts: [publicPlayer, groupMemberPlayer],
+      groups: [{ id: "grp_1", name: "Club", createdAt: new Date() }],
+    });
+    setTestDependencies({ repository: repo });
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_pub");
+    const page = async () => JSON.stringify(await FindPlayersPage({ searchParams: Promise.resolve({ q: "club" }) }));
+
+    expect(await page()).not.toContain("1150");
+    await repo.addPlayerToGroup("usr_pub", "grp_1");
+    await repo.addPlayerToGroup("usr_grp", "grp_1");
+    expect(await page()).toContain("1150");
+    setTestDependencies(null);
   });
 
   it("renders empty state when no players match search", () => {

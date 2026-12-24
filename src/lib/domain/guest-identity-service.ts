@@ -32,7 +32,8 @@ export type GuestIdentitySteps = Pick<
 export type GuestIdentityRepository = Transactional<GuestIdentitySteps>;
 
 async function findPlayer(tx: Pick<GroupRepository, "listPlayers">, groupId: string, playerId: string): Promise<PlayerRecord | null> {
-  const roster = await tx.listPlayers(groupId, { includeInactive: true });
+  // Organizers link and merge guests, so their result keeps the share token.
+  const roster = await tx.listPlayers(groupId, { includeInactive: true, withGuestShareTokens: true });
   return roster.find((player) => player.id === playerId) ?? null;
 }
 

@@ -99,7 +99,7 @@ export function PastPlansModal({ isOpen, onClose, pastPlans }: PastPlansModalPro
                 No Past Weeks Yet
               </h3>
               <p className="text-xs sm:text-sm font-medium text-neutral-600 max-w-sm mx-auto">
-                As weeks pass, your training weeks, drill targets, and completion history will be archived here.
+                Past training weeks will be archived here.
               </p>
             </div>
           ) : (

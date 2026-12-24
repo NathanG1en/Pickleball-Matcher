@@ -48,7 +48,7 @@ export function SettingsEmailSection({ email }: { email: EmailSettings }) {
         </div>
         {!currentEmail && !isEditingEmail && (
           <p className="mt-1.5 text-xs font-bold text-neutral-600">
-            You don&apos;t have a way to recover your account if you forget your password.
+            Add an email to recover your password.
           </p>
         )}
       </div>

@@ -161,7 +161,7 @@ export function PersonalSessionSummaryCard({
           data-testid="personal-rating-change"
           className="text-xs sm:text-sm font-bold text-neutral-600 pt-1 border-t border-black/10"
         >
-          No rated doubles games this session, so your rating didn&apos;t change.
+          Your rating didn&apos;t change this session.
         </p>
       )}
     </div>

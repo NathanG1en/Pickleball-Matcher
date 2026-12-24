@@ -22,7 +22,7 @@ export function ManualEditBanner({
               Manual Adjustments Mode Active
             </h4>
             <p className="text-xs font-bold text-neutral-800">
-              Drag and drop or tap player names to swap them between courts or the sitting pool.
+              Drag or tap names to swap players.
             </p>
           </div>
         </div>

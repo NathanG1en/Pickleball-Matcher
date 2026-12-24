@@ -504,13 +504,13 @@ export function PlayerProfileHeader({
                           <p className="font-bold leading-snug">
                             <span className="font-bold text-black">Everyone:</span>{" "}
                             <span className="text-neutral-700">
-                              Your profile is discoverable in player search and viewable by everyone.
+                              Discoverable in search and viewable by all.
                             </span>
                           </p>
                           <p className="font-bold leading-snug">
                             <span className="font-bold text-black">Group Members:</span>{" "}
                             <span className="text-neutral-700">
-                              Your profile is only viewable by athletes who share a group with you.
+                              Only visible to people in your groups.
                             </span>
                           </p>
                           <p className="font-bold leading-snug">
@@ -706,11 +706,11 @@ export function PlayerVisibilityControl({
                 <div className="space-y-1.5 text-xs">
                   <p className="font-bold leading-snug">
                     <span className="font-bold text-black">Everyone:</span>{" "}
-                    <span className="text-neutral-700">Your profile is discoverable in player search and viewable by everyone.</span>
+                    <span className="text-neutral-700">Discoverable in search and viewable by all.</span>
                   </p>
                   <p className="font-bold leading-snug">
                     <span className="font-bold text-black">Group Members:</span>{" "}
-                    <span className="text-neutral-700">Your profile is only viewable by athletes who share a group with you.</span>
+                    <span className="text-neutral-700">Only visible to people in your groups.</span>
                   </p>
                   <p className="font-bold leading-snug">
                     <span className="font-bold text-black">Only You:</span>{" "}

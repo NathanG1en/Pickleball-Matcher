@@ -84,7 +84,7 @@ export default async function PlayerProfilePage() {
             matchesPlayed={bestPartner.matchesPlayed}
           />
         ) : (
-          <NoPartnerYetCard message="Chemistry tracks partners who have player accounts. Play doubles with them to see who you click with." />
+          <NoPartnerYetCard message="Play doubles with other registered users to see who you click with." />
         )}
       </div>
 

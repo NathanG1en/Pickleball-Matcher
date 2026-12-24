@@ -65,25 +65,25 @@ export function MatchmakingVarietyInfoModal({ onClose }: { onClose: () => void }
     >
       <div className="space-y-4 text-sm text-neutral-800">
         <p className="font-medium text-neutral-700">
-          Controls how strictly the algorithm sticks to the single mathematically optimal lineup versus introducing fresh, unexpected pairings when generating or reshuffling matchups.
+          Choose how strictly pairings prioritize balance versus variety.
         </p>
         <div className="space-y-3">
           <div className="p-3 bg-neutral-50 rounded-xl border-2 border-black">
             <p className="font-bold text-black text-xs">Balanced (Default)</p>
             <p className="text-xs text-neutral-700 mt-1 font-semibold">
-              Strict mathematical optimization. Minimizes rating disparities and partner/opponent repeats. Best for competitive, closely-matched play.
+              Tightest rating balance with fewest repeat matchups.
             </p>
           </div>
           <div className="p-3 bg-neutral-50 rounded-xl border-2 border-black">
             <p className="font-bold text-black text-xs">Varied (Moderate)</p>
             <p className="text-xs text-neutral-700 mt-1 font-semibold">
-              Explores top-tier alternative pairings. Maintains strong skill balance while rotating partners and opponents who rarely play together.
+              Balanced games that mix up partners more often.
             </p>
           </div>
           <div className="p-3 bg-neutral-50 rounded-xl border-2 border-black">
             <p className="font-bold text-black text-xs">Wild (High Variety)</p>
             <p className="text-xs text-neutral-700 mt-1 font-semibold">
-              Maximizes lineup diversity for surprising matchups and high social variety, while still respecting player sitting limits and 2v1 protections.
+              Maximum social variety while keeping sit-outs fair.
             </p>
           </div>
         </div>
