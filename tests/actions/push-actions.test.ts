@@ -27,7 +27,7 @@ import {
 
 const prefs = { notifyNewCourtProposals: true, notifyPollVotes: false, notifyNewTimeProposals: true };
 const scoped = { preferences: prefs, source: "group", hasOverride: true };
-const subscription = { endpoint: "https://push.example.test/abc", keys: { p256dh: "p-key", auth: "a-key" } };
+const subscription = { endpoint: "https://fcm.googleapis.com/abc", keys: { p256dh: "p-key", auth: "a-key" } };
 
 beforeEach(() => {
   vi.clearAllMocks();

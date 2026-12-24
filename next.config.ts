@@ -1,5 +1,16 @@
 import type { NextConfig } from "next";
 
+/** Sent with every page and route (#313). There is no script policy yet: it would need testing with Next's inline scripts. */
+const securityHeaders = [
+  // No other site may show this one in a frame, where hidden clicks could be stolen.
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  // Guest share links are secrets in the path, so other sites only ever see the domain.
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
+];
+
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
@@ -10,6 +21,9 @@ const nextConfig: NextConfig = {
       dynamic: 30,
       static: 180,
     },
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
   },
   async rewrites() {
     return [

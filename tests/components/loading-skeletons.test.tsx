@@ -19,7 +19,6 @@ import TournamentDetailLoading from "@/app/g/[groupId]/tournaments/[tournamentId
 import NewTournamentLoading from "@/app/g/[groupId]/tournaments/new/loading";
 import JoinGroupLoading from "@/app/g/[groupId]/join/loading";
 import SetupGroupLoading from "@/app/setup/loading";
-import TemporaryGameLoading from "@/app/temporary/loading";
 
 const ROUTE_LOADING_COMPONENTS = [
   ["/", HomeLoading],
@@ -38,7 +37,6 @@ const ROUTE_LOADING_COMPONENTS = [
   ["/g/[groupId]/tournaments/new", NewTournamentLoading],
   ["/g/[groupId]/join", JoinGroupLoading],
   ["/setup", SetupGroupLoading],
-  ["/temporary", TemporaryGameLoading],
 ] as const;
 
 function findLoadingFiles(dir: string): string[] {

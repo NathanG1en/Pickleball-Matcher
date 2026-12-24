@@ -30,13 +30,6 @@ export default async function PlayerLoginPage({
       <section className="relative my-auto w-full max-w-sm rounded-3xl border-[3px] border-black bg-surface p-6 text-center sm:p-8">
         <CloseButton href="/" ariaLabel="Return home" className="absolute right-4 top-4" />
         <h1 className="mb-2 font-display text-3xl font-black uppercase">Player Sign In</h1>
-        {group ? (
-          <p data-testid="login-group-context" className="mb-6 text-sm font-bold text-neutral-700">
-            Sign in to open <span className="font-black text-black">{group.name}</span>.
-          </p>
-        ) : (
-          <p className="mb-6 text-sm font-bold text-neutral-700">Sign in to see your groups and match history.</p>
-        )}
         <PlayerLoginForm initialError={error} initialNext={next} />
       </section>
     </main>

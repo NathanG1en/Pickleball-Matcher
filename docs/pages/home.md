@@ -28,6 +28,10 @@ The application features an Instagram-inspired responsive navigation system shar
   - Switching from another tab (for example, **Profile** or **Training**) back to **Groups** or **Players** returns directly to that tab's last visited subpage and subtab.
   - Clicking the **currently active** tab button again resets that tab back to its root page (e.g., `/players/groups`, `/players/find`, `/training`, or `/players`).
 - **Instant Navigation & Loading Skeletons:**
+  - The root layout streams the top header bar immediately while the player account loads in parallel (`Suspense`), reserving mobile bottom-bar space via CSS so nothing shifts on arrival.
+  - On cold load of `/`, a pure-CSS bouncing pickleball loading screen (`Warming up…`, compositor-only `transform`/`opacity`) displays immediately while the player session loads; it stays static when `prefers-reduced-motion: reduce` is enabled.
+  - Once signed in, the hero, Recap entry card, and main action cards render immediately while **Live Now**, **Court Polls**, and **Your groups** stream independently in `<Suspense>` boundaries.
+  - In production, the service worker (`/sw.js`) registers automatically and caches immutable static assets (`/_next/static/*`) and app icons cache-first so repeat cold PWA launches avoid redundant asset downloads. HTML navigations, API routes, server actions, and RSC payloads always hit the network.
   - Navigating between routes transitions immediately into a route-matched loading skeleton (`loading.tsx`) while server data loads, rather than waiting on the previous screen.
   - Skeleton placeholders use a GPU-composited shimmer sweep (`.neo-skeleton`) inside crisp black-bordered cream cards without offset drop shadows, and fall back to static placeholders when `prefers-reduced-motion: reduce` is enabled.
 
@@ -55,7 +59,7 @@ The hero section introduces the application's core identity with balanced, refin
 - **Interactive Court Divider:** The centered decorative bouncing pickleball divider (horizontal lines with the interactive pickleball button) sits below the subtitle, extending wider across desktop viewports (`max-w-xl`).
 - **Hero Footer / Contextual Actions:**
   - **Signed In:** Features a horizontally spread profile footer row beneath the divider spanning across the card with a neon-lime initial avatar and "PLAYING AS" @username on the left, and a distinct neon-lime "View Profile →" button on the right.
-  - **Signed Out:** Integrates the **Sign In to Play →**, **Create an Account**, and **Start a Quick Session** actions within the card.
+  - **Signed Out:** Integrates the **Sign In to Play →** and **Create an Account** actions within the card.
 
 ## Pickleball Recap Portal & Access
 
@@ -72,9 +76,9 @@ For signed-in players (see [recap.md](recap.md)):
 
 Three primary action cards provide fast, direct access to core features across both mobile and desktop (available to signed-in users). Each clickable card pairs a flat bordered icon badge (without a drop shadow) on `#FFFDF7` with a top-right chevron matching the 2026 Recap card (no redundant bottom CTA text):
 
-1. **Find Groups:** Discover recurring pickleball groups, check skill levels, and join rosters.
-2. **Find Players:** Look up registered players by name or `@username`, inspect chemistry rankings, and match history.
-3. **Create A Group:** Configure courts, invite members, and auto-generate balanced round-robins.
+1. **Find Groups:** Discover recurring pickleball groups and join rosters.
+2. **Find Players:** Look up registered players by name or `@username`.
+3. **Create A Group:** Invite members and track your sessions.
 
 ## User States & Actions
 
@@ -87,12 +91,12 @@ Three primary action cards provide fast, direct access to core features across b
   - Three main action cards (**Find Groups**, **Find Players**, and **Create A Group**).
   - Account logout is available via the Profile page and the desktop top navigation account dropdown.
 - **Signed Out:**
-  - Visitors see a single unified, vertically centered welcome hero section filling the available viewport height with "FAIR ROUNDS. FRESH PARTNERS." and integrated sign-in / registration options (**Sign In to Play →**, **Create an Account**, and **Start a Quick Session**).
+  - Visitors see a single unified, vertically centered welcome hero section filling the available viewport height with "FAIR ROUNDS. FRESH PARTNERS." and integrated sign-in / registration options (**Sign In to Play →** and **Create an Account**).
   - Groups, player lists, action cards, and profiles are hidden from unauthenticated visitors.
   - Protected routes (`/players/groups`, `/players/find`, `/players`, `/players/[username]`, `/setup`) automatically redirect unauthenticated visitors to `/player-login`.
 
 
 ## Sign in — `/player-login`
 
-When the link's `?next=` points inside a group, the page names that group ("Sign in to open <Group>"). After signing in, the player goes to the page in the link's `?next=` if there is one. Otherwise they land on the home page, which shows their live sessions and groups.
+After signing in, the player goes to the page in the link's `?next=` if there is one. Otherwise they land on the home page, which shows their live sessions and groups.
 

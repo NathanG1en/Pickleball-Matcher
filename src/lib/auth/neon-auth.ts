@@ -68,7 +68,7 @@ export async function neonSendVerificationOtp(email: string): Promise<{ success:
   const base = getNeonAuthBaseUrl();
   if (!base) return { success: false, error: "Neon Auth is not configured." };
 
-  console.info(`🚀 [Neon Auth] Sending verification OTP to ${email} via auth@mail.myneon.app...`);
+  console.info(`🚀 [Neon Auth] Sending verification OTP via auth@mail.myneon.app...`);
 
   try {
     const response = await fetch(`${base}/email-otp/send-verification-otp`, {
@@ -88,7 +88,7 @@ export async function neonSendVerificationOtp(email: string): Promise<{ success:
       return { success: false, error: data.message || "Unable to send verification OTP." };
     }
 
-    console.info(`✅ [Neon Auth] Verification OTP sent to ${email}! Check your inbox.`);
+    console.info(`✅ [Neon Auth] Verification OTP sent.`);
     return { success: true };
   } catch (err) {
     console.error("Neon send verification OTP error:", err);
@@ -132,7 +132,7 @@ export async function neonSendPasswordResetOtp(email: string): Promise<{ success
   const base = getNeonAuthBaseUrl();
   if (!base) return { success: false, error: "Neon Auth is not configured." };
 
-  console.info(`🚀 [Neon Auth] Sending password reset code to ${email} via auth@mail.myneon.app...`);
+  console.info(`🚀 [Neon Auth] Sending password reset code via auth@mail.myneon.app...`);
 
   try {
     const response = await fetch(`${base}/email-otp/send-verification-otp`, {
@@ -152,7 +152,7 @@ export async function neonSendPasswordResetOtp(email: string): Promise<{ success
       return { success: false, error: data.message || "Unable to send password reset code." };
     }
 
-    console.info(`✅ [Neon Auth] Password reset code sent to ${email}! Check your inbox.`);
+    console.info(`✅ [Neon Auth] Password reset code sent.`);
     return { success: true };
   } catch (err) {
     console.error("Neon password reset OTP error:", err);
