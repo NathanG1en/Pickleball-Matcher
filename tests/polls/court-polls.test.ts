@@ -837,13 +837,13 @@ describe("court polls and push alerts", () => {
 
     await pollRepo.upsertPushSubscription({
       accountId: "acc_p1",
-      endpoint: "https://push.example/p1",
+      endpoint: "https://fcm.googleapis.com/p1",
       p256dh: "k1",
       auth: "a1",
     });
     await pollRepo.upsertPushSubscription({
       accountId: "acc_outsider",
-      endpoint: "https://push.example/outsider",
+      endpoint: "https://fcm.googleapis.com/outsider",
       p256dh: "k2",
       auth: "a2",
     });
@@ -871,7 +871,7 @@ describe("court polls and push alerts", () => {
     expect(created.details.poll.status).toBe("published");
     expect(created.notification?.sentCount).toBe(1);
     expect(sentPayloads).toHaveLength(1);
-    expect(sentPayloads[0]?.endpoint).toBe("https://push.example/p1");
+    expect(sentPayloads[0]?.endpoint).toBe("https://fcm.googleapis.com/p1");
     expect(sentPayloads[0]?.payload.url).toBe(`/g/grp_1/polls/${created.details.poll.id}`);
 
     const [opt1, opt2] = created.details.options;
@@ -936,13 +936,13 @@ describe("court polls and push alerts", () => {
 
     await pollRepo.upsertPushSubscription({
       accountId: "acc_p1",
-      endpoint: "https://push.example/expired",
+      endpoint: "https://fcm.googleapis.com/expired",
       p256dh: "k1",
       auth: "a1",
     });
     await pollRepo.upsertPushSubscription({
       accountId: "acc_p2",
-      endpoint: "https://push.example/healthy",
+      endpoint: "https://fcm.googleapis.com/healthy",
       p256dh: "k2",
       auth: "a2",
     });
@@ -990,8 +990,8 @@ describe("court polls and push alerts", () => {
     expect(retryPublish.notification.alreadySentCount).toBe(1);
     expect(retryPublish.notification.sentCount).toBe(0);
     expect(attempts).toEqual([
-      "https://push.example/expired",
-      "https://push.example/healthy",
+      "https://fcm.googleapis.com/expired",
+      "https://fcm.googleapis.com/healthy",
     ]);
 
     // Advance past voting deadline -> server rejects votes
@@ -1080,7 +1080,7 @@ describe("court polls and push alerts", () => {
     });
     await pollRepo.upsertPushSubscription({
       accountId: "acc_p1",
-      endpoint: "https://push.example/broken",
+      endpoint: "https://fcm.googleapis.com/broken",
       p256dh: "p256",
       auth: "auth",
     });
@@ -1119,7 +1119,7 @@ describe("court polls and push alerts", () => {
     const sentPayloads: PushPayload[] = [];
     await pollRepo.upsertPushSubscription({
       accountId: "acc_p1",
-      endpoint: "https://push.example/p1",
+      endpoint: "https://fcm.googleapis.com/p1",
       p256dh: "p256",
       auth: "auth",
     });
@@ -1207,7 +1207,7 @@ describe("court polls and push alerts", () => {
     const sentPayloads: PushPayload[] = [];
     await pollRepo.upsertPushSubscription({
       accountId: "acc_p1",
-      endpoint: "https://push.example/p1-tz",
+      endpoint: "https://fcm.googleapis.com/p1-tz",
       p256dh: "p256",
       auth: "auth",
     });
@@ -1374,7 +1374,7 @@ describe("court polls and push alerts", () => {
     for (let i = 0; i < 10; i += 1) {
       await pollRepo.upsertPushSubscription({
         accountId: "acc_p1",
-        endpoint: `https://push.example/device-${i}`,
+        endpoint: `https://fcm.googleapis.com/device-${i}`,
         p256dh: "p256",
         auth: "auth",
       });
@@ -1962,13 +1962,13 @@ describe("court polls and push alerts", () => {
     const sent: { accountId: string; payload: PushPayload }[] = [];
     await pollRepo.upsertPushSubscription({
       accountId: "acc_p1",
-      endpoint: "https://push.example/maya",
+      endpoint: "https://fcm.googleapis.com/maya",
       p256dh: "p256",
       auth: "auth",
     });
     await pollRepo.upsertPushSubscription({
       accountId: "acc_p2",
-      endpoint: "https://push.example/sam",
+      endpoint: "https://fcm.googleapis.com/sam",
       p256dh: "p256",
       auth: "auth",
     });

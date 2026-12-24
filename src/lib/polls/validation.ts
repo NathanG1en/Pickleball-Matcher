@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isPushServiceEndpoint } from "./push-endpoint";
+
 const SAFE_MAP_PROTOCOLS = new Set(["http:", "https:"]);
 
 function isValidTimeZone(value: string): boolean {
@@ -240,7 +242,8 @@ export const suggestPollTimeInputSchema = z.object({
 });
 
 export const pushSubscriptionInputSchema = z.object({
-  endpoint: z.string().url("Push subscription endpoint must be a valid URL.").max(2048),
+  endpoint: z.string().url("Push subscription endpoint must be a valid URL.").max(2048)
+    .refine(isPushServiceEndpoint, "This browser's push service isn't supported."),
   keys: z.object({
     p256dh: z.string().trim().min(1, "Missing p256dh key.").max(512),
     auth: z.string().trim().min(1, "Missing auth key.").max(512),
