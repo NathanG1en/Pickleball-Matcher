@@ -246,7 +246,7 @@ async function HomeContent({
       <main className="flex-1 w-full flex flex-col justify-center px-4 py-6 sm:py-12 max-w-2xl mx-auto">
         {/* Welcome / Hero Section with combined Sign In & Registration actions */}
         <section
-          className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-surface p-5 sm:p-8"
+          className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-surface p-5 pb-7 sm:p-8 sm:pb-10"
           aria-labelledby="home-title"
         >
           {heroHeader}
