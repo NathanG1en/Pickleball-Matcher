@@ -289,7 +289,8 @@ describe("OpenPlayManagerClient Component", () => {
     );
 
     expect(html).toContain("You must be checked in to this session to record games.");
-    expect(html).toContain('data-testid="join-open-play-submit-button"');
+    expect(html).toContain('data-testid="join-open-play-button"');
+    expect(html).not.toContain('data-testid="join-open-play-submit-button"');
     expect(html).not.toContain("rounded-2xl border-2 border-black bg-neutral-50 text-center");
   });
 
