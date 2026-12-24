@@ -153,6 +153,26 @@ export const getCachedPlayerAccount = cache(async (accountId: string): Promise<P
   return getActionRepository().getPlayerAccount(accountId);
 });
 
+/**
+ * Loads and validates the active player account in parallel (session version + account row)
+ * to avoid a sequential round-trip waterfall during initial page render.
+ */
+export const getActivePlayerAccount = cache(async (): Promise<PlayerAccountRecord | null> => {
+  try {
+    const cookieStore = await cookies();
+    const session = await readPlayerSession(cookieStore.get(PLAYER_SESSION_COOKIE)?.value);
+    if (!session) return null;
+    const [currentVersion, account] = await Promise.all([
+      getActionRepository().getPlayerSessionVersion(session.accountId),
+      getCachedPlayerAccount(session.accountId),
+    ]);
+    if (currentVersion !== null && currentVersion !== session.sessionVersion) return null;
+    return account;
+  } catch {
+    return null;
+  }
+});
+
 export async function requirePlayer(): Promise<string> {
   const accountId = await getActivePlayerAccountId();
   if (!accountId) throw new Error("Not signed in");

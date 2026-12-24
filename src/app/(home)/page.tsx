@@ -1,11 +1,13 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { HomePickleball } from "@/components/home/home-pickleball";
+import { BouncingPickleballLoader } from "@/components/ui/bouncing-pickleball-loader";
+import { Skeleton, SkeletonCard } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { HomeRecapCard, HomeRecapPortal } from "@/components/home/home-recap-portal";
 import {
   defaultDependencies,
-  getActivePlayerAccountId,
-  getCachedPlayerAccount,
+  getActivePlayerAccount,
   getActionRepository,
 } from "@/app/actions/action-context";
 import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
@@ -134,28 +136,78 @@ async function loadHomeCourtPolls(
   });
 }
 
-export default async function HomePage({
+export default function HomePage({
   searchParams,
 }: {
   searchParams?: Promise<{ recapPortal?: string }>;
 } = {}) {
+  return (
+    <Suspense fallback={<BouncingPickleballLoader fullScreen label="Warming up…" />}>
+      <HomeContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function HomeLiveAndPollsSection({
+  groupsPromise,
+  playerAccountId,
+}: {
+  groupsPromise: Promise<HomeGroupSummary[]>;
+  playerAccountId: string;
+}) {
+  const homeGroups = await groupsPromise;
+  let homePolls: HomeCourtPollSummary[] = [];
+  try {
+    homePolls = await loadHomeCourtPolls(homeGroups, playerAccountId);
+  } catch {
+    homePolls = [];
+  }
+  return (
+    <>
+      {/* 1. Live Sessions Banner (if any live games in progress) */}
+      <LiveSessionsHome groups={homeGroups} />
+
+      {/* 1b. Active Court Polls Banner (only open polls the viewer can vote in) */}
+      <HomeCourtPolls polls={homePolls} />
+    </>
+  );
+}
+
+async function HomeGroupsSection({
+  groupsPromise,
+}: {
+  groupsPromise: Promise<HomeGroupSummary[]>;
+}) {
+  const homeGroups = await groupsPromise;
+  return <YourGroupsHome groups={homeGroups} />;
+}
+
+function HomeGroupsSkeleton() {
+  return (
+    <section aria-label="Loading groups" aria-busy="true" role="status" className="space-y-3">
+      <Skeleton className="h-6 w-32" />
+      <SkeletonCard className="p-4 space-y-2.5">
+        <Skeleton className="h-5 w-44" />
+        <Skeleton className="h-4 w-28" />
+      </SkeletonCard>
+    </section>
+  );
+}
+
+async function HomeContent({
+  searchParams,
+}: {
+  searchParams?: Promise<{ recapPortal?: string }>;
+}) {
   const resolvedSearchParams = await (searchParams ?? Promise.resolve<{ recapPortal?: string }>({}));
   const forcePortalPreview =
     process.env.NODE_ENV === "development" && resolvedSearchParams.recapPortal === "1";
-  const playerAccountId = await getActivePlayerAccountId();
   let playerAccount: PlayerAccountRecord | null = null;
-  let homeGroups: HomeGroupSummary[] = [];
-  let homePolls: HomeCourtPollSummary[] = [];
+  let repo: DomainRepository | null = null;
 
   try {
-    const repo = getActionRepository();
-    if (playerAccountId) {
-      playerAccount = await getCachedPlayerAccount(playerAccountId);
-      if (playerAccount) {
-        homeGroups = await loadHomeGroups(repo, playerAccountId, undefined);
-        homePolls = await loadHomeCourtPolls(homeGroups, playerAccountId);
-      }
-    }
+    repo = getActionRepository();
+    playerAccount = await getActivePlayerAccount();
   } catch {
     // Fallback in non-db environments
   }
@@ -238,6 +290,10 @@ export default async function HomePage({
     );
   }
 
+  const homeGroupsPromise: Promise<HomeGroupSummary[]> = repo
+    ? loadHomeGroups(repo, playerAccount.id, undefined).catch(() => [])
+    : Promise.resolve([]);
+
   const recapAvailable = canViewRecap(playerAccount.username);
   const showRecapPortal =
     recapAvailable &&
@@ -245,11 +301,12 @@ export default async function HomePage({
 
   const homeContent = (
     <main className="min-h-full px-4 py-6 sm:py-8 max-w-4xl mx-auto space-y-6 sm:space-y-8">
-      {/* 1. Live Sessions Banner (if any live games in progress) */}
-      <LiveSessionsHome groups={homeGroups} />
-
-      {/* 1b. Active Court Polls Banner (only open polls the viewer can vote in) */}
-      <HomeCourtPolls polls={homePolls} />
+      <Suspense fallback={null}>
+        <HomeLiveAndPollsSection
+          groupsPromise={homeGroupsPromise}
+          playerAccountId={playerAccount.id}
+        />
+      </Suspense>
 
       {/* Recovery Email Prompt for Users without a connected or verified email */}
 
@@ -291,7 +348,9 @@ export default async function HomePage({
       {recapAvailable && <HomeRecapCard year={RECAP_YEAR} />}
 
       {/* 5. Your Groups Section */}
-      <YourGroupsHome groups={homeGroups} />
+      <Suspense fallback={<HomeGroupsSkeleton />}>
+        <HomeGroupsSection groupsPromise={homeGroupsPromise} />
+      </Suspense>
 
       {/* 6. Main Action Cards: Cohesive, Refined 3-Card Layout */}
       <section aria-label="Main actions" className="space-y-4">

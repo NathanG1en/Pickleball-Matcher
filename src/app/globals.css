@@ -226,6 +226,23 @@ body {
   }
 }
 
+/* Reserve space for the fixed mobile bottom bar without blocking RootLayout on auth. */
+body:has(nav[aria-label="Mobile bottom navigation"]) .app-main-container {
+  padding-bottom: 5rem;
+}
+
+@media (display-mode: standalone) {
+  body:has(nav[aria-label="Mobile bottom navigation"]) .app-main-container {
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (min-width: 768px) {
+  body:has(nav[aria-label="Mobile bottom navigation"]) .app-main-container {
+    padding-bottom: 0;
+  }
+}
+
 :focus-visible {
   outline: 2px solid #000000;
   outline-offset: 0px;
@@ -275,6 +292,59 @@ body {
   60% { transform: translateX(-3px); }
   85% { transform: translateX(2px); }
   100% { transform: translateX(0); }
+}
+
+/* Bouncing pickleball loading indicator (compositor-only: transform & opacity).
+ * Matches the quadratic ascent/descent feel of .home-pickleball-hop with subtle squash on contact. */
+@media (prefers-reduced-motion: no-preference) {
+  .pickleball-loader-ball {
+    animation: pickleball-loader-bounce 760ms infinite;
+  }
+
+  .pickleball-loader-squash {
+    transform-origin: center bottom;
+    animation: pickleball-loader-squash 760ms infinite;
+  }
+
+  .pickleball-loader-shadow {
+    animation: pickleball-loader-shadow 760ms infinite;
+  }
+}
+
+@keyframes pickleball-loader-bounce {
+  0%, 100% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1);
+  }
+  50% {
+    transform: translateY(-28px);
+    animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0);
+  }
+}
+
+@keyframes pickleball-loader-squash {
+  0%, 100% {
+    transform: scaleX(1.12) scaleY(0.88);
+  }
+  12%, 88% {
+    transform: scaleX(0.96) scaleY(1.04);
+  }
+  50% {
+    transform: scaleX(1) scaleY(1);
+  }
+}
+
+@keyframes pickleball-loader-shadow {
+  0%, 100% {
+    transform: scaleX(1.05);
+    opacity: 0.28;
+    animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1);
+  }
+  50% {
+    transform: scaleX(0.55);
+    opacity: 0.1;
+    animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0);
+  }
 }
 
 /* Mounted only for a real generation request; short requests never flash the art. */
