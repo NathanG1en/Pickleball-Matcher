@@ -56,7 +56,7 @@ export async function recordResultAction(
       team1Score: data.team1Score,
       team2Score: data.team2Score,
       matchVersion: data.matchVersion,
-    });
+    }, { groupId: data.groupId });
     const sessionId =
       data.sessionId ??
       (await repository.getRound(match.roundId))?.sessionId;
@@ -94,7 +94,7 @@ export async function cancelMatchAction(
       await requireOrganizer(values.groupId);
     }
     const service = getActionSessionService();
-    const match = await service.cancelMatch(values.matchId);
+    const match = await service.cancelMatch(values.matchId, { groupId: values.groupId });
     const sessionId =
       values.sessionId ??
       (await repository.getRound(match.roundId))?.sessionId;

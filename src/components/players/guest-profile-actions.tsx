@@ -48,10 +48,12 @@ export function GuestShareButton({
 
 export function GuestAddToGroupCard({
   guestAccountId,
+  shareToken,
   guestName,
   organizableGroups,
 }: {
   readonly guestAccountId: string;
+  readonly shareToken: string;
   readonly guestName: string;
   readonly organizableGroups: readonly OrganizableGroup[];
 }) {
@@ -70,6 +72,7 @@ export function GuestAddToGroupCard({
     const result = await addGuestAccountToGroupAction({
       groupId: selectedGroupId,
       guestAccountId,
+      shareToken,
     });
     setAdding(false);
     if (!result.ok) {

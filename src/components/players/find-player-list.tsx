@@ -52,7 +52,7 @@ export function FindPlayerList({
         if (!nameMatch && !usernameMatch) return false;
       }
 
-      if (genderFilter !== "all" && player.filterGender !== genderFilter) {
+      if (genderFilter !== "all" && player.gender !== genderFilter) {
         return false;
       }
 
@@ -232,15 +232,15 @@ export function FindPlayerList({
 
                   <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap text-xs font-bold text-neutral-600">
                     <span className="text-black font-extrabold break-all">@{player.username}</span>
-                    {/* For private players, hide gender and rating from other viewers */}
-                    {player.showDetails && (
+                    {/* The server sends gender and rating only when the viewer may see them. */}
+                    {genderLabel && (
                       <>
-                        {genderLabel && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span>{genderLabel}</span>
-                          </>
-                        )}
+                        <span aria-hidden="true">·</span>
+                        <span>{genderLabel}</span>
+                      </>
+                    )}
+                    {formattedRating !== null && (
+                      <>
                         <span aria-hidden="true">·</span>
                         <span className="text-neutral-700">
                           Rating: <span className="font-black text-black">{formattedRating}</span>

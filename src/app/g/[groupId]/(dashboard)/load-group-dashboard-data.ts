@@ -6,6 +6,7 @@ import {
   getActivePlayerAccountId,
 } from "@/app/actions/action-context";
 import { can, getGroupAccess } from "@/app/actions/group-access";
+import { withoutGuestShareTokens } from "@/lib/privacy/guest-share-token";
 import { getPollRepository } from "@/lib/polls/context";
 import { selectActiveOrUpcomingPolls } from "@/lib/polls/active";
 import type { CourtPollDetails } from "@/lib/polls/types";
@@ -38,7 +39,7 @@ export async function loadGroupDashboardData(groupId: string) {
   }
 
   const [initialPlayers, rawSessions, tournaments] = await Promise.all([
-    repository.listPlayers(groupId),
+    repository.listPlayers(groupId, { withGuestShareTokens: true }),
     repository.listSessions(groupId),
     repository.listTournaments(groupId),
   ]);
@@ -62,13 +63,14 @@ export async function loadGroupDashboardData(groupId: string) {
   const isHost = (await can(await getGroupAccess(groupId, { group, accountId }), "host")).allowed;
   if (isHost && accountId && !players.some((player) => player.accountId === accountId)) {
     await repository.addPlayerToGroup(accountId, groupId);
-    players = await repository.listPlayers(groupId);
+    players = await repository.listPlayers(groupId, { withGuestShareTokens: true });
   }
 
   // Who the viewer is to this group, decided by the group policy (#226).
   const access = await getGroupAccess(groupId, { group, roster: players, accountId });
   const isAccountOrganizer = await access.isOrganizer();
   const isOrganizer = isAccountOrganizer;
+  if (!isOrganizer) players = withoutGuestShareTokens(players);
   const isGuestMember = Boolean(await access.guestPlayer());
   const isMember = await access.isMember();
   const isPartOfGroup = isOrganizer || isMember;

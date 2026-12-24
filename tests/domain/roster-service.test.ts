@@ -27,13 +27,18 @@ describe("RosterService", () => {
 
   beforeEach(() => {
     repository = new InMemoryRepositories({
-      groups: [{ id: "g1", name: "Group", createdAt: NOW }],
+      groups: [
+        { id: "g1", name: "Group", createdAt: NOW },
+        { id: "g-home", name: "Cy's group", createdAt: NOW, ownerAccountId: "acc-host" },
+      ],
       playerAccounts: [{ id: "acc-1", username: "ann", name: "Ann", skillLevel: "intermediate", initialRating: 1000, createdAt: NOW }],
       players: [
         player("member", { accountId: "acc-1", name: "Ann" }),
         player("guest-a", { name: "Bo Smith" }),
         player("guest-b", { name: "Bo  Smith" }),
         player("edited", { initialRatingEdited: true }),
+        player("cy", { groupId: "g-home", name: "Cy", guestAccountId: "ga-1" }),
+        player("home-member", { groupId: "g-home", name: "Ann", accountId: "acc-1" }),
       ],
       guestAccounts: [
         { id: "ga-1", name: "Cy", initialRating: 950, rating: 950, ratedGamesPlayed: 0, shareToken: "share-token-1", createdAt: NOW },
@@ -72,7 +77,7 @@ describe("RosterService", () => {
       { kind: "guest", name: "  New   Guest ", initialRating: 1100 },
       { kind: "guest", name: "new guest", initialRating: 1100 },
       { kind: "guest_account", guestAccountId: "ga-1" },
-    ]);
+    ], "acc-host");
 
     expect(result.sessionId).toBe("s1");
     expect(result.addedPlayers.map((p) => p.name)).toEqual(["Ann", "Bo Smith", "New Guest", "Cy"]);
@@ -81,7 +86,7 @@ describe("RosterService", () => {
   });
 
   it("refuses imports into another group's session", async () => {
-    await expect(service.importPlayers("g2", "s1", [{ kind: "account", accountId: "acc-1" }])).rejects.toThrow("Session not found.");
+    await expect(service.importPlayers("g2", "s1", [{ kind: "account", accountId: "acc-1" }], "acc-host")).rejects.toThrow("Session not found.");
   });
 
   it("checks the group and organizer before merging or linking guests", async () => {
@@ -95,6 +100,33 @@ describe("RosterService", () => {
     const merged = await service.mergeGuests(access(true), "guest-a", ["guest-b"], "Bo Smith");
     expect(merged.id).toBe("guest-a");
     expect((await repository.listPlayers("g1", { includeInactive: true })).some((p) => p.id === "guest-b")).toBe(false);
+  });
+
+  it("uses a guest profile only for its organizers or holders of its share link", async () => {
+    const refusal = "Ask an organizer of this guest's group for their share link first.";
+    // acc-1 is on a roster with the guest, which shows them the guest's id but isn't enough.
+    await expect(service.addGuestProfile("g1", "ga-1", { accountId: "acc-1" })).rejects.toThrow(refusal);
+    await expect(service.addGuestProfile("g1", "ga-1", { accountId: "acc-1", shareToken: "wrong" })).rejects.toThrow(refusal);
+    await expect(service.linkGuestProfiles("g1", "guest-a", "ga-1", "acc-1")).rejects.toThrow(refusal);
+    const imported = await service.importPlayers("g1", null, [{ kind: "guest_account", guestAccountId: "ga-1" }], "acc-1");
+    expect(imported).toMatchObject({ addedCount: 0, errors: [refusal] });
+
+    expect(await service.addGuestProfile("g1", "ga-1", { accountId: "acc-1", shareToken: "share-token-1" })).toMatchObject({ name: "Cy" });
+    expect(await service.addGuestProfile("g1", "ga-1", { accountId: "acc-host" })).toMatchObject({ name: "Cy" });
+  });
+
+  it("offers a guest's shared profile for import only to the source group's organizers", async () => {
+    const source = (organizer: boolean) => ({
+      groupId: "g-home",
+      accountId: organizer ? "acc-host" : "acc-1",
+      group: async () => ({ id: "g-home", name: "Cy's group", createdAt: NOW }),
+      isOrganizer: async () => organizer,
+      accountPlayer: async () => player("home-member"),
+    }) as unknown as GroupAccess;
+    const cy = async (organizer: boolean) =>
+      (await service.importableGroupPlayers(source(organizer), "g1")).find((p) => p.name === "Cy");
+    expect((await cy(true))?.guestAccountId).toBe("ga-1");
+    expect(await cy(false)).toMatchObject({ guestAccountId: null, rating: 950 });
   });
 
   it("resolves guest share links from a URL or bare token and refuses claims when signed out", async () => {

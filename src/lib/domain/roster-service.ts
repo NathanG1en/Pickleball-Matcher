@@ -82,6 +82,12 @@ export interface ResolvedGuestProfileSummary {
   readonly shareToken: string;
 }
 
+/** Who wants to use a guest profile, and the share link they hold for it, if any. */
+export interface GuestProfileCaller {
+  readonly accountId: string | null;
+  readonly shareToken?: string;
+}
+
 export type ImportEntry = z.output<typeof importPlayersSchema>["entries"][number];
 
 export interface PlayerUpdate {
@@ -198,7 +204,29 @@ export class RosterService {
     return (await this.repository.addPlayerToGroup(accountId, groupId)) ?? invalid("Failed to add player to group roster.");
   }
 
-  async addGuestProfile(groupId: string, guestAccountId: string): Promise<PlayerRecord> {
+  /**
+   * Refuses a guest profile the caller has no claim to. Guest ids appear on every roster, and
+   * having a guest on your group shows you its share link, so an id alone isn't enough: the
+   * caller must organize a group the guest is on, or hold the guest's share link.
+   */
+  private async requireGuestProfileAccess(guestAccountId: string, caller: GuestProfileCaller): Promise<void> {
+    if (caller.shareToken) {
+      const shared = await this.repository.getGuestAccountByShareToken(caller.shareToken);
+      if (shared?.id === guestAccountId) return;
+    }
+    if (caller.accountId) {
+      const [mine, theirs] = await Promise.all([
+        this.repository.listAccountGroups(caller.accountId),
+        this.repository.listGuestAccountGroups(guestAccountId),
+      ]);
+      const organized = new Set(mine.filter((g) => g.isHost || g.isOrganizer).map((g) => g.id));
+      if (theirs.some((g) => organized.has(g.groupId))) return;
+    }
+    notAllowed("Ask an organizer of this guest's group for their share link first.");
+  }
+
+  async addGuestProfile(groupId: string, guestAccountId: string, caller: GuestProfileCaller): Promise<PlayerRecord> {
+    await this.requireGuestProfileAccess(guestAccountId, caller);
     return (await this.repository.addGuestAccountToGroup(guestAccountId, groupId)) ?? notFound("Guest profile not found.");
   }
 
@@ -219,6 +247,8 @@ export class RosterService {
     viewerAccountId: string | null,
   ): Promise<SearchPlayerResult[]> {
     const groupAccountIds = new Set((await this.repository.listPlayers(groupId)).map((p) => p.accountId).filter(Boolean));
+    // "Group members" details need both people in the group: the player and the viewer.
+    const viewerInGroup = Boolean(viewerAccountId && groupAccountIds.has(viewerAccountId));
     return Promise.all(
       accounts.map(async (account) => {
         const [bestPartner, pairSynergy] = await Promise.all([
@@ -232,7 +262,7 @@ export class RosterService {
           viewerAccountId,
           account,
           { bestPartner, viewerSynergyScore: pairSynergy?.synergyScore ?? null },
-          { isGroupMember: inGroup },
+          { isGroupMember: inGroup && viewerInGroup },
         );
         return { ...sanitized, alreadyInGroup: inGroup };
       }),
@@ -246,6 +276,7 @@ export class RosterService {
     usernames: readonly string[],
   ): Promise<Record<string, ResolvedImportUsername | null>> {
     const groupAccountIds = new Set((await this.repository.listPlayers(groupId)).map((p) => p.accountId).filter(Boolean));
+    const viewerInGroup = Boolean(viewerAccountId && groupAccountIds.has(viewerAccountId));
     const unique = Array.from(new Set(usernames.map((u) => u.replace(/^@/, "").trim().toLowerCase()).filter(Boolean)));
     const entries = await Promise.all(
       unique.map(async (username): Promise<readonly [string, ResolvedImportUsername | null]> => {
@@ -256,7 +287,7 @@ export class RosterService {
           viewerAccountId,
           account,
           { bestPartner: null, viewerSynergyScore: null },
-          { isGroupMember: alreadyInGroup },
+          { isGroupMember: alreadyInGroup && viewerInGroup },
         );
         return [username, {
           username: account.username,
@@ -281,7 +312,8 @@ export class RosterService {
 
   /**
    * The players of another group the caller belongs to, each marked when the target group
-   * already has them (the same account, guest profile or guest name).
+   * already has them (the same account, guest profile or guest name). Only the source group's
+   * organizers can carry a guest's shared profile over; members import guests as new guests.
    */
   async importableGroupPlayers(
     source: GroupAccess,
@@ -296,6 +328,8 @@ export class RosterService {
     ]);
     if (!sourceGroup) notFound("Source group not found.");
     if (!(await can(source, "belong")).allowed) notAllowed("You can only import players from groups you belong to.");
+
+    const organizesSource = (await can(source, "organize")).allowed;
 
     const targetAccountIds = new Set(targetPlayers.map((p) => p.accountId).filter(Boolean));
     const targetGuestAccountIds = new Set(targetPlayers.map((p) => p.guestAccountId).filter(Boolean));
@@ -342,7 +376,7 @@ export class RosterService {
         return {
           sourcePlayerId: player.id,
           accountId: null,
-          guestAccountId: player.guestAccountId ?? null,
+          guestAccountId: organizesSource ? (player.guestAccountId ?? null) : null,
           username: null,
           name: player.name,
           gender: player.gender ?? null,
@@ -363,6 +397,7 @@ export class RosterService {
     groupId: string,
     sessionId: string | null | undefined,
     entries: readonly ImportEntry[],
+    callerAccountId: string | null,
   ): Promise<ImportPlayersResult & { readonly sessionId: string | null }> {
     const repository = this.repository;
     const existingPlayers = await repository.listPlayers(groupId);
@@ -455,7 +490,7 @@ export class RosterService {
       if (entry.kind === "guest_account") {
         await addKnown(
           existingGuestAccountById, entry.guestAccountId,
-          () => repository.addGuestAccountToGroup(entry.guestAccountId, groupId),
+          () => this.addGuestProfile(groupId, entry.guestAccountId, { accountId: callerAccountId }),
           "Failed to add guest profile.", "Failed to check guest into session.",
         );
         continue;
@@ -574,12 +609,14 @@ export class RosterService {
     groupId: string,
     playerId: string,
     targetGuestAccountId: string,
+    callerAccountId: string | null,
     startingRatingSource?: "source" | "target",
   ): Promise<{ player: PlayerRecord; affectedGroupIds: readonly string[] }> {
     const source = await this.rosterPlayer(groupId, playerId);
     if (!source) notFound("Guest player not found.");
     if (source.accountId) invalid("This player is already linked to a claimed account.");
     if (source.guestAccountId === targetGuestAccountId) invalid("These players already share the same guest profile.");
+    await this.requireGuestProfileAccess(targetGuestAccountId, { accountId: callerAccountId });
 
     const affectedGroupIds = new Set([groupId]);
     const guestAccountIds = [source.guestAccountId, targetGuestAccountId].filter((id): id is string => Boolean(id));
