@@ -1,21 +1,16 @@
 "use server";
 
-import { guardAction, runAction } from "@/app/actions/action-result";
-import { randomUUID } from "node:crypto";
+import { domainRefusal, guardAction, runAction, type ActionResult } from "@/app/actions/action-result";
 import { revalidatePath } from "next/cache";
 import {
-  defaultDependencies,
   getActionRepository,
   getActionSessionService,
-  getActiveGuestPlayerId,
-  getActivePlayerAccountId,
+  getSessionAdminService,
   requireOrganizer,
 } from "@/app/actions/action-context";
-import { canReviseCompletedSession, SESSION_REVISION_WINDOW_CLOSED_ERROR } from "@/app/actions/session-revision";
-import type { ActionResult } from "@/app/actions/auth";
+import { getGroupAccess } from "@/app/actions/group-access";
 import { canViewGroupSession } from "@/app/actions/session-access";
 import type {
-  AttendanceRecord,
   MatchPlayerRecord,
   MatchRecord,
   PlayerRecord,
@@ -24,9 +19,6 @@ import type {
   SessionRecord,
   StartedRoundRecord,
 } from "@/lib/domain/types";
-import { replayRatingsAndSynergies, replaySynergies } from "@/lib/domain/synergy-replay";
-import { OpenPlaySession } from "@/lib/domain/open-play";
-import { openPlayStore } from "@/lib/domain/open-play-store";
 import {
   addSessionGuestSchema,
   changeAttendanceSchema,
@@ -48,6 +40,10 @@ import {
   setMyAttendanceSchema,
 } from "@/lib/validation/session";
 import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
+
+// Round play goes through SessionService and the other session changes through
+// SessionAdminService (#288); these actions check organizer access, call the service and
+// refresh pages. A service refusal throws DomainError and runAction shows it (#289).
 
 async function requireSessionOrganizer(groupId: string, sessionId: string, roundId?: string): Promise<SessionRecord> {
   const repository = getActionRepository();
@@ -129,30 +125,11 @@ export async function addSessionGuestAction(
     fallback: "Failed to add guest to session",
   }, async (values) => {
     const session = await requireSessionOrganizer(values.groupId, values.sessionId);
-    if (session.status !== "active") {
-      return { ok: false, error: "Cannot add guest to an inactive session." };
-    }
-
-    const repository = getActionRepository();
-    const playerId = `p_${randomUUID().slice(0, 10)}`;
-    const guestPlayer: PlayerRecord = {
-      id: playerId,
-      groupId: values.groupId,
+    const guestPlayer = await getSessionAdminService().addGuest(session, {
       name: values.guestName,
       gender: values.gender,
       initialRating: values.initialRating,
-      rating: values.initialRating,
-      ratedGamesPlayed: 0,
-      active: true,
-    };
-
-    await repository.createPlayer(guestPlayer);
-    await getActionSessionService().changeAttendance({
-      sessionId: session.id,
-      playerId: guestPlayer.id,
-      present: true,
     });
-
     revalidatePath(`/g/${values.groupId}`);
     revalidatePath(`/g/${values.groupId}/sessions/${session.id}`);
     revalidatePath("/players");
@@ -393,21 +370,11 @@ export async function updateSessionNameAction(
     fallback: "Unable to update session name.",
   }, async (data) => {
     await requireSessionOrganizer(data.groupId, data.sessionId);
-    const repository = getActionRepository();
-    const session = await repository.getSession(data.sessionId);
-    if (!session || session.groupId !== data.groupId) {
-      return { ok: false, error: "Session not found." };
+    if (await getSessionAdminService().rename(data.groupId, data.sessionId, data.name)) {
+      revalidatePath(`/g/${data.groupId}`);
+      revalidatePath(`/g/${data.groupId}/sessions/${data.sessionId}`);
+      revalidatePath("/players");
     }
-
-    const trimmed = data.name.trim();
-    if (trimmed === (session.name ?? "").trim()) {
-      return { ok: true };
-    }
-
-    await repository.updateSessionName(session.id, trimmed);
-    revalidatePath(`/g/${data.groupId}`);
-    revalidatePath(`/g/${data.groupId}/sessions/${session.id}`);
-    revalidatePath("/players");
     return { ok: true };
   });
 }
@@ -421,18 +388,7 @@ export async function deleteSessionAction(
     fallback: "Failed to delete session",
   }, async (values) => {
     await requireSessionOrganizer(values.groupId, values.sessionId);
-    const repository = getActionRepository();
-    const session = await repository.getSession(values.sessionId);
-    if (!session || session.groupId !== values.groupId) {
-      return { ok: false, error: "Session not found." };
-    }
-
-    await repository.transaction(async transaction => {
-      await transaction.lockSynergyState();
-      await transaction.deleteSession(session.id, session.groupId);
-      await replayRatingsAndSynergies(session.groupId, transaction);
-    });
-
+    await getSessionAdminService().delete(values.groupId, values.sessionId);
     revalidatePath(`/g/${values.groupId}`);
     revalidatePath(`/g/${values.groupId}/sessions/${values.sessionId}`);
     revalidatePath("/players");
@@ -450,119 +406,12 @@ export async function duplicateSessionAction(
     fallback: "Failed to duplicate session",
   }, async (values) => {
     await requireSessionOrganizer(values.groupId, values.sessionId);
-    const repository = getActionRepository();
-    const sourceSession = await repository.getSession(values.sessionId);
-    if (!sourceSession || sourceSession.groupId !== values.groupId) {
-      return { ok: false, error: "Session not found." };
-    }
-
-    const activeSessionRefusal = {
-      ok: false as const,
-      error: "An active session is already in progress for this group. Please complete or delete it first.",
-    };
-    const existingSessions = await repository.listSessions(values.groupId);
-    if (existingSessions.some((s) => s.status === "active")) return activeSessionRefusal;
-
-    // Check again and insert under the group's start lock in one transaction (#225),
-    // so two starts cannot both pass the check and a copy is never left half-written.
-    const insertIfNoActiveSession = (write: (transaction: typeof repository) => Promise<void>) =>
-      repository.transaction(async (transaction) => {
-        await transaction.lockGroupSessionStart(values.groupId);
-        const sessions = await transaction.listSessions(values.groupId);
-        if (sessions.some((s) => s.status === "active")) return false;
-        await write(transaction);
-        return true;
-      });
-
-    const sourceAttendance = await repository.listAttendance(sourceSession.id);
-    const groupPlayers = await repository.listPlayers(values.groupId, { includeInactive: false });
-    const activePlayerIds = new Set(groupPlayers.filter((p) => p.active).map((p) => p.id));
-
-    // Duplicate players who were attending / checked in at the end of the session
-    const attendedPlayerIds = sourceAttendance
-      .filter((a) => a.leftRound === null && activePlayerIds.has(a.playerId))
-      .map((a) => a.playerId);
-
-    const now = defaultDependencies.now();
-
-    const isOp = sourceSession.type === "open_play";
-    const sessionId = defaultDependencies.nextId("session");
-
-    if (isOp) {
-      const openPlay = OpenPlaySession.start({
-        id: sessionId,
-        groupId: values.groupId,
-        startedAt: now,
-        recordedAt: now,
-        checkedIn: attendedPlayerIds.map((playerId) => ({ sessionId, playerId, joinedRound: 1, leftRound: null })),
-      });
-      const inserted = await insertIfNoActiveSession((transaction) =>
-        openPlayStore(transaction).create(openPlay));
-      if (!inserted) return activeSessionRefusal;
-
-      revalidatePath(`/g/${values.groupId}`);
-      revalidatePath(`/g/${values.groupId}/sessions/${sessionId}`);
-      revalidatePath("/players");
-      revalidatePath("/players/groups");
-      return { ok: true, data: openPlay.session };
-    } else {
-      if (attendedPlayerIds.length < 2) {
-        return {
-          ok: false,
-          error: "Cannot duplicate session: at least 2 attending players are required.",
-        };
-      }
-
-      let courtCount = sourceSession.courtCount;
-      let courtPlayerCounts = sourceSession.courtPlayerCounts ? [...sourceSession.courtPlayerCounts] : undefined;
-
-      const capacity = courtPlayerCounts
-        ? courtPlayerCounts.reduce((sum, c) => sum + c, 0)
-        : courtCount * 4;
-
-      if (capacity > attendedPlayerIds.length || (courtPlayerCounts && courtPlayerCounts.length !== courtCount)) {
-        courtCount = Math.max(1, Math.min(sourceSession.courtCount, Math.floor(attendedPlayerIds.length / 2)));
-        let remaining = attendedPlayerIds.length;
-        const sizes: (2 | 3 | 4)[] = [];
-        for (let i = 0; i < courtCount; i++) {
-          const size = Math.min(4, Math.max(2, remaining)) as 2 | 3 | 4;
-          remaining -= size;
-          sizes.push(size);
-        }
-        courtPlayerCounts = sizes;
-      }
-
-      const session: SessionRecord = {
-        id: sessionId,
-        groupId: values.groupId,
-        courtCount,
-        courtPlayerCounts,
-        status: "active",
-        currentRoundNumber: 0,
-        startedAt: now,
-        endedAt: null,
-        version: 1,
-        type: "regular",
-        name: null,
-      };
-
-      const attendance: AttendanceRecord[] = attendedPlayerIds.map((playerId) => ({
-        sessionId,
-        playerId,
-        joinedRound: 1,
-        leftRound: null,
-      }));
-
-      const inserted = await insertIfNoActiveSession((transaction) =>
-        transaction.insertSession(session, attendance));
-      if (!inserted) return activeSessionRefusal;
-
-      revalidatePath(`/g/${values.groupId}`);
-      revalidatePath(`/g/${values.groupId}/sessions/${sessionId}`);
-      revalidatePath("/players");
-      revalidatePath("/players/groups");
-      return { ok: true, data: session };
-    }
+    const session = await getSessionAdminService().duplicate(values.groupId, values.sessionId);
+    revalidatePath(`/g/${values.groupId}`);
+    revalidatePath(`/g/${values.groupId}/sessions/${session.id}`);
+    revalidatePath("/players");
+    revalidatePath("/players/groups");
+    return { ok: true, data: session };
   });
 }
 
@@ -583,127 +432,7 @@ export async function submitSessionPickupGameAction(
     },
     fallback: "Failed to record pickup game.",
   }, async (data) => {
-    const repository = getActionRepository();
-    const session = await repository.getSession(data.sessionId);
-    if (!session || session.groupId !== data.groupId) {
-      return { ok: false, error: "Session not found." };
-    }
-
-    const isCompleted = session.status === "completed";
-    if (isCompleted) {
-      const revision = await canReviseCompletedSession(data.groupId, session);
-      if (!revision.allowed) {
-        return {
-          ok: false,
-          error: revision.reason === "window_closed"
-            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
-            : "Only organizers can add games to an ended session.",
-        };
-      }
-    }
-
-    const attendance = await repository.listAttendance(session.id);
-    const presentPlayerIds = new Set(
-      attendance.filter((a) => a.leftRound === null).map((a) => a.playerId),
-    );
-
-    const allGamePlayerIds = [...data.team1PlayerIds, ...data.team2PlayerIds];
-    for (const pid of allGamePlayerIds) {
-      if (!presentPlayerIds.has(pid)) {
-        return {
-          ok: false,
-          error: "All players in a pickup game must be currently checked in to the session.",
-        };
-      }
-    }
-
-    const saved = await repository.transaction(async (repo) => {
-      await repo.lockSynergyState();
-      const startedRounds = await repo.listStartedRounds(session.id);
-
-      // Prefer currently in-progress round, then latest round, or create initial round
-      let targetRound = startedRounds.find((r) => r.round.status === "started")?.round;
-      if (!targetRound) {
-        targetRound = startedRounds.toSorted((a, b) => b.round.roundNumber - a.round.roundNumber)[0]?.round;
-      }
-
-      if (!targetRound) {
-        const newRoundId = defaultDependencies.nextId("round");
-        const newRound: StartedRoundRecord = {
-          round: {
-            id: newRoundId,
-            sessionId: session.id,
-            roundNumber: 1,
-            status: "completed",
-            seed: defaultDependencies.nextSeed(),
-            scoreBreakdown: {
-              playingTime: 0,
-              consecutiveSit: 0,
-              partnerRepeat: 0,
-              skillBalance: 0,
-              opponentRepeat: 0,
-              tieBreak: 0,
-              total: 0,
-            },
-            createdAt: defaultDependencies.now(),
-            startedAt: defaultDependencies.now(),
-            completedAt: defaultDependencies.now(),
-            version: 1,
-          },
-          matches: [],
-          matchPlayers: [],
-          sits: [],
-        };
-        await repo.insertStartedRound(newRound);
-        await repo.updateSession({ ...session, currentRoundNumber: 1 }, session.version);
-        targetRound = newRound.round;
-      }
-
-      const existingMatches = startedRounds.find((r) => r.round.id === targetRound.id)?.matches ?? [];
-      const maxCourt = existingMatches.reduce((max, m) => Math.max(max, m.courtNumber), 0);
-      const courtNumber = Math.max(maxCourt + 1, session.courtCount + 1);
-
-      const matchId = defaultDependencies.nextId("match");
-      const match: MatchRecord = {
-        id: matchId,
-        roundId: targetRound.id,
-        courtNumber,
-        status: "completed",
-        team1Score: data.team1Score,
-        team2Score: data.team2Score,
-        completedAt: defaultDependencies.now(),
-        version: 1,
-        rated: data.rated,
-      };
-
-      const matchPlayers: MatchPlayerRecord[] = [
-        ...data.team1PlayerIds.map((playerId) => ({
-          matchId,
-          playerId,
-          team: 1 as const,
-          ratingBefore: null,
-          ratingAfter: null,
-        })),
-        ...data.team2PlayerIds.map((playerId) => ({
-          matchId,
-          playerId,
-          team: 2 as const,
-          ratingBefore: null,
-          ratingAfter: null,
-        })),
-      ];
-
-      await repo.insertMatch(match, matchPlayers);
-
-      if (data.rated) {
-        await replayRatingsAndSynergies(session.groupId, repo);
-      } else {
-        await replaySynergies(repo);
-      }
-
-      return { match, matchPlayers };
-    });
-
+    const saved = await getSessionAdminService().recordPickupGame(await getGroupAccess(data.groupId), data.sessionId, data);
     revalidatePath(`/g/${data.groupId}`);
     revalidatePath(`/g/${data.groupId}/sessions/${data.sessionId}`);
     return { ok: true, data: saved };
@@ -746,34 +475,9 @@ export async function setMyAttendanceAction(input: unknown): Promise<ActionResul
     invalid: "Invalid attendance request",
     fallback: "Couldn't update your attendance. Please try again.",
     hideErrorDetails: true,
+    onError: domainRefusal,
   }, async (data) => {
-    const repository = getActionRepository();
-    const [session, accountId, guestId, players, attendance] = await Promise.all([
-      repository.getSession(data.sessionId),
-      getActivePlayerAccountId(),
-      getActiveGuestPlayerId(data.groupId),
-      repository.listPlayers(data.groupId),
-      repository.listAttendance(data.sessionId),
-    ]);
-    if (!session || session.groupId !== data.groupId) return { ok: false, error: "Session not found." };
-    if (session.status !== "active") return { ok: false, error: "This session has ended." };
-
-    let playerId: string | null = null;
-    if (accountId) {
-      playerId = players.find((p) => p.accountId === accountId && p.active)?.id ?? null;
-    } else if (guestId) {
-      playerId = players.find((p) => p.id === guestId && p.active)?.id ?? null;
-    }
-    if (!playerId) return { ok: false, error: "You're not on this group's roster." };
-
-    if (!attendance.some((record) => record.playerId === playerId)) {
-      return { ok: false, error: "You're not checked in to this session. Ask the organizer to add you." };
-    }
-    const updated = await getActionSessionService().changeAttendance({
-      sessionId: session.id,
-      playerId,
-      present: data.present,
-    });
+    const updated = await getSessionAdminService().setMyAttendance(await getGroupAccess(data.groupId), data.sessionId, data.present);
     revalidatePath(`/g/${data.groupId}/sessions/${data.sessionId}`);
     return { ok: true, data: { leftRound: updated.leftRound } };
   });

@@ -73,7 +73,7 @@ test("records solo and group challenge attempts and displays personal bests", as
   const practice = page.getByTestId("practice-profile");
   await expect(practice).toBeVisible();
   // Collapsed by default: the summary shows, the skill list is hidden until opened
-  await expect(practice.getByTestId("practice-profile-summary")).toContainText("1 of 6 skills tested");
+  await expect(practice.getByTestId("practice-profile-summary")).toContainText("1 of 6 skills practiced");
   await expect(practice.getByTestId("practice-skill-dinking")).toBeHidden();
   await practice.getByTestId("practice-profile-toggle").click();
   // Opening plays the reveal animation, and it replays on every reopen
@@ -85,8 +85,8 @@ test("records solo and group challenge attempts and displays personal bests", as
   await page.waitForTimeout(100);
   await practice.getByTestId("practice-profile-toggle").click();
   await expect.poll(runningReveal, { timeout: 1000 }).toBeGreaterThan(0);
-  await expect(practice.getByTestId("practice-skill-dinking")).toContainText("%");
-  await expect(practice.getByTestId("practice-skill-serving")).toContainText("Not tested yet");
+  await expect(practice.getByTestId("practice-skill-dinking")).toContainText("log");
+  await expect(practice.getByTestId("practice-skill-serving")).toContainText("Not practiced in 30 days");
   await practice.getByTestId("practice-skill-dinking").click();
   await expect(page).toHaveURL(/\/training\?category=dinking$/);
   await expect(page.getByTestId("drill-filters").getByRole("button", { name: "Dinking", exact: true })).toHaveAttribute("aria-pressed", "true");

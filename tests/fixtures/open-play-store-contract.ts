@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { OpenPlaySession } from "@/lib/domain/open-play";
 import { openPlayStore } from "@/lib/domain/open-play-store";
 import type { DomainRepository } from "@/lib/domain/repositories";
-import type { PlayerRecord } from "@/lib/domain/types";
+import type { NewRosterEntry } from "@/lib/domain/types";
 
 /**
  * What the open play store saves and loads (#230), on any repository. It seeds through the
@@ -16,16 +16,14 @@ export function openPlayStoreContract(repository: () => DomainRepository | Promi
   const START = new Date("2026-12-20T18:00:00.000Z");
   const at = (minutes: number) => new Date(START.getTime() + minutes * 60_000);
 
-  const player = (id: string): PlayerRecord => ({
-    id, groupId: "g1", name: id, initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true, accountId: null,
-  });
+  const player = (id: string): NewRosterEntry => ({ id, groupId: "g1", name: id, active: true, accountId: null });
   const lineup = { team1PlayerIds: ["a", "b"], team2PlayerIds: ["c", "d"], team1Score: 11, team2Score: 6 };
   const roster = new Set(["a", "b", "c", "d"]);
 
   async function seed(): Promise<DomainRepository> {
     const repo = await repository();
     await repo.insertGroup({ id: "g1", name: "Open Club", createdAt: START, isPublic: false, ownerAccountId: null });
-    for (const id of ["a", "b", "c", "d"]) await repo.createPlayer(player(id));
+    for (const id of ["a", "b", "c", "d"]) await repo.createPlayer(player(id), { initialRating: 1000 });
     return repo;
   }
 

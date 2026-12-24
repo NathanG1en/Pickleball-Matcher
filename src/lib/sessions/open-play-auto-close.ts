@@ -4,8 +4,8 @@ import {
   openPlayShouldAutoClose,
   type OpenPlayActivity,
 } from "@/lib/domain/open-play";
-import { openPlayStore } from "@/lib/domain/open-play-store";
-import type { DomainRepository } from "@/lib/domain/repositories";
+import { openPlayStore, type OpenPlayStoreRepository } from "@/lib/domain/open-play-store";
+import type { PlayRepository, ReplayRepository, Transactional } from "@/lib/domain/repositories";
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import type { SessionGameRecord, SessionRecord } from "@/lib/domain/types";
 
@@ -40,8 +40,14 @@ export function viewOpenPlaySession(session: SessionRecord, games: readonly Acti
   return { ...session, status: "completed", endedAt, version: session.version + 1 };
 }
 
+/** What closing an inactive session needs: the open play store, its sync read and a replay (#290). */
+export type OpenPlayAutoCloseSteps = OpenPlayStoreRepository &
+  Pick<PlayRepository, "listOpenPlaySyncGames"> &
+  ReplayRepository;
+export type OpenPlayAutoCloseRepository = Transactional<OpenPlayAutoCloseSteps>;
+
 export async function autoCloseOpenPlaySessionIfInactive(
-  repository: DomainRepository,
+  repository: OpenPlayAutoCloseRepository,
   session: SessionRecord,
   now: Date,
 ): Promise<{ session: SessionRecord; closed: boolean }> {

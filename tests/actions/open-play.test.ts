@@ -21,7 +21,7 @@ import {
   shouldAutoCloseOpenPlay,
 } from "@/lib/sessions/open-play-auto-close";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
-import type { PlayerRecord } from "@/lib/domain/types";
+import type { NewRosterEntry } from "@/lib/domain/types";
 import { setTestDependencies } from "@/lib/server/dependencies";
 
 vi.mock("next/cache", () => ({
@@ -571,16 +571,13 @@ describe("Open Play Server Actions", () => {
     if (!successfulSubmitRes.ok) return;
 
     // Add a new player to the group roster who is NOT checked in
-    const newPlayer: PlayerRecord = {
+    const newPlayer: NewRosterEntry = {
       id: "p-not-checked-in",
       groupId: "g1",
       name: "Not Checked In",
-      initialRating: 1200,
-      rating: 1200,
-      ratedGamesPlayed: 0,
       active: true,
     };
-    await repository.createPlayer(newPlayer);
+    await repository.createPlayer(newPlayer, { initialRating: 1200 });
 
     // Attempt to update the game to swap in the un-checked-in player
     const updateRes = await updateOpenPlayGameAction({

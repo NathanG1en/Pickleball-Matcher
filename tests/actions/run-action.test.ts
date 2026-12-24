@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { actionErrorResult, guardAction, invalidInputResult, runAction, whenUniqueViolation } from "@/app/actions/action-result";
+import { actionErrorResult, domainRefusal, guardAction, invalidInputResult, runAction, whenUniqueViolation } from "@/app/actions/action-result";
 import { AuthorizationError } from "@/lib/auth/authorize";
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
 import { DomainError } from "@/lib/domain/errors";
 import { AppError } from "@/lib/errors/app-error";
 import { isUniqueViolation } from "@/lib/errors/unique-violation";
-import { PollError } from "@/lib/polls/repository";
+import { PollError } from "@/lib/polls/errors";
 
 vi.mock("server-only", () => ({}));
 
@@ -192,5 +192,27 @@ describe("actionErrorResult modes (#227) match the catch blocks they replace", (
     expect(actionErrorResult(new AuthorizationError(), { fallback: "F" }).error).toBe("Not authorized");
     expect(actionErrorResult(new AuthorizationError(), { fallback: "F", unauthorized: "U" }).error).toBe("U");
     vi.restoreAllMocks();
+  });
+});
+
+describe("refusals about a form field (#288)", () => {
+  const fieldRefusal = new DomainError("CONFLICT", "That email is already registered to another account.", { field: "email" });
+
+  it("shows the message beside its field", () => {
+    expect(actionErrorResult(fieldRefusal, { fallback: "Failed" })).toEqual({
+      ok: false,
+      error: "That email is already registered to another account.",
+      fieldErrors: { email: ["That email is already registered to another account."] },
+    });
+  });
+
+  it("stays hidden under hideErrorDetails unless the action opts in with domainRefusal", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(actionErrorResult(fieldRefusal, { fallback: "Failed", hideErrorDetails: true })).toEqual({ ok: false, error: "Failed" });
+    expect(actionErrorResult(new DomainError("NOT_FOUND", "Gone."), { fallback: "Failed", hideErrorDetails: true, onError: domainRefusal }))
+      .toEqual({ ok: false, error: "Gone." });
+    expect(actionErrorResult(new Error("Not signed in"), { fallback: "Failed", hideErrorDetails: true, onError: domainRefusal }))
+      .toEqual({ ok: false, error: "Failed" });
+    spy.mockRestore();
   });
 });

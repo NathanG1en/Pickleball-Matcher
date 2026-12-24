@@ -547,12 +547,9 @@ describe("SessionService", () => {
       id: "player-9",
       groupId: "group-1",
       name: "Kevin",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
     };
-    await repository.createPlayer(extraPlayer);
+    await repository.createPlayer(extraPlayer, { initialRating: 1000 });
 
     const session = await service.startSession({
       groupId: "group-1",
@@ -601,12 +598,9 @@ describe("SessionService", () => {
       id: "player-finnick",
       groupId: "group-1",
       name: "Finnick",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
     };
-    await repository.createPlayer(finnick);
+    await repository.createPlayer(finnick, { initialRating: 1000 });
 
     const session = await service.startSession({
       groupId: "group-1",

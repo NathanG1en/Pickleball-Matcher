@@ -111,6 +111,7 @@ Before creating a new UI element, check this inventory and reuse the existing pr
 | Icons (`*Icon`) | `src/components/ui/icons.tsx` | Shared SVG icon library — add new icons here rather than inlining duplicate SVGs |
 | `useDialogFocusTrap` | `src/components/ui/use-dialog-focus-trap.ts` | Focus trapping and restoration for custom dialogs |
 | `useTooltipPosition`, `calculateTooltipPosition` | `src/components/ui/use-tooltip-position.ts` | Viewport-safe floating tooltip positioning |
+| `useTimedToast` | `src/components/ui/use-timed-toast.ts` | Message state for a `Toast` that hides itself after a few seconds |
 
 ## 7. Touch Targets & Motion
 

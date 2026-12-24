@@ -4,7 +4,7 @@ import { can, getGroupAccess } from "@/app/actions/group-access";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { getActionRepository } from "./action-context";
-import type { ActionResult } from "./auth";
+import type { ActionResult } from "@/app/actions/action-result";
 import { DomainError } from "@/lib/domain/errors";
 import { PartnerRequestService } from "@/lib/domain/partner-request-service";
 import type { DomainRepository } from "@/lib/domain/repositories";

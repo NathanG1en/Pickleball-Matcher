@@ -31,8 +31,6 @@ export function FinishGoogleSignupForm({
   const [name, setName] = useState(suggestedName);
   const [gender, setGender] = useState<"male" | "female" | null>(null);
   const [rating, setRating] = useState(3.5);
-  const [customRating, setCustomRating] = useState(false);
-  const [customDuprInput, setCustomDuprInput] = useState("3.5");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[] | undefined>>({});
   const [pending, setPending] = useState(false);
@@ -52,10 +50,7 @@ export function FinishGoogleSignupForm({
     if (!gender) {
       clientErrors.gender = ["Choose male or female."];
     }
-    const dupr = customRating ? Number(customDuprInput) : rating;
-    if (customRating && (!customDuprInput.trim() || !Number.isFinite(dupr) || dupr < 2 || dupr > 8)) {
-      clientErrors.initialRating = ["Enter a rating between 2.0 and 8.0."];
-    }
+    const dupr = rating;
     if (Object.keys(clientErrors).length > 0 || !gender) {
       setFieldErrors(clientErrors);
       return;
@@ -160,48 +155,14 @@ export function FinishGoogleSignupForm({
         <RatingSlider
           id="finish-skill"
           label="Starting skill level"
-          required={!customRating}
+          required
           value={rating}
-          onChange={(value) => {
-            setRating(value);
-            if (!customRating) setCustomDuprInput(String(value));
-          }}
-          disabled={customRating}
+          onChange={setRating}
           dataTestId="finish-skill-slider"
-          showDescription={!customRating}
+          showDescription={true}
+          variant="compact"
         />
       </div>
-
-      <label className="flex items-center gap-2 text-sm font-bold text-black">
-        <input
-          type="checkbox"
-          checked={customRating}
-          onChange={(event) => {
-            setCustomRating(event.target.checked);
-            if (!event.target.checked) setCustomDuprInput(String(rating));
-          }}
-          className="h-4 w-4 accent-black"
-        />
-        I know my exact rating
-      </label>
-
-      {customRating && (
-        <FormField id="finish-custom-rating" label="Rating (2.0 – 8.0)" required error={fieldErrors.initialRating?.[0]}>
-          <Input
-            id="finish-custom-rating"
-            type="number"
-            inputMode="decimal"
-            required
-            min={2.0}
-            max={8.0}
-            step={0.001}
-            value={customDuprInput}
-            onChange={(event) => setCustomDuprInput(event.target.value)}
-            hasError={Boolean(fieldErrors.initialRating?.length)}
-            aria-describedby={fieldErrors.initialRating?.length ? "finish-custom-rating-error" : undefined}
-          />
-        </FormField>
-      )}
 
       <Button type="submit" variant="primary" size="lg" disabled={pending} className="min-h-11 w-full text-lg">
         {pending ? "Creating account…" : "Let's play →"}

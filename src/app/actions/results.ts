@@ -8,7 +8,7 @@ import {
   requireOrganizer,
 } from "@/app/actions/action-context";
 import { canReviseCompletedSession, SESSION_REVISION_WINDOW_CLOSED_ERROR } from "@/app/actions/session-revision";
-import type { ActionResult } from "@/app/actions/auth";
+import type { ActionResult } from "@/app/actions/action-result";
 import type { MatchRecord } from "@/lib/domain/types";
 import {
   cancelMatchSchema,

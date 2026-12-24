@@ -1005,11 +1005,8 @@ describe("GroupOrganizersPanel and Actions", () => {
         id: "p_guest_0",
         groupId: "g1",
         name: "Zero Games Guest",
-        initialRating: 1000,
-        rating: 1000,
-        ratedGamesPlayed: 0,
         active: true,
-      });
+      }, { initialRating: 1000 });
 
       const result = await removeGroupPlayerAction({ groupId: "g1", playerId: "p_guest_0" });
       expect(result.ok).toBe(true);
@@ -1024,11 +1021,10 @@ describe("GroupOrganizersPanel and Actions", () => {
         id: "p_guest_played",
         groupId: "g1",
         name: "Played Guest",
-        initialRating: 1000,
-        rating: 1050,
-        ratedGamesPlayed: 3,
         active: true,
-      });
+      }, { initialRating: 1000 });
+      // Three rated games on the guest profile's rating.
+      Object.assign(repository.state.guestAccounts.find((g) => g.id === "guest_p_guest_played")!, { rating: 1050, ratedGamesPlayed: 3 });
 
       const result = await removeGroupPlayerAction({ groupId: "g1", playerId: "p_guest_played" });
       expect(result.ok).toBe(true);

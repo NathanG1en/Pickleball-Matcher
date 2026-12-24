@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import { replayRatings } from "@/lib/domain/rating-replay";
 import { calculateSynergyReplay } from "@/lib/domain/synergy-replay";
-import type { GroupRecord, PlayerAccountRecord, PlayerRecord } from "@/lib/domain/types";
+import type { GroupRecord, NewRosterEntry, PlayerAccountRecord } from "@/lib/domain/types";
 import { GuestIdentityService } from "@/lib/domain/guest-identity-service";
 
 function makeGroup(id: string, name: string, ownerAccountId: string): GroupRecord {
@@ -41,12 +41,9 @@ describe("Scoped Guest Accounts", () => {
       groupId: "g1",
       name: "Jordan Guest",
       gender: "male",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: null,
-    });
+    }, { initialRating: 1000 });
 
     const players = await repo.listPlayers("g1");
     expect(players).toHaveLength(1);
@@ -109,12 +106,9 @@ describe("Scoped Guest Accounts", () => {
       id: "p_guest_g1",
       groupId: "g1",
       name: "Shared Guest",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: null,
-    });
+    }, { initialRating: 1000 });
     const g1Guest = (await repo.listPlayers("g1")).find((p) => p.id === "p_guest_g1")!;
     const g2Guest = await repo.addGuestAccountToGroup(g1Guest.guestAccountId!, "g2");
     expect(g2Guest?.guestAccountId).toBe(g1Guest.guestAccountId);
@@ -183,32 +177,23 @@ describe("Scoped Guest Accounts", () => {
       id: "p_known",
       groupId: "g2",
       name: "Known Guest",
-      initialRating: 1050,
-      rating: 1050,
-      ratedGamesPlayed: 2,
       active: true,
       accountId: null,
-    });
+    }, { initialRating: 1050 });
     await repo.createPlayer({
       id: "p_member_group_guest",
       groupId: "g_member_only",
       name: "Member Group Guest",
-      initialRating: 1020,
-      rating: 1020,
-      ratedGamesPlayed: 1,
       active: true,
       accountId: null,
-    });
+    }, { initialRating: 1020 });
     await repo.createPlayer({
       id: "p_unknown",
       groupId: "g_stranger",
       name: "Stranger Guest",
-      initialRating: 1100,
-      rating: 1100,
-      ratedGamesPlayed: 4,
       active: true,
       accountId: null,
-    });
+    }, { initialRating: 1100 });
 
     const shared = await repo.listSharedGroupGuests("acc_org", "g1");
     expect(shared.map((g) => g.name)).toEqual(["Known Guest"]);
@@ -221,28 +206,22 @@ describe("Scoped Guest Accounts", () => {
       playerAccounts: [makeAccount("acc_host", "host", "Host")],
     });
 
-    const gA: PlayerRecord = {
+    const gA: NewRosterEntry = {
       id: "p_ga",
       groupId: "g1",
       name: "Alex A",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: null,
     };
-    const gB: PlayerRecord = {
+    const gB: NewRosterEntry = {
       id: "p_gb",
       groupId: "g1",
       name: "Alex B",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: null,
     };
-    await repo.createPlayer(gA);
-    await repo.createPlayer(gB);
+    await repo.createPlayer(gA, { initialRating: 1000 });
+    await repo.createPlayer(gB, { initialRating: 1000 });
 
     // Put both guests in the exact same match -> linking must be rejected
     repo.state.matchPlayers.push(
@@ -278,12 +257,9 @@ describe("Scoped Guest Accounts", () => {
       id: "p_source_g1",
       groupId: "g1",
       name: "Source Guest",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: null,
-    });
+    }, { initialRating: 1000 });
     const sourceInG2 = await repo.addGuestAccountToGroup("guest_p_source_g1", "g2");
     for (const [id, name] of [
       ["p_partner", "Partner"],
@@ -294,23 +270,17 @@ describe("Scoped Guest Accounts", () => {
         id,
         groupId: "g2",
         name,
-        initialRating: 1000,
-        rating: 1000,
-        ratedGamesPlayed: 0,
         active: true,
         accountId: null,
-      });
+      }, { initialRating: 1000 });
     }
     await repo.createPlayer({
       id: "p_target_g3",
       groupId: "g3",
       name: "Target Guest",
-      initialRating: 1200,
-      rating: 1200,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: null,
-    });
+    }, { initialRating: 1200 });
     repo.state.replayMatches.push({
       id: "m_source_g2",
       groupId: "g2",
@@ -365,12 +335,9 @@ describe("Scoped Guest Accounts", () => {
       id: "p_guest",
       groupId: "g1",
       name: "Guest",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: null,
-    });
+    }, { initialRating: 1000 });
 
     repo.state.matchPlayers.push(
       { matchId: "m_same", playerId: "p_host", team: 1, ratingBefore: 1000, ratingAfter: 1010 },
@@ -394,12 +361,9 @@ describe("Scoped Guest Accounts", () => {
       id: "p_guest_g1",
       groupId: "g1",
       name: "Traveler",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: null,
-    });
+    }, { initialRating: 1000 });
     const g2Guest = await repo.addGuestAccountToGroup("guest_p_guest_g1", "g2");
 
     repo.state.matches.push(
@@ -444,12 +408,9 @@ describe("Scoped Guest Accounts", () => {
       id: "p_guest_g1",
       groupId: "g1",
       name: "Stat Guest",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: null,
-    });
+    }, { initialRating: 1000 });
     const g2Guest = await repo.addGuestAccountToGroup("guest_p_guest_g1", "g2");
 
     const emptyBreakdown = {
@@ -535,12 +496,9 @@ describe("Scoped Guest Accounts", () => {
       id: "p_guest_g1",
       groupId: "g1",
       name: "Jordan Guest",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: null,
-    });
+    }, { initialRating: 1000 });
     await repo.addGuestAccountToGroup("guest_p_guest_g1", "g2");
 
     const claimed = await new GuestIdentityService(repo).claimGuestAccount("guest_p_guest_g1", "acc_claimer");
@@ -582,12 +540,9 @@ describe("Scoped Guest Accounts", () => {
       id: "p_guest",
       groupId: "g1",
       name: "Guest",
-      initialRating: 1000,
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: null,
-    });
+    }, { initialRating: 1000 });
 
     repo.state.matchPlayers.push(
       { matchId: "m_same", playerId: "p_claimer", team: 1, ratingBefore: 1000, ratingAfter: 1010 },
@@ -609,24 +564,18 @@ describe("Scoped Guest Accounts", () => {
       id: "p_source",
       groupId: "g1",
       name: "Alex Source",
-      initialRating: 1000, // 3.5 DUPR
-      rating: 1000,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: null,
       initialRatingEdited: true,
-    });
+    }, { initialRating: 1000 }); // 3.5 DUPR
     await repo.createPlayer({
       id: "p_target",
       groupId: "g1",
       name: "Alex Target",
-      initialRating: 1200, // 4.0 DUPR
-      rating: 1200,
-      ratedGamesPlayed: 0,
       active: true,
       accountId: null,
       initialRatingEdited: false,
-    });
+    }, { initialRating: 1200 }); // 4.0 DUPR
 
     const merged = await new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "p_source", "guest_p_target", {
       startingRatingSource: "source",

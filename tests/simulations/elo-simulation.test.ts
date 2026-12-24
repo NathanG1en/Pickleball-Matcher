@@ -100,11 +100,8 @@ describe("Pickleball Elo Simulation Test", () => {
         id: player.id,
         groupId,
         name: player.name,
-        initialRating: player.startingAppElo,
-        rating: player.startingAppElo,
-        ratedGamesPlayed: 0,
         active: true,
-      });
+      }, { initialRating: player.startingAppElo });
     }
 
     const sessionsAttended = new Map<string, number>();

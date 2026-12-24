@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
 import type { DomainRepository } from "@/lib/domain/repositories";
-import type { PlayerAccountRecord, PlayerRecord } from "@/lib/domain/types";
+import type { NewRosterEntry, PlayerAccountRecord, PlayerRecord } from "@/lib/domain/types";
 import { GUEST_RULES_EXPECTED } from "./guest-rules-expected";
 import { GuestIdentityService } from "@/lib/domain/guest-identity-service";
 
@@ -24,8 +24,8 @@ export function guestRulesContract(repository: () => DomainRepository | Promise<
     id, username: id.replace("acc_", ""), name, gender, skillLevel: "intermediate", initialRating,
     rating: initialRating, ratedGamesPlayed: 0, createdAt: at,
   });
-  const player = (id: string, groupId: string, name: string, initialRating: number, extra: Partial<PlayerRecord> = {}): PlayerRecord => ({
-    id, groupId, name, initialRating, rating: initialRating, ratedGamesPlayed: 0, active: true, accountId: null, ...extra,
+  const player = (id: string, groupId: string, name: string, extra: Partial<NewRosterEntry> = {}): NewRosterEntry => ({
+    id, groupId, name, active: true, accountId: null, ...extra,
   });
 
   /**
@@ -40,10 +40,10 @@ export function guestRulesContract(repository: () => DomainRepository | Promise<
     for (const [id, name] of [["g1", "Tuesday"], ["g2", "Saturday"]]) {
       await repo.insertGroup({ id, name, createdAt: at, isPublic: false, ownerAccountId: null });
     }
-    await repo.createPlayer(player("riley_g1", "g1", "Riley", 1200, { accountId: "acc_riley", gender: "female" }));
-    await repo.createPlayer(player("gus", "g1", "Gus", 900));
-    await repo.createPlayer(player("hal", "g1", "Hal", 1100, { gender: "male" }));
-    for (const id of ["f1", "f2", "f3", "f4"]) await repo.createPlayer(player(id, "g1", id.toUpperCase(), 1000));
+    await repo.createPlayer(player("riley_g1", "g1", "Riley", { accountId: "acc_riley", gender: "female" }));
+    await repo.createPlayer(player("gus", "g1", "Gus"), { initialRating: 900 });
+    await repo.createPlayer(player("hal", "g1", "Hal", { gender: "male" }), { initialRating: 1100 });
+    for (const id of ["f1", "f2", "f3", "f4"]) await repo.createPlayer(player(id, "g1", id.toUpperCase()), { initialRating: 1000 });
 
     await repo.insertSession(
       { id: "s1", groupId: "g1", courtCount: 1, status: "active", currentRoundNumber: 2, startedAt: at, endedAt: null, version: 1 },
@@ -143,10 +143,10 @@ export function guestRulesContract(repository: () => DomainRepository | Promise<
     expect(await view(repo)).toEqual(before);
   });
 
-  it("returns null when linking an account player or an unknown account", async () => {
+  it("refuses to link an account player or an unknown account", async () => {
     const repo = await seed();
-    expect(await new GuestIdentityService(repo).linkGuestPlayer("g1", "riley_g1", "acc_sam")).toBeNull();
-    expect(await new GuestIdentityService(repo).linkGuestPlayer("g1", "hal", "acc_missing")).toBeNull();
+    await expect(new GuestIdentityService(repo).linkGuestPlayer("g1", "riley_g1", "acc_sam")).rejects.toThrow("Unable to link guest player to that account.");
+    await expect(new GuestIdentityService(repo).linkGuestPlayer("g1", "hal", "acc_missing")).rejects.toThrow("Unable to link guest player to that account.");
   });
 
   it("claims a guest profile across groups, folding where the account plays and converting elsewhere", async () => {
@@ -162,7 +162,7 @@ export function guestRulesContract(repository: () => DomainRepository | Promise<
     const before = await view(repo);
     await expect(new GuestIdentityService(repo).claimGuestAccount("guest_f1", "acc_riley")).rejects.toThrow("Cannot claim: this guest and your account played in the same match.");
     expect(await view(repo)).toEqual(before);
-    expect(await new GuestIdentityService(repo).claimGuestAccount("guest_missing", "acc_riley")).toBeNull();
+    await expect(new GuestIdentityService(repo).claimGuestAccount("guest_missing", "acc_riley")).rejects.toThrow("Unable to claim this guest profile.");
   });
 
   it("links a guest to another guest profile in the same group, keeping the source starting rating when asked", async () => {
@@ -173,7 +173,7 @@ export function guestRulesContract(repository: () => DomainRepository | Promise<
 
   it("links a guest from another group to a guest profile, keeping the target starting rating by default", async () => {
     const repo = await seed();
-    await repo.createPlayer(player("kim", "g2", "Kim", 1300, { gender: "female" }));
+    await repo.createPlayer(player("kim", "g2", "Kim", { gender: "female" }), { initialRating: 1300 });
     await check("guestLinkTarget.result", await brief(await new GuestIdentityService(repo).linkGuestToGuestAccount("g2", "kim", "guest_gus")));
     await check("guestLinkTarget.view", await view(repo));
   });
@@ -185,7 +185,7 @@ export function guestRulesContract(repository: () => DomainRepository | Promise<
     expect(await view(repo)).toEqual(before);
     expect((await new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "gus", "guest_gus"))?.id).toBe("gus");
     expect(await view(repo)).toEqual(before);
-    expect(await new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "riley_g1", "guest_gus")).toBeNull();
+    await expect(new GuestIdentityService(repo).linkGuestToGuestAccount("g1", "riley_g1", "guest_gus")).rejects.toThrow("Unable to link to that guest profile.");
   });
 
   it("merges guest duplicates into one roster entry under a trimmed name", async () => {

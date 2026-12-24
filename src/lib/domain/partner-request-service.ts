@@ -1,22 +1,36 @@
-import type { DomainRepository } from "./repositories";
+import type { GroupRepository, PlayRepository, Transactional } from "./repositories";
 import type { PartnerRequestRecord, SessionRecord } from "./types";
-import { DomainError } from "./errors";
+import { invalid } from "./errors";
 import { canonicalPairs } from "@/lib/matchmaking/stay-together";
 
-const invalid = (message: string): never => { throw new DomainError("INVALID_STATE", message); };
+/** The play and roster steps partner requests use (#290). */
+export type PartnerRequestRepository = Transactional<
+  Pick<
+    PlayRepository,
+    | "getSession"
+    | "updateSession"
+    | "listAttendance"
+    | "lockPartnerRequests"
+    | "listPartnerRequests"
+    | "getPartnerRequest"
+    | "insertPartnerRequest"
+    | "updatePartnerRequest"
+  > &
+    Pick<GroupRepository, "listPlayers">
+>;
 
 /** Caller actions enforce identity/organizer authorization; this service enforces transitions. */
 export class PartnerRequestService {
-  constructor(private readonly repository: DomainRepository, private readonly dependencies: { now(): Date; nextRequestId(): string }) {}
+  constructor(private readonly repository: PartnerRequestRepository, private readonly dependencies: { now(): Date; nextRequestId(): string }) {}
 
-  private async activeSession(repository: DomainRepository, sessionId: string): Promise<SessionRecord> {
+  private async activeSession(repository: PartnerRequestRepository, sessionId: string): Promise<SessionRecord> {
     const session = await repository.getSession(sessionId);
     if (!session) return invalid("Session not found.");
     if (session.status !== "active") return invalid("The session has ended.");
     if (session.type === "open_play") return invalid("Partner requests are available in normal sessions only.");
     return session;
   }
-  private async eligible(repository: DomainRepository, session: SessionRecord, a: string, b: string): Promise<void> {
+  private async eligible(repository: PartnerRequestRepository, session: SessionRecord, a: string, b: string): Promise<void> {
     if (a === b) return invalid("Choose a different player as your partner.");
     const [players, attendance] = await Promise.all([repository.listPlayers(session.groupId), repository.listAttendance(session.id)]);
     for (const id of [a, b]) {
@@ -24,7 +38,7 @@ export class PartnerRequestService {
     }
     if ((session.stayTogetherPairs ?? []).some(pair => pair.includes(a) || pair.includes(b))) return invalid("One of these players already has a Stay Together partner. Ask an organizer to change the pair first.");
   }
-  private async pending(repository: DomainRepository, sessionId: string, requestId: string): Promise<PartnerRequestRecord> {
+  private async pending(repository: PartnerRequestRepository, sessionId: string, requestId: string): Promise<PartnerRequestRecord> {
     const request = await repository.getPartnerRequest(requestId);
     if (!request || request.sessionId !== sessionId) return invalid("Request not found in this session.");
     if (request.status !== "pending") return invalid("This request is no longer pending. Refresh to see the decision.");

@@ -19,6 +19,7 @@ import { viewOpenPlaySession } from "@/lib/sessions/open-play-auto-close";
 
 // Every change below is one transactional use case in lib/domain/open-play-service.ts (#225);
 // these actions parse input, identify the caller and refresh the pages that show the result.
+// The service throws DomainError for a refusal and runAction answers with its message (#289).
 
 function openPlayService(): OpenPlayService {
   return new OpenPlayService(getActionRepository(), defaultDependencies);
@@ -38,9 +39,9 @@ export async function startOpenPlaySessionAction(
     invalid: "Invalid group identifier",
     fallback: "Failed to start open play session",
   }, async (data) => {
-    const result = await openPlayService().start(await getGroupAccess(data.groupId), data);
-    if (result.ok) revalidatePath(`/g/${data.groupId}`);
-    return result;
+    const session = await openPlayService().start(await getGroupAccess(data.groupId), data);
+    revalidatePath(`/g/${data.groupId}`);
+    return { ok: true, data: session };
   });
 }
 
@@ -57,10 +58,9 @@ export async function joinOpenPlaySessionAction(
     invalid: "Invalid parameters",
     fallback: "Failed to join open play session",
   }, async (data) => {
-    const result = await openPlayService().join(await getGroupAccess(data.groupId), data);
-    if (!result.ok) return result;
+    const session = await openPlayService().join(await getGroupAccess(data.groupId), data);
     revalidatePath(`/g/${data.groupId}`);
-    revalidatePath(`/g/${data.groupId}/sessions/${result.data.id}`);
+    revalidatePath(`/g/${data.groupId}/sessions/${session.id}`);
     return { ok: true, data: undefined };
   });
 }
@@ -79,9 +79,8 @@ export async function addOpenPlayPlayerAction(
     invalid: "Invalid parameters",
     fallback: "Failed to add player to session",
   }, async (data) => {
-    const result = await openPlayService().addPlayer(await getGroupAccess(data.groupId), data);
-    if (!result.ok) return result;
-    revalidatePath(`/g/${data.groupId}/sessions/${result.data.id}`);
+    const session = await openPlayService().addPlayer(await getGroupAccess(data.groupId), data);
+    revalidatePath(`/g/${data.groupId}/sessions/${session.id}`);
     return { ok: true, data: undefined };
   });
 }
@@ -110,25 +109,21 @@ export async function addOpenPlayGuestAction(
     fallback: "Failed to add guest to session",
   }, async (data) => {
     const initialRating = data.initialRating ?? 1000;
-    const guest: PlayerRecord = {
-      id: `p_${randomUUID().slice(0, 10)}`,
-      groupId: data.groupId,
-      name: data.guestName,
-      gender: data.gender,
-      initialRating,
-      rating: initialRating,
-      ratedGamesPlayed: 0,
-      active: true,
-    };
-    const result = await openPlayService().addGuest(await getGroupAccess(data.groupId), {
+    const { session, guest } = await openPlayService().addGuest(await getGroupAccess(data.groupId), {
       groupId: data.groupId,
       sessionId: data.sessionId,
-      guest,
+      guest: {
+        id: `p_${randomUUID().slice(0, 10)}`,
+        groupId: data.groupId,
+        name: data.guestName,
+        gender: data.gender,
+        active: true,
+      },
+      initialRating,
     });
-    if (!result.ok) return result;
     revalidatePath(`/g/${data.groupId}`);
-    revalidatePath(`/g/${data.groupId}/sessions/${result.data.session.id}`);
-    return { ok: true, data: result.data.guest };
+    revalidatePath(`/g/${data.groupId}/sessions/${session.id}`);
+    return { ok: true, data: guest };
   });
 }
 
@@ -146,9 +141,8 @@ export async function removeOpenPlayPlayerAction(
     invalid: "Invalid parameters",
     fallback: "Failed to remove player from session",
   }, async (data) => {
-    const result = await openPlayService().removePlayer(await getGroupAccess(data.groupId), data);
-    if (!result.ok) return result;
-    revalidatePath(`/g/${data.groupId}/sessions/${result.data.id}`);
+    const session = await openPlayService().removePlayer(await getGroupAccess(data.groupId), data);
+    revalidatePath(`/g/${data.groupId}/sessions/${session.id}`);
     return { ok: true, data: undefined };
   });
 }
@@ -188,10 +182,9 @@ export async function submitOpenPlayGameAction(
     invalid: { firstIssue: "Invalid game submission." },
     fallback: "Failed to submit game score",
   }, async (data) => {
-    const result = await openPlayService().submitGame(await getGroupAccess(data.groupId), data);
-    if (!result.ok) return result;
-    revalidateGamePages(data.groupId, result.data.session);
-    return { ok: true, data: result.data.match };
+    const { session, match } = await openPlayService().submitGame(await getGroupAccess(data.groupId), data);
+    revalidateGamePages(data.groupId, session);
+    return { ok: true, data: match };
   });
 }
 
@@ -234,10 +227,9 @@ export async function updateOpenPlayGameAction(
     invalid: { firstIssue: "Invalid game edit submission." },
     fallback: "Failed to update game",
   }, async (data) => {
-    const result = await openPlayService().updateGame(await getGroupAccess(data.groupId), data);
-    if (!result.ok) return result;
-    revalidateGamePages(data.groupId, result.data.session);
-    return { ok: true, data: result.data.match };
+    const { session, match } = await openPlayService().updateGame(await getGroupAccess(data.groupId), data);
+    revalidateGamePages(data.groupId, session);
+    return { ok: true, data: match };
   });
 }
 
@@ -330,10 +322,9 @@ export async function deleteOpenPlayGameAction(
     invalid: "Invalid parameters",
     fallback: "Failed to delete game",
   }, async (data) => {
-    const result = await openPlayService().deleteGame(await getGroupAccess(data.groupId), data);
-    if (!result.ok) return result;
-    revalidateSessionHistory(data.groupId, result.data.session.id);
-    return { ok: true, data: { id: result.data.id } };
+    const { session, id } = await openPlayService().deleteGame(await getGroupAccess(data.groupId), data);
+    revalidateSessionHistory(data.groupId, session.id);
+    return { ok: true, data: { id } };
   });
 }
 
@@ -393,9 +384,8 @@ export async function updateOpenPlaySessionDateAction(
     invalid: "Invalid parameters",
     fallback: "Failed to update session date",
   }, async (data) => {
-    const result = await openPlayService().changeDate(await getGroupAccess(data.groupId), data);
-    if (!result.ok) return result;
-    revalidateSessionHistory(data.groupId, result.data.id);
-    return result;
+    const session = await openPlayService().changeDate(await getGroupAccess(data.groupId), data);
+    revalidateSessionHistory(data.groupId, session.id);
+    return { ok: true, data: session };
   });
 }

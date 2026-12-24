@@ -12,7 +12,7 @@ import { AuthorizationError } from "@/lib/auth/authorize";
 import { RepositoryConflictError } from "@/lib/db/postgres-repositories";
 import { DomainError } from "@/lib/domain/errors";
 import { isInfrastructureError, publicErrorMessage } from "@/lib/errors/public-error";
-import { PollError } from "@/lib/polls/repository";
+import { PollError } from "@/lib/polls/errors";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 
 function postgresError() {

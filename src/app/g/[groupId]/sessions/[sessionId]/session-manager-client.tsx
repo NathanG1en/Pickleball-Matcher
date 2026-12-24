@@ -1,101 +1,56 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useReducer, useRef, useTransition, useSyncExternalStore } from "react";
-import { SessionGroupBadge } from "@/components/sessions/session-summary-parts";
+import React, { useState, useEffect, useMemo, useReducer, useTransition } from "react";
 import { canonicalPairs } from "@/lib/matchmaking/stay-together";
-import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import { useRouter } from "next/navigation";
-
-import {
-  addSessionGuestAction,
-  changeAttendanceAction,
-  completeRoundAction,
-  endSessionAction,
-  proposeRoundAction,
-  reshuffleRoundAction,
-  saveAndStartNextRoundAction,
-  setMyAttendanceAction,
-  startRoundAction,
-  undoLatestRoundAction,
-  updateCourtConfigAction,
-  updateStayTogetherPairsAction,
-} from "@/app/actions/sessions";
-import { getCourtRebalanceChoices, type CourtChoice } from "@/lib/matchmaking/court-rebalance";
-import { candidateKey } from "@/lib/matchmaking/generate-round";
-import { proposeRoundFromSnapshot } from "@/lib/matchmaking/proposal";
-import { cancelMatchAction, recordMultipleResultsAction, recordResultAction } from "@/app/actions/results";
 import type { ResolvedUiPreferences } from "@/lib/preferences/ui-preferences";
-import { isPickleScore } from "@/components/results/pickle-celebration";
-import { RoundGenerationIndicator } from "@/components/rounds/round-generation-indicator";
 import { CurrentRoundView } from "@/components/rounds/current-round";
-import { CourtAdjustmentModal } from "@/components/rounds/court-adjustment-modal";
-import { ResultsEntryView, cancelMatchWarning, type MatchScoreEntry, type ScoreDrafts } from "@/components/results/results-entry";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
-import { endSessionWarning } from "@/components/groups/end-session-now-button";
-import { markSessionEnded } from "@/lib/animations/session-signoff";
+import { ResultsEntryView, type MatchScoreEntry, type ScoreDrafts } from "@/components/results/results-entry";
 import { isStaleSessionError } from "@/lib/sessions/stale-session";
-import { Button, Toast } from "@/components/ui";
-import { ClientDate } from "@/components/ui/client-date-time";
-import { BackButton } from "@/components/ui/back-button";
-import { GearIcon } from "@/components/ui/icons";
-import {
-  sortPlayersWithPinned,
-  usePinnedPlayerIds,
-} from "@/components/players/pinned-players";
+import { Toast } from "@/components/ui";
+import { usePinnedPlayerIds } from "@/components/players/pinned-players";
 import type {
   AttendanceRecord,
-  MatchPlayerRecord,
   PartnerRequestRecord,
-  MatchRecord,
   PlayerRecord,
   RoundProposal,
   SessionRecord,
   StartedRoundRecord,
 } from "@/lib/domain/types";
-import { SessionNameEditor } from "@/components/sessions/session-name-editor";
-import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
 import { CompletedSessionView } from "@/components/sessions/completed-session-view";
 import { liveSessionReducer } from "@/lib/rounds/live-session-reducer";
 import { useSessionUiPreferences } from "@/components/sessions/use-session-ui-preferences";
-import { useStickyBelowNav } from "@/components/ui/use-sticky-below-nav";
-import {
-  addCourt,
-  courtCapacity,
-  isCourtChoiceCurrent,
-  isCourtSetupChanged,
-  removeCourt,
-  resizeCourt,
-  sessionCourtSizes,
-  type CourtSetup,
-  type CourtSize,
-} from "@/lib/sessions/court-config";
 import { HistoricalMatchCard } from "@/components/sessions/historical-match-card";
 import { PastRoundsSection } from "@/components/sessions/past-rounds-section";
-import { SessionAttendanceTab } from "@/components/sessions/settings/session-attendance-tab";
-import { SessionCourtsTab } from "@/components/sessions/settings/session-courts-tab";
-import { SessionPartnersTab } from "@/components/sessions/settings/session-partners-tab";
-import { SessionPreferencesTab } from "@/components/sessions/settings/session-preferences-tab";
-import { SessionSettingsModal, type SessionSettingsTab } from "@/components/sessions/settings/session-settings-modal";
 import { AddPickupGameModal } from "@/components/sessions/add-pickup-game-modal";
-import { clearLineupDraft, lineupDraftKey } from "@/lib/rounds/lineup-draft";
-import {
-  clearLineupChoice,
-  defaultLineupSeed,
-  parseLineupChoice,
-  readLineupChoiceSnapshot,
-  saveLineupChoice,
-  subscribeLineupChoice,
-} from "@/lib/rounds/lineup-seed";
-import { editLineupWarning, keptLineupFromRound, proposalFromKeptLineup } from "@/lib/rounds/kept-lineup";
-import { createIdempotencyKey } from "@/lib/utils/idempotency";
+import type { SessionSettingsTab } from "@/components/sessions/settings/session-settings-modal";
+import { lineupDraftKey } from "@/lib/rounds/lineup-draft";
 import type { PairSynergiesMap } from "@/lib/synergy/lineup";
 import { formatSessionDate } from "@/lib/utils/date";
 import { useHydrated } from "@/lib/utils/hydration";
-import { buildSessionLiveStamp } from "@/lib/sessions/live-stamp";
-import { readScoreDrafts, scoreDraftsKey, writeScoreDrafts } from "@/lib/rounds/score-drafts";
 import { buildPlayCounts } from "@/lib/sessions/play-count";
 import { useLiveSessionSync } from "@/lib/sessions/use-live-session-sync";
+import {
+  buildScoreRows,
+  countUnsavedScores,
+  inProgressMatches,
+  matchTeamNames,
+  sessionResultsText,
+  sittingStayTogetherPlayer,
+} from "@/lib/sessions/live-session-view";
+import { useNextLineup } from "@/components/sessions/live/use-next-lineup";
+import { usePersistedScoreDrafts } from "@/components/sessions/live/use-persisted-score-drafts";
+import { useSessionSettings } from "@/components/sessions/live/use-session-settings";
+import { useAttendanceEditor } from "@/components/sessions/live/use-attendance-editor";
+import { useRoundActions } from "@/components/sessions/live/use-round-actions";
+import { useHistoricalMatchEdit } from "@/components/sessions/live/use-historical-match-edit";
+import { MyAttendanceSection, useMyAttendance } from "@/components/sessions/live/my-attendance-section";
+import { LiveSessionTopBar } from "@/components/sessions/live/live-session-top-bar";
+import { ActiveSessionHeader } from "@/components/sessions/live/active-session-header";
+import { OverCapacityNotice } from "@/components/sessions/live/over-capacity-notice";
+import { WaitingForRoundCard } from "@/components/sessions/live/waiting-for-round-card";
+import { CancelMatchDialog, RoundConfirmDialog } from "@/components/sessions/live/live-session-confirm-dialogs";
+import { LiveSessionSettings } from "@/components/sessions/live/live-session-settings";
 
 export type { SessionSettingsTab } from "@/components/sessions/settings/session-settings-modal";
 
@@ -122,13 +77,29 @@ export interface SessionManagerClientProps {
   readonly initialUiPreferences?: ResolvedUiPreferences | null;
 }
 
+/** One empty list, so a missing attendance prop keeps the same identity between renders. */
+const NO_ATTENDANCE: readonly AttendanceRecord[] = [];
+
+/** Downloads text as a file. */
+function downloadText(fileName: string, text: string) {
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 export function SessionManagerClient({
   groupId,
   groupName,
-  session,
-  players,
-  attendance = [],
-  startedRounds,
+  session: serverSession,
+  players: serverPlayers,
+  attendance: serverAttendance = NO_ATTENDANCE,
+  startedRounds: serverStartedRounds,
   initialProposal,
   partnerRequests = [],
   initialProposalError = null,
@@ -147,6 +118,16 @@ export function SessionManagerClient({
   const router = useRouter();
   const isHydrated = useHydrated();
 
+  // Players watching a live session follow the organizer's round changes, scores,
+  // and session end without reloading: the poll's changes replace the server render's
+  // values in place (#233). Organizers already refresh after their own actions, and
+  // polling under them could disturb score drafts mid-entry (#286).
+  const { session, players, attendance, startedRounds } = useLiveSessionSync({
+    enabled: !canManage,
+    groupId,
+    server: { session: serverSession, players: serverPlayers, attendance: serverAttendance, startedRounds: serverStartedRounds },
+  });
+
   const [prevPlayers, setPrevPlayers] = useState(players);
   const [sessionPlayers, setSessionPlayers] = useState(players);
   if (players !== prevPlayers) {
@@ -154,17 +135,10 @@ export function SessionManagerClient({
     setSessionPlayers(players);
   }
 
-  const [guestName, setGuestName] = useState("");
-  const [guestGender, setGuestGender] = useState<"male" | "female">("male");
-  const [guestRating, setGuestRating] = useState(3.5);
-  const [isAddGuestOpen, setIsAddGuestOpen] = useState(initialAddGuestOpen);
-  const [isAddingGuest, setIsAddingGuest] = useState(false);
   const [successToast, setSuccessToast] = useState<string | null>(null);
-
   const showToast = (msg: string) => {
     setSuccessToast(msg);
   };
-
   useEffect(() => {
     if (!successToast) return;
     const timeoutId = setTimeout(() => {
@@ -173,34 +147,7 @@ export function SessionManagerClient({
     return () => clearTimeout(timeoutId);
   }, [successToast]);
 
-  // Players watching a live session follow the organizer's round changes, scores,
-  // and session end without reloading. Organizers already refresh after their own
-  // actions, and polling under them could disturb score drafts mid-entry.
-  const liveStamp = useMemo(() => buildSessionLiveStamp(session, startedRounds), [session, startedRounds]);
-  useLiveSessionSync({
-    enabled: !canManage && session.status === "active",
-    groupId,
-    sessionId: session.id,
-    stamp: liveStamp,
-  });
-
   const pinnedPlayerIds = usePinnedPlayerIds(groupId, sessionPlayers);
-  const [attendanceSearchQuery, setAttendanceSearchQuery] = useState("");
-
-  const sortedPlayers = useMemo(
-    () =>
-      sortPlayersWithPinned(
-        sessionPlayers.filter((p) => p.active),
-        pinnedPlayerIds,
-      ),
-    [sessionPlayers, pinnedPlayerIds],
-  );
-
-  const displayedAttendancePlayers = useMemo(() => {
-    const q = attendanceSearchQuery.trim().toLowerCase();
-    if (!q) return sortedPlayers;
-    return sortedPlayers.filter((p) => p.name.toLowerCase().includes(q));
-  }, [sortedPlayers, attendanceSearchQuery]);
 
   const [prevSession, setPrevSession] = useState(session);
   // The round lifecycle: session, rounds, attendance, next lineup and unsaved scores (#233).
@@ -214,7 +161,6 @@ export function SessionManagerClient({
   const currentSession = live.session;
   const localStartedRounds = live.rounds;
   const currentAttendance = live.attendance;
-  const regeneratedProposal = live.proposal;
   const scoreDrafts: ScoreDrafts = live.drafts;
   const [sessionName, setSessionName] = useState(session.name ?? null);
   if (session !== prevSession) {
@@ -242,14 +188,12 @@ export function SessionManagerClient({
     setIsAwaitingFreshLineup(false);
   }
 
-
   const [prevStartedRounds, setPrevStartedRounds] = useState(startedRounds);
   if (startedRounds !== prevStartedRounds) {
     dispatch({ type: "serverRoundsArrived", previous: prevStartedRounds, rounds: startedRounds, savingMatchIds });
     setPrevStartedRounds(startedRounds);
   }
 
-  const [pickledMatchId, setPickledMatchId] = useState<string | null>(null);
   const [isActionPending, setIsPending] = useState(false);
   const [isGeneratingRound, startGeneratingRound] = useTransition();
   const [isCourtConfigPending, startCourtConfigTransition] = useTransition();
@@ -268,291 +212,21 @@ export function SessionManagerClient({
     }
     setRawError(message);
   };
-  // One styled confirmation for the live screen's irreversible actions (no native confirm()).
-  const [pendingConfirm, setPendingConfirm] = useState<"end" | "reshuffle" | "undo" | "editLineup" | null>(null);
-  const [showSessionSettingsModal, setShowSessionSettingsModal] = useState(initialOpenSettingsModal);
-
-  const isPresentNow = (playerId: string) => {
-    const rec = currentAttendance.find((a) => a.playerId === playerId);
-    return rec ? rec.leftRound === null : false;
+  const reportStaleLineup = (message: string) => {
+    setRawError(`${message.replace(/ Refresh the lineup before starting\.$/, "")} The lineup has been updated, so check it and try again.`);
+    // Hold the start buttons until the refreshed attendance lands, so a quick retry
+    // can't resend the same stale lineup. The timeout is a safety net.
+    setIsAwaitingFreshLineup(true);
+    router.refresh();
+    setTimeout(() => setIsAwaitingFreshLineup(false), 8_000);
   };
-  const isInPresentSection = isPresentNow;
-  const presentAttendancePlayers = displayedAttendancePlayers.filter((p) => isInPresentSection(p.id));
-  const notPresentAttendancePlayers = displayedAttendancePlayers.filter((p) => !isInPresentSection(p.id));
+
   const [showAddPickupModal, setShowAddPickupModal] = useState(false);
-  const [modalTab, setModalTab] = useState<SessionSettingsTab>(
-    initialSettingsModalTab === "stay_together"
-      ? "partners"
-      : (initialSettingsModalTab ?? "attendance")
-  );
-  const [courtSetup, setCourtSetup] = useState<CourtSetup>(() => ({
-    courts: session.courtCount,
-    sizes: sessionCourtSizes(session),
-  }));
-  const courtConfigCourts = courtSetup.courts;
-  const courtConfigPlayerCounts = courtSetup.sizes;
-  const [editingHistoricalMatchId, setEditingHistoricalMatchId] = useState<string | null>(null);
   const [matchPendingCancel, setMatchPendingCancel] = useState<MatchScoreEntry | null>(null);
-  const [isMyAttendancePending, setIsMyAttendancePending] = useState(false);
-  const [justEndedSession, setJustEndedSession] = useState(false);
-  // End sits at the bottom of the page; once the session ends, bring the organizer back up
-  // to the completed summary so the sign-off plays in view. Instant, so the animation isn't missed.
-  useEffect(() => {
-    if (justEndedSession) window.scrollTo({ top: 0, behavior: "auto" });
-  }, [justEndedSession]);
-  const [myAttendanceError, setMyAttendanceError] = useState<string | null>(null);
-  const [historicalScores, setHistoricalScores] = useState<{ team1: string; team2: string }>({ team1: "", team2: "" });
-  const {
-    confirmMatchups,
-    showFirstServer,
-    skipManualEditPrompts,
-    setConfirmMatchups: handleToggleConfirmMatchups,
-    setShowFirstServer: handleToggleShowFirstServer,
-    setManualEditPrompts: handleToggleManualEditPrompts,
-  } = useSessionUiPreferences(groupId, initialUiPreferences);
+  const preferences = useSessionUiPreferences(groupId, initialUiPreferences);
+  const { confirmMatchups, showFirstServer, skipManualEditPrompts } = preferences;
 
-  const handlePickupGameAdded = (match: MatchRecord, matchPlayers: readonly MatchPlayerRecord[]) => {
-    const hadNoRound = !localStartedRounds.some((sr) => sr.round.id === match.roundId);
-    dispatch({ type: "pickupMatchAdded", match, matchPlayers, sessionId: currentSession.id, now: new Date() });
-    if (hadNoRound) {
-      if (canManage) {
-        handleRegenerate();
-      }
-    }
-  };
-
-  const openSessionSettingsModal = (tab: SessionSettingsTab = "attendance") => {
-    setModalTab(tab === "stay_together" ? "partners" : tab);
-    setCourtSetup({ courts: currentSession.courtCount, sizes: sessionCourtSizes(currentSession) });
-    setShowSessionSettingsModal(true);
-  };
-
-  const presentAttendance = currentAttendance.filter((a) => a.leftRound === null);
-  const presentCount = presentAttendance.length;
-
-  const saveCourtConfig = (target: CourtSetup) => {
-    const targetCourts = target.courts;
-    const counts = target.sizes.slice(0, targetCourts);
-    setCourtSetup(target);
-
-    if (courtCapacity(target) > presentCount || targetCourts < 1) {
-      return;
-    }
-
-    startCourtConfigTransition(async () => {
-      setIsPending(true);
-      setError(null);
-      try {
-        const res = await updateCourtConfigAction({
-          groupId,
-          sessionId: currentSession.id,
-          sessionVersion: currentSession.version,
-          courtCount: targetCourts,
-          courtPlayerCounts: counts,
-          idempotencyKey: createIdempotencyKey("court_cfg"),
-        });
-        if (res.ok) {
-          applyCourtConfigSuccess(res.data);
-        } else {
-          setError(res.error);
-        }
-      } catch {
-        setError("Failed to update court configuration.");
-      } finally {
-        setIsPending(false);
-      }
-    });
-  };
-
-  const decreaseCourts = () => {
-    const next = removeCourt(courtSetup);
-    if (next) saveCourtConfig(next);
-  };
-
-  const increaseCourts = () => {
-    const next = addCourt(courtSetup, presentCount);
-    if (next) saveCourtConfig(next);
-  };
-
-  const handleCourtSizeChange = (index: number, size: CourtSize) => {
-    saveCourtConfig(resizeCourt(courtSetup, index, size));
-  };
-
-  const configCapacity = courtCapacity(courtSetup);
-  const configSitting = Math.max(0, presentCount - configCapacity);
-  const isOverCapacity = configCapacity > presentCount;
-
-  const [showAttendanceRebalancePrompt, setShowAttendanceRebalancePrompt] = useState(false);
-  const [pendingMidRoundReturnToSetup, setPendingMidRoundReturnToSetup] = useState(false);
-  const overCapacityKey = isOverCapacity ? `${presentCount}:${configCapacity}` : null;
-  const [dismissedOverCapacityKey, setDismissedOverCapacityKey] = useState<string | null>(null);
-
-  const baseCourtCount = Math.max(1, currentSession.courtCount);
-  const rebalanceChoices = useMemo(() => {
-    return getCourtRebalanceChoices(presentCount, baseCourtCount, 6);
-  }, [presentCount, baseCourtCount]);
-
-  const currentCourts = courtConfigPlayerCounts.slice(0, courtConfigCourts);
-  const isChoiceCurrent = (choice: CourtChoice) => isCourtChoiceCurrent(choice, courtSetup);
-
-  const shouldShowRebalancePrompt =
-    (isOverCapacity || showAttendanceRebalancePrompt) &&
-    rebalanceChoices.length > 0 &&
-    (!rebalanceChoices.every((c) => isChoiceCurrent(c)) || isOverCapacity);
-
-  const isCourtAdjustmentModalOpen =
-    isOverCapacity &&
-    canManage &&
-    rebalanceChoices.length > 0 &&
-    dismissedOverCapacityKey !== overCapacityKey;
-
-  const showOverCapacityBanner =
-    isOverCapacity && canManage && rebalanceChoices.length > 0 && !isCourtAdjustmentModalOpen;
-  const {
-    sentinelRef: overCapacityBannerSentinelRef,
-    pinned: bannerPinned,
-    topOffset: pinnedTopOffset,
-  } = useStickyBelowNav(showOverCapacityBanner);
-
-  const applyCourtConfiguration = (
-    nextCourtCount: number,
-    nextCourtPlayerCounts: (2 | 3 | 4)[],
-    idempotencyPrefix: string
-  ) => {
-    const prevSession = currentSession;
-    const prevCourtSetup = courtSetup;
-    const prevShowRebalance = showAttendanceRebalancePrompt;
-
-    setError(null);
-    setCourtSetup({ courts: nextCourtCount, sizes: nextCourtPlayerCounts });
-    dispatch({ type: "courtsChanged", courtCount: nextCourtCount, courtPlayerCounts: nextCourtPlayerCounts });
-    setShowAttendanceRebalancePrompt(false);
-    setDismissedOverCapacityKey(null);
-
-    startCourtConfigTransition(async () => {
-      try {
-        const res = await updateCourtConfigAction({
-          groupId,
-          sessionId: prevSession.id,
-          sessionVersion: prevSession.version,
-          courtCount: nextCourtCount,
-          courtPlayerCounts: nextCourtPlayerCounts,
-          idempotencyKey: createIdempotencyKey(idempotencyPrefix),
-        });
-        if (res.ok) {
-          dispatch({ type: "sessionReplaced", session: res.data.session });
-          setCourtSetup({ courts: nextCourtCount, sizes: nextCourtPlayerCounts });
-          clearLineupDraft(lineupDraftKey(prevSession.id));
-          dispatch({ type: "proposalReplaced", proposal: res.data.proposal ?? null });
-        } else {
-          dispatch({ type: "restored", session: prevSession });
-          setCourtSetup(prevCourtSetup);
-          setShowAttendanceRebalancePrompt(prevShowRebalance);
-          setError(res.error);
-        }
-      } catch {
-        dispatch({ type: "restored", session: prevSession });
-        setCourtSetup(prevCourtSetup);
-        setShowAttendanceRebalancePrompt(prevShowRebalance);
-        setError("Failed to update court configuration.");
-      }
-    });
-  };
-
-  const applyCourtConfigSuccess = (
-    data: { session: SessionRecord; proposal?: RoundProposal | null },
-    closeSettings = false,
-  ) => {
-    dispatch({ type: "sessionReplaced", session: data.session });
-    clearLineupDraft(lineupDraftKey(currentSession.id));
-    dispatch({ type: "proposalReplaced", proposal: data.proposal ?? null });
-    showToast("Court configuration updated successfully.");
-    if (closeSettings) {
-      setPendingMidRoundReturnToSetup(false);
-      setShowSessionSettingsModal(false);
-    }
-  };
-
-  const revertLatestRoundState = (
-    proposal: RoundProposal | null,
-    roundId: string,
-    clearDrafts: boolean,
-  ) => {
-    const nextRound = Math.max(0, currentSession.currentRoundNumber - 1) + 1;
-    dispatch({ type: "roundRemoved", roundId, proposal, nextRound, clearDrafts });
-    setPendingMidRoundReturnToSetup(false);
-  };
-
-  const collectValidScoreDrafts = () => {
-    const entries: { matchId: string; team1Score: number; team2Score: number; version: number }[] = [];
-    for (const match of scoreEntries) {
-      const draft = scoreDrafts[match.id];
-      if (draft && draft.team1 !== "" && draft.team2 !== "") {
-        const t1 = parseInt(draft.team1, 10);
-        const t2 = parseInt(draft.team2, 10);
-        if (!isNaN(t1) && !isNaN(t2) && t1 !== t2 && t1 >= 0 && t2 >= 0) {
-          entries.push({ matchId: match.id, team1Score: t1, team2Score: t2, version: match.version });
-        }
-      }
-    }
-    return entries;
-  };
-
-  const restoreAdvanceSnapshot = (
-    previousRounds: readonly StartedRoundRecord[],
-    previousSession: SessionRecord,
-    previousDrafts: ScoreDrafts,
-    errorMessage: string,
-    useReportStartError = false,
-  ) => {
-    dispatch({ type: "restored", rounds: previousRounds, session: previousSession, drafts: previousDrafts });
-    if (useReportStartError) {
-      reportStartError(errorMessage);
-    } else {
-      setError(errorMessage);
-    }
-  };
-
-  const handleApplyCourtChoice = (choice: CourtChoice) => {
-    applyCourtConfiguration(choice.courtCount, choice.courts, "court_rebal");
-  };
-
-  const handleApplyCustomCourtAdjustment = (
-    nextCourtCount: number,
-    nextCourtPlayerCounts: (2 | 3 | 4)[]
-  ) => {
-    applyCourtConfiguration(nextCourtCount, nextCourtPlayerCounts, "court_custom");
-  };
-
-  const handleSaveCourtConfig = () => {
-    // The action result and its revalidated server tree can commit separately.
-    // Keep Start disabled until both have settled so the editor cannot remount
-    // underneath an already-open confirmation dialog.
-    startCourtConfigTransition(async () => {
-      setIsPending(true);
-      setError(null);
-      try {
-        const res = await updateCourtConfigAction({
-          groupId,
-          sessionId: currentSession.id,
-          sessionVersion: currentSession.version,
-          courtCount: courtConfigCourts,
-          courtPlayerCounts: courtConfigPlayerCounts.slice(0, courtConfigCourts),
-          idempotencyKey: createIdempotencyKey("court_cfg"),
-        });
-        if (res.ok) {
-          applyCourtConfigSuccess(res.data, true);
-        } else {
-          setError(res.error);
-        }
-      } catch {
-        setError("Failed to update court configuration.");
-      } finally {
-        setIsPending(false);
-      }
-    });
-  };
-
+  const presentCount = currentAttendance.filter((a) => a.leftRound === null).length;
 
   useEffect(() => {
     const handlePageShow = (event: PageTransitionEvent) => {
@@ -575,680 +249,121 @@ export function SessionManagerClient({
   }, [sessionPlayers]);
 
   const latestStarted = localStartedRounds.at(-1);
-  const isRoundInProgress = latestStarted && latestStarted.round.status === "started";
+  const isRoundInProgress = Boolean(latestStarted && latestStarted.round.status === "started");
+  const inProgressRound = isRoundInProgress && latestStarted ? latestStarted : null;
 
-  // Typed-but-unsaved scores survive a reload of this tab (a phone locking courtside).
-  const scoreDraftStorageKey = canManage && isRoundInProgress && latestStarted ? scoreDraftsKey(latestStarted.round.id) : null;
-  const [restoredScoreDraftsFor, setRestoredScoreDraftsFor] = useState<string | null>(null);
-  if (isHydrated && scoreDraftStorageKey && restoredScoreDraftsFor !== scoreDraftStorageKey && latestStarted) {
-    setRestoredScoreDraftsFor(scoreDraftStorageKey);
-    const pendingIds = new Set(latestStarted.matches.filter((m) => m.status === "pending").map((m) => m.id));
-    const restored = readScoreDrafts(scoreDraftStorageKey, pendingIds);
-    if (restored) dispatch({ type: "draftsRestored", drafts: restored });
-  }
-  useEffect(() => {
-    if (scoreDraftStorageKey && restoredScoreDraftsFor === scoreDraftStorageKey) {
-      writeScoreDrafts(scoreDraftStorageKey, scoreDrafts);
-    }
-  }, [scoreDraftStorageKey, restoredScoreDraftsFor, scoreDrafts]);
+  usePersistedScoreDrafts({
+    enabled: canManage && isRoundInProgress,
+    isHydrated,
+    latestStarted,
+    drafts: scoreDrafts,
+    dispatch,
+  });
 
-  // The next round's lineup. Its default seed is fixed per session and round, so
-  // reloads and other organizer devices agree. A Reshuffle or variety change made
-  // on this device is remembered until that round starts.
-  const proposalRoundNumber = (latestStarted?.round.roundNumber ?? 0) + (isRoundInProgress ? 0 : 1);
-  const storedLineupChoiceRaw = useSyncExternalStore(
-    subscribeLineupChoice,
-    () => readLineupChoiceSnapshot(session.id),
-    () => "",
-  );
-  const storedLineupChoice = parseLineupChoice(storedLineupChoiceRaw, proposalRoundNumber, currentSession.version);
-  const storedChoiceProposal = useMemo(() => {
-    if (!storedLineupChoice || isRoundInProgress || !canManage) return null;
-    if (storedLineupChoice.lineup) return proposalFromKeptLineup(storedLineupChoice.lineup, storedLineupChoice.seed);
-    try {
-      return proposeRoundFromSnapshot(
-        { session: currentSession, players: sessionPlayers, attendance: currentAttendance, rounds: localStartedRounds },
-        storedLineupChoice.seed,
-        storedLineupChoice.temperature,
-      );
-    } catch {
-      return null;
-    }
-    // storedLineupChoice is re-parsed every render; its raw string is the stable dependency.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storedLineupChoiceRaw, proposalRoundNumber, isRoundInProgress, canManage, currentSession, sessionPlayers, currentAttendance, localStartedRounds]);
-  const activeProposal = regeneratedProposal ?? storedChoiceProposal ?? initialProposal;
+  const lineup = useNextLineup({
+    sessionId: session.id,
+    canManage,
+    currentSession,
+    sessionPlayers,
+    currentAttendance,
+    rounds: localStartedRounds,
+    latestStarted,
+    isRoundInProgress,
+    regeneratedProposal: live.proposal,
+    initialProposal,
+  });
+  const { activeProposal, preGeneratedProposal, matchmakingVariety } = lineup;
 
-  const [varietyOverride, setMatchmakingVariety] = useState<number | null>(null);
-  const [upcomingSeedOffset, setUpcomingSeedOffset] = useState(0);
-  const matchmakingVariety = varietyOverride ?? storedLineupChoice?.temperature ?? 0;
-
-  const preGeneratedProposal = useMemo(() => {
-    if (!latestStarted || latestStarted.round.status !== "started") return null;
-    try {
-      return proposeRoundFromSnapshot(
-        {
-          session: currentSession,
-          players: sessionPlayers,
-          attendance: currentAttendance,
-          rounds: localStartedRounds,
-        },
-        defaultLineupSeed(currentSession.id, latestStarted.round.roundNumber + 1) + upcomingSeedOffset,
-        matchmakingVariety,
-      );
-    } catch {
-      return null;
-    }
-  }, [currentSession, sessionPlayers, currentAttendance, localStartedRounds, latestStarted, matchmakingVariety, upcomingSeedOffset]);
-
-  const applyPartnerSession = async (updated: SessionRecord) => {
-    dispatch({ type: "sessionReplaced", session: updated });
-    clearLineupDraft(lineupDraftKey(updated.id));
-    clearLineupChoice(updated.id);
-    dispatch({ type: "proposalReplaced", proposal: null });
-    if (canManage && updated.status === "active" && !isRoundInProgress) {
-      const generated = await proposeRoundAction({
-        groupId,
-        sessionId: updated.id,
-        sessionVersion: updated.version,
-        seed: defaultLineupSeed(updated.id, proposalRoundNumber),
-        temperature: matchmakingVariety,
-      });
-      if (generated.ok) dispatch({ type: "proposalReplaced", proposal: generated.data });
-      else setError(generated.error);
-    }
-  };
-
-  const handleSavePairs = async (pairs: readonly StayTogetherPair[]) => {
-    if (isPending) return;
-    setIsPending(true);
-    setError(null);
-    try {
-      const saved = await updateStayTogetherPairsAction({ groupId, sessionId: currentSession.id, sessionVersion: currentSession.version, pairs });
-      if (!saved.ok) { setError(saved.error); return; }
-      await applyPartnerSession(saved.data);
-    } catch {
-      setError("Unable to save Stay Together pairs. Please try again.");
-    } finally {
-      setIsPending(false);
-    }
-  };
-
-  // Actions
-  const handleRegenerate = (variety = matchmakingVariety) => {
-    if (isPending) return;
-    setError(null);
-    startGeneratingRound(async () => {
-      try {
-        let nextSeed = Math.floor(Math.random() * 0xffff_ffff);
-        if (activeProposal && nextSeed === activeProposal.seed) {
-          nextSeed = (nextSeed + 1) % 0xffff_ffff;
-        }
-        let res = await proposeRoundAction({
-          groupId,
-          sessionId: currentSession.id,
-          sessionVersion: currentSession.version,
-          seed: nextSeed,
-          temperature: variety,
-        });
-        if (res.ok) {
-          const currentKey = activeProposal ? candidateKey(activeProposal) : "";
-          if (currentKey && candidateKey(res.data) === currentKey) {
-            for (let attempt = 0; attempt < 3; attempt++) {
-              const retrySeed = Math.floor(Math.random() * 0xffff_ffff);
-              const retryRes = await proposeRoundAction({
-                groupId,
-                sessionId: currentSession.id,
-                sessionVersion: currentSession.version,
-                seed: retrySeed,
-                temperature: variety,
-              });
-              if (retryRes.ok && candidateKey(retryRes.data) !== currentKey) {
-                res = retryRes;
-                break;
-              }
-            }
-          }
-
-          if (currentKey && candidateKey(res.data) === currentKey) {
-            setError("No alternative lineup was found. The current lineup remains the fairest available matchup.");
-            return;
-          }
-
-          clearLineupDraft(lineupDraftKey(currentSession.id));
-          saveLineupChoice(currentSession.id, {
-            roundNumber: proposalRoundNumber,
-            sessionVersion: currentSession.version,
-            seed: res.data.seed,
-            temperature: variety,
-          });
-          dispatch({ type: "proposalReplaced", proposal: res.data });
-        } else {
-          setError(res.error);
-        }
-      } catch {
-        setError("Failed to reshuffle matchups.");
-      }
-    });
-  };
-
-  const handleChangeVariety = (newVariety: number) => {
-    setMatchmakingVariety(newVariety);
-    handleRegenerate(newVariety);
-  };
-
-  const handleReshuffleInProgressRound = () => {
-    if (!latestStarted || isPending) return;
-    setPendingConfirm("reshuffle");
-  };
-
-  const performReshuffleInProgressRound = () => {
-    if (!latestStarted || isPending) return;
-    setError(null);
-    startGeneratingRound(async () => {
-      try {
-        const res = await reshuffleRoundAction({
-          groupId,
-          sessionId: currentSession.id,
-          sessionVersion: currentSession.version,
-          roundId: latestStarted.round.id,
-          roundVersion: latestStarted.round.version,
-          idempotencyKey: createIdempotencyKey("reshuffle"),
-          temperature: matchmakingVariety,
-        });
-        if (res.ok) {
-          clearLineupDraft(lineupDraftKey(currentSession.id));
-          saveLineupChoice(currentSession.id, {
-            roundNumber: latestStarted.round.roundNumber,
-            sessionVersion: currentSession.version + 1,
-            seed: res.data.seed,
-            temperature: matchmakingVariety,
-          });
-          startGeneratingRound(() => {
-            revertLatestRoundState(res.data, latestStarted.round.id, true);
-            // The revalidating action already returns the fresh server tree.
-          });
-        } else {
-          setError(res.error);
-        }
-      } catch {
-        setError("Failed to reshuffle matchups.");
-      }
-    });
-  };
-
-  // A lineup can go stale when a player leaves from their phone or another organizer
-  // changes attendance. The server names who changed; refreshing pulls in the current
-  // attendance so the next tap uses an up-to-date lineup.
-  const reportStartError = (message: string) => {
-    if (!/out of date/i.test(message)) {
-      setError(message);
-      return;
-    }
-    setRawError(`${message.replace(/ Refresh the lineup before starting\.$/, "")} The lineup has been updated, so check it and try again.`);
-    // Hold the start buttons until the refreshed attendance lands, so a quick retry
-    // can't resend the same stale lineup. The timeout is a safety net.
-    setIsAwaitingFreshLineup(true);
-    router.refresh();
-    setTimeout(() => setIsAwaitingFreshLineup(false), 8_000);
-  };
-
-  const handleStartRound = (customProposal?: {
-    courts: readonly { courtNumber: number; team1: readonly string[]; team2: readonly string[] }[];
-    sitting: readonly string[];
-  }) => {
-    if (!activeProposal || isPending) return;
-    setError(null);
-    const proposalToUse = customProposal ?? activeProposal;
-    startGeneratingRound(async () => {
-      try {
-        const res = await startRoundAction({
-          groupId,
-          sessionId: currentSession.id,
-          sessionVersion: currentSession.version,
-          seed: activeProposal.seed,
-          idempotencyKey: createIdempotencyKey("start_rd"),
-          manualCourts: proposalToUse.courts.map((c) => ({
-            courtNumber: c.courtNumber,
-            team1: [...c.team1],
-            team2: [...c.team2],
-          })),
-          manualSitting: [...proposalToUse.sitting],
-        });
-        if (res.ok) {
-          clearLineupDraft(lineupDraftKey(currentSession.id));
-          clearLineupChoice(currentSession.id);
-          startGeneratingRound(() => {
-            dispatch({ type: "roundStarted", roundNumber: res.data.roundNumber });
-            // The revalidating action already returns the fresh server tree.
-          });
-        } else {
-          reportStartError(res.error);
-        }
-      } catch {
-        setError("Failed to start round.");
-      }
-    });
-  };
-
-  const handleSaveAllScores = async () => {
-    if (!latestStarted) return;
-    const entriesToSave = collectValidScoreDrafts();
-    if (entriesToSave.length === 0) return;
-
-    const matchIds = new Set(entriesToSave.map((e) => e.matchId));
-    setSavingMatchIds((prev) => new Set([...prev, ...matchIds]));
-    setError(null);
-
-    try {
-      const res = await recordMultipleResultsAction({
-        groupId,
-        sessionId: currentSession.id,
-        results: entriesToSave.map((e) => ({
-          matchId: e.matchId,
-          team1Score: e.team1Score,
-          team2Score: e.team2Score,
-          matchVersion: e.version,
-        })),
-        idempotencyKey: createIdempotencyKey("save_all"),
-      });
-      if (res.ok) {
-        dispatch({ type: "scoresRecorded", scores: entriesToSave, now: new Date(), clearDrafts: true });
-        const pickle = entriesToSave.find((e) => isPickleScore(e.team1Score, e.team2Score));
-        setPickledMatchId(pickle ? pickle.matchId : null);
-      } else {
-        setError(res.error);
-      }
-    } catch {
-      setError("Failed to save match results.");
-    } finally {
-      setSavingMatchIds((prev) => {
-        const next = new Set(prev);
-        for (const entry of entriesToSave) {
-          next.delete(entry.matchId);
-        }
-        return next;
-      });
-    }
-  };
-
-  const handleSaveAndStartNextRound = async () => {
-    if (!latestStarted || isPending) return;
-    const entriesToSave = collectValidScoreDrafts();
-    setError(null);
-    const proposalToUse = preGeneratedProposal;
-    const previousRounds = localStartedRounds;
-    const previousSession = currentSession;
-    const previousDrafts = scoreDrafts;
-
-    if (confirmMatchups) {
-      // Optimistically advance to the proposed round screen (CurrentRoundView for matchup review and manual edit)
-      dispatch({ type: "advancedForReview", latest: latestStarted, scores: entriesToSave, proposal: proposalToUse ?? null });
-
-      startGeneratingRound(async () => {
-        try {
-          if (entriesToSave.length > 0) {
-            await recordMultipleResultsAction({
-              groupId,
-              sessionId: currentSession.id,
-              results: entriesToSave.map((e) => ({
-                matchId: e.matchId,
-                team1Score: e.team1Score,
-                team2Score: e.team2Score,
-                matchVersion: e.version,
-              })),
-              idempotencyKey: createIdempotencyKey("save_results"),
-            });
-          }
-          const res = await completeRoundAction({
-            groupId,
-            sessionId: currentSession.id,
-            sessionVersion: currentSession.version,
-            roundId: latestStarted.round.id,
-            roundVersion: latestStarted.round.version,
-            idempotencyKey: createIdempotencyKey("complete_rd"),
-          });
-          if (res.ok) {
-            if (!proposalToUse) {
-              const generated = await proposeRoundAction({
-                groupId,
-                sessionId: currentSession.id,
-                sessionVersion: currentSession.version,
-                seed: defaultLineupSeed(currentSession.id, latestStarted.round.roundNumber + 1),
-                temperature: matchmakingVariety,
-              });
-              if (generated.ok) {
-                dispatch({ type: "proposalReplaced", proposal: generated.data });
-              }
-            }
-          } else {
-            restoreAdvanceSnapshot(previousRounds, previousSession, previousDrafts, res.error, true);
-          }
-        } catch {
-          restoreAdvanceSnapshot(previousRounds, previousSession, previousDrafts, "Failed to advance to next round.");
-        }
-      });
-      return;
-    }
-
-    // Optimistically advance UI immediately on click
-    if (proposalToUse) {
-      dispatch({
-        type: "advancedOptimistically",
-        latest: latestStarted,
-        scores: entriesToSave,
-        proposal: proposalToUse,
-        sessionId: currentSession.id,
-      });
-    }
-
-    startGeneratingRound(async () => {
-      try {
-        const res = await saveAndStartNextRoundAction({
-          groupId,
-          sessionId: currentSession.id,
-          sessionVersion: currentSession.version,
-          roundId: latestStarted.round.id,
-          roundVersion: latestStarted.round.version,
-          results: entriesToSave.map((e) => ({
-            matchId: e.matchId,
-            team1Score: e.team1Score,
-            team2Score: e.team2Score,
-            matchVersion: e.version,
-          })),
-          idempotencyKey: createIdempotencyKey("save_and_start"),
-          manualCourts: proposalToUse?.courts.map((c) => ({
-            courtNumber: c.courtNumber,
-            team1: [...c.team1],
-            team2: [...c.team2],
-          })),
-          manualSitting: proposalToUse?.sitting ? [...proposalToUse.sitting] : undefined,
-          seed: proposalToUse?.seed,
-        });
-
-        if (res.ok) {
-          clearLineupDraft(lineupDraftKey(currentSession.id));
-          dispatch({
-            type: "advancedOnServer",
-            latest: latestStarted,
-            completedRound: res.data.completedRound,
-            startedRound: res.data.startedRound,
-            scores: entriesToSave,
-          });
-        } else {
-          dispatch({ type: "restored", rounds: previousRounds, session: previousSession, drafts: previousDrafts });
-          reportStartError(res.error);
-        }
-      } catch {
-        dispatch({ type: "restored", rounds: previousRounds, session: previousSession, drafts: previousDrafts });
-        setError("Failed to advance to next round.");
-      }
-    });
-  };
-
-
-  const handleSaveResult = async (matchId: string, team1Score: number, team2Score: number) => {
-    if (!latestStarted) return;
-    const match = latestStarted.matches.find((m) => m.id === matchId);
-    if (!match) return;
-
-    setSavingMatchIds((prev) => new Set([...prev, matchId]));
-    setError(null);
-    setFieldErrors((prev) => {
-      const next = { ...prev };
-      delete next[matchId];
-      return next;
-    });
-
-    try {
-      const res = await recordResultAction({
-        groupId,
-        sessionId: currentSession.id,
-        matchId,
-        team1Score,
-        team2Score,
-        matchVersion: match.version,
-        idempotencyKey: createIdempotencyKey(`res_${matchId}`),
-      });
-      if (res.ok) {
-        dispatch({
-          type: "scoresRecorded",
-          scores: [{ matchId, team1Score, team2Score, completedAt: res.data?.completedAt }],
-          now: new Date(),
-          clearDrafts: true,
-        });
-        setPickledMatchId(isPickleScore(team1Score, team2Score) ? matchId : null);
-      } else if (isStaleSessionError(res.error)) {
-        setError(res.error);
-      } else {
-        setFieldErrors((prev) => ({
-          ...prev,
-          [matchId]: res.error,
-        }));
-      }
-    } catch {
-      setFieldErrors((prev) => ({
-        ...prev,
-        [matchId]: "Failed to save match result.",
-      }));
-    } finally {
-      setSavingMatchIds((prev) => {
-        const next = new Set(prev);
-        next.delete(matchId);
-        return next;
-      });
-    }
-  };
-
-  const handleCancelMatch = async (matchId: string) => {
-    let matchToCancel: MatchRecord | undefined;
-    for (const sr of localStartedRounds) {
-      const found = sr.matches.find((m) => m.id === matchId);
-      if (found) {
-        matchToCancel = found;
-        break;
-      }
-    }
-    if (!matchToCancel) return;
-
-    // Optimistically mark as cancelled immediately
-    const previousRounds = localStartedRounds;
-    dispatch({ type: "matchCancelled", matchId, clearDraft: true });
-
-    setSavingMatchIds((prev) => new Set([...prev, matchId]));
-    try {
-      const res = await cancelMatchAction({
-        groupId,
-        sessionId: currentSession.id,
-        matchId,
-        matchVersion: matchToCancel.version,
-        idempotencyKey: createIdempotencyKey(`cancel_${matchId}`),
-      });
-      if (!res.ok) {
-        dispatch({ type: "restored", rounds: previousRounds });
-        setError(res.error);
-      }
-    } catch {
-      dispatch({ type: "restored", rounds: previousRounds });
-      setError("Failed to cancel match.");
-    } finally {
-      setSavingMatchIds((prev) => {
-        const next = new Set(prev);
-        next.delete(matchId);
-        return next;
-      });
-    }
-  };
-
-  const handleNextRound = () => {
-    if (!latestStarted || hasUnsavedScores || isPending) return;
-    setError(null);
-    const proposalToUse = preGeneratedProposal;
-    const previousRounds = localStartedRounds;
-    dispatch({
-      type: "roundCompleted",
-      roundId: latestStarted.round.id,
-      completedAt: latestStarted.round.startedAt,
-      proposal: proposalToUse ?? null,
-    });
-    startGeneratingRound(async () => {
-      try {
-        const res = await completeRoundAction({
-          groupId,
-          sessionId: currentSession.id,
-          sessionVersion: currentSession.version,
-          roundId: latestStarted.round.id,
-          roundVersion: latestStarted.round.version,
-          idempotencyKey: createIdempotencyKey("next_rd"),
-        });
-        if (res.ok) {
-          if (!proposalToUse) {
-            dispatch({ type: "proposalReplaced", proposal: null });
-          }
-        } else {
-          dispatch({ type: "restored", rounds: previousRounds });
-          setError(res.error);
-        }
-      } catch {
-        dispatch({ type: "restored", rounds: previousRounds });
-        setError("Failed to advance to next round.");
-      }
-    });
-  };
+  // Convert started round matches to MatchScoreEntry
+  const scoreEntries = buildScoreRows(latestStarted, playerNames);
+  const unsavedScoreCount = isRoundInProgress ? countUnsavedScores(scoreEntries, scoreDrafts) : 0;
+  const hasUnsavedScores = unsavedScoreCount > 0;
 
   // Saved scores and pickup games in the latest round; Edit Lineup clears them, so it asks first.
   const latestRoundSavedScores = latestStarted?.matches.filter((m) => m.status === "completed").length ?? 0;
   const latestRoundPickupGames = latestStarted?.matches.filter((m) => m.courtNumber > currentSession.courtCount).length ?? 0;
+  // After a player leaves mid-round, the round can go back to setup when nothing would be lost.
+  const canReturnToSetup = Boolean(
+    canManage && inProgressRound && latestRoundSavedScores === 0 && !hasUnsavedScores && latestRoundPickupGames === 0,
+  );
 
-  const handleEditLineup = () => {
-    if (!latestStarted || !isRoundInProgress || isPending) return;
-    if (latestRoundSavedScores > 0 || latestRoundPickupGames > 0) setPendingConfirm("editLineup");
-    else performEditLineup();
-  };
+  const settings = useSessionSettings({
+    groupId,
+    currentSession,
+    presentCount,
+    canManage,
+    initialOpen: initialOpenSettingsModal,
+    initialTab: initialSettingsModalTab,
+    dispatch,
+    setError,
+    setIsPending,
+    startCourtConfigTransition,
+    showToast,
+    canReturnToSetup,
+    returnToSetup: () => rounds.performEditLineup(),
+  });
 
-  // Sends the round in progress back to setup with its lineup unchanged, so the
-  // organizer can move a player with Manual Edit and start it again.
-  const performEditLineup = () => {
-    if (!latestStarted || isPending) return;
-    setError(null);
-    const presentIds = currentAttendance
-      .filter((a) => a.leftRound === null && sessionPlayers.some((p) => p.id === a.playerId && p.active))
-      .map((a) => a.playerId);
-    const lineup = keptLineupFromRound(latestStarted, currentSession.courtCount, presentIds);
-    startGeneratingRound(async () => {
-      try {
-        const res = await undoLatestRoundAction({
-          groupId,
-          sessionId: currentSession.id,
-          sessionVersion: currentSession.version,
-          roundId: latestStarted.round.id,
-          roundVersion: latestStarted.round.version,
-          idempotencyKey: createIdempotencyKey("edit_lineup"),
-        });
-        if (res.ok) {
-          clearLineupDraft(lineupDraftKey(currentSession.id));
-          saveLineupChoice(currentSession.id, {
-            roundNumber: latestStarted.round.roundNumber,
-            sessionVersion: currentSession.version + 1,
-            seed: latestStarted.round.seed,
-            temperature: matchmakingVariety,
-            lineup,
-          });
-          startGeneratingRound(() => {
-            revertLatestRoundState(proposalFromKeptLineup(lineup, latestStarted.round.seed), latestStarted.round.id, true);
-          });
-        } else {
-          setError(res.error);
-        }
-      } catch {
-        setError("Failed to edit the lineup.");
-      }
-    });
-  };
+  const attendanceEditor = useAttendanceEditor({
+    groupId,
+    currentSession,
+    sessionPlayers,
+    setSessionPlayers,
+    currentAttendance,
+    pinnedPlayerIds,
+    inProgressRound,
+    canReturnToSetup,
+    initialAddGuestOpen,
+    dispatch,
+    setError,
+    setIsPending,
+    showToast,
+    noteAttendanceChanged: settings.noteAttendanceChanged,
+  });
 
-  const handleUndo = () => {
-    if (!latestStarted || isPending) return;
-    setPendingConfirm("undo");
-  };
+  const rounds = useRoundActions({
+    groupId,
+    canManage,
+    currentSession,
+    rounds: localStartedRounds,
+    latestStarted,
+    isRoundInProgress,
+    currentAttendance,
+    sessionPlayers,
+    scoreRows: scoreEntries,
+    scoreDrafts,
+    hasUnsavedScores,
+    latestRoundSavedScores,
+    latestRoundPickupGames,
+    confirmMatchups,
+    lineup,
+    isPending,
+    dispatch,
+    setError,
+    reportStaleLineup,
+    setFieldErrors,
+    setIsPending,
+    startGeneratingRound,
+    setSavingMatchIds,
+    clearPendingReturnToSetup: settings.clearPendingReturnToSetup,
+  });
 
-  const performUndo = () => {
-    if (!latestStarted || isPending) return;
-    setError(null);
-    startGeneratingRound(async () => {
-      try {
-        const res = await undoLatestRoundAction({
-          groupId,
-          sessionId: currentSession.id,
-          sessionVersion: currentSession.version,
-          roundId: latestStarted.round.id,
-          roundVersion: latestStarted.round.version,
-          idempotencyKey: createIdempotencyKey("undo"),
-        });
-        if (res.ok) {
-          startGeneratingRound(() => {
-            revertLatestRoundState(null, latestStarted.round.id, false);
-            // The revalidating action already returns the fresh server tree.
-          });
-        } else {
-          setError(res.error);
-        }
-      } catch {
-        setError("Failed to undo round.");
-      }
-    });
-  };
+  const historical = useHistoricalMatchEdit({
+    groupId,
+    sessionId: currentSession.id,
+    dispatch,
+    setError,
+    setIsPending,
+  });
 
-  const inProgressMatches = localStartedRounds
-    .filter((sr) => sr.round.status === "started")
-    .flatMap((sr) =>
-      sr.matches.filter(
-        (m) => m.status === "pending" && !savingMatchIds.has(m.id)
-      )
-    );
-
-  const getMatchTeams = (match: MatchRecord) => {
-    const sr = localStartedRounds.find((r) => r.matches.some((m) => m.id === match.id));
-    if (!sr) return { team1: "Team 1", team2: "Team 2" };
-    const t1 = (sr.matchPlayers ?? [])
-      .filter((mp) => mp.matchId === match.id && mp.team === 1)
-      .map((mp) => playerNames[mp.playerId] ?? mp.playerId);
-    const t2 = (sr.matchPlayers ?? [])
-      .filter((mp) => mp.matchId === match.id && mp.team === 2)
-      .map((mp) => playerNames[mp.playerId] ?? mp.playerId);
-    return {
-      team1: t1.length > 0 ? t1.join(" & ") : "Team 1",
-      team2: t2.length > 0 ? t2.join(" & ") : "Team 2",
-    };
-  };
-
-  const executeEndSession = async () => {
-    setIsPending(true);
-    setError(null);
-    try {
-      const res = await endSessionAction({
-        groupId,
-        sessionId: currentSession.id,
-        sessionVersion: currentSession.version,
-        idempotencyKey: createIdempotencyKey("end"),
-      });
-      if (res.ok) {
-        markSessionEnded(groupId, currentSession.id);
-        dispatch({ type: "sessionEnded", endedAt: new Date() });
-        setJustEndedSession(true);
-        return;
-      } else {
-        setError(res.error);
-      }
-    } catch {
-      setError("Failed to end session.");
-    } finally {
-      setIsPending(false);
-    }
-  };
-
-  const handleEndSession = () => {
-    setPendingConfirm("end");
-  };
+  const myAttendance = useMyAttendance({
+    groupId,
+    sessionId: currentSession.id,
+    viewerPlayerId: currentViewerPlayerId,
+    dispatch,
+  });
+  const viewerAttendance = currentViewerPlayerId
+    ? currentAttendance.find((record) => record.playerId === currentViewerPlayerId) ?? null
+    : null;
 
   const handleShareSession = () => {
     if (typeof window === "undefined") return;
@@ -1260,281 +375,12 @@ export function SessionManagerClient({
 
   const handleExportResults = () => {
     if (typeof window === "undefined") return;
-    const lines: string[] = [];
     const title = sessionName || formatSessionDate(currentSession.startedAt);
-    lines.push(`${groupName ?? "Pickleball"} — ${title}`);
-    lines.push("");
-    const completedRounds = localStartedRounds.filter((r) => r.round.status === "completed");
-    if (completedRounds.length === 0) {
-      lines.push("No completed rounds yet.");
-    } else {
-      for (const r of completedRounds) {
-        lines.push(`Round ${r.round.roundNumber}`);
-        for (const m of r.matches) {
-          if (m.status === "cancelled") continue;
-          const mPlayers = r.matchPlayers.filter((mp) => mp.matchId === m.id);
-          const t1 = mPlayers
-            .filter((mp) => mp.team === 1)
-            .map((mp) => playerNames[mp.playerId] ?? "Unknown")
-            .join(" & ");
-          const t2 = mPlayers
-            .filter((mp) => mp.team === 2)
-            .map((mp) => playerNames[mp.playerId] ?? "Unknown")
-            .join(" & ");
-          lines.push(`  Court ${m.courtNumber}: ${t1} (${m.team1Score ?? 0}) vs ${t2} (${m.team2Score ?? 0})`);
-        }
-        lines.push("");
-      }
-    }
-    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `session-${currentSession.id}-results.txt`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    downloadText(
+      `session-${currentSession.id}-results.txt`,
+      sessionResultsText(groupName, title, localStartedRounds, playerNames),
+    );
   };
-
-  const viewerAttendance = currentViewerPlayerId
-    ? currentAttendance.find((record) => record.playerId === currentViewerPlayerId) ?? null
-    : null;
-
-  /** A player saying they're leaving after this round, or staying after all. */
-  const handleSetMyAttendance = async (present: boolean) => {
-    if (!currentViewerPlayerId || isMyAttendancePending) return;
-    setIsMyAttendancePending(true);
-    setMyAttendanceError(null);
-    try {
-      const res = await setMyAttendanceAction({ groupId, sessionId: currentSession.id, present });
-      if (!res.ok) {
-        setMyAttendanceError(res.error);
-        return;
-      }
-      dispatch({ type: "ownAttendanceChanged", playerId: currentViewerPlayerId, leftRound: res.data.leftRound });
-    } catch {
-      setMyAttendanceError("Couldn't update your attendance. Please try again.");
-    } finally {
-      setIsMyAttendancePending(false);
-    }
-  };
-
-  const sessionSettingsDialogRef = useRef<HTMLDivElement>(null);
-  useDialogFocusTrap(sessionSettingsDialogRef, showSessionSettingsModal);
-
-  const hasDirtyCourtConfig = useMemo(() => {
-    if (!canManage) return false;
-    return isCourtSetupChanged(courtSetup, currentSession);
-  }, [canManage, courtSetup, currentSession]);
-
-  const closeSessionSettingsModal = () => {
-    setShowSessionSettingsModal(false);
-    if (
-      pendingMidRoundReturnToSetup &&
-      canManage &&
-      isRoundInProgress &&
-      latestStarted &&
-      latestRoundSavedScores === 0 &&
-      !hasUnsavedScores &&
-      latestRoundPickupGames === 0
-    ) {
-      setPendingMidRoundReturnToSetup(false);
-      performEditLineup();
-    }
-  };
-
-  const handleToggleAttendance = async (playerId: string, currentlyPresent: boolean) => {
-    setIsPending(true);
-    setError(null);
-    try {
-      const res = await changeAttendanceAction({
-        groupId,
-        sessionId: currentSession.id,
-        playerId,
-        present: !currentlyPresent,
-        sessionVersion: currentSession.version,
-        idempotencyKey: createIdempotencyKey(`att_${playerId}`),
-      });
-      if (res.ok) {
-        setShowAttendanceRebalancePrompt(true);
-        const existingRecord = currentAttendance.find((a) => a.playerId === playerId);
-        if (isRoundInProgress && latestStarted) {
-          const isPlaying = latestStarted.matchPlayers.some((mp) => mp.playerId === playerId);
-          if (
-            !currentlyPresent &&
-            !isPlaying &&
-            canManage &&
-            latestRoundSavedScores === 0 &&
-            !hasUnsavedScores &&
-            latestRoundPickupGames === 0
-          ) {
-            setPendingMidRoundReturnToSetup(true);
-          }
-        }
-        dispatch({
-          type: "attendanceChanged",
-          playerId,
-          wasPresent: currentlyPresent,
-          existingRecord,
-          inProgressRoundId: isRoundInProgress && latestStarted ? latestStarted.round.id : null,
-          sessionId: currentSession.id,
-          currentRoundNumber: currentSession.currentRoundNumber,
-        });
-      } else {
-        setError(res.error);
-      }
-    } catch {
-      setError("Failed to update attendance.");
-    } finally {
-      setIsPending(false);
-    }
-  };
-
-  const handleAddMidSessionGuest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = guestName.trim();
-    if (!trimmed || isAddingGuest) return;
-
-    setIsAddingGuest(true);
-    setError(null);
-    try {
-      const res = await addSessionGuestAction({
-        groupId,
-        sessionId: currentSession.id,
-        guestName: trimmed,
-        gender: guestGender,
-        initialRating: guestRating,
-      });
-
-      if (res.ok) {
-        setShowAttendanceRebalancePrompt(true);
-        const newPlayer = res.data;
-        setSessionPlayers((prev) => [...prev, newPlayer]);
-        if (isRoundInProgress && latestStarted) {
-          if (canManage && latestRoundSavedScores === 0 && !hasUnsavedScores && latestRoundPickupGames === 0) {
-            setPendingMidRoundReturnToSetup(true);
-          }
-        }
-        dispatch({
-          type: "guestJoined",
-          playerId: newPlayer.id,
-          inProgressRoundId: isRoundInProgress && latestStarted ? latestStarted.round.id : null,
-          sessionId: currentSession.id,
-          currentRoundNumber: currentSession.currentRoundNumber,
-        });
-        setGuestName("");
-        setGuestGender("male");
-        setGuestRating(3.5);
-        showToast(`Added ${newPlayer.name} to session!`);
-      } else {
-        setError(res.error);
-      }
-    } catch {
-      setError("Failed to add guest player.");
-    } finally {
-      setIsAddingGuest(false);
-    }
-  };
-
-  const handleHistoricalSaveResult = async (matchId: string, matchVersion: number) => {
-    const t1 = parseInt(historicalScores.team1, 10);
-    const t2 = parseInt(historicalScores.team2, 10);
-    if (isNaN(t1) || isNaN(t2)) return;
-
-    setIsPending(true);
-    setError(null);
-    try {
-      const res = await recordResultAction({
-        groupId,
-        sessionId: currentSession.id,
-        matchId,
-        team1Score: t1,
-        team2Score: t2,
-        matchVersion,
-        idempotencyKey: createIdempotencyKey(`hist_${matchId}`),
-      });
-      if (res.ok) {
-        dispatch({
-          type: "scoresRecorded",
-          scores: [{ matchId, team1Score: t1, team2Score: t2, completedAt: res.data?.completedAt }],
-          now: new Date(),
-          clearDrafts: false,
-        });
-        setEditingHistoricalMatchId(null);
-      } else {
-        setError(res.error);
-      }
-    } catch {
-      setError("Failed to update historical score.");
-    } finally {
-      setIsPending(false);
-    }
-  };
-
-  const handleHistoricalCancelMatch = async (matchId: string, matchVersion: number) => {
-    setIsPending(true);
-    setError(null);
-    try {
-      const res = await cancelMatchAction({
-        groupId,
-        sessionId: currentSession.id,
-        matchId,
-        matchVersion,
-        idempotencyKey: createIdempotencyKey(`hist_cancel_${matchId}`),
-      });
-      if (res.ok) {
-        dispatch({ type: "matchCancelled", matchId, clearDraft: false });
-        setEditingHistoricalMatchId(null);
-      } else {
-        setError(res.error);
-      }
-    } catch {
-      setError("Failed to cancel historical match.");
-    } finally {
-      setIsPending(false);
-    }
-  };
-
-  // Convert started round matches to MatchScoreEntry
-  const scoreEntries: MatchScoreEntry[] = latestStarted
-    ? latestStarted.matches.map((match) => {
-        const team1Ids = (latestStarted.matchPlayers ?? [])
-          .filter((mp) => mp.matchId === match.id && mp.team === 1)
-          .map((mp) => mp.playerId);
-        const team2Ids = (latestStarted.matchPlayers ?? [])
-          .filter((mp) => mp.matchId === match.id && mp.team === 2)
-          .map((mp) => mp.playerId);
-        const team1Players = team1Ids.map((id) => playerNames[id] ?? id);
-        const team2Players = team2Ids.map((id) => playerNames[id] ?? id);
-
-        return {
-          id: match.id,
-          courtNumber: match.courtNumber,
-          team1Names: team1Players.length > 0 ? team1Players : ["Player 1"],
-          team2Names: team2Players.length > 0 ? team2Players : ["Player 2"],
-          team1PlayerIds: team1Ids,
-          team2PlayerIds: team2Ids,
-          team1Score: match.team1Score,
-          team2Score: match.team2Score,
-          status: match.status,
-          version: match.version,
-          startedAt: latestStarted.round.startedAt,
-          completedAt: match.completedAt,
-        };
-      })
-    : [];
-
-  const unsavedScoreCount = isRoundInProgress
-    ? scoreEntries.filter((match) => {
-        const draft = scoreDrafts[match.id];
-        if (!draft || match.status === "cancelled") return false;
-        const team1 = draft.team1.trim() === "" ? null : Number(draft.team1);
-        const team2 = draft.team2.trim() === "" ? null : Number(draft.team2);
-        return team1 !== match.team1Score || team2 !== match.team2Score;
-      }).length
-    : 0;
-  const hasUnsavedScores = unsavedScoreCount > 0;
 
   const handleScoreChange = (matchId: string, team: "team1" | "team2", value: string) => {
     const match = scoreEntries.find((entry) => entry.id === matchId);
@@ -1543,16 +389,8 @@ export function SessionManagerClient({
   };
 
   const isCompletedSession = currentSession.status === "completed";
-
   const canEditSessionName = Boolean(canManage || isOrganizer || isHost);
-
-  const startEditingHistoricalMatch = (match: StartedRoundRecord["matches"][number]) => {
-    setEditingHistoricalMatchId(match.id);
-    setHistoricalScores({
-      team1: match.team1Score !== null ? String(match.team1Score) : "",
-      team2: match.team2Score !== null ? String(match.team2Score) : "",
-    });
-  };
+  const stayTogetherSitter = sittingStayTogetherPlayer(activeProposal, currentSession, currentAttendance);
 
   const renderHistoricalMatch = (round: StartedRoundRecord, match: StartedRoundRecord["matches"][number]) => (
     <HistoricalMatchCard
@@ -1565,15 +403,108 @@ export function SessionManagerClient({
       canManage={canManage}
       canRevise={isCompletedSession && canReviseCompletedSession}
       isPending={isPending}
-      isEditing={editingHistoricalMatchId === match.id}
-      scores={historicalScores}
-      onScoresChange={setHistoricalScores}
-      onStartEdit={() => startEditingHistoricalMatch(match)}
-      onSave={() => handleHistoricalSaveResult(match.id, match.version)}
-      onCancelMatch={() => handleHistoricalCancelMatch(match.id, match.version)}
-      onClose={() => setEditingHistoricalMatchId(null)}
+      isEditing={historical.editingMatchId === match.id}
+      scores={historical.scores}
+      onScoresChange={historical.setScores}
+      onStartEdit={() => historical.startEdit(match)}
+      onSave={() => historical.save(match.id, match.version)}
+      onCancelMatch={() => historical.cancelMatch(match.id, match.version)}
+      onClose={historical.stopEdit}
     />
   );
+
+  const renderRoundStage = () => {
+    const playCountRows =
+      currentSession.status === "active" && localStartedRounds.length > 0
+        ? buildPlayCounts(localStartedRounds, currentAttendance)
+        : undefined;
+    const nextRoundNumber = (latestStarted?.round.roundNumber ?? 0) + 1;
+    if (inProgressRound) {
+      return (
+        <ResultsEntryView
+          pickledMatchId={rounds.pickledMatchId}
+          roundId={inProgressRound.round.id}
+          roundNumber={inProgressRound.round.roundNumber}
+          courtCount={currentSession.courtCount}
+          sittingNames={inProgressRound.sits.map((s) => playerNames[s.playerId] ?? s.playerId)}
+          sittingPlayerIds={inProgressRound.sits.map((s) => s.playerId)}
+          viewerPlayerId={currentViewerPlayerId}
+          matches={scoreEntries}
+          fieldErrors={fieldErrors}
+          isPending={isPending}
+          savingMatchIds={savingMatchIds}
+          onSubmitResult={canManage ? rounds.saveResult : undefined}
+          onCancelMatch={canManage ? (matchId) => setMatchPendingCancel(scoreEntries.find((m) => m.id === matchId) ?? null) : undefined}
+          onNextRound={canManage ? rounds.nextRound : undefined}
+          onReshuffleRound={canManage ? rounds.requestReshuffle : undefined}
+          onRerollUpcoming={canManage ? lineup.rerollUpcoming : undefined}
+          isGeneratingRound={isGeneratingRound}
+          canManage={canManage}
+          scoreDrafts={scoreDrafts}
+          onScoreChange={handleScoreChange}
+          hasUnsavedScores={hasUnsavedScores}
+          unsavedScoreCount={unsavedScoreCount}
+          onAddGame={canManage ? () => setShowAddPickupModal(true) : undefined}
+          onSaveAllScores={canManage ? rounds.saveAllScores : undefined}
+          onSaveAndStartNextRound={canManage ? rounds.saveAndStartNextRound : undefined}
+          upcomingProposal={canManage && isHydrated ? preGeneratedProposal : null}
+          playerNames={playerNames}
+          confirmMatchups={confirmMatchups}
+          playCountRows={playCountRows}
+          showFirstServer={showFirstServer}
+        />
+      );
+    }
+    if (activeProposal) {
+      return (
+        <CurrentRoundView
+          draftKey={lineupDraftKey(session.id)}
+          draftContext={`${currentSession.version}:${nextRoundNumber}:${JSON.stringify(canonicalPairs(currentSession.stayTogetherPairs ?? []))}`}
+          round={{
+            id: `proposal_${activeProposal.seed}`,
+            roundNumber: nextRoundNumber,
+            status: "proposed",
+            seed: activeProposal.seed,
+          }}
+          courts={activeProposal.courts.map((c) => ({
+            courtNumber: c.courtNumber,
+            team1: c.team1,
+            team2: c.team2,
+          }))}
+          sittingPlayerIds={activeProposal.sitting}
+          playerNames={playerNames}
+          playerAccounts={playerAccounts}
+          isPending={isPending}
+          currentViewerPlayerId={currentViewerPlayerId}
+          pairSynergies={pairSynergies}
+          isOrganizer={isOrganizer}
+          isGeneratingRound={isGeneratingRound}
+          canRegenerate={Boolean(canManage)}
+          onRegenerate={canManage ? () => rounds.regenerate() : undefined}
+          onStartRound={canManage ? rounds.startRound : undefined}
+          canManage={canManage}
+          matchmakingVariety={matchmakingVariety}
+          onChangeMatchmakingVariety={rounds.changeVariety}
+          onAddGame={canManage ? () => setShowAddPickupModal(true) : undefined}
+          showFirstServer={showFirstServer}
+          confirmMatchups={confirmMatchups}
+          skipManualEditPrompts={skipManualEditPrompts}
+          onDismissManualEditPrompts={() => preferences.setManualEditPrompts(false)}
+          playCountRows={playCountRows}
+        />
+      );
+    }
+    return (
+      <WaitingForRoundCard
+        canManage={canManage}
+        nextRoundNumber={nextRoundNumber}
+        isPending={isPending}
+        isGeneratingRound={isGeneratingRound}
+        onGenerate={() => rounds.regenerate()}
+        onAddGame={() => setShowAddPickupModal(true)}
+      />
+    );
+  };
 
   return (
     <div className={`space-y-6 text-black min-w-0 w-full ${!isCompletedSession && canManage ? "pb-16 md:pb-20" : ""}`}>
@@ -1589,219 +520,66 @@ export function SessionManagerClient({
         </Toast>
       )}
 
-      <ConfirmDialog
-        isOpen={matchPendingCancel !== null}
+      <CancelMatchDialog
+        match={matchPendingCancel}
         onClose={() => setMatchPendingCancel(null)}
-        onConfirm={() => {
-          const matchId = matchPendingCancel?.id;
-          setMatchPendingCancel(null);
-          if (matchId) void handleCancelMatch(matchId);
-        }}
-        title={matchPendingCancel ? `Cancel the Court ${matchPendingCancel.courtNumber} game?` : "Cancel this game?"}
-        description={matchPendingCancel ? cancelMatchWarning(matchPendingCancel) : ""}
-        confirmText="Cancel match"
-        cancelText="Keep match"
-        confirmDataTestId="confirm-cancel-match"
+        onConfirm={(matchId) => void rounds.cancelMatch(matchId)}
       />
 
-      <ConfirmDialog
-        isOpen={pendingConfirm !== null}
-        onClose={() => setPendingConfirm(null)}
-        onConfirm={() => {
-          const action = pendingConfirm;
-          setPendingConfirm(null);
-          if (action === "end") void executeEndSession();
-          else if (action === "reshuffle") performReshuffleInProgressRound();
-          else if (action === "undo") performUndo();
-          else if (action === "editLineup") performEditLineup();
-        }}
+      <RoundConfirmDialog
+        pending={rounds.pendingConfirm}
         disabled={isPending}
-        dataTestId={pendingConfirm === "end" ? "end-session-dialog" : undefined}
-        title={
-          pendingConfirm === "end"
-            ? "End this session?"
-            : pendingConfirm === "reshuffle"
-            ? `Reshuffle Round ${latestStarted?.round.roundNumber ?? ""}?`
-            : pendingConfirm === "editLineup"
-            ? `Edit Round ${latestStarted?.round.roundNumber ?? ""} lineup?`
-            : `Undo Round ${latestStarted?.round.roundNumber ?? ""}?`
-        }
-        description={
-          pendingConfirm === "end" ? (
-            <div className="space-y-3">
-              <p>{endSessionWarning(currentSession.type ?? null, inProgressMatches.length)}</p>
-              {inProgressMatches.length > 0 && (
-                <ul className="space-y-2 max-h-48 overflow-y-auto pr-1" data-testid="in-progress-match-list">
-                  {inProgressMatches.map((match) => {
-                    const { team1, team2 } = getMatchTeams(match);
-                    return (
-                      <li key={match.id} className="rounded-xl border-2 border-black bg-neutral-50 p-3 text-sm">
-                        <span className="block font-bold text-black">Court {match.courtNumber}</span>
-                        <span className="font-normal text-neutral-800">{team1} vs {team2}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          ) : pendingConfirm === "reshuffle" ? (
-            "Everyone gets new matchups, and any scores entered for this round are cleared."
-          ) : pendingConfirm === "editLineup" ? (
-            editLineupWarning(latestRoundSavedScores, latestRoundPickupGames)
-          ) : (
-            `This removes Round ${latestStarted?.round.roundNumber ?? ""} and its results, and recalculates everyone's ratings.`
-          )
-        }
-        confirmText={
-          pendingConfirm === "end"
-            ? "End session"
-            : pendingConfirm === "reshuffle"
-            ? "Reshuffle"
-            : pendingConfirm === "editLineup"
-            ? "Edit lineup"
-            : "Undo round"
-        }
-        cancelText={pendingConfirm === "end" ? "Keep playing" : pendingConfirm === "reshuffle" || pendingConfirm === "editLineup" ? "Keep matchups" : "Keep round"}
-        confirmDataTestId={
-          pendingConfirm === "end"
-            ? "confirm-end-session-button"
-            : pendingConfirm === "reshuffle"
-            ? "confirm-reshuffle-round-button"
-            : pendingConfirm === "editLineup"
-            ? "confirm-edit-lineup-button"
-            : "confirm-undo-round-button"
-        }
-        cancelDataTestId={pendingConfirm === "end" ? "cancel-end-session-button" : undefined}
+        roundNumber={latestStarted?.round.roundNumber}
+        sessionType={currentSession.type ?? null}
+        inProgressMatches={inProgressMatches(localStartedRounds, savingMatchIds)}
+        teamNames={(match) => matchTeamNames(localStartedRounds, match, playerNames)}
+        savedScores={latestRoundSavedScores}
+        pickupGames={latestRoundPickupGames}
+        onClose={rounds.cancelConfirm}
+        onConfirm={rounds.confirm}
       />
 
-      {/* Top Header Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <BackButton
-          href={isFromProfile ? "/players" : `/g/${groupId}`}
-          label={isFromProfile ? "Profile" : "Group"}
-          ariaLabel={isFromProfile ? "Go back to profile" : "Go back"}
-          title={isFromProfile ? "Back to Profile" : "Back to Group"}
-        />
-        {isCompletedSession ? (
-          canManage ? (
-            <div className="shrink-0">
-              <SessionOptionsMenu
-                groupId={groupId}
-                sessionId={session.id}
-                sessionName={sessionName}
-                sessionDate={session.startedAt}
-                redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
-                onRenamed={(newName) => setSessionName(newName)}
-              />
-            </div>
-          ) : null
-        ) : (
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => openSessionSettingsModal("attendance")}
-              aria-label="Session Settings"
-              className="inline-flex items-center gap-1.5 min-h-11 py-2 px-3 rounded-xl bg-white border-2 border-black font-black text-sm leading-tight text-black shadow-[2px_2px_0px_0px_#000] hover:bg-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer"
-            >
-              <GearIcon className="h-4 w-4 shrink-0" />
-              <span>
-                <span className="sm:hidden">Settings</span>
-                <span className="hidden sm:inline">Session Settings</span>
-              </span>
-            </button>
-            {canManage && (
-              <SessionOptionsMenu
-                groupId={groupId}
-                sessionId={session.id}
-                sessionName={sessionName}
-                sessionDate={session.startedAt}
-                redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
-                onRenamed={(newName) => setSessionName(newName)}
-                onUndoLatestRound={latestStarted ? handleUndo : undefined}
-                onEditLineup={isRoundInProgress ? handleEditLineup : undefined}
-                onEndSession={handleEndSession}
-                onShareSession={handleShareSession}
-                onExportResults={handleExportResults}
-                latestRoundNumber={latestStarted?.round.roundNumber}
-              />
-            )}
-          </div>
-        )}
-      </div>
+      <LiveSessionTopBar
+        groupId={groupId}
+        sessionId={session.id}
+        sessionName={sessionName}
+        sessionDate={session.startedAt}
+        isFromProfile={isFromProfile}
+        isCompletedSession={isCompletedSession}
+        canManage={canManage}
+        latestRoundNumber={latestStarted?.round.roundNumber}
+        onRenamed={(newName) => setSessionName(newName)}
+        onOpenSettings={() => settings.open("attendance")}
+        onUndoLatestRound={latestStarted ? rounds.requestUndo : undefined}
+        onEditLineup={isRoundInProgress ? rounds.requestEditLineup : undefined}
+        onEndSession={rounds.requestEnd}
+        onShareSession={handleShareSession}
+        onExportResults={handleExportResults}
+      />
 
       {/* Unboxed Active Session Header */}
       {!isCompletedSession && (
-        <header className="min-w-0 space-y-1.5">
-          {groupName && <SessionGroupBadge groupName={groupName} />}
-          <SessionNameEditor
-            groupId={groupId}
-            sessionId={session.id}
-            initialName={initialSessionName}
-            canEdit={canEditSessionName}
-            headingTag="h2"
-            className="font-display text-3xl sm:text-4xl font-black uppercase text-black tracking-tight leading-none"
-            onRenamed={(newName) => setSessionName(newName)}
-          />
-          {sessionName && (
-            <p className="text-xs font-bold text-neutral-600">
-              {"Started "}
-              <ClientDate date={session.startedAt} />
-            </p>
-          )}
-        </header>
+        <ActiveSessionHeader
+          groupId={groupId}
+          groupName={groupName}
+          sessionId={session.id}
+          initialSessionName={initialSessionName}
+          sessionName={sessionName}
+          canEdit={canEditSessionName}
+          startedAt={session.startedAt}
+          onRenamed={(newName) => setSessionName(newName)}
+        />
       )}
 
-      {!activeProposal && initialProposalError && !error && !isOverCapacity && (
+      {!activeProposal && initialProposalError && !error && !settings.isOverCapacity && (
         <p role="alert" className="rounded-xl border-2 border-black bg-amber-50 p-4 font-bold">{initialProposalError}</p>
       )}
-      {isOverCapacity && canManage && rebalanceChoices.length > 0 && (
-        <>
-          <CourtAdjustmentModal
-            key={overCapacityKey ?? "closed"}
-            isOpen={isCourtAdjustmentModalOpen}
-            presentCount={presentCount}
-            courtCount={courtConfigCourts}
-            configCapacity={configCapacity}
-            initialCourtSizes={currentCourts}
-            choices={rebalanceChoices}
-            isPending={isPending || isCourtConfigPending}
-            onApplyChoice={handleApplyCourtChoice}
-            onApplyCustom={handleApplyCustomCourtAdjustment}
-            onClose={() => setDismissedOverCapacityKey(overCapacityKey)}
-          />
-          {!isCourtAdjustmentModalOpen && (
-            <>
-              <div ref={overCapacityBannerSentinelRef} aria-hidden="true" className="h-0 w-full !mt-0" />
-              {bannerPinned && <div aria-hidden="true" className="h-[52px] w-full" />}
-              <div
-                data-testid="main-guided-court-choice-card"
-                role="status"
-                style={bannerPinned ? { top: `${pinnedTopOffset}px` } : undefined}
-                className={
-                  bannerPinned
-                    ? "fixed left-0 right-0 z-30 bg-rose-50 border-b-2 border-rose-200 text-rose-900 px-4 py-2.5"
-                    : "w-screen ml-[calc(50%-50vw)] bg-rose-50 border-y-2 border-rose-200 text-rose-900 px-4 py-2.5"
-                }
-              >
-                <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
-                  <span className="text-xs sm:text-sm font-bold min-w-0">
-                    ⚠ {configCapacity} court spots vs. {presentCount} present — {configCapacity - presentCount} over
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setDismissedOverCapacityKey(null)}
-                    data-testid="reopen-court-adjustment-button"
-                    className="shrink-0 whitespace-nowrap rounded-lg bg-accent-hover border-2 border-black shadow-[2px_2px_0px_0px_#000] px-3 py-1.5 text-xs font-black text-black cursor-pointer"
-                  >
-                    Adjust Courts
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
-        </>
+      {settings.isOverCapacity && canManage && settings.rebalanceChoices.length > 0 && (
+        <OverCapacityNotice settings={settings} presentCount={presentCount} isPending={isPending || isCourtConfigPending} />
       )}
-      {activeProposal?.sitting.length === 1 && (currentSession.stayTogetherPairs ?? []).some(pair => pair.includes(activeProposal.sitting[0]) && pair.every(id => currentAttendance.some(a => a.playerId === id && a.leftRound === null))) && <p role="status" className="rounded-xl border-2 border-black bg-amber-50 p-3 text-sm font-bold">{playerNames[activeProposal.sitting[0]]} is sitting this round to rotate playing time. Their Stay Together pairing is saved for later rounds.</p>}
+      {stayTogetherSitter && (
+        <p role="status" className="rounded-xl border-2 border-black bg-amber-50 p-3 text-sm font-bold">{playerNames[stayTogetherSitter]} is sitting this round to rotate playing time. Their Stay Together pairing is saved for later rounds.</p>
+      )}
       {error && (
         <div role="alert" className="p-4 rounded-xl bg-danger border-2 border-black text-black font-black text-sm">
           {error}
@@ -1828,131 +606,15 @@ export function SessionManagerClient({
       ) : (
         <>
           {/* Main Mode: Round In Progress (Score Entry) OR Proposed Round */}
-          {(() => {
-            const playCountRows =
-              currentSession.status === "active" && localStartedRounds.length > 0
-                ? buildPlayCounts(localStartedRounds, currentAttendance)
-                : undefined;
-            return isRoundInProgress ? (
-              <ResultsEntryView
-                pickledMatchId={pickledMatchId}
-                roundId={latestStarted.round.id}
-                roundNumber={latestStarted.round.roundNumber}
-                courtCount={currentSession.courtCount}
-                sittingNames={latestStarted?.sits.map((s) => playerNames[s.playerId] ?? s.playerId) ?? []}
-                sittingPlayerIds={latestStarted?.sits.map((s) => s.playerId) ?? []}
-                viewerPlayerId={currentViewerPlayerId}
-                matches={scoreEntries}
-                fieldErrors={fieldErrors}
-                isPending={isPending}
-                savingMatchIds={savingMatchIds}
-                onSubmitResult={canManage ? handleSaveResult : undefined}
-                onCancelMatch={canManage ? (matchId) => setMatchPendingCancel(scoreEntries.find((m) => m.id === matchId) ?? null) : undefined}
-                onNextRound={canManage ? handleNextRound : undefined}
-                onReshuffleRound={canManage ? handleReshuffleInProgressRound : undefined}
-                onRerollUpcoming={canManage ? () => setUpcomingSeedOffset((n) => n + 1) : undefined}
-                isGeneratingRound={isGeneratingRound}
-                canManage={canManage}
-                scoreDrafts={scoreDrafts}
-                onScoreChange={handleScoreChange}
-                hasUnsavedScores={hasUnsavedScores}
-                unsavedScoreCount={unsavedScoreCount}
-                onAddGame={canManage ? () => setShowAddPickupModal(true) : undefined}
-                onSaveAllScores={canManage ? handleSaveAllScores : undefined}
-                onSaveAndStartNextRound={canManage ? handleSaveAndStartNextRound : undefined}
-                upcomingProposal={canManage && isHydrated ? preGeneratedProposal : null}
-                playerNames={playerNames}
-                confirmMatchups={confirmMatchups}
-                playCountRows={playCountRows}
-                showFirstServer={showFirstServer}
-              />
-            ) : activeProposal ? (
-              <CurrentRoundView
-                draftKey={lineupDraftKey(session.id)}
-                draftContext={`${currentSession.version}:${(latestStarted?.round.roundNumber ?? 0) + 1}:${JSON.stringify(canonicalPairs(currentSession.stayTogetherPairs ?? []))}`}
-                round={{
-                  id: `proposal_${activeProposal.seed}`,
-                  roundNumber: (latestStarted?.round.roundNumber ?? 0) + 1,
-                  status: "proposed",
-                  seed: activeProposal.seed,
-                }}
-                courts={activeProposal.courts.map((c) => ({
-                  courtNumber: c.courtNumber,
-                  team1: c.team1,
-                  team2: c.team2,
-                }))}
-                sittingPlayerIds={activeProposal.sitting}
-                playerNames={playerNames}
-                playerAccounts={playerAccounts}
-                isPending={isPending}
-                currentViewerPlayerId={currentViewerPlayerId}
-                pairSynergies={pairSynergies}
-                isOrganizer={isOrganizer}
-                isGeneratingRound={isGeneratingRound}
-                canRegenerate={Boolean(canManage)}
-                onRegenerate={canManage ? () => handleRegenerate() : undefined}
-                onStartRound={canManage ? handleStartRound : undefined}
-                canManage={canManage}
-                matchmakingVariety={matchmakingVariety}
-                onChangeMatchmakingVariety={handleChangeVariety}
-                onAddGame={canManage ? () => setShowAddPickupModal(true) : undefined}
-                showFirstServer={showFirstServer}
-                confirmMatchups={confirmMatchups}
-                skipManualEditPrompts={skipManualEditPrompts}
-                onDismissManualEditPrompts={() => handleToggleManualEditPrompts(false)}
-                playCountRows={playCountRows}
-              />
-            ) : (
-              <div className="text-center p-8 bg-white rounded-2xl border-[3px] border-black space-y-4">
-                <p className="font-display text-xl font-black uppercase text-black">
-                  {canManage ? "Ready for the next round?" : "Waiting for Next Round"}
-                </p>
-                {canManage ? (
-                  <div className="flex flex-wrap items-center justify-center gap-3">
-                    <Button type="button" variant="primary" onClick={() => handleRegenerate()} disabled={isPending} className="text-lg">
-                      {isGeneratingRound ? <RoundGenerationIndicator /> : `Generate Round ${(latestStarted?.round.roundNumber ?? 0) + 1}`}
-                    </Button>
-                    <Button type="button" variant="secondary" onClick={() => setShowAddPickupModal(true)} disabled={isPending} className="text-lg shrink-0">
-                      + Add Game
-                    </Button>
-                  </div>
-                ) : (
-                  <p className="text-sm font-bold text-neutral-600">
-                    The organizer has not started the next round yet.
-                  </p>
-                )}
-              </div>
-            );
-          })()}
+          {renderRoundStage()}
 
-          {/* A player's own way to head home early without leaving the group */}
           {!canManage && viewerAttendance && currentSession.status === "active" && (
-            <section
-              data-testid="my-attendance"
-              className="space-y-3 rounded-2xl border-2 border-black bg-white p-4"
-            >
-              <p className="text-sm font-bold text-black">
-                {viewerAttendance.leftRound === null
-                  ? "Heading home early? Let the organizer know and you won't be put in another round."
-                  : `You're out from Round ${viewerAttendance.leftRound}. You won't be put in another round.`}
-              </p>
-              <button
-                type="button"
-                onClick={() => void handleSetMyAttendance(viewerAttendance.leftRound !== null)}
-                disabled={isMyAttendancePending}
-                data-testid={viewerAttendance.leftRound === null ? "leave-after-game-button" : "stay-in-session-button"}
-                className="inline-flex min-h-11 shrink-0 items-center rounded-xl border-2 border-black bg-surface px-3 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] hover:bg-accent active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 cursor-pointer"
-              >
-                {isMyAttendancePending
-                  ? "Saving…"
-                  : viewerAttendance.leftRound === null
-                    ? "I'm leaving after this round"
-                    : "I'm staying"}
-              </button>
-              {myAttendanceError && (
-                <p role="alert" className="w-full text-xs font-black text-black">{myAttendanceError}</p>
-              )}
-            </section>
+            <MyAttendanceSection
+              viewerAttendance={viewerAttendance}
+              isPending={myAttendance.isPending}
+              error={myAttendance.error}
+              onSetPresent={(present) => void myAttendance.setPresent(present)}
+            />
           )}
 
           {/* Past Rounds */}
@@ -1960,100 +622,27 @@ export function SessionManagerClient({
         </>
       )}
 
-      {/* Session Settings Modal */}
-      {showSessionSettingsModal && (
-        <SessionSettingsModal
-          tab={modalTab}
+      {settings.isOpen && (
+        <LiveSessionSettings
+          settings={settings}
+          attendanceEditor={attendanceEditor}
+          preferences={preferences}
+          groupId={groupId}
+          session={currentSession}
+          players={sessionPlayers}
+          attendance={currentAttendance}
+          pinnedPlayerIds={pinnedPlayerIds}
+          partnerRequests={partnerRequests}
+          currentViewerPlayerId={currentViewerPlayerId}
           canManage={canManage}
-          isPending={isPending}
-          dialogRef={sessionSettingsDialogRef}
           presentCount={presentCount}
-          courtCount={courtConfigCourts}
-          configCapacity={configCapacity}
-          configSitting={configSitting}
-          isOverCapacity={isOverCapacity}
-          hasDirtyCourtConfig={hasDirtyCourtConfig}
-          onTabChange={setModalTab}
-          onClose={closeSessionSettingsModal}
-          onSaveCourtConfig={handleSaveCourtConfig}
-        >
-          {modalTab === "attendance" && (
-            <SessionAttendanceTab
-              groupId={groupId}
-              canManage={canManage}
-              isPending={isPending}
-              isCourtConfigPending={isCourtConfigPending}
-              attendance={currentAttendance}
-              pinnedPlayerIds={pinnedPlayerIds}
-              searchQuery={attendanceSearchQuery}
-              displayedPlayers={displayedAttendancePlayers}
-              presentPlayers={presentAttendancePlayers}
-              absentPlayers={notPresentAttendancePlayers}
-              isPresentNow={isPresentNow}
-              onSearchQueryChange={setAttendanceSearchQuery}
-              onToggleAttendance={handleToggleAttendance}
-              isAddGuestOpen={isAddGuestOpen}
-              onAddGuestOpenChange={setIsAddGuestOpen}
-              guestName={guestName}
-              guestGender={guestGender}
-              guestRating={guestRating}
-              onGuestNameChange={setGuestName}
-              onGuestGenderChange={setGuestGender}
-              onGuestRatingChange={setGuestRating}
-              onAddGuest={handleAddMidSessionGuest}
-              isAddingGuest={isAddingGuest}
-              showRebalancePrompt={shouldShowRebalancePrompt}
-              isOverCapacity={isOverCapacity}
-              presentCount={presentCount}
-              courtCount={courtConfigCourts}
-              choices={rebalanceChoices}
-              isChoiceCurrent={isChoiceCurrent}
-              onApplyChoice={handleApplyCourtChoice}
-              onDismissRebalancePrompt={() => setShowAttendanceRebalancePrompt(false)}
-            />
-          )}
-          {modalTab === "court_config" && canManage && (
-            <SessionCourtsTab
-              isPending={isPending}
-              isCourtConfigPending={isCourtConfigPending}
-              presentCount={presentCount}
-              courtCount={courtConfigCourts}
-              courtPlayerCounts={courtConfigPlayerCounts}
-              choices={rebalanceChoices}
-              isChoiceCurrent={isChoiceCurrent}
-              onApplyChoice={handleApplyCourtChoice}
-              onDecrease={decreaseCourts}
-              onIncrease={increaseCourts}
-              onCourtSizeChange={handleCourtSizeChange}
-            />
-          )}
-          {modalTab === "preferences" && canManage && (
-            <SessionPreferencesTab
-              confirmMatchups={confirmMatchups}
-              showFirstServer={showFirstServer}
-              skipManualEditPrompts={skipManualEditPrompts}
-              onConfirmMatchupsChange={handleToggleConfirmMatchups}
-              onShowFirstServerChange={handleToggleShowFirstServer}
-              onManualEditPromptsChange={handleToggleManualEditPrompts}
-            />
-          )}
-          {(modalTab === "partners" || modalTab === "stay_together") && (
-            <SessionPartnersTab
-              groupId={groupId}
-              session={currentSession}
-              players={sessionPlayers}
-              attendance={currentAttendance}
-              currentViewerPlayerId={currentViewerPlayerId}
-              canManage={canManage}
-              partnerRequests={partnerRequests}
-              isPending={isPending}
-              isActionPending={isActionPending}
-              onSavePairs={handleSavePairs}
-              onBusyChange={setRequestPending}
-              onSessionUpdated={applyPartnerSession}
-            />
-          )}
-        </SessionSettingsModal>
+          isPending={isPending}
+          isActionPending={isActionPending}
+          isCourtConfigPending={isCourtConfigPending}
+          onSavePairs={rounds.savePairs}
+          onBusyChange={setRequestPending}
+          onSessionUpdated={rounds.applyPartnerSession}
+        />
       )}
 
       {canManage && (
@@ -2067,7 +656,7 @@ export function SessionManagerClient({
           activeRound={latestStarted}
           activeProposal={activeProposal}
           courtCount={currentSession.courtCount}
-          onSuccess={handlePickupGameAdded}
+          onSuccess={rounds.pickupGameAdded}
         />
       )}
     </div>

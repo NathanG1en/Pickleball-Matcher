@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { DomainError } from "@/lib/domain/errors";
 import { publicErrorMessage } from "@/lib/errors/public-error";
 import { isUniqueViolation } from "@/lib/errors/unique-violation";
 
@@ -51,9 +52,22 @@ export function whenUniqueViolation(answer: ActionFailure): (error: unknown) => 
   return (error) => (isUniqueViolation(error) ? answer : undefined);
 }
 
+/**
+ * The answer for a service refusal (#289): its message, beside its field when it names one.
+ * Actions with `hideErrorDetails` pass this as (or inside) `onError` to show refusals anyway.
+ */
+export function domainRefusal(error: unknown): ActionFailure | undefined {
+  if (!(error instanceof DomainError)) return undefined;
+  return error.field
+    ? { ok: false, error: error.message, fieldErrors: { [error.field]: [error.message] } }
+    : { ok: false, error: error.message };
+}
+
 export function actionErrorResult(error: unknown, options: ActionErrorOptions): ActionFailure {
   const known = options.onError?.(error);
   if (known) return known;
+  const refusal = !options.hideErrorDetails && error instanceof DomainError && error.field ? domainRefusal(error) : undefined;
+  if (refusal) return refusal;
   if (options.unauthorized !== undefined && error instanceof Error && error.name === "AuthorizationError") {
     return { ok: false, error: options.unauthorized };
   }

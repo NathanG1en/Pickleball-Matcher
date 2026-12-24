@@ -37,7 +37,7 @@ export const expectedSessionHistory: readonly StartedRoundRecord[] = [
 
 export async function seedSessionHistory(repository: DomainRepository) {
   await repository.insertGroup({ id: "history-group", name: "History fixture", createdAt: early });
-  for (let i = 1; i <= 8; i++) await repository.createPlayer({ id: `p${i}`, groupId: "history-group", name: `Player ${i}`, initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true });
+  for (let i = 1; i <= 8; i++) await repository.createPlayer({ id: `p${i}`, groupId: "history-group", name: `Player ${i}`, active: true }, { initialRating: 1000 });
   for (const id of ["history-main", "history-other", "history-empty", "history-only-empty"]) await repository.insertSession({ id, groupId: "history-group", courtCount: 3, status: "active", currentRoundNumber: id === "history-main" ? 3 : 0, startedAt: early, endedAt: null, version: 1 }, []);
   // Deliberately insert rounds and children out of display order.
   for (const record of [expectedSessionHistory[1], expectedSessionHistory[0], expectedSessionHistory[2]]) {

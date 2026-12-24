@@ -67,8 +67,7 @@ it("serializes a normal correction behind an Open Play edit before taking player
     await repository.createPlayerAccount({ id: `account-${id}`, username: id, name: id,
       passwordHash: "fixture", skillLevel: "intermediate", initialRating: 1000, createdAt: new Date() });
     for (const groupId of ["normal", "open"]) {
-      await repository.createPlayer({ id: `${groupId}-${id}`, groupId, accountId: `account-${id}`, name: id,
-        initialRating: 1000, rating: 1000, ratedGamesPlayed: 0, active: true });
+      await repository.createPlayer({ id: `${groupId}-${id}`, groupId, accountId: `account-${id}`, name: id, active: true });
     }
   }
   const session = await service.startSession({ groupId: "normal", courtCount: 1,

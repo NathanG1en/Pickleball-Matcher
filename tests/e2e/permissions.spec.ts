@@ -551,30 +551,6 @@ test.describe("Permissions and Security Workflow", () => {
     await privateContext.close();
   });
 
-  test("rejects invalid custom signup ratings without creating an account", async ({ page }) => {
-  test.setTimeout(45000);
-  await page.goto("/player-signup?next=%2Fsetup");
-  await page.waitForSelector("form[data-hydrated='true']");
-  await page.getByLabel(/^Username/).fill(`rating_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
-  await page.getByLabel(/^Display name/).fill("Custom Rating Tester");
-  await page.getByLabel(/^Password/).fill("ValidPassword123!");
-  await page.getByLabel(/^Confirm password/).fill("ValidPassword123!");
-  await page.getByRole("checkbox", { name: /Enter custom rating/ }).check();
-  const rating = page.getByRole("spinbutton", { name: "Custom rating (2.0 – 8.0)" });
-  for (const invalid of ["9", "1.9", ""]) {
-    await rating.fill(invalid);
-    await page.getByRole("button", { name: "Sign Up", exact: true }).click();
-    await expect(page.getByText("Enter a rating between 2.0 and 8.0.", { exact: true })).toBeVisible();
-    await expect(page).toHaveURL(/player-signup/);
-    await expect(rating).toHaveValue(invalid);
-  }
-  await rating.fill("3.75");
-  await page.getByRole("button", { name: "Sign Up", exact: true }).click();
-  await expect(page).toHaveURL(/\/setup/, { timeout: 15000 });
-  await page.goto("/players");
-  await expect(page.getByText("3.75", { exact: true })).toBeVisible();
-});
-
 test("home lists only groups the player has joined, not ones they only looked at", async ({
   page,
   browser,
