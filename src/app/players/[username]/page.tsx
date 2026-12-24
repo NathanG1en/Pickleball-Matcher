@@ -310,8 +310,8 @@ export default async function PlayerPublicProfilePage({
             <NoPartnerYetCard
               message={
                 isOwner
-                  ? "Chemistry tracks partners who have player accounts. Play doubles with them to see who you click with."
-                  : "Chemistry shows up after doubles games with partners who have player accounts."
+                  ? "Play doubles with other registered users to see who you click with."
+                  : "This player hasn't played enough doubles games to show chemistry."
               }
             />
           )}

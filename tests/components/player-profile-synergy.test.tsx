@@ -137,7 +137,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
     const html = renderToStaticMarkup(PageElement);
 
     expect(html).toContain("No Partner Yet");
-    expect(html).toContain("Chemistry tracks partners who have player accounts");
+    expect(html).toContain("Play doubles with other registered users to see who you click with.");
     expect(html).toContain("Chemistry Spotlight");
   });
 
@@ -228,7 +228,7 @@ describe("Player Profile Privacy Toggle and Best Partner Spotlight", () => {
       const html = renderToStaticMarkup(PageElement);
 
       expect(html).toContain("No Partner Yet");
-      expect(html).toContain("Chemistry shows up after doubles games with partners who have player accounts");
+      expect(html).toContain("This player hasn't played enough doubles games to show chemistry.");
     });
 
     it("renders only display name and username when target is private and viewer is another user", async () => {

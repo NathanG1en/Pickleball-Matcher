@@ -33,7 +33,7 @@ test("organizer saves and refreshes session partners before starting a paired ro
   await page.getByRole("tab", { name: "Partners", exact: true }).click();
   await expect(page.getByTestId("stay-together-settings").getByRole("listitem").filter({ hasText: "Casey Friend" }).filter({ hasText: "Drew Friend" })).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  const soloNotice = page.getByRole("status").filter({ hasText: "is sitting this round to rotate playing time" });
+  const soloNotice = page.getByRole("status").filter({ hasText: "is sitting out this round. Stay Together resumes later." });
   const showedSoloNotice = await soloNotice.isVisible();
   await page.screenshot({ path: testInfo.outputPath("stay-together-preview.png"), fullPage: true });
   await page.getByRole("button", { name: "Start Round", exact: true }).click();
