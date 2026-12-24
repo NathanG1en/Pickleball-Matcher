@@ -27,6 +27,7 @@ import * as actionContext from "@/app/actions/action-context";
 import { buildPlayerRecap } from "@/lib/recap/recap-engine";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import { setTestDependencies } from "@/lib/server/dependencies";
+import { renderStreamed } from "@/test-support/render-streamed";
 
 class NotFoundError extends Error {}
 
@@ -40,9 +41,15 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/app/actions/action-context", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/app/actions/action-context")>();
+  const getActivePlayerAccountId = vi.fn<typeof actual.getActivePlayerAccountId>();
   return {
     ...actual,
-    getActivePlayerAccountId: vi.fn(),
+    getActivePlayerAccountId,
+    // The home page reads the account in one step; answer it from the same faked sign-in.
+    getActivePlayerAccount: vi.fn(async () => {
+      const accountId = await getActivePlayerAccountId();
+      return accountId ? actual.getActionRepository().getPlayerAccount(accountId) : null;
+    }),
     getActiveOrganizerSession: vi.fn().mockResolvedValue(null),
     getCachedPlayerAccount: vi.fn((id: string) => actual.getActionRepository().getPlayerAccount(id)),
     requirePlayer: vi.fn(),
@@ -819,7 +826,7 @@ describe("Pickleball Recap", () => {
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
 
     // Unseen: full home page stays visible underneath while the portal waits 500ms to slam in
-    const firstLaunchHtml = renderToStaticMarkup(await HomePage());
+    const firstLaunchHtml = await renderStreamed(HomePage());
     expect(firstLaunchHtml).toContain('data-portal-home="visible"');
     expect(firstLaunchHtml).toContain("FAIR ROUNDS.");
     expect(firstLaunchHtml).toContain('data-testid="home-recap-portal"');
@@ -839,7 +846,7 @@ describe("Pickleball Recap", () => {
     );
 
     // Subsequent visits: regular home screen with persistent home recap card
-    const returnHtml = renderToStaticMarkup(await HomePage());
+    const returnHtml = await renderStreamed(HomePage());
     expect(returnHtml).not.toContain('data-testid="home-recap-portal"');
     expect(returnHtml).toContain('data-testid="home-recap-card"');
     expect(returnHtml).toContain('href="/recap?from=home"');
@@ -847,20 +854,20 @@ describe("Pickleball Recap", () => {
 
     // In development, ?recapPortal=1 replays the portal animation even after being seen
     vi.stubEnv("NODE_ENV", "development");
-    const devReplayHtml = renderToStaticMarkup(
-      await HomePage({ searchParams: Promise.resolve({ recapPortal: "1" }) }),
+    const devReplayHtml = await renderStreamed(
+      HomePage({ searchParams: Promise.resolve({ recapPortal: "1" }) }),
     );
     expect(devReplayHtml).toContain('data-testid="home-recap-portal"');
 
     // Any other signed-in player who has not seen the recap yet also gets the portal
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_other");
-    const otherHtml = renderToStaticMarkup(await HomePage());
+    const otherHtml = await renderStreamed(HomePage());
     expect(otherHtml).toContain('data-testid="home-recap-portal"');
     expect(otherHtml).toContain("Taylor&#x27;s season is ready.");
 
     // Signed-out visitors see neither the portal nor the home recap card
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(null);
-    const signedOutHtml = renderToStaticMarkup(await HomePage());
+    const signedOutHtml = await renderStreamed(HomePage());
     expect(signedOutHtml).not.toContain('data-testid="home-recap-portal"');
     expect(signedOutHtml).not.toContain('data-testid="home-recap-card"');
   });

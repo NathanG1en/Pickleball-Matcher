@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
 import HomePage from "@/app/(home)/page";
 import * as actionContext from "@/app/actions/action-context";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import { saveRecentGroup } from "@/lib/storage/recent-groups";
 import { setTestDependencies } from "@/lib/server/dependencies";
+import { renderStreamed } from "@/test-support/render-streamed";
 
 // Mock router
 vi.mock("next/navigation", () => ({
@@ -17,9 +17,15 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/app/actions/action-context", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/app/actions/action-context")>();
+  const getActivePlayerAccountId = vi.fn<typeof actual.getActivePlayerAccountId>();
   return {
     ...actual,
-    getActivePlayerAccountId: vi.fn(),
+    getActivePlayerAccountId,
+    // The home page reads the account in one step; answer it from the same faked sign-in.
+    getActivePlayerAccount: vi.fn(async () => {
+      const accountId = await getActivePlayerAccountId();
+      return accountId ? actual.getActionRepository().getPlayerAccount(accountId) : null;
+    }),
   };
 });
 
@@ -78,8 +84,7 @@ describe("HomePage authentication states", () => {
   it("renders logged-out home page without device groups, with sign in and temporary group option", async () => {
     saveRecentGroup({ id: "grp-1", name: "Sunset Pickleballers" });
 
-    const jsx = await HomePage();
-    const html = renderToStaticMarkup(jsx);
+    const html = await renderStreamed(HomePage());
 
     // Groups saved on device or action cards should NOT be visible when logged out
     expect(html).not.toContain("Sunset Pickleballers");
@@ -137,8 +142,7 @@ describe("HomePage authentication states", () => {
     setTestDependencies({ repository: repo });
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr-1");
 
-    const jsx = await HomePage();
-    const html = renderToStaticMarkup(jsx);
+    const html = await renderStreamed(HomePage());
 
     // The account's groups come from the server, not this device's history
     expect(html).toContain("Sunset Pickleballers");
@@ -223,8 +227,7 @@ describe("HomePage authentication states", () => {
     setTestDependencies({ repository: repo });
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr-1");
 
-    const jsx = await HomePage();
-    const html = renderToStaticMarkup(jsx);
+    const html = await renderStreamed(HomePage());
 
     expect(html).not.toContain("Other Pickleballers");
     expect(html).not.toContain("Your groups");
@@ -247,7 +250,7 @@ describe("HomePage authentication states", () => {
     setTestDependencies({ repository: repo });
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr-1");
 
-    const html = renderToStaticMarkup(await HomePage());
+    const html = await renderStreamed(HomePage());
 
     expect(html).toContain("LIVE NOW (2)");
     expect(html).toContain("Round 3 in play");
@@ -286,7 +289,7 @@ describe("HomePage authentication states", () => {
     setTestDependencies({ repository: repo });
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr-1");
 
-    const html = renderToStaticMarkup(await HomePage());
+    const html = await renderStreamed(HomePage());
 
     expect(html).not.toContain("LIVE NOW");
     expect(html).not.toContain("Open play running");
@@ -307,7 +310,7 @@ describe("HomePage authentication states", () => {
     setTestDependencies({ repository: repo });
     mockGuestGroups.mockResolvedValue({ "grp-1": "ply-guest", "grp-2": "ply-gone" });
 
-    const html = renderToStaticMarkup(await HomePage());
+    const html = await renderStreamed(HomePage());
 
     // Signed-out visitors see only welcome and sign-in options
     expect(html).not.toContain("Your groups");

@@ -87,4 +87,5 @@ The authentication and account recovery system uses **Neon Auth** (with built-in
   - A correct code clears the counts for that email.
   - If signing up would pass the limit for the email, the account is still created and only the email is skipped.
   - Limits that count a whole address are skipped when the host reports none, and for requests from the same machine (local development and browser tests).
+- **Security headers:** every response stops other sites from showing the app in a frame, limits what other sites see of the address to the domain, and turns off camera and microphone access. They are set in `next.config.ts`.
 - **Neon Auth test page:** `/neon-auth-test` is a developer tool and returns 404 in production.

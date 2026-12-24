@@ -1,4 +1,5 @@
 import * as webpushNamespace from "web-push";
+import { isPushServiceEndpoint } from "./push-endpoint";
 import type { CourtPollRepository } from "./repository";
 
 const webpush =
@@ -61,6 +62,11 @@ export class WebPushTransport implements PushTransport {
         ok: false,
         errorMessage: "Web Push VAPID keys are not configured on the server.",
       };
+    }
+
+    // Checked again here for devices saved before new ones were (#313).
+    if (!isPushServiceEndpoint(subscription.endpoint)) {
+      return { ok: false, errorMessage: "The device's address isn't a known push service." };
     }
 
     try {

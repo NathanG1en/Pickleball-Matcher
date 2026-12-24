@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "check:packages": "node scripts/check-package-age.mjs",
     "audit:ui": "node scripts/ui-audit.mjs",
     "audit:ui:all": "node scripts/ui-audit.mjs --all",
     "typecheck": "tsc --noEmit",
@@ -71,7 +72,7 @@
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.11",
+    "vitest": "^4.1.12",
     "wrangler": "^4.149.0"
   }
 }

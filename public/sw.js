@@ -1,9 +1,53 @@
+const STATIC_CACHE = "pm-static-v1";
+const PRECACHE_URLS = ["/icons/icon-192.png", "/icons/icon-512.png"];
+
+function isCacheableStaticRequest(request) {
+  if (request.method !== "GET") return false;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return false;
+  return url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/");
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    caches
+      .open(STATIC_CACHE)
+      .then((cache) => cache.addAll(PRECACHE_URLS).catch(() => undefined))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith("pm-static-") && key !== STATIC_CACHE)
+            .map((key) => caches.delete(key)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+// Cache-first for immutable hashed Next.js assets and app icons only.
+// HTML navigations, API routes, server actions, and RSC payloads always hit the network.
+self.addEventListener("fetch", (event) => {
+  if (!isCacheableStaticRequest(event.request)) return;
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(event.request).then((response) => {
+        if (response && response.status === 200 && response.type === "basic") {
+          const copy = response.clone();
+          caches.open(STATIC_CACHE).then((cache) => cache.put(event.request, copy)).catch(() => undefined);
+        }
+        return response;
+      });
+    }),
+  );
 });
 
 self.addEventListener("push", (event) => {
