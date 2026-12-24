@@ -321,7 +321,7 @@ export function PracticeProfileCard({ profile }: { readonly profile: PracticePro
 
       <div className="practice-profile-body space-y-4 px-5 pb-5">
         <p className="text-xs font-bold text-neutral-600">
-          Practice balance across all logged drills in the last {PRACTICE_PROFILE_WINDOW_DAYS} days, plus your personal trend.
+          Last {PRACTICE_PROFILE_WINDOW_DAYS} days of balance and trends.
         </p>
 
         <SkillHexagon skills={profile.skills} />

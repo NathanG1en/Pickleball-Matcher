@@ -15,7 +15,7 @@ export default async function SetupGroupPage() {
         />
         <header className="mb-6 space-y-2 text-center">
           <h1 className="font-display text-4xl font-black uppercase tracking-tight">Create Group</h1>
-          <p className="text-sm font-bold text-neutral-700">You&apos;ll be the host. You can invite other player accounts to organize with you.</p>
+          <p className="text-sm font-bold text-neutral-700">You&apos;ll be the host and can invite organizers.</p>
         </header>
         <CreateGroupForm />
       </section>

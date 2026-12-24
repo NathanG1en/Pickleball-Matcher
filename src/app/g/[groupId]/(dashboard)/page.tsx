@@ -151,7 +151,7 @@ export default async function GroupDashboardPage({
         <section className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6">
           <h2 className="font-display text-xl font-black uppercase text-black mb-1">No Active Session</h2>
           <p className="text-sm font-bold text-neutral-700">
-            There are no games in progress right now. Live matchups will appear here when an organizer starts a session.
+            Live matchups appear when an organizer starts a session.
           </p>
         </section>
       )}

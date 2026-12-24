@@ -438,7 +438,7 @@ export function TemporaryGroupClient({
                       </button>
                     </div>
                     <p className="text-xs leading-relaxed text-red-900">
-                      The following session players match existing group members by name but are currently set to create new guests:
+                      These session players match existing roster names:
                     </p>
                     <ul className="list-disc list-inside space-y-0.5 text-red-950 font-bold">
                       {unincorporatedNameMatches.map(({ tempPlayer, existingPlayer }) => (
@@ -959,7 +959,7 @@ export function ExitWarning({ accountId, onStay, onLeave }: { accountId: string 
           </h2>
         </div>
         <p className="text-sm font-bold text-neutral-700 leading-relaxed">
-          This session and its rounds have not been saved. Sign in or sign up to save them to your account.
+          Unsaved session. Sign in to save your rounds.
         </p>
         {!accountId && (
           <div className="grid grid-cols-2 gap-2.5">

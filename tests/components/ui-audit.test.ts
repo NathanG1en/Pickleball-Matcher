@@ -100,6 +100,29 @@ describe("ui-audit rules", () => {
     expect(findings).toHaveLength(0);
   });
 
+  it("flags overly long UI copy in <p> tags while allowing short copy and dynamic expressions", () => {
+    const source = `
+      export function Banner({ message }: { message: string }) {
+        return (
+          <>
+            <p>Auto-paired rounds with fair sit-outs.</p>
+            <p>{message}</p>
+            <p>Check in to this session to play matches, rotate with partners, and record scores every single round.</p>
+            {/* ui-audit-ignore-next-line: intentional legal text */}
+            <p>This longer paragraph is explicitly allowed because it contains an intentional documented exception.</p>
+          </>
+        );
+      }
+    `;
+    const findings: AuditFinding[] = auditSourceContent(
+      "src/components/sample.tsx",
+      source
+    );
+    const copyFindings = findings.filter((f) => f.rule === "long-ui-copy");
+    expect(copyFindings).toHaveLength(1);
+    expect(copyFindings[0]?.message).toContain("Long UI copy");
+  });
+
   it("parses --all, --json, --out <path>, --out=<path>, and explicit files", () => {
     expect(parseCliArgs(["--all", "--out", "reports/ui-audit.json"])).toEqual({
       asJson: false,

@@ -229,7 +229,7 @@ export function PollNotificationPreferencesCard({
           ) : push.showHomeScreenPill ? (
             <div className="space-y-2">
               <p className="text-xs font-semibold text-neutral-600">
-                Add this app to your Home Screen to enable push notifications on this device.
+                Add to your Home Screen to enable push alerts.
               </p>
               <HomeScreenInstallSteps
                 needsIOSInstall={push.needsIOSInstall}

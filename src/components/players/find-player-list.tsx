@@ -189,7 +189,7 @@ export function FindPlayerList({
             No players match that search
           </p>
           <p className="text-xs sm:text-sm font-medium text-neutral-600 max-w-sm mx-auto">
-            Try adjusting your search terms or clearing your filters to see more players.
+            Try adjusting your search or clearing filters.
           </p>
           {(searchQuery || hasActiveFilters) && (
             <button

@@ -181,7 +181,7 @@ export default async function GuestProfilePage({
               <span>Partner Chemistry</span>
             </div>
             <p className="mt-1 max-w-md text-xs font-bold text-neutral-700">
-              Chemistry only tracks registered player accounts. Link this guest to an account to unlock partner synergy.
+              Link this guest to an account to unlock Partner Chemistry.
             </p>
           </div>
         </section>
@@ -296,7 +296,7 @@ export default async function GuestProfilePage({
                   <span>Past Sessions</span>
                 </div>
                 <p className="mt-1 max-w-sm text-xs font-bold text-neutral-700">
-                  Session history, match scores, and recaps unlock when linked to a registered account.
+                  Link to an account to unlock past sessions and recaps.
                 </p>
               </div>
             </section>

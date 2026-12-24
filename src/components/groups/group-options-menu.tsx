@@ -208,7 +208,7 @@ export function GroupOptionsMenu({
             </p>
             {liveSessionWarning && (
               <p data-testid="leave-group-live-warning" className="rounded-lg border-2 border-black bg-warning p-2.5 text-xs font-bold text-black">
-                {liveSessionWarning} Heading home for the night? Use &ldquo;I&apos;m leaving after this round&rdquo; on the session page instead. Leaving the group takes you off its roster.
+                {liveSessionWarning} Leaving removes you from the group roster.
               </p>
             )}
             {leaveError && (

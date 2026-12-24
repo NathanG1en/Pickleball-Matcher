@@ -48,7 +48,7 @@ export function DuplicateWarningModal({
           Same game?
         </h2>
         <p className="text-sm font-bold text-neutral-700 leading-relaxed">
-          A game with these players and score ({team1Score}–{team2Score}) is already in this session.
+          Same players and score ({team1Score}–{team2Score}) already logged.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
           <button

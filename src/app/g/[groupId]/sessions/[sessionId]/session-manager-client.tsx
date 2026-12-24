@@ -578,7 +578,7 @@ export function SessionManagerClient({
         <OverCapacityNotice settings={settings} presentCount={presentCount} isPending={isPending || isCourtConfigPending} />
       )}
       {stayTogetherSitter && (
-        <p role="status" className="rounded-xl border-2 border-black bg-amber-50 p-3 text-sm font-bold">{playerNames[stayTogetherSitter]} is sitting this round to rotate playing time. Their Stay Together pairing is saved for later rounds.</p>
+        <p role="status" className="rounded-xl border-2 border-black bg-amber-50 p-3 text-sm font-bold">{playerNames[stayTogetherSitter]} is sitting out this round. Stay Together resumes later.</p>
       )}
       {error && (
         <div role="alert" className="p-4 rounded-xl bg-danger border-2 border-black text-black font-black text-sm">

@@ -36,7 +36,7 @@ export function SessionPreferencesTab({
             Matchup Confirmation
           </label>
           <p className="text-xs font-semibold text-neutral-600">
-            Require confirmation before starting rounds. When disabled, hitting Start immediately locks in lineups without extra confirmation prompts.
+            Ask for confirmation before starting rounds.
           </p>
         </div>
         <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
@@ -60,7 +60,7 @@ export function SessionPreferencesTab({
             First Server Indicator
           </label>
           <p className="text-xs font-semibold text-neutral-600">
-            Show which team serves first on proposed matchups and active scorecards. When turned off, the Serves first label is hidden.
+            Highlight which team serves first on matchups.
           </p>
         </div>
         <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
@@ -84,7 +84,7 @@ export function SessionPreferencesTab({
             Manual Edit Prompts
           </label>
           <p className="text-xs font-semibold text-neutral-600">
-            Ask before unlocking Manual Edit or starting a custom lineup. Turn off to swap players and start custom lineups without extra prompts.
+            Ask before unlocking Manual Edit or custom lineups.
           </p>
         </div>
         <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">

@@ -1115,7 +1115,7 @@ describe("PlayerProfilePage and Group Leaving", () => {
       <UserSettingsModal isOpen={true} onClose={() => {}} initialTab="account" initialEmail="" hasPassword={true} />
     );
     expect(htmlNoEmail).toContain("No email yet");
-    expect(htmlNoEmail).toContain("recover your account if you forget your password.");
+    expect(htmlNoEmail).toContain("Add an email to recover your password.");
     expect(htmlNoEmail).toMatch(/data-testid="settings-change-email-button"[^>]*>Add</);
     expect(htmlNoEmail).not.toContain('data-testid="settings-email-verify"');
   });

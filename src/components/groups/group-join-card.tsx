@@ -42,7 +42,7 @@ export function GroupJoinCard({
           Join {groupName}
         </h2>
         <p className="text-sm font-bold text-neutral-700">
-          You are viewing this public group as a visitor. Join the group to participate!
+          Join this public group to participate!
         </p>
       </div>
 

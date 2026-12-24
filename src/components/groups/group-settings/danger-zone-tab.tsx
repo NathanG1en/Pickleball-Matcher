@@ -94,7 +94,7 @@ export function DangerZoneTab({
               Delete This Group
             </h3>
             <p className="text-xs font-medium text-neutral-700 leading-relaxed">
-              Once you delete a group, there is no going back. All active and past sessions, tournament brackets, and player roster links for this group will be permanently deleted.
+              Permanently deletes this group, its sessions, and brackets.
             </p>
           </div>
         </div>

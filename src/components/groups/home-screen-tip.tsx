@@ -150,7 +150,7 @@ export function HomeScreenTip() {
       ) : (
         <div className="text-xs font-bold text-neutral-900 space-y-1">
           <p>
-            Tap browser menu (<strong className="font-black">⋮</strong>), then tap <strong className="font-black">&quot;Add to Home screen&quot;</strong> or <strong className="font-black">&quot;Install App&quot;</strong>.
+            Open browser menu (<strong className="font-black">⋮</strong>) to install this app.
           </p>
         </div>
       )}

@@ -201,6 +201,6 @@ describe("DrillPreviewDrawer", () => {
     );
 
     expect(html).toContain("No attempts yet");
-    expect(html).toContain("No attempts recorded yet.");
+    expect(html).toContain("No attempts yet. Log your first score.");
   });
 });

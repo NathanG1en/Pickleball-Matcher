@@ -17,7 +17,7 @@ export function SettingsPrivacyPanel({ privacy }: { privacy: PrivacySettings }) 
           Privacy Controls
         </h3>
         <p className="mt-0.5 text-xs font-bold text-neutral-600">
-          Customize who can discover your profile and see each section of your athlete activity.
+          Choose who can see your profile and activity.
         </p>
       </div>
 

@@ -348,7 +348,7 @@ export function OrganizersTab({
           </div>
 
           <p className="text-xs font-semibold text-neutral-600">
-            Select one or more roster members with player accounts to give them organizer privileges.
+            Select members with accounts to make them organizers.
           </p>
 
           {/* Candidate Search Input */}

@@ -434,7 +434,7 @@ export function TeamTournamentCreationForm({
             <span>🤝 Pre-Formed Doubles Pairs</span>
           </h2>
           <p className="text-xs font-bold text-neutral-600 mt-0.5">
-            Lock partners who showed up together as a unit. They will stay on the same team.
+            Locked partners stay on the same team.
           </p>
         </div>
 
