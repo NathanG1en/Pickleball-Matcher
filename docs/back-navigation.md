@@ -70,7 +70,6 @@ if (window.history.length > 1 && !hasExternalReferrer) {
 | `/training?group=...` | `< Group` | Deterministic `href` | `/g/[groupId]` |
 | `/training/drills/[challengeId]` | `< Training` | Deterministic `href` | `/training` |
 | `/recap` | `< Profile` | Deterministic `href` | `/players` |
-| `/temporary` | `< Back` | Custom `onClick` exit guard | `/` |
 
 ---
 

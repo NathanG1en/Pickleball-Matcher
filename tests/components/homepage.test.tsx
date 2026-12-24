@@ -81,7 +81,7 @@ describe("HomePage authentication states", () => {
     vi.clearAllMocks();
   });
 
-  it("renders logged-out home page without device groups, with sign in and temporary group option", async () => {
+  it("renders logged-out home page without device groups or quick session option, with sign in", async () => {
     saveRecentGroup({ id: "grp-1", name: "Sunset Pickleballers" });
 
     const html = await renderStreamed(HomePage());
@@ -94,10 +94,11 @@ describe("HomePage authentication states", () => {
     expect(html).not.toContain("Find Players");
     expect(html).not.toContain("Create A Group");
 
-    // Sign in and temporary group options should be visible
+    // Sign in options should be visible, quick session removed
     expect(html).toContain("Sign In to Play");
     expect(html).toContain("Create an Account");
-    expect(html).toContain("Start a Quick Session");
+    expect(html).not.toContain("Start a Quick Session");
+    expect(html).not.toContain("/temporary");
     expect(html).not.toContain("Legacy organizer PIN sign in");
 
     // Plain-language tagline present, but feature slogans/boxes removed

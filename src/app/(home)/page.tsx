@@ -273,17 +273,6 @@ async function HomeContent({
             >
               Create an Account
             </Link>
-            <div className="border-t-2 border-dashed border-neutral-300 pt-3">
-              <p className="mb-2 text-xs font-bold text-neutral-600">
-                In a rush?
-              </p>
-              <Link
-                href="/temporary"
-                className="block w-full py-2.5 sm:py-3 px-6 rounded-2xl bg-sky-100 hover:bg-sky-200 text-black font-bold text-sm sm:text-base border-2 border-black shadow-[3px_3px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] text-center cursor-pointer"
-              >
-                Start a Quick Session
-              </Link>
-            </div>
           </div>
         </section>
       </main>
