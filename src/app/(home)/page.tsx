@@ -314,7 +314,7 @@ export default async function HomePage({
               <ChevronRightIcon className="h-5 w-5 shrink-0 stroke-[2.5] text-black mt-1 group-hover:translate-x-0.5 transition-transform" />
             </div>
             <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
-              Discover recurring pickleball groups, check skill levels, and join rosters.
+              Discover recurring pickleball groups and join rosters.
             </p>
           </Link>
 
@@ -356,7 +356,7 @@ export default async function HomePage({
               <ChevronRightIcon className="h-5 w-5 shrink-0 stroke-[2.5] text-black mt-1 group-hover:translate-x-0.5 transition-transform" />
             </div>
             <p className="text-xs text-neutral-600 font-medium mt-3 leading-relaxed">
-              Configure courts, invite members, and auto-generate balanced round-robins.
+              Invite members and track your sessions.
             </p>
           </Link>
         </div>
