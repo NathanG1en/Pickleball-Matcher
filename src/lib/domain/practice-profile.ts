@@ -11,48 +11,83 @@ export const PRACTICE_SKILLS: readonly { readonly key: ChallengeSkillCategory; r
   { key: "strategy", label: "Strategy" },
 ];
 
-export const PRACTICE_PROFILE_WINDOW_DAYS = 60;
+export const PRACTICE_PROFILE_WINDOW_DAYS = 30;
+
+export type SkillTrend = "pr" | "up" | "steady" | "down" | null;
 
 export interface PracticeSkillScore {
   readonly key: ChallengeSkillCategory;
   readonly label: string;
-  /** 0–1: average of (best recent result ÷ drill target), each capped at the target. Null when untested. */
-  readonly score: number | null;
-  readonly drillsTried: number;
+  /** Number of logged drill attempts in the window (all drill types count). */
   readonly attempts: number;
-  /** True when the score rests on a single attempt. */
-  readonly lowConfidence: boolean;
+  /** Distinct drills logged in the window. */
+  readonly drillsTried: number;
+  /** 0–1 practice balance relative to the player's most-practiced skill in the window. */
+  readonly balanceRatio: number;
+  /** Personal trend across numeric drills with 2+ attempts in the window. Null when not enough data. */
+  readonly trend: SkillTrend;
 }
 
 export interface PracticeProfile {
   readonly skills: readonly PracticeSkillScore[];
-  readonly testedCount: number;
-  /** Lowest-scoring tested skill, suggested as the next focus. */
-  readonly weakest: PracticeSkillScore | null;
+  /** Number of skills with at least 1 logged drill in the window. */
+  readonly practicedCount: number;
+  /** Highest attempt count among the 6 skills in the window. */
+  readonly maxAttempts: number;
+  /** Skill with the most attempts in the window (null when none logged). */
+  readonly mostPracticed: PracticeSkillScore | null;
+  /** Skill with the fewest attempts in the window (only meaningful when all 6 have >= 1 attempt). */
+  readonly leastPracticed: PracticeSkillScore | null;
   readonly daysSinceLastPractice: number | null;
 }
 
-/** True when a drill's result can be compared against its target as a measure of the player's own skill. */
-export function isScorableDrill(challenge: Pick<ChallengeTemplateRecord, "trackingFormat" | "defaultTargetGoal">): boolean {
-  // Wins depend on the opponent and completion is binary, so neither measures the player's skill.
-  if (challenge.trackingFormat === "wins" || challenge.trackingFormat === "completion") return false;
-  return typeof challenge.defaultTargetGoal === "number" && challenge.defaultTargetGoal > 0;
+/** True when a drill produces a numeric personal result suitable for trend/PR tracking. */
+export function isTrendableDrill(challenge: Pick<ChallengeTemplateRecord, "trackingFormat">): boolean {
+  return challenge.trackingFormat !== "wins" && challenge.trackingFormat !== "completion";
 }
 
-/** How close a result is to the drill's target, from 0 to 1 (capped at the target). */
-export function targetRatio(
-  value: number,
-  challenge: Pick<ChallengeTemplateRecord, "higherIsBetter" | "defaultTargetGoal">,
-): number {
-  const target = challenge.defaultTargetGoal ?? 0;
-  if (target <= 0) return 0;
-  const ratio = challenge.higherIsBetter ? value / target : value > 0 ? target / value : 0;
-  return Math.max(0, Math.min(1, ratio));
+function computeDrillTrend(
+  entries: readonly TrainingResultRecord[],
+  higherIsBetter: boolean,
+): SkillTrend {
+  if (entries.length < 2) return null;
+  const sorted = [...entries].sort((a, b) => a.recordedAt.getTime() - b.recordedAt.getTime());
+  const latest = sorted[sorted.length - 1].metricValue;
+  const prior = sorted.slice(0, -1).map((r) => r.metricValue);
+
+  const priorBest = higherIsBetter ? Math.max(...prior) : Math.min(...prior);
+  const beatPriorBest = higherIsBetter ? latest > priorBest : latest < priorBest;
+  if (beatPriorBest) return "pr";
+
+  const mid = Math.floor(sorted.length / 2);
+  const olderAvg = sorted.slice(0, mid).reduce((sum, r) => sum + r.metricValue, 0) / mid;
+  const newerSlice = sorted.slice(mid);
+  const newerAvg = newerSlice.reduce((sum, r) => sum + r.metricValue, 0) / newerSlice.length;
+
+  const delta = higherIsBetter ? newerAvg - olderAvg : olderAvg - newerAvg;
+  const baseline = Math.max(Math.abs(olderAvg), 1e-6);
+  const pctChange = delta / baseline;
+
+  if (pctChange >= 0.05) return "up";
+  if (pctChange <= -0.05) return "down";
+  return "steady";
+}
+
+function combineTrends(trends: readonly SkillTrend[]): SkillTrend {
+  const valid = trends.filter((t): t is Exclude<SkillTrend, null> => t !== null);
+  if (valid.length === 0) return null;
+  if (valid.includes("pr")) return "pr";
+  const ups = valid.filter((t) => t === "up").length;
+  const downs = valid.filter((t) => t === "down").length;
+  if (ups > downs) return "up";
+  if (downs > ups) return "down";
+  return "steady";
 }
 
 /**
- * Scores each skill by comparing the player's best result on each drill within the window to
- * that drill's target. Skills with no scorable attempts are untested (null), never zero.
+ * Two-signal practice profile over the recent window (no drill targets):
+ * - Practice balance: counts every logged drill (including win-based & completion), scaled to the top skill.
+ * - Personal trend: compares a player's own recent numeric attempts (PR / improving / steady / dipping).
  */
 export function computePracticeProfile({
   results,
@@ -73,66 +108,86 @@ export function computePracticeProfile({
   windowStart.setHours(0, 0, 0, 0);
   windowStart.setDate(windowStart.getDate() - (windowDays - 1));
 
-  const perDrill = new Map<string, { challenge: ChallengeTemplateRecord; best: number; attempts: number }>();
+  const perSkill = new Map<
+    ChallengeSkillCategory,
+    { attempts: number; drills: Map<string, { challenge: ChallengeTemplateRecord; entries: TrainingResultRecord[] }> }
+  >();
+
   for (const r of results) {
     if (r.recordedAt < windowStart) continue;
     const challenge = challengeById.get(r.challengeId);
-    if (!challenge || !isScorableDrill(challenge)) continue;
-    const existing = perDrill.get(challenge.id);
-    if (!existing) {
-      perDrill.set(challenge.id, { challenge, best: r.metricValue, attempts: 1 });
-      continue;
+    if (!challenge) continue;
+
+    let bucket = perSkill.get(challenge.skillCategory);
+    if (!bucket) {
+      bucket = { attempts: 0, drills: new Map() };
+      perSkill.set(challenge.skillCategory, bucket);
     }
-    const better = challenge.higherIsBetter ? r.metricValue > existing.best : r.metricValue < existing.best;
-    perDrill.set(challenge.id, {
-      challenge,
-      best: better ? r.metricValue : existing.best,
-      attempts: existing.attempts + 1,
-    });
+    bucket.attempts += 1;
+
+    let drillBucket = bucket.drills.get(challenge.id);
+    if (!drillBucket) {
+      drillBucket = { challenge, entries: [] };
+      bucket.drills.set(challenge.id, drillBucket);
+    }
+    drillBucket.entries.push(r);
   }
 
+  const maxAttempts = Math.max(
+    0,
+    ...PRACTICE_SKILLS.map(({ key }) => perSkill.get(key)?.attempts ?? 0),
+  );
+
   const skills: PracticeSkillScore[] = PRACTICE_SKILLS.map(({ key, label }) => {
-    const drills = [...perDrill.values()].filter((d) => d.challenge.skillCategory === key);
-    if (drills.length === 0) {
-      return { key, label, score: null, drillsTried: 0, attempts: 0, lowConfidence: false };
+    const bucket = perSkill.get(key);
+    if (!bucket || bucket.attempts === 0) {
+      return { key, label, attempts: 0, drillsTried: 0, balanceRatio: 0, trend: null };
     }
-    const score = drills.reduce((sum, d) => sum + targetRatio(d.best, d.challenge), 0) / drills.length;
-    const attempts = drills.reduce((sum, d) => sum + d.attempts, 0);
-    return { key, label, score, drillsTried: drills.length, attempts, lowConfidence: attempts === 1 };
+    const drillTrends = [...bucket.drills.values()]
+      .filter((d) => isTrendableDrill(d.challenge))
+      .map((d) => computeDrillTrend(d.entries, d.challenge.higherIsBetter));
+
+    return {
+      key,
+      label,
+      attempts: bucket.attempts,
+      drillsTried: bucket.drills.size,
+      balanceRatio: maxAttempts > 0 ? bucket.attempts / maxAttempts : 0,
+      trend: combineTrends(drillTrends),
+    };
   });
 
-  const tested = skills.filter((s) => s.score !== null);
-  const weakest = tested.length > 0
-    ? tested.reduce((low, s) => ((s.score ?? 1) < (low.score ?? 1) ? s : low))
+  const practiced = skills.filter((s) => s.attempts > 0);
+  const mostPracticed = practiced.length > 0
+    ? practiced.reduce((high, s) => (s.attempts > high.attempts ? s : high))
+    : null;
+  const leastPracticed = practiced.length > 0
+    ? practiced.reduce((low, s) => (s.attempts < low.attempts ? s : low))
     : null;
 
   return {
     skills,
-    testedCount: tested.length,
-    weakest,
+    practicedCount: practiced.length,
+    maxAttempts,
+    mostPracticed,
+    leastPracticed,
     daysSinceLastPractice: lastPracticedAt ? Math.max(0, calendarDaysBetween(lastPracticedAt, now)) : null,
   };
 }
 
-/** Percent of target for display, e.g. 0.724 → 72. */
-export function toPercentOfTarget(score: number): number {
-  return Math.round(score * 100);
-}
-
 /**
- * Why a profile does or doesn't have scores, so copy never tells someone who has practiced to "start":
+ * Why a profile does or doesn't have recent practice data:
  * - "never": no drills logged at all
- * - "stale": has practiced, but nothing in the scoring window
- * - "unscored": practiced recently, but only drills that aren't scored (win-based, completion, no target)
- * - "scored": at least one skill has a score
+ * - "stale": has practiced before, but nothing in the recent window
+ * - "active": at least one drill logged in the window
  */
-export type PracticeProfileState = "never" | "stale" | "unscored" | "scored";
+export type PracticeProfileState = "never" | "stale" | "active";
 
 export function getPracticeProfileState(
-  profile: Pick<PracticeProfile, "testedCount" | "daysSinceLastPractice">,
+  profile: Pick<PracticeProfile, "practicedCount" | "daysSinceLastPractice">,
   windowDays: number = PRACTICE_PROFILE_WINDOW_DAYS,
 ): PracticeProfileState {
-  if (profile.testedCount > 0) return "scored";
+  if (profile.practicedCount > 0) return "active";
   if (profile.daysSinceLastPractice === null) return "never";
-  return profile.daysSinceLastPractice >= windowDays ? "stale" : "unscored";
+  return profile.daysSinceLastPractice >= windowDays ? "stale" : "active";
 }
