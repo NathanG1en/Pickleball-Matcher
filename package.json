@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "check:packages": "node scripts/check-package-age.mjs",
     "audit:ui": "node scripts/ui-audit.mjs",
     "audit:ui:all": "node scripts/ui-audit.mjs --all",
     "typecheck": "tsc --noEmit",
