@@ -11,6 +11,7 @@ import type { DomainRepository } from "@/lib/domain/repositories";
 import { serverDependencies } from "@/lib/server/dependencies";
 import { SessionService } from "@/lib/domain/session-service";
 import { TrainingService } from "@/lib/domain/training-service";
+import { TournamentService } from "@/lib/domain/tournament-service";
 import { PlayerAccountService } from "@/lib/domain/player-account-service";
 import { RosterService } from "@/lib/domain/roster-service";
 import { SessionAdminService } from "@/lib/domain/session-admin-service";
@@ -46,6 +47,13 @@ export function getTrainingService(): TrainingService {
   return new TrainingService(getActionRepository(), {
     now: () => serverDependencies().session.now(),
     nextId: (prefix) => `${prefix}_${serverDependencies().uuid().slice(0, 12)}`,
+  });
+}
+
+export function getTournamentService(): TournamentService {
+  return new TournamentService(getActionRepository(), {
+    now: () => serverDependencies().session.now(),
+    nextId: (prefix, length) => `${prefix}_${serverDependencies().uuid().slice(0, length)}`,
   });
 }
 
