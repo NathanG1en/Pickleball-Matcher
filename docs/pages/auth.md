@@ -75,4 +75,16 @@ The authentication and account recovery system uses **Neon Auth** (with built-in
 - **Session cookies:** `player_session` is a signed, http-only cookie (30 days). It carries the account's **session version** (`player_accounts.session_version`). Changing the password on the profile, or resetting it, moves the version on: every other device is signed out on its next request, and the device that made the change gets a fresh cookie and stays signed in. Cookies from before session versions existed count as version 0, so they stay valid until the first password change.
 - **Signing key:** player, guest and pending Google sign-up cookies share one resolver (`src/lib/auth/session-secret.ts`). In production a secret of at least 32 bytes is required; the built-in development secret is never used there.
 - **Failed sign-in throttling:** after 10 failed sign-ins for the same username or email from the same client address within 15 minutes, `/player-login` answers "Too many sign-in attempts. Try again in N minutes." for 15 minutes, even with the right password. Other addresses and other accounts are unaffected, and a successful sign-in clears the count. Attempts are stored in `auth_rate_limits` as an HMAC of the identifier and address, never in plain text. If the throttle store is unavailable, sign-in works as before.
+- **Other limits:** signing up, asking for a password reset, sending a verification email and entering a code are limited too. Past a limit, the form answers "Too many attempts. Try again in N minutes." and does nothing else. They use the same storage as sign-in throttling, and also let people through if it is unavailable. The numbers live in `AUTH_LIMITS` (`src/lib/auth/login-throttle.ts`):
+
+  | Action | Limit |
+  |---|---|
+  | Sign up | 20 submissions in 15 minutes from one address |
+  | Ask for a password reset | 5 an hour for the same username or email, whether or not it has an account, and 20 in 15 minutes from one address |
+  | Send a verification email (resend or change email) | 5 an hour per account, and 5 an hour to the same email |
+  | Enter a reset or verification code | 10 in 15 minutes for an email from one address, 50 an hour for an email from anywhere, and 30 in 15 minutes from one address |
+
+  - A correct code clears the counts for that email.
+  - If signing up would pass the limit for the email, the account is still created and only the email is skipped.
+  - Limits that count a whole address are skipped when the host reports none, and for requests from the same machine (local development and browser tests).
 - **Neon Auth test page:** `/neon-auth-test` is a developer tool and returns 404 in production.
