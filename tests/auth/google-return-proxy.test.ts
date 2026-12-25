@@ -24,6 +24,7 @@ describe("the Google return proxy (#320)", () => {
 
   beforeEach(() => {
     vi.stubEnv("PLAYER_SESSION_SECRET", "player-session-secret-for-auth-tests-32-bytes");
+    vi.stubEnv("NEON_AUTH_COOKIE_SECRET", "made-up-neon-cookie-secret-for-tests-32-bytes");
     vi.stubEnv("NEON_AUTH_BASE_URL", "https://auth.example.test/neondb/auth/");
     vi.stubGlobal("fetch", neon);
     neon.mockResolvedValue(Response.json({ user: { email: "Player@example.test", name: "Player", emailVerified: true } }));

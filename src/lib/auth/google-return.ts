@@ -2,7 +2,7 @@ import "server-only";
 
 import { SignJWT, jwtVerify } from "jose";
 import { NextRequest, type NextResponse } from "next/server";
-import { getSecret, playerSessionCookieOptions } from "@/lib/auth/player-session";
+import { playerSessionCookieOptions } from "@/lib/auth/player-session";
 
 /**
  * Proof that this browser just came back from Google (#320). A Neon Auth session alone doesn't
@@ -66,6 +66,13 @@ export async function readNewSession(response: NextResponse, neonBaseUrl: string
   };
 }
 
+/** Neon Auth's cookie secret: src/proxy.ts may run apart from the server, and both already need it. */
+function signingKey(): Uint8Array {
+  const key = new TextEncoder().encode(process.env.NEON_AUTH_COOKIE_SECRET?.trim());
+  if (key.byteLength < 32) throw new Error("NEON_AUTH_COOKIE_SECRET must contain at least 32 bytes");
+  return key;
+}
+
 export async function createGoogleReturnToken(identity: GoogleIdentity): Promise<string> {
   const now = Math.floor(Date.now() / 1_000);
   return new SignJWT({ ...identity })
@@ -74,13 +81,13 @@ export async function createGoogleReturnToken(identity: GoogleIdentity): Promise
     .setAudience(AUDIENCE)
     .setIssuedAt(now)
     .setExpirationTime(now + TTL_SECONDS)
-    .sign(getSecret());
+    .sign(signingKey());
 }
 
 export async function readGoogleReturnToken(token: string | undefined): Promise<GoogleIdentity | null> {
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, getSecret(), { algorithms: ["HS256"], issuer: ISSUER, audience: AUDIENCE });
+    const { payload } = await jwtVerify(token, signingKey(), { algorithms: ["HS256"], issuer: ISSUER, audience: AUDIENCE });
     if (typeof payload.email !== "string") return null;
     return {
       email: payload.email,

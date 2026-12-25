@@ -23,6 +23,7 @@ describe("GET /auth/google/complete", () => {
 
   beforeEach(() => {
     vi.stubEnv("PLAYER_SESSION_SECRET", "player-session-secret-for-auth-tests-32-bytes");
+    vi.stubEnv("NEON_AUTH_COOKIE_SECRET", "made-up-neon-cookie-secret-for-tests-32-bytes");
     repository = new InMemoryRepositories();
     setTestDependencies({ repository });
   });
