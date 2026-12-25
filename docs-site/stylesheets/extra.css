@@ -1,0 +1,121 @@
+/* Custom styling for Pickleball Matchmaker Technical Architecture docs */
+
+.arch-diagram-frame {
+  background: #faf9f5;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 12px;
+  padding: 1rem;
+  margin: 1.25rem 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.arch-diagram-frame img,
+.arch-diagram-frame svg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+  margin: 0 auto;
+}
+
+[data-md-color-scheme="slate"] .arch-diagram-frame {
+  background: #faf9f5;
+  border-color: rgba(226, 232, 240, 0.22);
+}
+
+.arch-caption {
+  font-size: 0.78rem;
+  color: var(--md-default-fg-color--light);
+  text-align: center;
+  margin-top: -0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.arch-links-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.arch-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-family: var(--md-code-font-family);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  background: rgba(15, 23, 42, 0.05);
+  color: var(--md-default-fg-color);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+[data-md-color-scheme="slate"] .arch-tag {
+  border-color: rgba(226, 232, 240, 0.24);
+  background: rgba(226, 232, 240, 0.1);
+}
+
+.arch-tag--issue {
+  background: rgba(37, 99, 235, 0.1);
+  border-color: rgba(37, 99, 235, 0.28);
+  color: #1d4ed8;
+}
+
+[data-md-color-scheme="slate"] .arch-tag--issue {
+  background: rgba(96, 165, 250, 0.16);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #93c5fd;
+}
+
+.arch-tag--prod {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.32);
+  color: #047857;
+}
+
+[data-md-color-scheme="slate"] .arch-tag--prod {
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+}
+
+.arch-tag--preview {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #b45309;
+}
+
+[data-md-color-scheme="slate"] .arch-tag--preview {
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fcd34d;
+}
+
+.md-typeset table:not([class]) {
+  display: table;
+  width: 100%;
+  font-size: 0.78rem;
+}
+
+@media screen and (max-width: 76.2344em) {
+  .md-typeset table:not([class]) {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+.md-typeset .mermaid {
+  background: transparent;
+  text-align: center;
+  margin: 1.25rem 0;
+}
+
+.md-typeset code {
+  font-size: 0.82em;
+}
