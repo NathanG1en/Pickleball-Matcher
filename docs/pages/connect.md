@@ -2,7 +2,7 @@
 
 Players can connect Claude, Gemini or ChatGPT to their account, then ask about their own stats or run a session by chat (#318). How it works and how to turn it on: [mcp-connector.md](../mcp-connector.md).
 
-Both pages are a single centred card. They answer "not found" while the connector is off, and search engines are told to skip them. They only make sense when an AI app sends the player here: opened on their own, they say the request expired.
+Both pages are a single centred card. They answer "not found" while the connector is off, and search engines are told to skip them. They only make sense when an AI app sends the player here. Opened any other way, they ask for Google sign-in if needed, then say the request expired.
 
 ## Connect an app (`/connect/sign-in`)
 - **Not signed in with Google:** "Use your player account's email." and **Continue with Google**. The Google email must be the verified email on the player's account. A first-time player finishes their profile, then comes back here.
