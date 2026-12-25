@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { PaddleRackScene } from "@/components/moments/scenes";
+import { LostBallScene, PaddleRackScene } from "@/components/moments/scenes";
 import Link from "next/link";
 import type { PublicGroupRecord } from "@/lib/domain/types";
 import { joinPublicGroupAction } from "@/app/actions/player-account";
@@ -124,6 +124,7 @@ export function PublicGroupList({
         trimmedQuery ? (
           <EmptyState
             data-testid="public-groups-no-results"
+            icon={<LostBallScene />}
             title={`No groups match “${searchQuery.trim()}”`}
             description="Check the spelling, try another name, or clear the search. Private groups never appear in search."
             action={

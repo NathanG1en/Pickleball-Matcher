@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { CourtSize } from "@/components/moments/court-size";
 import { ClientTime } from "@/components/ui/client-date-time";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import { MatchTeamNames, type MatchTeamPlayer } from "@/components/sessions/match-team-names";
@@ -320,11 +321,17 @@ export function CourtSizeRows({
   disabled?: boolean;
   onChange: (index: number, size: 2 | 3 | 4) => void;
 }) {
+  const [seen, setSeen] = useState({ courts, settled: courts });
+  if (seen.courts !== courts) setSeen({ courts, settled: Math.min(seen.courts, courts) });
+
   return (
     <div className="divide-y divide-divider border-t border-divider">
       {courtPlayerCounts.slice(0, courts).map((size, index) => (
         <div key={index} className="flex items-center justify-between gap-2 py-2.5 font-bold">
-          <span className="text-sm font-bold text-black shrink-0">Court {index + 1}</span>
+          <span className="flex shrink-0 items-center gap-2.5 text-sm font-bold text-black">
+            Court {index + 1}
+            <CourtSize size={size} isNew={index >= seen.settled} />
+          </span>
           <CustomDropdown
             ariaLabel={`Players on court ${index + 1}`}
             value={String(size)}

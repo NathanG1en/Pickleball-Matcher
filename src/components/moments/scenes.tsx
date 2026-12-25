@@ -130,16 +130,22 @@ export function NetScene() {
   );
 }
 
-/** No groups yet: three paddles in the rack and an open slot. */
-export function PaddleRackScene() {
+const RACK_FILLS = ["var(--neo-sky)", "var(--neo-coral)", "var(--color-team-2)"];
+
+/** A paddle rack with room for one more. With `joining`, your paddle drops into the open slot. */
+export function PaddleRackScene({ filled = 3, joining = false }: { filled?: number; joining?: boolean }) {
   return (
     <MomentArt scene="rack" label="Replay paddle rack" width={168} height={72}>
-      {["var(--neo-sky)", "var(--neo-coral)", "var(--color-team-2)"].map((fill, index) => (
+      {RACK_FILLS.slice(0, filled).map((fill, index) => (
         <g key={fill} className="moment-rack-paddle" style={{ animationDelay: `${index * 140}ms` }}>
           <Paddle x={30 + index * 36} y={56} fill={fill} />
         </g>
       ))}
-      <rect className="moment-rack-slot" x="129" y="22" width="18" height="22" rx="7" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" />
+      {joining ? (
+        <g className="moment-rack-yours"><Paddle x={138} y={56} fill="var(--neo-lime)" /></g>
+      ) : (
+        <rect className="moment-rack-slot" x="129" y="22" width="18" height="22" rx="7" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" />
+      )}
       <path d="M20 54v13M148 54v13" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
       <rect x="8" y="46" width="152" height="10" rx="2" fill="white" stroke="currentColor" strokeWidth="2" />
     </MomentArt>
@@ -169,6 +175,102 @@ export function ChampionScene({ onceKey }: { onceKey?: string }) {
         <circle cx="140" cy="32" r="25" fill="white" stroke="currentColor" strokeWidth="2" />
         <TrophyIcon x="124" y="16" width="32" height="32" className="" />
       </g>
+    </MomentArt>
+  );
+}
+
+/** The closest game: the ball clips the top of the net, hangs there, then drops over. */
+export function NetCordScene() {
+  return (
+    <MomentArt scene="cord" label="Replay net cord" width={84} height={46}>
+      <path d="M4 43h76" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <SideNet x={42} ground={43} />
+      <g className="moment-cord-x"><g className="moment-cord-y"><Ball cx={62} cy={35.6} size={14} /></g></g>
+    </MomentArt>
+  );
+}
+
+const MAX_WIN_BALLS = 10;
+
+/** Most wins: one ball rolls in per win. */
+export function WinBallsScene({ wins }: { wins: number }) {
+  const count = Math.min(wins, MAX_WIN_BALLS);
+  return (
+    <MomentArt scene="wins" label="Replay wins" width={count * 18 + 2} height={20} className="-my-2">
+      {Array.from({ length: count }, (_, index) => (
+        <g key={index} className="moment-wins-ball" style={{ animationDelay: `${index * 90}ms` }}>
+          <Ball cx={10 + index * 18} cy={10} />
+        </g>
+      ))}
+    </MomentArt>
+  );
+}
+
+const MAX_PARTNERS = 12;
+
+/** Most partners: one line out from the player for each person they teamed up with. */
+export function PartnersScene({ partners }: { partners: number }) {
+  const count = Math.min(partners, MAX_PARTNERS);
+  return (
+    <MomentArt scene="partners" label="Replay partners" width={72} height={52}>
+      {Array.from({ length: count }, (_, index) => {
+        const angle = (index / count) * 2 * Math.PI - Math.PI / 2;
+        // Rounded so the server and browser print the same coordinates.
+        const x = Math.round(36 + Math.cos(angle) * 29);
+        const y = Math.round(26 + Math.sin(angle) * 20);
+        return (
+          <g key={index} className="moment-partners-line" style={{ animationDelay: `${index * 80}ms` }} stroke="currentColor">
+            <path d={`M36 26 ${x} ${y}`} strokeWidth="1.5" />
+            <circle cx={x} cy={y} r="4" fill="white" strokeWidth="1.75" />
+          </g>
+        );
+      })}
+      <Ball cx={36} cy={26} size={18} />
+    </MomentArt>
+  );
+}
+
+/** Nobody is playing: a paddle left against the net, and a ball that rolls to a stop beside it. */
+export function EmptyCourtScene() {
+  return (
+    <MomentArt scene="empty" label="Replay empty court" width={116} height={48}>
+      <path d="M4 44h108" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <SideNet x={84} ground={44} />
+      <g transform="rotate(22 68 43)"><Paddle x={68} y={43} /></g>
+      <g className="moment-empty-roll"><Ball cx={42} cy={35.6} /></g>
+    </MomentArt>
+  );
+}
+
+/** Nothing found: the ball has gone over the fence. */
+export function LostBallScene() {
+  // Diagonal links run past the fence on both sides and are clipped to it.
+  const links = Array.from({ length: 19 }, (_, i) => -28 + i * 8);
+  return (
+    <MomentArt scene="lost" label="Replay lost ball" width={136} height={72}>
+      <path d="M4 66h128" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <g className="moment-lost-x"><g className="moment-lost-y"><Ball cx={96} cy={57.6} /></g></g>
+      <clipPath id="moment-lost-clip"><path d="M12 26h112v40H12z" /></clipPath>
+      <path clipPath="url(#moment-lost-clip)" d={links.map(x => `M${x} 26l40 40M${x + 40} 26l-40 40`).join("")} stroke="currentColor" strokeWidth="1" opacity="0.5" />
+      <path d="M12 26h112" stroke="currentColor" strokeWidth="2.5" />
+      <path d="M12 22v44M68 22v44M124 22v44" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </MomentArt>
+  );
+}
+
+/** No polls yet: paddles go up like hands. */
+export function RaisedPaddlesScene() {
+  return (
+    <MomentArt scene="raise" label="Replay raised paddles" width={136} height={56}>
+      <clipPath id="moment-raise-clip"><path d="M0-10h136v62H0z" /></clipPath>
+      <g clipPath="url(#moment-raise-clip)">
+        {[[26, 62, "var(--neo-sky)"], [54, 50, "var(--neo-coral)"], [82, 58, "var(--color-team-2)"], [110, 48, "var(--neo-sky)"]].map(([x, y, fill], index) => (
+          <g key={x} className="moment-raise-paddle" style={{ animationDelay: `${[120, 0, 260, 380][index]}ms` }}>
+            <Paddle x={Number(x)} y={Number(y)} fill={String(fill)} />
+          </g>
+        ))}
+      </g>
+      <path d="M8 52h120" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
     </MomentArt>
   );
 }

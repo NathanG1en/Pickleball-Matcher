@@ -17,6 +17,7 @@ import { WeeklyTrainingCard } from "@/components/training/weekly-training-card";
 import { BackButton } from "@/components/ui/back-button";
 import { StartOpenPlayButton, StartSessionModal } from "@/components/groups/start-session-modal";
 import { GroupTabs } from "@/components/groups/group-tabs";
+import { EmptyCourtScene } from "@/components/moments/scenes";
 import { GroupLeaderboard } from "@/components/groups/group-leaderboard";
 import { PlayerPreviewProvider } from "@/components/groups/player-preview-provider";
 import { RecentSessionSummaryStrip } from "@/components/groups/recent-session-summary-strip";
@@ -148,11 +149,14 @@ export default async function GroupDashboardPage({
       ) : canStartOpenPlay ? (
         <StartOpenPlayButton groupId={groupId} />
       ) : (
-        <section className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6">
-          <h2 className="font-display text-xl font-black uppercase text-black mb-1">No Active Session</h2>
-          <p className="text-sm font-bold text-neutral-700">
-            Live matchups appear when an organizer starts a session.
-          </p>
+        <section className="flex flex-wrap items-end justify-between gap-3 bg-surface border-2 border-black rounded-2xl p-5 sm:p-6">
+          <div className="min-w-40 flex-1">
+            <h2 className="font-display text-xl font-black uppercase text-black mb-1">No Active Session</h2>
+            <p className="text-sm font-bold text-neutral-700">
+              Live matchups appear when an organizer starts a session.
+            </p>
+          </div>
+          <EmptyCourtScene />
         </section>
       )}
 

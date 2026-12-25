@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   CalendarIcon,
 } from "@/components/ui/icons";
+import { StreakBall } from "@/components/moments/streak-ball";
 import { calculateWeeklyStreak, formatMetricDisplay, getWeekNumberFromDate } from "@/lib/domain/training-calculator";
 import { rankPersonalBests } from "@/lib/domain/training-history";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
@@ -324,7 +325,7 @@ export function TrainingCalendar({
 
         <div className="bg-white border-2 border-black rounded-xl p-2.5 sm:p-3 text-center">
           <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none flex items-center justify-center gap-1">
-            {streakWeeks} <span className="text-xs text-neutral-600 font-normal">{streakWeeks === 1 ? "week" : "weeks"}</span> {streakWeeks > 0 && <span aria-hidden="true" className="text-base">🔥</span>}
+            {streakWeeks} <span className="text-xs text-neutral-600 font-normal">{streakWeeks === 1 ? "week" : "weeks"}</span> {streakWeeks > 0 && <StreakBall weeks={streakWeeks} />}
           </span>
           <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Current Streak</span>
         </div>

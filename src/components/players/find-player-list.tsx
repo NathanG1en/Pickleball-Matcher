@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { formatDupr } from "@/lib/domain/rating-display";
+import { LostBallScene } from "@/components/moments/scenes";
 import { EmptyState, SearchBar } from "@/components/ui";
 import { FIND_PLAYER_RATING_THRESHOLDS, type FindPlayerSummary } from "@/lib/players/find-player-summary";
 import { FilterIcon, ChevronRightIcon } from "@/components/ui/icons";
@@ -185,6 +186,7 @@ export function FindPlayerList({
       {/* Players List or Empty State */}
       {filteredPlayers.length === 0 ? (
         <div className="rounded-2xl border-2 border-black bg-surface p-8 text-center space-y-3">
+          <LostBallScene />
           <p className="font-display text-base sm:text-lg font-black uppercase text-black">
             No players match that search
           </p>

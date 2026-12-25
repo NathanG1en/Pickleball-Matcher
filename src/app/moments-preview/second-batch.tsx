@@ -153,7 +153,7 @@ function BellDemo() {
 export function SecondBatch() {
   return (
     <>
-      <h2 className="font-display text-3xl font-black uppercase leading-none">Second batch</h2>
+      <h2 className="pt-6 font-display text-3xl font-black uppercase leading-none">Second batch</h2>
       <TapDemo />
       <LeaderboardDemo />
       <RoundDemo />

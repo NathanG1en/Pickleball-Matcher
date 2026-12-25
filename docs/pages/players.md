@@ -31,6 +31,7 @@ The Find Players directory allows registered players to discover other members a
   - **Gender Filter**: All, Male, Female.
   - **Minimum Rating Filter (DUPR)**: All, 3.0+, 3.5+, 4.0+, 4.5+.
   - **Reset**: Provides a one-click "Reset all" action to clear active filters.
+- **No Results**: A ball lying behind a fence, "No players match that search", and a **Clear Search & Filters** button.
 
 ### 3. Tappable Player Cards
 

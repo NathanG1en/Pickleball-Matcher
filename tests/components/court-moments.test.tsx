@@ -6,7 +6,8 @@ import { rollKeyframes } from "@/components/moments/rating-ball";
 import { RingingBell } from "@/components/moments/ringing-bell";
 import { RoundBalls } from "@/components/moments/round-balls";
 import { WindMark, windLevel } from "@/components/moments/wind-mark";
-import { BenchScene, ChampionScene, NetScene, OutScene, PaddleRackScene, PaddleTapScene, RallyScene, ServeScene } from "@/components/moments/scenes";
+import { CourtSize } from "@/components/moments/court-size";
+import { BenchScene, ChampionScene, EmptyCourtScene, LostBallScene, NetCordScene, NetScene, OutScene, PaddleRackScene, PaddleTapScene, PartnersScene, RaisedPaddlesScene, RallyScene, ServeScene, WinBallsScene } from "@/components/moments/scenes";
 import { WinnerCrown } from "@/components/moments/winner-crown";
 import { RouteStatusPage } from "@/components/errors/route-status-page";
 import { ResultsEntryView, type MatchScoreEntry } from "@/components/results/results-entry";
@@ -22,12 +23,40 @@ describe("court moment drawings", () => {
     ["rack", <PaddleRackScene key="p" />],
     ["tap", <PaddleTapScene key="t" />],
     ["champion", <ChampionScene key="c" />],
+    ["cord", <NetCordScene key="nc" />],
+    ["wins", <WinBallsScene key="w" wins={3} />],
+    ["partners", <PartnersScene key="pa" partners={3} />],
+    ["empty", <EmptyCourtScene key="e" />],
+    ["lost", <LostBallScene key="l" />],
+    ["raise", <RaisedPaddlesScene key="ra" />],
   ])("%s is at rest on the server, hidden from screen readers, inside a labelled replay button", (scene, art) => {
     const html = renderToStaticMarkup(art);
     expect(html).toMatch(/^<button type="button" aria-label="Replay [^"]+"/);
     expect(html).toContain(`data-testid="moment-${scene}"`);
     expect(html).toContain('data-motion="still"');
     expect(html).toContain('aria-hidden="true"');
+  });
+});
+
+describe("drawings that count something", () => {
+  const count = (html: string, className: string) => html.split(className).length - 1;
+
+  it("draws one ball per win and one line per partner, up to a limit", () => {
+    const balls = (wins: number) => count(renderToStaticMarkup(<WinBallsScene wins={wins} />), "moment-wins-ball");
+    const lines = (partners: number) => count(renderToStaticMarkup(<PartnersScene partners={partners} />), "moment-partners-line");
+    expect([balls(1), balls(6), balls(25)]).toEqual([1, 6, 10]);
+    expect([lines(1), lines(5), lines(25)]).toEqual([1, 5, 12]);
+  });
+
+  it("puts a ball on the court for each player", () => {
+    // Each ball is its own svg, inside the court's.
+    const players = (size: number) => count(renderToStaticMarkup(<CourtSize size={size} />), "<svg") - 1;
+    expect([players(4), players(3), players(2)]).toEqual([4, 3, 2]);
+  });
+
+  it("drops players in only on a court that was just added", () => {
+    expect(renderToStaticMarkup(<CourtSize size={4} />)).not.toContain("moment-court-fill-ball");
+    expect(count(renderToStaticMarkup(<CourtSize size={4} isNew />), "moment-court-fill-ball")).toBe(4);
   });
 });
 

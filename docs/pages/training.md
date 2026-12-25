@@ -31,7 +31,7 @@ Signed-in players have a Strava-inspired Training Activity Calendar directly on 
   - **Active Days:** Count of unique days with recorded drill attempts during the month.
   - **Drills Logged:** Total volume of drill attempts completed during the month.
   - **Personal Bests:** Count of personal best breakthroughs smashed during the month.
-  - **Current Streak:** Consecutive Sunday–Saturday weeks with practice activity (with flame indicator).
+  - **Current Streak:** Consecutive Sunday–Saturday weeks with practice activity (with a pickleball that hops once per week of the streak, up to 8, the first time it is seen in a browser session).
 - **Month Stepper Controls:** Allows browsing historical months with `←` and `→` navigation buttons, alongside a **Today** quick-jump button that immediately returns to the current month and selects today's date.
 - **7-Column Calendar Matrix:** Standard Sunday-through-Saturday grid displaying every day of the month:
   - Days outside the current month are softly muted.
@@ -128,7 +128,7 @@ Opened from **History** on a drill card's personal best row or from the logger's
 - **Trend chart:** Shown once there are two or more practice days. Plots the best result per day on a date-scaled axis (gaps between sessions are visible), labels the first and last dates and the value range, and draws the drill's target benchmark as a dashed "Target" line. Timed drills are captioned "lower is better". The chart has an accessible text summary.
 - **Record from history:** The standard result logger (with Last time and Undo) sits below the summary; saving or undoing refreshes the headline, chart, and list.
 - **Personal Bests:** A card listing the player's top three results for the drill (all time, regardless of the date range). Ties go to whichever attempt reached the result first.
-  - **#1 (open by default):** a lime pickleball medal marked **PB** with yellow sun rays, the result as a large value with a supporting line (e.g. "42" / "dinks", "80%" / "16 of 20 drops", "27.8s" / "seconds"), then a divider, the attempt's note as a bold title (if any), and the local date and time (e.g. "Wed, Nov 25, 2026 at 2:39 PM").
+  - **#1 (open by default):** a lime pickleball medal marked **PB** with yellow sun rays (it drops in once when the device has not shown this personal best before), the result as a large value with a supporting line (e.g. "42" / "dinks", "80%" / "16 of 20 drops", "27.8s" / "seconds"), then a divider, the attempt's note as a bold title (if any), and the local date and time (e.g. "Wed, Nov 25, 2026 at 2:39 PM").
   - **#2 and #3 (collapsed):** silver and bronze pickleball medals marked **2** and **3** with the value and supporting line; tapping a row expands the same note and date details.
   - A chevron on each entry opens or closes it. Expanded entries the player logged themselves include the two-step **Delete**.
 - **Attempts list:** Newest first, with value, weekday and date, linked partner name(s) when recorded, and notes. The three podium attempts carry small matching pickleball medals (**PB**, **2**, **3**). Attempts the player logged themselves have both an inline **Edit** control (to update score, practice date, or notes) and a two-step **Delete** (Delete → Delete / Keep) for correcting mistakes; on failure an error and **Retry delete** are shown. Accepted partner-logged attempts allow the partner to edit their own score (without changing the logger's score) or remove their participation.

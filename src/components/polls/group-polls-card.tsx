@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { CourtPollDetails } from "@/lib/polls/types";
 import { PollTimeDate } from "./poll-time-date";
 import { NewPollTrigger } from "./new-poll-trigger";
+import { RaisedPaddlesScene } from "@/components/moments/scenes";
 import { GroupNotificationsTrigger } from "./group-notifications-trigger";
 
 export function GroupPollsCard({
@@ -36,13 +37,16 @@ export function GroupPollsCard({
       </div>
 
       {polls.length === 0 ? (
-        <p className="text-sm font-bold text-neutral-700">
-          {isOrganizer
-            ? "Create a court poll or open signup before your next session."
-            : canCreatePoll
-              ? "No polls yet. Start an open signup to post a court & time others can join."
-              : "No court polls yet. When someone posts one, you can respond here."}
-        </p>
+        <div className="space-y-2 text-center">
+          <RaisedPaddlesScene />
+          <p className="text-sm font-bold text-neutral-700">
+            {isOrganizer
+              ? "Create a court poll or open signup before your next session."
+              : canCreatePoll
+                ? "No polls yet. Start an open signup to post a court & time others can join."
+                : "No court polls yet. When someone posts one, you can respond here."}
+          </p>
+        </div>
       ) : (
         <div className="space-y-3">
           {polls.map((item) => {

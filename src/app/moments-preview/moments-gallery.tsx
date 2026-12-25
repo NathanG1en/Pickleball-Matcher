@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { getFirstServingTeam } from "@/lib/rounds/first-serve";
 import { Moment, useReplay } from "./gallery-parts";
 import { SecondBatch } from "./second-batch";
+import { ThirdBatch } from "./third-batch";
 
 const emptySubscribe = () => () => {};
 const noop = () => {};
@@ -162,6 +163,7 @@ export function MomentsGallery() {
   return (
     <main data-hydrated={hydrated ? "true" : undefined} className="mx-auto w-full max-w-xl space-y-8 px-4 py-8 text-black">
       <h1 className="font-display text-4xl font-black uppercase leading-none">Court moments</h1>
+      <ThirdBatch />
       <SecondBatch />
       <h2 className="pt-6 font-display text-3xl font-black uppercase leading-none">First batch</h2>
       <ServeDemo />

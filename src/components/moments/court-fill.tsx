@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PickleballIcon } from "@/components/ui/icons";
+import { MiniCourt } from "./mini-court";
 
 const SPOTS = [[13, 8], [13, 20], [43, 8], [43, 20]] as const;
 const MAX_COURTS = 3;
@@ -27,20 +27,13 @@ export function CourtFill({ count, className = "" }: { readonly count: number; r
     <div data-testid="court-fill" className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-ink ${className}`}>
       <span className="inline-flex gap-1" aria-hidden="true">
         {Array.from({ length: total - firstCourt }, (_, i) => firstCourt + i).map(court => (
-          <svg key={court} width="56" height="28" viewBox="0 0 56 28" className="block overflow-visible" focusable="false">
-            <rect x="1" y="1" width="54" height="26" rx="2" fill="white" stroke="currentColor" strokeWidth="1.5" />
-            <path d="M28 1v26" stroke="currentColor" strokeWidth="1.5" />
-            {SPOTS.map(([cx, cy], spot) => {
+          <MiniCourt
+            key={court}
+            spots={SPOTS.map(([x, y], spot) => {
               const index = court * 4 + spot;
-              return index < count ? (
-                <g key={spot} className={index >= seen.settled ? "moment-court-fill-ball" : undefined}>
-                  <PickleballIcon x={cx - 5} y={cy - 5} width="10" height="10" className="" />
-                </g>
-              ) : (
-                <circle key={spot} cx={cx} cy={cy} r="3.5" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 2" opacity="0.6" />
-              );
+              return { x, y, state: index >= count ? "open" : index >= seen.settled ? "new" : "taken" };
             })}
-          </svg>
+          />
         ))}
       </span>
       <span className="text-xs font-bold text-neutral-700">{courtFillText(count)}</span>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { clearGuestSessionAction, joinGroupViaInviteAction } from "@/app/actions/player-account";
 import { saveRecentGroup } from "@/lib/storage/recent-groups";
+import { PaddleRackScene } from "@/components/moments/scenes";
 import { CloseButton } from "@/components/ui/close-button";
 
 interface AccountSummary {
@@ -165,6 +166,8 @@ export function JoinGroupClient({
           </p>
         </div>
 
+        <PaddleRackScene filled={activePlayerCount} joining={accountJoining} />
+
         <p className="text-base font-bold text-neutral-700">
           Welcome back, {account.name}!
         </p>
@@ -201,6 +204,8 @@ export function JoinGroupClient({
           {activePlayerCount} player{activePlayerCount === 1 ? "" : "s"} • {isPublic ? "Public Group" : "Private Group"}
         </p>
       </div>
+
+      <PaddleRackScene filled={activePlayerCount} />
 
       <p className="text-sm font-bold text-neutral-700">
         Sign in or create an account to join.

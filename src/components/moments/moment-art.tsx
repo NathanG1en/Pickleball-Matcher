@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { whenVisible } from "./when-visible";
 
 export const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -16,7 +17,7 @@ export function claimOnce(key: string): boolean {
 }
 
 /**
- * A small line drawing that plays once when it appears and again on tap.
+ * A small line drawing that plays once when it is first on screen and again on tap.
  * The drawing at rest is the last frame, so it reads the same with reduced motion.
  * Each scene sets its length with `--moment-ms` in moments.css.
  */
@@ -46,9 +47,11 @@ export function MomentArt({
   };
 
   useEffect(() => {
-    if (prefersReducedMotion()) return;
-    if (onceKey && !claimOnce(`pickleball:moment:${onceKey}`)) return;
-    if (artRef.current) artRef.current.dataset.motion = "play";
+    const art = artRef.current;
+    if (!art || prefersReducedMotion()) return;
+    return whenVisible(art, () => {
+      if (!onceKey || claimOnce(`pickleball:moment:${onceKey}`)) art.dataset.motion = "play";
+    });
   }, [onceKey]);
 
   return (

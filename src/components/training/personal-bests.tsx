@@ -4,6 +4,7 @@ import { formatResultHeadline, formatLastResultValue } from "@/lib/domain/traini
 import { ClientDate, ClientTime } from "@/components/ui/client-date-time";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { DeleteAttemptButton } from "@/components/training/drill-history-client";
+import { NewBest } from "@/components/moments/new-best";
 import { MedalRays, PickleballMedal } from "@/components/training/pickleball-medal";
 
 export interface PersonalBestsProps {
@@ -88,10 +89,13 @@ export function PersonalBests({ challenge, ranked, ownResultIds, groupId }: Pers
                 >
                   {isBest ? (
                     <>
-                      <div className="relative flex h-[120px] w-[240px] items-center justify-center">
-                        <MedalRays className="absolute inset-0 h-full w-full" />
-                        <PickleballMedal rank={1} size={96} className="relative" />
-                      </div>
+                      <NewBest
+                        drillId={challenge.id}
+                        resultId={result.id}
+                        className="relative flex h-[120px] w-[240px] items-center justify-center"
+                        rays={<MedalRays className="h-full w-full" />}
+                        medal={<PickleballMedal rank={1} size={96} />}
+                      />
                       <span className="mt-2 font-display text-[40px] font-black leading-none tabular-nums text-black">{value}</span>
                       <span className="mt-1 text-lg font-medium text-neutral-600">{detail}</span>
                     </>

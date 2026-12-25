@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useId, useMemo, useRef, useState } from "react";
+import { NetCordScene, PartnersScene, WinBallsScene } from "@/components/moments/scenes";
 import { getSessionHighlights, type ClosestGame } from "@/lib/domain/session-highlights";
 import type { GameGroup, PlayerRecord } from "@/lib/domain/types";
 import { toTitleCase } from "@/lib/utils/format-name";
@@ -215,6 +216,7 @@ export function SessionHighlights({
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-white/85 border border-black">
                 +{closestInfo.margin} pt{closestInfo.margin === 1 ? "" : "s"}
               </span>
+              <NetCordScene />
             </div>
             <p className="text-sm font-bold leading-snug break-words">
               {closestInfo.matchup}
@@ -247,6 +249,7 @@ export function SessionHighlights({
               <p className="font-display text-3xl font-black leading-tight break-words">
                 {mostWinsNames.slice(0, MAX_INLINE_NAMES).join(" · ")}
               </p>
+              <WinBallsScene wins={highlights.mostWins.count} />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5">
               <p className="text-sm font-bold text-black/85">
@@ -288,6 +291,7 @@ export function SessionHighlights({
                     {highlights.mostPartners.playerIds.length}-Way Tie
                   </span>
                 )}
+                <PartnersScene partners={highlights.mostPartners.count} />
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5">

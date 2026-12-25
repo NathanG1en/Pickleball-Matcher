@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import { useCalendarDrop } from "@/components/moments/use-calendar-drop";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 
@@ -309,6 +310,9 @@ export function ActivityCalendar<T>({
 
   const calendarWeeks = useMemo(() => chunkCalendarWeeks(calendarCells), [calendarCells]);
 
+  const gridRef = useRef<HTMLDivElement>(null);
+  useCalendarDrop(gridRef, `${viewYear}-${viewMonth}`);
+
   const selectedItems = itemsByDate.get(selectedDateStr) ?? [];
 
   const selectedDateLabel = useMemo(
@@ -328,7 +332,7 @@ export function ActivityCalendar<T>({
       />
 
       {/* Calendar Grid */}
-      <div className="space-y-1.5 sm:space-y-2.5">
+      <div ref={gridRef} className="space-y-1.5 sm:space-y-2.5">
         <div className="grid grid-cols-7 sm:gap-1.5 text-center pb-1">
           {DAYS_OF_WEEK.map((day) => (
             <span
@@ -381,11 +385,13 @@ export function ActivityCalendar<T>({
                         <span
                           data-testid={`activity-calendar-bar-${cell.dateStr}`}
                           data-intensity={intensity}
+                          data-calendar-mark
                           aria-hidden="true"
                           className={`sm:hidden inline-block w-5 h-1.5 rounded-full ${getActivityIntensityBarClass(intensity)}`}
                         />
                         <span
                           data-testid={`activity-calendar-bubble-${cell.dateStr}`}
+                          data-calendar-mark
                           className="hidden sm:inline-flex items-center justify-center min-w-[20px] h-[16px] px-1.5 rounded-full bg-black text-white text-[10px] font-black leading-none"
                         >
                           {count}
