@@ -4,10 +4,10 @@ import { getNeonAuth } from "@/lib/auth/neon-server";
 /**
  * Proxies the browser's Neon Auth calls, but only the ones Google sign-in needs.
  *
- * Players sign in with the app's own username and password. Neon Auth's own email sign-in and
- * sign-up must not be reachable through this domain: a Neon session here is trusted by
- * /auth/google/complete, which signs into the player account with that session's email. Email
- * codes are sent from the server straight to Neon Auth, not through this proxy.
+ * Players sign in with the app's own username and password, so Neon Auth's email sign-in and
+ * sign-up stay unreachable through this domain. That alone protects nothing: Neon Auth's own address
+ * is public, so /auth/google/complete doesn't trust a Neon session either (#320). Email codes are
+ * sent from the server straight to Neon Auth, not through this proxy.
  */
 const ALLOWED = new Set(["POST sign-in/social", "GET get-session", "POST sign-out"]);
 
