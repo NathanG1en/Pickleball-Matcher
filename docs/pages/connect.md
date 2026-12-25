@@ -10,6 +10,7 @@ Both pages are a single centred card. They answer "not found" while the connecto
 - **Expired request:** "This request expired. Go back to the app and connect again."
 
 ## Approve (`/connect/approve`)
+- **Not signed in with Google:** "Use your player account's email." and **Continue with Google**, same as `/connect/sign-in`.
 - **Heading:** "Connect <app name>?". Apps choose their own names, so the card also shows:
   - **Your account:** the player's username.
   - **Access goes to:** the real address that receives the access.

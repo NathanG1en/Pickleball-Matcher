@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type {
   AttendanceRecord,
@@ -14,6 +15,58 @@ import type {
  * to a record never leaks by default. Other players are a name and a roster id: no ratings,
  * genders, usernames, emails, account ids or guest links.
  */
+export const playerViewSchema = z.object({
+  player_id: z.string(),
+  name: z.string(),
+});
+
+export const sessionSummarySchema = z.object({
+  session_id: z.string(),
+  name: z.string().nullable(),
+  type: z.enum(["open_play", "rounds"]),
+  status: z.string(),
+  started_at: z.string(),
+  ended_at: z.string().nullable(),
+});
+
+export const gameViewSchema = z.object({
+  match_id: z.string(),
+  match_version: z.number().int(),
+  court: z.number().int(),
+  status: z.string(),
+  team1: z.array(playerViewSchema),
+  team2: z.array(playerViewSchema),
+  score: z.object({ team1: z.number().int(), team2: z.number().int() }).nullable(),
+});
+
+const roundViewSchema = z.object({
+  round_id: z.string(),
+  round_number: z.number().int(),
+  status: z.string(),
+  games: z.array(gameViewSchema),
+  sitting_out: z.array(playerViewSchema),
+});
+
+export const proposalViewSchema = z.object({
+  courts: z.array(z.object({
+    court: z.number().int(),
+    team1: z.array(playerViewSchema),
+    team2: z.array(playerViewSchema),
+  })),
+  sitting_out: z.array(playerViewSchema),
+});
+
+export const sessionViewSchema = sessionSummarySchema.extend({
+  group_id: z.string(),
+  present_players: z.array(playerViewSchema),
+  games_played: z.number().int().optional(),
+  games: z.array(gameViewSchema).optional(),
+  court_count: z.number().int().optional(),
+  players_per_court: z.array(z.number().int()).nullable().optional(),
+  rounds_played: z.number().int().optional(),
+  rounds: z.array(roundViewSchema).optional(),
+});
+
 export interface PlayerView { readonly player_id: string; readonly name: string }
 
 export const playerView = (player: Pick<PlayerRecord, "id" | "name">): PlayerView =>

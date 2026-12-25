@@ -21,13 +21,27 @@ describe("the MCP route (#318)", () => {
 
   it("answers not found while it is turned off", async () => {
     vi.stubEnv("MCP_CONNECTOR_ENABLED", "");
+    const { GET, DELETE } = await import("@/app/api/mcp/route");
     expect((await post(list, await token())).status).toBe(404);
+    expect((await GET()).status).toBe(404);
+    expect((await DELETE()).status).toBe(404);
     expect((await metadata(new Request("https://pickleball.example.test/.well-known/oauth-protected-resource"))).status).toBe(404);
+  });
+
+  it("answers method not allowed on GET and DELETE without checking tokens", async () => {
+    const { GET, DELETE } = await import("@/app/api/mcp/route");
+    for (const handler of [GET, DELETE]) {
+      const response = await handler();
+      expect(response.status).toBe(405);
+      expect(response.headers.get("allow")).toBe("POST");
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
   });
 
   it("tells an app with no token where to sign in", async () => {
     const response = await post(list);
     expect(response.status).toBe(401);
+    expect(response.headers.get("cache-control")).toBe("no-store");
     const url = /resource_metadata="([^"]+)"/.exec(response.headers.get("www-authenticate") ?? "")?.[1];
     expect(url).toBe("https://pickleball.example.test/.well-known/oauth-protected-resource/api/mcp");
     const answer = await metadata(new Request(url!));
@@ -59,9 +73,14 @@ describe("the MCP route (#318)", () => {
     expect((await post(list, bearer)).status).toBe(401);
   });
 
-  it("lists every tool with its effect and no way to delete or undo", async () => {
+  it("lists every tool with its effect, strict input, output schema, and no way to delete or undo", async () => {
     const { result } = await rpc("tools/list");
-    const tools = result.tools as { name: string; annotations: { readOnlyHint: boolean; destructiveHint: boolean }; inputSchema: { additionalProperties?: boolean } }[];
+    const tools = result.tools as {
+      name: string;
+      annotations: { readOnlyHint: boolean; destructiveHint: boolean };
+      inputSchema: { additionalProperties?: boolean };
+      outputSchema?: { type?: string };
+    }[];
     const named = (keep: (tool: (typeof tools)[number]) => boolean) => tools.filter(keep).map((tool) => tool.name).sort();
     expect(named((t) => t.annotations.readOnlyHint)).toEqual(
       ["get_group_roster", "get_my_stats", "get_session", "list_my_groups", "list_sessions", "preview_round"]);
@@ -69,12 +88,16 @@ describe("the MCP route (#318)", () => {
     expect(named((t) => !t.annotations.readOnlyHint && !t.annotations.destructiveHint)).toEqual(
       ["add_guest", "change_courts", "log_open_play_game", "set_attendance", "start_open_play", "start_round", "start_session"]);
     expect(tools.every((tool) => tool.inputSchema.additionalProperties === false)).toBe(true);
+    expect(tools.every((tool) => tool.outputSchema?.type === "object")).toBe(true);
   });
 
-  it("limits how often one player's apps may call, and recovers", async () => {
+  it("limits how often one player's apps may call, and recovers even after retries", async () => {
     for (let i = 0; i < 60; i++) {
       await app.connections.startToolCall({ id: `c${i}`, connectionId: "mcp-acc-host", accountId: "acc-host", tool: "x", at: START }, START);
     }
+    expect(await call("list_my_groups")).toMatchObject({ ok: false, text: expect.stringContaining("Too many requests") });
+    // Repeated retries while limited must not extend the lockout window.
+    app.clock.now = new Date(START.getTime() + 30_000);
     expect(await call("list_my_groups")).toMatchObject({ ok: false, text: expect.stringContaining("Too many requests") });
     expect((await call("list_my_groups", {}, "member")).ok).toBe(true);
     app.clock.now = new Date(START.getTime() + 61_000);

@@ -54,10 +54,11 @@ describe("connecting an app (#318)", () => {
     vi.resetAllMocks();
   });
 
-  it("ties the approval to the player and their exact Google sign-in", async () => {
-    // The app may call us the moment Neon Auth answers, so the connection has to exist by then.
+  it("ties the approval to the player and their exact Google sign-in after Neon Auth accepts it", async () => {
+    // Neon Auth verifies the signed query first; the connection is saved before the redirect URL
+    // is returned to the browser, so it exists before the app ever receives its code.
     neon.oauth2.consent.mockImplementation(async () => {
-      expect(saved()).toHaveLength(1);
+      expect(saved()).toHaveLength(0);
       return { data: { url: back }, error: null };
     });
     expect(await approveConnectionAction({ query })).toEqual({ ok: true, data: { url: back } });
@@ -67,6 +68,14 @@ describe("connecting an app (#318)", () => {
     })]);
     // Neon Auth forgets this approval, so the next connection asks again.
     expect(neon.oauth2.deleteConsent.mock.calls).toEqual([[{ id: "c1" }]]);
+  });
+
+  it("keeps an existing open connection intact when a stale or forged approval fails", async () => {
+    await approveConnectionAction({ query });
+    expect(saved().filter((c) => !c.disconnectedAt)).toHaveLength(1);
+    neon.oauth2.consent.mockResolvedValue({ data: null, error: { message: "expired" } });
+    expect((await approveConnectionAction({ query })).ok).toBe(false);
+    expect(saved().filter((c) => !c.disconnectedAt)).toHaveLength(1);
   });
 
   it.each([

@@ -19,6 +19,7 @@ export interface ConnectorTool<Input extends z.ZodObject = z.ZodObject> {
   readonly description: string;
   readonly effect: keyof typeof EFFECTS;
   readonly input: Input;
+  readonly output: z.ZodObject;
   readonly run: (input: z.output<Input>, context: ToolContext) => Promise<Record<string, unknown>>;
 }
 
@@ -37,7 +38,13 @@ const failure = (text: string) => ({ isError: true, content: [{ type: "text" as 
 export function registerTool(server: McpServer, tool: ConnectorTool, context: ToolContext, recorder: CallRecorder): void {
   server.registerTool(
     tool.name,
-    { title: tool.title, description: tool.description, inputSchema: tool.input, annotations: EFFECTS[tool.effect] },
+    {
+      title: tool.title,
+      description: tool.description,
+      inputSchema: tool.input,
+      outputSchema: tool.output,
+      annotations: EFFECTS[tool.effect],
+    },
     async (input: Record<string, unknown>) => {
       let call: Awaited<ReturnType<CallRecorder["start"]>> | null = null;
       try {

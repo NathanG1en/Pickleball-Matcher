@@ -44,9 +44,11 @@ export async function approveConnectionAction(input: unknown): Promise<ActionRes
     const clientName = await getClientName(request.clientId);
     if (clientName === null) invalid(EXPIRED);
 
-    // Saved first: the app may use its token the moment Neon Auth answers.
-    const service = getMcpConnectionService();
-    const connection = await service.approve({
+    // Ask Neon Auth to verify the signed query first. The browser hasn't been redirected to the
+    // app yet, so saving after consent succeeds still happens before the app receives its code,
+    // and an expired or forged query can never reopen or cancel an existing connection.
+    const next = destination(await answerAuthorization(query, true));
+    await getMcpConnectionService().approve({
       accountId: player.account.id,
       authUserId: player.signIn.userId,
       authSessionId: player.signIn.sessionId,
@@ -54,18 +56,10 @@ export async function approveConnectionAction(input: unknown): Promise<ActionRes
       clientName,
       redirectHost: request.redirectHost,
     });
-    let url: string | null = null;
-    try {
-      url = await answerAuthorization(query, true);
-      const next = destination(url);
-      await forgetApproval(request.clientId).catch((error: unknown) =>
-        console.error("[mcp] Neon Auth kept an approval:", error));
-      revalidatePath("/players");
-      return { ok: true, data: next };
-    } catch (error) {
-      await service.cancel(connection);
-      throw error;
-    }
+    await forgetApproval(request.clientId).catch((error: unknown) =>
+      console.error("[mcp] Neon Auth kept an approval:", error));
+    revalidatePath("/players");
+    return { ok: true, data: next };
   });
 }
 

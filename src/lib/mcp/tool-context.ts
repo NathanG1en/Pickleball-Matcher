@@ -51,9 +51,12 @@ export class ToolContext {
     return { session: await this.asShown(stored), access };
   }
 
-  async asShown(session: SessionRecord): Promise<SessionRecord> {
+  async asShown(
+    session: SessionRecord,
+    repository: Pick<DomainRepository, "listOpenPlaySyncGames"> = this.deps.repository,
+  ): Promise<SessionRecord> {
     if (session.type !== "open_play" || session.status !== "active") return session;
-    return viewOpenPlaySession(session, await this.deps.repository.listOpenPlaySyncGames(session.id), this.deps.now());
+    return viewOpenPlaySession(session, await repository.listOpenPlaySyncGames(session.id), this.deps.now());
   }
 
   /**

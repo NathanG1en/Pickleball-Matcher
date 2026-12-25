@@ -27,7 +27,14 @@ function toQuery(params: Query): string {
 export default async function ConnectApprovePage({ searchParams }: { searchParams: Promise<Query> }) {
   if (!getConnectorConfig()) notFound();
   const player = await getConnectingPlayer();
-  if (!player) return <ConnectShell title="Connect an app"><ConnectGoogleButton /></ConnectShell>;
+  if (!player) {
+    return (
+      <ConnectShell title="Connect an app">
+        <p className="text-center text-sm font-bold text-neutral-700">Use your player account&apos;s email.</p>
+        <ConnectGoogleButton />
+      </ConnectShell>
+    );
+  }
 
   const request = readAuthorizationRequest(toQuery(await searchParams));
   const clientName = request && await getClientName(request.clientId).catch((error: unknown) => {

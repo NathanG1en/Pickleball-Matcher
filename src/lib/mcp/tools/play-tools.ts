@@ -7,7 +7,7 @@ import type { ToolContext } from "@/lib/mcp/tool-context";
 import { defineTool } from "@/lib/mcp/tools/define";
 import { matchId, roundId, score, sessionId, team } from "@/lib/mcp/tools/inputs";
 import { changedSession, requireActive, requireRounds } from "@/lib/mcp/tools/setup-tools";
-import { proposalView, sessionView } from "@/lib/mcp/views";
+import { gameViewSchema, proposalView, proposalViewSchema, sessionView, sessionViewSchema } from "@/lib/mcp/views";
 
 /**
  * A preview is its seed plus a fingerprint of the lineup. Starting rebuilds the lineup from the
@@ -44,13 +44,21 @@ const scoreEntry = z.strictObject({
 const REPEAT_WINDOW_MS = 2 * 60_000;
 const TIED_SCORE = "Games can't end in a tie.";
 
+/** Canonical game signature regardless of which side is listed as team 1 or team 2. */
+const gameKey = (team1: readonly string[], team2: readonly string[], score1: number | null, score2: number | null) =>
+  JSON.stringify([
+    [team1.toSorted(), score1],
+    [team2.toSorted(), score2],
+  ].toSorted((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))));
+
 export const playTools = [
   defineTool({
     name: "preview_round",
     title: "Preview the next round",
-    description: "Suggests fair courts for the next round without starting it. Show the lineup to the user, then pass lineup_code to start_round. Call it again for a different lineup.",
+    description: "Suggests fair pickleball courts for the next round without starting it. Show the lineup to the user, then pass lineup_code to start_round. Call it again for a different lineup.",
     effect: "read",
     input: z.strictObject({ session_id: sessionId }),
+    output: proposalViewSchema.extend({ round_number: z.number().int(), lineup_code: z.string() }),
     async run(input, context) {
       const session = await activeRoundSession(context, input.session_id);
       await requireNoOpenRound(context, session);
@@ -65,12 +73,13 @@ export const playTools = [
   defineTool({
     name: "start_round",
     title: "Start a round",
-    description: "Starts the round shown by preview_round. If players or courts changed since the preview, it refuses and you need a new preview.",
+    description: "Starts the pickleball round shown by preview_round. If players or courts changed since the preview, it refuses and you need a new preview.",
     effect: "write",
     input: z.strictObject({
       session_id: sessionId,
       lineup_code: z.string().max(64).regex(/^\d{1,10}\.[A-Za-z0-9_-]{22}$/, "Use the lineup_code from preview_round."),
     }),
+    output: sessionViewSchema,
     async run(input, context) {
       const session = await activeRoundSession(context, input.session_id);
       await requireNoOpenRound(context, session);
@@ -87,9 +96,10 @@ export const playTools = [
   defineTool({
     name: "record_scores",
     title: "Enter or correct scores",
-    description: "Saves final scores, replacing any score already there. Repeat back who won before saving if the user's wording is unclear. Correcting an ended session also updates ratings. For open play, send one game at a time.",
+    description: "Saves final pickleball scores, replacing any score already there. Repeat back who won before saving if the user's wording is unclear. Correcting an ended session also updates ratings. For open play, send one game at a time.",
     effect: "destructive",
     input: z.strictObject({ session_id: sessionId, scores: z.array(scoreEntry).min(1).max(32) }),
+    output: sessionViewSchema,
     async run(input, context) {
       const { session, access } = await context.session(input.session_id);
       if (input.scores.some((s) => s.team1_score === s.team2_score)) invalid(TIED_SCORE);
@@ -117,9 +127,10 @@ export const playTools = [
   defineTool({
     name: "finish_round",
     title: "Finish the round",
-    description: "Finishes the current round and, by default, starts the next one with new courts. Record scores first: every game with 3 or 4 players needs one, and unscored singles games are cancelled. Set start_next to false for a break or to preview the next round.",
+    description: "Finishes the current pickleball round. Record scores first: every game with 3 or 4 players needs one, and unscored singles games are cancelled. By default it stops so you can preview the next round; set start_next to true only when the user asks to start the next round right away.",
     effect: "destructive",
-    input: z.strictObject({ session_id: sessionId, round_id: roundId, start_next: z.boolean().default(true) }),
+    input: z.strictObject({ session_id: sessionId, round_id: roundId, start_next: z.boolean().default(false) }),
+    output: sessionViewSchema,
     async run(input, context) {
       const session = await activeRoundSession(context, input.session_id);
       const round = await context.deps.repository.getRound(input.round_id);
@@ -132,7 +143,7 @@ export const playTools = [
           expectedSessionVersion: session.version, expectedRoundVersion: round.version,
         });
       } else {
-        await context.deps.sessions.completeRound(round.id);
+        await context.deps.sessions.completeRound(round.id, round.version);
       }
       return changedSession(context, session.id);
     },
@@ -141,7 +152,7 @@ export const playTools = [
   defineTool({
     name: "log_open_play_game",
     title: "Log an open play game",
-    description: "Saves one finished open play game. Everyone in it must be present. It updates ratings.",
+    description: "Saves one finished open play pickleball game in an active session. Everyone in it must be present. It updates ratings.",
     effect: "write",
     input: z.strictObject({
       session_id: sessionId,
@@ -150,19 +161,21 @@ export const playTools = [
       team1_score: score,
       team2_score: score,
     }),
+    output: sessionViewSchema,
     async run(input, context) {
       const { session, access } = await context.session(input.session_id);
       if (session.type !== "open_play") invalid("This session has rounds. Use record_scores.");
+      requireActive(session);
       if (input.team1_score === input.team2_score) invalid(TIED_SCORE);
       const players = [...input.team1_player_ids, ...input.team2_player_ids];
       if (new Set(players).size !== players.length) invalid("A player can only be in a game once.");
       const now = context.deps.now().getTime();
-      const wanted = [input.team1_player_ids.toSorted(), input.team2_player_ids.toSorted(), input.team1_score, input.team2_score];
+      const wanted = gameKey(input.team1_player_ids, input.team2_player_ids, input.team1_score, input.team2_score);
       const repeated = (await context.deps.repository.listSessionGames(session.id)).some(({ game, matchPlayers }) => {
-        const side = (number: 1 | 2) => matchPlayers.filter((p) => p.team === number).map((p) => p.playerId).toSorted();
-        return session.status === "active" && game.completedAt !== null
+        const side = (number: 1 | 2) => matchPlayers.filter((p) => p.team === number).map((p) => p.playerId);
+        return game.completedAt !== null
           && Math.abs(now - game.completedAt.getTime()) < REPEAT_WINDOW_MS
-          && JSON.stringify([side(1), side(2), game.team1Score, game.team2Score]) === JSON.stringify(wanted);
+          && gameKey(side(1), side(2), game.team1Score, game.team2Score) === wanted;
       });
       if (repeated) conflict("This exact game was saved a moment ago, so it wasn't added again.");
       await context.deps.openPlay.submitGame(access, {
@@ -177,9 +190,23 @@ export const playTools = [
   defineTool({
     name: "end_session",
     title: "End a session",
-    description: "Ends a session for everyone. It can't be reopened here. Call it without confirmation_code to get a summary and a code. Show the summary, and call it again with the code only after the user clearly says yes.",
+    description: "Ends a pickleball session for everyone. It can't be reopened here. Call it without confirmation_code to get a summary and a code. Show the summary, and call it again with the code only after the user clearly says yes.",
     effect: "destructive",
     input: z.strictObject({ session_id: sessionId, confirmation_code: z.string().max(1024).optional() }),
+    output: z.object({
+      ended: z.boolean(),
+      summary: z.object({
+        session_id: z.string(),
+        name: z.string().nullable(),
+        players_present: z.number().int(),
+        games_finished: z.number().int(),
+        unfinished_games_to_cancel: z.array(gameViewSchema),
+      }).optional(),
+      confirmation_code: z.string().optional(),
+      code_valid_minutes: z.number().int().optional(),
+      next_step: z.string().optional(),
+      session: sessionViewSchema.optional(),
+    }),
     async run(input, context) {
       const { deps } = context;
       const { session, access } = await context.session(input.session_id, "organize");

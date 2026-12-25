@@ -47,7 +47,7 @@ export class InMemoryMcpConnections implements McpConnectionRepository {
   async startToolCall(call: ToolCallStart, since: Date) {
     this.calls.push({ ...call, outcome: "started" });
     this.connections = this.connections.map((c) => (c.id === call.connectionId ? { ...c, lastUsedAt: call.at } : c));
-    return this.calls.filter((c) => c.accountId === call.accountId && c.at > since).length;
+    return this.calls.filter((c) => c.accountId === call.accountId && c.at > since && c.outcome !== "rate_limited").length;
   }
 
   async finishToolCall(callId: string, outcome: ToolCallOutcome) {

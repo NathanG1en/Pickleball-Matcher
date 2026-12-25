@@ -99,17 +99,23 @@ export class PostgresMcpConnectionRepository implements McpConnectionRepository 
   }
 
   async startToolCall(call: ToolCallStart, since: Date): Promise<number> {
-    await this.database`
+    // One round-trip: update last_used_at, insert the call, and count non-rate-limited calls
+    // in the window (adding this newly inserted row, which isn't visible in the same CTE snapshot).
+    // Excluding rate_limited prevents a retry storm from locking an account out indefinitely.
+    const [row] = await this.database<{ calls: number }[]>`
       with used as (
         update mcp_connections set last_used_at = ${call.at} where id = ${call.connectionId}
+      ),
+      inserted as (
+        insert into mcp_tool_calls (id, connection_id, account_id, tool, outcome, created_at)
+        values (${call.id}, ${call.connectionId}, ${call.accountId}, ${call.tool}, 'started', ${call.at})
+        returning id
       )
-      insert into mcp_tool_calls (id, connection_id, account_id, tool, outcome, created_at)
-      values (${call.id}, ${call.connectionId}, ${call.accountId}, ${call.tool}, 'started', ${call.at})
-    `;
-    // Counted after the insert, so calls made at the same moment count each other.
-    const [row] = await this.database<{ calls: number }[]>`
-      select count(*)::int as calls from mcp_tool_calls
-      where account_id = ${call.accountId} and created_at > ${since}
+      select (
+        (select count(*)::int from mcp_tool_calls
+         where account_id = ${call.accountId} and created_at > ${since} and outcome <> 'rate_limited')
+        + (select count(*)::int from inserted)
+      )::int as calls
     `;
     return row?.calls ?? 0;
   }

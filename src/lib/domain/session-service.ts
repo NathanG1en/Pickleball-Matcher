@@ -446,6 +446,8 @@ export class SessionService {
         if (!context) throw new DomainError("NOT_FOUND", "Match not found.");
         if (context.groupId !== (scope?.groupId ?? first.groupId) ||
             context.sessionId !== (scope?.sessionId ?? first.sessionId)) {
+          // A scoped caller outside the match's group/session gets NOT_FOUND so match ids never confirm existence (#318).
+          if (scope) throw new DomainError("NOT_FOUND", "Match not found.");
           throw new DomainError("INVALID_STATE", "Every match must belong to the selected group and session.");
         }
         if (input.matchVersion !== undefined && input.matchVersion !== context.match.version) {
@@ -513,12 +515,16 @@ export class SessionService {
     });
   }
 
-  async completeRound(roundId: string): Promise<RoundRecord> {
+  async completeRound(roundId: string, expectedVersion?: number): Promise<RoundRecord> {
     return this.repository.transaction(async (repository) => {
       await repository.lockSynergyState();
       const context = await repository.getRoundCompletionContext(roundId);
       if (!context) throw new DomainError("NOT_FOUND", "Round not found.");
       const { round } = context;
+      if (expectedVersion !== undefined) {
+        if (round.status !== "started") throw new DomainError("INVALID_STATE", "That round is already finished. Read the session again.");
+        if (round.version !== expectedVersion) throw new DomainError("INVALID_STATE", "That round changed. Read the session again.");
+      }
       for (const { match, playerCount } of context.pendingMatches) {
         if (playerCount === 2) {
           await repository.updateMatch({

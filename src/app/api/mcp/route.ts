@@ -77,7 +77,10 @@ async function handle(request: Request): Promise<Response> {
     },
   });
   const auth = await authorize(request);
-  if (auth instanceof Response) return auth;
+  if (auth instanceof Response) {
+    auth.headers.set("Cache-Control", "no-store");
+    return auth;
+  }
 
   const approved = connection!;
   const handler = createMcpHandler(() => serverFor(approved), {
@@ -89,4 +92,12 @@ async function handle(request: Request): Promise<Response> {
   return response;
 }
 
-export { handle as GET, handle as POST, handle as DELETE };
+function methodNotAllowed(): Response {
+  if (!getConnectorConfig()) return Response.json({ error: "Not found" }, { status: 404 });
+  return Response.json(
+    { error: "Method not allowed" },
+    { status: 405, headers: { Allow: "POST", "Cache-Control": "no-store" } },
+  );
+}
+
+export { handle as POST, methodNotAllowed as GET, methodNotAllowed as DELETE };

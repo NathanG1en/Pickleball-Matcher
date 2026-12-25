@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_GROUP_ORGANIZER_PERMISSIONS } from "@/lib/domain/types";
 import { setTestDependencies } from "@/lib/server/dependencies";
 import { call, must, setUpConnector, START } from "./connector-harness";
 
@@ -27,7 +28,7 @@ describe("the MCP tools (#318)", () => {
   }
   const openPlay = async () => {
     const session = await must("start_open_play", { group_id: "g1", name: "Drop in" });
-    for (const id of ["p-member", "p-ann", "p-ben"]) await must("set_attendance", { session_id: session.session_id, player_id: id, present: true });
+    await must("set_attendance", { session_id: session.session_id, player_ids: ["p-member", "p-ann", "p-ben"], present: true });
     return session.session_id as string;
   };
   const game = (sessionId: string, over = {}) => ({
@@ -45,14 +46,20 @@ describe("the MCP tools (#318)", () => {
     const scored = await must("record_scores", { session_id: session.session_id, scores: scores(round.games) });
     expect(scored.rounds[0].games[0].score).toEqual({ team1: 11, team2: 7 });
 
-    const second = await must("finish_round", { session_id: session.session_id, round_id: round.round_id });
-    expect(second.rounds).toHaveLength(1);
-    expect(second.rounds[0]).toMatchObject({ round_number: 2, status: "started" });
+    const finished = await must("finish_round", { session_id: session.session_id, round_id: round.round_id });
+    expect(finished.rounds).toHaveLength(1);
+    expect(finished.rounds[0]).toMatchObject({ round_number: 1, status: "completed" });
     // A repeated request finds the round already finished instead of skipping one.
     expect((await call("finish_round", { session_id: session.session_id, round_id: round.round_id })).text).toContain("already finished");
 
+    const second = await startRound(session.session_id);
+    expect(second.rounds[0]).toMatchObject({ round_number: 2, status: "started" });
+    const scoredSecond = await must("record_scores", { session_id: session.session_id, scores: scores(second.rounds[0].games) });
+    const third = await must("finish_round", { session_id: session.session_id, round_id: scoredSecond.rounds[0].round_id, start_next: true });
+    expect(third.rounds[0]).toMatchObject({ round_number: 3, status: "started" });
+
     const summary = await must("end_session", { session_id: session.session_id });
-    expect(summary).toMatchObject({ ended: false, summary: { games_finished: 1, players_present: 4 } });
+    expect(summary).toMatchObject({ ended: false, summary: { games_finished: 2, players_present: 4 } });
     expect(summary.summary.unfinished_games_to_cancel).toHaveLength(1);
     expect((await app.repository.getSession(session.session_id))?.status).toBe("active");
     const ended = await must("end_session", { session_id: session.session_id, confirmation_code: summary.confirmation_code });
@@ -62,7 +69,7 @@ describe("the MCP tools (#318)", () => {
   it("starts only the lineup that was previewed", async () => {
     const { session_id } = await start();
     const preview = await must("preview_round", { session_id });
-    await must("set_attendance", { session_id, player_id: "p-cat", present: true });
+    await must("set_attendance", { session_id, player_ids: ["p-cat"], present: true });
     expect((await call("start_round", { session_id, lineup_code: preview.lineup_code })).ok).toBe(false);
     await startRound(session_id);
     expect((await call("preview_round", { session_id })).text).toContain("still being played");
@@ -86,13 +93,13 @@ describe("the MCP tools (#318)", () => {
   it("refuses players from outside the group", async () => {
     expect((await call("start_session", { group_id: "g1", court_count: 1, player_ids: [...FOUR, "p-other"] })).ok).toBe(false);
     const { session_id } = await start();
-    expect((await call("set_attendance", { session_id, player_id: "p-other", present: true })).ok).toBe(false);
+    expect((await call("set_attendance", { session_id, player_ids: ["p-other"], present: true })).ok).toBe(false);
   });
 
   it("changes courts, attendance and guests", async () => {
     const { session_id } = await start();
     expect(await must("change_courts", { session_id, court_count: 2 })).toMatchObject({ court_count: 2 });
-    const gone = await must("set_attendance", { session_id, player_id: "p-ben", present: false });
+    const gone = await must("set_attendance", { session_id, player_ids: ["p-ben"], present: false });
     expect(gone.present_players.map((p: { player_id: string }) => p.player_id)).not.toContain("p-ben");
     const { added, session } = await must("add_guest", { session_id, name: "Guest Example" });
     expect(added).toEqual({ player_id: expect.any(String), name: "Guest Example" });
@@ -105,6 +112,10 @@ describe("the MCP tools (#318)", () => {
     const logged = await must("log_open_play_game", game(session_id));
     expect(logged).toMatchObject({ games_played: 1, games: [{ score: { team1: 11, team2: 5 } }] });
     expect((await call("log_open_play_game", game(session_id))).text).toContain("wasn't added again");
+    // Swapping team1 and team2 still counts as the same game within the repeat window.
+    expect((await call("log_open_play_game", game(session_id, {
+      team1_player_ids: ["p-member", "p-ben"], team2_player_ids: ["p-host", "p-ann"], team1_score: 5, team2_score: 11,
+    }))).text).toContain("wasn't added again");
     app.clock.now = new Date(START.getTime() + 15 * 60_000);
     expect(await must("log_open_play_game", game(session_id))).toMatchObject({ games_played: 2 });
 
@@ -116,6 +127,24 @@ describe("the MCP tools (#318)", () => {
     expect((await call("preview_round", { session_id })).text).toContain("no rounds");
     const { confirmation_code } = await must("end_session", { session_id });
     expect(await must("end_session", { session_id, confirmation_code })).toMatchObject({ ended: true });
+    expect((await call("log_open_play_game", game(session_id))).text).toContain("ended");
+  });
+
+  it("lets members start and run open play attendance when the group allows it", async () => {
+    await app.repository.updateGroupOrganizerPermissions("g1", {
+      ...DEFAULT_GROUP_ORGANIZER_PERMISSIONS,
+      members_start_open_play: true,
+    });
+    expect((await must("list_my_groups", {}, "member")).groups).toEqual([
+      { group_id: "g1", name: "Example Club", player_count: 8, can_run_sessions: false, can_start_open_play: true, active_session: null },
+    ]);
+    const session = await must("start_open_play", { group_id: "g1", name: "Member drop in" }, "member");
+    const checkedIn = await must("set_attendance", {
+      session_id: session.session_id, player_ids: ["p-ann", "p-ben"], present: true,
+    }, "member");
+    expect(checkedIn.present_players).toHaveLength(3);
+    const { added } = await must("add_guest", { session_id: session.session_id, name: "Drop In Guest" }, "member");
+    expect(added.name).toBe("Drop In Guest");
   });
 
   describe("ending a session", () => {
@@ -125,7 +154,7 @@ describe("the MCP tools (#318)", () => {
       const attempt = (confirmation_code: string) => call("end_session", { session_id, confirmation_code });
 
       const beforeChange = await code();
-      await must("set_attendance", { session_id, player_id: "p-cat", present: true });
+      await must("set_attendance", { session_id, player_ids: ["p-cat"], present: true });
       expect((await attempt(beforeChange)).ok).toBe(false);
 
       const old = await code();
@@ -145,12 +174,19 @@ describe("the MCP tools (#318)", () => {
       const { rounds: [round] } = await startRound(session_id);
       expect((await must("get_session", { session_id }, "member")).session_id).toBe(session_id);
       expect((await must("list_my_groups", {}, "member")).groups).toEqual([
-        { group_id: "g1", name: "Example Club", player_count: 8, can_run_sessions: false },
+        {
+          group_id: "g1",
+          name: "Example Club",
+          player_count: 8,
+          can_run_sessions: false,
+          can_start_open_play: false,
+          active_session: { session_id, type: "rounds", name: null },
+        },
       ]);
       const attempts: [string, Record<string, unknown>][] = [
         ["start_session", { group_id: "g1", court_count: 1, player_ids: FOUR }],
         ["change_courts", { session_id, court_count: 2 }],
-        ["set_attendance", { session_id, player_id: "p-cat", present: true }],
+        ["set_attendance", { session_id, player_ids: ["p-cat"], present: true }],
         ["add_guest", { session_id, name: "Guest Example" }],
         ["preview_round", { session_id }],
         ["start_round", { session_id, lineup_code: `1.${"a".repeat(22)}` }],
@@ -173,7 +209,7 @@ describe("the MCP tools (#318)", () => {
         ["start_open_play", { group_id: "g1" }],
         ["get_session", { session_id }],
         ["change_courts", { session_id, court_count: 2 }],
-        ["set_attendance", { session_id, player_id: "p-cat", present: true }],
+        ["set_attendance", { session_id, player_ids: ["p-cat"], present: true }],
         ["add_guest", { session_id, name: "Guest Example" }],
         ["preview_round", { session_id }],
         ["record_scores", { session_id, scores: scores(round.games) }],
@@ -193,8 +229,21 @@ describe("the MCP tools (#318)", () => {
     it("keeps games and rounds inside their own session", async () => {
       const { session_id } = await start();
       const { rounds: [round] } = await startRound(session_id);
-      const other = await must("start_open_play", { group_id: "g2" }, "outsider");
-      expect((await call("record_scores", { session_id: other.session_id, scores: scores(round.games) }, "outsider")).text).toContain("not found");
+      const otherOpenPlay = await must("start_open_play", { group_id: "g2" }, "outsider");
+      expect((await call("record_scores", { session_id: otherOpenPlay.session_id, scores: scores(round.games) }, "outsider")).text).toContain("not found");
+      // A cross-group match id sent to a rounds session must look identical to a nonexistent id.
+      const { confirmation_code } = await must("end_session", { session_id: otherOpenPlay.session_id }, "outsider");
+      await must("end_session", { session_id: otherOpenPlay.session_id, confirmation_code }, "outsider");
+      await app.repository.createPlayer({ id: "p-other-2", groupId: "g2", name: "Other 2", active: true }, { initialRating: 1234 });
+      const otherRounds = await must("start_session", { group_id: "g2", court_count: 1, player_ids: ["p-other", "p-other-2"] }, "outsider");
+      const cross = await call("record_scores", { session_id: otherRounds.session_id, scores: scores(round.games) }, "outsider");
+      const missing = await call("record_scores", {
+        session_id: otherRounds.session_id,
+        scores: [{ match_id: "match_missing", match_version: 1, team1_score: 11, team2_score: 7 }],
+      }, "outsider");
+      expect(cross.ok).toBe(false);
+      expect(cross.text.toLowerCase()).toContain("not found");
+      expect(cross.text).toBe(missing.text);
       expect((await must("get_session", { session_id })).rounds[0].games[0].score).toBeNull();
     });
   });
