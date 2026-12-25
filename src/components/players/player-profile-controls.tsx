@@ -30,6 +30,7 @@ import {
   VISIBILITY_LEVEL_OPTIONS,
 } from "@/components/players/user-settings-modal";
 import type { ProfileVisibilitySettings } from "@/lib/domain/types";
+import type { ConnectedAppsSettings } from "@/lib/mcp/connection-service";
 import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
 
 export { AccountOptionsMenu, PORTION_CONFIGS, UserSettingsModal, VISIBILITY_LEVEL_OPTIONS };
@@ -54,6 +55,7 @@ export function PlayerProfileHeader({
   initialSettingsModalOpen = false,
   initialSettingsTab = "account",
   initialOpenDrawers = {},
+  connectedApps = null,
 }: {
   backButton?: React.ReactNode;
   initialName: string;
@@ -62,6 +64,8 @@ export function PlayerProfileHeader({
   initialEmail?: string | null;
   initialEmailVerified?: boolean;
   hasPassword?: boolean;
+  /** Null while connecting apps is turned off (#318). */
+  connectedApps?: ConnectedAppsSettings | null;
   skillLevel?: string;
   initialRating?: number;
   currentRating?: number;
@@ -570,6 +574,7 @@ export function PlayerProfileHeader({
         initialEmail={email}
         initialEmailVerified={emailVerified}
         hasPassword={hasPassword}
+        connectedApps={connectedApps}
         initialVisibilitySettings={visibilitySettings}
         initialIsPublic={isPublic}
         initialOpenDrawers={initialOpenDrawers}

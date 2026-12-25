@@ -264,7 +264,7 @@ export class OpenPlayService {
 
   async updateGame(
     access: GroupAccess,
-    input: GameInput & { matchId: string },
+    input: GameInput & { matchId: string; /** Refuses the change if the game is no longer at this version (#318). */ expectedVersion?: number },
   ): Promise<{ session: SessionRecord; match: SessionGameRecord }> {
     return this.repository.transaction(async (repository) => {
       await repository.lockSynergyState();
@@ -279,6 +279,9 @@ export class OpenPlayService {
       // The game must belong to this session: the checks above are about this session only.
       const existing = openPlay.game(input.matchId);
       if (!existing) notFound("Match not found.");
+      if (input.expectedVersion !== undefined && existing.match.version !== input.expectedVersion) {
+        conflict("That game changed since you read it. Check its score, then try again.");
+      }
       const decision = openPlay.reviseGame(
         input.matchId,
         input,

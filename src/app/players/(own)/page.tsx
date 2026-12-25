@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
+import { loadConnectedApps } from "@/app/actions/connecting-player";
 import { PlayerProfileHeader } from "@/components/players/player-profile-controls";
 import { RecoveryEmailBanner } from "@/components/players/recovery-email-banner";
 import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
@@ -21,12 +22,13 @@ export default async function PlayerProfilePage() {
   const accountId = await getActivePlayerAccountId();
   if (!accountId) redirect("/player-login");
   const repository = getActionRepository();
-  const [account, history, groups, bestPartner, practiceProfile] = await Promise.all([
+  const [account, history, groups, bestPartner, practiceProfile, connectedApps] = await Promise.all([
     repository.getPlayerAccount(accountId),
     repository.listPlayerSessionHistory(accountId),
     repository.listAccountGroups(accountId),
     repository.getBestPartner(accountId),
     loadPracticeProfile(accountId),
+    loadConnectedApps(accountId),
   ]);
   if (!account) redirect("/player-login");
   const wins = history.reduce((total, session) => total + session.wins, 0);
@@ -45,6 +47,7 @@ export default async function PlayerProfilePage() {
           initialEmail={account.email ?? undefined}
           initialEmailVerified={account.emailVerified ?? false}
           hasPassword={Boolean(account.passwordHash)}
+          connectedApps={connectedApps}
           skillLevel={account.skillLevel}
           currentRating={account.rating ?? account.initialRating}
           initialIsPublic={account.isPublic ?? true}

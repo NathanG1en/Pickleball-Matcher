@@ -79,6 +79,11 @@ Clicking the three dots (`···`) in the profile header opens the account actio
     - **Confirm New Password**: must match. A mismatch shows "Confirm password must match the new password."
   - **Update Password** (or **Set Password**) is enabled once the new password is long enough and confirmed, plus the current password when there is one. The new password is hashed with bcrypt (cost 12).
   - **After setting a first password:** the section switches to **Change Password** right away. From then on the server requires the current password to change it, and refuses an empty one with "Current password is required."
+- **Connected Apps** (only while the [AI app connector](connect.md) is turned on):
+  - **Each app:** its name, the address it sends data to, when it was last used (or "Not used yet"), and **Disconnect**.
+  - **Disconnect** asks first ("Disconnect app?"). The app loses access right away.
+  - **No apps:** "No apps connected."
+  - **Address for your AI app:** what to paste into Claude, Gemini or ChatGPT to connect. One tap selects all of it.
 
 ### 2. Privacy Tab
 Single unified source of truth for visibility, organized as collapsible drawers per profile portion:
