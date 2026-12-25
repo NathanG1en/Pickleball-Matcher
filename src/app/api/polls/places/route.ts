@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
-import { getActivePlayerAccountId } from "@/app/actions/action-context";
+import { getActivePlayerAccountId, getLoginThrottle } from "@/app/actions/action-context";
+import { loginSubjectHash, PROXY_LIMITS } from "@/lib/auth/login-throttle";
 import type { PlaceSuggestion } from "@/lib/polls/location";
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 150;
+const PRIVATE_CACHE_HEADERS = { "Cache-Control": "private, max-age=300" };
 
 interface CacheEntry {
   readonly suggestions: readonly PlaceSuggestion[];
@@ -124,7 +126,20 @@ export async function GET(request: Request) {
   const cacheKey = `${query.toLowerCase()}|${hasBias ? `${lat.toFixed(2)},${lon.toFixed(2)}` : "none"}`;
   const cached = placesCache.get(cacheKey);
   if (cached && cached.expiresAt > nowMs) {
-    return NextResponse.json({ suggestions: cached.suggestions });
+    return NextResponse.json({ suggestions: cached.suggestions }, { headers: PRIVATE_CACHE_HEADERS });
+  }
+
+  const limit = await getLoginThrottle().record(
+    loginSubjectHash(accountId, "poll-places"),
+    "failure",
+    new Date(nowMs),
+    PROXY_LIMITS.pollPlaces,
+  );
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many location searches. Please wait a moment and try again." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds), "Cache-Control": "no-store" } },
+    );
   }
 
   const url = new URL("https://photon.komoot.io/api/");
@@ -162,7 +177,7 @@ export async function GET(request: Request) {
       expiresAt: nowMs + CACHE_TTL_MS,
     });
 
-    return NextResponse.json({ suggestions });
+    return NextResponse.json({ suggestions }, { headers: PRIVATE_CACHE_HEADERS });
   } catch {
     return NextResponse.json({ suggestions: [] });
   } finally {

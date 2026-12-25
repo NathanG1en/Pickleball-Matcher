@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
+  listSuggestedPlayersForGroupAction,
   searchPlayersByUsernameAction,
   updatePlayerPrivacyAction,
   updatePlayerAction,
@@ -120,6 +121,36 @@ describe("searchPlayersByUsernameAction and updatePlayerPrivacyAction", () => {
     }
     await repository.addPlayerToGroup("acc_priv", "grp_1");
     expect(await alice("acc_priv")).toMatchObject({ isRestricted: false, rating: 1400 });
+  });
+
+  it("refuses private-group membership probes from outsiders in search and suggestions (#324)", async () => {
+    await repository.insertGroup({
+      id: "grp_secret",
+      name: "Secret Club",
+      createdAt: new Date(),
+      isPublic: false,
+      ownerAccountId: "acc_pub",
+    });
+    await repository.addPlayerToGroup("acc_pub", "grp_secret");
+
+    for (const outsider of [null, "acc_priv"]) {
+      vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(outsider);
+      expect(await searchPlayersByUsernameAction({ query: "alice", groupId: "grp_secret" })).toEqual({
+        ok: false,
+        error: "You don't have access to this group.",
+      });
+      expect(await listSuggestedPlayersForGroupAction("grp_secret")).toEqual({
+        ok: false,
+        error: "You don't have access to this group.",
+      });
+    }
+
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("acc_pub");
+    const allowedSearch = await searchPlayersByUsernameAction({ query: "alice", groupId: "grp_secret" });
+    expect(allowedSearch.ok).toBe(true);
+    if (allowedSearch.ok) expect(allowedSearch.data[0].alreadyInGroup).toBe(true);
+    const allowedSuggestions = await listSuggestedPlayersForGroupAction("grp_secret");
+    expect(allowedSuggestions.ok).toBe(true);
   });
 
   it("successfully adds a player to a private group via addPlayerByAccountIdAction", async () => {
