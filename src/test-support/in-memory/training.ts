@@ -310,12 +310,18 @@ export class InMemoryTrainingRepository extends InMemoryArea implements Training
     };
   }
 
+  private isGroupOrganizer(groupId: string, actorId: string): boolean {
+    const group = this.state.groups.find((g) => g.id === groupId);
+    if (group?.ownerAccountId === actorId) return true;
+    return this.state.groupOrganizers.some((o) => o.groupId === groupId && o.accountId === actorId);
+  }
+
   async deleteTrainingResult(resultId: string, actorId: string): Promise<boolean> {
     const idx = this.state.trainingResults.findIndex((r) => r.id === resultId);
     if (idx === -1) return false;
     const r = this.state.trainingResults[idx];
     const isOwner = r.accountId === actorId || r.loggedByPlayerId === actorId;
-    const isOrg = r.groupId ? this.state.groupOrganizers.some((o) => o.groupId === r.groupId && o.accountId === actorId) : false;
+    const isOrg = r.groupId ? this.isGroupOrganizer(r.groupId, actorId) : false;
     if (isOwner || isOrg) {
       this.state.trainingResults.splice(idx, 1);
       this.state.trainingParticipants = this.state.trainingParticipants.filter((p) => p.resultId !== resultId);
@@ -374,7 +380,7 @@ export class InMemoryTrainingRepository extends InMemoryArea implements Training
         };
       }
 
-      const isOrg = r.groupId ? this.state.groupOrganizers.some((o) => o.groupId === r.groupId && o.accountId === actorId) : false;
+      const isOrg = r.groupId ? this.isGroupOrganizer(r.groupId, actorId) : false;
       if (!isOrg) return null;
     }
 

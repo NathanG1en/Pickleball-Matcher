@@ -73,12 +73,11 @@ export class SessionAdminService {
     return session;
   }
 
-  /** Adds a new guest to the roster and checks them in to an active session. */
+  /** Adds a new guest to the roster and checks them in to an active session in one transaction (#328). */
   async addGuest(
     session: SessionRecord,
     guest: { readonly name: string; readonly gender: PlayerGender | null | undefined; readonly initialRating: number },
   ): Promise<PlayerRecord> {
-    if (session.status !== "active") invalid("Cannot add guest to an inactive session.");
     const entry: NewRosterEntry = {
       id: this.dependencies.nextRecordId("p"),
       groupId: session.groupId,
@@ -86,8 +85,17 @@ export class SessionAdminService {
       gender: guest.gender,
       active: true,
     };
-    await this.repository.createPlayer(entry, { initialRating: guest.initialRating });
-    await this.sessions().changeAttendance({ sessionId: session.id, playerId: entry.id, present: true });
+    await this.repository.transaction(async (transaction) => {
+      const current = await transaction.getSession(session.id);
+      if (!current || current.groupId !== session.groupId) notFound("Session not found.");
+      if (current.status !== "active") invalid("Cannot add guest to an inactive session.");
+      await transaction.createPlayer(entry, { initialRating: guest.initialRating });
+      await new SessionService(transaction, this.dependencies).changeAttendance({
+        sessionId: current.id,
+        playerId: entry.id,
+        present: true,
+      });
+    });
     return { ...entry, initialRating: guest.initialRating, rating: guest.initialRating, ratedGamesPlayed: 0 };
   }
 
@@ -96,17 +104,24 @@ export class SessionAdminService {
    * after the current round, or staying. The player id never comes from the client.
    */
   async setMyAttendance(access: GroupAccess, sessionId: string, present: boolean): Promise<AttendanceRecord> {
-    const [session, player, attendance] = await Promise.all([
-      this.groupSession(access.groupId, sessionId),
-      access.actingPlayer(),
-      this.repository.listAttendance(sessionId),
-    ]);
-    if (session.status !== "active") invalid("This session has ended.");
+    const player = await access.actingPlayer();
     if (!player) notAllowed("You're not on this group's roster.");
-    if (!attendance.some((record) => record.playerId === player.id)) {
-      invalid("You're not checked in to this session. Ask the organizer to add you.");
-    }
-    return this.sessions().changeAttendance({ sessionId: session.id, playerId: player.id, present });
+    return this.repository.transaction(async (transaction) => {
+      const [session, attendance] = await Promise.all([
+        transaction.getSession(sessionId),
+        transaction.listAttendance(sessionId),
+      ]);
+      if (!session || session.groupId !== access.groupId) notFound("Session not found.");
+      if (session.status !== "active") invalid("This session has ended.");
+      if (!attendance.some((record) => record.playerId === player.id)) {
+        invalid("You're not checked in to this session. Ask the organizer to add you.");
+      }
+      return new SessionService(transaction, this.dependencies).changeAttendance({
+        sessionId: session.id,
+        playerId: player.id,
+        present,
+      });
+    });
   }
 
   /** Renames a session; answers whether the name changed. */
@@ -221,27 +236,29 @@ export class SessionAdminService {
     sessionId: string,
     game: PickupGameInput,
   ): Promise<{ match: MatchRecord; matchPlayers: readonly MatchPlayerRecord[] }> {
-    const session = await this.groupSession(access.groupId, sessionId);
-    if (session.status === "completed") {
-      const revision = await can(access, "revise_completed_session", { endedAt: session.endedAt, now: this.dependencies.now() });
-      if (!revision.allowed) {
-        notAllowed(revision.reason === "window_closed"
-          ? SESSION_REVISION_WINDOW_CLOSED_ERROR
-          : "Only organizers can add games to an ended session.");
-      }
-    } else if (!(await can(access, "organize")).allowed) {
-      notAllowed("Only organizers can add games to a session.");
-    }
-
-    const attendance = await this.repository.listAttendance(session.id);
-    const presentPlayerIds = new Set(attendance.filter((a) => a.leftRound === null).map((a) => a.playerId));
-    if ([...game.team1PlayerIds, ...game.team2PlayerIds].some((id) => !presentPlayerIds.has(id))) {
-      invalid("All players in a pickup game must be currently checked in to the session.");
-    }
-
     const deps = this.dependencies;
     return this.repository.transaction(async (repo) => {
       await repo.lockSynergyState();
+      const session = await repo.getSession(sessionId);
+      if (!session || session.groupId !== access.groupId) notFound("Session not found.");
+
+      if (session.status === "completed") {
+        const revision = await can(access, "revise_completed_session", { endedAt: session.endedAt, now: deps.now() });
+        if (!revision.allowed) {
+          notAllowed(revision.reason === "window_closed"
+            ? SESSION_REVISION_WINDOW_CLOSED_ERROR
+            : "Only organizers can add games to an ended session.");
+        }
+      } else if (!(await can(access, "organize")).allowed) {
+        notAllowed("Only organizers can add games to a session.");
+      }
+
+      const attendance = await repo.listAttendance(session.id);
+      const presentPlayerIds = new Set(attendance.filter((a) => a.leftRound === null).map((a) => a.playerId));
+      if ([...game.team1PlayerIds, ...game.team2PlayerIds].some((id) => !presentPlayerIds.has(id))) {
+        invalid("All players in a pickup game must be currently checked in to the session.");
+      }
+
       const startedRounds = await repo.listStartedRounds(session.id);
 
       // Prefer the round in progress, then the latest round, or create an initial round.

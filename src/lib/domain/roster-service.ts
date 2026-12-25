@@ -164,36 +164,42 @@ export class RosterService {
 
   /**
    * Edits a roster row. Registered players' names, genders and starting ratings are theirs;
-   * a guest's starting rating changes once, confirmed twice, and then ratings replay.
+   * a guest's starting rating changes once, confirmed twice, and then ratings replay in one transaction (#328).
    */
   async updatePlayer(values: PlayerUpdate): Promise<void> {
-    const target = await this.rosterPlayer(values.groupId, values.playerId);
-    if (!target) notFound("Player not found in group");
-    if (values.name !== undefined && target.accountId) invalid("Cannot edit the name of a registered player account");
-    if (values.gender !== undefined && target.accountId) invalid("Cannot edit the gender of a registered player account");
-    if (values.initialRating !== undefined) {
-      if (target.accountId) invalid("Cannot edit the starting rating of a registered player account.");
-      if (target.initialRatingEdited) {
-        invalid("This guest's starting rating has already been edited once and cannot be changed again.");
+    await this.repository.transaction(async (transaction) => {
+      if (values.initialRating !== undefined) {
+        await transaction.lockSynergyState();
       }
-      if (target.guestAccountId && (await this.repository.countGuestAccountRatedGroups(target.guestAccountId)) > 1) {
-        invalid("Starting rating cannot be edited after a guest has played rated matches in multiple groups.");
+      const target = (await transaction.listPlayers(values.groupId, { includeInactive: true }))
+        .find((p) => p.id === values.playerId);
+      if (!target) notFound("Player not found in group");
+      if (values.name !== undefined && target.accountId) invalid("Cannot edit the name of a registered player account");
+      if (values.gender !== undefined && target.accountId) invalid("Cannot edit the gender of a registered player account");
+      if (values.initialRating !== undefined) {
+        if (target.accountId) invalid("Cannot edit the starting rating of a registered player account.");
+        if (target.initialRatingEdited) {
+          invalid("This guest's starting rating has already been edited once and cannot be changed again.");
+        }
+        if (target.guestAccountId && (await transaction.countGuestAccountRatedGroups(target.guestAccountId)) > 1) {
+          invalid("Starting rating cannot be edited after a guest has played rated matches in multiple groups.");
+        }
+        if (values.confirmInitialRating !== values.initialRating) invalid("Type the new starting rating twice to confirm.");
       }
-      if (values.confirmInitialRating !== values.initialRating) invalid("Type the new starting rating twice to confirm.");
-    }
 
-    await this.repository.updatePlayer({
-      id: values.playerId,
-      groupId: values.groupId,
-      name: values.name,
-      gender: values.gender,
-      active: values.active,
-      ...(values.initialRating !== undefined ? { initialRatingEdited: true } : {}),
+      await transaction.updatePlayer({
+        id: values.playerId,
+        groupId: values.groupId,
+        name: values.name,
+        gender: values.gender,
+        active: values.active,
+        ...(values.initialRating !== undefined ? { initialRatingEdited: true } : {}),
+      });
+      if (values.initialRating !== undefined) {
+        await transaction.setStartingRating(values.groupId, values.playerId, values.initialRating);
+        await replayRatings(values.groupId, transaction);
+      }
     });
-    if (values.initialRating !== undefined) {
-      await this.repository.setStartingRating(values.groupId, values.playerId, values.initialRating);
-      await replayRatings(values.groupId, this.repository);
-    }
   }
 
   async deletePlayer(groupId: string, playerId: string): Promise<void> {
@@ -442,39 +448,52 @@ export class RosterService {
       }
     };
 
-    /** An account or guest profile: add it unless the roster has it, then check it in. */
+    /** An account or guest profile: add it unless the roster has it, then check it in atomically (#328). */
     const addKnown = async (
       existing: Map<string, PlayerRecord>,
       key: string,
-      add: () => Promise<PlayerRecord | null>,
+      add: (tx: RosterServiceRepository) => Promise<PlayerRecord | null>,
       addFailure: string,
       checkInFailure: string,
     ): Promise<void> => {
-      let player = existing.get(key) ?? null;
-      if (player && !targetSessionId) {
+      const existingPlayer = existing.get(key) ?? null;
+      if (existingPlayer && !targetSessionId) {
         skippedCount += 1;
         return;
       }
-      if (!player) {
-        try {
-          const added = await add();
-          if (!added) {
-            skippedCount += 1;
-            return;
+      if (existingPlayer) {
+        if (checkedInPlayerIds.has(existingPlayer.id)) {
+          skippedCount += 1;
+        } else {
+          await checkIn(existingPlayer, checkInFailure);
+        }
+        return;
+      }
+
+      try {
+        const sessionIdForKnown = targetSessionId;
+        const added = await repository.transaction(async (transaction) => {
+          const inserted = await add(transaction);
+          if (!inserted) return null;
+          if (sessionIdForKnown && !checkedInPlayerIds.has(inserted.id)) {
+            await transaction.saveAttendance({
+              sessionId: sessionIdForKnown,
+              playerId: inserted.id,
+              joinedRound: 1,
+              leftRound: null,
+            });
           }
-          existing.set(key, added);
-          player = added;
-        } catch (err) {
-          errors.push(publicErrorMessage(err, addFailure));
+          return inserted;
+        });
+        if (!added) {
+          skippedCount += 1;
           return;
         }
-      }
-      if (!targetSessionId) {
-        addedPlayers.push(player);
-      } else if (checkedInPlayerIds.has(player.id)) {
-        skippedCount += 1;
-      } else {
-        await checkIn(player, checkInFailure);
+        existing.set(key, added);
+        if (targetSessionId) checkedInPlayerIds.add(added.id);
+        addedPlayers.push(added);
+      } catch (err) {
+        errors.push(publicErrorMessage(err, targetSessionId ? checkInFailure : addFailure));
       }
     };
 
@@ -482,7 +501,7 @@ export class RosterService {
       if (entry.kind === "account") {
         await addKnown(
           existingAccountById, entry.accountId,
-          () => repository.addPlayerToGroup(entry.accountId, groupId),
+          (tx) => tx.addPlayerToGroup(entry.accountId, groupId),
           "Failed to add registered player.", "Failed to check player into session.",
         );
         continue;
@@ -490,7 +509,10 @@ export class RosterService {
       if (entry.kind === "guest_account") {
         await addKnown(
           existingGuestAccountById, entry.guestAccountId,
-          () => this.addGuestProfile(groupId, entry.guestAccountId, { accountId: callerAccountId }),
+          async (tx) => {
+            await this.requireGuestProfileAccess(entry.guestAccountId, { accountId: callerAccountId });
+            return (await tx.addGuestAccountToGroup(entry.guestAccountId, groupId)) ?? notFound("Guest profile not found.");
+          },
           "Failed to add guest profile.", "Failed to check guest into session.",
         );
         continue;
