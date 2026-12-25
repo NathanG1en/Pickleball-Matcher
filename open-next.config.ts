@@ -1,3 +1,6 @@
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";
 
-export default defineCloudflareConfig({});
+const config = defineCloudflareConfig({});
+config.buildCommand = "node scripts/build-for-cloudflare.mjs";
+
+export default config;

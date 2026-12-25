@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
 import {
+  AUTH_LIMITS,
   PLAYER_LOGIN_LOCK_SECONDS,
   PLAYER_LOGIN_MAX_FAILURES,
   PLAYER_LOGIN_WINDOW_SECONDS,
@@ -39,6 +40,22 @@ describe("check_auth_rate_limit (#220)", () => {
     expect((await throttle.record(key, "failure", at(start, PLAYER_LOGIN_WINDOW_SECONDS + 1))).allowed).toBe(true);
     await throttle.record(key, "success", at(start, PLAYER_LOGIN_WINDOW_SECONDS + 2));
     expect(await sql`select 1 from auth_rate_limits where subject_hash = ${key}`).toHaveLength(0);
+  });
+
+  it("counts parallel attempts one by one, apart from the sign-in limit (#310)", async () => {
+    const pool = postgres(process.env.TEST_DATABASE_URL!, { max: 6, prepare: false, onnotice: () => {} });
+    try {
+      const parallel = new PostgresLoginThrottle(pool);
+      const key = subject();
+      const start = new Date("2026-12-24T12:00:00Z");
+      const limit = AUTH_LIMITS.resetRequestTarget;
+      const results = await Promise.all(Array.from({ length: 12 }, () => parallel.record(key, "failure", start, limit)));
+      expect(results.filter((result) => result.allowed)).toHaveLength(5);
+      expect((await parallel.record(key, "check", start)).allowed).toBe(true);
+      expect((await parallel.record(key, "failure", at(start, limit.lockSeconds + 1), limit)).allowed).toBe(true);
+    } finally {
+      await pool.end();
+    }
   });
 
   it("never stores a row for a plain check", async () => {

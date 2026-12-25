@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { loadConnectedApps } from "@/app/actions/connecting-player";
 import { notFound, redirect } from "next/navigation";
 import {
   getActionRepository,
@@ -58,7 +59,7 @@ export default async function PlayerPublicProfilePage({
   }
   const isOwner = Boolean(viewerAccountId === targetAccount.id);
 
-  const [history, groups, bestPartner, viewerSynergy, viewerGroups, practiceProfile] = await Promise.all([
+  const [history, groups, bestPartner, viewerSynergy, viewerGroups, practiceProfile, connectedApps] = await Promise.all([
     repository.listPlayerSessionHistory(targetAccount.id),
     repository.listAccountGroups(targetAccount.id),
     repository.getBestPartner(targetAccount.id),
@@ -70,6 +71,7 @@ export default async function PlayerPublicProfilePage({
       : Promise.resolve([]),
     // Practice profile is private to the owner, so it's only loaded for them.
     isOwner ? loadPracticeProfile(targetAccount.id) : Promise.resolve(null),
+    isOwner ? loadConnectedApps(targetAccount.id) : Promise.resolve(null),
   ]);
 
   const targetGroupIds = new Set(groups.map((g) => g.id));
@@ -174,6 +176,7 @@ export default async function PlayerPublicProfilePage({
               initialEmail={targetAccount.email ?? undefined}
               initialEmailVerified={targetAccount.emailVerified ?? false}
               hasPassword={Boolean(targetAccount.passwordHash)}
+              connectedApps={connectedApps}
               skillLevel={targetAccount.skillLevel}
               currentRating={currentRating}
               initialIsPublic={targetAccount.isPublic ?? true}

@@ -13,6 +13,7 @@ import { SessionService } from "@/lib/domain/session-service";
 import { TrainingService } from "@/lib/domain/training-service";
 import { TournamentService } from "@/lib/domain/tournament-service";
 import { PlayerAccountService } from "@/lib/domain/player-account-service";
+import { McpConnectionService } from "@/lib/mcp/connection-service";
 import { RosterService } from "@/lib/domain/roster-service";
 import { SessionAdminService } from "@/lib/domain/session-admin-service";
 import type {
@@ -75,6 +76,17 @@ export function getSessionAdminService(): SessionAdminService {
   return new SessionAdminService(getActionRepository(), {
     ...defaultDependencies,
     nextRecordId: (prefix) => `${prefix}_${serverDependencies().uuid().slice(0, 10)}`,
+  });
+}
+
+/** A record id made from a whole random UUID. */
+export const nextRecordId = (prefix: string): string => `${prefix}_${serverDependencies().uuid().replace(/-/g, "")}`;
+
+/** Which apps a player connected (#318). */
+export function getMcpConnectionService(): McpConnectionService {
+  return new McpConnectionService(serverDependencies().mcpConnections(), getActionRepository(), {
+    now: () => serverDependencies().session.now(),
+    nextId: nextRecordId,
   });
 }
 
