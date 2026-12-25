@@ -9,6 +9,8 @@ import { useTimedToast } from "@/components/ui/use-timed-toast";
 import { PushAlertsControl } from "@/components/polls/push-alerts-control";
 import { GearIcon } from "@/components/ui/icons";
 import type { ProfileVisibilitySettings } from "@/lib/domain/types";
+import type { ConnectedAppsSettings } from "@/lib/mcp/connection-service";
+import { SettingsConnectedAppsSection } from "./settings/settings-connected-apps-section";
 import { SettingsEmailSection } from "./settings/settings-email-section";
 import { SettingsPasswordSection } from "./settings/settings-password-section";
 import { SettingsPrivacyPanel } from "./settings/settings-privacy-panel";
@@ -33,6 +35,8 @@ export interface UserSettingsModalProps {
   initialEmail?: string | null;
   initialEmailVerified?: boolean;
   hasPassword?: boolean;
+  /** Null while connecting apps is turned off (#318). */
+  connectedApps?: ConnectedAppsSettings | null;
   initialVisibilitySettings?: ProfileVisibilitySettings;
   initialIsPublic?: boolean;
   initialOpenDrawers?: Record<string, boolean>;
@@ -48,6 +52,7 @@ export function UserSettingsModal({
   initialEmail = "",
   initialEmailVerified = false,
   hasPassword = true,
+  connectedApps = null,
   initialVisibilitySettings,
   initialIsPublic = true,
   initialOpenDrawers = {},
@@ -170,6 +175,7 @@ export function UserSettingsModal({
           >
             <SettingsEmailSection email={email} />
             <SettingsPasswordSection password={password} />
+            {connectedApps && <SettingsConnectedAppsSection settings={connectedApps} />}
           </div>
 
           <div

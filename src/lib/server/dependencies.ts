@@ -8,6 +8,8 @@ import { PostgresRepositories } from "@/lib/db/postgres-repositories";
 import { getDatabase } from "@/lib/db/server-database";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { SessionServiceDependencies } from "@/lib/domain/types";
+import type { McpConnectionRepository } from "@/lib/mcp/connection-repository";
+import { PostgresMcpConnectionRepository } from "@/lib/mcp/postgres-connection-repository";
 import { WebPushTransport, type PushTransport } from "@/lib/polls/push";
 import { PostgresCourtPollRepository } from "@/lib/polls/postgres-court-poll-repository";
 import type { CourtPollRepository } from "@/lib/polls/repository";
@@ -25,6 +27,8 @@ export interface ServerDependencies {
   readonly loginThrottle: () => LoginThrottle;
   readonly pollRepository: () => CourtPollRepository;
   readonly pushTransport: () => PushTransport;
+  /** Apps players connected through the MCP connector (#318). */
+  readonly mcpConnections: () => McpConnectionRepository;
   /** Clock, ids and seeds for the domain services. */
   readonly session: SessionServiceDependencies;
   /** A random UUID; services outside sessions build their record ids from it (#288). */
@@ -38,6 +42,7 @@ const production: ServerDependencies = {
   loginThrottle: () => new PostgresLoginThrottle(getDatabase()),
   pollRepository: () => new PostgresCourtPollRepository(getDatabase()),
   pushTransport: () => new WebPushTransport(),
+  mcpConnections: () => new PostgresMcpConnectionRepository(getDatabase()),
   session: {
     now: () => new Date(),
     nextId: (kind) => `${kind}_${randomUUID().slice(0, 12)}`,
