@@ -1,0 +1,14 @@
+<div class="d" role="group" aria-label="Who can do what in a group">
+<p class="d-h">Who can do what</p>
+<p class="d-sub">This is all of <code>can()</code>. Find the action, then find yourself.</p>
+<table class="who"><thead><tr><th>Action</th><th>Host</th><th>Orga&shy;nizer</th><th>Member</th><th>Guest</th></tr></thead><tbody>
+<tr><td><b>Run sessions, manage players</b><br><code>organize</code></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="n">No</span></td><td><span class="n">No</span></td></tr>
+<tr><td><b>Host-only actions</b><br><code>host</code></td><td><span class="y">Yes</span></td><td><span class="n">No</span></td><td><span class="n">No</span></td><td><span class="n">No</span></td></tr>
+<tr><td><b>See what members see</b><br><code>belong</code></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="n">No</span></td></tr>
+<tr><td><b>Watch a session</b><br><code>view_session</code></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td></tr>
+<tr><td><b>Start open play</b><br><code>start_open_play</code></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="m">If on</span></td><td><span class="n">No</span></td></tr>
+<tr><td><b>Fix a finished session</b><br><code>revise_completed_session</code></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="m">If on*</span></td><td><span class="n">No</span></td></tr>
+<tr><td><b>Rename, privacy, organizers, member permissions, delete</b><br><code>edit_group_name</code> and 4 more</td><td><span class="y">Yes</span></td><td><span class="m">If on</span></td><td><span class="n">No</span></td><td><span class="n">No</span></td></tr>
+</tbody></table>
+<p class="d-foot"><b>If on:</b> only when the group has switched that permission on. <b>*</b> Also only within the group's editing window. Too late gives <code>window_closed</code>; every other no is <code>forbidden</code>. A member is an account on the active roster, a guest is a device that joined without one, and anyone else gets No across the board.</p>
+</div>

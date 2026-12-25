@@ -1,0 +1,79 @@
+[project]
+site_name = "Pickleball Matchmaker — Technical Architecture"
+site_description = "Deep technical reference for Pickleball Matchmaker: system architecture, design patterns, domain services, matchmaking and rating engines, real-time sync, and Postgres persistence."
+site_url = ""
+docs_dir = "docs-site"
+site_dir = "site"
+extra_css = ["stylesheets/extra.css", "stylesheets/diagrams.css"]
+
+nav = [
+  { "Overview" = "index.md" },
+  { "System Architecture" = "architecture.md" },
+  { "Core Layers" = [
+    { "Data & Persistence" = "data-and-persistence.md" },
+    { "Auth, RBAC & Privacy" = "auth-and-security.md" },
+    { "Domain Services & Aggregates" = "domain-services.md" },
+  ]},
+  { "Engines & Runtime" = [
+    { "Matchmaking, Ratings & Synergy" = "matchmaking-and-ratings.md" },
+    { "Client, Live Sync & UI System" = "client-and-ui.md" },
+    { "Feature Subsystems" = "feature-subsystems.md" },
+  ]},
+  { "Developer Guide" = "developer-guide.md" },
+]
+
+[project.theme]
+variant = "modern"
+language = "en"
+features = [
+  "content.code.annotate",
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[project.theme.font]
+text = "Inter"
+code = "JetBrains Mono"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.line_spans = "__span"
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.snippets.base_path = ["docs-site/diagrams"]
+pymdownx.snippets.check_paths = true
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tabbed.combine_header_slug = true
+pymdownx.tasklist.custom_checkbox = true

@@ -1,0 +1,20 @@
+<div class="d" role="group" aria-label="How a round is generated">
+<p class="d-h">Guess 1,200 times, keep the best</p>
+<p class="d-sub">Ten players, two courts. There is no clever formula. The app makes a lineup, gives it penalty points, and tries again. This is one real run.</p>
+<div class="d-box"><div class="d-label">1. Who sits?</div>
+<div class="d-chips" style="margin:8px 0"><span class="d-chip d-soft">Riley</span><span class="d-chip d-soft">Jordan</span><span class="d-chip">Emma</span><span class="d-chip">Alex</span><span class="d-chip">Jamie</span><span class="d-chip">Finley</span><span class="d-chip">Drew</span><span class="d-chip">Sam</span><span class="d-chip d-off">Kai sits</span><span class="d-chip d-off">Taylor sits</span></div>
+Riley and Jordan sat last round, so they are last in line to sit again. After that, whoever has played the most sits first, and ties are random.</div>
+<div class="d-box d-gap"><div class="d-label">2. Shuffle into fours, try every pairing</div>
+Four players can only split three ways. Emma and Alex were partners last round, so watch the first one.
+<div class="pick3">
+<div><div class="ct"><div><span class="d-chip">Emma</span><span class="d-chip">Alex</span></div><div><span class="d-chip">Jordan</span><span class="d-chip">Sam</span></div></div><div class="pts">42.5</div>Partners again (30) and lopsided (12.5)</div>
+<div><div class="ct"><div><span class="d-chip">Emma</span><span class="d-chip">Sam</span></div><div><span class="d-chip">Jordan</span><span class="d-chip">Alex</span></div></div><div class="pts">3</div>New partners, slightly uneven</div>
+<div><div class="ct"><div><span class="d-chip d-lime">Emma</span><span class="d-chip d-lime">Jordan</span></div><div><span class="d-chip d-lime">Alex</span><span class="d-chip d-lime">Sam</span></div></div><div class="pts">0 &nbsp;<span class="d-tag d-lime">Winner</span></div>New partners, dead even</div>
+</div></div>
+<div class="d-box d-gap"><div class="d-label">3. Score the whole round</div>
+Lower is better. A longer bar means the app tries harder to avoid it.
+<div class="bars"><span>Sitting twice in a row</span><i style="width:100%">100</i><span>Uneven playing time</span><i style="width:80%">80</i><span>Same partner again</span><i style="width:50%">50</i><span>Lopsided teams</span><i style="width:20%">20</i><span>Same opponents again</span><i style="width:10%;min-width:34px">10</i></div></div>
+<div class="d-box d-lime d-gap"><div class="d-label">4. Do that 1,200 times. Lowest score plays.</div>
+It keeps the 30 best different lineups. Turn the variety up and it picks at random from those within 5 points of the best.</div>
+<p class="d-foot">Repeat singles and 2 v 1 games cost 100 too, and climb fast: twice before costs four times as much. Same seed, same players, same lineup, on every phone. If friends asked to stay together, <code>generatePairedRound()</code> places those pairs first, then scores lineups the same way.</p>
+</div>

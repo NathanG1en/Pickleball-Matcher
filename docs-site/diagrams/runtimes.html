@@ -1,0 +1,13 @@
+<div class="d" role="group" aria-label="Database connections on Netlify and Cloudflare">
+<p class="d-h">Same code, two ways to share a database</p>
+<p class="d-sub">Each green dot is a connection the app may hold open. <code>getDatabase()</code> notices where it is running and picks.</p>
+<div class="d-two">
+<div class="d-box"><div class="d-label">Netlify</div><span class="d-tag d-lime">The real site</span>
+<div class="pool"><span class="d-chip">Request</span><span class="bar"></span><div class="d-pool" style="grid-row:span 3"><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><span class="d-chip">Request</span><span class="bar"></span><span class="d-chip">Request</span><span class="bar"></span></div>
+<b>One pool, shared.</b> Up to 10 connections per running server, closed after 20 idle seconds. A warm server reuses them.</div>
+<div class="d-box"><div class="d-label">Cloudflare Workers</div><span class="d-tag d-yellow">Previews only</span>
+<div class="pool"><span class="d-chip">Request</span><span class="bar"></span><div class="d-pool"><div class="dots"><i></i><i></i></div></div><span class="d-chip">Request</span><span class="bar"></span><div class="d-pool"><div class="dots"><i></i><i></i></div></div><span class="d-chip">Request</span><span class="bar"></span><div class="d-pool"><div class="dots"><i></i><i></i></div></div></div>
+<b>Everyone brings their own.</b> Up to 2 each, closed after 1 idle second. Workers don't let one request use another's connection.</div>
+</div>
+<div class="d-box d-lime d-gap" style="text-align:center"><span class="d-label">Neon Postgres</span></div>
+</div>

@@ -1,0 +1,14 @@
+<div class="d" role="group" aria-label="What happens when a score is saved">
+<p class="d-h">You tap save. Then what?</p>
+<p class="d-sub">Emma and Alex beat Jamie and Taylor. That score has six stops to make, and three of them can send it back.</p>
+<div class="ct" style="max-width:420px;margin:0 auto 14px"><div><span class="d-chip d-t1">Emma + Alex</span><span class="d-chip d-t1">11</span></div><div><span class="d-chip d-t2">Jamie + Taylor</span><span class="d-chip d-t2">7</span></div></div>
+<div class="st"><div class="st-n">1</div><div><b>Does it look like a score?</b><br>Two whole numbers from 0 to 99, not tied.<br><code>recordResultMutationSchema</code></div><div class="st-out"><b>11–11?</b> "Pickleball matches cannot end in a tie"</div></div>
+<div class="st"><div class="st-n">2</div><div><b>Are you allowed?</b><br>While the session runs, organizers only. After it ends, members too if the group lets them.<br><code>requireOrganizer()</code></div><div class="st-out"><b>Just a member?</b> "Not authorized"</div></div>
+<div class="tx"><div class="tx-tab">One transaction: all of it or none of it</div>
+<div class="st"><div class="st-n">3</div><div><b>Wait your turn.</b><br>Ratings are shared by everyone, so only one save may touch them at a time.<br><code>lockSynergyState()</code></div><div class="st-out ok">Another court saving right now? You wait until it finishes.</div></div>
+<div class="st"><div class="st-n">4</div><div><b>Is this still the game you saw?</b><br>You opened version 1. It must still be version 1.<br><code>matchVersion</code></div><div class="st-out"><b>Someone beat you to it?</b> "A match changed. Refresh before saving."</div></div>
+<div class="st"><div class="st-n">5</div><div><b>Write it down.</b><br>11–7, finished. The game is now version 2.<br><code>updateMatch()</code></div><div class="st-out ok">The next person holding version 1 gets stopped at step 4.</div></div>
+<div class="st"><div class="st-n">6</div><div><b>Replay every rated game ever.</b><br>Ratings are worked out from game one each time, so fixing an old score fixes everything after it.<br><code>replayRatings()</code></div><div class="st-out ok"><div class="d-moves"><span>Emma</span><b>1042 → 1049</b><span>Alex</span><b>1010 → 1018</b><span>Jamie</span><b>1031 → 1024</b><span>Taylor</span><b>1005 → 998</b></div></div></div>
+</div>
+<p class="d-foot">Then <code>revalidatePath()</code> marks the group and session pages stale, and your browser gets <code>{ ok: true }</code>. The rating changes are what <code>rateMatch()</code> really returns when all four have 20 rated games. If the round or session is already finished, step 6 rebuilds partner chemistry too. Open play asks "are you allowed?" inside the transaction instead.</p>
+</div>
