@@ -227,12 +227,14 @@ Before finalizing any change, verify none of these regressions were introduced:
 This technical architecture site is built with **[Zensical](https://zensical.org/)** and configured in `zensical.toml` at the repository root (`docs_dir = "docs-site"`, `site_dir = "site"`, `extra_css = ["stylesheets/extra.css", "stylesheets/diagrams.css"]`). No global Python environment setup is required when using `uvx`:
 
 ```bash
-# Start local live-reloading preview server (http://127.0.0.1:8000)
+# Start local live-reloading preview server (http://localhost:8000)
 uvx zensical serve
 
 # Run strict production build (fails on broken internal links or missing nav files)
 uvx zensical build --strict
 ```
+
+The site is hosted on GitHub Pages at [nathang1en.github.io/Pickleball-Matcher](https://nathang1en.github.io/Pickleball-Matcher/). `.github/workflows/docs.yml` runs the strict build on pull requests that change the docs, and publishes the site when those changes reach `main`.
 
 ### Authoring Conventions for `docs-site/`
 

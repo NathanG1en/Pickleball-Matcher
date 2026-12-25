@@ -1,7 +1,7 @@
 [project]
 site_name = "Pickleball Matchmaker — Technical Architecture"
 site_description = "Deep technical reference for Pickleball Matchmaker: system architecture, design patterns, domain services, matchmaking and rating engines, real-time sync, and Postgres persistence."
-site_url = ""
+site_url = "https://nathang1en.github.io/Pickleball-Matcher/"
 docs_dir = "docs-site"
 site_dir = "site"
 extra_css = ["stylesheets/extra.css", "stylesheets/diagrams.css"]
