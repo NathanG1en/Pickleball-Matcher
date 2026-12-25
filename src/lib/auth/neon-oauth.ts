@@ -2,8 +2,9 @@ import "server-only";
 
 /**
  * Neon Auth as the sign-in server for connected apps (#318). These calls carry the visitor's
- * Neon session cookie, which only Google sign-in can set here. They run on the server, so the
- * browser proxy in api/auth/[...path] doesn't need to allow them.
+ * Neon session cookie. That session alone never identifies a player: getConnectingPlayer also
+ * needs the app's own sign-in for the same email. They run on the server, so the browser proxy
+ * in api/auth/[...path] doesn't need to allow them.
  */
 export interface GoogleSignIn {
   readonly userId: string;
