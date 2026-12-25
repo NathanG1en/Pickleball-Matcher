@@ -30,13 +30,15 @@ Players (members who are not organizers) get a read-only view of the session.
   - **I'm staying** undoes it.
   - Guests can use it from the device they joined on.
 
-- **Before a round starts:** "Waiting for Next Round".
+- **Before a round starts:** "Waiting for Next Round", with a small drawing of a six-shot dink rally that plays once and replays on tap.
 - **Live updates:** active session pages poll about every 2 seconds while the tab is visible and about every 20 seconds in a background tab, with small timing jitter to spread requests. They sync immediately when the tab becomes visible, regains focus, or reconnects; Open Play also syncs after a successful local session action. Both apply updated session data in place: for regular sessions, a viewer's poll sends the digest of the state on screen, and when it is out of date the check also returns the session, roster, attendance and started rounds, which replace what is shown without reloading the page. Only organizers' own pages skip polling (they see their own changes straight away); a viewer's page reloads once when the session ends, to load the completed summary. After a failed check (offline or a server error), each failure in a row doubles the wait, up to a minute, and one successful check returns to the normal pace. Polling stops when the session page is left. The update checks (`/api/groups/[groupId]/sessions/[sessionId]/live-stamp` and, for Open Play, `…/open-play-sync`) answer only people who can open the session page (organizers, active members and active guest members); anyone else gets the same 404 as a missing session.
 - **"You" card:** once a round is running, a card above the courts shows the viewer's own assignment:
   - **Playing:** "You're on Court N", with their partner (or "Singles"), their opponents, and whether **Your team serves first** or **Opponents serve first** while the match is in play. When the game ends it shows the result from their side, for example "Final · You won 11–8". If the organizer cancels the game, it says so.
   - **Sitting out:** "You're sitting out", with a note that they'll have priority when the next round is made.
+  - **Drawings:** while a game is unfinished, the card shows the first serve on a small court with the viewer on the left. Sitting out shows a ball settling on the bench. Each plays once per round and replays on tap.
   - **Not in this round:** for example, a player who arrived late and isn't checked in. No card is shown.
 - **First server:** each active court card tags one team panel with **Serves first**, picked randomly per match without being saved.
+- **Score changes:** a score that arrives or is corrected while a player is watching turns over like a flip scoreboard. For organizers, the crown drops onto **Won** when a team becomes the winner.
 - **Team highlight:** the viewer's team is tagged with a black **YOU** label (lime text), while the team serving first is outlined with a `1px` black ring (`Serves first`). Organizers who are playing also get the **YOU** badge without the separate "You" card, keeping their scoring screen compact.
 
 ### Games played · rounds sat out
@@ -47,7 +49,7 @@ While a session is running, a collapsed **Games played · rounds sat out** panel
 
 ### Proposed lineup (organizers)
 
-Before each round, organizers review a proposed lineup and then tap **Start Round**. Each proposed court card also tags one team with **Serves first**, picked randomly per court without being saved.
+Before each round, organizers review a proposed lineup and then tap **Start Round**. The first time a proposal appears, its player chips are dealt onto the courts in under a second; editing the lineup never replays it. Each proposed court card also tags one team with **Serves first**, picked randomly per court without being saved.
 
 - **Stable:** the default lineup for a round is the same on every load. Reloading, the phone locking, a second tab, or a co-organizer's phone all show the same courts and sitters. It changes only when its inputs change: attendance, Stay Together pairs, court settings, or results.
 - **Fairness & Nonstandard Matches:** players assigned to a singles or 2-vs-1 match receive a sit credit rather than a full played-game credit for matchmaking fairness accounting, giving them the same next-round priority to play in doubles as a player who physically sat out. Their match appearances remain tracked for match history, stats, and format-repeat prevention, and remain unrated for Elo calculations.

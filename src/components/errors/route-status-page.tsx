@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { NetScene, OutScene } from "@/components/moments/scenes";
 
 export interface RouteStatusPageProps {
   title: string;
@@ -19,6 +20,7 @@ export function RouteStatusPage({ title, description, onRetry, reference }: Rout
   return (
     <main data-fill-screen className="flex flex-1 items-center justify-center p-4 sm:p-6">
       <EmptyState
+        icon={onRetry ? <NetScene /> : <OutScene />}
         titleAs="h1"
         title={title}
         description={description}

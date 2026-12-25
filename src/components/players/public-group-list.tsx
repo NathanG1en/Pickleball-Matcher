@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { PaddleRackScene } from "@/components/moments/scenes";
 import Link from "next/link";
 import type { PublicGroupRecord } from "@/lib/domain/types";
 import { joinPublicGroupAction } from "@/app/actions/player-account";
@@ -157,6 +158,7 @@ export function PublicGroupList({
         ) : filterTab === "my-groups" ? (
           <EmptyState
             data-testid="my-groups-empty"
+            icon={<PaddleRackScene />}
             title="No groups joined yet"
             description="You haven't joined or hosted any groups yet. Switch to “All” to discover public groups or create a new group."
             action={

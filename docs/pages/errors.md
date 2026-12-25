@@ -1,6 +1,6 @@
 # Error & Not Found Pages
 
-Shown instead of a page when it doesn't exist or fails to load. All three use the shared `RouteStatusPage` (`src/components/errors/route-status-page.tsx`), built from `EmptyState` and `buttonVariants`: a centered dashed card with a heading, one sentence and its actions.
+Shown instead of a page when it doesn't exist or fails to load. All three use the shared `RouteStatusPage` (`src/components/errors/route-status-page.tsx`), built from `EmptyState` and `buttonVariants`: a centered dashed card with a small drawing, a heading, one sentence and its actions. Not found shows a ball landing out; the two error pages show a ball dropping off the net. The drawing plays once and replays on tap.
 
 ## Not found — `src/app/not-found.tsx`
 
