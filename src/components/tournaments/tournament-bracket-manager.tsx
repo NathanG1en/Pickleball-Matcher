@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { BackButton } from "@/components/ui/back-button";
-import { Badge } from "@/components/ui/badge";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import { Modal } from "@/components/ui/modal";
-import { TrophyIcon, ShuffleIcon, CheckIcon, PencilIcon } from "@/components/ui/icons";
+import { TrophyIcon, ShuffleIcon, CheckIcon } from "@/components/ui/icons";
 import {
   TOURNAMENT_DIVISION_LABELS,
   type TournamentDivision,
@@ -48,6 +48,7 @@ export function TournamentBracketManager({
   const [tournamentName, setTournamentName] = useState(tournament.name);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showReshuffleConfirm, setShowReshuffleConfirm] = useState(false);
 
   // Inline match scores per match ID
   const [matchScores, setMatchScores] = useState<Record<string, { s1: string; s2: string }>>({});
@@ -144,15 +145,14 @@ export function TournamentBracketManager({
     }
   };
 
-  const handleReshuffle = async () => {
+  const handleReshuffle = () => {
     if (!isOrganizer) return;
-    if (
-      !confirm(
-        "Are you sure you want to reshuffle Round 1 matchups? Any entered match scores in this division will be reset.",
-      )
-    ) {
-      return;
-    }
+    setShowReshuffleConfirm(true);
+  };
+
+  const confirmReshuffle = async () => {
+    if (!isOrganizer) return;
+    setShowReshuffleConfirm(false);
     setIsPending(true);
     setError(null);
     try {
@@ -249,13 +249,33 @@ export function TournamentBracketManager({
 
   const saveEditModal = async () => {
     if (!editingMatch || !isOrganizer) return;
+    const s1Raw = score1Input.trim();
+    const s2Raw = score2Input.trim();
+    if ((s1Raw === "") !== (s2Raw === "")) {
+      setError("Please enter scores for both participants or leave both blank.");
+      return;
+    }
+
+    const s1 = s1Raw ? parseInt(s1Raw, 10) : null;
+    const s2 = s2Raw ? parseInt(s2Raw, 10) : null;
+    if (s1 !== null && s2 !== null) {
+      if (isNaN(s1) || isNaN(s2) || s1 < 0 || s2 < 0 || s1 > 99 || s2 > 99) {
+        setError("Scores must be valid numbers between 0 and 99.");
+        return;
+      }
+      if (s1 === s2) {
+        setError("Scores cannot be tied. One participant must win.");
+        return;
+      }
+    }
+
     setIsPending(true);
     setError(null);
 
     try {
       // Update slot 1 if changed
       if (slot1Choice !== (editingMatch.participant1Id ?? "")) {
-        await editTournamentSlotAction({
+        const slot1Res = await editTournamentSlotAction({
           tournamentId: tournament.id,
           groupId: tournament.groupId,
           division: effectiveActiveDivision,
@@ -263,11 +283,15 @@ export function TournamentBracketManager({
           slot: 1,
           newParticipantId: slot1Choice || null,
         });
+        if (!slot1Res.ok) {
+          setError(slot1Res.error);
+          return;
+        }
       }
 
       // Update slot 2 if changed
       if (slot2Choice !== (editingMatch.participant2Id ?? "")) {
-        await editTournamentSlotAction({
+        const slot2Res = await editTournamentSlotAction({
           tournamentId: tournament.id,
           groupId: tournament.groupId,
           division: effectiveActiveDivision,
@@ -275,13 +299,13 @@ export function TournamentBracketManager({
           slot: 2,
           newParticipantId: slot2Choice || null,
         });
+        if (!slot2Res.ok) {
+          setError(slot2Res.error);
+          return;
+        }
       }
 
-      // Update scores if provided
-      const s1 = score1Input.trim() ? Number(score1Input) : null;
-      const s2 = score2Input.trim() ? Number(score2Input) : null;
       let winnerId = editingMatch.winnerId;
-
       if (s1 !== null && s2 !== null) {
         if (s1 > s2) winnerId = slot1Choice || null;
         else if (s2 > s1) winnerId = slot2Choice || null;
@@ -299,6 +323,7 @@ export function TournamentBracketManager({
 
       if (res.ok) {
         applyMatchUpdate(res.data);
+        setEditingMatch(null);
       } else {
         setError(res.error);
       }
@@ -306,12 +331,13 @@ export function TournamentBracketManager({
       setError("Failed to save match edits.");
     } finally {
       setIsPending(false);
-      setEditingMatch(null);
     }
   };
 
   const handleSaveName = async () => {
-    if (!tournamentName.trim() || !isOrganizer) return;
+    if (!tournamentName.trim() || !isOrganizer || isPending) return;
+    setIsPending(true);
+    setError(null);
     try {
       const res = await updateTournamentNameAction({
         tournamentId: tournament.id,
@@ -321,15 +347,21 @@ export function TournamentBracketManager({
       if (res.ok) {
         setTournament(res.data);
         setEditingName(false);
+      } else {
+        setError(res.error);
       }
     } catch {
       setError("Failed to update tournament name.");
+    } finally {
+      setIsPending(false);
     }
   };
 
   const handleToggleStatus = async () => {
-    if (!isOrganizer) return;
+    if (!isOrganizer || isPending) return;
     const nextStatus = tournament.status === "completed" ? "active" : "completed";
+    setIsPending(true);
+    setError(null);
     try {
       const res = await updateTournamentStatusAction({
         tournamentId: tournament.id,
@@ -338,18 +370,22 @@ export function TournamentBracketManager({
       });
       if (res.ok) {
         setTournament(res.data);
+      } else {
+        setError(res.error);
       }
     } catch {
       setError("Failed to update tournament status.");
+    } finally {
+      setIsPending(false);
     }
   };
 
   return (
     <div className="tournament-bracket-manager space-y-6 pb-28 text-black">
       {error && (
-        <div role="alert" className="p-4 rounded-xl bg-rose-950/60 border-2 border-rose-800 text-rose-200 text-sm font-bold">
+        <Alert variant="danger" onClose={() => setError(null)}>
           {error}
-        </div>
+        </Alert>
       )}
 
       {/* Header Card */}
@@ -375,7 +411,8 @@ export function TournamentBracketManager({
               <button
                 type="button"
                 onClick={handleToggleStatus}
-                className="px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] cursor-pointer bg-accent hover:bg-accent-hover text-black"
+                disabled={isPending}
+                className="min-h-11 px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] cursor-pointer bg-accent hover:bg-accent-hover text-black disabled:opacity-50"
               >
                 Mark Finished
               </button>
@@ -414,7 +451,7 @@ export function TournamentBracketManager({
           <h2 className="font-display text-2xl font-black uppercase text-black">
             {TOURNAMENT_DIVISION_LABELS[effectiveActiveDivision]} Champion
           </h2>
-          <p className="font-display text-3xl font-black text-black bg-white inline-block px-5 py-2 rounded-2xl border-2 border-black shadow-[3px_3px_0px_0px_#000]">
+          <p className="font-display text-3xl font-black text-black bg-white inline-block px-5 py-2 rounded-2xl border-2 border-black">
             {championParticipant.name}
           </p>
         </section>
@@ -732,10 +769,11 @@ export function TournamentBracketManager({
             {/* Scores */}
             <div className="grid grid-cols-2 gap-3 pt-2 border-t-2 border-neutral-100">
               <div>
-                <label className="block text-xs font-bold text-black mb-1">
+                <label htmlFor="edit-match-score-1" className="block text-xs font-bold text-black mb-1">
                   Score 1
                 </label>
                 <input
+                  id="edit-match-score-1"
                   type="number"
                   min="0"
                   max="99"
@@ -746,10 +784,11 @@ export function TournamentBracketManager({
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-black mb-1">
+                <label htmlFor="edit-match-score-2" className="block text-xs font-bold text-black mb-1">
                   Score 2
                 </label>
                 <input
+                  id="edit-match-score-2"
                   type="number"
                   min="0"
                   max="99"
@@ -777,12 +816,22 @@ export function TournamentBracketManager({
                 onClick={saveEditModal}
                 disabled={isPending}
               >
-                {isPending ? "Saving..." : "Save Matchup"}
+                {isPending ? "Saving…" : "Save Matchup"}
               </Button>
             </div>
           </div>
         </Modal>
       )}
+
+      <ConfirmDialog
+        isOpen={showReshuffleConfirm}
+        onCancel={() => setShowReshuffleConfirm(false)}
+        onConfirm={() => void confirmReshuffle()}
+        title="Reshuffle Round 1?"
+        description="Reset all entered scores in this division and draw new Round 1 matchups?"
+        confirmLabel="Reshuffle"
+        confirmVariant="danger"
+      />
     </div>
   );
 }
