@@ -1,0 +1,202 @@
+/* Court moments: one-shot line drawings. Every rest state is the final frame, and all motion
+ * sits behind prefers-reduced-motion. Balls follow gravity: ease-out quad up, ease-in quad down. */
+.moment {
+  --up: cubic-bezier(0.5, 1, 0.89, 1);
+  --down: cubic-bezier(0.11, 0, 0.5, 0);
+  --roll: cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.moment-serve { --moment-ms: 1300ms; }
+.moment-bench { --moment-ms: 1500ms; }
+.moment-rally { --moment-ms: 4500ms; }
+.moment-out { --moment-ms: 1700ms; }
+.moment-net { --moment-ms: 1500ms; }
+.moment-rack { --moment-ms: 1300ms; }
+
+.moment-serve-lift,
+.moment-net-ball,
+.moment-out-call,
+.moment-rack-slot,
+.moment-court-fill-ball { transform-box: fill-box; transform-origin: center; }
+.moment-rally-left,
+.moment-rally-right { transform-box: fill-box; transform-origin: 50% 100%; }
+
+.flip-score-flaps { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .moment[data-motion="play"] { animation: moment-clock var(--moment-ms) linear 1; }
+
+  .moment[data-motion="play"] .moment-serve-ball { animation: moment-serve-ball var(--moment-ms) linear 1; }
+  .moment[data-motion="play"] .moment-serve-lift { animation: moment-serve-lift var(--moment-ms) linear 1; }
+
+  .moment[data-motion="play"] .moment-bench-ball { animation: moment-bench-ball var(--moment-ms) linear 1; }
+  .moment[data-motion="play"] .moment-bench-hop { animation: moment-bench-hop var(--moment-ms) linear 1; }
+
+  .moment[data-motion="play"] .moment-rally-ball { animation: moment-rally-ball 700ms linear 6 alternate; }
+  .moment[data-motion="play"] .moment-rally-hop { animation: moment-rally-hop 700ms linear 6; }
+  .moment[data-motion="play"] .moment-rally-drop { animation: moment-rally-drop var(--moment-ms) linear 1; }
+  .moment[data-motion="play"] .moment-rally-left { animation: moment-rally-left 1400ms ease-out 3; }
+  .moment[data-motion="play"] .moment-rally-right { animation: moment-rally-right 1400ms ease-out 700ms 3; }
+
+  .moment[data-motion="play"] .moment-out-ball { animation: moment-out-ball var(--moment-ms) linear 1; }
+  .moment[data-motion="play"] .moment-out-hop { animation: moment-out-hop var(--moment-ms) linear 1; }
+  .moment[data-motion="play"] .moment-out-call { animation: moment-out-call var(--moment-ms) linear 1; }
+
+  .moment[data-motion="play"] .moment-net-ball { animation: moment-net-ball var(--moment-ms) linear 1; }
+  .moment[data-motion="play"] .moment-net-fall { animation: moment-net-fall var(--moment-ms) linear 1; }
+  .moment[data-motion="play"] .moment-net-mesh { animation: moment-net-mesh var(--moment-ms) linear 1; }
+
+  .moment[data-motion="play"] .moment-rack-paddle { animation: moment-rack-paddle 420ms linear 1 backwards; }
+  .moment[data-motion="play"] .moment-rack-slot { animation: moment-rack-slot 450ms ease-in-out 800ms 1; }
+
+  .moment-court-fill-ball { animation: moment-court-fill 420ms linear 1; }
+  .moment-crown-drop { animation: moment-crown-drop 420ms linear 1; }
+
+  .flip-score-flaps {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    border-radius: 6.5px;
+    perspective: 160px;
+    animation: flip-score-done 1ms linear 440ms 1 forwards;
+  }
+  .flip-score-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+  }
+  .flip-score-face::before { content: attr(data-face); }
+  .flip-score-old-bottom { clip-path: inset(50% 0 0 0); }
+  .flip-score-old-top { clip-path: inset(0 0 49% 0); animation: flip-score-old-top 200ms ease-in 1 both; }
+  .flip-score-new-bottom { clip-path: inset(50% 0 0 0); animation: flip-score-new-bottom 240ms ease-out 200ms 1 both; }
+}
+
+@keyframes moment-clock { from { visibility: visible; } to { visibility: visible; } }
+
+/* Serve, seen from above: the ball grows as it rises. */
+@keyframes moment-serve-ball {
+  0%, 12% { transform: translate(-108px, 28px); }
+  72% { transform: translate(-12px, 3.1px); animation-timing-function: var(--roll); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes moment-serve-lift {
+  0%, 12% { transform: scale(1); animation-timing-function: var(--up); }
+  42% { transform: scale(1.6); animation-timing-function: var(--down); }
+  72% { transform: scale(1); animation-timing-function: var(--up); }
+  84% { transform: scale(1.18); animation-timing-function: var(--down); }
+  96%, 100% { transform: scale(1); }
+}
+
+/* Heights 40, 12, 4 px; the time in the air follows the square root of each. */
+@keyframes moment-bench-ball {
+  0% { transform: translateX(-16px); }
+  88% { transform: translateX(-1px); animation-timing-function: var(--roll); }
+  100% { transform: translateX(0); }
+}
+@keyframes moment-bench-hop {
+  0% { opacity: 0; transform: translateY(-40px); animation-timing-function: var(--down); }
+  8% { opacity: 1; }
+  34% { opacity: 1; transform: translateY(0); animation-timing-function: var(--up); }
+  52% { transform: translateY(-12px); animation-timing-function: var(--down); }
+  70% { transform: translateY(0); animation-timing-function: var(--up); }
+  79% { transform: translateY(-4px); animation-timing-function: var(--down); }
+  88%, 100% { transform: translateY(0); }
+}
+
+@keyframes moment-rally-ball { to { transform: translateX(78px); } }
+@keyframes moment-rally-hop {
+  0% { transform: translateY(0); animation-timing-function: var(--up); }
+  50% { transform: translateY(-24px); animation-timing-function: var(--down); }
+  100% { transform: translateY(0); }
+}
+@keyframes moment-rally-drop {
+  0% { transform: translateY(0); }
+  2%, 93.3% { transform: translateY(-14px); animation-timing-function: var(--down); }
+  100% { transform: translateY(0); }
+}
+@keyframes moment-rally-left {
+  0% { transform: rotate(9deg); }
+  25% { transform: rotate(0deg); }
+  85% { transform: rotate(-7deg); }
+  100% { transform: rotate(9deg); }
+}
+@keyframes moment-rally-right {
+  0% { transform: rotate(-9deg); }
+  25% { transform: rotate(0deg); }
+  85% { transform: rotate(7deg); }
+  100% { transform: rotate(-9deg); }
+}
+
+/* First bounce past the line, then two smaller ones. */
+@keyframes moment-out-ball {
+  0% { transform: translateX(-146px); }
+  40% { transform: translateX(-32px); }
+  84% { transform: translateX(-3px); animation-timing-function: var(--roll); }
+  100% { transform: translateX(0); }
+}
+@keyframes moment-out-hop {
+  0% { transform: translateY(-22px); animation-timing-function: var(--up); }
+  12% { transform: translateY(-34px); animation-timing-function: var(--down); }
+  40% { transform: translateY(0); animation-timing-function: var(--up); }
+  52% { transform: translateY(-11px); animation-timing-function: var(--down); }
+  64% { transform: translateY(0); animation-timing-function: var(--up); }
+  71% { transform: translateY(-4px); animation-timing-function: var(--down); }
+  78%, 100% { transform: translateY(0); }
+}
+@keyframes moment-out-call {
+  0%, 42% { opacity: 0; transform: scale(1.35) rotate(-5deg); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  54%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+/* Hit toward the net, away from the viewer, so the ball shrinks on the way in. */
+@keyframes moment-net-ball {
+  0% { transform: translate(-46px, 0) scale(1.9); }
+  30% { transform: translate(-6px, 0) scale(1); }
+  84% { transform: translate(-1px, 0) scale(1); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+@keyframes moment-net-fall {
+  0% { transform: translateY(6px); animation-timing-function: var(--up); }
+  30% { transform: translateY(-26px); }
+  36% { transform: translateY(-26px); animation-timing-function: var(--down); }
+  62% { transform: translateY(0); animation-timing-function: var(--up); }
+  72% { transform: translateY(-5px); animation-timing-function: var(--down); }
+  82%, 100% { transform: translateY(0); }
+}
+@keyframes moment-net-mesh {
+  0%, 29% { transform: translateY(0); }
+  35% { transform: translateY(2.5px); }
+  44% { transform: translateY(-1.5px); }
+  53% { transform: translateY(0.8px); }
+  62%, 100% { transform: translateY(0); }
+}
+
+@keyframes moment-rack-paddle {
+  0% { opacity: 0; transform: translateY(-22px); animation-timing-function: var(--down); }
+  30% { opacity: 1; }
+  60% { transform: translateY(0); animation-timing-function: var(--up); }
+  80% { transform: translateY(-2.5px); animation-timing-function: var(--down); }
+  100% { transform: translateY(0); }
+}
+@keyframes moment-rack-slot { 50% { transform: scale(1.12); } }
+
+@keyframes moment-court-fill {
+  0% { opacity: 0; transform: translateY(-12px); animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  50% { opacity: 1; transform: translateY(0); animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  75% { transform: translateY(-3px); animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  100% { transform: translateY(0); }
+}
+@keyframes moment-crown-drop {
+  0% { transform: translateY(-14px) rotate(-18deg); animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  45% { transform: translateY(0) rotate(8deg); animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  70% { transform: translateY(-2px) rotate(-4deg); animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+
+@keyframes flip-score-old-top { to { transform: rotateX(-90deg); } }
+@keyframes flip-score-new-bottom { from { transform: rotateX(90deg); } to { transform: rotateX(0deg); } }
+@keyframes flip-score-done { to { visibility: hidden; } }
