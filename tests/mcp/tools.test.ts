@@ -54,12 +54,31 @@ describe("the MCP tools (#318)", () => {
 
     const second = await startRound(session.session_id);
     expect(second.rounds[0]).toMatchObject({ round_number: 2, status: "started" });
-    const scoredSecond = await must("record_scores", { session_id: session.session_id, scores: scores(second.rounds[0].games) });
-    const third = await must("finish_round", { session_id: session.session_id, round_id: scoredSecond.rounds[0].round_id, start_next: true });
+    // Scores can also be saved atomically when finishing a round.
+    const third = await must("finish_round", {
+      session_id: session.session_id,
+      round_id: second.rounds[0].round_id,
+      scores: scores(second.rounds[0].games, 11, 4),
+      start_next: true,
+    });
     expect(third.rounds[0]).toMatchObject({ round_number: 3, status: "started" });
+    const allRounds = await must("get_session", { session_id: session.session_id, all_games: true });
+    expect(allRounds.rounds[1].games[0].score).toEqual({ team1: 11, team2: 4 });
+
+    // Atomic scoring also works when stopping before the next round.
+    const finishedThird = await must("finish_round", {
+      session_id: session.session_id,
+      round_id: third.rounds[0].round_id,
+      scores: scores(third.rounds[0].games, 11, 9),
+    });
+    expect(finishedThird.rounds[0]).toMatchObject({ round_number: 3, status: "completed" });
+    expect(finishedThird.rounds[0].games[0].score).toEqual({ team1: 11, team2: 9 });
+
+    const fourth = await startRound(session.session_id);
+    expect(fourth.rounds[0]).toMatchObject({ round_number: 4, status: "started" });
 
     const summary = await must("end_session", { session_id: session.session_id });
-    expect(summary).toMatchObject({ ended: false, summary: { games_finished: 2, players_present: 4 } });
+    expect(summary).toMatchObject({ ended: false, summary: { games_finished: 3, players_present: 4 } });
     expect(summary.summary.unfinished_games_to_cancel).toHaveLength(1);
     expect((await app.repository.getSession(session.session_id))?.status).toBe("active");
     const ended = await must("end_session", { session_id: session.session_id, confirmation_code: summary.confirmation_code });
@@ -117,7 +136,13 @@ describe("the MCP tools (#318)", () => {
       team1_player_ids: ["p-member", "p-ben"], team2_player_ids: ["p-host", "p-ann"], team1_score: 5, team2_score: 11,
     }))).text).toContain("wasn't added again");
     app.clock.now = new Date(START.getTime() + 15 * 60_000);
-    expect(await must("log_open_play_game", game(session_id))).toMatchObject({ games_played: 2 });
+    // Simultaneous duplicate retries serialize inside the locked transaction so only one saves.
+    const [firstParallel, secondParallel] = await Promise.all([
+      call("log_open_play_game", game(session_id)),
+      call("log_open_play_game", game(session_id)),
+    ]);
+    expect([firstParallel.ok, secondParallel.ok].sort()).toEqual([false, true]);
+    expect((await must("get_session", { session_id })).games_played).toBe(2);
 
     const [latest] = logged.games;
     const fixed = await must("record_scores", { session_id, scores: scores([latest], 8, 11) });

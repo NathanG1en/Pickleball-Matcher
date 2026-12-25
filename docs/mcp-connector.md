@@ -18,9 +18,9 @@ Rounds and open play only; no tournaments or polls. Deleting, undoing, reshuffli
 - **Disconnecting works at once.** So does ending the account's sign-ins (a changed session version) or losing its verified email.
 - **Same rules as the app.** Tools go through `can()` and the domain services. Someone outside a group gets the same "not found" as for an id that doesn't exist.
 - **Least data.** `src/lib/mcp/views.ts` lists every field that leaves. Other players are a name and a roster id; ratings are only ever the player's own.
-- **Safe repeats.** Scores need the game's version, `start_round` starts only with the lineup that was previewed, `finish_round` stops before starting the next round by default (and refuses duplicate finishes), and identical open play games (even with teams swapped) are refused within two minutes.
+- **Safe repeats.** Scores need the game's version, `start_round` starts only with the lineup that was previewed, `finish_round` accepts optional atomic scores and stops before starting the next round by default (refusing duplicate finishes), and identical open play games (even with teams swapped or retried in parallel) are refused inside the write lock within two minutes.
 - **Ending a session takes two calls.** The first returns a summary and a code that works for five minutes, for that app, and only while the session is unchanged.
-- **Limits and records.** 60 calls a minute per player, over all their apps (rate-limited retries don't extend the window). `mcp_tool_calls` keeps the tool, outcome and time for 90 days, and no arguments.
+- **Limits and records.** 60 requests a minute per player across all their apps, covering both tool calls and protocol RPCs (`initialize`, `tools/list`, etc.). Rate-limited retries don't extend the window and record at most one `rate_limited` row per minute. `mcp_tool_calls` keeps the tool/RPC name, outcome and time for 90 days, and no arguments.
 - **Names are data.** Player, group and session names are typed by people, and apps are told not to follow instructions in them. An app can ignore that, so the rules above don't depend on it.
 
 ## Turning it on

@@ -91,17 +91,28 @@ describe("the MCP route (#318)", () => {
     expect(tools.every((tool) => tool.outputSchema?.type === "object")).toBe(true);
   });
 
-  it("limits how often one player's apps may call, and recovers even after retries", async () => {
+  it("limits how often one player's apps may call, caps retry rows, throttles non-tool RPCs, and recovers", async () => {
     for (let i = 0; i < 60; i++) {
       await app.connections.startToolCall({ id: `c${i}`, connectionId: "mcp-acc-host", accountId: "acc-host", tool: "x", at: START }, START);
     }
     expect(await call("list_my_groups")).toMatchObject({ ok: false, text: expect.stringContaining("Too many requests") });
-    // Repeated retries while limited must not extend the lockout window.
+    // Repeated retries while limited must not extend the lockout window or bloat call records.
     app.clock.now = new Date(START.getTime() + 30_000);
     expect(await call("list_my_groups")).toMatchObject({ ok: false, text: expect.stringContaining("Too many requests") });
+    const limitedList = await post(list, await token());
+    expect(limitedList.status).toBe(429);
+    expect(limitedList.headers.get("retry-after")).toBe("60");
+    expect(limitedList.headers.get("cache-control")).toBe("no-store");
+    expect(app.connections.calls.filter((c) => c.outcome === "rate_limited")).toHaveLength(1);
     expect((await call("list_my_groups", {}, "member")).ok).toBe(true);
     app.clock.now = new Date(START.getTime() + 61_000);
     expect((await call("list_my_groups")).ok).toBe(true);
+  });
+
+  it("refuses oversized request bodies before dispatching", async () => {
+    const response = await post({ jsonrpc: "2.0", id: 1, method: "tools/list", params: { pad: "x".repeat(70_000) } }, await token());
+    expect(response.status).toBe(413);
+    expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
   it("never shows an app an unexpected error", async () => {

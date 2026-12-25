@@ -515,16 +515,65 @@ export class SessionService {
     });
   }
 
-  async completeRound(roundId: string, expectedVersion?: number): Promise<RoundRecord> {
+  async completeRound(
+    roundId: string,
+    expectedVersion?: number,
+    results: readonly BatchRecordResultInput[] = [],
+  ): Promise<RoundRecord> {
+    if (new Set(results.map((r) => r.matchId)).size !== results.length) {
+      throw new DomainError("INVALID_RESULT", "A match can only appear once in a score batch.");
+    }
+    for (const r of results) {
+      if (
+        !Number.isSafeInteger(r.team1Score) ||
+        !Number.isSafeInteger(r.team2Score) ||
+        r.team1Score < 0 ||
+        r.team2Score < 0 ||
+        r.team1Score === r.team2Score
+      ) {
+        throw new DomainError("INVALID_RESULT", "Enter two different non-negative whole scores for each match.");
+      }
+    }
+
     return this.repository.transaction(async (repository) => {
       await repository.lockSynergyState();
-      const context = await repository.getRoundCompletionContext(roundId);
-      if (!context) throw new DomainError("NOT_FOUND", "Round not found.");
-      const { round } = context;
+      const initial = await repository.getRoundCompletionContext(roundId);
+      if (!initial) throw new DomainError("NOT_FOUND", "Round not found.");
+      const { round } = initial;
       if (expectedVersion !== undefined) {
         if (round.status !== "started") throw new DomainError("INVALID_STATE", "That round is already finished. Read the session again.");
         if (round.version !== expectedVersion) throw new DomainError("INVALID_STATE", "That round changed. Read the session again.");
       }
+
+      if (results.length > 0) {
+        const contexts = await repository.getMatchResultContexts(results.map((r) => r.matchId));
+        const byId = new Map(contexts.map((c) => [c.match.id, c]));
+        for (const r of results) {
+          const matchContext = byId.get(r.matchId);
+          if (!matchContext || matchContext.match.roundId !== roundId) {
+            throw new DomainError("NOT_FOUND", "Match not found.");
+          }
+          if (r.matchVersion !== undefined && r.matchVersion !== matchContext.match.version) {
+            throw new DomainError("INVALID_STATE", "A match changed. Refresh before saving.");
+          }
+        }
+        await repository.updateMatches(results.map((r) => {
+          const match = byId.get(r.matchId)!.match;
+          return {
+            record: {
+              ...match,
+              status: "completed" as const,
+              team1Score: r.team1Score,
+              team2Score: r.team2Score,
+              completedAt: match.completedAt ?? this.dependencies.now(),
+            },
+            expectedVersion: match.version,
+          };
+        }));
+      }
+
+      const context = results.length > 0 ? await repository.getRoundCompletionContext(roundId) : initial;
+      if (!context) throw new DomainError("NOT_FOUND", "Round not found.");
       for (const { match, playerCount } of context.pendingMatches) {
         if (playerCount === 2) {
           await repository.updateMatch({
@@ -536,12 +585,17 @@ export class SessionService {
         }
       }
       const updated = await repository.updateRound({
-        ...round,
+        ...context.round,
         status: "completed" as const,
         completedAt: this.dependencies.now(),
-      }, round.version);
+      }, context.round.version);
 
-      await replaySynergies(repository);
+      if (results.length > 0) {
+        const session = await requiredSession(repository, round.sessionId);
+        await replayRatingsAndSynergies(session.groupId, repository);
+      } else {
+        await replaySynergies(repository);
+      }
 
       return updated;
     });
@@ -596,9 +650,8 @@ export class SessionService {
         const byId = new Map(contexts.map((c) => [c.match.id, c]));
         for (const r of input.results) {
           const context = byId.get(r.matchId);
-          if (!context) throw new DomainError("NOT_FOUND", "Match not found.");
-          if (context.match.roundId !== input.roundId) {
-            throw new DomainError("INVALID_STATE", "Scores must belong to the current round.");
+          if (!context || context.match.roundId !== input.roundId) {
+            throw new DomainError("NOT_FOUND", "Match not found.");
           }
           if (r.matchVersion !== undefined && r.matchVersion !== context.match.version) {
             throw new DomainError("INVALID_STATE", "A match changed. Refresh before saving.");

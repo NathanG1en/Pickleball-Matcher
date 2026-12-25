@@ -44,13 +44,6 @@ const scoreEntry = z.strictObject({
 const REPEAT_WINDOW_MS = 2 * 60_000;
 const TIED_SCORE = "Games can't end in a tie.";
 
-/** Canonical game signature regardless of which side is listed as team 1 or team 2. */
-const gameKey = (team1: readonly string[], team2: readonly string[], score1: number | null, score2: number | null) =>
-  JSON.stringify([
-    [team1.toSorted(), score1],
-    [team2.toSorted(), score2],
-  ].toSorted((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))));
-
 export const playTools = [
   defineTool({
     name: "preview_round",
@@ -127,23 +120,32 @@ export const playTools = [
   defineTool({
     name: "finish_round",
     title: "Finish the round",
-    description: "Finishes the current pickleball round. Record scores first: every game with 3 or 4 players needs one, and unscored singles games are cancelled. By default it stops so you can preview the next round; set start_next to true only when the user asks to start the next round right away.",
+    description: "Finishes the current pickleball round, optionally saving its final scores in the same step. Every game with 3 or 4 players needs a score (either already saved or passed in scores), and unscored singles games are cancelled. By default it stops so you can preview the next round; set start_next to true only when the user asks to start the next round right away.",
     effect: "destructive",
-    input: z.strictObject({ session_id: sessionId, round_id: roundId, start_next: z.boolean().default(false) }),
+    input: z.strictObject({
+      session_id: sessionId,
+      round_id: roundId,
+      scores: z.array(scoreEntry).min(1).max(32).optional().describe("Optional final scores for courts in this round, saved atomically before finishing."),
+      start_next: z.boolean().default(false),
+    }),
     output: sessionViewSchema,
     async run(input, context) {
       const session = await activeRoundSession(context, input.session_id);
+      if (input.scores?.some((s) => s.team1_score === s.team2_score)) invalid(TIED_SCORE);
       const round = await context.deps.repository.getRound(input.round_id);
       if (!round || round.sessionId !== session.id) notFound("Round not found in this session.");
       // The round id also makes a repeated request harmless: by then it is no longer the open round.
       if (round.status !== "started") conflict("That round is already finished. Read the session again.");
+      const results = (input.scores ?? []).map((s) => ({
+        matchId: s.match_id, matchVersion: s.match_version, team1Score: s.team1_score, team2Score: s.team2_score,
+      }));
       if (input.start_next) {
         await context.deps.sessions.saveAndStartNextRound({
-          sessionId: session.id, roundId: round.id, results: [],
+          sessionId: session.id, roundId: round.id, results,
           expectedSessionVersion: session.version, expectedRoundVersion: round.version,
         });
       } else {
-        await context.deps.sessions.completeRound(round.id, round.version);
+        await context.deps.sessions.completeRound(round.id, round.version, results);
       }
       return changedSession(context, session.id);
     },
@@ -169,19 +171,11 @@ export const playTools = [
       if (input.team1_score === input.team2_score) invalid(TIED_SCORE);
       const players = [...input.team1_player_ids, ...input.team2_player_ids];
       if (new Set(players).size !== players.length) invalid("A player can only be in a game once.");
-      const now = context.deps.now().getTime();
-      const wanted = gameKey(input.team1_player_ids, input.team2_player_ids, input.team1_score, input.team2_score);
-      const repeated = (await context.deps.repository.listSessionGames(session.id)).some(({ game, matchPlayers }) => {
-        const side = (number: 1 | 2) => matchPlayers.filter((p) => p.team === number).map((p) => p.playerId);
-        return game.completedAt !== null
-          && Math.abs(now - game.completedAt.getTime()) < REPEAT_WINDOW_MS
-          && gameKey(side(1), side(2), game.team1Score, game.team2Score) === wanted;
-      });
-      if (repeated) conflict("This exact game was saved a moment ago, so it wasn't added again.");
       await context.deps.openPlay.submitGame(access, {
         groupId: session.groupId, sessionId: session.id,
         team1PlayerIds: input.team1_player_ids, team2PlayerIds: input.team2_player_ids,
         team1Score: input.team1_score, team2Score: input.team2_score,
+        repeatWindowMs: REPEAT_WINDOW_MS,
       });
       return changedSession(context, session.id);
     },

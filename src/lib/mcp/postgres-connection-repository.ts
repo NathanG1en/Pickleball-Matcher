@@ -73,6 +73,21 @@ export class PostgresMcpConnectionRepository implements McpConnectionRepository 
     return row ? mapConnection(row) : null;
   }
 
+  async resolveConnection(key: McpConnectionKey): Promise<McpConnection | null> {
+    const [row] = await this.database<ConnectionRow[]>`
+      select c.*
+      from mcp_connections c
+      join player_accounts a on a.id = c.account_id
+      where c.auth_user_id = ${key.authUserId}
+        and c.auth_session_id = ${key.authSessionId}
+        and c.client_id = ${key.clientId}
+        and c.disconnected_at is null
+        and a.email_verified = true
+        and a.session_version = c.session_version
+    `;
+    return row ? mapConnection(row) : null;
+  }
+
   async listConnections(accountId: string): Promise<readonly McpConnection[]> {
     const rows = await this.database<ConnectionRow[]>`
       select * from mcp_connections
@@ -98,24 +113,36 @@ export class PostgresMcpConnectionRepository implements McpConnectionRepository 
     `;
   }
 
-  async startToolCall(call: ToolCallStart, since: Date): Promise<number> {
-    // One round-trip: update last_used_at, insert the call, and count non-rate-limited calls
-    // in the window (adding this newly inserted row, which isn't visible in the same CTE snapshot).
-    // Excluding rate_limited prevents a retry storm from locking an account out indefinitely.
+  async startToolCall(call: ToolCallStart, since: Date, limit?: number): Promise<number> {
+    // One round-trip: update last_used_at, count active and rate-limited rows in the window,
+    // and insert either a 'started' row (under limit) or at most one 'rate_limited' row per window.
+    const cap = limit ?? null;
     const [row] = await this.database<{ calls: number }[]>`
       with used as (
         update mcp_connections set last_used_at = ${call.at} where id = ${call.connectionId}
       ),
+      window_counts as (
+        select
+          count(*) filter (where outcome <> 'rate_limited')::int as active_calls,
+          count(*) filter (where outcome = 'rate_limited')::int as limited_calls
+        from mcp_tool_calls
+        where account_id = ${call.accountId} and created_at > ${since}
+      ),
       inserted as (
         insert into mcp_tool_calls (id, connection_id, account_id, tool, outcome, created_at)
-        values (${call.id}, ${call.connectionId}, ${call.accountId}, ${call.tool}, 'started', ${call.at})
+        select
+          ${call.id},
+          ${call.connectionId},
+          ${call.accountId},
+          ${call.tool},
+          case when ${cap}::int is not null and active_calls >= ${cap}::int then 'rate_limited' else 'started' end,
+          ${call.at}
+        from window_counts
+        where ${cap}::int is null or active_calls < ${cap}::int or limited_calls = 0
         returning id
       )
-      select (
-        (select count(*)::int from mcp_tool_calls
-         where account_id = ${call.accountId} and created_at > ${since} and outcome <> 'rate_limited')
-        + (select count(*)::int from inserted)
-      )::int as calls
+      select (window_counts.active_calls + 1)::int as calls
+      from window_counts
     `;
     return row?.calls ?? 0;
   }

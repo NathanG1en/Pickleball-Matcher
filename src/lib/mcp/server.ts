@@ -39,15 +39,19 @@ export function callRecorder(
       const calls = await connections.startToolCall(
         { id, connectionId: connection.id, accountId: connection.accountId, tool, at },
         new Date(at.getTime() - 60_000),
+        CALLS_PER_MINUTE,
       );
       if (calls === 1 || calls % 30 === 0) {
         const old = new Date(at.getTime() - RECORD_DAYS * 24 * 60 * 60_000);
         await connections.pruneToolCalls(connection.accountId, old).catch((error: unknown) =>
           console.error("[mcp] Couldn't delete old call records:", error));
       }
+      const limited = calls > CALLS_PER_MINUTE;
       return {
-        refusal: calls > CALLS_PER_MINUTE ? "Too many requests. Wait a minute, then try again." : null,
+        refusal: limited ? "Too many requests. Wait a minute, then try again." : null,
         async finish(outcome) {
+          // Rate-limited calls are recorded once per window inside startToolCall.
+          if (limited) return;
           await connections.finishToolCall(id, outcome).catch((error: unknown) =>
             console.error("[mcp] Couldn't record a call's outcome:", error));
         },

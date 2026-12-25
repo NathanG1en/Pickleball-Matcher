@@ -241,7 +241,11 @@ export class OpenPlayService {
 
   async submitGame(
     access: GroupAccess,
-    input: GameInput & { courtNumber?: number },
+    input: GameInput & {
+      courtNumber?: number;
+      /** Refuses an identical game saved within this window, checked behind the lock (#318). */
+      repeatWindowMs?: number;
+    },
   ): Promise<{ session: SessionRecord; match: SessionGameRecord }> {
     return this.repository.transaction(async (repository) => {
       await repository.lockSynergyState();
@@ -249,10 +253,15 @@ export class OpenPlayService {
       const openPlay = await this.changeableSession(repository, store, access, input.groupId, input.sessionId,
         "Only organizers can add games to an ended session.", { checkViewWhileActive: true });
 
+      const now = this.dependencies.now();
+      if (input.repeatWindowMs !== undefined && openPlay.hasRecentIdenticalGame(input, now, input.repeatWindowMs)) {
+        conflict("This exact game was saved a moment ago, so it wasn't added again.");
+      }
+
       const decision = openPlay.recordGame(
         { ...input, id: this.dependencies.nextId("match") },
         await this.activeRosterIds(repository, input.groupId),
-        this.dependencies.now(),
+        now,
       );
       if (!decision.ok) invalid(decision.error);
 

@@ -53,6 +53,7 @@ export class McpConnectionService {
 
   /** The open connection a token belongs to, or null when the token must be refused. */
   async resolve(key: McpConnectionKey): Promise<McpConnection | null> {
+    if (this.connections.resolveConnection) return this.connections.resolveConnection(key);
     const connection = await this.connections.findConnection(key);
     if (!connection || connection.disconnectedAt) return null;
     const [account, sessionVersion] = await Promise.all([

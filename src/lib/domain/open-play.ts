@@ -196,6 +196,26 @@ export class OpenPlaySession {
   }
 
   /**
+   * Whether an identical game (same two teams and scores, regardless of team 1/2 order) was
+   * already saved within `windowMs` of `now` (#318). Checked inside the locked submit transaction
+   * so concurrent duplicate retries cannot both insert.
+   */
+  hasRecentIdenticalGame(input: GameLineup, now: Date, windowMs: number): boolean {
+    const wanted = canonicalGameKey(input.team1PlayerIds, input.team2PlayerIds, input.team1Score, input.team2Score);
+    const nowMs = now.getTime();
+    return this.games.some((existing) =>
+      existing.match.completedAt !== null
+      && Math.abs(nowMs - existing.match.completedAt.getTime()) < windowMs
+      && canonicalGameKey(
+        existing.team1PlayerIds,
+        existing.team2PlayerIds,
+        existing.match.team1Score,
+        existing.match.team2Score,
+      ) === wanted,
+    );
+  }
+
+  /**
    * A new game between checked-in players. It goes on the next court number unless one is
    * given. Its time is now, or, for a session that ended or was backdated, a minute after
    * the latest earlier game, so games keep their order inside the session's time.
@@ -299,4 +319,17 @@ export class OpenPlaySession {
 /** Only a 2 v 2 game counts toward ratings. */
 function isRatedLineup(lineup: Pick<GameLineup, "team1PlayerIds" | "team2PlayerIds">): boolean {
   return lineup.team1PlayerIds.length === 2 && lineup.team2PlayerIds.length === 2;
+}
+
+/** Canonical game signature regardless of which side is listed as team 1 or team 2. */
+function canonicalGameKey(
+  team1: readonly string[],
+  team2: readonly string[],
+  score1: number | null,
+  score2: number | null,
+): string {
+  return JSON.stringify([
+    [team1.toSorted(), score1],
+    [team2.toSorted(), score2],
+  ].toSorted((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))));
 }

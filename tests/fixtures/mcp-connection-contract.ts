@@ -61,12 +61,12 @@ export function mcpConnectionContract(repository: () => McpConnectionRepository 
     expect(await call("c3", "mcp-2", "acc-1", 0.5)).toBe(2);
     expect(await call("c4", "mcp-1", "acc-1", 10)).toBe(1);
     await repo.finishToolCall("c4", "ok");
-    // Rate-limited calls are logged for visibility, but never count against the sliding window.
-    expect(await call("c4b", "mcp-1", "acc-1", 10.1)).toBe(2);
-    await repo.finishToolCall("c4b", "rate_limited");
-    expect(await call("c4c", "mcp-1", "acc-1", 10.2)).toBe(2);
-    await repo.finishToolCall("c4c", "ok");
-    expect((await repo.listConnections("acc-1")).map((c) => c.lastUsedAt)).toEqual([at(10.2), at(0.5)]);
+    // Rate-limited calls are capped and never count against the sliding window.
+    expect(await repo.startToolCall({ id: "c4b", connectionId: "mcp-1", accountId: "acc-1", tool: "get_session", at: at(10.1) }, at(9.1), 1)).toBe(2);
+    expect(await repo.startToolCall({ id: "c4c", connectionId: "mcp-1", accountId: "acc-1", tool: "get_session", at: at(10.2) }, at(9.2), 1)).toBe(2);
+    expect(await call("c4d", "mcp-1", "acc-1", 10.3)).toBe(2);
+    await repo.finishToolCall("c4d", "ok");
+    expect((await repo.listConnections("acc-1")).map((c) => c.lastUsedAt)).toEqual([at(10.3), at(0.5)]);
 
     await repo.pruneToolCalls("acc-1", at(10));
     expect(await repo.startToolCall({ id: "c5", connectionId: "mcp-1", accountId: "acc-1", tool: "get_session", at: at(11) }, at(-100))).toBe(3);

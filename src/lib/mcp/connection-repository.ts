@@ -31,6 +31,11 @@ export interface McpConnectionRepository {
   /** Stores a connection. Approving the same app again in the same sign-in reopens it. */
   saveConnection(connection: McpConnection): Promise<McpConnection>;
   findConnection(key: McpConnectionKey): Promise<McpConnection | null>;
+  /**
+   * Optional single-query lookup that also checks the account's verified email and session version.
+   * Implemented by Postgres to avoid extra round-trips on every MCP request.
+   */
+  resolveConnection?(key: McpConnectionKey): Promise<McpConnection | null>;
   /** The account's connections that are not disconnected, newest first. */
   listConnections(accountId: string): Promise<readonly McpConnection[]>;
   /** Disconnects every open connection the account has to this app; answers how many. */
@@ -38,10 +43,12 @@ export interface McpConnectionRepository {
   /** Disconnects one connection. */
   disconnect(connectionId: string, at: Date): Promise<void>;
   /**
-   * Records a call as started and marks the connection used. Answers how many calls the account
-   * has made since `since`, this one included.
+   * Records a call as started and marks the connection used. Answers how many non-rate-limited
+   * calls the account has made since `since`, this one included. When `limit` is given and
+   * already reached, records at most one `rate_limited` row in the window so retry storms don't
+   * bloat the table or extend the lockout.
    */
-  startToolCall(call: ToolCallStart, since: Date): Promise<number>;
+  startToolCall(call: ToolCallStart, since: Date, limit?: number): Promise<number>;
   finishToolCall(callId: string, outcome: ToolCallOutcome): Promise<void>;
   /** Deletes the account's call records older than `before`. */
   pruneToolCalls(accountId: string, before: Date): Promise<void>;
