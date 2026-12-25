@@ -12,14 +12,21 @@
 .moment-out { --moment-ms: 1700ms; }
 .moment-net { --moment-ms: 1500ms; }
 .moment-rack { --moment-ms: 1300ms; }
+.moment-tap { --moment-ms: 1100ms; }
+.moment-champion { --moment-ms: 1600ms; }
 
 .moment-serve-lift,
+.moment-tap-spark,
+.moment-champion-trophy,
 .moment-net-ball,
 .moment-out-call,
 .moment-rack-slot,
 .moment-court-fill-ball { transform-box: fill-box; transform-origin: center; }
 .moment-rally-left,
 .moment-rally-right { transform-box: fill-box; transform-origin: 50% 100%; }
+
+.moment-champion-path { stroke-dasharray: 1; stroke-linecap: butt; }
+.moment-bell-ring { transform-origin: 50% 10%; }
 
 .flip-score-flaps { display: none; }
 
@@ -48,6 +55,20 @@
 
   .moment[data-motion="play"] .moment-rack-paddle { animation: moment-rack-paddle 420ms linear 1 backwards; }
   .moment[data-motion="play"] .moment-rack-slot { animation: moment-rack-slot 450ms ease-in-out 800ms 1; }
+
+  .moment[data-motion="play"] .moment-tap-left { animation: moment-tap-left var(--moment-ms) ease-in-out 1; }
+  .moment[data-motion="play"] .moment-tap-right { animation: moment-tap-right var(--moment-ms) ease-in-out 1; }
+  .moment[data-motion="play"] .moment-tap-spark { animation: moment-tap-spark var(--moment-ms) linear 1; }
+
+  .moment[data-motion="play"] .moment-champion-path { animation: moment-champion-path var(--moment-ms) cubic-bezier(0.65, 0, 0.35, 1) 1; }
+  .moment[data-motion="play"] .moment-champion-trophy { animation: moment-champion-trophy var(--moment-ms) linear 1; }
+
+  .moment-wind-ball { animation: moment-wind 1100ms cubic-bezier(0.33, 1, 0.68, 1) 1; }
+  .moment-round-ball-in { animation: moment-court-fill 420ms linear 1; }
+  .moment-round-ball-all { animation: moment-round-wave 480ms linear 1; }
+  .moment-bell-ring { animation: moment-bell-ring 900ms ease-in-out 1; }
+  .plan-progress-fill { transition: width 600ms cubic-bezier(0.33, 1, 0.68, 1); }
+  .plan-progress-ball { transition: left 600ms cubic-bezier(0.33, 1, 0.68, 1), transform 600ms cubic-bezier(0.33, 1, 0.68, 1); }
 
   .moment-court-fill-ball { animation: moment-court-fill 420ms linear 1; }
   .moment-crown-drop { animation: moment-crown-drop 420ms linear 1; }
@@ -200,3 +221,46 @@
 @keyframes flip-score-old-top { to { transform: rotateX(-90deg); } }
 @keyframes flip-score-new-bottom { from { transform: rotateX(90deg); } to { transform: rotateX(0deg); } }
 @keyframes flip-score-done { to { visibility: hidden; } }
+
+/* Two quick taps, then the paddles rest together. */
+@keyframes moment-tap-left {
+  0% { transform: translateX(-20px); }
+  40%, 48% { transform: translateX(0); }
+  66% { transform: translateX(-7px); }
+  84%, 100% { transform: translateX(0); }
+}
+@keyframes moment-tap-right {
+  0% { transform: translateX(20px); }
+  40%, 48% { transform: translateX(0); }
+  66% { transform: translateX(7px); }
+  84%, 100% { transform: translateX(0); }
+}
+@keyframes moment-tap-spark {
+  0%, 39% { opacity: 0; transform: scale(0.5); }
+  44% { opacity: 1; transform: scale(1); }
+  62%, 82% { opacity: 0; transform: scale(0.5); }
+  88%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes moment-champion-path {
+  0% { stroke-dashoffset: 1; }
+  70%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes moment-champion-trophy {
+  0%, 68% { transform: scale(1); animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  80% { transform: scale(1.12) rotate(-5deg); animation-timing-function: ease-in-out; }
+  90% { transform: scale(1) rotate(3deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes moment-wind { from { transform: translateX(var(--wind-from)); } }
+@keyframes moment-round-wave {
+  0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  45% { transform: translateY(-6px); animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  100% { transform: translateY(0); }
+}
+@keyframes moment-bell-ring {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(16deg); }
+  35% { transform: rotate(-13deg); }
+  55% { transform: rotate(8deg); }
+  75% { transform: rotate(-4deg); }
+}

@@ -6,7 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import { Modal } from "@/components/ui/modal";
-import { TrophyIcon, ShuffleIcon, CheckIcon, PencilIcon } from "@/components/ui/icons";
+import { ChampionScene } from "@/components/moments/scenes";
+import { ShuffleIcon, CheckIcon, PencilIcon } from "@/components/ui/icons";
 import {
   TOURNAMENT_DIVISION_LABELS,
   type TournamentDivision,
@@ -410,7 +411,7 @@ export function TournamentBracketManager({
       {/* Champion Celebration Banner */}
       {championParticipant && (
         <section className="bg-accent border-[3px] border-black rounded-3xl p-6 text-center space-y-2">
-          <TrophyIcon className="h-10 w-10 mx-auto text-black" />
+          <ChampionScene onceKey={`champion:${finalMatch?.id}:${championParticipant.id}`} />
           <h2 className="font-display text-2xl font-black uppercase text-black">
             {TOURNAMENT_DIVISION_LABELS[effectiveActiveDivision]} Champion
           </h2>

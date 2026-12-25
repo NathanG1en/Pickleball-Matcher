@@ -12,6 +12,8 @@ import { WaitingForRoundCard } from "@/components/sessions/live/waiting-for-roun
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getFirstServingTeam } from "@/lib/rounds/first-serve";
+import { Moment, useReplay } from "./gallery-parts";
+import { SecondBatch } from "./second-batch";
 
 const emptySubscribe = () => () => {};
 const noop = () => {};
@@ -44,30 +46,6 @@ const COURTS = [
   { courtNumber: 1, team1: ["you", "maya"], team2: ["theo", "priya"] },
   { courtNumber: 2, team1: ["sam", "jo"], team2: ["lena", "omar"] },
 ];
-
-function Moment({ id, title, where, onReplay, children }: { id: string; title: string; where: string; onReplay?: () => void; children: ReactNode }) {
-  return (
-    <section id={id} data-testid={`gallery-${id}`} className="space-y-3 border-t-2 border-black pt-4">
-      <div className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-display text-2xl font-black uppercase leading-none text-black">{title}</h2>
-          <p className="mt-1 text-sm font-semibold text-neutral-600">{where}</p>
-        </div>
-        {onReplay && <Button size="sm" variant="secondary" onClick={onReplay}>Replay</Button>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-/** Remounts its children, so once-only moments can be watched again. */
-function useReplay(...onceKeys: string[]) {
-  const [run, setRun] = useState(0);
-  return [run, () => {
-    onceKeys.forEach(key => window.sessionStorage.removeItem(`pickleball:moment:${key}`));
-    setRun(n => n + 1);
-  }] as const;
-}
 
 function ServeDemo() {
   const [weServe, setWeServe] = useState(true);
@@ -184,6 +162,8 @@ export function MomentsGallery() {
   return (
     <main data-hydrated={hydrated ? "true" : undefined} className="mx-auto w-full max-w-xl space-y-8 px-4 py-8 text-black">
       <h1 className="font-display text-4xl font-black uppercase leading-none">Court moments</h1>
+      <SecondBatch />
+      <h2 className="pt-6 font-display text-3xl font-black uppercase leading-none">First batch</h2>
       <ServeDemo />
       <BenchDemo />
       <RallyDemo />

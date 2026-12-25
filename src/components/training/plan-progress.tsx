@@ -1,4 +1,5 @@
 import React from "react";
+import { PickleballIcon } from "@/components/ui/icons";
 
 /** True when a plan title is the auto-generated "Week of … Plan" text, which repeats the week shown above it. */
 export function isGeneratedPlanTitle(title: string | null | undefined): boolean {
@@ -12,6 +13,7 @@ export function PlanProgress({ completed, total }: { readonly completed: number;
   const label = `${completed} of ${total} ${total === 1 ? "drill" : "drills"} practiced`;
   return (
     <div className="space-y-1.5">
+      <div className="relative">
       <div
         className="w-full bg-neutral-200 h-2.5 rounded-full border border-black overflow-hidden"
         role="progressbar"
@@ -21,7 +23,15 @@ export function PlanProgress({ completed, total }: { readonly completed: number;
         aria-valuenow={completed}
         aria-valuetext={label}
       >
-        <div className="bg-accent h-full transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-300" style={{ width: `${percent}%` }} />
+        <div className="plan-progress-fill bg-accent h-full" style={{ width: `${percent}%` }} />
+      </div>
+      <span
+        aria-hidden="true"
+        className="plan-progress-ball pointer-events-none absolute top-1/2 h-5 w-5"
+        style={{ left: `calc((100% - 1.25rem) * ${percent / 100})`, transform: `translateY(-50%) rotate(${percent * 7.2}deg)` }}
+      >
+        <PickleballIcon className="block h-5 w-5 text-ink" />
+      </span>
       </div>
       <p className="text-xs font-bold text-neutral-700" data-testid="plan-progress-label">
         {label}

@@ -198,6 +198,7 @@ export default async function GroupDashboardPage({
           }
           leaderboardContent={
             <GroupLeaderboard
+              groupId={groupId}
               players={players}
               organizers={organizers}
               currentAccountId={accountId}

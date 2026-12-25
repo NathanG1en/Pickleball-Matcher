@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { RatingBall } from "@/components/moments/rating-ball";
 import { resolveTouchDragMove } from "@/components/ui/touch-swipe";
 import type { PlayerSessionHistoryRecord } from "@/lib/domain/types";
 import {
@@ -635,6 +636,8 @@ export function ScoreHistoryChart({
                   </g>
                 );
               })}
+
+              {points.length > 1 && activeIndex !== points.length - 1 && <RatingBall points={points} />}
 
               <text x="36" y="202" fontSize="10">
                 {firstDate}

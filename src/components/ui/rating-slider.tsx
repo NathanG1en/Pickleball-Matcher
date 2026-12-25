@@ -2,6 +2,7 @@
 
 import React from "react";
 import { resolveTouchDragMove } from "@/components/ui/touch-swipe";
+import { PickleballIcon } from "@/components/ui/icons";
 import { getSkillTier } from "@/lib/domain/rating-display";
 
 export interface RatingTick {
@@ -265,13 +266,12 @@ export function RatingSlider({
             className="absolute top-10 left-2 right-2 h-2 bg-black rounded-full pointer-events-none"
           />
 
-          {/* Lime circular thumb with crisp black border */}
-          <div
-            aria-hidden="true"
-            className={`absolute -translate-x-1/2 -translate-y-1/2 top-[44px] w-6 h-6 rounded-full bg-accent border-[2.5px] border-black z-25 pointer-events-none transition-transform ${
+          {/* The thumb is a pickleball that rolls along the track */}
+          <PickleballIcon
+            className={`absolute -translate-x-1/2 -translate-y-1/2 top-[44px] w-7 h-7 text-ink z-25 pointer-events-none motion-safe:transition-transform ${
               isDragging ? "scale-115" : ""
             }`}
-            style={{ left: `calc(10px + (100% - 20px) * ${percent / 100})` }}
+            style={{ left: `calc(10px + (100% - 20px) * ${percent / 100})`, transform: `rotate(${percent * 10.8}deg)` }}
           />
 
           {/* Major tick labels (2.0 .. 6.0) */}

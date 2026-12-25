@@ -1,4 +1,4 @@
-import { PickleballIcon } from "@/components/ui/icons";
+import { PickleballIcon, TrophyIcon } from "@/components/ui/icons";
 import { MomentArt } from "./moment-art";
 
 /** The app's ball, centred on (cx, cy). */
@@ -142,6 +142,33 @@ export function PaddleRackScene() {
       <rect className="moment-rack-slot" x="129" y="22" width="18" height="22" rx="7" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" />
       <path d="M20 54v13M148 54v13" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
       <rect x="8" y="46" width="152" height="10" rx="2" fill="white" stroke="currentColor" strokeWidth="2" />
+    </MomentArt>
+  );
+}
+
+/** After a game: both sides tap paddles over the net, win or lose. */
+export function PaddleTapScene({ onceKey }: { onceKey?: string }) {
+  return (
+    <MomentArt scene="tap" label="Replay paddle tap" width={132} height={70} onceKey={onceKey}>
+      <path d="M14 66h104" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <SideNet x={66} ground={66} />
+      <g className="moment-tap-left"><g transform="rotate(40 39 52)"><Paddle x={39} y={52} /></g></g>
+      <g className="moment-tap-right"><g transform="rotate(-40 93 52)"><Paddle x={93} y={52} fill="var(--neo-coral)" /></g></g>
+      <path className="moment-tap-spark" d="M66 16V8M57 18l-5-6M75 18l5-6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+    </MomentArt>
+  );
+}
+
+/** Tournament won: the champion's line runs through the bracket to the trophy. */
+export function ChampionScene({ onceKey }: { onceKey?: string }) {
+  return (
+    <MomentArt scene="champion" label="Replay champion's path" width={172} height={64} onceKey={onceKey}>
+      <path d="M8 8h32v14H8M8 42h32v14H8M40 15h32v34H40M72 32h36" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.45" />
+      <path className="moment-champion-path" d="M8 42H40V49H72V32H112" pathLength={1} fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" />
+      <g className="moment-champion-trophy">
+        <circle cx="140" cy="32" r="25" fill="white" stroke="currentColor" strokeWidth="2" />
+        <TrophyIcon x="124" y="16" width="32" height="32" className="" />
+      </g>
     </MomentArt>
   );
 }

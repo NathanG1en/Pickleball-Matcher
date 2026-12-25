@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { BellIcon, BellOffIcon, ChevronDownIcon, LockIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, LockIcon } from "@/components/ui/icons";
+import { RingingBell } from "@/components/moments/ringing-bell";
 import type { DevicePushState } from "./use-device-push";
 
 export function HomeScreenInstallSteps({
@@ -60,11 +61,7 @@ export function DevicePushCard({ push }: { push: DevicePushState }) {
               push.enabled ? "bg-accent text-black" : "bg-neutral-200 text-neutral-600"
             }`}
           >
-            {push.enabled ? (
-              <BellIcon className="h-5 w-5 stroke-[2.25]" />
-            ) : (
-              <BellOffIcon className="h-5 w-5 stroke-[2.25]" />
-            )}
+            <RingingBell enabled={push.enabled} ready={push.synced} />
           </span>
           <div className="min-w-0">
             <h3 className="font-display text-lg font-black uppercase text-black leading-tight">

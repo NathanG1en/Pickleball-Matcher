@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { CourtWeatherForecast, WeatherCondition } from "@/lib/polls/weather";
+import { WindMark } from "@/components/moments/wind-mark";
 import {
   CloudIcon,
   CloudLightningIcon,
@@ -55,7 +56,8 @@ export function WeatherPill({
       <span className="font-bold text-black">
         {forecast.precipProbability}% rain
       </span>
-      <span className="font-bold text-black">
+      <span className="inline-flex items-center gap-1 font-bold text-black">
+        <WindMark mph={forecast.windMph} />
         {forecast.windMph} mph
       </span>
     </span>

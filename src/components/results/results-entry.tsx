@@ -6,7 +6,8 @@ import { RoundGenerationIndicator } from "@/components/rounds/round-generation-i
 import { Badge } from "@/components/ui/badge";
 import { ChevronDownIcon, ShuffleIcon } from "@/components/ui/icons";
 import { FlipScore } from "@/components/moments/flip-score";
-import { BenchScene, ServeScene } from "@/components/moments/scenes";
+import { RoundBalls } from "@/components/moments/round-balls";
+import { BenchScene, PaddleTapScene, ServeScene } from "@/components/moments/scenes";
 import { WinnerCrown } from "@/components/moments/winner-crown";
 
 import { ClientTime } from "@/components/ui/client-date-time";
@@ -185,6 +186,7 @@ function ViewerRoundCard({
         )}
       </dl>
       {firstServingTeam && <ServeScene viewerServes={firstServingTeam === team} onceKey={`serve:${match.id}`} />}
+      {isFinal && <PaddleTapScene onceKey={`tap:${match.id}`} />}
       </div>
       {match.status === "cancelled" ? (
         <p className="mt-3 text-sm font-bold text-black">This game was cancelled by the organizer.</p>
@@ -328,7 +330,8 @@ export function ResultsEntryView({
     ? `Courts ${needingCourts.join(", ")} need scores`
     : `All courts ready for Round ${roundNumber + 1}!`;
 
-  const doneCount = matches.filter((m) => m.status === "cancelled" || m.status === "completed" || isValidScorePair(getScores(m))).length;
+  const courtsDone = matches.map((m) => m.status === "cancelled" || m.status === "completed" || isValidScorePair(getScores(m)));
+  const doneCount = courtsDone.filter(Boolean).length;
   const hasUtilityStrip = Boolean(
     (sittingNames && sittingNames.length > 0) ||
     (playCountRows && playCountRows.length > 0) ||
@@ -735,6 +738,7 @@ export function ResultsEntryView({
                 <span className="rounded-md bg-neutral-200 px-1.5 py-0.5 text-[11px] font-bold text-black">
                   {doneCount} of {matches.length} done
                 </span>
+                <RoundBalls done={courtsDone} />
               </div>
               {saveAndStartBlockedReason ? (
                 <p

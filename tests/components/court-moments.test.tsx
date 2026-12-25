@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CourtFill, courtFillText } from "@/components/moments/court-fill";
 import { FlipScore } from "@/components/moments/flip-score";
-import { BenchScene, NetScene, OutScene, PaddleRackScene, RallyScene, ServeScene } from "@/components/moments/scenes";
+import { rollKeyframes } from "@/components/moments/rating-ball";
+import { RingingBell } from "@/components/moments/ringing-bell";
+import { RoundBalls } from "@/components/moments/round-balls";
+import { WindMark, windLevel } from "@/components/moments/wind-mark";
+import { BenchScene, ChampionScene, NetScene, OutScene, PaddleRackScene, PaddleTapScene, RallyScene, ServeScene } from "@/components/moments/scenes";
 import { WinnerCrown } from "@/components/moments/winner-crown";
 import { RouteStatusPage } from "@/components/errors/route-status-page";
 import { ResultsEntryView, type MatchScoreEntry } from "@/components/results/results-entry";
@@ -16,6 +20,8 @@ describe("court moment drawings", () => {
     ["out", <OutScene key="o" />],
     ["net", <NetScene key="n" />],
     ["rack", <PaddleRackScene key="p" />],
+    ["tap", <PaddleTapScene key="t" />],
+    ["champion", <ChampionScene key="c" />],
   ])("%s is at rest on the server, hidden from screen readers, inside a labelled replay button", (scene, art) => {
     const html = renderToStaticMarkup(art);
     expect(html).toMatch(/^<button type="button" aria-label="Replay [^"]+"/);
@@ -57,6 +63,32 @@ describe("moments that wait for a change", () => {
   });
 });
 
+describe("second batch", () => {
+  it("wind reads calm, breezy or windy, and calm balls don't move", () => {
+    expect([0, 7, 8, 14, 15, 30].map(windLevel)).toEqual([0, 0, 1, 1, 2, 2]);
+    expect(renderToStaticMarkup(<WindMark mph={3} />)).not.toContain("moment-wind-ball");
+    expect(renderToStaticMarkup(<WindMark mph={20} />)).toContain("moment-wind-ball");
+  });
+
+  it("round balls match the courts done and stay still on load", () => {
+    const html = renderToStaticMarkup(<RoundBalls done={[true, false, true]} />);
+    expect(html.split("<svg").length - 1).toBe(2);
+    expect(html.split("border-dashed").length - 1).toBe(1);
+    expect(renderToStaticMarkup(<RoundBalls done={[true, true]} />)).not.toContain("moment-round-ball");
+  });
+
+  it("the bell doesn't ring for a setting that was already on", () => {
+    expect(renderToStaticMarkup(<RingingBell enabled ready />)).not.toContain("moment-bell-ring");
+  });
+
+  it("the rating ball rolls in step with distance and stops on the last point", () => {
+    const frames = rollKeyframes([{ x: 0, y: 0 }, { x: 30, y: 40 }, { x: 30, y: 190 }]);
+    expect(frames.map(frame => frame.offset)).toEqual([0, 0.25, 1]);
+    expect(frames[0].transform).toContain("translate(-30px, -190px)");
+    expect(frames[2].transform).toBe("translate(0px, 0px) rotate(0deg)");
+  });
+});
+
 describe("where the moments appear", () => {
   const match = (scores: [number, number] | null): MatchScoreEntry => ({
     id: "match-1", courtNumber: 1, version: 1,
@@ -74,6 +106,11 @@ describe("where the moments appear", () => {
     expect(view("p1")).toContain("moment-serve");
     expect(view("p1", [11, 4])).not.toContain("moment-serve");
     expect(view("p1", null, true)).not.toContain("moment-serve");
+  });
+
+  it("swaps the serve for a paddle tap once the player's game is scored", () => {
+    expect(view("p1", [11, 4])).toContain("moment-tap");
+    expect(view("p1")).not.toContain("moment-tap");
   });
 
   it("shows the bench to a player sitting out", () => {
