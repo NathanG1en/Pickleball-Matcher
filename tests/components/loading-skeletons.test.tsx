@@ -19,6 +19,12 @@ import TournamentDetailLoading from "@/app/g/[groupId]/tournaments/[tournamentId
 import NewTournamentLoading from "@/app/g/[groupId]/tournaments/new/loading";
 import JoinGroupLoading from "@/app/g/[groupId]/join/loading";
 import SetupGroupLoading from "@/app/setup/loading";
+import RecapLoading from "@/app/recap/loading";
+import CourtPollLoading from "@/app/g/[groupId]/polls/[pollId]/loading";
+import NewCourtPollLoading from "@/app/g/[groupId]/polls/new/loading";
+import NewGroupTrainingPlanLoading from "@/app/g/[groupId]/training/plan/new/loading";
+import ClaimGuestProfileLoading from "@/app/guests/[shareToken]/claim/loading";
+import ConnectApproveLoading from "@/app/connect/approve/loading";
 
 const ROUTE_LOADING_COMPONENTS = [
   ["/", HomeLoading],
@@ -36,6 +42,12 @@ const ROUTE_LOADING_COMPONENTS = [
   ["/g/[groupId]/tournaments/[tournamentId]", TournamentDetailLoading],
   ["/g/[groupId]/tournaments/new", NewTournamentLoading],
   ["/g/[groupId]/join", JoinGroupLoading],
+  ["/g/[groupId]/polls/[pollId]", CourtPollLoading],
+  ["/g/[groupId]/polls/new", NewCourtPollLoading],
+  ["/g/[groupId]/training/plan/new", NewGroupTrainingPlanLoading],
+  ["/guests/[shareToken]/claim", ClaimGuestProfileLoading],
+  ["/connect/approve", ConnectApproveLoading],
+  ["/recap", RecapLoading],
   ["/setup", SetupGroupLoading],
 ] as const;
 

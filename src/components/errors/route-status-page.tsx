@@ -9,13 +9,23 @@ export interface RouteStatusPageProps {
   onRetry?: () => void;
   /** Next.js error digest, matching the server log entry for this error. */
   reference?: string;
+  /** Fallback destination link (defaults to home). */
+  backHref?: string;
+  backLabel?: string;
 }
 
 /**
  * Full-page "not found" / "something went wrong" state shared by not-found.tsx,
  * error.tsx and global-error.tsx. Built only from existing primitives.
  */
-export function RouteStatusPage({ title, description, onRetry, reference }: RouteStatusPageProps) {
+export function RouteStatusPage({
+  title,
+  description,
+  onRetry,
+  reference,
+  backHref = "/",
+  backLabel = "Go home",
+}: RouteStatusPageProps) {
   return (
     <main data-fill-screen className="flex flex-1 items-center justify-center p-4 sm:p-6">
       <EmptyState
@@ -30,8 +40,8 @@ export function RouteStatusPage({ title, description, onRetry, reference }: Rout
                 Try again
               </button>
             )}
-            <Link href="/" className={buttonVariants({ variant: onRetry ? "secondary" : "primary" })}>
-              Go home
+            <Link href={backHref} className={buttonVariants({ variant: onRetry ? "secondary" : "primary" })}>
+              {backLabel}
             </Link>
           </div>
         }
