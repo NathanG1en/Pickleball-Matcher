@@ -10,7 +10,7 @@ import {
   getActivePlayerAccount,
   getActionRepository,
 } from "@/app/actions/action-context";
-import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
+import { viewOpenPlaySession } from "@/lib/sessions/open-play-auto-close";
 import {
   LiveSessionsHome,
   YourGroupsHome,
@@ -71,8 +71,10 @@ async function loadHomeGroups(
     [...byId].map(async ([id, name]): Promise<HomeGroupSummary> => {
       let active = (await repo.listSessions(id)).find((session) => session.status === "active");
       if (active?.type === "open_play") {
-        const autoCloseResult = await autoCloseOpenPlaySessionIfInactive(repo, active, now);
-        active = autoCloseResult.session.status === "active" ? autoCloseResult.session : undefined;
+        // Viewing the home page never writes (#231, #331): check inactivity read-only.
+        const syncGames = await repo.listOpenPlaySyncGames(active.id);
+        const viewed = viewOpenPlaySession(active, syncGames, now);
+        active = viewed.status === "active" ? viewed : undefined;
       }
       return {
         id,

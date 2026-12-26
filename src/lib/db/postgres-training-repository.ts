@@ -90,7 +90,7 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
       from group_training_plans p
       join groups g on g.id = p.group_id
       left join group_training_plan_items i on i.plan_id = p.id
-      where p.group_id in ${this.query(groupIds as string[])}
+      where p.group_id = any(${groupIds as string[]}::text[])
         and p.status = 'published'
       group by p.id, g.name
       order by p.created_at desc
@@ -280,7 +280,7 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
       from training_result_participants p
       left join players pl on pl.id = p.player_id
       left join player_accounts acc on acc.id = p.account_id
-      where p.result_id in ${this.query([...resultIds])}
+      where p.result_id = any(${[...resultIds]}::text[])
     `;
 
     for (const pr of participantRows) {
