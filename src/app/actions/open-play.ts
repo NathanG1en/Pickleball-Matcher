@@ -7,15 +7,12 @@ import { defaultDependencies, getActionRepository } from "@/app/actions/action-c
 import { runAction, type ActionResult } from "@/app/actions/action-result";
 import { getGroupAccess } from "@/app/actions/group-access";
 import type {
-  AttendanceRecord,
   PlayerRecord,
-  SessionGame,
   SessionGameRecord,
   SessionRecord,
 } from "@/lib/domain/types";
 import { OpenPlayService } from "@/lib/domain/open-play-service";
 import { normalizeInitialRating } from "@/lib/domain/rating-display";
-import { viewOpenPlaySession } from "@/lib/sessions/open-play-auto-close";
 
 // Every change below is one transactional use case in lib/domain/open-play-service.ts (#225);
 // these actions parse input, identify the caller and refresh the pages that show the result.
@@ -147,12 +144,6 @@ export async function removeOpenPlayPlayerAction(
   });
 }
 
-function resolveOpenPlayMatchType(team1Count: number, team2Count: number): "doubles" | "singles" | "2v1" {
-  if (team1Count === 2 && team2Count === 2) return "doubles";
-  if (team1Count === 1 && team2Count === 1) return "singles";
-  return "2v1";
-}
-
 const submitOpenPlayGameSchema = z
   .object({
     groupId: z.string().min(1),
@@ -260,54 +251,6 @@ function revalidateSessionHistory(groupId: string, sessionId: string): void {
   revalidatePath("/players/groups");
 }
 
-const getPlayerLastOpenPlayGameSchema = z.object({
-  groupId: z.string().min(1),
-  sessionId: z.string().min(1),
-  playerId: z.string().min(1),
-});
-
-export async function getPlayerLastOpenPlayGameAction(
-  input: unknown,
-): Promise<ActionResult<{
-  matchType: "doubles" | "singles" | "2v1";
-  team1PlayerIds: string[];
-  team2PlayerIds: string[];
-} | null>> {
-  return runAction(input, {
-    schema: getPlayerLastOpenPlayGameSchema,
-    invalid: "Invalid parameters",
-    fallback: "Failed to find player's last game",
-  }, async (data) => {
-    const repository = getActionRepository();
-
-    /** The player's latest completed game in a session, if they played one. */
-    const lastGameIn = async (sessionId: string) => {
-      const played = (await repository.listSessionGames(sessionId))
-        .filter(({ game, matchPlayers }) => game.status === "completed" && matchPlayers.some((mp) => mp.playerId === data.playerId))
-        .toSorted((a, b) => (b.game.completedAt?.getTime() ?? 0) - (a.game.completedAt?.getTime() ?? 0));
-      const latest = played[0];
-      if (!latest) return null;
-      const t1 = latest.matchPlayers.filter((mp) => mp.team === 1).map((mp) => mp.playerId);
-      const t2 = latest.matchPlayers.filter((mp) => mp.team === 2).map((mp) => mp.playerId);
-      return { matchType: resolveOpenPlayMatchType(t1.length, t2.length), team1PlayerIds: t1, team2PlayerIds: t2 };
-    };
-
-    // This session first, then the group's earlier open play sessions, newest first.
-    const current = await lastGameIn(data.sessionId);
-    if (current) return { ok: true, data: current };
-
-    const prevSessions = (await repository.listSessions(data.groupId))
-      .filter((s) => s.type === "open_play" && s.id !== data.sessionId)
-      .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
-    for (const prevSession of prevSessions) {
-      const found = await lastGameIn(prevSession.id);
-      if (found) return { ok: true, data: found };
-    }
-
-    return { ok: true, data: null };
-  });
-}
-
 const deleteOpenPlayGameSchema = z.object({
   groupId: z.string().min(1),
   sessionId: z.string().min(1),
@@ -325,48 +268,6 @@ export async function deleteOpenPlayGameAction(
     const { session, id } = await openPlayService().deleteGame(await getGroupAccess(data.groupId), data);
     revalidateSessionHistory(data.groupId, session.id);
     return { ok: true, data: { id } };
-  });
-}
-
-const syncOpenPlaySessionSchema = z.object({
-  groupId: z.string().min(1),
-  sessionId: z.string().min(1),
-});
-
-export async function syncOpenPlaySessionAction(
-  input: unknown,
-): Promise<ActionResult<{
-  session: SessionRecord;
-  players: readonly PlayerRecord[];
-  attendance: readonly AttendanceRecord[];
-  games: readonly SessionGame[];
-}>> {
-  return runAction(input, {
-    schema: syncOpenPlaySessionSchema,
-    invalid: "Invalid parameters",
-    fallback: "Failed to sync open play session",
-  }, async (data) => {
-    const repository = getActionRepository();
-    const [session, players, attendance, games] = await Promise.all([
-      repository.getSession(data.sessionId),
-      repository.listPlayers(data.groupId, { includeInactive: false }),
-      repository.listAttendance(data.sessionId),
-      repository.listSessionGames(data.sessionId),
-    ]);
-    if (!session || session.groupId !== data.groupId) {
-      return { ok: false, error: "Open play session not found." };
-    }
-
-    // Syncing never writes (#231): a session past the inactivity window is shown closed.
-    return {
-      ok: true,
-      data: {
-        session: viewOpenPlaySession(session, games, defaultDependencies.now()),
-        players,
-        attendance,
-        games,
-      },
-    };
   });
 }
 

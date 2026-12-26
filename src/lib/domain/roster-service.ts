@@ -231,22 +231,34 @@ export class RosterService {
   }
 
   /** Players whose profiles the viewer may see, marked when they're already in the group. */
-  async searchAccounts(groupId: string, viewerAccountId: string | null, query: string): Promise<SearchPlayerResult[]> {
-    return this.searchResults(await this.repository.searchPlayerAccounts(query, 10), groupId, viewerAccountId);
+  async searchAccounts(access: GroupAccess, query: string): Promise<SearchPlayerResult[]> {
+    const roster = await this.authorizedSearchRoster(access);
+    return this.searchResults(await this.repository.searchPlayerAccounts(query, 10), roster, access.accountId);
   }
 
   /** Up to 15 visible players who aren't in the group yet. */
-  async suggestAccounts(groupId: string, viewerAccountId: string | null): Promise<SearchPlayerResult[]> {
-    const results = await this.searchResults(await this.repository.listPlayerAccounts("", 30), groupId, viewerAccountId);
+  async suggestAccounts(access: GroupAccess): Promise<SearchPlayerResult[]> {
+    const roster = await this.authorizedSearchRoster(access);
+    const results = await this.searchResults(await this.repository.listPlayerAccounts("", 30), roster, access.accountId);
     return results.filter((r) => !r.alreadyInGroup && !r.isRestricted).slice(0, 15);
+  }
+
+  /** Private groups never reveal membership (`alreadyInGroup`) to outsiders (#324). */
+  private async authorizedSearchRoster(access: GroupAccess): Promise<readonly PlayerRecord[]> {
+    const group = await access.group();
+    if (!group) notFound("Group not found.");
+    if (!group.isPublic && !(await can(access, "belong")).allowed) {
+      notAllowed("You don't have access to this group.");
+    }
+    return (await access.roster()).filter((p) => p.active);
   }
 
   private async searchResults(
     accounts: readonly PlayerAccountRecord[],
-    groupId: string,
+    roster: readonly PlayerRecord[],
     viewerAccountId: string | null,
   ): Promise<SearchPlayerResult[]> {
-    const groupAccountIds = new Set((await this.repository.listPlayers(groupId)).map((p) => p.accountId).filter(Boolean));
+    const groupAccountIds = new Set(roster.map((p) => p.accountId).filter(Boolean));
     // "Group members" details need both people in the group: the player and the viewer.
     const viewerInGroup = Boolean(viewerAccountId && groupAccountIds.has(viewerAccountId));
     return Promise.all(

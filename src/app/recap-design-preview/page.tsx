@@ -196,12 +196,15 @@ interface RecapDesignPreviewProps {
 
 export default async function RecapDesignPreview({ searchParams }: RecapDesignPreviewProps = {}) {
   const isDev = process.env.NODE_ENV === "development";
+  if (!isDev) {
+    notFound();
+  }
   const resolvedParams = searchParams ? await searchParams : {};
   const repository = getActionRepository();
   const activeAccountId = await getActivePlayerAccountId();
   const signedInAccount = activeAccountId ? await repository.getPlayerAccount(activeAccountId) : null;
 
-  if (!isDev || (!signedInAccount || !canViewRecap(signedInAccount.username))) {
+  if (!signedInAccount || !canViewRecap(signedInAccount.username)) {
     notFound();
   }
 
@@ -216,32 +219,18 @@ export default async function RecapDesignPreview({ searchParams }: RecapDesignPr
 
   let targetAccount = signedInAccount;
 
-  if (isDev && resolvedParams.username) {
+  if (resolvedParams.username) {
     const requested = await repository.getPlayerAccountByUsername(resolvedParams.username.trim().toLowerCase());
     if (requested) targetAccount = requested;
   }
 
-  if (!targetAccount && isDev) {
-    const listed = await repository.listPlayerAccounts(undefined, 1);
-    targetAccount = listed[0] ?? null;
-  }
-
-  if (targetAccount) {
-    const recap = await loadPlayerRecap(repository, targetAccount, RECAP_YEAR);
-    return (
-      <main className="p-4 pb-8">
-        <p className="recap-reader-width mx-auto mb-3 text-xs">
-          Design preview · @{targetAccount.username} (live DB)
-        </p>
-        <RecapBook year={recap.year} playerName={recap.playerName} recapPages={recap.pages} />
-      </main>
-    );
-  }
-
+  const recap = await loadPlayerRecap(repository, targetAccount, RECAP_YEAR);
   return (
     <main className="p-4 pb-8">
-      <p className="recap-reader-width mx-auto mb-3 text-xs">Design preview · sample data</p>
-      <RecapBook year={RECAP_YEAR} playerName="Robin" recapPages={samplePages} />
+      <p className="recap-reader-width mx-auto mb-3 text-xs">
+        Design preview · @{targetAccount.username} (live DB)
+      </p>
+      <RecapBook year={recap.year} playerName={recap.playerName} recapPages={recap.pages} />
     </main>
   );
 }
