@@ -4,7 +4,8 @@ import { HomePickleball } from "@/components/home/home-pickleball";
 import { BouncingPickleballLoader } from "@/components/ui/bouncing-pickleball-loader";
 import { Skeleton, SkeletonCard } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
-import { HomeRecapCard, HomeRecapPortal } from "@/components/home/home-recap-portal";
+import { HomeRecapCard } from "@/components/home/home-recap-card";
+import { HomeRecapPortal } from "@/components/home/home-recap-portal";
 import {
   defaultDependencies,
   getActivePlayerAccount,
