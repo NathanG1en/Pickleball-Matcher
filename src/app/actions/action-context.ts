@@ -150,13 +150,18 @@ export const getActivePlayerAccountId = cache(async (): Promise<string | null> =
   }
 });
 
+/** Deduplicates session version lookups shared between RootLayout and page components in a single RSC render (#331). */
+export const getCachedPlayerSessionVersion = cache(async (accountId: string): Promise<number | null> => {
+  return getActionRepository().getPlayerSessionVersion(accountId);
+});
+
 /**
  * A signed cookie is only current while its session version matches the account's: changing
  * or resetting the password moves the version on and signs other devices out (#220). A missing
  * account is left to the pages, as before.
  */
 export async function isCurrentPlayerSession(session: PlayerSessionClaims): Promise<boolean> {
-  const currentVersion = await getActionRepository().getPlayerSessionVersion(session.accountId);
+  const currentVersion = await getCachedPlayerSessionVersion(session.accountId);
   return currentVersion === null || currentVersion === session.sessionVersion;
 }
 
@@ -175,7 +180,7 @@ export const getActivePlayerAccount = cache(async (): Promise<PlayerAccountRecor
     const session = await readPlayerSession(cookieStore.get(PLAYER_SESSION_COOKIE)?.value);
     if (!session) return null;
     const [currentVersion, account] = await Promise.all([
-      getActionRepository().getPlayerSessionVersion(session.accountId),
+      getCachedPlayerSessionVersion(session.accountId),
       getCachedPlayerAccount(session.accountId),
     ]);
     if (currentVersion !== null && currentVersion !== session.sessionVersion) return null;
