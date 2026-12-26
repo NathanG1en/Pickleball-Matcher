@@ -408,14 +408,16 @@ export class PlayerAccountService {
     return account;
   }
 
-  /** Applies a change to the player's UI preferences and answers the result. */
+  /** Applies a change to the player's UI preferences inside a single transaction (#328). */
   async updateUiPreferences(accountId: string | null, patch: UiPreferencesPatch): Promise<ResolvedUiPreferences> {
     if (!accountId) notAllowed("Not signed in.");
-    const account = await this.repository.getPlayerAccount(accountId);
-    if (!account) notFound("Player account not found.");
-    const updated = mergeUiPreferences(parseUiPreferences(account.uiPreferences), patch);
-    await this.repository.updatePlayerAccountUiPreferences(accountId, updated);
-    return updated;
+    return this.repository.transaction(async (transaction) => {
+      const account = await transaction.getPlayerAccount(accountId);
+      if (!account) notFound("Player account not found.");
+      const updated = mergeUiPreferences(parseUiPreferences(account.uiPreferences), patch);
+      await transaction.updatePlayerAccountUiPreferences(accountId, updated);
+      return updated;
+    });
   }
 
   /** New accounts start onboarding. Best effort: a failure here must not undo the signup. */

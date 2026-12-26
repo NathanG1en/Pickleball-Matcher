@@ -58,6 +58,14 @@ export const AUTH_LIMITS = {
   codeTarget: attempts("code-target", 50, 60),
 } as const;
 
+/** Per-account limits for routes that proxy external APIs (#324). */
+export const PROXY_LIMITS = {
+  /** Uncached place-autocomplete lookups proxied to Photon. */
+  pollPlaces: attempts("poll-places", 40, 5),
+  /** Weather forecast batch lookups proxied to Open-Meteo. */
+  pollWeather: attempts("poll-weather", 30, 5),
+} as const;
+
 export type LoginAttemptOutcome = "check" | "failure" | "success";
 
 export interface LoginThrottleResult {

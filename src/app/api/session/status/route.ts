@@ -9,13 +9,22 @@ export async function GET(request: NextRequest) {
   const playerToken = request.cookies.get(PLAYER_SESSION_COOKIE)?.value;
 
   const signedPlayerSession = playerToken ? await readPlayerSession(playerToken) : null;
-  // A cookie from before the account's last password change no longer counts (#220).
+  // A cookie from before the account's last password change (or for a deleted account) no longer counts (#220, #324).
   let playerSession = signedPlayerSession;
   if (signedPlayerSession) {
     try {
       if (!(await isCurrentPlayerSession(signedPlayerSession))) playerSession = null;
     } catch {
-      // If the version can't be checked, keep the previous behaviour rather than signing out.
+      // Transient DB error: do not fail open as signedIn: true, and do not delete the cookie.
+      return NextResponse.json(
+        { error: "Unable to verify session." },
+        {
+          status: 503,
+          headers: {
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+          },
+        },
+      );
     }
   }
 

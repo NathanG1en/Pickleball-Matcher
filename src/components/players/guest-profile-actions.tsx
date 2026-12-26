@@ -214,32 +214,26 @@ export function GuestClaimCard({
       </div>
 
       {confirming ? (
-        <div className="space-y-2 rounded-xl border-2 border-black bg-white p-3">
-          <p className="text-xs font-bold text-neutral-800">
-            Claim <span className="font-black text-black">{guestName}</span> as{" "}
-            <span className="font-black text-black">@{viewerUsername}</span>? This combines your match history and recalculates ratings.
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={claiming}
-              onClick={handleClaim}
-              className="flex-1 inline-flex items-center justify-center rounded-xl border-2 border-black bg-neutral-900 px-3 py-2 text-xs font-black text-white shadow-[2px_2px_0px_0px_#000] hover:bg-black active:translate-y-0.5 disabled:opacity-50 cursor-pointer"
-            >
-              {claiming ? "Claiming…" : "Confirm Claim"}
-            </button>
-            <button
-              type="button"
-              disabled={claiming}
-              onClick={() => {
-                setConfirming(false);
-                setError(null);
-              }}
-              className="inline-flex items-center justify-center rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-black hover:bg-neutral-50 disabled:opacity-50 cursor-pointer"
-            >
-              Cancel
-            </button>
-          </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={claiming}
+            onClick={handleClaim}
+            className="flex-1 inline-flex items-center justify-center rounded-xl border-2 border-black bg-neutral-900 px-4 py-2.5 text-sm font-black text-white shadow-[2px_2px_0px_0px_#000] transition-transform hover:bg-black active:translate-y-0.5 disabled:opacity-50 cursor-pointer"
+          >
+            {claiming ? "Claiming…" : "Confirm Claim"}
+          </button>
+          <button
+            type="button"
+            disabled={claiming}
+            onClick={() => {
+              setConfirming(false);
+              setError(null);
+            }}
+            className="inline-flex items-center justify-center rounded-xl border-2 border-black bg-white px-4 py-2.5 text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] transition-transform hover:bg-neutral-50 active:translate-y-0.5 disabled:opacity-50 cursor-pointer"
+          >
+            Cancel
+          </button>
         </div>
       ) : (
         <button
