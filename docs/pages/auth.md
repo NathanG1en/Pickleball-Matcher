@@ -1,6 +1,6 @@
 # Authentication, Email Verification & Recovery — `/player-login`, `/player-signup`, `/forgot-password`, `/reset-password`, `/verify-email`
 
-The authentication and account recovery system uses **Neon Auth** (with built-in email delivery via Neon's transactional mailer `auth@mail.myneon.app`) for headless authentication, OTP verification, password resets, and social OAuth, backed by PostgreSQL / SQLite for player profiles and game sessions.
+The authentication and account recovery system uses **Neon Auth** (with built-in email delivery via Neon's transactional mailer `auth@mail.myneon.app`) for headless authentication, OTP verification, password resets, and social OAuth, backed by PostgreSQL for player profiles and game sessions.
 
 ## Overview & Routing
 

@@ -5,8 +5,9 @@ import { revalidatePath } from "next/cache";
 import {
   getActionRepository,
   requireGroupPermission,
-  requireGroupHost,
 } from "@/app/actions/action-context";
+import { can, getGroupAccess } from "@/app/actions/group-access";
+import { AuthorizationError } from "@/lib/auth/authorize";
 import {
   GROUP_ORGANIZER_PERMISSION_DEFINITIONS,
   parseGroupOrganizerPermissions,
@@ -63,17 +64,11 @@ export async function updateGroupPermissionsAction(input: unknown): Promise<{ ok
     unauthorized: "Only the host can configure organizer permissions.",
     hideErrorDetails: true,
   }, async (data) => {
-    let isHost = false;
-    try {
-      await requireGroupHost(data.groupId);
-      isHost = true;
-    } catch (hostError: unknown) {
-      if (!(hostError instanceof Error) || hostError.name !== "AuthorizationError") {
-        throw hostError;
-      }
-    }
+    const access = await getGroupAccess(data.groupId);
+    const group = await access.group();
+    if (!group) throw new Error("Group not found");
 
-    if (isHost) {
+    if ((await can(access, "host")).allowed) {
       await getActionRepository().updateGroupOrganizerPermissions(
         data.groupId,
         data.permissions,
@@ -82,7 +77,9 @@ export async function updateGroupPermissionsAction(input: unknown): Promise<{ ok
       return { ok: true };
     }
 
-    const { group } = await requireGroupPermission(data.groupId, "manage_member_permissions");
+    if (!(await can(access, "manage_member_permissions")).allowed) {
+      throw new AuthorizationError();
+    }
     const currentPerms = parseGroupOrganizerPermissions(group.organizerPermissions);
     const organizerKeyChanged = GROUP_ORGANIZER_PERMISSION_DEFINITIONS.some(
       (def) => data.permissions[def.key] !== currentPerms[def.key],
