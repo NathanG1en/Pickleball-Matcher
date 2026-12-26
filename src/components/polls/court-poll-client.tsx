@@ -7,7 +7,9 @@ import type {
   SavedGroupCourt,
   SerializedCourtPollDetails,
 } from "@/lib/polls/types";
+import { Alert } from "@/components/ui/alert";
 import { CheckIcon, MapPinIcon } from "@/components/ui/icons";
+import { Toast } from "@/components/ui/toast";
 import {
   buildExternalMapUrl,
   formatDistanceMiles,
@@ -290,6 +292,12 @@ export function CourtPollClient({
           );
         })()}
 
+      {error && (
+        <Alert variant="danger-soft" onClose={() => setError(null)}>
+          {error}
+        </Alert>
+      )}
+
       {data.poll.status === "draft" && canPublishDraft && (
         <section className="rounded-2xl border-[3px] border-black bg-roster-card p-5 space-y-3">
           <h2 className="font-display text-xl font-black uppercase text-black">Draft Poll</h2>
@@ -303,7 +311,7 @@ export function CourtPollClient({
             data-testid="publish-and-notify-button"
             className="w-full sm:w-auto py-3 px-5 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-base font-black shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-50"
           >
-            {busyAction === "publish" ? "Publishing..." : "Publish & notify"}
+            {busyAction === "publish" ? "Publishing…" : "Publish & notify"}
           </button>
         </section>
       )}
@@ -537,21 +545,6 @@ export function CourtPollClient({
                 </div>
               </div>
 
-              {data.isVotingOpen && (inAudience || isHost) && data.options.length < 12 && (
-                <SuggestCourtForm
-                  pollId={data.poll.id}
-                  pollPlayAt={data.poll.playAt}
-                  isOpenSignup={isOpenSignup}
-                  existingOptions={data.options}
-                  savedCourts={savedCourts}
-                  viewerCoords={viewerCoords}
-                  disabled={busyAction !== null}
-                  onOptionAdded={handleOptionAdded}
-                  onError={setError}
-                  onClearFeedback={() => setFeedback(null)}
-                />
-              )}
-
               {data.isVotingOpen &&
                 (() => {
                   const isSavedUpToDate = Boolean(data.myResponse) && !hasUnsavedVoteChanges;
@@ -568,7 +561,7 @@ export function CourtPollClient({
                       }`}
                     >
                       {busyAction === "vote" ? (
-                        "Saving..."
+                        "Saving…"
                       ) : isSavedUpToDate ? (
                         <>
                           <CheckIcon className="h-4 w-4 stroke-[3]" />
@@ -590,6 +583,28 @@ export function CourtPollClient({
                 })()}
             </div>
           )}
+
+          {data.isVotingOpen && (inAudience || isHost) && data.options.length < 12 && (
+            <div className="space-y-2">
+              {!inAudience && (
+                <h2 className="font-display text-xl font-black uppercase text-black">
+                  Suggest a court
+                </h2>
+              )}
+              <SuggestCourtForm
+                pollId={data.poll.id}
+                pollPlayAt={data.poll.playAt}
+                isOpenSignup={isOpenSignup}
+                existingOptions={data.options}
+                savedCourts={savedCourts}
+                viewerCoords={viewerCoords}
+                disabled={busyAction !== null}
+                onOptionAdded={handleOptionAdded}
+                onError={setError}
+                onClearFeedback={() => setFeedback(null)}
+              />
+            </div>
+          )}
         </section>
       )}
 
@@ -604,20 +619,9 @@ export function CourtPollClient({
       )}
 
       {feedback && (
-        <p
-          role="status"
-          className="rounded-xl border-2 border-black bg-lime-100 px-4 py-3 text-sm font-bold text-black"
-        >
-          {feedback}
-        </p>
-      )}
-      {error && (
-        <p
-          role="alert"
-          className="rounded-xl border-2 border-red-700 bg-red-50 px-4 py-3 text-sm font-bold text-red-800"
-        >
-          {error}
-        </p>
+        <Toast role="status" onDismiss={() => setFeedback(null)}>
+          <span>{feedback}</span>
+        </Toast>
       )}
       {(() => {
         if (!voterSheetTarget) {

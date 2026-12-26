@@ -15,6 +15,7 @@ import { eloToDupr, formatDupr, getSkillTier } from "@/lib/domain/rating-display
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Toast } from "@/components/ui/toast";
+import { useTimedToast } from "@/components/ui/use-timed-toast";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import { InfoTooltipTrigger } from "@/components/ui/info-tooltip-trigger";
 import { ProfileVisibilityPill } from "@/components/players/profile-sections";
@@ -110,8 +111,7 @@ export function PlayerProfileHeader({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toast = useTimedToast(3000);
 
   const [showPrivacyTooltip, setShowPrivacyTooltip] = useState(false);
   const {
@@ -131,23 +131,32 @@ export function PlayerProfileHeader({
   useEffect(() => {
     if (!isEditing) return;
     const clean = usernameInput.replace(/^@/, "").trim().toLowerCase();
-    if (!clean || clean === username.toLowerCase()) {
+    if (
+      !clean ||
+      clean === username.toLowerCase() ||
+      clean.length < 3 ||
+      clean.length > 24 ||
+      !/^[A-Za-z0-9_]+$/.test(clean)
+    ) {
       return;
     }
     let cancelled = false;
-    checkUsernameAvailabilityAction(clean)
-      .then((result) => {
-        if (!cancelled) {
-          setAvailability({ query: clean, available: result.available });
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setAvailability({ query: clean, available: true });
-        }
-      });
+    const timer = setTimeout(() => {
+      checkUsernameAvailabilityAction(clean)
+        .then((result) => {
+          if (!cancelled) {
+            setAvailability({ query: clean, available: result.available });
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setAvailability({ query: clean, available: true });
+          }
+        });
+    }, 300);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [usernameInput, isEditing, username]);
 
@@ -233,6 +242,9 @@ export function PlayerProfileHeader({
           setSaving(false);
           return;
         }
+        // Sync saved profile fields immediately so a subsequent username failure doesn't desync UI state.
+        setName(trimmedName);
+        setGender(genderInput);
       }
 
       const usernameChanged = cleanUsernameInput !== username.toLowerCase();
@@ -252,12 +264,7 @@ export function PlayerProfileHeader({
       setUsername(cleanUsernameInput);
       setGender(genderInput);
       setIsEditing(false);
-      setToastMessage("Profile updated successfully");
-      if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-      toastTimeoutRef.current = setTimeout(() => {
-        setToastMessage(null);
-        toastTimeoutRef.current = null;
-      }, 3000);
+      toast.show("Profile updated successfully");
 
       if (usernameChanged && typeof window !== "undefined") {
         const currentPath = window.location.pathname;
@@ -322,8 +329,8 @@ export function PlayerProfileHeader({
                 Cancel
               </button>
               <button
-                type="button"
-                onClick={handleSave}
+                type="submit"
+                form="profile-edit-form"
                 disabled={saving || !isFormValid || !hasProfileChanges}
                 data-testid="save-profile-button"
                 className="rounded-xl border-2 border-black bg-accent px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-accent-hover active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:bg-neutral-200 disabled:text-neutral-500 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-neutral-200 disabled:hover:text-neutral-500 disabled:active:translate-x-0 disabled:active:translate-y-0"
@@ -349,7 +356,7 @@ export function PlayerProfileHeader({
 
       {isEditing ? (
         /* Edit Mode View */
-        <form onSubmit={handleSave} className="space-y-4 pt-1">
+        <form id="profile-edit-form" onSubmit={handleSave} className="space-y-4 pt-1">
           <div className="flex items-center justify-between border-b-2 border-neutral-200 pb-2">
             <span className="text-xs font-bold text-neutral-600">
               General Information
@@ -599,27 +606,16 @@ export function PlayerProfileHeader({
           onSaved={(newColor, newIcon) => {
             setAvatarColor(newColor);
             setAvatarIcon(newIcon);
-            setToastMessage("Avatar updated");
-            if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-            toastTimeoutRef.current = setTimeout(() => {
-              setToastMessage(null);
-              toastTimeoutRef.current = null;
-            }, 3000);
+            toast.show("Avatar updated");
             router.refresh();
           }}
         />
       )}
 
       {/* Success Toast */}
-      {toastMessage && (
-        <Toast
-          role="status"
-          onDismiss={() => {
-            if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-            setToastMessage(null);
-          }}
-        >
-          <span>{toastMessage}</span>
+      {toast.message && (
+        <Toast role="status" onDismiss={toast.dismiss}>
+          <span>{toast.message}</span>
         </Toast>
       )}
     </div>
