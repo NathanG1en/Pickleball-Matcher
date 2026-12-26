@@ -825,11 +825,11 @@ export function TournamentBracketManager({
 
       <ConfirmDialog
         isOpen={showReshuffleConfirm}
-        onCancel={() => setShowReshuffleConfirm(false)}
+        onClose={() => setShowReshuffleConfirm(false)}
         onConfirm={() => void confirmReshuffle()}
         title="Reshuffle Round 1?"
         description="Reset all entered scores in this division and draw new Round 1 matchups?"
-        confirmLabel="Reshuffle"
+        confirmText="Reshuffle"
         confirmVariant="danger"
       />
     </div>
