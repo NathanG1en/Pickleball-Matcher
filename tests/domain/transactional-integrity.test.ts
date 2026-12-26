@@ -32,6 +32,7 @@ describe("Transactional integrity & training auth parity (#328)", () => {
       scorePrimary: 20,
       scoreSecondary: null,
       metricValue: 20,
+      completed: true,
       notes: null,
       recordedAt: fixedNow(),
       version: 1,
@@ -120,7 +121,7 @@ describe("Transactional integrity & training auth parity (#328)", () => {
     const accountService = new PlayerAccountService(repo, {
       now: fixedNow,
       nextId: (prefix) => `${prefix}_1`,
-      passwords: { hash: async (p) => p, verify: async () => true },
+      passwords: { hash: async (p) => p, matches: async () => true },
     });
     await accountService.updateUiPreferences("acc_1", { onboardingStatus: "completed" });
     expect(txSpy).toHaveBeenCalledTimes(1);
