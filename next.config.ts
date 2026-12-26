@@ -25,14 +25,6 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
-  async rewrites() {
-    return [
-      {
-        source: "/.netlify/identity/:path*",
-        destination: "/api/netlify-identity/:path*",
-      },
-    ];
-  },
 };
 
 export default nextConfig;

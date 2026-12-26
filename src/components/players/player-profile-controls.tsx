@@ -5,20 +5,16 @@ import { useRouter } from "next/navigation";
 import {
   checkUsernameAvailabilityAction,
   leavePublicGroupAction,
-  playerLogoutAction,
   updatePlayerProfileAction,
   updatePlayerUsernameAction,
 } from "@/app/actions/player-account";
-import { updatePlayerPrivacyAction } from "@/app/actions/players";
-import { clearRecentGroups, removeRecentGroup } from "@/lib/storage/recent-groups";
+import { removeRecentGroup } from "@/lib/storage/recent-groups";
 import { eloToDupr, formatDupr, getSkillTier } from "@/lib/domain/rating-display";
-import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Toast } from "@/components/ui/toast";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
-import { InfoTooltipTrigger } from "@/components/ui/info-tooltip-trigger";
 import { ProfileVisibilityPill } from "@/components/players/profile-sections";
-import { LockIcon, GlobeIcon, InfoIcon, PencilIcon } from "@/components/ui/icons";
+import { InfoIcon, PencilIcon } from "@/components/ui/icons";
 import { useTooltipPosition } from "@/components/ui/use-tooltip-position";
 import { AccountOptionsMenu } from "@/components/players/account-options-menu";
 import { AvatarContent } from "@/components/players/avatar-content";
@@ -623,196 +619,6 @@ export function PlayerProfileHeader({
         </Toast>
       )}
     </div>
-  );
-}
-
-export function PlayerVisibilityControl({
-  initialIsPublic = true,
-}: {
-  initialIsPublic?: boolean;
-}) {
-  const router = useRouter();
-  const [isPublic, setIsPublic] = useState(initialIsPublic);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [showTooltip, setShowTooltip] = useState(false);
-  const { triggerRef, tooltipRef, style } = useTooltipPosition(showTooltip, () => setShowTooltip(false));
-
-  const toggle = async () => {
-    if (pending) return;
-    setPending(true);
-    setError(null);
-    setToast(null);
-    const nextVal = !isPublic;
-    const res = await updatePlayerPrivacyAction({ isPublic: nextVal });
-    if (res.ok) {
-      setIsPublic(nextVal);
-      setToast(nextVal ? "Profile is now Public" : "Profile is now Private");
-      router.refresh();
-      if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-      toastTimeoutRef.current = setTimeout(() => {
-        setToast(null);
-        toastTimeoutRef.current = null;
-      }, 3000);
-    } else {
-      setError(res.error ?? "Failed to update visibility.");
-    }
-    setPending(false);
-  };
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={toggle}
-          disabled={pending}
-          aria-label={`Account visibility: currently ${isPublic ? "Everyone" : "Only You"}. Click to switch.`}
-          title={isPublic ? "Click to switch to Only You" : "Click to switch to Everyone"}
-          className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-accent px-2.5 py-0.5 text-xs font-bold text-black shadow-[1.5px_1.5px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer hover:bg-accent-hover active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200"
-        >
-          {pending ? (
-            <span>Saving…</span>
-          ) : isPublic ? (
-            <>
-              <GlobeIcon className="h-2.5 w-2.5 shrink-0" />
-              <span>Everyone</span>
-            </>
-          ) : (
-            <>
-              <LockIcon className="h-2.5 w-2.5 shrink-0" />
-              <span>Only You</span>
-            </>
-          )}
-        </button>
-
-        <InfoTooltipTrigger
-          triggerRef={triggerRef}
-          setShowTooltip={setShowTooltip}
-          ariaLabel="Account visibility details"
-          icon={<InfoIcon className="h-2.5 w-2.5" />}
-        >
-
-          {showTooltip && (
-            <>
-              <div
-                className="fixed inset-0 z-40 sm:hidden"
-                onClick={() => setShowTooltip(false)}
-                aria-hidden="true"
-              />
-              <div
-                ref={tooltipRef}
-                role="tooltip"
-                style={style}
-                className="absolute left-0 sm:left-7 top-7 sm:top-1/2 sm:-translate-y-1/2 z-50 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border-2 border-black bg-white p-3 text-left text-black tooltip-animate"
-              >
-                <div className="space-y-1.5 text-xs">
-                  <p className="font-bold leading-snug">
-                    <span className="font-bold text-black">Everyone:</span>{" "}
-                    <span className="text-neutral-700">Discoverable in search and viewable by all.</span>
-                  </p>
-                  <p className="font-bold leading-snug">
-                    <span className="font-bold text-black">Group Members:</span>{" "}
-                    <span className="text-neutral-700">Only visible to people in your groups.</span>
-                  </p>
-                  <p className="font-bold leading-snug">
-                    <span className="font-bold text-black">Only You:</span>{" "}
-                    <span className="text-neutral-700">Your profile is private; stats are hidden from public search.</span>
-                  </p>
-                </div>
-              </div>
-            </>
-          )}
-        </InfoTooltipTrigger>
-      </div>
-
-      {toast && (
-        <Toast
-          role="status"
-          onDismiss={() => {
-            if (toastTimeoutRef.current !== null) clearTimeout(toastTimeoutRef.current);
-            setToast(null);
-          }}
-        >
-          <span>{toast}</span>
-        </Toast>
-      )}
-      {error && (
-        <p role="alert" className="mt-1.5 text-xs font-bold text-red-600">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-export function PlayerNameEditor({ initialName }: { initialName: string }) {
-  const router = useRouter();
-  const [name, setName] = useState(initialName);
-  const [message, setMessage] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const save = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const trimmed = name.trim();
-    if (!trimmed || pending) return;
-    if (trimmed === initialName.trim()) {
-      setMessage("Name updated.");
-      return;
-    }
-    setPending(true);
-    setMessage(null);
-    const result = await updatePlayerProfileAction({ name: trimmed });
-    setMessage(result.ok ? "Name updated." : result.error);
-    if (result.ok) router.refresh();
-    setPending(false);
-  };
-  return (
-    <form onSubmit={save} className="space-y-2">
-      <label htmlFor="profile-name" className="block text-xs font-bold">
-        Display name
-      </label>
-      <div className="flex gap-2">
-        <input
-          id="profile-name"
-          required
-          maxLength={80}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          className="min-w-0 flex-1 rounded-xl border-2 border-black px-3 py-2 font-bold text-base"
-        />
-        <Button type="submit" variant="primary" disabled={pending || !name.trim()}>
-          {pending ? "Saving…" : "Save"}
-        </Button>
-      </div>
-      {message && <p role="status" className="text-xs font-bold text-neutral-600">{message}</p>}
-    </form>
-  );
-}
-
-export function PlayerLogoutButton({ className }: { className?: string } = {}) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const logout = async () => {
-    setPending(true);
-    clearRecentGroups();
-    await playerLogoutAction();
-    router.replace("/");
-    router.refresh();
-  };
-  return (
-    <button
-      type="button"
-      onClick={logout}
-      disabled={pending}
-      className={
-        className ??
-        "rounded-xl border-2 border-black bg-white px-3 py-2 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-warning disabled:opacity-60 cursor-pointer"
-      }
-    >
-      {pending ? "Signing out…" : "Log Out"}
-    </button>
   );
 }
 
