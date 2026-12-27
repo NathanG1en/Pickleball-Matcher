@@ -1,0 +1,20 @@
+<div class="d" role="group" aria-label="How a service saves an open play game">
+<p class="d-h">The service runs the conversation</p>
+<p class="d-sub">Someone logs an open play game. <code>OpenPlayService.submitGame()</code> does very little itself. It asks the right helper at the right time.</p>
+<div class="d-box" style="margin-bottom:26px"><b>First, the Server Action</b> checks the input's shape and works out who is asking. Then it hands over.</div>
+<div class="tx" style="margin-left:0;margin-right:0;padding:22px 14px 14px"><div class="tx-tab">One transaction</div><div class="chat">
+<div class="say me">Nobody else touch the ratings until I'm done.</div>
+<div class="say you"><b>Repository:</b> Locked. <code>lockSynergyState()</code></div>
+<div class="say me">What's going on in this session?</div>
+<div class="say you"><b>Store:</b> 10 checked in, 6 games so far. <code>openPlayStore.load()</code></div>
+<div class="say me">Can this person add a game?</div>
+<div class="say you"><b>Policy:</b> Yes, they're in the group. <code>can(access, "view_session")</code></div>
+<div class="say me">Emma and Alex 11, Jamie and Taylor 7. Allowed?</div>
+<div class="say you d-yellow"><b>Session rules:</b> Yes, all four are checked in. File it as game 7, and it's 2 v 2 so it counts for ratings. <code>OpenPlaySession.recordGame()</code></div>
+<div class="say me">Save it.</div>
+<div class="say you"><b>Store:</b> Saved. <code>insertGame()</code></div>
+<div class="say me">Now recount ratings and chemistry.</div>
+<div class="say you"><b>Replay:</b> Done. <code>replayRatingsAndSynergies()</code></div>
+</div></div>
+<p class="d-foot">The yellow one is the point. The rules of open play never touch the database: facts in, answer out. You can test them without one. When any helper says no, nothing is saved.</p>
+</div>

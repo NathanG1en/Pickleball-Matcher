@@ -1,0 +1,21 @@
+<div class="d" role="group" aria-label="How regular sessions and open play are stored">
+<p class="d-h">What a night looks like in the database</p>
+<p class="d-sub">Each box is a table row, sitting inside the row it belongs to. Open play is the same thing with the rounds taken out.</p>
+<div class="d-two">
+<div class="d-box"><div class="d-label">Regular session</div><code>sessions · type = regular</code>
+<div class="nest d-soft"><b>Who came</b> <code>session_attendance</code><div class="pl"><span>Emma</span><span>from round 1</span></div><div class="pl"><span>Kai</span><span>from round 1, left after 3</span></div></div>
+<div class="nest d-yellow"><div class="d-label">Round 3</div><code>rounds</code>
+<div class="nest" style="background:#fff"><b>Court 1: 11–7</b> <code>matches</code>
+<div class="nest d-t1"><b>Team 1</b> <code>match_players</code><div class="pl"><span>Emma</span><b>1042 → 1049</b></div><div class="pl"><span>Alex</span><b>1010 → 1018</b></div></div>
+<div class="nest d-t2"><b>Team 2</b> <code>match_players</code><div class="pl"><span>Jamie</span><b>1031 → 1024</b></div><div class="pl"><span>Taylor</span><b>1005 → 998</b></div></div></div>
+<div class="nest" style="background:#fff"><b>Sitting out</b> <code>round_sits</code><div class="d-chips" style="margin-top:6px"><span class="d-chip">Riley</span><span class="d-chip">Jordan</span></div></div>
+</div></div>
+<div class="d-box"><div class="d-label">Open play</div><code>sessions · type = open_play</code>
+<div class="nest d-soft"><b>Who came</b> <code>session_attendance</code><div class="pl"><span>Emma</span><span>6:02 pm</span></div><div class="pl"><span>Kai</span><span>6:15 to 7:40 pm</span></div></div>
+<div class="nest" style="background:#fff"><b>Game 1: 11–7</b> <code>matches</code>
+<div class="nest d-t1"><b>Team 1</b> <code>match_players</code><div class="pl"><span>Emma, Alex</span></div></div><div class="nest d-t2"><b>Team 2</b> <code>match_players</code><div class="pl"><span>Jamie, Taylor</span></div></div></div>
+<div class="nest" style="background:#fff"><b>Game 2: 11–9</b> <code>matches</code></div>
+<div class="nest" style="background:#fff"><b>Game 3: 8–11</b> <code>matches</code></div>
+</div></div>
+<p class="d-foot">Every game has a <code>session_id</code>. Only regular games have a <code>round_id</code>; in open play it is empty. Sessions, rounds and games each carry a <code>version</code>, which is how the app notices two people editing at once.</p>
+</div>

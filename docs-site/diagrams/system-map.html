@@ -1,0 +1,50 @@
+<div class="d d-map" role="group" aria-label="System map drawn as a pickleball court">
+<p class="d-h">Four ways over the net</p>
+<p class="d-sub">You are on one side, the server is on the other. These are the four main ways across. Pick one and follow the ball.</p>
+<div class="d-pick">
+<input type="radio" name="play" id="play-r"><label for="play-r">Open a page</label>
+<input type="radio" name="play" id="play-w" checked><label for="play-w">Save a score</label>
+<input type="radio" name="play" id="play-m"><label for="play-m">Ask an AI app</label>
+<input type="radio" name="play" id="play-p"><label for="play-p">Watch live</label>
+</div>
+<div class="d-scroll" tabindex="0" role="region" aria-label="Court map, scrolls sideways on small screens">
+<div class="map">
+<div class="map-lane r"></div><div class="map-lane w"></div><div class="map-lane m"></div><div class="map-lane p"></div>
+<div class="map-row">
+<div class="map-side"><span>Your side</span></div>
+<div class="d-box lr"><b>You open tonight's session</b></div>
+<div class="d-box lw"><b>You type 11–7 and tap save</b></div>
+<div class="d-box lm"><b>You tell Claude "we won 11–7"</b></div>
+<div class="d-box lp"><b>A friend has the same session open</b></div>
+</div>
+<div class="map-row k line">
+<div class="d-box lr">Asks for the page<br><code>/g/…/sessions/…</code></div>
+<div class="d-box lw">Calls a function on the server<br><code>recordResult<wbr>Action()</code></div>
+<div class="d-box lm">The AI app calls a tool<br><code>record_scores</code></div>
+<div class="d-box lp">Asks "anything new?" every 2s<br><code>GET …/live-stamp</code></div>
+</div>
+<div class="map-net">The network</div>
+<div class="map-row k">
+<a class="d-box lr" href="../client-and-ui/"><b>Server Component</b><br>Reads the data and builds the page.</a>
+<a class="d-box lw" href="#server-action-write-path"><b>Server Action</b><br>Checks the input. The only way the browser changes data.</a>
+<a class="d-box lm" href="../feature-subsystems/#6-mcp-connector-srclibmcp"><b>MCP connector</b><br>Checks you approved this app. Off unless switched on.</a>
+<a class="d-box lp" href="../client-and-ui/#3-real-time-live-session-sync-architecture"><b>Route Handler</b><br>Quick lookups. Skips the line that saves wait in.</a>
+</div>
+<div class="map-row line">
+<a class="d-box wide d-soft" href="../auth-and-security/#decision-routing-in-can"><b>Are you allowed?</b> All four ask the same rulebook who you are to this group. <code>GroupAccess</code></a>
+<div class="d-box lr">Only reading, so it goes straight through. An organizer's page also asks for a lineup preview.</div>
+<a class="d-box lw lm two d-yellow" href="../domain-services/"><b>The rules</b><br>Services decide what may change. They call matchmaking, ratings and chemistry. An AI app gets the same rules as a tap in the app.</a>
+<div class="d-box lp">Only reading. Polling never changes anything.</div>
+<a class="d-box wide" href="../data-and-persistence/"><b>One door to the database.</b> All the SQL for groups, sessions and ratings lives behind it. <code>DomainRepository</code></a>
+</div>
+</div>
+<div class="map-db">
+<div class="d-box wide d-lime"><span class="d-label">Neon Postgres</span> &nbsp;Every group, game and rating.</div>
+<div class="d-box"><b>Neon Auth</b><br>Google sign-in, email codes, AI app tokens</div>
+<div class="d-box"><b>Web Push</b><br>Court poll alerts</div>
+<div class="d-box"><b>Photon</b><br>Finds courts by name</div>
+<div class="d-box"><b>Open-Meteo</b><br>Weather at game time</div>
+</div>
+</div>
+<p class="d-foot">Boxes with a shadow are links. The answer always comes back over the net the way it went.</p>
+</div>

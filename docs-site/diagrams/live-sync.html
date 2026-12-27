@@ -1,0 +1,19 @@
+<div class="d" role="group" aria-label="How two phones stay in step">
+<p class="d-h">How Kai's phone finds out</p>
+<p class="d-sub">Emma saves a score. Kai is just watching. There is no open connection between them; Kai's phone keeps asking one tiny question.</p>
+<div class="tl">
+<div class="d-label" style="text-align:center">Emma's phone</div><span></span><div class="d-label" style="text-align:center">Kai's phone</div>
+<div></div><div class="tl-t">0.0s</div><div class="d-box"><b>"Anything new?"</b><br>The stamp matches. Do nothing.</div>
+<div class="stamp tl-wide"><b>The stamp Kai has</b><br><code>active|3|7|round_3:started[match_1:<mark>pending:-:-</mark>]</code></div>
+<div class="d-box d-lime"><b>Saves 11–7</b><br><code>recordResult<wbr>Action()</code></div><div class="tl-t">1.2s</div><div class="d-box d-off">Still shows the old screen.</div>
+<div class="stamp tl-wide"><b>The stamp the server has now</b><br><code>active|3|7|round_3:started[match_1:<mark>completed:11:7</mark>]</code></div>
+<div></div><div class="tl-t">2.0s</div><div class="d-box d-yellow"><b>"Anything new?"</b><br>Different stamp! The answer brings the new score, and the screen changes in place.<br><code>snapshot</code></div>
+</div>
+<div class="d-out four d-gap">
+<div class="d-box"><b>Looking at it</b><br>Asks about every 2 seconds</div>
+<div class="d-box"><b>Tab hidden</b><br>Asks about every 20 seconds</div>
+<div class="d-box"><b>Phone out of pocket</b><br>Asks right away</div>
+<div class="d-box"><b>Something went wrong</b><br>Waits twice as long each time, up to about a minute</div>
+</div>
+<p class="d-foot">A stamp reads: status, round, session version, then each game's status and score. The phone sends a short code made from its stamp, so the server knows whether to answer "same" or send the new state. The page itself reloads only when the session ends. Open play works the same way.</p>
+</div>

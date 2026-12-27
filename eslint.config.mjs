@@ -18,5 +18,5 @@ export default defineConfig([
       }],
     },
   },
-  globalIgnores([".agents/**", ".next/**", ".next-test/**", ".next-audit/**", ".next-dev3000/**", ".next-goal-gate/**", ".open-next/**", ".worktrees/**", "coverage/**", "playwright-report/**", ".venv/**", "**/.venv/**"]),
+  globalIgnores([".agents/**", ".next/**", ".next-test/**", ".next-audit/**", ".next-dev3000/**", ".next-goal-gate/**", ".open-next/**", ".worktrees/**", "coverage/**", "playwright-report/**", ".venv/**", "**/.venv/**", "site/**", ".cache/**"]),
 ]);

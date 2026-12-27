@@ -1,0 +1,14 @@
+<div class="d" role="group" aria-label="How a court poll alert is sent">
+<p class="d-h">Save first, buzz phones second</p>
+<p class="d-sub">An organizer locks in a court. Say 11 phones should hear about it.</p>
+<div class="tx" style="margin:14px 0 0;padding:20px 14px 14px"><div class="tx-tab">1. Saved together</div><b>"We're playing at Riverside Park"</b> and a note saying the group needs telling.<br><code>court_polls</code> + <code>poll_notification_events</code></div>
+<p style="text-align:center;font-weight:800;padding:12px 0">The decision is saved. Nothing below can undo it.</p>
+<div class="d-box"><div class="d-label">2. Sent in batches of 8</div>
+<div class="dots" style="margin:10px 0 4px"><i></i><i></i><i></i><i class="d-off"></i><i></i><i></i><i></i><i></i><span style="width:16px"></span><i></i><i class="d-yellow"></i><i></i></div>
+One dot per phone, eight at a time. Each gets its own row in <code>poll_notification_deliveries</code>.</div>
+<div class="d-out d-gap">
+<div class="d-box d-lime"><div class="d-label">9 got it</div><code>sent</code><br>If this alert goes out again, these phones are skipped.</div>
+<div class="d-box d-off"><div class="d-label">1 is gone</div><code>expired</code><br>404 or 410: app removed or alerts off. Forget that phone.</div>
+<div class="d-box d-yellow"><div class="d-label">1 failed</div><code>failed</code><br>Any other error. Written down, and the poll carries on.</div>
+</div>
+</div>

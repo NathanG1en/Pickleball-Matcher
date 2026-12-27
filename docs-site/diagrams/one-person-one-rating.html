@@ -1,0 +1,11 @@
+<div class="d" role="group" aria-label="How a person, their rating and their group rosters connect">
+<p class="d-h">One person, one rating</p>
+<p class="d-sub">You can be on five rosters, but your rating lives in exactly one row. Everything else points at it.</p>
+<div class="id">
+<div class="d-label hd">Who they are</div><span class="hd"></span><div class="d-label hd">Their rating</div><span class="hd"></span><div class="d-label hd">Where they play</div>
+<div class="d-box own d-t1"><b>Emma has an account</b><br><code>player_accounts</code></div><div class="ar">→</div><div class="d-box d-lime"><div class="num">1042</div><code>competitors</code><br><code>cmp_a_…</code></div><div class="ar">←</div><div class="stack"><div class="d-box"><b>Tuesday Crew</b><br><code>players</code></div><div class="d-box"><b>Riverside Club</b><br><code>players</code></div></div>
+<div class="d-box own d-t2"><b>Sam is a guest</b><br><code>guest_accounts</code></div><div class="ar">→</div><div class="d-box d-lime"><div class="num">930</div><code>competitors</code><br><code>cmp_g_…</code></div><div class="ar">←</div><div class="d-box"><b>Tuesday Crew</b><br><code>players</code></div>
+<div class="d-box own d-off"><b>Pat's profile was deleted</b><br>No owner any more</div><div class="ar"></div><div class="d-box d-lime"><div class="num">1000</div><code>competitors</code><br><code>cmp_p_…</code></div><div class="ar">←</div><div class="d-box"><b>Riverside Club</b><br><code>players</code></div>
+</div>
+<p class="d-foot">Every arrow is a <code>competitor_id</code> column. A roster row in <code>players</code> also has <code>group_id</code>, and either <code>account_id</code>, <code>guest_account_id</code> or neither. So when Emma wins on Tuesday, Riverside Club sees the new number without anything being copied.</p>
+</div>
