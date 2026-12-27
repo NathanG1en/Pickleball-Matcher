@@ -274,7 +274,7 @@ describe("HomePage authentication states", () => {
     expect(html).toContain('href="/g/grp-1"');
   });
 
-  it("auto-closes inactive open play sessions so they do not appear as live on the home page", async () => {
+  it("hides inactive open play sessions on the home page without writing during GET (#231, #331)", async () => {
     const staleStartedAt = new Date(Date.now() - 5 * 60 * 60 * 1000);
     const repo = new InMemoryRepositories({
       groups: [
@@ -294,7 +294,7 @@ describe("HomePage authentication states", () => {
 
     expect(html).not.toContain("LIVE NOW");
     expect(html).not.toContain("Open play running");
-    expect((await repo.getSession("ses-stale"))?.status).toBe("completed");
+    expect((await repo.getSession("ses-stale"))?.status).toBe("active");
   });
 
   it("does not show groups to signed-out visitors even if guest groups exist", async () => {

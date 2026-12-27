@@ -78,8 +78,8 @@ export function useOpenPlaySync({
         setLocalAttendance((prev) => mergeSyncedAttendance(server.attendance, prev));
         setLocalGames((prev) => mergeSyncedGames(server.games, prev));
 
+        setCurrentSession(server.session);
         if (server.session.status === "completed" && currentSessionStatus === "active") {
-          setCurrentSession(server.session);
           router.refresh();
         }
       } catch {

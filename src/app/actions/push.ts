@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { getActivePlayerAccountId } from "@/app/actions/action-context";
+import { canAccessNotificationScope } from "@/app/actions/push-access";
 import { runAction, type ActionResult } from "@/app/actions/action-result";
 import { getPollRepository } from "@/lib/polls/context";
 import type { ScopedPollNotificationPreferences } from "@/lib/polls/types";
@@ -32,18 +33,23 @@ export async function saveNotificationPreferencesAction(
   return runAction(
     input,
     { schema: pollNotificationPreferencesSchema, ...errorOptions("Could not save notification preferences.") },
-    async (data) => ({
-      ok: true as const,
-      data: await getPollRepository().upsertScopedNotificationPreferences(
-        accountId,
-        {
-          notifyNewCourtProposals: data.notifyNewCourtProposals,
-          notifyPollVotes: data.notifyPollVotes,
-          notifyNewTimeProposals: data.notifyNewTimeProposals,
-        },
-        { groupId: data.groupId, pollId: data.pollId },
-      ),
-    }),
+    async (data) => {
+      if (!(await canAccessNotificationScope(accountId, { groupId: data.groupId, pollId: data.pollId }))) {
+        return { ok: false as const, error: "You don't have access to those notification settings." };
+      }
+      return {
+        ok: true as const,
+        data: await getPollRepository().upsertScopedNotificationPreferences(
+          accountId,
+          {
+            notifyNewCourtProposals: data.notifyNewCourtProposals,
+            notifyPollVotes: data.notifyPollVotes,
+            notifyNewTimeProposals: data.notifyNewTimeProposals,
+          },
+          { groupId: data.groupId, pollId: data.pollId },
+        ),
+      };
+    },
   );
 }
 
@@ -62,6 +68,9 @@ export async function resetNotificationOverrideAction(
     { schema: scopeSchema, ...errorOptions("Could not reset notification override.") },
     async ({ groupId, pollId }) => {
       if (!groupId && !pollId) return { ok: false as const, error: "Specify groupId or pollId to reset an override." };
+      if (!(await canAccessNotificationScope(accountId, { groupId, pollId }))) {
+        return { ok: false as const, error: "You don't have access to those notification settings." };
+      }
       return {
         ok: true as const,
         data: await getPollRepository().deleteScopedNotificationPreferences(accountId, { groupId, pollId }),

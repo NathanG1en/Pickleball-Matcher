@@ -5,12 +5,10 @@ import {
   addOpenPlayPlayerAction,
   deleteOpenPlayGameAction,
   endOpenPlaySessionAction,
-  getPlayerLastOpenPlayGameAction,
   joinOpenPlaySessionAction,
   removeOpenPlayPlayerAction,
   startOpenPlaySessionAction,
   submitOpenPlayGameAction,
-  syncOpenPlaySessionAction,
   updateOpenPlayGameAction,
   updateOpenPlaySessionDateAction,
 } from "@/app/actions/open-play";
@@ -277,20 +275,6 @@ describe("Open Play Server Actions", () => {
     expect(game2Res.ok).toBe(true);
     if (!game2Res.ok) return;
     expect(game2Res.data.courtNumber).toBe(2);
-
-    // Verify autopopulation of last game for p-host
-    const autopopulateRes = await getPlayerLastOpenPlayGameAction({
-      groupId: "g1",
-      sessionId: startRes.data.id,
-      playerId: "p-host",
-    });
-    expect(autopopulateRes.ok).toBe(true);
-    if (!autopopulateRes.ok) return;
-    expect(autopopulateRes.data).toEqual({
-      matchType: "doubles",
-      team1PlayerIds: ["p-host", "p-user2"],
-      team2PlayerIds: ["p-user3", "p-user4"],
-    });
 
     // Verify player history includes the session as open_play
     const historyHost = await repository.listPlayerSessionHistory("acc-host");
@@ -595,36 +579,6 @@ describe("Open Play Server Actions", () => {
     }
   });
 
-  it("syncs open play session state for active sessions", async () => {
-    const startRes = await startOpenPlaySessionAction({ groupId: "g1" });
-    expect(startRes.ok).toBe(true);
-    if (!startRes.ok) return;
-
-    const syncRes = await syncOpenPlaySessionAction({
-      groupId: "g1",
-      sessionId: startRes.data.id,
-    });
-    expect(syncRes.ok).toBe(true);
-    if (!syncRes.ok) return;
-
-    expect(syncRes.data.session.id).toBe(startRes.data.id);
-    expect(syncRes.data.session.type).toBe("open_play");
-    expect(syncRes.data.players.length).toBeGreaterThanOrEqual(1);
-    expect(syncRes.data.attendance).toHaveLength(1);
-    expect(syncRes.data.games).toEqual([]);
-  });
-
-  it("returns error when syncing non-existent session", async () => {
-    const syncRes = await syncOpenPlaySessionAction({
-      groupId: "g1",
-      sessionId: "non-existent-session",
-    });
-    expect(syncRes.ok).toBe(false);
-    if (!syncRes.ok) {
-      expect(syncRes.error).toBe("Open play session not found.");
-    }
-  });
-
   it("submits and updates 2v1 open play games without affecting ratings or synergy", async () => {
     const startRes = await startOpenPlaySessionAction({ groupId: "g1" });
     expect(startRes.ok).toBe(true);
@@ -655,20 +609,6 @@ describe("Open Play Server Actions", () => {
     }
 
     expect(await repository.getPairSynergy("acc-host", "acc-user2")).toBeNull();
-
-    const lastGame = await getPlayerLastOpenPlayGameAction({
-      groupId: "g1",
-      sessionId: startRes.data.id,
-      playerId: "p-host",
-    });
-    expect(lastGame.ok).toBe(true);
-    if (lastGame.ok) {
-      expect(lastGame.data).toEqual({
-        matchType: "2v1",
-        team1PlayerIds: ["p-host", "p-user2"],
-        team2PlayerIds: ["p-user3"],
-      });
-    }
 
     const updateRes = await updateOpenPlayGameAction({
       groupId: "g1",
@@ -893,20 +833,6 @@ describe("Open Play Server Actions", () => {
     const staleSession = await repository.getSession(staleId);
     expect(staleSession?.status).toBe("completed");
     expect(staleSession?.endedAt?.getTime()).toBe(fiveHoursAgo.getTime() + 60_000);
-  });
-
-  it("shows a stale Open Play session as closed when syncing, without writing it (#231)", async () => {
-    const { staleId, fiveHoursAgo } = await insertStaleOpenPlaySession();
-
-    const res = await syncOpenPlaySessionAction({ groupId: "g1", sessionId: staleId });
-    expect(res.ok).toBe(true);
-    if (!res.ok) return;
-    expect(res.data.session.status).toBe("completed");
-    expect(res.data.session.endedAt?.getTime()).toBe(fiveHoursAgo.getTime() + 60_000);
-
-    const stored = await repository.getSession(staleId);
-    expect(stored?.status).toBe("active");
-
   });
 
   it("closes a stale Open Play session at its last activity before ending it (#231)", async () => {

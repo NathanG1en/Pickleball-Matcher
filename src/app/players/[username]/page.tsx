@@ -47,31 +47,23 @@ export default async function PlayerPublicProfilePage({
   const username = decodeURIComponent(rawUsername).replace(/^@/, "").trim().toLowerCase();
 
   const repository = getActionRepository();
-  const targetAccount = await repository.getPlayerAccountByUsername(username);
+  const [targetAccount, viewerAccountId] = await Promise.all([
+    repository.getPlayerAccountByUsername(username),
+    getActivePlayerAccountId(),
+  ]);
 
   if (!targetAccount) {
     notFound();
   }
 
-  const viewerAccountId = await getActivePlayerAccountId();
   if (!viewerAccountId) {
     redirect(`/player-login?next=${encodeURIComponent(`/players/${rawUsername}`)}`);
   }
   const isOwner = Boolean(viewerAccountId === targetAccount.id);
 
-  const [history, groups, bestPartner, viewerSynergy, viewerGroups, practiceProfile, connectedApps] = await Promise.all([
-    repository.listPlayerSessionHistory(targetAccount.id),
+  const [groups, viewerGroups] = await Promise.all([
     repository.listAccountGroups(targetAccount.id),
-    repository.getBestPartner(targetAccount.id),
-    viewerAccountId && viewerAccountId !== targetAccount.id
-      ? repository.getPairSynergy(viewerAccountId, targetAccount.id)
-      : Promise.resolve(null),
-    viewerAccountId && viewerAccountId !== targetAccount.id
-      ? repository.listAccountGroups(viewerAccountId)
-      : Promise.resolve([]),
-    // Practice profile is private to the owner, so it's only loaded for them.
-    isOwner ? loadPracticeProfile(targetAccount.id) : Promise.resolve(null),
-    isOwner ? loadConnectedApps(targetAccount.id) : Promise.resolve(null),
+    !isOwner ? repository.listAccountGroups(viewerAccountId) : Promise.resolve([]),
   ]);
 
   const targetGroupIds = new Set(groups.map((g) => g.id));
@@ -156,6 +148,19 @@ export default async function PlayerPublicProfilePage({
     targetAccount,
     isGroupMember,
   });
+
+  // Load history, chemistry, and owner-only cards only when visibility permits (#331).
+  const [history, bestPartner, viewerSynergy, practiceProfile, connectedApps] = await Promise.all([
+    canViewActivities || canViewRatingStats
+      ? repository.listPlayerSessionHistory(targetAccount.id)
+      : Promise.resolve([]),
+    canViewChemistry ? repository.getBestPartner(targetAccount.id) : Promise.resolve(null),
+    canViewChemistry && !isOwner
+      ? repository.getPairSynergy(viewerAccountId, targetAccount.id)
+      : Promise.resolve(null),
+    isOwner ? loadPracticeProfile(targetAccount.id) : Promise.resolve(null),
+    isOwner ? loadConnectedApps(targetAccount.id) : Promise.resolve(null),
+  ]);
 
   const wins = history.reduce((total, session) => total + session.wins, 0);
   const losses = history.reduce((total, session) => total + session.losses, 0);

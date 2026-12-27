@@ -189,7 +189,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
          ========================================================================= */}
       <nav
         aria-label="Site navigation"
-        className="sticky top-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-b-2 border-black standalone:pt-[env(safe-area-inset-top,0px)] md:standalone:pt-0"
+        className="sticky top-0 left-0 right-0 z-40 bg-surface border-b-2 border-black standalone:pt-[env(safe-area-inset-top,0px)] md:standalone:pt-0"
       >
         <div className="max-w-6xl mx-auto px-4 md:px-6 h-13 standalone:h-11 md:h-16 md:standalone:h-16 flex items-center justify-between gap-4">
           {/* Left: Branding */}
@@ -209,7 +209,6 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
           {/* Center: Primary Navigation Links (only on desktop md and when signed in) */}
           {playerAccount && (
             <div
-              role="navigation"
               aria-label="Desktop main navigation"
               className="hidden md:flex items-center gap-1.5 p-1 rounded-2xl bg-black/5 border border-black/10"
             >
@@ -275,8 +274,9 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                     type="button"
                     onClick={() => setAccountMenuOpen((prev) => !prev)}
                     aria-label="Account options menu"
+                    aria-haspopup="menu"
                     aria-expanded={accountMenuOpen}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white hover:bg-accent shadow-[2px_2px_0px_0px_#000] text-base font-black active:translate-x-0.5 active:translate-y-0.5 transition-colors cursor-pointer"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-black bg-white hover:bg-accent shadow-[2px_2px_0px_0px_#000] text-base font-black active:translate-x-0.5 active:translate-y-0.5 transition-colors cursor-pointer"
                   >
                     ···
                   </button>
@@ -354,7 +354,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
       {Boolean(playerAccount) && (
         <nav
           aria-label="Mobile bottom navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur-md border-t border-black/15 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface border-t-2 border-black"
           style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom, 0px))" }}
         >
           <div className="grid grid-cols-5 items-center px-1.5 pt-1 standalone:pt-1.5 max-w-md mx-auto">

@@ -11,6 +11,8 @@
   "vars": {
     "SESSION_COOKIE_SECURE": "true",
     "NEON_AUTH_BASE_URL": "https://ep-dry-hall-b4rk3uy7.neonauth.c-6.us-east-2.aws.neon.tech/neondb/auth",
+    "MCP_CONNECTOR_ENABLED": "true",
+    "MCP_RESOURCE_URL": "https://db-pickleball.nathanglen.workers.dev/api/mcp",
     "NEXT_PUBLIC_APP_URL": "https://db-pickleball.nathanglen.workers.dev",
     "NEXT_PUBLIC_VAPID_PUBLIC_KEY": "BPoZRVq0g2u-PefQR5Ui4UFays1I3chB2zhybly2Y2q22LcXZjrUVkD1hAJlteORvuMbqJvgMRFQg0VZQ1vJIwg",
     "VAPID_SUBJECT": "https://db-pickleball.nathanglen.workers.dev"

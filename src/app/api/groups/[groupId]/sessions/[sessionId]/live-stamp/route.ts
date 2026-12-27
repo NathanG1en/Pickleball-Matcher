@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getActionRepository } from "@/app/actions/action-context";
-import { canViewGroupSession } from "@/app/actions/session-access";
+import { can, getGroupAccess } from "@/app/actions/group-access";
 import { buildSessionLiveStamp, liveStampDigest } from "@/lib/sessions/live-stamp";
 import type { LiveSessionSnapshot } from "@/lib/sessions/live-session-snapshot";
 
@@ -34,14 +34,15 @@ export async function GET(
 
   try {
     const repository = getActionRepository();
-    const [session, startedRounds, canView] = await Promise.all([
+    const access = await getGroupAccess(groupId);
+    const [session, startedRounds, viewDecision] = await Promise.all([
       repository.getSession(sessionId),
       repository.listLiveStampRounds(sessionId),
-      canViewGroupSession(groupId),
+      can(access, "view_session"),
     ]);
 
     // Visitors who may not open the session page get the same answer as a missing session.
-    if (!session || session.groupId !== groupId || !canView) {
+    if (!session || session.groupId !== groupId || !viewDecision.allowed) {
       return NextResponse.json(
         { ok: false, error: "Session not found." },
         { status: 404, headers: NO_STORE_HEADERS },
@@ -54,9 +55,9 @@ export async function GET(
       return NextResponse.json({ ok: true, data: { stamp } }, { headers: NO_STORE_HEADERS });
     }
 
-    // Something changed: load what the page would, with a stamp from exactly what is sent.
+    // Something changed: reuse the cached roster from GroupAccess instead of re-fetching it (#331).
     const [players, attendance, fullRounds] = await Promise.all([
-      repository.listPlayers(groupId, { includeInactive: true }),
+      access.roster(),
       repository.listAttendance(sessionId),
       repository.listStartedRounds(sessionId),
     ]);

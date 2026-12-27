@@ -1,11 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { BackButton } from "@/components/ui/back-button";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { TrophyIcon, PencilIcon } from "@/components/ui/icons";
+import { TrophyIcon } from "@/components/ui/icons";
 import type {
   PlayerRecord,
   TeamTournamentLine,

@@ -2,12 +2,12 @@
 
 import { useEffect, useRef } from "react";
 
-let lottieModulePromise: Promise<typeof import("lottie-web")> | null = null;
+let lottieModulePromise: Promise<typeof import("lottie-web/build/player/lottie_svg")> | null = null;
 
-/** Preloads `lottie-web` on the client so delayed one-shot animations start on the exact frame. */
-export function preloadRecapLottie(): Promise<typeof import("lottie-web")> {
+/** Preloads the SVG-only `lottie-web` player on the client so delayed one-shot animations start on the exact frame (#333). */
+export function preloadRecapLottie(): Promise<typeof import("lottie-web/build/player/lottie_svg")> {
   if (!lottieModulePromise) {
-    lottieModulePromise = import("lottie-web");
+    lottieModulePromise = import("lottie-web/build/player/lottie_svg");
   }
   return lottieModulePromise;
 }

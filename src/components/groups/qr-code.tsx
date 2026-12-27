@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import QRCode from "qrcode";
 
 export function QRCodeDisplay({
   url,
@@ -17,17 +16,22 @@ export function QRCodeDisplay({
 
   useEffect(() => {
     let cancelled = false;
-    QRCode.toString(url, {
-      type: "svg",
-      margin: 1,
-      errorCorrectionLevel: "M",
-      color: {
-        // ui-audit-ignore-next-line: QR encoder requires literal hex
-        dark: "#000000",
-        // ui-audit-ignore-next-line: QR encoder requires literal hex
-        light: "#ffffff",
-      },
-    })
+    // Dynamically import qrcode only when a share modal actually renders a QR code (#333).
+    import("qrcode")
+      .then((mod) => {
+        const QRCode = mod.default ?? mod;
+        return QRCode.toString(url, {
+          type: "svg",
+          margin: 1,
+          errorCorrectionLevel: "M",
+          color: {
+            // ui-audit-ignore-next-line: QR encoder requires literal hex
+            dark: "#000000",
+            // ui-audit-ignore-next-line: QR encoder requires literal hex
+            light: "#ffffff",
+          },
+        });
+      })
       .then((svgString) => {
         if (!cancelled) {
           setSvg(svgString);

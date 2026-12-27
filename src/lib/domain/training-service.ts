@@ -229,18 +229,21 @@ export class TrainingService {
     const metricValue = calculateMetricValue(challenge.trackingFormat, scorePrimary, scoreSecondary);
     const recordedAt = this.recordedAt(practiceDate);
 
-    const updated = await this.repository.updateTrainingResult(resultId, actorId, {
-      scorePrimary,
-      scoreSecondary: scoreSecondary ?? null,
-      metricValue,
-      notes: notes ?? null,
-      recordedAt,
-    });
-    if (!updated) notFound("Couldn't update this attempt. It may have been removed.");
+    const updated = await this.repository.transaction(async (transaction) => {
+      const result = await transaction.updateTrainingResult(resultId, actorId, {
+        scorePrimary,
+        scoreSecondary: scoreSecondary ?? null,
+        metricValue,
+        notes: notes ?? null,
+        recordedAt,
+      });
+      if (!result) notFound("Couldn't update this attempt. It may have been removed.");
 
-    if (!groupId && actor.accountId) {
-      await this.ensureDrillInPersonalWeek(this.repository, actor.accountId, challenge, recordedAt);
-    }
+      if (!groupId && actor.accountId) {
+        await this.ensureDrillInPersonalWeek(transaction, actor.accountId, challenge, recordedAt);
+      }
+      return result;
+    });
 
     return { result: updated, personalBest: await this.personalBest(actor, challengeId) };
   }
@@ -295,28 +298,30 @@ export class TrainingService {
     }
 
     const { year, weekNumber } = getWeekNumberFromDate(this.dependencies.now());
-    const existing = await this.repository.getWeeklyTrainingPlan(groupId, year, weekNumber);
-    if (existing) {
-      if (existing.items.some((i) => i.challengeId === challengeId)) {
-        return { planId: existing.plan.id, alreadyPresent: true };
+    return this.repository.transaction(async (transaction) => {
+      const existing = await transaction.getWeeklyTrainingPlan(groupId, year, weekNumber);
+      if (existing) {
+        if (existing.items.some((i) => i.challengeId === challengeId)) {
+          return { planId: existing.plan.id, alreadyPresent: true };
+        }
+        if (existing.items.length >= MAX_WEEK_DRILLS) {
+          invalid("This group's weekly plan already has the maximum of 6 drills.");
+        }
+        await transaction.createWeeklyTrainingPlan(existing.plan, [
+          ...existing.items,
+          this.groupItem(existing.plan.id, challengeId, challenge.defaultTargetGoal ?? null, existing.items.length),
+        ]);
+        return { planId: existing.plan.id, alreadyPresent: false };
       }
-      if (existing.items.length >= MAX_WEEK_DRILLS) {
-        invalid("This group's weekly plan already has the maximum of 6 drills.");
-      }
-      await this.repository.createWeeklyTrainingPlan(existing.plan, [
-        ...existing.items,
-        this.groupItem(existing.plan.id, challengeId, challenge.defaultTargetGoal ?? null, existing.items.length),
-      ]);
-      return { planId: existing.plan.id, alreadyPresent: false };
-    }
 
-    const plan = this.newGroupPlan(
-      groupId, year, weekNumber, accountId, `Week of ${formatWeekOf(year, weekNumber)} Weekly Training`, null,
-    );
-    await this.repository.createWeeklyTrainingPlan(plan, [
-      this.groupItem(plan.id, challengeId, challenge.defaultTargetGoal ?? null, 0),
-    ]);
-    return { planId: plan.id, alreadyPresent: false };
+      const plan = this.newGroupPlan(
+        groupId, year, weekNumber, accountId, `Week of ${formatWeekOf(year, weekNumber)} Weekly Training`, null,
+      );
+      await transaction.createWeeklyTrainingPlan(plan, [
+        this.groupItem(plan.id, challengeId, challenge.defaultTargetGoal ?? null, 0),
+      ]);
+      return { planId: plan.id, alreadyPresent: false };
+    });
   }
 
   /** Saves (or replaces) the signed-in player's plan for a week. */
@@ -352,24 +357,26 @@ export class TrainingService {
     if (challenge.participantFormat === "group") invalid(GROUP_DRILL_IN_PERSONAL_WEEK);
 
     const { year, weekNumber } = this.targetWeek(weekOverride);
-    const existing = await this.repository.getPersonalWeeklyTrainingPlan(accountId, year, weekNumber);
-    if (existing) {
-      if (existing.items.some((i) => i.challengeId === challengeId)) {
-        return { planId: existing.plan.id, alreadyPresent: true };
+    return this.repository.transaction(async (transaction) => {
+      const existing = await transaction.getPersonalWeeklyTrainingPlan(accountId, year, weekNumber);
+      if (existing) {
+        if (existing.items.some((i) => i.challengeId === challengeId)) {
+          return { planId: existing.plan.id, alreadyPresent: true };
+        }
+        if (existing.items.length >= MAX_WEEK_DRILLS) invalid(PERSONAL_WEEK_FULL);
+        await transaction.savePersonalWeeklyTrainingPlan(existing.plan, [
+          ...existing.items,
+          this.personalItem(existing.plan.id, challengeId, challenge.defaultTargetGoal ?? null, existing.items.length),
+        ]);
+        return { planId: existing.plan.id, alreadyPresent: false };
       }
-      if (existing.items.length >= MAX_WEEK_DRILLS) invalid(PERSONAL_WEEK_FULL);
-      await this.repository.savePersonalWeeklyTrainingPlan(existing.plan, [
-        ...existing.items,
-        this.personalItem(existing.plan.id, challengeId, challenge.defaultTargetGoal ?? null, existing.items.length),
-      ]);
-      return { planId: existing.plan.id, alreadyPresent: false };
-    }
 
-    const plan = this.newPersonalWeek(accountId, year, weekNumber);
-    await this.repository.savePersonalWeeklyTrainingPlan(plan, [
-      this.personalItem(plan.id, challengeId, challenge.defaultTargetGoal ?? null, 0),
-    ]);
-    return { planId: plan.id, alreadyPresent: false };
+      const plan = this.newPersonalWeek(accountId, year, weekNumber);
+      await transaction.savePersonalWeeklyTrainingPlan(plan, [
+        this.personalItem(plan.id, challengeId, challenge.defaultTargetGoal ?? null, 0),
+      ]);
+      return { planId: plan.id, alreadyPresent: false };
+    });
   }
 
   /** Removes a drill from the player's training week and renumbers the rest. */
@@ -381,16 +388,18 @@ export class TrainingService {
     if (!accountId) notAllowed("You must be signed in to modify your training week.");
 
     const { year, weekNumber } = this.targetWeek(weekOverride);
-    const existing = await this.repository.getPersonalWeeklyTrainingPlan(accountId, year, weekNumber);
-    if (!existing || !existing.items.some((i) => i.challengeId === challengeId)) {
-      return { planId: existing?.plan.id ?? "", removed: false };
-    }
+    return this.repository.transaction(async (transaction) => {
+      const existing = await transaction.getPersonalWeeklyTrainingPlan(accountId, year, weekNumber);
+      if (!existing || !existing.items.some((i) => i.challengeId === challengeId)) {
+        return { planId: existing?.plan.id ?? "", removed: false };
+      }
 
-    const remaining = existing.items
-      .filter((i) => i.challengeId !== challengeId)
-      .map((item, sortOrder) => ({ ...item, sortOrder }));
-    await this.repository.savePersonalWeeklyTrainingPlan(existing.plan, remaining);
-    return { planId: existing.plan.id, removed: true };
+      const remaining = existing.items
+        .filter((i) => i.challengeId !== challengeId)
+        .map((item, sortOrder) => ({ ...item, sortOrder }));
+      await transaction.savePersonalWeeklyTrainingPlan(existing.plan, remaining);
+      return { planId: existing.plan.id, removed: true };
+    });
   }
 
   /** Sets a drill's target in the player's training week, adding the drill if it isn't there yet. */
@@ -410,35 +419,37 @@ export class TrainingService {
     }
 
     const { year, weekNumber } = this.targetWeek({ year: input.year, weekNumber: input.weekNumber });
-    const existing = await this.repository.getPersonalWeeklyTrainingPlan(accountId, year, weekNumber);
+    return this.repository.transaction(async (transaction) => {
+      const existing = await transaction.getPersonalWeeklyTrainingPlan(accountId, year, weekNumber);
 
-    if (existing) {
-      const itemIndex = existing.items.findIndex((i) => i.challengeId === challengeId);
-      if (itemIndex !== -1) {
-        await this.repository.savePersonalWeeklyTrainingPlan(
-          existing.plan,
-          existing.items.map((item, idx) => (idx === itemIndex ? { ...item, targetBenchmark } : item)),
-        );
+      if (existing) {
+        const itemIndex = existing.items.findIndex((i) => i.challengeId === challengeId);
+        if (itemIndex !== -1) {
+          await transaction.savePersonalWeeklyTrainingPlan(
+            existing.plan,
+            existing.items.map((item, idx) => (idx === itemIndex ? { ...item, targetBenchmark } : item)),
+          );
+          return existing.plan.id;
+        }
+      }
+
+      const challenge = await transaction.getChallengeTemplate(challengeId);
+      if (!challenge) notFound("Drill not found.");
+      if (challenge.participantFormat === "group") invalid(GROUP_DRILL_IN_PERSONAL_WEEK);
+
+      if (existing) {
+        if (existing.items.length >= MAX_WEEK_DRILLS) invalid(PERSONAL_WEEK_FULL);
+        await transaction.savePersonalWeeklyTrainingPlan(existing.plan, [
+          ...existing.items,
+          this.personalItem(existing.plan.id, challengeId, targetBenchmark, existing.items.length),
+        ]);
         return existing.plan.id;
       }
-    }
 
-    const challenge = await this.repository.getChallengeTemplate(challengeId);
-    if (!challenge) notFound("Drill not found.");
-    if (challenge.participantFormat === "group") invalid(GROUP_DRILL_IN_PERSONAL_WEEK);
-
-    if (existing) {
-      if (existing.items.length >= MAX_WEEK_DRILLS) invalid(PERSONAL_WEEK_FULL);
-      await this.repository.savePersonalWeeklyTrainingPlan(existing.plan, [
-        ...existing.items,
-        this.personalItem(existing.plan.id, challengeId, targetBenchmark, existing.items.length),
-      ]);
-      return existing.plan.id;
-    }
-
-    const plan = this.newPersonalWeek(accountId, year, weekNumber);
-    await this.repository.savePersonalWeeklyTrainingPlan(plan, [this.personalItem(plan.id, challengeId, targetBenchmark, 0)]);
-    return plan.id;
+      const plan = this.newPersonalWeek(accountId, year, weekNumber);
+      await transaction.savePersonalWeeklyTrainingPlan(plan, [this.personalItem(plan.id, challengeId, targetBenchmark, 0)]);
+      return plan.id;
+    });
   }
 
   /** A drill attempt counts toward its week: add a personal drill to that week if there is room. */

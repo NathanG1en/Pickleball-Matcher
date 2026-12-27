@@ -26,3 +26,10 @@ Each match card shows its state:
 - **In Play:** both sides are known and there's no result yet.
 - **Waiting:** one or both sides are still to be decided by earlier matches. Undecided sides read "TBD".
 
+## Team tournaments — `/g/[groupId]/tournaments/new` & `/g/[groupId]/tournaments/[tournamentId]`
+
+When the organizer picks **Team Tournament** in step 1 of `/g/[groupId]/tournaments/new`:
+- Organizers split selected roster players (or newly added guests) into two named teams (e.g. Team A vs. Team B) and optionally set a target point total.
+- On `/g/[groupId]/tournaments/[tournamentId]`, the page renders the team scoreboard (live totals for each team), a list of logged head-to-head lines (doubles or singles matchups between the two squads), and organizer controls to add lines, edit scores, rename the tournament, or mark it finished.
+
+

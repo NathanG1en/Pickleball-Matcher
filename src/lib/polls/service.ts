@@ -348,7 +348,8 @@ export async function deleteCourtPoll(
     throw new PollError("Group not found.", 404);
   }
   const isCreator = poll.createdByAccountId === actorAccountId;
-  const isGroupOwner = group.ownerAccountId === actorAccountId;
+  const access = new GroupAccess(deps.domainRepo, poll.groupId, actorOf(actorAccountId), { group });
+  const isGroupOwner = (await can(access, "host")).allowed;
   if (!isCreator && !isGroupOwner) {
     throw new PollError("Only the poll creator or group owner can delete this poll.", 403);
   }
@@ -371,10 +372,11 @@ export async function getCourtPollForViewer(
   }
 
   const group = await deps.domainRepo.getGroup(details.poll.groupId);
+  const access = new GroupAccess(deps.domainRepo, details.poll.groupId, actorOf(viewerAccountId), { group });
   const isHost = await isGroupPollHost(deps.domainRepo, details.poll.groupId, viewerAccountId);
   const canDelete =
     details.poll.createdByAccountId === viewerAccountId ||
-    group?.ownerAccountId === viewerAccountId;
+    (await can(access, "host")).allowed;
   const isCreator = details.poll.createdByAccountId === viewerAccountId;
   const inAudience = details.audience.some((member) => member.accountId === viewerAccountId);
   if (!isHost && !inAudience) {

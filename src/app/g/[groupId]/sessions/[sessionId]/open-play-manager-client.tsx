@@ -98,13 +98,15 @@ export function OpenPlayManagerClient({
   // Local state for instant UI updates without waiting for router.refresh()
   const [prevSession, setPrevSession] = useState(session);
   const [currentSession, setCurrentSession] = useState(session);
+  const [sessionName, setSessionName] = useState(session.name ?? null);
   if (session !== prevSession) {
     setPrevSession(session);
     setCurrentSession(session);
+    setSessionName(session.name ?? null);
   }
-  const [sessionName, setSessionName] = useState(session.name ?? null);
+  const effectiveSessionName = sessionName ?? currentSession.name ?? null;
   const formattedDate = isHydrated ? formatSessionDate(currentSession.startedAt) : "";
-  const initialSessionName = sessionName || formattedDate;
+  const initialSessionName = effectiveSessionName || formattedDate;
 
   const roster = useOpenPlayRoster({ sessionId: session.id, players, attendance });
   const { localPlayers, localAttendance, playerMap, presentPlayerIds, checkedInPlayers } = roster;
@@ -334,11 +336,11 @@ export function OpenPlayManagerClient({
         onRenamed={(newName) => setSessionName(newName)}
       />
 
-      {session.status === "completed" && (
-        <SessionHighlights rounds={gameGroups} players={players} excludedMatchIds={deletedMatchIds} />
+      {currentSession.status === "completed" && (
+        <SessionHighlights rounds={gameGroups} players={localPlayers} excludedMatchIds={deletedMatchIds} />
       )}
 
-      {session.status === "completed" && (
+      {currentSession.status === "completed" && (
         <SessionStandingsCard stats={openPlayPlayerStats} />
       )}
 
@@ -367,9 +369,9 @@ export function OpenPlayManagerClient({
           onSelectTab={setReviseTab}
           playerCount={checkedInPlayers.length}
         >
-          {/* Attendance & Players Section */}
-          {(isSessionActive || reviseTab === "players") && (
-            <div className={isSessionActive ? "grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start" : "space-y-6"}>
+          <div className={isSessionActive ? "grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start" : "space-y-6"}>
+            {/* Attendance & Players Section */}
+            {(isSessionActive || reviseTab === "players") && (
               <CheckedInPlayersSection
                 isSessionActive={isSessionActive}
                 canRevise={canRevise}
@@ -385,42 +387,42 @@ export function OpenPlayManagerClient({
                 onOpenAddSheet={() => setIsAddSheetOpen(true)}
                 onRemovePlayer={checkIns.removePlayer}
               />
-            </div>
-          )}
+            )}
 
-          {/* Primary Games Section (Below Attendance & Players) */}
-          {(isSessionActive || reviseTab === "game") && (
-            <div className="space-y-6">
-              <SubmitGameCard
-                isSessionActive={isSessionActive}
-                isViewerCheckedIn={isViewerCheckedIn}
-                selectablePlayerCount={checkedInPlayers.length}
-                matchType={gameForm.matchType}
-                canRotate={gameForm.canRotate}
-                t1p1={gameForm.t1p1}
-                t1p2={gameForm.t1p2}
-                t2p1={gameForm.t2p1}
-                t2p2={gameForm.t2p2}
-                hasT1P2={gameForm.hasT1P2}
-                hasT2P2={gameForm.hasT2P2}
-                t1Score={gameForm.t1Score}
-                t2Score={gameForm.t2Score}
-                isT1Winner={gameForm.isT1Winner}
-                isT2Winner={gameForm.isT2Winner}
-                isSubmittingGame={gameActions.isSubmittingGame}
-                celebratePickleId={gameActions.celebratePickleId}
-                getSlotOptions={gameForm.getSlotOptions}
-                onChangeMatchType={gameForm.changeMatchType}
-                onClearSlots={gameForm.clearSlots}
-                onRotatePartners={handleRotatePartners}
-                onSubmit={gameActions.submitGame}
-                onSelectWinner={gameForm.selectWinner}
-                onSelectPlayer={gameForm.selectPlayer}
-                onT1ScoreChange={gameForm.setT1Score}
-                onT2ScoreChange={gameForm.setT2Score}
-              />
-            </div>
-          )}
+            {/* Primary Games Section */}
+            {(isSessionActive || reviseTab === "game") && (
+              <div className="space-y-6">
+                <SubmitGameCard
+                  isSessionActive={isSessionActive}
+                  isViewerCheckedIn={isViewerCheckedIn}
+                  selectablePlayerCount={checkedInPlayers.length}
+                  matchType={gameForm.matchType}
+                  canRotate={gameForm.canRotate}
+                  t1p1={gameForm.t1p1}
+                  t1p2={gameForm.t1p2}
+                  t2p1={gameForm.t2p1}
+                  t2p2={gameForm.t2p2}
+                  hasT1P2={gameForm.hasT1P2}
+                  hasT2P2={gameForm.hasT2P2}
+                  t1Score={gameForm.t1Score}
+                  t2Score={gameForm.t2Score}
+                  isT1Winner={gameForm.isT1Winner}
+                  isT2Winner={gameForm.isT2Winner}
+                  isSubmittingGame={gameActions.isSubmittingGame}
+                  celebratePickleId={gameActions.celebratePickleId}
+                  getSlotOptions={gameForm.getSlotOptions}
+                  onChangeMatchType={gameForm.changeMatchType}
+                  onClearSlots={gameForm.clearSlots}
+                  onRotatePartners={handleRotatePartners}
+                  onSubmit={gameActions.submitGame}
+                  onSelectWinner={gameForm.selectWinner}
+                  onSelectPlayer={gameForm.selectPlayer}
+                  onT1ScoreChange={gameForm.setT1Score}
+                  onT2ScoreChange={gameForm.setT2Score}
+                />
+              </div>
+            )}
+          </div>
         </ReviseSessionContainer>
       )}
 

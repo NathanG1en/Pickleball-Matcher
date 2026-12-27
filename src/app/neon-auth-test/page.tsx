@@ -181,7 +181,7 @@ export default function NeonAuthTestPage() {
             </span>
           </div>
           <p className="text-neutral-700">
-            <span className="font-bold">Project:</span> db-pickleball (<code>restless-bird-03105578</code>)
+            <span className="font-bold">Auth Target:</span> Configured via <code>NEON_AUTH_BASE_URL</code>
           </p>
           <p className="text-neutral-700">
             <span className="font-bold">Email Sender:</span> <code>auth@mail.myneon.app</code> (Neon Shared Mailer)

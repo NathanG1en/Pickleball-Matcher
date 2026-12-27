@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getActivePlayerAccountId } from "@/app/actions/action-context";
+import { getActivePlayerAccountId, getLoginThrottle } from "@/app/actions/action-context";
+import { loginSubjectHash, PROXY_LIMITS } from "@/lib/auth/login-throttle";
 import {
   fetchHourlyWeatherForecast,
   type CourtWeatherForecast,
 } from "@/lib/polls/weather";
+
+const PRIVATE_CACHE_HEADERS = { "Cache-Control": "private, max-age=300" };
 
 const weatherRequestSchema = z.object({
   requests: z
@@ -40,6 +43,21 @@ export async function POST(request: Request) {
     );
   }
 
+  if (parsed.data.requests.length > 0) {
+    const limit = await getLoginThrottle().record(
+      loginSubjectHash(accountId, "poll-weather"),
+      "failure",
+      new Date(),
+      PROXY_LIMITS.pollWeather,
+    );
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many weather lookups. Please wait a moment and try again." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds), "Cache-Control": "no-store" } },
+      );
+    }
+  }
+
   const entries = await Promise.all(
     parsed.data.requests.map(async (item) => {
       const forecast = await fetchHourlyWeatherForecast(
@@ -56,5 +74,5 @@ export async function POST(request: Request) {
     forecasts[key] = forecast;
   }
 
-  return NextResponse.json({ forecasts });
+  return NextResponse.json({ forecasts }, { headers: PRIVATE_CACHE_HEADERS });
 }

@@ -30,11 +30,10 @@ export default async function ActiveSessionPage({
   // Who the viewer is to this group, decided by the group policy (#226).
   const access = await getGroupAccess(groupId);
   const { accountId } = access;
-  const [group, sessionRecord, players, startedRounds, attendance, isAccountOrganizer, guestPlayerId] = await Promise.all([
+  const [group, sessionRecord, players, attendance, isAccountOrganizer, guestPlayerId] = await Promise.all([
     access.group(),
     repository.getSession(sessionId),
     access.roster(),
-    repository.listStartedRounds(sessionId),
     repository.listAttendance(sessionId),
     access.isOrganizer(),
     access.guestPlayerId(),
@@ -97,7 +96,8 @@ export default async function ActiveSessionPage({
   })).allowed;
 
   const accountIds = [...new Set(players.flatMap((player) => player.accountId ? [player.accountId] : []))];
-  const [allRequests, rawPairSynergies, viewerAccount] = await Promise.all([
+  const [startedRounds, allRequests, rawPairSynergies, viewerAccount] = await Promise.all([
+    repository.listStartedRounds(sessionId),
     repository.listPartnerRequests(sessionId),
     accountIds.length >= 2 ? repository.listPairSynergies(accountIds) : Promise.resolve([]),
     accountId ? getCachedPlayerAccount(accountId) : Promise.resolve(null),

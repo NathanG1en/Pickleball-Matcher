@@ -3,15 +3,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Push alert writes moved from /api/push/* PUT/POST/DELETE handlers to server actions (#235).
 
 const accountId = vi.hoisted(() => ({ current: "acc-1" as string | null }));
+const scopeAllowed = vi.hoisted(() => ({ current: true }));
 const repo = vi.hoisted(() => ({
   upsertScopedNotificationPreferences: vi.fn(),
   deleteScopedNotificationPreferences: vi.fn(),
+  getScopedNotificationPreferences: vi.fn(),
+  listPushSubscriptionsForAccount: vi.fn(),
+  getNotificationPreferences: vi.fn(),
   upsertPushSubscription: vi.fn(),
   deletePushSubscription: vi.fn(),
 }));
 
 vi.mock("@/app/actions/action-context", () => ({
   getActivePlayerAccountId: vi.fn(async () => accountId.current),
+}));
+vi.mock("@/app/actions/push-access", () => ({
+  canAccessNotificationScope: vi.fn(async () => scopeAllowed.current),
 }));
 vi.mock("@/lib/polls/context", () => ({ getPollRepository: () => repo }));
 vi.mock("next/headers", () => ({
@@ -24,6 +31,8 @@ import {
   saveNotificationPreferencesAction,
   savePushSubscriptionAction,
 } from "@/app/actions/push";
+import { GET as getPushPreferences } from "@/app/api/push/preferences/route";
+import { GET as getPushSubscriptions } from "@/app/api/push/subscriptions/route";
 
 const prefs = { notifyNewCourtProposals: true, notifyPollVotes: false, notifyNewTimeProposals: true };
 const scoped = { preferences: prefs, source: "group", hasOverride: true };
@@ -32,6 +41,7 @@ const subscription = { endpoint: "https://fcm.googleapis.com/abc", keys: { p256d
 beforeEach(() => {
   vi.clearAllMocks();
   accountId.current = "acc-1";
+  scopeAllowed.current = true;
 });
 
 describe("push actions when signed out", () => {
@@ -62,6 +72,15 @@ describe("saveNotificationPreferencesAction", () => {
     expect(repo.upsertScopedNotificationPreferences).not.toHaveBeenCalled();
   });
 
+  it("refuses saving preferences for an unauthorized group or poll scope (#324)", async () => {
+    scopeAllowed.current = false;
+    expect(await saveNotificationPreferencesAction({ ...prefs, groupId: "g-other" })).toEqual({
+      ok: false,
+      error: "You don't have access to those notification settings.",
+    });
+    expect(repo.upsertScopedNotificationPreferences).not.toHaveBeenCalled();
+  });
+
   it("hides a database error behind the message the client already showed", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     repo.upsertScopedNotificationPreferences.mockRejectedValue(Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }));
@@ -83,6 +102,38 @@ describe("resetNotificationOverrideAction", () => {
     repo.deleteScopedNotificationPreferences.mockResolvedValue({ ...scoped, hasOverride: false });
     expect(await resetNotificationOverrideAction({ pollId: "poll-1" })).toMatchObject({ ok: true, data: { hasOverride: false } });
     expect(repo.deleteScopedNotificationPreferences).toHaveBeenCalledWith("acc-1", { groupId: undefined, pollId: "poll-1" });
+  });
+
+  it("refuses resetting an override for an unauthorized scope (#324)", async () => {
+    scopeAllowed.current = false;
+    expect(await resetNotificationOverrideAction({ pollId: "poll-other" })).toEqual({
+      ok: false,
+      error: "You don't have access to those notification settings.",
+    });
+    expect(repo.deleteScopedNotificationPreferences).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/push/* routes (#324)", () => {
+  it("returns 403 for unauthorized preference scopes and sets no-store", async () => {
+    scopeAllowed.current = false;
+    const res = await getPushPreferences(new Request("http://localhost/api/push/preferences?groupId=g-other"));
+    expect(res.status).toBe(403);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    expect(repo.getScopedNotificationPreferences).not.toHaveBeenCalled();
+  });
+
+  it("returns preferences and subscriptions with no-store cache headers", async () => {
+    repo.getScopedNotificationPreferences.mockResolvedValue(scoped);
+    const prefRes = await getPushPreferences(new Request("http://localhost/api/push/preferences?groupId=g-1"));
+    expect(prefRes.status).toBe(200);
+    expect(prefRes.headers.get("cache-control")).toContain("no-store");
+
+    repo.listPushSubscriptionsForAccount.mockResolvedValue([]);
+    repo.getNotificationPreferences.mockResolvedValue(prefs);
+    const subRes = await getPushSubscriptions();
+    expect(subRes.status).toBe(200);
+    expect(subRes.headers.get("cache-control")).toContain("no-store");
   });
 });
 

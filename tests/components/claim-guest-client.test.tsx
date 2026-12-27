@@ -68,4 +68,19 @@ describe("GuestClaimCard", () => {
     expect(html).toContain('href="/player-login?next=%2Fguests%2Ftok_abc123%2Fclaim"');
     expect(html).not.toContain("claim=1");
   });
+
+  it("renders inline Confirm Claim and Cancel buttons without an extra confirmation box", () => {
+    const html = renderToStaticMarkup(
+      <GuestClaimCard
+        guestName="Alex Guest"
+        shareToken="tok_abc123"
+        viewerUsername="alex_p"
+        autoConfirm
+      />,
+    );
+
+    expect(html).toContain("Confirm Claim");
+    expect(html).toContain("Cancel");
+    expect(html).not.toContain("This combines your match history");
+  });
 });

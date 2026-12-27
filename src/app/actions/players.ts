@@ -169,7 +169,7 @@ export async function listSuggestedPlayersForGroupAction(
   groupId: string,
 ): Promise<ActionResult<readonly SearchPlayerResult[]>> {
   return guardAction({ fallback: "Failed to load suggested players" }, async () => {
-    const data = await getRosterService().suggestAccounts(groupId, await getActivePlayerAccountId());
+    const data = await getRosterService().suggestAccounts(await getGroupAccess(groupId));
     return { ok: true, data };
   });
 }
@@ -182,7 +182,7 @@ export async function searchPlayersByUsernameAction(
     invalid: { message: "Invalid search query", fieldErrors: true },
     fallback: "Failed to search players",
   }, async (values) => {
-    const data = await getRosterService().searchAccounts(values.groupId, await getActivePlayerAccountId(), values.query);
+    const data = await getRosterService().searchAccounts(await getGroupAccess(values.groupId), values.query);
     return { ok: true, data };
   });
 }

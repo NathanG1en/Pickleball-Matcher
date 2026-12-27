@@ -12,6 +12,13 @@ import { setTestDependencies } from "@/lib/server/dependencies";
 // These tests cover stamps and payloads for a viewer who may open the session; who may is
 // covered in live-sync-access.test.ts.
 vi.mock("@/app/actions/session-access", () => ({ canViewGroupSession: vi.fn(async () => true) }));
+vi.mock("@/app/actions/group-access", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/app/actions/group-access")>();
+  return {
+    ...actual,
+    can: vi.fn(async () => ({ allowed: true, reason: null })),
+  };
+});
 
 const session: SessionRecord = {
   id: "ses-1", groupId: "grp-1", courtCount: 1, status: "active", currentRoundNumber: 1,
