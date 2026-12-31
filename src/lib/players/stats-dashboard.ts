@@ -1,4 +1,5 @@
 import { eloToDupr } from "@/lib/domain/rating-display";
+import { expectedScore, teamRating } from "@/lib/matchmaking/rating";
 import type {
   PlayerRecapMatch,
   PlayerSessionHistoryRecord,
@@ -22,21 +23,30 @@ export interface StatsRangeSnapshot {
   readonly range: StatsTimeRange;
   readonly gamesPlayed: number;
   readonly sessionsPlayed: number;
+  readonly activeWeekStreak: number;
   readonly wins: number;
   readonly losses: number;
   readonly winRate: number | null;
   /** Change in win rate percentage points vs. the immediately preceding window (null for "all" or no prior games). */
   readonly winRateTrend: number | null;
+  readonly avgOpponentDupr: number | null;
+  /** Change in average opponent DUPR vs. the immediately preceding window. */
+  readonly avgOpponentDuprTrend: number | null;
   readonly avgScoreFor: number | null;
   readonly avgScoreAgainst: number | null;
   readonly avgMargin: number | null;
   /** Change in average score margin vs. the immediately preceding window. */
   readonly avgMarginTrend: number | null;
-  readonly clutchWins: number;
-  readonly clutchLosses: number;
-  readonly clutchWinRate: number | null;
-  readonly picklesDealt: number;
-  readonly picklesReceived: number;
+  readonly underdogWins: number;
+  readonly underdogLosses: number;
+  readonly underdogWinRate: number | null;
+  readonly expectedWinRate: number | null;
+  readonly ratedWinRate: number | null;
+  /** Actual rated win rate minus Elo expected win rate in percentage points. */
+  readonly winRateVsExpected: number | null;
+  readonly closeWins: number;
+  readonly closeLosses: number;
+  readonly closeWinRate: number | null;
   readonly longestWinStreak: number;
   readonly mostGamesInDay: number;
   readonly recentResults: readonly ("W" | "L")[];
@@ -52,6 +62,7 @@ export interface PersonalStatsDashboardData {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * DAY_MS;
 
 const RANGE_DAYS: Record<Exclude<StatsTimeRange, "all">, number> = {
   "7d": 7,
@@ -63,6 +74,10 @@ function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 function round3(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
@@ -70,6 +85,19 @@ function round3(value: number): number {
 function calcWinRate(wins: number, total: number): number | null {
   if (total <= 0) return null;
   return round1((wins / total) * 100);
+}
+
+/** Sunday-anchored UTC week start timestamp for consecutive-week streak calculation. */
+function utcWeekStartMs(date: Date): number {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+  return d.getTime();
+}
+
+function effectiveTeamRating(ratings: readonly number[]): number | null {
+  if (ratings.length === 0) return null;
+  if (ratings.length === 1) return ratings[0]!;
+  return teamRating([ratings[0]!, ratings[1]!]);
 }
 
 function summarizeMatches(
@@ -80,10 +108,15 @@ function summarizeMatches(
   let losses = 0;
   let scoreForSum = 0;
   let scoreAgainstSum = 0;
-  let clutchWins = 0;
-  let clutchLosses = 0;
-  let picklesDealt = 0;
-  let picklesReceived = 0;
+  let closeWins = 0;
+  let closeLosses = 0;
+  let oppDuprSum = 0;
+  let oppDuprCount = 0;
+  let underdogWins = 0;
+  let underdogLosses = 0;
+  let expectedWinSum = 0;
+  let ratedActualWins = 0;
+  let ratedMatchesCount = 0;
   let longestWinStreak = 0;
   let runningWinStreak = 0;
   const results: ("W" | "L")[] = [];
@@ -113,12 +146,41 @@ function summarizeMatches(
     scoreAgainstSum += oppScore;
 
     if (Math.abs(diff) <= 2) {
-      if (won) clutchWins += 1;
-      else clutchLosses += 1;
+      if (won) closeWins += 1;
+      else closeLosses += 1;
     }
 
-    if (ownScore === 11 && oppScore === 0) picklesDealt += 1;
-    if (ownScore === 0 && oppScore === 11) picklesReceived += 1;
+    const ownRatings: number[] = [];
+    const oppRatings: number[] = [];
+    for (const p of match.participants) {
+      if (typeof p.ratingBefore === "number" && Number.isFinite(p.ratingBefore)) {
+        if (p.team === match.playerTeam) {
+          ownRatings.push(p.ratingBefore);
+        } else {
+          oppRatings.push(p.ratingBefore);
+        }
+      }
+    }
+
+    if (oppRatings.length > 0) {
+      const matchOppDupr =
+        oppRatings.reduce((sum, r) => sum + eloToDupr(r), 0) / oppRatings.length;
+      oppDuprSum += matchOppDupr;
+      oppDuprCount += 1;
+    }
+
+    const ownTeamElo = effectiveTeamRating(ownRatings);
+    const oppTeamElo = effectiveTeamRating(oppRatings);
+    if (ownTeamElo !== null && oppTeamElo !== null) {
+      expectedWinSum += expectedScore(ownTeamElo, oppTeamElo);
+      if (won) ratedActualWins += 1;
+      ratedMatchesCount += 1;
+
+      if (oppTeamElo > ownTeamElo + 0.5) {
+        if (won) underdogWins += 1;
+        else underdogLosses += 1;
+      }
+    }
 
     const dayKey = match.completedAt.toISOString().slice(0, 10);
     gamesByDay.set(dayKey, (gamesByDay.get(dayKey) ?? 0) + 1);
@@ -143,6 +205,14 @@ function summarizeMatches(
   }
 
   const total = wins + losses;
+  const expectedWinRate =
+    ratedMatchesCount > 0 ? round1((expectedWinSum / ratedMatchesCount) * 100) : null;
+  const ratedWinRate = calcWinRate(ratedActualWins, ratedMatchesCount);
+  const winRateVsExpected =
+    ratedWinRate !== null && expectedWinRate !== null
+      ? round1(ratedWinRate - expectedWinRate)
+      : null;
+
   const partnerRecords: TimeRangePartnerRecord[] = [...partnerMap.values()]
     .map((p) => {
       const games = p.wins + p.losses;
@@ -169,14 +239,19 @@ function summarizeMatches(
     wins,
     losses,
     winRate: calcWinRate(wins, total),
+    avgOpponentDupr: oppDuprCount > 0 ? round2(oppDuprSum / oppDuprCount) : null,
     avgScoreFor: total > 0 ? round1(scoreForSum / total) : null,
     avgScoreAgainst: total > 0 ? round1(scoreAgainstSum / total) : null,
     avgMargin: total > 0 ? round1((scoreForSum - scoreAgainstSum) / total) : null,
-    clutchWins,
-    clutchLosses,
-    clutchWinRate: calcWinRate(clutchWins, clutchWins + clutchLosses),
-    picklesDealt,
-    picklesReceived,
+    underdogWins,
+    underdogLosses,
+    underdogWinRate: calcWinRate(underdogWins, underdogWins + underdogLosses),
+    expectedWinRate,
+    ratedWinRate,
+    winRateVsExpected,
+    closeWins,
+    closeLosses,
+    closeWinRate: calcWinRate(closeWins, closeWins + closeLosses),
     longestWinStreak,
     mostGamesInDay: gamesByDay.size > 0 ? Math.max(...gamesByDay.values()) : 0,
     recentResults: results.slice(-10),
@@ -186,7 +261,8 @@ function summarizeMatches(
 
 /**
  * Computes multi-timeframe (7d, 30d, 90d, all) stats snapshots for the Personal Stats Dashboard,
- * including win rate, games played, partner records, score margins, and period-over-period trends.
+ * focusing on progress signals: win rate, opponent strength, score margin, underdog record,
+ * performance vs. Elo expectation, close games, consistency, and recent form.
  */
 export function computePersonalStatsDashboard({
   accountId,
@@ -210,6 +286,25 @@ export function computePersonalStatsDashboard({
       a.matchId.localeCompare(b.matchId),
   );
   const nowMs = now.getTime();
+
+  // Compute current consecutive active-week streak across history up to `now`
+  const activeWeeks = new Set<number>();
+  for (const s of sortedHistory) {
+    if (s.startedAt.getTime() <= nowMs) {
+      activeWeeks.add(utcWeekStartMs(s.startedAt));
+    }
+  }
+  const currentWeekMs = utcWeekStartMs(now);
+  let activeWeekStreak = 0;
+  let cursorWeek = activeWeeks.has(currentWeekMs)
+    ? currentWeekMs
+    : activeWeeks.has(currentWeekMs - WEEK_MS)
+      ? currentWeekMs - WEEK_MS
+      : null;
+  while (cursorWeek !== null && activeWeeks.has(cursorWeek)) {
+    activeWeekStreak += 1;
+    cursorWeek -= WEEK_MS;
+  }
 
   const buildRange = (range: StatsTimeRange): StatsRangeSnapshot => {
     const startMs =
@@ -251,6 +346,12 @@ export function computePersonalStatsDashboard({
       winRate !== null && previous?.winRate !== null && previous?.winRate !== undefined
         ? round1(winRate - previous.winRate)
         : null;
+    const avgOpponentDuprTrend =
+      current.avgOpponentDupr !== null &&
+      previous?.avgOpponentDupr !== null &&
+      previous?.avgOpponentDupr !== undefined
+        ? round2(current.avgOpponentDupr - previous.avgOpponentDupr)
+        : null;
     const avgMarginTrend =
       current.avgMargin !== null && previous?.avgMargin !== null && previous?.avgMargin !== undefined
         ? round1(current.avgMargin - previous.avgMargin)
@@ -282,19 +383,26 @@ export function computePersonalStatsDashboard({
       range,
       gamesPlayed,
       sessionsPlayed: new Set(windowHistory.map((s) => s.sessionId)).size,
+      activeWeekStreak,
       wins,
       losses,
       winRate,
       winRateTrend,
+      avgOpponentDupr: current.avgOpponentDupr,
+      avgOpponentDuprTrend,
       avgScoreFor: current.avgScoreFor,
       avgScoreAgainst: current.avgScoreAgainst,
       avgMargin: current.avgMargin,
       avgMarginTrend,
-      clutchWins: current.clutchWins,
-      clutchLosses: current.clutchLosses,
-      clutchWinRate: current.clutchWinRate,
-      picklesDealt: current.picklesDealt,
-      picklesReceived: current.picklesReceived,
+      underdogWins: current.underdogWins,
+      underdogLosses: current.underdogLosses,
+      underdogWinRate: current.underdogWinRate,
+      expectedWinRate: current.expectedWinRate,
+      ratedWinRate: current.ratedWinRate,
+      winRateVsExpected: current.winRateVsExpected,
+      closeWins: current.closeWins,
+      closeLosses: current.closeLosses,
+      closeWinRate: current.closeWinRate,
       longestWinStreak: current.longestWinStreak,
       mostGamesInDay: current.mostGamesInDay,
       recentResults: current.recentResults,

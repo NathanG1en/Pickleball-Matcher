@@ -89,5 +89,12 @@ describe("ProfileTabs & Insight Cards", () => {
     expect(html).toContain(">All<");
     expect(html).toContain("75%");
     expect(html).toContain("3W–1L");
+    expect(html).toContain("Avg Opponent");
+    expect(html).toContain("vs. Higher-Rated");
+    expect(html).toContain("vs. Expected");
+    expect(html).toContain("Close Games");
+    expect(html).toContain("Consistency");
+    expect(html).not.toContain("Clutch");
+    expect(html).not.toContain("Pickles");
   });
 });
