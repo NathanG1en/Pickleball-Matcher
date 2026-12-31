@@ -15,6 +15,7 @@ import { GroupWeeklyPlanCard } from "@/components/training/group-weekly-plan-car
 import { TrainingCalendar } from "@/components/training/training-calendar";
 import { PartnerDrillRequestsCard } from "@/components/training/partner-drill-requests-card";
 import { TrainingHubTabs } from "@/components/training/training-hub-tabs";
+import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
 import { TargetIcon } from "@/components/ui/icons";
 import { PlanProgress, isGeneratedPlanTitle } from "@/components/training/plan-progress";
 import type {
@@ -75,7 +76,7 @@ export default async function TrainingHubPage({
     guestPlayerId = await getActiveGuestPlayerId(selectedGroupId);
   }
 
-  const [personalBests, latestResults, progressSummary, currentPersonalPlan, allPersonalPlans, allAccountResults, pendingPartnerRequests] = await Promise.all([
+  const [personalBests, latestResults, progressSummary, currentPersonalPlan, allPersonalPlans, allAccountResults, pendingPartnerRequests, practiceProfile] = await Promise.all([
     repo.getPlayerPersonalBests(accountId ?? undefined, guestPlayerId ?? undefined),
     repo.getPlayerLatestTrainingResults(accountId ?? undefined, guestPlayerId ?? undefined),
     repo.getPlayerTrainingProgress(accountId ?? undefined, guestPlayerId ?? undefined),
@@ -91,6 +92,9 @@ export default async function TrainingHubPage({
     accountId && !selectedGroupId
       ? repo.listPendingPartnerTrainingRequests(accountId)
       : Promise.resolve([]),
+    accountId && !selectedGroupId
+      ? loadPracticeProfile(accountId)
+      : Promise.resolve(null),
   ]);
 
   const lastResults = toLastResultRecord(latestResults);
@@ -422,7 +426,7 @@ export default async function TrainingHubPage({
                   data-testid="practice-totals"
                   className="bg-surface border-2 border-black rounded-2xl p-5"
                 >
-                  <h2 id="practice-totals-heading" className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight mb-3 sm:mb-4">
+                  <h2 id="practice-totals-heading" className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight mb-3 sm:mb-4">
                     All-time practice
                   </h2>
                   <dl className="grid grid-cols-2 gap-y-5 md:flex md:flex-nowrap">
@@ -454,6 +458,8 @@ export default async function TrainingHubPage({
                   </dl>
                 </section>
               )}
+
+              {practiceProfile && <PracticeProfileCard profile={practiceProfile} />}
 
               <PersonalTrainingPlanCard
                 currentPlan={currentPersonalPlan}

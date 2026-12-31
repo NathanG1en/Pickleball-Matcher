@@ -45,10 +45,12 @@ export class InMemoryRecapQueries extends InMemoryArea implements RecapQueries {
         for (const matchPlayer of playerMatches) {
           const match = games.find((item) => item.id === matchPlayer.matchId);
           if (!match || match.team1Score === null || match.team2Score === null) continue;
-          const won = (matchPlayer.team === 1 && match.team1Score > match.team2Score) || (matchPlayer.team === 2 && match.team2Score > match.team1Score);
-          if (won) wins += 1;
-          else losses += 1;
-          if (match.rated !== false && matchPlayer.ratingAfter != null) rating = matchPlayer.ratingAfter;
+          if (match.rated !== false) {
+            const won = (matchPlayer.team === 1 && match.team1Score > match.team2Score) || (matchPlayer.team === 2 && match.team2Score > match.team1Score);
+            if (won) wins += 1;
+            else losses += 1;
+            if (matchPlayer.ratingAfter != null) rating = matchPlayer.ratingAfter;
+          }
         }
         history.push({
           sessionId: session.id,

@@ -8,7 +8,6 @@ import {
   PlayerProfileHeader,
 } from "@/components/players/player-profile-controls";
 import { RecoveryEmailBanner } from "@/components/players/recovery-email-banner";
-import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
 import { ScoreHistoryChart } from "@/components/players/score-history-chart";
 import { PlayerActivityView } from "@/components/players/player-activity-view";
 import {
@@ -30,6 +29,7 @@ import { ProfileTabs } from "@/components/players/profile-tabs";
 import { parseProfileTab } from "@/lib/players/profile-tab";
 import { PartnersInsightsSection } from "@/components/players/profile-insights-cards";
 import { PersonalStatsDashboard } from "@/components/players/personal-stats-dashboard";
+import { RecentResultsCard } from "@/components/players/recent-results-card";
 import { loadProfileInsights } from "@/lib/players/load-profile-insights";
 
 export async function generateMetadata({
@@ -160,7 +160,7 @@ export default async function PlayerPublicProfilePage({
   });
 
   // Load history, chemistry, and owner-only cards only when visibility permits (#331).
-  const [history, bestPartner, viewerSynergy, practiceProfile, connectedApps] = await Promise.all([
+  const [history, bestPartner, viewerSynergy, connectedApps] = await Promise.all([
     canViewActivities || canViewRatingStats
       ? repository.listPlayerSessionHistory(targetAccount.id)
       : Promise.resolve([]),
@@ -168,7 +168,6 @@ export default async function PlayerPublicProfilePage({
     canViewChemistry && !isOwner
       ? repository.getPairSynergy(viewerAccountId, targetAccount.id)
       : Promise.resolve(null),
-    isOwner ? loadPracticeProfile(targetAccount.id) : Promise.resolve(null),
     isOwner ? loadConnectedApps(targetAccount.id) : Promise.resolve(null),
   ]);
 
@@ -177,7 +176,7 @@ export default async function PlayerPublicProfilePage({
     accountId: targetAccount.id,
     history,
     startingRating: targetAccount.initialRating,
-    includeMatches: canViewRatingStats || canViewChemistry,
+    includeMatches: canViewRatingStats || canViewChemistry || canViewActivities,
     includeSynergies: canViewChemistry,
   });
 
@@ -284,11 +283,6 @@ export default async function PlayerPublicProfilePage({
           <p className="text-xs font-bold text-neutral-600">Performance stats are hidden by player.</p>
         </section>
       )}
-      {isOwner && practiceProfile && (
-        <div className="lg:col-span-12">
-          <PracticeProfileCard profile={practiceProfile} />
-        </div>
-      )}
     </div>
   );
 
@@ -330,11 +324,14 @@ export default async function PlayerPublicProfilePage({
           </p>
         </section>
       ) : (
-        <PlayerActivityView
-          history={history}
-          showSessionLinks={isOwner}
-          emptyMessage="No sessions played yet."
-        />
+        <>
+          <RecentResultsCard games={dashboard.recentGames} />
+          <PlayerActivityView
+            history={history}
+            showSessionLinks={isOwner}
+            emptyMessage="No sessions played yet."
+          />
+        </>
       )}
     </div>
   );

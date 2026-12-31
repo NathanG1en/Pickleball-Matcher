@@ -88,6 +88,19 @@ describe("PastSessionsList Component", () => {
     expect(html).toContain("No sessions played yet.");
   });
 
+  it("collapses past 4 sessions and renders View all toggle", () => {
+    const fiveSessions: PastSessionData[] = Array.from({ length: 5 }, (_, idx) => ({
+      ...sampleSession,
+      id: `ses_${idx + 1}`,
+      name: `Session ${idx + 1}`,
+    }));
+    const html = renderToStaticMarkup(<PastSessionsList groupId={groupId} sessions={fiveSessions} />);
+    expect(html).toContain("Session 1");
+    expect(html).toContain("Session 4");
+    expect(html).not.toContain("Session 5");
+    expect(html).toContain("View all 5 sessions");
+  });
+
   it("renders past session item with player count and game count, Summary button, and no inline expand dropdown", () => {
     const html = renderToStaticMarkup(<PastSessionsList groupId={groupId} sessions={[sampleSession]} />);
 

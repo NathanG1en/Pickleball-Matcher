@@ -4,7 +4,11 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ActivityCalendar, ActivityViewTabs } from "@/components/ui/activity-calendar";
 import { ClientDate } from "@/components/ui/client-date-time";
+import { DividedList, DividedListRow } from "@/components/ui/divided-list";
+import { ShowMoreToggle } from "@/components/ui/show-more-toggle";
 import { ChevronRightIcon } from "@/components/ui/icons";
+
+const INITIAL_VISIBLE_SESSIONS = 4;
 import type { PlayerSessionHistoryRecord } from "@/lib/domain/types";
 
 export interface PlayerActivityViewProps {
@@ -19,16 +23,8 @@ function renderSessionRow(
   showSessionLinks: boolean,
   isCalendarItem = false,
 ) {
-  return (
-    <article
-      key={`${item.groupId}-${item.sessionId}`}
-      data-testid={`player-session-${item.sessionId}`}
-      className={
-        isCalendarItem
-          ? "flex items-center justify-between gap-3 rounded-xl bg-neutral-100/80 px-3.5 py-2.5"
-          : "flex items-center justify-between gap-3 border-t-2 border-neutral-100 py-3"
-      }
-    >
+  const content = (
+    <>
       <div className="min-w-0">
         <h3 className="font-black text-black truncate">
           {item.sessionName ? `${item.sessionName} · ` : null}
@@ -55,7 +51,30 @@ function renderSessionRow(
           <ChevronRightIcon className="w-5 h-5 stroke-[2.5]" />
         </Link>
       )}
-    </article>
+    </>
+  );
+
+  if (isCalendarItem) {
+    return (
+      <article
+        key={`${item.groupId}-${item.sessionId}`}
+        data-testid={`player-session-${item.sessionId}`}
+        className="flex items-center justify-between gap-3 rounded-xl bg-neutral-100/80 px-3.5 py-2.5"
+      >
+        {content}
+      </article>
+    );
+  }
+
+  return (
+    <DividedListRow
+      key={`${item.groupId}-${item.sessionId}`}
+      as="article"
+      data-testid={`player-session-${item.sessionId}`}
+      className="flex items-center justify-between gap-3"
+    >
+      {content}
+    </DividedListRow>
   );
 }
 
@@ -66,6 +85,10 @@ export function PlayerActivityView({
   initialView = "list",
 }: PlayerActivityViewProps) {
   const [viewMode, setViewMode] = useState<"list" | "calendar">(initialView);
+  const [expanded, setExpanded] = useState(false);
+  const canCollapse = history.length > INITIAL_VISIBLE_SESSIONS;
+  const visibleHistory =
+    canCollapse && !expanded ? history.slice(0, INITIAL_VISIBLE_SESSIONS) : history;
 
   return (
     <section className="space-y-3 rounded-2xl border-2 border-black bg-surface p-5">
@@ -84,9 +107,22 @@ export function PlayerActivityView({
         history.length === 0 ? (
           <p className="text-sm font-bold text-neutral-600">{emptyMessage}</p>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-6">
-            {history.map((item) => renderSessionRow(item, showSessionLinks, false))}
-          </div>
+          <>
+            <DividedList columns={2} id="past-sessions-list">
+              {visibleHistory.map((item) => renderSessionRow(item, showSessionLinks, false))}
+            </DividedList>
+            {canCollapse && (
+              <ShowMoreToggle
+                variant="solid"
+                expanded={expanded}
+                onToggle={() => setExpanded((prev) => !prev)}
+                collapsedLabel={`View all ${history.length} sessions`}
+                expandedLabel="Show fewer"
+                ariaControls="past-sessions-list"
+                testId="past-sessions-toggle"
+              />
+            )}
+          </>
         )
       ) : (
         <ActivityCalendar

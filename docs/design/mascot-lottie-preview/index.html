@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Relly dotLottie Preview</title>
+  <style>
+    :root {
+      --canvas: #f5f3eb;
+      --surface: #ffffff;
+      --ink: #111111;
+      --muted: #555555;
+      --accent: #a2dd25;
+      --accent-soft: #eef8d3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--ink);
+    }
+    h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .group {
+      display: inline-flex;
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .group button, .action-btn {
+      appearance: none;
+      border: 0;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 12px;
+      cursor: pointer;
+    }
+    .group button + button { border-left: 2px solid var(--ink); }
+    .group button[aria-pressed="true"] { background: var(--accent); }
+    .action-btn {
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      box-shadow: 2px 2px 0 var(--ink);
+      transition: transform 0.08s ease;
+    }
+    .action-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+    .action-btn.primary { background: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pose-name { font-size: 16px; font-weight: 800; }
+    .meta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .stage {
+      height: 184px;
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      background: var(--canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .stage.hoverable { cursor: pointer; }
+    .player {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .player svg, .player img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .card-footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .scrubber {
+      flex: 1;
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+    .mini-btn {
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+    .mini-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .error-banner {
+      display: none;
+      padding: 12px 14px;
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      background: #fee2e2;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Relly dotLottie Preview</h1>
+        <p class="subtitle">Local preview of all 10 <code>public/mascot-lottie/*.lottie</code> files via <code>lottie-web</code>.</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="action-btn primary" id="replayAllBtn" type="button">Replay All</button>
+        <button class="action-btn" id="pauseAllBtn" type="button">Pause All</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner"></div>
+
+    <div class="controls">
+      <div class="group" role="group" aria-label="Playback behavior">
+        <button type="button" data-mode="duolingo" aria-pressed="true">Duolingo Defaults</button>
+        <button type="button" data-mode="loop" aria-pressed="false">Loop All</button>
+        <button type="button" data-mode="svg" aria-pressed="false">Static SVG</button>
+      </div>
+
+      <div class="group" role="group" aria-label="Preview size">
+        <button type="button" data-size="48" aria-pressed="false">xs</button>
+        <button type="button" data-size="80" aria-pressed="false">sm</button>
+        <button type="button" data-size="112" aria-pressed="false">md</button>
+        <button type="button" data-size="144" aria-pressed="true">lg</button>
+        <button type="button" data-size="176" aria-pressed="false">xl</button>
+      </div>
+
+      <div class="group" role="group" aria-label="Playback speed">
+        <button type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button type="button" data-speed="1.5" aria-pressed="false">1.5×</button>
+      </div>
+    </div>
+
+    <div class="status" id="statusLine">Loading .lottie files…</div>
+    <main class="grid" id="grid"></main>
+  </div>
+
+  <script src="/node_modules/lottie-web/build/player/lottie_svg.min.js"></script>
+  <script>
+    const POSES = [
+      { id: "short", mode: "hover", note: "Hover / tap" },
+      { id: "wave", mode: "once", note: "Play once → idle" },
+      { id: "peek", mode: "once", note: "Play once → idle" },
+      { id: "celebrate", mode: "once", note: "Play once → idle" },
+      { id: "hyped", mode: "once", note: "Play once → idle" },
+      { id: "running", mode: "loop", note: "Loop" },
+      { id: "training", mode: "loop", note: "Loop" },
+      { id: "confused", mode: "loop", note: "Loop" },
+      { id: "tired", mode: "loop", note: "Loop" },
+      { id: "sad", mode: "loop", note: "Loop" },
+    ];
+
+    const state = {
+      viewMode: "duolingo", // duolingo | loop | svg
+      sizePx: 144,
+      speed: 1,
+      paused: false,
+    };
+
+    const cards = [];
+
+    // Minimal dotLottie (.lottie) ZIP unpacker using DecompressionStream("deflate-raw")
+    async function unpackDotLottie(buffer) {
+      const view = new DataView(buffer);
+      const dec = new TextDecoder();
+      let eocd = -1;
+      for (let i = view.byteLength - 22; i >= Math.max(0, view.byteLength - 65557); i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd === -1) throw new Error("Invalid .lottie ZIP archive");
+      const count = view.getUint16(eocd + 10, true);
+      let ptr = view.getUint32(eocd + 16, true);
+      const entries = new Map();
+      for (let i = 0; i < count; i++) {
+        const method = view.getUint16(ptr + 10, true);
+        const compSize = view.getUint32(ptr + 20, true);
+        const nameLen = view.getUint16(ptr + 28, true);
+        const extraLen = view.getUint16(ptr + 30, true);
+        const commentLen = view.getUint16(ptr + 32, true);
+        const lhOffset = view.getUint32(ptr + 42, true);
+        const name = dec.decode(new Uint8Array(buffer, ptr + 46, nameLen));
+        entries.set(name, { method, compSize, lhOffset });
+        ptr += 46 + nameLen + extraLen + commentLen;
+      }
+      async function readText(entry) {
+        const lh = entry.lhOffset;
+        const nLen = view.getUint16(lh + 26, true);
+        const eLen = view.getUint16(lh + 28, true);
+        const raw = new Uint8Array(buffer, lh + 30 + nLen + eLen, entry.compSize);
+        if (entry.method === 0) return dec.decode(raw);
+        const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        return dec.decode(await new Response(stream).arrayBuffer());
+      }
+      let target = null;
+      if (entries.has("manifest.json")) {
+        const manifest = JSON.parse(await readText(entries.get("manifest.json")));
+        const id = manifest.animations?.[0]?.id;
+        if (id && entries.has(`animations/${id}.json`)) target = `animations/${id}.json`;
+      }
+      if (!target) {
+        for (const k of entries.keys()) {
+          if (k.startsWith("animations/") && k.endsWith(".json")) { target = k; break; }
+        }
+      }
+      return JSON.parse(await readText(entries.get(target)));
+    }
+
+    function mountCardAnimation(card) {
+      if (card.anim) {
+        card.anim.destroy();
+        card.anim = null;
+      }
+      card.player.replaceChildren();
+      card.player.style.width = `${state.sizePx}px`;
+      card.player.style.height = `${state.sizePx}px`;
+
+      if (state.viewMode === "svg") {
+        const img = document.createElement("img");
+        img.src = `/public/mascot-svg/${card.pose.id}.svg`;
+        img.alt = card.pose.id;
+        card.player.appendChild(img);
+        card.scrubber.disabled = true;
+        card.stage.classList.remove("hoverable");
+        return;
+      }
+
+      const shouldLoop = state.viewMode === "loop" ? true : card.pose.mode === "loop";
+      const isHover = state.viewMode === "duolingo" && card.pose.mode === "hover";
+      card.stage.classList.toggle("hoverable", isHover);
+      card.scrubber.disabled = false;
+
+      const anim = window.lottie.loadAnimation({
+        container: card.player,
+        renderer: "svg",
+        loop: shouldLoop,
+        autoplay: !isHover && !state.paused,
+        animationData: structuredClone(card.animationData),
+      });
+      anim.setSpeed(state.speed);
+      if (isHover) anim.goToAndStop(0, true);
+
+      const totalFrames = Math.max(1, Math.round(card.animationData.op));
+      card.scrubber.max = String(totalFrames);
+      anim.addEventListener("enterFrame", (ev) => {
+        const f = Math.round(ev.currentTime || 0);
+        if (!card.scrubbing) card.scrubber.value = String(f);
+        card.frameLabel.textContent = `${f}/${totalFrames}f`;
+      });
+
+      card.anim = anim;
+    }
+
+    async function init() {
+      const grid = document.getElementById("grid");
+      const statusLine = document.getElementById("statusLine");
+      const errorBanner = document.getElementById("errorBanner");
+
+      if (window.location.protocol === "file:") {
+        errorBanner.style.display = "block";
+        errorBanner.innerHTML =
+          'Open this page via the local server so it can fetch <code>.lottie</code> files: run <code>npm run mockup-board</code> and visit <strong>http://localhost:4173/docs/design/mascot-lottie-preview/</strong>.';
+        statusLine.textContent = "Waiting for local HTTP server…";
+        return;
+      }
+
+      let totalBytes = 0;
+
+      for (const pose of POSES) {
+        const el = document.createElement("article");
+        el.className = "card";
+        el.innerHTML = `
+          <div class="card-head">
+            <span class="pose-name">${pose.id}</span>
+            <span class="meta">${pose.note}</span>
+          </div>
+          <div class="stage"><div class="player"></div></div>
+          <div class="card-footer">
+            <button class="mini-btn" type="button">Replay</button>
+            <input class="scrubber" type="range" min="0" max="60" value="0" aria-label="Scrub ${pose.id}" />
+            <span class="meta frame-label">0/0f</span>
+          </div>
+          <div class="meta size-label">Loading…</div>
+        `;
+        grid.appendChild(el);
+
+        const card = {
+          pose,
+          el,
+          stage: el.querySelector(".stage"),
+          player: el.querySelector(".player"),
+          replayBtn: el.querySelector(".mini-btn"),
+          scrubber: el.querySelector(".scrubber"),
+          frameLabel: el.querySelector(".frame-label"),
+          sizeLabel: el.querySelector(".size-label"),
+          anim: null,
+          animationData: null,
+          scrubbing: false,
+        };
+        cards.push(card);
+
+        const res = await fetch(`/public/mascot-lottie/${pose.id}.lottie`);
+        if (!res.ok) throw new Error(`Failed to fetch ${pose.id}.lottie (${res.status})`);
+        const buf = await res.arrayBuffer();
+        totalBytes += buf.byteLength;
+        card.animationData = await unpackDotLottie(buf);
+
+        const durSec = (card.animationData.op / card.animationData.fr).toFixed(2);
+        card.sizeLabel.textContent = `${(buf.byteLength / 1024).toFixed(1)} KB · ${durSec}s @ ${card.animationData.fr}fps`;
+
+        card.replayBtn.addEventListener("click", () => {
+          if (card.anim) card.anim.goToAndPlay(0, true);
+        });
+        card.stage.addEventListener("pointerenter", () => {
+          if (state.viewMode === "duolingo" && pose.mode === "hover" && card.anim) {
+            card.anim.goToAndPlay(0, true);
+          }
+        });
+        card.stage.addEventListener("click", () => {
+          if (card.anim) card.anim.goToAndPlay(0, true);
+        });
+        card.scrubber.addEventListener("input", () => {
+          card.scrubbing = true;
+          if (card.anim) card.anim.goToAndStop(Number(card.scrubber.value), true);
+        });
+        card.scrubber.addEventListener("change", () => {
+          card.scrubbing = false;
+        });
+
+        mountCardAnimation(card);
+      }
+
+      statusLine.textContent = `Loaded 10 dotLottie files (${(totalBytes / 1024).toFixed(1)} KB total). Click any card to replay.`;
+    }
+
+    document.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.viewMode = btn.dataset.mode;
+        document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        cards.forEach(mountCardAnimation);
+      });
+    });
+
+    document.querySelectorAll("[data-size]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.sizePx = Number(btn.dataset.size);
+        document.querySelectorAll("[data-size]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        cards.forEach((c) => {
+          c.player.style.width = `${state.sizePx}px`;
+          c.player.style.height = `${state.sizePx}px`;
+        });
+      });
+    });
+
+    document.querySelectorAll("[data-speed]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.speed = Number(btn.dataset.speed);
+        document.querySelectorAll("[data-speed]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        cards.forEach((c) => c.anim?.setSpeed(state.speed));
+      });
+    });
+
+    document.getElementById("replayAllBtn").addEventListener("click", () => {
+      state.paused = false;
+      document.getElementById("pauseAllBtn").textContent = "Pause All";
+      cards.forEach((c) => c.anim?.goToAndPlay(0, true));
+    });
+
+    document.getElementById("pauseAllBtn").addEventListener("click", (ev) => {
+      state.paused = !state.paused;
+      ev.currentTarget.textContent = state.paused ? "Resume All" : "Pause All";
+      cards.forEach((c) => (state.paused ? c.anim?.pause() : c.anim?.play()));
+    });
+
+    init().catch((err) => {
+      const errorBanner = document.getElementById("errorBanner");
+      errorBanner.style.display = "block";
+      errorBanner.textContent = String(err);
+    });
+  </script>
+</body>
+</html>

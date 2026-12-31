@@ -1,10 +1,10 @@
-export type ProfileTab = "overview" | "insights" | "matchups" | "activity";
+export type ProfileTab = "overview" | "activity" | "insights" | "matchups";
 
 export const VALID_PROFILE_TABS: readonly ProfileTab[] = [
   "overview",
+  "activity",
   "insights",
   "matchups",
-  "activity",
 ];
 
 export function parseProfileTab(raw: string | undefined): ProfileTab {

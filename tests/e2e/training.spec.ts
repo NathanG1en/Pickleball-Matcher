@@ -68,9 +68,8 @@ test("records solo and group challenge attempts and displays personal bests", as
   await levelFilters.getByRole("button", { name: "All Levels", exact: true }).click();
   await expect(page).not.toHaveURL(/level=/);
 
-  // The owner's Practice Profile scores the logged skill and links into filtered training
-  await page.goto("/players");
-  await page.getByTestId("profile-tab-insights").click();
+  // The owner's Practice Profile under Your Training scores the logged skill and links into filtered training
+  await page.goto("/training");
   const practice = page.getByTestId("practice-profile");
   await expect(practice).toBeVisible();
   // Collapsed by default: the summary shows, the skill list is hidden until opened

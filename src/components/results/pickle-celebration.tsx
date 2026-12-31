@@ -9,8 +9,9 @@ export function isPickleScore(team1Score: number | null, team2Score: number | nu
 
 /** Mount only after a successful score save; historical scores never trigger it. */
 export function PickleCelebration() {
-  const artRef = useRef<HTMLImageElement>(null);
+  const artRef = useRef<HTMLSpanElement>(null);
   const [dismissed, setDismissed] = useState(false);
+  const [replayCount, setReplayCount] = useState(0);
 
   useEffect(() => {
     const art = artRef.current;
@@ -22,6 +23,7 @@ export function PickleCelebration() {
     const art = artRef.current;
     if (!art || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (art.dataset.motion !== "wiggle") art.dataset.motion = "wiggle";
+    setReplayCount((c) => c + 1);
   };
 
   if (dismissed) return null;
@@ -34,6 +36,7 @@ export function PickleCelebration() {
           ref={artRef}
           pose="hyped"
           size="sm"
+          replaySignal={replayCount}
           data-testid="pickle-mascot"
           data-motion="still"
           className="pickle-mascot"

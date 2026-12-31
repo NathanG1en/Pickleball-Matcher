@@ -23,12 +23,16 @@ export class PostgresRecapQueries extends PostgresArea implements RecapQueries {
       ), results as (
         select mp.player_id, s.id as session_id,
           count(*) filter (where
-            (mp.team = 1 and m.team1_score > m.team2_score) or
-            (mp.team = 2 and m.team2_score > m.team1_score)
+            coalesce(m.rated, true) = true and (
+              (mp.team = 1 and m.team1_score > m.team2_score) or
+              (mp.team = 2 and m.team2_score > m.team1_score)
+            )
           )::int as wins,
           count(*) filter (where
-            (mp.team = 1 and m.team1_score < m.team2_score) or
-            (mp.team = 2 and m.team2_score < m.team1_score)
+            coalesce(m.rated, true) = true and (
+              (mp.team = 1 and m.team1_score < m.team2_score) or
+              (mp.team = 2 and m.team2_score < m.team1_score)
+            )
           )::int as losses,
           (array_agg(mp.rating_after order by m.completed_at desc, m.id desc)
             filter (where mp.rating_after is not null and m.rated = true))[1] as rating
