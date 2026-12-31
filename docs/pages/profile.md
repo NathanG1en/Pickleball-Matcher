@@ -11,7 +11,7 @@ The player profile page is where athletes can review their rating, track their g
 
 ## Profile Sections
 
-The profile header card (plus the owner-only Recovery Email banner and non-owner Mutual Chemistry strip) stays visible at the top, followed by a 4-tab bar (**Overview**, **Insights**, **Matchups**, **Activity**, synced via `?tab=`) so players can explore deeper stats without a crowded vertical scroll. On mobile, once the profile header scrolls out of view, a slim contextual header glides in with the player's mini avatar, display name, `@username`, optional compact Back button (on other players' profiles), and lime DUPR rating pill (when rating stats are visible), with the pill tab bar docking cleanly underneath:
+The profile header card (plus the owner-only Recovery Email banner and non-owner Mutual Chemistry strip) stays visible at the top inside a wide desktop container (`lg:max-w-6xl`), followed by a 4-tab bar (**Overview**, **Insights**, **Matchups**, **Activity**, synced via `?tab=`). Each tab adapts into a balanced 2D multi-column dashboard on desktop (`lg:`) while staying single-column on mobile. On mobile, once the profile header scrolls out of view, a slim contextual header glides in with the player's mini avatar, display name, `@username`, optional compact Back button (on other players' profiles), and lime DUPR rating pill (when rating stats are visible), with the pill tab bar docking cleanly underneath:
 
 1. **Header & Identity** *(always visible above tabs)*:
    - **Avatar & Display Name**: A circular pastel avatar displaying the player's initials (or chosen icon) sits in the top-left of the profile header above the display name (rendered in its original capitalization without forced uppercase). In owner mode, a small black pencil button in a white circle on the bottom-right corner of the avatar opens a customization sheet (bottom sheet on mobile, centered modal on desktop) where the player can choose between their initials or an icon and pick a pastel background color.
@@ -21,25 +21,25 @@ The profile header card (plus the owner-only Recovery Email banner and non-owner
    - **Mutual Chemistry**: When another signed-in player views the profile (and chemistry is visible), displays mutual partner chemistry between the viewer and the profile owner right above the tabs.
    - **Owner Controls**: "Edit Profile" button to enter edit mode, and three-dot options menu (`···`) with "Settings", "Replay Tutorial", and "Log Out".
 
-2. **Overview Tab (`?tab=overview`, default)**:
+2. **Overview Tab (`?tab=overview`, default)** *(desktop `lg:grid-cols-12`: 7-col left rail for Stats/Recap/Spotlight, 5-col right rail for Groups)*:
    - **Overall Stats**: Unified 3-column stat bar showing total **Sessions**, **Wins**, and **Losses** across all groups, paired with a bottom **Win Rate** percentage and lime progress bar. Displays "Stats Private" if rating & stats are hidden.
    - **Recap link (owner only)**: On `/players` and on their own `/players/[username]`, signed-in players see a lime **Your 2026 Recap** link card opening [`/recap`](recap.md).
    - **Chemistry Spotlight**: Lime-to-yellow gradient card highlighting the player's #1 chemistry partner with matches played together and synergy boost (or "No Partner Yet" / "Chemistry Private").
    - **My Groups / Groups**: Clean white bordered card listing all groups where the player is an active member or organizer, with quick links (+ "Create" and "Find groups" for owner; or "Groups Private").
 
-3. **Insights Tab (`?tab=insights`)**:
+3. **Insights Tab (`?tab=insights`)** *(desktop `lg:grid-cols-12`: 7-col **Score History Chart** beside 5-col **Stats**, with **Practice Profile** spanning full width below in a 2-column hexagon + skill-bars layout)*:
    - **Score History Chart**: Visual trend of rating progression over time across completed sessions with the shared **W | M | 3M | All** `SegmentedTabs` switcher inline beside the heading, interactive swipe/hover scrubbing, and a first-session starting-point note. Hidden if rating & stats are private.
    - **Stats**: Editorial flat-hairline **Stats** card with the matching **W | M | 3M | All** `SegmentedTabs` switcher showing **Win Rate** (with inline trend vs. the previous window), **Games** (`W–L`), **Avg Margin** (with inline trend or average score for–against), **Clutch (≤2 pts)**, **Rating Trend** (window DUPR delta & peak), **Best Streak**, and **Pickles (11–0)**. Hidden if rating & stats are private.
    - **Practice Profile (owner only)**: Collapsed-by-default disclosure card with the 30-day **Practice Balance** hexagon, **Personal Progress** skill bars (`New PR`, `↑ Improving`, `→ Steady`, `↓ Dipping`) linking to `/training?category=[skill]`, and focus suggestion.
 
-4. **Matchups Tab (`?tab=matchups`)**:
+4. **Matchups Tab (`?tab=matchups`)** *(desktop `lg:grid-cols-12`: full-width 2-column **Head-to-Head Rivals** row above side-by-side **Top Partners** and **Most Played With** columns)*:
    - **Top Partners**: Up to 5 registered partners ranked by synergy score, showing games together and win rate.
    - **Head-to-Head Rivals**: **Toughest Opponent** (lowest win rate across 2+ games) and **Best Matchup** (highest win rate across 2+ games) with exact `W–L` records and profile links.
    - **Most Played With**: Up to 5 most frequent registered teammates with games played and win rate.
    - **Privacy fallback**: Displays "Chemistry Private" if the player has hidden partner chemistry.
 
 5. **Activity Tab (`?tab=activity`)**:
-   - **Past Sessions**: Chronological session **List | Calendar** view displaying date, group name, session type (Regular or Open Play), and win/loss match records, with direct links (`?from=profile`) for the owner. Displays "Past Sessions Private" if activity history is hidden.
+   - **Past Sessions**: Chronological session **List | Calendar** view (rendered as a 2-column grid in List view on desktop `lg:`) displaying date, group name, session type (Regular or Open Play), and win/loss match records, with direct links (`?from=profile`) for the owner. Displays "Past Sessions Private" if activity history is hidden.
 
 ## Edit Profile Mode
 

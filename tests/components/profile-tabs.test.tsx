@@ -60,6 +60,9 @@ describe("ProfileTabs & Insight Cards", () => {
     expect(partnersHtml).not.toContain("Favorite Matchup");
     expect(partnersHtml).toContain("@taylor");
     expect(partnersHtml).toContain("@sam");
+    expect(partnersHtml).toContain("lg:grid-cols-12");
+    expect(partnersHtml).toContain("lg:col-span-6");
+    expect(partnersHtml).toContain("lg:grid-cols-2");
     expect(partnersHtml).not.toContain("shadow-[");
   });
 

@@ -72,36 +72,44 @@ export default async function PlayerProfilePage({
   );
 
   const overviewContent = (
-    <div className="space-y-5">
-      <OverallStatsCard
-        sessionCount={sessionCount}
-        wins={wins}
-        losses={losses}
-        winRatePercent={winRatePercent}
-      />
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="space-y-5 lg:col-span-7">
+        <OverallStatsCard
+          sessionCount={sessionCount}
+          wins={wins}
+          losses={losses}
+          winRatePercent={winRatePercent}
+        />
 
-      {canViewRecap(account.username) && <ProfileRecapLinkCard year={RECAP_YEAR} />}
+        {canViewRecap(account.username) && <ProfileRecapLinkCard year={RECAP_YEAR} />}
 
-      {partnerSpotlight}
+        {partnerSpotlight}
+      </div>
 
-      <ProfileGroupsCard
-        title="My Groups"
-        groups={groups}
-        showOwnerActions={true}
-        emptyMessage="You haven't joined any groups yet."
-      />
+      <div className="space-y-5 lg:col-span-5">
+        <ProfileGroupsCard
+          title="My Groups"
+          groups={groups}
+          showOwnerActions={true}
+          emptyMessage="You haven't joined any groups yet."
+        />
+      </div>
     </div>
   );
 
   const insightsContent = (
-    <div className="space-y-5">
-      <section className="rounded-2xl border-2 border-black bg-surface p-5">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <section className="rounded-2xl border-2 border-black bg-surface p-5 lg:col-span-7">
         <ScoreHistoryChart history={history} startingRating={account.initialRating} />
       </section>
 
-      <PersonalStatsDashboard data={dashboard} />
+      <div className="lg:col-span-5">
+        <PersonalStatsDashboard data={dashboard} />
+      </div>
 
-      <PracticeProfileCard profile={practiceProfile} />
+      <div className="lg:col-span-12">
+        <PracticeProfileCard profile={practiceProfile} />
+      </div>
     </div>
   );
 
@@ -129,7 +137,7 @@ export default async function PlayerProfilePage({
 
   return (
     <main className="min-h-dvh p-4 sm:p-6 lg:p-8 pb-24">
-      <section className="mx-auto max-w-2xl lg:max-w-4xl space-y-5">
+      <section className="mx-auto max-w-2xl lg:max-w-6xl space-y-5">
         <ProfileScrollHeader
           name={account.name}
           username={account.username}

@@ -75,13 +75,48 @@ export function PartnersInsightsSection({
     readonly favorite: RivalInsight | null;
   };
 }) {
+  const hasBothPartnerLists = topChemistryPartners.length > 0 && mostPlayedPartners.length > 0;
   const hasAnyPartners = topChemistryPartners.length > 0 || mostPlayedPartners.length > 0;
+  const hasBothRivals = Boolean(rivals.toughest && rivals.favorite);
   const hasRivals = Boolean(rivals.toughest || rivals.favorite);
 
   return (
-    <div className="space-y-5" data-testid="profile-partners-insights">
+    <div
+      className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
+      data-testid="profile-partners-insights"
+    >
+      {hasRivals && (
+        <section className="rounded-2xl border-2 border-black bg-surface p-5 space-y-2 lg:col-span-12">
+          <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
+            Head-to-Head Rivals
+          </h2>
+          <div
+            className={
+              hasBothRivals
+                ? "grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-divider"
+                : "divide-y divide-divider"
+            }
+          >
+            {rivals.toughest && (
+              <div className={hasBothRivals ? "lg:pr-6" : undefined}>
+                <RivalCard label="Toughest Opponent" rival={rivals.toughest} />
+              </div>
+            )}
+            {rivals.favorite && (
+              <div className={hasBothRivals ? "lg:pl-6" : undefined}>
+                <RivalCard label="Best Matchup" rival={rivals.favorite} />
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       {topChemistryPartners.length > 0 && (
-        <section className="rounded-2xl border-2 border-black bg-surface p-5 space-y-2">
+        <section
+          className={`rounded-2xl border-2 border-black bg-surface p-5 space-y-2 ${
+            hasBothPartnerLists ? "lg:col-span-6" : "lg:col-span-12"
+          }`}
+        >
           <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
             Top Partners
           </h2>
@@ -93,24 +128,12 @@ export function PartnersInsightsSection({
         </section>
       )}
 
-      {hasRivals && (
-        <section className="rounded-2xl border-2 border-black bg-surface p-5 space-y-2">
-          <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
-            Head-to-Head Rivals
-          </h2>
-          <div className="divide-y divide-divider">
-            {rivals.toughest && (
-              <RivalCard label="Toughest Opponent" rival={rivals.toughest} />
-            )}
-            {rivals.favorite && (
-              <RivalCard label="Best Matchup" rival={rivals.favorite} />
-            )}
-          </div>
-        </section>
-      )}
-
       {mostPlayedPartners.length > 0 && (
-        <section className="rounded-2xl border-2 border-black bg-surface p-5 space-y-2">
+        <section
+          className={`rounded-2xl border-2 border-black bg-surface p-5 space-y-2 ${
+            hasBothPartnerLists ? "lg:col-span-6" : "lg:col-span-12"
+          }`}
+        >
           <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
             Most Played With
           </h2>
@@ -123,7 +146,7 @@ export function PartnersInsightsSection({
       )}
 
       {!hasAnyPartners && !hasRivals && (
-        <section className="rounded-2xl border-2 border-dashed border-black bg-surface p-6 text-center space-y-1">
+        <section className="rounded-2xl border-2 border-dashed border-black bg-surface p-6 text-center space-y-1 lg:col-span-12">
           <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
             No matchup history yet
           </h2>

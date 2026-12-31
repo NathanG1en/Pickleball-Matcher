@@ -84,7 +84,9 @@ export function PlayerActivityView({
         history.length === 0 ? (
           <p className="text-sm font-bold text-neutral-600">{emptyMessage}</p>
         ) : (
-          <div>{history.map((item) => renderSessionRow(item, showSessionLinks, false))}</div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-6">
+            {history.map((item) => renderSessionRow(item, showSessionLinks, false))}
+          </div>
         )
       ) : (
         <ActivityCalendar

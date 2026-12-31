@@ -189,96 +189,106 @@ export default async function PlayerPublicProfilePage({
   const currentRating = targetAccount.rating ?? targetAccount.initialRating;
 
   const overviewContent = (
-    <div className="space-y-5">
-      {canViewRatingStats ? (
-        <OverallStatsCard
-          sessionCount={sessionCount}
-          wins={wins}
-          losses={losses}
-          winRatePercent={winRatePercent}
-        />
-      ) : (
-        <section className="rounded-2xl border-2 border-black bg-surface p-5 text-center flex flex-col justify-center items-center">
-          <LockIcon className="h-5 w-5 text-neutral-600 mb-1" />
-          <h2 className="font-display text-lg font-black uppercase text-neutral-800">Stats Private</h2>
-          <p className="text-xs font-bold text-neutral-600">Performance stats are hidden by player.</p>
-        </section>
-      )}
-
-      {isOwner && canViewRecap(targetAccount.username) && (
-        <ProfileRecapLinkCard year={RECAP_YEAR} />
-      )}
-
-      <div>
-        {!canViewChemistry ? (
-          <section className="rounded-2xl border-2 border-black bg-surface p-5 flex flex-col justify-center">
-            <div>
-              <div className="flex items-center gap-1.5">
-                <p className="font-subtitle text-xs font-extrabold text-neutral-600">Chemistry Spotlight</p>
-                <LockIcon className="h-3 w-3 text-neutral-600" />
-              </div>
-              <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">Chemistry Private</h2>
-              <p className="mt-1 text-xs font-bold text-neutral-600">
-                @{targetAccount.username} has chosen to keep their partner chemistry private.
-              </p>
-            </div>
-          </section>
-        ) : bestPartner ? (
-          <BestPartnerCard
-            username={bestPartner.username}
-            synergyScore={bestPartner.synergyScore}
-            matchesPlayed={bestPartner.matchesPlayed}
-            linkToProfile={true}
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="space-y-5 lg:col-span-7">
+        {canViewRatingStats ? (
+          <OverallStatsCard
+            sessionCount={sessionCount}
+            wins={wins}
+            losses={losses}
+            winRatePercent={winRatePercent}
           />
         ) : (
-          <NoPartnerYetCard
-            message={
-              isOwner
-                ? "Play doubles with other registered users to see who you click with."
-                : "This player hasn't played enough doubles games to show chemistry."
-            }
+          <section className="rounded-2xl border-2 border-black bg-surface p-5 text-center flex flex-col justify-center items-center">
+            <LockIcon className="h-5 w-5 text-neutral-600 mb-1" />
+            <h2 className="font-display text-lg font-black uppercase text-neutral-800">Stats Private</h2>
+            <p className="text-xs font-bold text-neutral-600">Performance stats are hidden by player.</p>
+          </section>
+        )}
+
+        {isOwner && canViewRecap(targetAccount.username) && (
+          <ProfileRecapLinkCard year={RECAP_YEAR} />
+        )}
+
+        <div>
+          {!canViewChemistry ? (
+            <section className="rounded-2xl border-2 border-black bg-surface p-5 flex flex-col justify-center">
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <p className="font-subtitle text-xs font-extrabold text-neutral-600">Chemistry Spotlight</p>
+                  <LockIcon className="h-3 w-3 text-neutral-600" />
+                </div>
+                <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">Chemistry Private</h2>
+                <p className="mt-1 text-xs font-bold text-neutral-600">
+                  @{targetAccount.username} has chosen to keep their partner chemistry private.
+                </p>
+              </div>
+            </section>
+          ) : bestPartner ? (
+            <BestPartnerCard
+              username={bestPartner.username}
+              synergyScore={bestPartner.synergyScore}
+              matchesPlayed={bestPartner.matchesPlayed}
+              linkToProfile={true}
+            />
+          ) : (
+            <NoPartnerYetCard
+              message={
+                isOwner
+                  ? "Play doubles with other registered users to see who you click with."
+                  : "This player hasn't played enough doubles games to show chemistry."
+              }
+            />
+          )}
+        </div>
+      </div>
+
+      <div className="space-y-5 lg:col-span-5">
+        {!canViewGroupMemberships ? (
+          <section className="rounded-2xl border-2 border-black bg-neutral-100 p-5">
+            <div className="mb-2 flex items-center gap-2">
+              <LockIcon className="h-4 w-4 text-neutral-600" />
+              <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-neutral-800">Groups</h2>
+            </div>
+            <p className="text-sm font-bold text-neutral-600">
+              @{targetAccount.username} has chosen to keep their group memberships private.
+            </p>
+          </section>
+        ) : (
+          <ProfileGroupsCard
+            title={isOwner ? "My Groups" : "Groups"}
+            groups={groups}
+            showOwnerActions={isOwner}
+            emptyMessage={isOwner ? "You haven't joined any groups yet." : "No groups joined yet."}
           />
         )}
       </div>
-
-      {!canViewGroupMemberships ? (
-        <section className="rounded-2xl border-2 border-black bg-neutral-100 p-5">
-          <div className="mb-2 flex items-center gap-2">
-            <LockIcon className="h-4 w-4 text-neutral-600" />
-            <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-neutral-800">Groups</h2>
-          </div>
-          <p className="text-sm font-bold text-neutral-600">
-            @{targetAccount.username} has chosen to keep their group memberships private.
-          </p>
-        </section>
-      ) : (
-        <ProfileGroupsCard
-          title={isOwner ? "My Groups" : "Groups"}
-          groups={groups}
-          showOwnerActions={isOwner}
-          emptyMessage={isOwner ? "You haven't joined any groups yet." : "No groups joined yet."}
-        />
-      )}
     </div>
   );
 
   const insightsContent = (
-    <div className="space-y-5">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       {canViewRatingStats ? (
         <>
-          <section className="rounded-2xl border-2 border-black bg-surface p-5">
+          <section className="rounded-2xl border-2 border-black bg-surface p-5 lg:col-span-7">
             <ScoreHistoryChart history={history} startingRating={targetAccount.initialRating} />
           </section>
-          <PersonalStatsDashboard data={dashboard} />
+          <div className="lg:col-span-5">
+            <PersonalStatsDashboard data={dashboard} />
+          </div>
         </>
       ) : (
-        <section className="rounded-2xl border-2 border-black bg-surface p-5 text-center flex flex-col justify-center items-center">
+        <section className="rounded-2xl border-2 border-black bg-surface p-5 text-center flex flex-col justify-center items-center lg:col-span-12">
           <LockIcon className="h-5 w-5 text-neutral-600 mb-1" />
           <h2 className="font-display text-lg font-black uppercase text-neutral-800">Stats Private</h2>
           <p className="text-xs font-bold text-neutral-600">Performance stats are hidden by player.</p>
         </section>
       )}
-      {isOwner && practiceProfile && <PracticeProfileCard profile={practiceProfile} />}
+      {isOwner && practiceProfile && (
+        <div className="lg:col-span-12">
+          <PracticeProfileCard profile={practiceProfile} />
+        </div>
+      )}
     </div>
   );
 
@@ -331,7 +341,7 @@ export default async function PlayerPublicProfilePage({
 
   return (
     <main className="min-h-dvh p-4 sm:p-6 lg:p-8 pb-24">
-      <div className="mx-auto max-w-2xl lg:max-w-4xl space-y-5">
+      <div className="mx-auto max-w-2xl lg:max-w-6xl space-y-5">
         <ProfileScrollHeader
           name={targetAccount.name}
           username={targetAccount.username}
