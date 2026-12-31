@@ -66,9 +66,9 @@ function InlineTrend({
   if (value === null) {
     if (!showEmptyDash) return null;
     return (
-      <p className="font-mono text-xs font-semibold leading-tight text-neutral-600">
+      <span className="text-xs font-semibold leading-none text-neutral-500 tabular-nums">
         —
-      </p>
+      </span>
     );
   }
   const magnitude = compact
@@ -76,22 +76,22 @@ function InlineTrend({
     : Math.abs(value).toFixed(decimals);
   if (value === 0) {
     return (
-      <p className="font-mono text-xs font-semibold leading-tight text-neutral-600">
+      <span className="text-xs font-semibold leading-none text-neutral-600 tabular-nums">
         → {magnitude}
         {suffix}
-      </p>
+      </span>
     );
   }
   const positive = value > 0;
   return (
-    <p
-      className={`font-mono text-xs font-bold leading-tight ${
+    <span
+      className={`text-xs font-bold leading-none tabular-nums ${
         positive ? "text-emerald-700" : "text-rose-700"
       }`}
     >
       {positive ? "↑" : "↓"} {magnitude}
       {suffix}
-    </p>
+    </span>
   );
 }
 
@@ -107,6 +107,11 @@ export function PersonalStatsDashboard({
   const hasAnyAllTimeGames = data.ranges.all.gamesPlayed > 0;
   const sessionLabel = stats.sessionsPlayed === 1 ? "session" : "sessions";
   const gameLabel = stats.gamesPlayed === 1 ? "game" : "games";
+  const winBarPercent = Math.min(100, Math.max(0, stats.winRate ?? 0));
+  const expectedBarPercent =
+    stats.expectedWinRate !== null
+      ? Math.min(98, Math.max(2, stats.expectedWinRate))
+      : null;
 
   return (
     <section
@@ -147,55 +152,87 @@ export function PersonalStatsDashboard({
         </div>
       ) : (
         <DividedList>
-          {/* Row 1: Full-width hero Win Rate */}
-          <DividedListRow className="space-y-1.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-              Win Rate
-            </p>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <div className="flex items-baseline gap-2.5">
-                <p className="text-3xl font-black text-black tabular-nums leading-none">
+          {/* Hero Win Rate + Expected marker bar */}
+          <DividedListRow className="py-3.5 space-y-2.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="flex items-baseline gap-2.5 min-w-0">
+                <p className="font-display text-4xl font-black text-black tabular-nums leading-none">
                   {stats.winRate !== null ? `${stats.winRate}%` : "—"}
                 </p>
-                <InlineTrend
-                  value={stats.winRateTrend}
-                  decimals={1}
-                  suffix="%"
-                  compact
-                  showEmptyDash={selectedRange !== "all"}
+                <span className="text-sm font-bold text-neutral-600 tabular-nums">
+                  {stats.wins}W–{stats.losses}L
+                </span>
+              </div>
+
+              <InlineTrend
+                value={stats.winRateTrend}
+                decimals={1}
+                suffix="%"
+                compact
+                showEmptyDash={selectedRange !== "all"}
+              />
+            </div>
+
+            <div className="relative h-3">
+              <div className="h-full w-full rounded-full border-2 border-black bg-neutral-100 overflow-hidden">
+                <div
+                  className="h-full bg-accent transition-[width]"
+                  style={{ width: `${winBarPercent}%` }}
                 />
               </div>
-              <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                {stats.wins}W–{stats.losses}L
-              </p>
-            </div>
-          </DividedListRow>
-
-          {/* Row 2: 2-column Avg Opp Rating & Avg Point Diff */}
-          <DividedListRow className="grid grid-cols-2 divide-x-2 divide-neutral-100">
-            <div className="pr-4 space-y-1 min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                Avg Opp Rating
-              </p>
-              <p className="text-2xl font-black text-black tabular-nums leading-none">
-                {stats.avgOpponentDupr !== null ? stats.avgOpponentDupr.toFixed(2) : "—"}
-              </p>
-              {selectedRange !== "all" ? (
-                <InlineTrend value={stats.avgOpponentDuprTrend} decimals={2} showEmptyDash />
-              ) : (
-                <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                  {stats.avgOpponentDupr !== null ? "DUPR avg" : "No rated"}
-                </p>
+              {expectedBarPercent !== null && (
+                <span
+                  aria-hidden="true"
+                  title={`Expected win rate: ${stats.expectedWinRate}%`}
+                  className="pointer-events-none absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-black"
+                  style={{ left: `${expectedBarPercent}%` }}
+                />
               )}
             </div>
 
-            <div className="pl-4 space-y-1 min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                Avg Point Diff
-              </p>
-              <p className="text-2xl font-black text-black tabular-nums leading-none">
+            {stats.expectedWinRate !== null && stats.winRateVsExpected !== null && (
+              <div className="flex items-center justify-between gap-2 text-xs leading-tight">
+                <span className="font-semibold text-neutral-600 tabular-nums">
+                  {stats.expectedWinRate}% expected
+                </span>
+                <span
+                  className={`font-bold tabular-nums ${
+                    stats.winRateVsExpected > 0
+                      ? "text-emerald-700"
+                      : stats.winRateVsExpected < 0
+                        ? "text-rose-700"
+                        : "text-neutral-600"
+                  }`}
+                >
+                  {formatSigned(stats.winRateVsExpected, 1, "%")} vs. expected
+                </span>
+              </div>
+            )}
+          </DividedListRow>
+
+          {/* Box-score stat rows */}
+          <DividedListRow className="flex items-baseline justify-between gap-3 py-2.5">
+            <span className="text-sm font-bold text-neutral-700">Avg Opp Rating</span>
+            <div className="flex items-baseline gap-2.5 shrink-0">
+              <span className="font-display text-2xl font-black text-black tabular-nums leading-none">
+                {stats.avgOpponentDupr !== null ? stats.avgOpponentDupr.toFixed(2) : "—"}
+              </span>
+              {selectedRange !== "all" ? (
+                <InlineTrend value={stats.avgOpponentDuprTrend} decimals={2} showEmptyDash />
+              ) : (
+                stats.avgOpponentDupr !== null && (
+                  <span className="text-xs font-semibold text-neutral-600">DUPR</span>
+                )
+              )}
+            </div>
+          </DividedListRow>
+
+          <DividedListRow className="flex items-baseline justify-between gap-3 py-2.5">
+            <span className="text-sm font-bold text-neutral-700">Avg Point Diff</span>
+            <div className="flex items-baseline gap-2.5 shrink-0">
+              <span className="font-display text-2xl font-black text-black tabular-nums leading-none">
                 {stats.avgMargin !== null ? formatSigned(stats.avgMargin, 1) : "—"}
-              </p>
+              </span>
               {selectedRange !== "all" ? (
                 <InlineTrend
                   value={stats.avgMarginTrend}
@@ -207,128 +244,57 @@ export function PersonalStatsDashboard({
               ) : (
                 stats.avgScoreFor !== null &&
                 stats.avgScoreAgainst !== null && (
-                  <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                    {stats.avgScoreFor}–{stats.avgScoreAgainst} avg
-                  </p>
+                  <span className="text-xs font-semibold text-neutral-600 tabular-nums">
+                    {stats.avgScoreFor}–{stats.avgScoreAgainst}
+                  </span>
                 )
               )}
             </div>
           </DividedListRow>
 
-          {/* Row 3: Full-width Actual vs. Expected Performance formula */}
-          <DividedListRow className="space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-              Actual vs. Expected Performance
-            </p>
-            {stats.expectedWinRate !== null &&
-            stats.ratedWinRate !== null &&
-            stats.winRateVsExpected !== null ? (
-              <div className="flex items-end justify-between gap-2">
-                <div className="space-y-0.5 min-w-0">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-neutral-600">
-                    Expected
-                  </p>
-                  <p className="text-xl sm:text-2xl font-black text-neutral-700 tabular-nums leading-none">
-                    {stats.expectedWinRate}%
-                  </p>
-                </div>
-
-                <span
-                  aria-hidden="true"
-                  className="font-mono text-sm font-bold text-neutral-500 pb-0.5"
-                >
-                  →
-                </span>
-
-                <div className="space-y-0.5 min-w-0">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-neutral-600">
-                    Actual
-                  </p>
-                  <p className="text-xl sm:text-2xl font-black text-black tabular-nums leading-none">
-                    {stats.ratedWinRate}%
-                  </p>
-                </div>
-
-                <span
-                  aria-hidden="true"
-                  className="font-mono text-sm font-bold text-neutral-500 pb-0.5"
-                >
-                  =
-                </span>
-
-                <div className="space-y-0.5 min-w-0 text-right">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-neutral-600">
-                    Diff
-                  </p>
-                  <p
-                    className={`text-xl sm:text-2xl font-black tabular-nums leading-none ${
-                      stats.winRateVsExpected > 0
-                        ? "text-emerald-700"
-                        : stats.winRateVsExpected < 0
-                          ? "text-rose-700"
-                          : "text-black"
-                    }`}
-                  >
-                    {formatSigned(stats.winRateVsExpected, 1, "%")}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                No rated games
-              </p>
-            )}
-          </DividedListRow>
-
-          {/* Row 4: 2-column vs. Stronger Opponents & Close Games */}
-          <DividedListRow className="grid grid-cols-2 divide-x-2 divide-neutral-100">
-            <div className="pr-4 space-y-1 min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                vs. Stronger Opponents
-              </p>
-              <p className="text-2xl font-black text-black tabular-nums leading-none">
+          <DividedListRow className="flex items-baseline justify-between gap-3 py-2.5">
+            <span className="text-sm font-bold text-neutral-700">vs. Stronger Opponents</span>
+            <div className="flex items-baseline gap-2.5 shrink-0">
+              <span className="font-display text-2xl font-black text-black tabular-nums leading-none">
                 {stats.underdogWinRate !== null ? `${stats.underdogWinRate}%` : "—"}
-              </p>
-              <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                {underdogTotal > 0
-                  ? `${stats.underdogWins}W–${stats.underdogLosses}L`
-                  : "None yet"}
-              </p>
-            </div>
-
-            <div className="pl-4 space-y-1 min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                Close Games (±2 pts)
-              </p>
-              <p className="text-2xl font-black text-black tabular-nums leading-none">
-                {stats.closeWinRate !== null ? `${stats.closeWinRate}%` : "—"}
-              </p>
-              <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                {closeTotal > 0
-                  ? `${stats.closeWins}W–${stats.closeLosses}L`
-                  : "None yet"}
-              </p>
+              </span>
+              {underdogTotal > 0 && (
+                <span className="text-xs font-semibold text-neutral-600 tabular-nums">
+                  {stats.underdogWins}W–{stats.underdogLosses}L
+                </span>
+              )}
             </div>
           </DividedListRow>
 
-          {/* Row 5: Full-width Play Streak */}
-          <DividedListRow className="pb-0 space-y-1">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-              Play Streak
-            </p>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <p className="text-2xl font-black text-black tabular-nums leading-none">
+          <DividedListRow className="flex items-baseline justify-between gap-3 py-2.5">
+            <span className="text-sm font-bold text-neutral-700">Close Games (±2 pts)</span>
+            <div className="flex items-baseline gap-2.5 shrink-0">
+              <span className="font-display text-2xl font-black text-black tabular-nums leading-none">
+                {stats.closeWinRate !== null ? `${stats.closeWinRate}%` : "—"}
+              </span>
+              {closeTotal > 0 && (
+                <span className="text-xs font-semibold text-neutral-600 tabular-nums">
+                  {stats.closeWins}W–{stats.closeLosses}L
+                </span>
+              )}
+            </div>
+          </DividedListRow>
+
+          <DividedListRow className="flex items-baseline justify-between gap-3 pt-2.5 pb-0">
+            <span className="text-sm font-bold text-neutral-700">Play Streak</span>
+            <div className="flex items-baseline gap-2.5 shrink-0">
+              <span className="font-display text-2xl font-black text-black tabular-nums leading-none">
                 {stats.activeWeekStreak > 0
-                  ? `${stats.activeWeekStreak} ${stats.activeWeekStreak === 1 ? "week" : "weeks"}`
+                  ? `${stats.activeWeekStreak} ${stats.activeWeekStreak === 1 ? "wk" : "wks"}`
                   : stats.sessionsPlayed > 0
                     ? `${stats.sessionsPlayed} ${sessionLabel}`
                     : "—"}
-              </p>
-              <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
+              </span>
+              <span className="text-xs font-semibold text-neutral-600 tabular-nums">
                 {stats.sessionsPlayed > 0
                   ? `${stats.sessionsPlayed} ${sessionLabel} · ${stats.gamesPlayed} ${gameLabel}`
                   : `${stats.gamesPlayed} ${gameLabel}`}
-              </p>
+              </span>
             </div>
           </DividedListRow>
         </DividedList>
