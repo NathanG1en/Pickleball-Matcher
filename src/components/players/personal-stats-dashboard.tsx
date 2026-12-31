@@ -215,21 +215,69 @@ export function PersonalStatsDashboard({
             </div>
           </DividedListRow>
 
-          {/* Row 3: Full-width Actual vs. Expected Performance */}
-          <DividedListRow className="space-y-1">
+          {/* Row 3: Full-width Actual vs. Expected Performance formula */}
+          <DividedListRow className="space-y-2">
             <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
               Actual vs. Expected Performance
             </p>
-            <p className="text-2xl font-black text-black tabular-nums leading-none">
-              {stats.winRateVsExpected !== null
-                ? formatSigned(stats.winRateVsExpected, 1, "%")
-                : "—"}
-            </p>
-            <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-              {stats.ratedWinRate !== null && stats.expectedWinRate !== null
-                ? `${stats.ratedWinRate}% win rate vs. ${stats.expectedWinRate}% expected by ratings`
-                : "No rated games"}
-            </p>
+            {stats.expectedWinRate !== null &&
+            stats.ratedWinRate !== null &&
+            stats.winRateVsExpected !== null ? (
+              <div className="flex items-end justify-between gap-2">
+                <div className="space-y-0.5 min-w-0">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-neutral-600">
+                    Expected
+                  </p>
+                  <p className="text-xl sm:text-2xl font-black text-neutral-700 tabular-nums leading-none">
+                    {stats.expectedWinRate}%
+                  </p>
+                </div>
+
+                <span
+                  aria-hidden="true"
+                  className="font-mono text-sm font-bold text-neutral-500 pb-0.5"
+                >
+                  →
+                </span>
+
+                <div className="space-y-0.5 min-w-0">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-neutral-600">
+                    Actual
+                  </p>
+                  <p className="text-xl sm:text-2xl font-black text-black tabular-nums leading-none">
+                    {stats.ratedWinRate}%
+                  </p>
+                </div>
+
+                <span
+                  aria-hidden="true"
+                  className="font-mono text-sm font-bold text-neutral-500 pb-0.5"
+                >
+                  =
+                </span>
+
+                <div className="space-y-0.5 min-w-0 text-right">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-neutral-600">
+                    Diff
+                  </p>
+                  <p
+                    className={`text-xl sm:text-2xl font-black tabular-nums leading-none ${
+                      stats.winRateVsExpected > 0
+                        ? "text-emerald-700"
+                        : stats.winRateVsExpected < 0
+                          ? "text-rose-700"
+                          : "text-black"
+                    }`}
+                  >
+                    {formatSigned(stats.winRateVsExpected, 1, "%")}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
+                No rated games
+              </p>
+            )}
           </DividedListRow>
 
           {/* Row 4: 2-column vs. Stronger Opponents & Close Games */}
