@@ -935,6 +935,7 @@ function buildCelebrate(leaves) {
 function buildHyped(leaves) {
   const dur = 3.0;
   const op = Math.round(dur * FPS);
+  const frameId = 10;
   const rootId = 1;
 
   const rleg = leaves.filter((l) => l.ancestors.includes("rleg"));
@@ -956,14 +957,23 @@ function buildHyped(leaves) {
   const mb = mergeBboxes(mouth);
 
   const layers = [
+    // Scale scene slightly inside 1024x1024 so high jumps, paddle shake, and confetti never clip edges
+    makeNullLayer({
+      ind: frameId,
+      nm: "HypedFrame",
+      op,
+      pivot: [512, 512],
+      scaleKeys: [[0, [0.85, 0.85]], [dur, [0.85, 0.85]]],
+    }),
     makeNullLayer({
       ind: rootId,
       nm: "CharRoot",
+      parent: frameId,
       op,
       pivot: jPivot,
-      posKeys: [[0, [0, 0]], [0.12, [0, 22]], [0.38, [0, -44]], [0.64, [0, 14]], [0.92, [0, -30]], [1.2, [0, 8]], [1.45, [0, 0]], [2.22, [0, -8]], [3.0, [0, 0]]],
-      scaleKeys: [[0, [1, 1]], [0.12, [1.1, 0.88]], [0.38, [0.92, 1.09]], [0.64, [1.07, 0.92]], [0.92, [0.94, 1.06]], [1.2, [1.04, 0.96]], [1.45, [1, 1]], [2.22, [0.985, 1.02]], [3.0, [1, 1]]],
-      rotKeys: [[0, 0], [0.38, 4.5], [0.66, -3.5], [0.94, 3.5], [1.25, -1.8], [1.5, 0], [3.0, 0]],
+      posKeys: [[0, [0, 0]], [0.12, [0, 18]], [0.38, [0, -38]], [0.64, [0, 12]], [0.92, [0, -26]], [1.2, [0, 6]], [1.45, [0, 0]], [2.22, [0, -8]], [3.0, [0, 0]]],
+      scaleKeys: [[0, [1, 1]], [0.12, [1.08, 0.9]], [0.38, [0.93, 1.07]], [0.64, [1.06, 0.93]], [0.92, [0.95, 1.05]], [1.2, [1.03, 0.97]], [1.45, [1, 1]], [2.22, [0.985, 1.02]], [3.0, [1, 1]]],
+      rotKeys: [[0, 0], [0.38, 4], [0.66, -3], [0.94, 3], [1.25, -1.5], [1.5, 0], [3.0, 0]],
     }),
     makeShapeLayer({
       ind: 2,
@@ -972,7 +982,7 @@ function buildHyped(leaves) {
       op,
       leaves: rleg,
       pivot: [rlb.minX + 25, rlb.minY + 20],
-      rotKeys: [[0, 0], [0.38, -16], [0.64, 5], [0.92, -11], [1.3, 0], [3.0, 0]],
+      rotKeys: [[0, 0], [0.38, -14], [0.64, 5], [0.92, -10], [1.3, 0], [3.0, 0]],
     }),
     makeShapeLayer({
       ind: 3,
@@ -981,7 +991,7 @@ function buildHyped(leaves) {
       op,
       leaves: lleg,
       pivot: [llb.maxX - 25, llb.minY + 20],
-      rotKeys: [[0, 0], [0.38, 16], [0.64, -5], [0.92, 11], [1.3, 0], [3.0, 0]],
+      rotKeys: [[0, 0], [0.38, 14], [0.64, -5], [0.92, 10], [1.3, 0], [3.0, 0]],
     }),
     makeShapeLayer({
       ind: 4,
@@ -990,7 +1000,7 @@ function buildHyped(leaves) {
       op,
       leaves: larm,
       pivot: [lb.maxX - 15, lb.maxY - 25],
-      rotKeys: [[0, 0], [0.36, 19], [0.64, -6], [0.92, 16], [1.25, -3], [1.5, 0], [3.0, 0]],
+      rotKeys: [[0, 0], [0.36, 16], [0.64, -5], [0.92, 13], [1.25, -3], [1.5, 0], [3.0, 0]],
     }),
     makeShapeLayer({
       ind: 5,
@@ -999,7 +1009,7 @@ function buildHyped(leaves) {
       op,
       leaves: rarm,
       pivot: [rb.minX + 20, rb.maxY - 25],
-      rotKeys: [[0, 0], [0.24, -16], [0.44, 9], [0.64, -15], [0.84, 8], [1.04, -12], [1.26, 4], [1.5, 0], [3.0, 0]],
+      rotKeys: [[0, 0], [0.24, -10], [0.44, 7], [0.64, -10], [0.84, 6], [1.04, -8], [1.26, 3], [1.5, 0], [3.0, 0]],
     }),
     makeShapeLayer({ ind: 6, nm: "Jar", parent: rootId, op, leaves: jarAndFace, pivot: jPivot }),
     makeShapeLayer({
@@ -1014,11 +1024,12 @@ function buildHyped(leaves) {
     makeShapeLayer({
       ind: 8,
       nm: "Confetti",
+      parent: frameId,
       op,
       leaves: confetti,
       pivot: [512, 460],
-      posKeys: [[0, [0, 40]], [0.14, [0, 40]], [0.48, [0, -18]], [2.15, [0, 52]], [3.0, [0, 52]]],
-      scaleKeys: [[0, [0.2, 0.2]], [0.14, [0.2, 0.2]], [0.44, [1.08, 1.08]], [0.95, [1, 1]], [2.2, [1.04, 1.04]], [3.0, [1.04, 1.04]]],
+      posKeys: [[0, [0, 32]], [0.14, [0, 32]], [0.48, [0, -10]], [2.15, [0, 44]], [3.0, [0, 44]]],
+      scaleKeys: [[0, [0.2, 0.2]], [0.14, [0.2, 0.2]], [0.44, [1.02, 1.02]], [0.95, [0.98, 0.98]], [2.2, [1.0, 1.0]], [3.0, [1.0, 1.0]]],
       opacityKeys: [[0, 0], [0.14, 0], [0.3, 100], [1.7, 100], [2.2, 0], [3.0, 0]],
       ease: "out",
     }),
