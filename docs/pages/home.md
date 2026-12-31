@@ -8,7 +8,7 @@ The application features an Instagram-inspired responsive navigation system shar
 
 - **Top Navigation Bar:**
   - **Desktop (`md` and up):** Compact editorial neo-brutalist header (`h-16`) with branding on the left, quick navigation pill links (**Home**, **Groups**, **Players**, **Training**) in the center when signed in, and player profile avatar with account dropdown (or **Sign In**) on the right.
-  - **Mobile (`md:hidden`):** Sticky compact branding header (`h-13`) displaying the Pickleball Matchmaker branding. It contains **no profile option** in the header, keeping the mobile top clean; profile access is instead handled directly via the persistent mobile bottom navigation bar.
+  - **Mobile (`< md`):** Omitted (`hidden md:block`) to maximize vertical screen space; mobile navigation is handled via the persistent bottom navigation bar, and standalone PWA mode applies top safe-area padding (`env(safe-area-inset-top)`) directly to the main container.
 - **Mobile (Fixed Bottom Navigation Bar):**
   - Persistent bottom bar with five core destinations for signed-in players:
     1. **Home** (`/`)

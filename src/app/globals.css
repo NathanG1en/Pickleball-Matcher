@@ -59,7 +59,7 @@ html {
   background: var(--canvas-bg);
   color-scheme: light;
   overflow-x: clip;
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 1rem;
   scroll-padding-bottom: 6rem;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
@@ -73,13 +73,14 @@ html {
   }
 
   html {
-    scroll-padding-top: calc(5rem + env(safe-area-inset-top, 0px));
+    scroll-padding-top: calc(1rem + env(safe-area-inset-top, 0px));
     scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
   }
 }
 
 @media (min-width: 768px) {
   html {
+    scroll-padding-top: 5rem;
     scroll-padding-bottom: 0;
   }
 }
@@ -229,6 +230,12 @@ body {
 /* Reserve space for the fixed mobile bottom bar without blocking RootLayout on auth. */
 body:has(nav[aria-label="Mobile bottom navigation"]) .app-main-container {
   padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (display-mode: standalone) and (max-width: 767px) {
+  .app-main-container {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
 }
 
 @media (display-mode: standalone) {

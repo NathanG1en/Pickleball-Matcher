@@ -10,16 +10,17 @@ import {
 } from "@/lib/preferences/ui-preferences";
 
 /**
- * Static header bar shown immediately while the signed-in account resolves,
+ * Static desktop header bar shown immediately while the signed-in account resolves,
  * matching ResponsiveNavigation's exact height so nothing shifts on arrival.
+ * Hidden on mobile to match the mobile layout without a top header.
  */
 export function NavigationBarFallback() {
   return (
     <header
       aria-label="Site navigation"
-      className="sticky top-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-b-2 border-ink standalone:pt-[env(safe-area-inset-top,0px)] md:standalone:pt-0"
+      className="hidden md:block sticky top-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-b-2 border-ink"
     >
-      <div className="max-w-6xl mx-auto px-4 md:px-6 h-13 standalone:h-11 md:h-16 md:standalone:h-16 flex items-center justify-between gap-4">
+      <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2 md:gap-2.5 select-none">
           <span className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-accent border-2 border-ink flex items-center justify-center">
             <PickleballIcon className="w-4 h-4 md:w-5 md:h-5 text-ink" />

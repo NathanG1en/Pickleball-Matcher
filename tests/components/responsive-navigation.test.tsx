@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ResponsiveNavigation } from "@/components/navigation/responsive-navigation";
+import { NavigationBarFallback } from "@/components/navigation/app-navigation-shell";
 import { GroupTabs } from "@/components/groups/group-tabs";
 import {
   clearRememberedTabPaths,
@@ -56,8 +57,8 @@ describe("ResponsiveNavigation Component", () => {
     // Mobile bottom nav should exist
     expect(html).toContain('aria-label="Mobile bottom navigation"');
 
-    // Top header is present across mobile and desktop, with profile hidden on mobile
-    expect(html).toContain("sticky top-0");
+    // Top header is desktop-only (hidden on mobile to save vertical space)
+    expect(html).toContain("hidden md:block sticky top-0");
     expect(html).toContain("hidden md:flex items-center gap-2");
 
     // Bottom navigation must NOT contain "Log Out"
@@ -200,6 +201,11 @@ describe("ResponsiveNavigation Component", () => {
     currentPathname = "/player-login";
     const html = renderToStaticMarkup(<ResponsiveNavigation playerAccount={null} />);
     expect(html).toBe("");
+  });
+
+  it("hides NavigationBarFallback on mobile so Suspense never flashes a mobile header", () => {
+    const html = renderToStaticMarkup(<NavigationBarFallback />);
+    expect(html).toContain("hidden md:block sticky top-0");
   });
 });
 

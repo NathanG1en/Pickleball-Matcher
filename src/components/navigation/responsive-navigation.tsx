@@ -183,15 +183,15 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
   return (
     <>
       {/* =========================================================================
-          TOP NAVIGATION BAR (Desktop & Mobile)
+          TOP NAVIGATION BAR (Desktop only: hidden md:block)
           - Desktop: branding on left, center nav links, right profile/login
-          - Mobile: compact branding header with no profile option (profile is in bottom bar)
+          - Mobile: omitted to save vertical space (navigation lives in the bottom bar)
          ========================================================================= */}
       <nav
         aria-label="Site navigation"
-        className="sticky top-0 left-0 right-0 z-40 bg-surface border-b-2 border-black standalone:pt-[env(safe-area-inset-top,0px)] md:standalone:pt-0"
+        className="hidden md:block sticky top-0 left-0 right-0 z-40 bg-surface border-b-2 border-black"
       >
-        <div className="max-w-6xl mx-auto px-4 md:px-6 h-13 standalone:h-11 md:h-16 md:standalone:h-16 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
           {/* Left: Branding */}
           <IntentPrefetchLink
             href="/"
