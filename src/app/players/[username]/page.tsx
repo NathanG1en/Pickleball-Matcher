@@ -268,10 +268,10 @@ export default async function PlayerPublicProfilePage({
     <div className="space-y-5">
       {canViewRatingStats ? (
         <>
-          <PersonalStatsDashboard data={dashboard} showPartners={canViewChemistry} />
           <section className="rounded-2xl border-2 border-black bg-surface p-5">
             <ScoreHistoryChart history={history} startingRating={targetAccount.initialRating} />
           </section>
+          <PersonalStatsDashboard data={dashboard} showPartners={canViewChemistry} />
         </>
       ) : (
         <section className="rounded-2xl border-2 border-black bg-surface p-5 text-center flex flex-col justify-center items-center">

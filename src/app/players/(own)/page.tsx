@@ -96,11 +96,11 @@ export default async function PlayerProfilePage({
 
   const insightsContent = (
     <div className="space-y-5">
-      <PersonalStatsDashboard data={dashboard} showPartners={true} />
-
       <section className="rounded-2xl border-2 border-black bg-surface p-5">
         <ScoreHistoryChart history={history} startingRating={account.initialRating} />
       </section>
+
+      <PersonalStatsDashboard data={dashboard} showPartners={true} />
 
       <PracticeProfileCard profile={practiceProfile} />
     </div>
