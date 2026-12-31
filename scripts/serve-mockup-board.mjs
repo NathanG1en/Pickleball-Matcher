@@ -11,6 +11,7 @@ const MIME_TYPES = {
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".lottie": "application/zip",
   ".webp": "image/webp",
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -51,6 +52,8 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, () => {
   console.log(`\nRelly Mascot Mockup Board running at:`);
-  console.log(`  http://localhost:${PORT}/docs/design/mascot-mockup-board/\n`);
+  console.log(`  http://localhost:${PORT}/docs/design/mascot-mockup-board/`);
+  console.log(`Relly dotLottie Preview running at:`);
+  console.log(`  http://localhost:${PORT}/docs/design/mascot-lottie-preview/\n`);
   console.log(`Press Ctrl+C to stop.`);
 });
