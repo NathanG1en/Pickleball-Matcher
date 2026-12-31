@@ -45,25 +45,65 @@ function formatSigned(value: number, decimals: number, suffix = ""): string {
   return `${fixed}${suffix}`;
 }
 
+function formatCompactNumber(value: number, decimals: number): string {
+  const fixed = Math.abs(value).toFixed(decimals);
+  return fixed.endsWith(".0") ? fixed.slice(0, -2) : fixed;
+}
+
+function formatRecord(wins: number, losses: number): string {
+  const wLabel = wins === 1 ? "win" : "wins";
+  const lLabel = losses === 1 ? "loss" : "losses";
+  return `${wins} ${wLabel} · ${losses} ${lLabel}`;
+}
+
 function InlineTrend({
   value,
   decimals = 1,
-  suffix = "",
+  unit = "",
+  compact = false,
 }: {
   readonly value: number | null;
   readonly decimals?: number;
-  readonly suffix?: string;
+  readonly unit?: string;
+  readonly compact?: boolean;
 }) {
   if (value === null || value === 0) return null;
   const positive = value > 0;
+  const magnitude = compact
+    ? formatCompactNumber(value, decimals)
+    : Math.abs(value).toFixed(decimals);
+  const unitSuffix = unit ? ` ${unit}` : "";
   return (
     <p
       className={`font-mono text-xs font-bold leading-tight ${
         positive ? "text-emerald-700" : "text-rose-700"
       }`}
     >
-      {positive ? "↑" : "↓"} {formatSigned(value, decimals, suffix)}
+      {positive ? "↑" : "↓"} {magnitude}
+      {unitSuffix} vs. prior
     </p>
+  );
+}
+
+function RatingPerformanceBadge({ delta }: { readonly delta: number }) {
+  if (delta > 0.5) {
+    return (
+      <span className="font-mono text-xs font-bold text-emerald-700">
+        Above rating
+      </span>
+    );
+  }
+  if (delta < -0.5) {
+    return (
+      <span className="font-mono text-xs font-bold text-rose-700">
+        Below rating
+      </span>
+    );
+  }
+  return (
+    <span className="font-mono text-xs font-semibold text-neutral-600">
+      On par with rating
+    </span>
   );
 }
 
@@ -78,6 +118,7 @@ export function PersonalStatsDashboard({
   const underdogTotal = stats.underdogWins + stats.underdogLosses;
   const hasAnyAllTimeGames = data.ranges.all.gamesPlayed > 0;
   const sessionLabel = stats.sessionsPlayed === 1 ? "session" : "sessions";
+  const gameLabel = stats.gamesPlayed === 1 ? "game" : "games";
 
   return (
     <section
@@ -118,132 +159,146 @@ export function PersonalStatsDashboard({
             )}
           </div>
         ) : (
-          <>
-            {/* Top 3-column KPI strip separated by vertical hairlines */}
-            <div className="grid grid-cols-3 divide-x divide-divider py-4">
-              <div className="pr-3 space-y-1 min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                  Win Rate
-                </p>
-                <p className="text-2xl sm:text-3xl font-black text-black tabular-nums leading-none">
+          <div className="divide-y divide-divider">
+            {/* Row 1: Full-width hero Win Percentage */}
+            <div className="py-4 space-y-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+                Win Percentage
+              </p>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <p className="text-3xl font-black text-black tabular-nums leading-none">
                   {stats.winRate !== null ? `${stats.winRate}%` : "—"}
                 </p>
-                {stats.winRateTrend !== null && stats.winRateTrend !== 0 ? (
-                  <InlineTrend value={stats.winRateTrend} decimals={1} suffix="%" />
-                ) : (
-                  <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                    {stats.wins}W–{stats.losses}L
-                  </p>
-                )}
-              </div>
-
-              <div className="px-3 space-y-1 min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                  Avg Opponent
+                <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
+                  {formatRecord(stats.wins, stats.losses)}
                 </p>
-                <p className="text-2xl sm:text-3xl font-black text-black tabular-nums leading-none">
+              </div>
+              {stats.winRateTrend !== null && stats.winRateTrend !== 0 && (
+                <p
+                  className={`font-mono text-xs font-bold leading-tight ${
+                    stats.winRateTrend > 0 ? "text-emerald-700" : "text-rose-700"
+                  }`}
+                >
+                  {stats.winRateTrend > 0 ? "↑" : "↓"}{" "}
+                  {formatCompactNumber(stats.winRateTrend, 1)} percentage points vs. previous period
+                </p>
+              )}
+            </div>
+
+            {/* Row 2: 2-column Opponent Rating & Point Differential */}
+            <div className="grid grid-cols-2 divide-x divide-divider py-4">
+              <div className="pr-4 space-y-1 min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+                  Average Opponent Rating
+                </p>
+                <p className="text-2xl font-black text-black tabular-nums leading-none">
                   {stats.avgOpponentDupr !== null ? stats.avgOpponentDupr.toFixed(2) : "—"}
                 </p>
                 {stats.avgOpponentDuprTrend !== null && stats.avgOpponentDuprTrend !== 0 ? (
                   <InlineTrend value={stats.avgOpponentDuprTrend} decimals={2} />
                 ) : (
                   <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                    {stats.avgOpponentDupr !== null ? "DUPR" : "No rated"}
+                    {stats.avgOpponentDupr !== null ? "DUPR average" : "No rated games"}
                   </p>
                 )}
               </div>
 
-              <div className="pl-3 space-y-1 min-w-0">
+              <div className="pl-4 space-y-1 min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                  Avg Margin
+                  Average Point Differential
                 </p>
-                <p className="text-2xl sm:text-3xl font-black text-black tabular-nums leading-none">
+                <p className="text-2xl font-black text-black tabular-nums leading-none">
                   {stats.avgMargin !== null ? formatSigned(stats.avgMargin, 1) : "—"}
                 </p>
                 {stats.avgMarginTrend !== null && stats.avgMarginTrend !== 0 ? (
-                  <InlineTrend value={stats.avgMarginTrend} decimals={1} />
+                  <InlineTrend value={stats.avgMarginTrend} decimals={1} unit="pts" compact />
                 ) : (
                   stats.avgScoreFor !== null &&
                   stats.avgScoreAgainst !== null && (
                     <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                      {stats.avgScoreFor}–{stats.avgScoreAgainst}
+                      {stats.avgScoreFor}–{stats.avgScoreAgainst} avg score
                     </p>
                   )
                 )}
               </div>
             </div>
 
-            {/* Bottom 2x2 hairline grid */}
-            <div className="border-t-2 border-black divide-y divide-divider">
-              <div className="grid grid-cols-2 divide-x divide-divider py-4">
-                <div className="pr-4 space-y-1 min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                    vs. Higher-Rated
-                  </p>
-                  <p className="text-2xl font-black text-black tabular-nums leading-none">
-                    {stats.underdogWinRate !== null ? `${stats.underdogWinRate}%` : "—"}
-                  </p>
-                  <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                    {underdogTotal > 0
-                      ? `${stats.underdogWins}W–${stats.underdogLosses}L`
-                      : "No underdog games"}
-                  </p>
-                </div>
+            {/* Row 3: Full-width Performance vs. Rating */}
+            <div className="py-4 space-y-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+                Performance vs. Rating
+              </p>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <p className="text-2xl font-black text-black tabular-nums leading-none">
+                  {stats.winRateVsExpected !== null
+                    ? formatSigned(stats.winRateVsExpected, 1, "%")
+                    : "—"}
+                </p>
+                {stats.winRateVsExpected !== null && (
+                  <RatingPerformanceBadge delta={stats.winRateVsExpected} />
+                )}
+              </div>
+              <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
+                {stats.ratedWinRate !== null && stats.expectedWinRate !== null
+                  ? `Won ${stats.ratedWinRate}% · ratings predicted ${stats.expectedWinRate}%`
+                  : "No rated games"}
+              </p>
+            </div>
 
-                <div className="pl-4 space-y-1 min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                    vs. Expected
-                  </p>
-                  <p className="text-2xl font-black text-black tabular-nums leading-none">
-                    {stats.winRateVsExpected !== null
-                      ? formatSigned(stats.winRateVsExpected, 1, "%")
-                      : "—"}
-                  </p>
-                  <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                    {stats.ratedWinRate !== null && stats.expectedWinRate !== null
-                      ? `${stats.ratedWinRate}% vs ${stats.expectedWinRate}% exp`
-                      : "No rated games"}
-                  </p>
-                </div>
+            {/* Row 4: 2-column Against Stronger Players & Close Games */}
+            <div className="grid grid-cols-2 divide-x divide-divider py-4">
+              <div className="pr-4 space-y-1 min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+                  Against Stronger Players
+                </p>
+                <p className="text-2xl font-black text-black tabular-nums leading-none">
+                  {stats.underdogWinRate !== null ? `${stats.underdogWinRate}%` : "—"}
+                </p>
+                <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
+                  {underdogTotal > 0
+                    ? formatRecord(stats.underdogWins, stats.underdogLosses)
+                    : "No games yet"}
+                </p>
               </div>
 
-              <div className="grid grid-cols-2 divide-x divide-divider py-4">
-                <div className="pr-4 space-y-1 min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                    Close Games
-                  </p>
-                  <p className="text-2xl font-black text-black tabular-nums leading-none">
-                    {stats.closeWinRate !== null ? `${stats.closeWinRate}%` : "—"}
-                  </p>
-                  <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                    {closeTotal > 0
-                      ? `${stats.closeWins}W–${stats.closeLosses}L · ≤2 pts`
-                      : "No games ≤2 pts"}
-                  </p>
-                </div>
+              <div className="pl-4 space-y-1 min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+                  Close Games (≤2 pts)
+                </p>
+                <p className="text-2xl font-black text-black tabular-nums leading-none">
+                  {stats.closeWinRate !== null ? `${stats.closeWinRate}%` : "—"}
+                </p>
+                <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
+                  {closeTotal > 0
+                    ? formatRecord(stats.closeWins, stats.closeLosses)
+                    : "No close games"}
+                </p>
+              </div>
+            </div>
 
-                <div className="pl-4 space-y-1 min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                    Consistency
-                  </p>
-                  <p className="text-2xl font-black text-black tabular-nums leading-none">
-                    {stats.activeWeekStreak > 0
-                      ? `${stats.activeWeekStreak} ${stats.activeWeekStreak === 1 ? "wk" : "wks"}`
-                      : stats.sessionsPlayed > 0
-                        ? `${stats.sessionsPlayed}`
-                        : "—"}
-                  </p>
-                  <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                    {stats.sessionsPlayed > 0
-                      ? `${stats.sessionsPlayed} ${sessionLabel} · ${stats.gamesPlayed}g`
-                      : `${stats.gamesPlayed} games`}
-                  </p>
-                </div>
+            {/* Row 5: Full-width Playing Streak */}
+            <div className="py-4 space-y-1">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+                Playing Streak
+              </p>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <p className="text-2xl font-black text-black tabular-nums leading-none">
+                  {stats.activeWeekStreak > 0
+                    ? `${stats.activeWeekStreak} ${stats.activeWeekStreak === 1 ? "week" : "weeks"}`
+                    : stats.sessionsPlayed > 0
+                      ? `${stats.sessionsPlayed} ${sessionLabel}`
+                      : "—"}
+                </p>
+                <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
+                  {stats.sessionsPlayed > 0
+                    ? `${stats.sessionsPlayed} ${sessionLabel} · ${stats.gamesPlayed} ${gameLabel} played`
+                    : `${stats.gamesPlayed} ${gameLabel} played`}
+                </p>
               </div>
             </div>
 
             {stats.recentResults.length > 0 && (
-              <div className="border-t border-divider pt-3.5 flex items-center justify-between gap-2">
+              <div className="pt-3.5 flex items-center justify-between gap-2">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600 shrink-0">
                   Recent Form
                 </p>
@@ -266,7 +321,7 @@ export function PersonalStatsDashboard({
                 </div>
               </div>
             )}
-          </>
+          </div>
         )}
       </div>
     </section>
