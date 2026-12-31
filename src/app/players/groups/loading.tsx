@@ -9,7 +9,7 @@ export default function GroupsLoading() {
       <section className="mx-auto max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-2">
-            <Skeleton className="h-8 w-40" />
+            <Skeleton className="h-10 sm:h-12 w-44" />
             <Skeleton className="h-4 w-56" />
           </div>
           <div className="flex items-center gap-2.5">

@@ -263,7 +263,7 @@ export default async function TrainingHubPage({
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-black leading-tight">
+          <h1 className="font-display text-4xl sm:text-5xl font-black uppercase tracking-tight text-black leading-none">
             {selectedGroupId ? "Weekly Training" : "Training & Challenges"}
           </h1>
           {selectedGroupId && group && (

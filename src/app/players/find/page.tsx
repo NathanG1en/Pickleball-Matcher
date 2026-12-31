@@ -32,7 +32,7 @@ export default async function FindPlayersPage({
       <section className="mx-auto max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl space-y-3.5 sm:space-y-4">
         {/* Unboxed Header */}
         <header>
-          <h1 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-black">
+          <h1 className="font-display text-4xl sm:text-5xl font-black uppercase tracking-tight leading-none text-black">
             Find Players
           </h1>
         </header>

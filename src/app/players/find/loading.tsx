@@ -8,7 +8,7 @@ export default function FindPlayersLoading() {
     >
       <section className="mx-auto max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl space-y-4">
         <div className="space-y-2">
-          <Skeleton className="h-8 w-44" />
+          <Skeleton className="h-10 sm:h-12 w-48" />
           <Skeleton className="h-4 w-64" />
         </div>
 
