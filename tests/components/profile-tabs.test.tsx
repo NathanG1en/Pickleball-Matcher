@@ -73,7 +73,8 @@ describe("ProfileTabs & Insight Cards", () => {
         }}
       />,
     );
-    expect(cadenceHtml).toContain("3w");
+    expect(cadenceHtml).toContain("Sessions This Month");
+    expect(cadenceHtml).toContain("3wks");
     expect(cadenceHtml).toContain("5.5");
     expect(cadenceHtml).not.toContain("Regular:");
     expect(cadenceHtml).not.toContain("Open Play:");
