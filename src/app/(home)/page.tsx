@@ -222,52 +222,58 @@ async function HomeContent({
         data-fill-screen
         className="flex-1 w-full min-h-[100svh] flex flex-col justify-between lg:justify-center px-6 py-10 sm:py-14 max-w-md lg:max-w-5xl mx-auto"
       >
-        <div className="my-auto w-full flex flex-1 lg:flex-none flex-col justify-between lg:grid lg:grid-cols-2 lg:items-center lg:gap-16">
-          <section
-            className="my-auto flex flex-col items-center text-center space-y-3 py-6 lg:py-0"
-            aria-labelledby="home-title"
-          >
+        <div className="my-auto w-full flex flex-1 lg:flex-none flex-col justify-between lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
+          {/* Left column on desktop: Giant clickable Relly */}
+          <div className="my-auto flex items-center justify-center py-4 lg:py-0">
             <RellyMascot
               pose="wave"
               size="xl"
               alt="Relly"
               idleLoopSegment={[45, 96]}
-              className="mx-auto"
+              className="mx-auto lg:w-80 lg:h-80 xl:w-96 xl:h-96"
             />
-            <h1
-              id="home-title"
-              className="font-display text-5xl sm:text-6xl font-black text-black tracking-tight leading-none uppercase"
-            >
-              Relly
-            </h1>
-            <p className="text-base sm:text-lg font-bold text-neutral-700">
-              Fair rounds. Fresh partners.
-            </p>
-          </section>
-
-          {/* Bottom-anchored on mobile, right column on desktop (Duolingo-style) */}
-          <div className="w-full max-w-sm mx-auto space-y-3 pt-4 lg:pt-0">
-            <Link
-              href="/player-login"
-              className={buttonVariants({
-                variant: "primary",
-                size: "lg",
-                className: "w-full rounded-2xl font-bold",
-              })}
-            >
-              Sign In to Play →
-            </Link>
-            <Link
-              href="/player-signup"
-              className={buttonVariants({
-                variant: "secondary",
-                size: "md",
-                className: "w-full rounded-2xl font-bold",
-              })}
-            >
-              Create an Account
-            </Link>
           </div>
+
+          {/* Right column on desktop: Wordmark + Tagline + Sign In / Create Account */}
+          <section
+            className="w-full max-w-sm mx-auto flex flex-col items-center text-center space-y-6 pt-2 lg:pt-0"
+            aria-labelledby="home-title"
+          >
+            <div className="space-y-2">
+              <h1
+                id="home-title"
+                className="font-display text-5xl sm:text-6xl font-black text-black tracking-tight leading-none uppercase"
+              >
+                Relly
+              </h1>
+              <p className="text-base sm:text-lg font-bold text-neutral-700">
+                Fair rounds. Fresh partners.
+              </p>
+            </div>
+
+            <div className="w-full space-y-3">
+              <Link
+                href="/player-login"
+                className={buttonVariants({
+                  variant: "primary",
+                  size: "lg",
+                  className: "w-full rounded-2xl font-bold",
+                })}
+              >
+                Sign In to Play →
+              </Link>
+              <Link
+                href="/player-signup"
+                className={buttonVariants({
+                  variant: "secondary",
+                  size: "md",
+                  className: "w-full rounded-2xl font-bold",
+                })}
+              >
+                Create an Account
+              </Link>
+            </div>
+          </section>
         </div>
       </main>
     );
