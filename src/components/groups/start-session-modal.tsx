@@ -7,10 +7,8 @@ import { startOpenPlaySessionAction } from "@/app/actions/open-play";
 import { buildSessionDateFromInput, toLocalDateInputValue } from "@/lib/utils/date";
 import { PlusIcon, ZapIcon, UsersIcon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { MOBILE_SCROLL_ACCENT_ICON_BUTTON_CLASS } from "@/components/ui/mobile-scroll-header";
 import { Toast } from "@/components/ui/toast";
-
-const headerPlusButtonClass =
-  "relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-accent hover:bg-accent-hover text-ink shadow-[var(--shadow-btn-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[var(--shadow-btn-pressed)] transition-[transform,background-color,box-shadow] cursor-pointer select-none [-webkit-touch-callout:none] touch-manipulation disabled:opacity-60 disabled:cursor-not-allowed before:absolute before:-inset-1 before:content-['']";
 
 export function StartSessionModal({
   groupId,
@@ -72,7 +70,7 @@ export function StartSessionModal({
           aria-label="Start new session"
           title="Start new session"
           data-testid="header-start-session-button"
-          className={headerPlusButtonClass}
+          className={MOBILE_SCROLL_ACCENT_ICON_BUTTON_CLASS}
         >
           <PlusIcon className="h-4 w-4 stroke-[2.75]" />
         </button>
@@ -229,7 +227,7 @@ export function StartOpenPlayButton({
           aria-label={isStarting ? "Starting open play" : "Start open play"}
           title="Start open play"
           data-testid="header-start-open-play-button"
-          className={headerPlusButtonClass}
+          className={MOBILE_SCROLL_ACCENT_ICON_BUTTON_CLASS}
         >
           <PlusIcon className="h-4 w-4 stroke-[2.75]" />
         </button>

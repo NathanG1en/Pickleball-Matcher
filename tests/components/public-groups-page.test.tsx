@@ -57,6 +57,8 @@ describe("PublicGroupsPage", () => {
     expect(html).toContain("Metro Pickleball Club");
     expect(html).toContain('href="/setup"');
     expect(html).toContain("Create Group");
+    expect(html).toContain('data-testid="header-create-group-button"');
+    expect(html).toContain('aria-label="Jump to group search"');
     // Verify unboxed header (no card wrapper around header)
     expect(html).not.toContain("rounded-3xl border-2 border-black bg-surface p-4 sm:p-6");
     // Verify live search input and no separate Search button

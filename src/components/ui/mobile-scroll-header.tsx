@@ -38,8 +38,12 @@ export interface MobileScrollHeaderProps {
   readonly testId?: string;
 }
 
-const compactIconButtonClass =
-  "relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-white text-ink shadow-[var(--shadow-btn-sm)] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[var(--shadow-btn-pressed)] transition-[transform,background-color,box-shadow] cursor-pointer select-none [-webkit-touch-callout:none] touch-manipulation before:absolute before:-inset-1 before:content-['']";
+const compactIconButtonBase =
+  "relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-ink text-ink shadow-[var(--shadow-btn-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[var(--shadow-btn-pressed)] transition-[transform,background-color,box-shadow] cursor-pointer select-none [-webkit-touch-callout:none] touch-manipulation disabled:opacity-60 disabled:cursor-not-allowed before:absolute before:-inset-1 before:content-['']";
+
+const compactIconButtonClass = `${compactIconButtonBase} bg-white hover:bg-neutral-50`;
+
+export const MOBILE_SCROLL_ACCENT_ICON_BUTTON_CLASS = `${compactIconButtonBase} bg-accent hover:bg-accent-hover`;
 
 function getScrollBehavior(): ScrollBehavior {
   if (
@@ -140,6 +144,17 @@ export function MobileScrollHeader({
     </Link>
   ) : null;
 
+  const searchControl = focusTargetId ? (
+    <button
+      type="button"
+      onClick={handleJumpToSearch}
+      aria-label={focusButtonLabel}
+      className={compactIconButtonClass}
+    >
+      <SearchIcon className="h-4 w-4 stroke-[2.5]" />
+    </button>
+  ) : null;
+
   const titleContent = (
     <span
       className={`flex min-w-0 items-center gap-2 ${
@@ -209,18 +224,9 @@ export function MobileScrollHeader({
                 )}
               </div>
 
-              <div className="flex items-center justify-end">
-                {rightSlot ??
-                  (focusTargetId ? (
-                    <button
-                      type="button"
-                      onClick={handleJumpToSearch}
-                      aria-label={focusButtonLabel}
-                      className={compactIconButtonClass}
-                    >
-                      <SearchIcon className="h-4 w-4 stroke-[2.5]" />
-                    </button>
-                  ) : null)}
+              <div className="flex shrink-0 items-center justify-end gap-2">
+                {searchControl}
+                {rightSlot}
               </div>
             </>
           ) : (
@@ -242,18 +248,9 @@ export function MobileScrollHeader({
               </div>
 
               {hasRight ? (
-                <div className="flex shrink-0 items-center justify-end">
-                  {rightSlot ??
-                    (focusTargetId ? (
-                      <button
-                        type="button"
-                        onClick={handleJumpToSearch}
-                        aria-label={focusButtonLabel}
-                        className={compactIconButtonClass}
-                      >
-                        <SearchIcon className="h-4 w-4 stroke-[2.5]" />
-                      </button>
-                    ) : null)}
+                <div className="flex shrink-0 items-center justify-end gap-2">
+                  {searchControl}
+                  {rightSlot}
                 </div>
               ) : null}
             </>
