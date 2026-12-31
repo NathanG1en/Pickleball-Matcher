@@ -51,6 +51,8 @@ export interface RellyMascotProps
   playbackMode?: RellyPlaybackMode;
   /** Incrementing this counter replays the animation from frame 0. */
   replaySignal?: number;
+  /** Optional `[startFrame, endFrame]` segment to loop seamlessly after the initial/clicked playback finishes. */
+  idleLoopSegment?: readonly [number, number];
 }
 
 /**
@@ -65,6 +67,7 @@ export function RellyMascot({
   animated = true,
   playbackMode,
   replaySignal = 0,
+  idleLoopSegment,
   className = "",
   onPointerEnter,
   onClick,
@@ -73,10 +76,18 @@ export function RellyMascot({
   const px = SIZE_PX[size];
   const decorative = alt === "";
   const mode = playbackMode ?? getRellyPlaybackMode(pose);
+  const idleStart = idleLoopSegment?.[0] ?? null;
+  const idleEnd = idleLoopSegment?.[1] ?? null;
   const lottieContainerRef = useRef<HTMLDivElement>(null);
-  const animRef = useRef<{ goToAndPlay: (value: number, isFrame?: boolean) => void } | null>(null);
+  const animRef = useRef<{
+    loop: boolean | number;
+    totalFrames: number;
+    goToAndPlay: (value: number, isFrame?: boolean) => void;
+    playSegments: (segments: [number, number], forceFlag?: boolean) => void;
+  } | null>(null);
+  const fullEndFrameRef = useRef<number>(0);
   const [readyKey, setReadyKey] = useState<string | null>(null);
-  const animKey = `${pose}:${mode}`;
+  const animKey = `${pose}:${mode}:${idleStart ?? ""}:${idleEnd ?? ""}`;
   const lottieReady = animated && readyKey === animKey;
 
   useEffect(() => {
@@ -95,15 +106,29 @@ export function RellyMascot({
       .then(([{ default: lottie }, animationData]) => {
         if (cancelled) return;
         container.replaceChildren();
+        const hasIdleLoop = idleStart !== null && idleEnd !== null;
         const animation = lottie.loadAnimation({
           container,
           renderer: "svg",
-          loop: mode === "loop",
+          loop: hasIdleLoop ? false : mode === "loop",
           autoplay: mode !== "hover",
           animationData,
         });
+        // Allow animated limbs/bounces to extend naturally beyond the nominal canvas box without clipping.
+        const svg = container.querySelector("svg");
+        if (svg) {
+          svg.style.overflow = "visible";
+          svg.querySelector("g[clip-path]")?.removeAttribute("clip-path");
+        }
         if (mode === "hover") {
           animation.goToAndStop(0, true);
+        }
+        fullEndFrameRef.current = Math.round(animation.totalFrames) || (idleEnd ?? 0);
+        if (hasIdleLoop) {
+          animation.addEventListener("complete", () => {
+            animation.loop = true;
+            animation.playSegments([idleStart, idleEnd], true);
+          });
         }
         animRef.current = animation;
         setReadyKey(animKey);
@@ -121,19 +146,25 @@ export function RellyMascot({
       cancelled = true;
       destroy?.();
     };
-  }, [pose, animated, mode, animKey]);
-
-  useEffect(() => {
-    if (replaySignal > 0 && animRef.current) {
-      animRef.current.goToAndPlay(0, true);
-    }
-  }, [replaySignal]);
+  }, [pose, animated, mode, animKey, idleStart, idleEnd]);
 
   const replayAnimation = () => {
-    if (animRef.current) {
-      animRef.current.goToAndPlay(0, true);
+    const anim = animRef.current;
+    if (!anim) return;
+    if (idleStart !== null && idleEnd !== null) {
+      anim.loop = false;
+      anim.playSegments([0, fullEndFrameRef.current || idleEnd], true);
+    } else {
+      anim.goToAndPlay(0, true);
     }
   };
+
+  useEffect(() => {
+    if (replaySignal > 0) {
+      replayAnimation();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replaySignal]);
 
   const triggerHoverPlay = () => {
     if (mode === "hover") {
@@ -155,7 +186,7 @@ export function RellyMascot({
       aria-hidden={decorative ? true : undefined}
       data-relly-pose={pose}
       data-relly-animated={lottieReady ? "true" : "false"}
-      className={`${positionClass} inline-block shrink-0 select-none ${pointerClass} ${SIZE_CLASS[size]} ${className}`.trim()}
+      className={`${positionClass} inline-block shrink-0 select-none overflow-visible ${pointerClass} ${SIZE_CLASS[size]} ${className}`.trim()}
       onPointerEnter={(event) => {
         triggerHoverPlay();
         onPointerEnter?.(event);
@@ -182,7 +213,7 @@ export function RellyMascot({
       <div
         ref={lottieContainerRef}
         aria-hidden="true"
-        className={`absolute inset-0 h-full w-full ${lottieReady ? "opacity-100" : "opacity-0"}`}
+        className={`absolute inset-0 h-full w-full overflow-visible ${lottieReady ? "opacity-100" : "opacity-0"}`}
       />
     </span>
   );

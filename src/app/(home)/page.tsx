@@ -231,6 +231,7 @@ async function HomeContent({
               pose="wave"
               size="xl"
               alt="Relly"
+              idleLoopSegment={[45, 96]}
               className="mx-auto"
             />
             <h1
@@ -307,6 +308,7 @@ async function HomeContent({
               pose="wave"
               size="lg"
               alt="Relly"
+              idleLoopSegment={[45, 96]}
               className="mx-auto"
             />
             <h1 id="home-title" className="sr-only">
