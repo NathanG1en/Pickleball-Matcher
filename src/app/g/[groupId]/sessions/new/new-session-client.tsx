@@ -4,6 +4,7 @@ import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import React, { useState } from "react";
 import { BackButton } from "@/components/ui/back-button";
 import { FlowStepHeader } from "@/components/groups/flow-step-header";
+import { MobileScrollHeader, MobileScrollStatusPill } from "@/components/ui/mobile-scroll-header";
 import { useRouter } from "next/navigation";
 
 import { createPlayerAction } from "@/app/actions/players";
@@ -44,12 +45,24 @@ export function NewSessionClient({
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
+  const scrollToTop = () => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+  };
+
+  const goToNormalStep = (step: "attendance" | "stay_together") => {
+    setNormalStep(step);
+    scrollToTop();
+  };
+
   const handleSelectFormat = (format: SessionFormat | null) => {
     setSelectedFormat(format);
     setNormalStep("attendance");
     setNormalConfig(null);
     setStayTogetherPairs([]);
     setError(null);
+    scrollToTop();
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       if (format) {
@@ -145,26 +158,35 @@ export function NewSessionClient({
 
   if (selectedFormat !== "normal") {
     return (
-      <main className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl mx-auto space-y-6 text-black">
-        <div className="flex items-center justify-between">
-          <BackButton
-            href={`/g/${groupId}`}
-            label="Group"
-            ariaLabel="Back to group"
-          />
-          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-black">
-            Step 1 · Format
-          </span>
-        </div>
+      <main key="step-format" className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl mx-auto space-y-6 text-black">
+        <MobileScrollHeader
+          key="scroll-step-format"
+          backHref={`/g/${groupId}`}
+          backLabel="Back to group"
+          title="New Session"
+          rightSlot={<MobileScrollStatusPill label="1/3" tone="neutral" />}
+          className="space-y-6"
+        >
+          <div className="flex items-center justify-between">
+            <BackButton
+              href={`/g/${groupId}`}
+              label="Group"
+              ariaLabel="Back to group"
+            />
+            <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-black">
+              Step 1 · Format
+            </span>
+          </div>
 
-        <header>
-          <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight text-black">
-            Choose Session Format
-          </h1>
-          <p className="text-sm font-bold text-neutral-700 mt-1">
-            Select how you want to organize matches today.
-          </p>
-        </header>
+          <header>
+            <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight text-black">
+              Choose Session Format
+            </h1>
+            <p className="text-sm font-bold text-neutral-700 mt-1">
+              Select how you want to organize matches today.
+            </p>
+          </header>
+        </MobileScrollHeader>
 
         {error && (
           <div role="alert" className="p-4 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-sm">
@@ -255,9 +277,13 @@ export function NewSessionClient({
 
   if (normalStep === "stay_together" && normalConfig) {
     return (
-        <main className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
+        <main
+          key="step-stay-together"
+          className="min-h-dvh p-4 sm:p-6 lg:p-8 pb-28 md:pb-28 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black"
+        >
           <FlowStepHeader
-            onBack={() => setNormalStep("attendance")}
+            key="scroll-step-stay-together"
+            onBack={() => goToNormalStep("attendance")}
             backButtonLabel="← Back to Players"
             backAriaLabel="Back to players"
             backTestId="back-to-players-button"
@@ -284,11 +310,14 @@ export function NewSessionClient({
             />
           </div>
 
-          {/* Sticky Mobile Action Bar */}
-          <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] p-4 bg-white/95 backdrop-blur-md border-t-2 border-black z-40">
+          {/* Fixed Bottom Action Bar anchored to viewport bottom (above mobile nav) */}
+          <div
+            data-testid="stay-together-action-bar"
+            className="session-fixed-action-bar bg-surface border-t-2 border-ink px-4 pt-3"
+          >
             <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex items-center justify-between gap-4">
               <div className="text-left">
-                <p className="text-base font-bold text-black tracking-tight">
+                <p className="text-base font-bold text-ink tracking-tight">
                   {normalConfig.selectedPlayerIds.length} players · {stayTogetherPairs.length} {stayTogetherPairs.length === 1 ? "pair" : "pairs"}
                 </p>
               </div>
@@ -317,8 +346,9 @@ export function NewSessionClient({
     }
 
     return (
-      <main className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
+      <main key="step-attendance" className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
         <FlowStepHeader
+          key="scroll-step-attendance"
           onBack={() => handleSelectFormat(null)}
           backButtonLabel="← Change Format"
           backAriaLabel="Change format"
@@ -350,7 +380,7 @@ export function NewSessionClient({
               setStayTogetherPairs((prev) =>
                 prev.filter((pair) => pair.every((id) => data.selectedPlayerIds.includes(id)))
               );
-              setNormalStep("stay_together");
+              goToNormalStep("stay_together");
             }}
             onAddGuest={handleAddGuest}
           />
