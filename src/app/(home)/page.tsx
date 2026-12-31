@@ -218,69 +218,54 @@ async function HomeContent({
 
   if (!playerAccount) {
     return (
-      <main className="flex-1 w-full flex flex-col justify-center px-4 py-6 sm:py-12 max-w-2xl mx-auto">
-        {/* Welcome / Hero Section with combined Sign In & Registration actions */}
-        <MobileScrollHeader
-          align="left"
-          leading={<RellyMascot pose="short" size="xs" />}
-          title="Relly"
-          rightSlot={
-            <Link
-              href="/player-login"
-              className={buttonVariants({
-                variant: "primary",
-                size: "sm",
-                className: "min-h-9 px-3 py-1 text-xs font-bold",
-              })}
-            >
-              Sign In
-            </Link>
-          }
+      <main
+        data-fill-screen
+        className="flex-1 w-full min-h-[100svh] flex flex-col items-center justify-between px-6 py-10 sm:py-14 max-w-md mx-auto text-center"
+      >
+        <section
+          className="my-auto flex flex-col items-center space-y-3 py-6"
+          aria-labelledby="home-title"
         >
-          <section
-            className="w-full text-center space-y-5 sm:space-y-6 rounded-3xl border-2 border-black bg-surface p-6 sm:p-8"
-            aria-labelledby="home-title"
+          <RellyMascot
+            pose="wave"
+            size="xl"
+            alt="Relly"
+            className="mx-auto"
+          />
+          <h1
+            id="home-title"
+            className="font-display text-5xl sm:text-6xl font-black text-black tracking-tight leading-none uppercase"
           >
-            <div className="space-y-1">
-              <RellyMascot
-                pose="wave"
-                size="xl"
-                alt="Relly"
-                className="mx-auto"
-              />
-              <h1
-                id="home-title"
-                className="font-display text-4xl sm:text-5xl font-black text-black tracking-tight leading-none uppercase"
-              >
-                Relly
-              </h1>
-            </div>
+            Relly
+          </h1>
+          <p className="text-base font-bold text-neutral-700">
+            Fair rounds. Fresh partners.
+          </p>
+        </section>
 
-            {/* Combined Sign In & Create Account Actions */}
-            <div className="pt-1 max-w-md mx-auto space-y-3">
-              <Link
-                href="/player-login"
-                className={buttonVariants({
-                  variant: "primary",
-                  size: "lg",
-                  className: "w-full rounded-2xl font-bold",
-                })}
-              >
-                Sign In to Play →
-              </Link>
-              <Link
-                href="/player-signup"
-                className={buttonVariants({
-                  variant: "secondary",
-                  size: "md",
-                  className: "w-full rounded-2xl font-bold",
-                })}
-              >
-                Create an Account
-              </Link>
-            </div>
-          </section>
-        </MobileScrollHeader>
+        {/* Bottom-anchored Sign In & Create Account Actions (Duolingo-style) */}
+        <div className="w-full space-y-3 pt-4">
+          <Link
+            href="/player-login"
+            className={buttonVariants({
+              variant: "primary",
+              size: "lg",
+              className: "w-full rounded-2xl font-bold",
+            })}
+          >
+            Sign In to Play →
+          </Link>
+          <Link
+            href="/player-signup"
+            className={buttonVariants({
+              variant: "secondary",
+              size: "md",
+              className: "w-full rounded-2xl font-bold",
+            })}
+          >
+            Create an Account
+          </Link>
+        </div>
       </main>
     );
   }
@@ -325,6 +310,9 @@ async function HomeContent({
             <h1 id="home-title" className="sr-only">
               Relly
             </h1>
+            <p className="text-sm font-bold text-neutral-700">
+              Fair rounds. Fresh partners.
+            </p>
           </div>
 
           {/* Subtle, horizontally aligned profile footer row */}
