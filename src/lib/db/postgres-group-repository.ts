@@ -196,12 +196,14 @@ export class PostgresGroupRepository extends PostgresArea implements GroupReposi
       select
         count(distinct m.session_id) as sessions,
         count(*) filter (
-          where (mp.team = 1 and m.team1_score > m.team2_score)
-             or (mp.team = 2 and m.team2_score > m.team1_score)
+          where coalesce(m.rated, true) = true
+            and ((mp.team = 1 and m.team1_score > m.team2_score)
+             or (mp.team = 2 and m.team2_score > m.team1_score))
         ) as wins,
         count(*) filter (
-          where (mp.team = 1 and m.team1_score < m.team2_score)
-             or (mp.team = 2 and m.team2_score < m.team1_score)
+          where coalesce(m.rated, true) = true
+            and ((mp.team = 1 and m.team1_score < m.team2_score)
+             or (mp.team = 2 and m.team2_score < m.team1_score))
         ) as losses
       from players p
       join match_players mp on mp.player_id = p.id

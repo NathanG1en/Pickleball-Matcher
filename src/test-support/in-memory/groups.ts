@@ -165,6 +165,7 @@ export class InMemoryGroupRepository extends InMemoryArea implements GroupReposi
       if (!match || match.status !== "completed") continue;
       if (match.team1Score === null || match.team2Score === null) continue;
       if (match.sessionId) sessionIds.add(match.sessionId);
+      if (match.rated === false) continue;
       const won =
         (mp.team === 1 && match.team1Score > match.team2Score) ||
         (mp.team === 2 && match.team2Score > match.team1Score);

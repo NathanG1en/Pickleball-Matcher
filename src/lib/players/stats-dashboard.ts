@@ -296,6 +296,7 @@ export function computePersonalStatsDashboard({
       a.completedAt.getTime() - b.completedAt.getTime() ||
       a.matchId.localeCompare(b.matchId),
   );
+  const ratedMatches = sortedMatches.filter((m) => m.rated);
   const nowMs = now.getTime();
 
   // Compute current consecutive active-week streak across history up to `now`
@@ -323,13 +324,13 @@ export function computePersonalStatsDashboard({
     const prevStartMs =
       range === "all" ? null : startMs - RANGE_DAYS[range] * DAY_MS;
 
-    const windowMatches = sortedMatches.filter(
+    const windowMatches = ratedMatches.filter(
       (m) => m.completedAt.getTime() >= startMs && m.completedAt.getTime() <= nowMs,
     );
     const prevWindowMatches =
       prevStartMs === null
         ? []
-        : sortedMatches.filter(
+        : ratedMatches.filter(
             (m) => m.completedAt.getTime() >= prevStartMs && m.completedAt.getTime() < startMs,
           );
 

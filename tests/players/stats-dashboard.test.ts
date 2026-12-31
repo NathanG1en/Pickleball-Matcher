@@ -132,6 +132,33 @@ describe("computePersonalStatsDashboard", () => {
     });
   });
 
+  it("excludes unrated matches from win rate and total game counts", () => {
+    const unratedLoss: PlayerRecapMatch = {
+      ...makeMatch("m-unrated", "2026-04-19T12:00:00Z", 5, 11),
+      rated: false,
+      ratingBefore: null,
+      ratingAfter: null,
+    };
+    const ratedWin = makeMatch("m-rated", "2026-04-19T13:00:00Z", 11, 7);
+
+    const dashboard = computePersonalStatsDashboard({
+      accountId: "acc-self",
+      history: [
+        { sessionId: "s1", groupId: "g1", groupName: "Club", startedAt: new Date("2026-04-19T12:00:00Z"), wins: 1, losses: 0, rating: 1010 },
+      ],
+      matches: [unratedLoss, ratedWin],
+      startingRating: 1000,
+      now,
+    });
+
+    const r7 = dashboard.ranges["7d"];
+    expect(r7.gamesPlayed).toBe(1);
+    expect(r7.wins).toBe(1);
+    expect(r7.losses).toBe(0);
+    expect(r7.winRate).toBe(100);
+    expect(r7.ratedWinRate).toBe(100);
+  });
+
   it("defaults to all when no games were played in the last 90 days", () => {
     const dashboard = computePersonalStatsDashboard({
       accountId: "acc-self",

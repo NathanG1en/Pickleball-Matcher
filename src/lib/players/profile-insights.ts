@@ -132,11 +132,13 @@ export function computeProfileInsights({
   const sortedHistory = [...history].sort(
     (a, b) => a.startedAt.getTime() - b.startedAt.getTime(),
   );
-  const sortedMatches = [...matches].sort(
-    (a, b) =>
-      a.completedAt.getTime() - b.completedAt.getTime() ||
-      a.matchId.localeCompare(b.matchId),
-  );
+  const sortedMatches = matches
+    .filter((m) => m.rated)
+    .sort(
+      (a, b) =>
+        a.completedAt.getTime() - b.completedAt.getTime() ||
+        a.matchId.localeCompare(b.matchId),
+    );
 
   // --- Rating milestones & 30-day delta from session history ---
   let peakElo: number | null = null;
