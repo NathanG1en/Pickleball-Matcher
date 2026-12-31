@@ -220,51 +220,53 @@ async function HomeContent({
     return (
       <main
         data-fill-screen
-        className="flex-1 w-full min-h-[100svh] flex flex-col items-center justify-between px-6 py-10 sm:py-14 max-w-md mx-auto text-center"
+        className="flex-1 w-full min-h-[100svh] flex flex-col justify-between lg:justify-center px-6 py-10 sm:py-14 max-w-md lg:max-w-5xl mx-auto"
       >
-        <section
-          className="my-auto flex flex-col items-center space-y-3 py-6"
-          aria-labelledby="home-title"
-        >
-          <RellyMascot
-            pose="wave"
-            size="xl"
-            alt="Relly"
-            className="mx-auto"
-          />
-          <h1
-            id="home-title"
-            className="font-display text-5xl sm:text-6xl font-black text-black tracking-tight leading-none uppercase"
+        <div className="my-auto w-full flex flex-1 lg:flex-none flex-col justify-between lg:grid lg:grid-cols-2 lg:items-center lg:gap-16">
+          <section
+            className="my-auto flex flex-col items-center text-center space-y-3 py-6 lg:py-0"
+            aria-labelledby="home-title"
           >
-            Relly
-          </h1>
-          <p className="text-base font-bold text-neutral-700">
-            Fair rounds. Fresh partners.
-          </p>
-        </section>
+            <RellyMascot
+              pose="wave"
+              size="xl"
+              alt="Relly"
+              className="mx-auto"
+            />
+            <h1
+              id="home-title"
+              className="font-display text-5xl sm:text-6xl font-black text-black tracking-tight leading-none uppercase"
+            >
+              Relly
+            </h1>
+            <p className="text-base sm:text-lg font-bold text-neutral-700">
+              Fair rounds. Fresh partners.
+            </p>
+          </section>
 
-        {/* Bottom-anchored Sign In & Create Account Actions (Duolingo-style) */}
-        <div className="w-full space-y-3 pt-4">
-          <Link
-            href="/player-login"
-            className={buttonVariants({
-              variant: "primary",
-              size: "lg",
-              className: "w-full rounded-2xl font-bold",
-            })}
-          >
-            Sign In to Play →
-          </Link>
-          <Link
-            href="/player-signup"
-            className={buttonVariants({
-              variant: "secondary",
-              size: "md",
-              className: "w-full rounded-2xl font-bold",
-            })}
-          >
-            Create an Account
-          </Link>
+          {/* Bottom-anchored on mobile, right column on desktop (Duolingo-style) */}
+          <div className="w-full max-w-sm mx-auto space-y-3 pt-4 lg:pt-0">
+            <Link
+              href="/player-login"
+              className={buttonVariants({
+                variant: "primary",
+                size: "lg",
+                className: "w-full rounded-2xl font-bold",
+              })}
+            >
+              Sign In to Play →
+            </Link>
+            <Link
+              href="/player-signup"
+              className={buttonVariants({
+                variant: "secondary",
+                size: "md",
+                className: "w-full rounded-2xl font-bold",
+              })}
+            >
+              Create an Account
+            </Link>
+          </div>
         </div>
       </main>
     );

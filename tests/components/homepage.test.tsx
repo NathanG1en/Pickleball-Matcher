@@ -116,9 +116,10 @@ describe("HomePage authentication states", () => {
     // Log out button should NOT be visible
     expect(html).not.toContain("Log Out");
 
-    // Signed-out main container fills the screen with centered hero and bottom-anchored CTAs
+    // Signed-out main container fills the screen with centered hero and desktop 2-column split
     expect(html).toContain("Fair rounds. Fresh partners.");
-    expect(html).toContain("min-h-[100svh] flex flex-col items-center justify-between");
+    expect(html).toContain("min-h-[100svh]");
+    expect(html).toContain("lg:grid-cols-2");
   });
 
   it("renders logged-in home page with the account's groups above actions, and hides temporary group option and log out button", async () => {
