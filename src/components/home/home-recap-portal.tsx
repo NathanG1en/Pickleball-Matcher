@@ -242,8 +242,8 @@ export function HomeRecapPortal({
             >
               <RellyMascot
                 pose="peek"
-                size="sm"
-                className="absolute -top-16 right-5 sm:right-7 z-10"
+                size="md"
+                className="absolute -top-[89px] right-5 sm:right-7 z-10"
               />
               <h2
                 id="home-recap-portal-title"
