@@ -339,8 +339,20 @@ export function computePersonalStatsDashboard({
     const priorHistory = sortedHistory.filter((s) => s.startedAt.getTime() < startMs);
 
     const current = summarizeMatches(accountId, windowMatches);
-    const previous =
-      prevWindowMatches.length > 0 ? summarizeMatches(accountId, prevWindowMatches) : null;
+    const hasPriorWindow = prevWindowMatches.length > 0;
+    const canSplitWindow = !hasPriorWindow && range !== "all" && windowMatches.length >= 2;
+    const splitIndex = Math.floor(windowMatches.length / 2);
+
+    const trendBaseline = hasPriorWindow
+      ? summarizeMatches(accountId, prevWindowMatches)
+      : canSplitWindow
+        ? summarizeMatches(accountId, windowMatches.slice(0, splitIndex))
+        : null;
+    const trendCurrent = hasPriorWindow
+      ? current
+      : canSplitWindow
+        ? summarizeMatches(accountId, windowMatches.slice(splitIndex))
+        : null;
 
     // Fallback to session history win/loss totals if match-level rows are unavailable (e.g. legacy/partial data)
     const sessionWins = windowHistory.reduce((acc, s) => acc + s.wins, 0);
@@ -353,19 +365,26 @@ export function computePersonalStatsDashboard({
     const losses = useSessionTotals ? sessionLosses : current.losses;
     const winRate = useSessionTotals ? calcWinRate(sessionWins, sessionGames) : current.winRate;
 
+    const effectiveWinRateForTrend = useSessionTotals ? winRate : (trendCurrent?.winRate ?? null);
     const winRateTrend =
-      winRate !== null && previous?.winRate !== null && previous?.winRate !== undefined
-        ? round1(winRate - previous.winRate)
+      effectiveWinRateForTrend !== null &&
+      trendBaseline?.winRate !== null &&
+      trendBaseline?.winRate !== undefined
+        ? round1(effectiveWinRateForTrend - trendBaseline.winRate)
         : null;
     const avgOpponentDuprTrend =
-      current.avgOpponentDupr !== null &&
-      previous?.avgOpponentDupr !== null &&
-      previous?.avgOpponentDupr !== undefined
-        ? round2(current.avgOpponentDupr - previous.avgOpponentDupr)
+      trendCurrent?.avgOpponentDupr !== null &&
+      trendCurrent?.avgOpponentDupr !== undefined &&
+      trendBaseline?.avgOpponentDupr !== null &&
+      trendBaseline?.avgOpponentDupr !== undefined
+        ? round2(trendCurrent.avgOpponentDupr - trendBaseline.avgOpponentDupr)
         : null;
     const avgMarginTrend =
-      current.avgMargin !== null && previous?.avgMargin !== null && previous?.avgMargin !== undefined
-        ? round1(current.avgMargin - previous.avgMargin)
+      trendCurrent?.avgMargin !== null &&
+      trendCurrent?.avgMargin !== undefined &&
+      trendBaseline?.avgMargin !== null &&
+      trendBaseline?.avgMargin !== undefined
+        ? round1(trendCurrent.avgMargin - trendBaseline.avgMargin)
         : null;
 
     // Rating delta, peak, and best single-session gain inside this window

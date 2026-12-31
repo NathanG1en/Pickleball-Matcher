@@ -67,11 +67,19 @@ function InlineTrend({
   readonly suffix?: string;
   readonly compact?: boolean;
 }) {
-  if (value === null || value === 0) return null;
-  const positive = value > 0;
+  if (value === null) return null;
   const magnitude = compact
     ? formatCompactNumber(value, decimals)
     : Math.abs(value).toFixed(decimals);
+  if (value === 0) {
+    return (
+      <p className="font-mono text-xs font-semibold leading-tight text-neutral-600">
+        → {magnitude}
+        {suffix}
+      </p>
+    );
+  }
+  const positive = value > 0;
   return (
     <p
       className={`font-mono text-xs font-bold leading-tight ${
@@ -171,7 +179,7 @@ export function PersonalStatsDashboard({
                 <InlineTrend value={stats.winRateTrend} decimals={1} suffix="%" compact />
               </div>
               <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                {formatRecord(stats.wins, stats.losses)}
+                {stats.wins}W–{stats.losses}L
               </p>
             </div>
           </DividedListRow>
@@ -185,7 +193,7 @@ export function PersonalStatsDashboard({
               <p className="text-2xl font-black text-black tabular-nums leading-none">
                 {stats.avgOpponentDupr !== null ? stats.avgOpponentDupr.toFixed(2) : "—"}
               </p>
-              {stats.avgOpponentDuprTrend !== null && stats.avgOpponentDuprTrend !== 0 ? (
+              {stats.avgOpponentDuprTrend !== null ? (
                 <InlineTrend value={stats.avgOpponentDuprTrend} decimals={2} />
               ) : (
                 <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
@@ -201,7 +209,7 @@ export function PersonalStatsDashboard({
               <p className="text-2xl font-black text-black tabular-nums leading-none">
                 {stats.avgMargin !== null ? formatSigned(stats.avgMargin, 1) : "—"}
               </p>
-              {stats.avgMarginTrend !== null && stats.avgMarginTrend !== 0 ? (
+              {stats.avgMarginTrend !== null ? (
                 <InlineTrend value={stats.avgMarginTrend} decimals={1} suffix=" pts" compact />
               ) : (
                 stats.avgScoreFor !== null &&
