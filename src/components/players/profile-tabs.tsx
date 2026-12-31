@@ -2,14 +2,9 @@
 
 import { useState } from "react";
 import { replaceQueryParam } from "@/lib/navigation/tab-memory";
+import { VALID_PROFILE_TABS, type ProfileTab } from "@/lib/players/profile-tab";
 
-export type ProfileTab = "overview" | "insights" | "partners" | "activity";
-
-const VALID_TABS: readonly ProfileTab[] = ["overview", "insights", "partners", "activity"];
-
-export function parseProfileTab(raw: string | undefined): ProfileTab {
-  return VALID_TABS.includes(raw as ProfileTab) ? (raw as ProfileTab) : "overview";
-}
+export type { ProfileTab };
 
 const TAB_LABELS: Record<ProfileTab, string> = {
   overview: "Overview",
@@ -55,7 +50,7 @@ export function ProfileTabs({
         data-testid="profile-tabs"
         className="grid grid-cols-4 gap-1 p-1 rounded-2xl border-2 border-black bg-white"
       >
-        {VALID_TABS.map((tab) => {
+        {VALID_PROFILE_TABS.map((tab) => {
           const isActive = activeTab === tab;
           return (
             <button
@@ -79,7 +74,7 @@ export function ProfileTabs({
         })}
       </div>
 
-      {VALID_TABS.map((tab) => (
+      {VALID_PROFILE_TABS.map((tab) => (
         <div
           key={tab}
           id={`profile-panel-${tab}`}

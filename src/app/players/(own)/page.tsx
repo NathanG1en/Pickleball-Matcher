@@ -6,7 +6,8 @@ import { RecoveryEmailBanner } from "@/components/players/recovery-email-banner"
 import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
 import { ScoreHistoryChart } from "@/components/players/score-history-chart";
 import { PlayerActivityView } from "@/components/players/player-activity-view";
-import { ProfileTabs, parseProfileTab } from "@/components/players/profile-tabs";
+import { ProfileTabs } from "@/components/players/profile-tabs";
+import { parseProfileTab } from "@/lib/players/profile-tab";
 import {
   ActivityCadenceCard,
   GameBreakdownCard,

@@ -1,7 +1,8 @@
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ProfileTabs, parseProfileTab } from "@/components/players/profile-tabs";
+import { ProfileTabs } from "@/components/players/profile-tabs";
+import { parseProfileTab } from "@/lib/players/profile-tab";
 import {
   ActivityCadenceCard,
   GameBreakdownCard,

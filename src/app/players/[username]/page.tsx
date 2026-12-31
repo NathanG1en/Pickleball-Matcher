@@ -25,7 +25,8 @@ import { canViewPortion, parseProfileVisibilitySettings } from "@/lib/privacy/pr
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
-import { ProfileTabs, parseProfileTab } from "@/components/players/profile-tabs";
+import { ProfileTabs } from "@/components/players/profile-tabs";
+import { parseProfileTab } from "@/lib/players/profile-tab";
 import {
   ActivityCadenceCard,
   GameBreakdownCard,
