@@ -681,6 +681,29 @@ body:has(nav[aria-label="Mobile bottom navigation"]) .app-main-container {
   to { transform: scaleX(1); }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-scroll-header-enter {
+    animation: mobile-scroll-header-slide 180ms var(--ease-out) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-scroll-header-enter {
+    animation: filter-panel-fade 100ms ease-out both;
+  }
+}
+
+@keyframes mobile-scroll-header-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Tooltip entrance animation: subtle pop and fade */
 @media (prefers-reduced-motion: no-preference) {
   .tooltip-animate {

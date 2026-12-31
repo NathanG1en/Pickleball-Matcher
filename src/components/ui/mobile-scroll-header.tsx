@@ -39,6 +39,8 @@ export interface MobileScrollHeaderProps {
   readonly className?: string;
   /** Optional test ID for the fixed contextual header bar. */
   readonly testId?: string;
+  /** Initial visibility (primarily for testing). Defaults to false. */
+  readonly defaultVisible?: boolean;
 }
 
 const compactIconButtonBase =
@@ -83,15 +85,25 @@ export function MobileScrollHeader({
   tapToTop = true,
   className,
   testId = "mobile-scroll-header",
+  defaultVisible = false,
 }: MobileScrollHeaderProps) {
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(defaultVisible);
 
   useEffect(() => {
     const el = sentinelRef.current;
     if (!el) return;
 
+    const isMobileViewport = () =>
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function" ||
+      window.matchMedia("(max-width: 767px)").matches;
+
     const syncFromRect = () => {
+      if (!isMobileViewport()) {
+        setIsVisible(false);
+        return;
+      }
       const rect = el.getBoundingClientRect();
       setIsVisible(isElementScrolledPastTop(rect));
     };
@@ -104,6 +116,10 @@ export function MobileScrollHeader({
             (entries) => {
               const entry = entries[0];
               if (!entry) return;
+              if (!isMobileViewport()) {
+                setIsVisible(false);
+                return;
+              }
               const rect = entry.boundingClientRect;
               setIsVisible(
                 rect.height > 0 &&
@@ -199,27 +215,18 @@ export function MobileScrollHeader({
     </span>
   );
 
-  const barClasses =
-    `md:hidden fixed top-0 left-0 right-0 z-40 bg-surface border-b-2 border-ink ` +
-    `transition-[transform,opacity] duration-200 ease-[var(--ease-out)] ` +
-    `motion-reduce:transition-opacity motion-reduce:duration-100 ` +
-    (isVisible
-      ? "translate-y-0 opacity-100 pointer-events-auto"
-      : "-translate-y-full opacity-0 pointer-events-none motion-reduce:translate-y-0");
-
   return (
     <div className={className}>
       <div ref={sentinelRef}>{children}</div>
-      <div
-        role="region"
-        aria-label={ariaLabel}
-        aria-hidden={!isVisible}
-        inert={!isVisible}
-        data-testid={testId}
-        data-visible={isVisible ? "true" : "false"}
-        style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
-        className={barClasses}
-      >
+      {isVisible ? (
+        <div
+          role="region"
+          aria-label={ariaLabel}
+          data-testid={testId}
+          data-visible="true"
+          style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+          className="md:hidden fixed top-0 left-0 right-0 z-40 bg-surface border-b-2 border-ink mobile-scroll-header-enter"
+        >
         <div
           className={
             align === "center"
@@ -281,6 +288,7 @@ export function MobileScrollHeader({
           )}
         </div>
       </div>
+      ) : null}
     </div>
   );
 }

@@ -52,6 +52,7 @@ export interface SessionOptionsMenuProps {
   readonly onExportResults?: () => void;
   readonly latestRoundNumber?: number;
   readonly dataTestId?: string;
+  readonly ariaLabel?: string;
   readonly variant?: "default" | "compact";
   readonly buttonClassName?: string;
   readonly initialDeleteModalOpen?: boolean;
@@ -77,6 +78,7 @@ export function SessionOptionsMenu({
   onExportResults,
   latestRoundNumber,
   dataTestId = "session-options-menu-button",
+  ariaLabel = "Session options",
   variant = "default",
   buttonClassName,
   initialDeleteModalOpen = false,
@@ -276,7 +278,7 @@ export function SessionOptionsMenu({
       <button
         type="button"
         onClick={handleToggleMenu}
-        aria-label="Session options"
+        aria-label={ariaLabel}
         aria-expanded={menuOpen}
         data-testid={dataTestId}
         className={

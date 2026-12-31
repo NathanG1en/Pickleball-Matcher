@@ -149,9 +149,30 @@ describe("mobile scroll header helpers", () => {
 });
 
 describe("MobileScrollHeader", () => {
-  it("renders inline children and a mobile-only initially hidden contextual bar", () => {
+  it("omits the fixed bar from the DOM until scrolled past so inline text is never duplicated", () => {
     const html = renderToStaticMarkup(
       <MobileScrollHeader
+        backHref="/players/groups"
+        backLabel="Back to groups"
+        title="Parkside Pickleball"
+        subtitle="@alex"
+      >
+        <header>
+          <h1>Parkside Pickleball</h1>
+          <span>@alex</span>
+        </header>
+      </MobileScrollHeader>,
+    );
+
+    expect(html).toContain("<h1>Parkside Pickleball</h1>");
+    expect(html).not.toContain('data-testid="mobile-scroll-header"');
+    expect(html.match(/@alex/g)).toHaveLength(1);
+  });
+
+  it("renders the mobile-only contextual bar with safe-area styling when visible", () => {
+    const html = renderToStaticMarkup(
+      <MobileScrollHeader
+        defaultVisible
         backHref="/players/groups"
         backLabel="Back to groups"
         title="Parkside Pickleball"
@@ -165,9 +186,7 @@ describe("MobileScrollHeader", () => {
 
     expect(html).toContain("<h1>Parkside Pickleball</h1>");
     expect(html).toContain('data-testid="mobile-scroll-header"');
-    expect(html).toContain('data-visible="false"');
-    expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain("inert");
+    expect(html).toContain('data-visible="true"');
     expect(html).toContain("md:hidden");
     expect(html).toContain("bg-surface");
     expect(html).toContain("border-b-2 border-ink");
@@ -182,6 +201,7 @@ describe("MobileScrollHeader", () => {
   it("renders left-aligned brand lockup and search jump button when configured", () => {
     const html = renderToStaticMarkup(
       <MobileScrollHeader
+        defaultVisible
         align="left"
         leading={<span data-testid="lead-icon">R</span>}
         title="Relly"
@@ -200,6 +220,7 @@ describe("MobileScrollHeader", () => {
   it("renders clickable status pill links and callback back buttons", () => {
     const html = renderToStaticMarkup(
       <MobileScrollHeader
+        defaultVisible
         onBack={() => {}}
         backLabel="Change format"
         title="Start Matchmaking"
@@ -229,6 +250,7 @@ describe("MobileScrollHeader", () => {
   it("renders green plus session triggers for organizer and open-play-only group headers", () => {
     const organizerHtml = renderToStaticMarkup(
       <MobileScrollHeader
+        defaultVisible
         backHref="/players/groups"
         title="Parkside"
         rightSlot={<StartSessionModal groupId="g1" variant="header-plus" />}
@@ -241,6 +263,7 @@ describe("MobileScrollHeader", () => {
 
     const memberHtml = renderToStaticMarkup(
       <MobileScrollHeader
+        defaultVisible
         backHref="/players/groups"
         title="Parkside"
         rightSlot={<StartOpenPlayButton groupId="g1" variant="header-plus" />}
@@ -255,6 +278,7 @@ describe("MobileScrollHeader", () => {
   it("renders a custom Leave action in SessionScrollHeader for checked-in Open Play players", () => {
     const html = renderToStaticMarkup(
       <SessionScrollHeader
+        defaultVisible
         groupId="g1"
         title="Open Play"
         statusLabel="2 games"

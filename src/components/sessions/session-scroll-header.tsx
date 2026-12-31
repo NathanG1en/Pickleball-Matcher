@@ -10,6 +10,7 @@ export interface SessionScrollHeaderProps {
   readonly statusLabel: string;
   readonly isLive: boolean;
   readonly rightSlot?: ReactNode;
+  readonly defaultVisible?: boolean;
   readonly children: ReactNode;
 }
 
@@ -23,6 +24,7 @@ export function SessionScrollHeader({
   statusLabel,
   isLive,
   rightSlot,
+  defaultVisible,
   children,
 }: SessionScrollHeaderProps) {
   return (
@@ -30,6 +32,7 @@ export function SessionScrollHeader({
       backHref={isFromProfile ? "/players" : `/g/${groupId}`}
       backLabel={isFromProfile ? "Back to profile" : "Back to group"}
       title={title}
+      defaultVisible={defaultVisible}
       rightSlot={
         rightSlot ?? (
           <MobileScrollStatusPill

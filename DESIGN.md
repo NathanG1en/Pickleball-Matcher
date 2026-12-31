@@ -72,7 +72,7 @@ All route-level back navigation uses `<BackButton>` from `@/components/ui/back-b
 ### Mobile Contextual Scroll Header (`src/components/ui/mobile-scroll-header.tsx`)
 Mobile routes (`md:hidden`) have no static top navigation bar so screens open full-bleed; instead, `<MobileScrollHeader>` wraps the page's inline header/hero and reveals a slim `48px` (`h-12` + `env(safe-area-inset-top)`) cream bar (`bg-surface border-b-2 border-ink`, no outer dropshadow) once the inline header scrolls out of view:
 - Shows screen-specific context (Relly mascot + wordmark on Home, group name + live pill on Group Dashboard, round/game status on Sessions, mini avatar + name + lime DUPR pill on Profiles, jump-to-search icon on directory pages, and compact Back + title on deep sub-pages).
-- Tapping the title smoothly scrolls back to the top; hidden state sets `aria-hidden` and `inert` so inactive controls never compete with inline elements.
+- Tapping the title smoothly scrolls back to the top; the fixed bar stays unmounted until scrolled past on mobile (`< 768px`) so hidden controls never duplicate inline text or accessibility labels.
 - On tabbed pages (`GroupTabs`, `ProfileTabs`), mobile pill tabs stick cleanly underneath the `48px` contextual bar (`top-[calc(3rem+env(safe-area-inset-top,0px))]`).
 
 ### Segmented & Pill Tabs (`src/components/ui/segmented-tabs.tsx`)

@@ -347,6 +347,7 @@ export function OpenPlayManagerClient({
                   onRenamed={(newName) => setSessionName(newName)}
                   onDateUpdated={(updated) => setCurrentSession(updated)}
                   dataTestId="header-open-play-options-menu-button"
+                  ariaLabel="Open session options"
                   buttonClassName={`${MOBILE_SCROLL_ICON_BUTTON_CLASS} text-lg font-black leading-none`}
                 />
               )}

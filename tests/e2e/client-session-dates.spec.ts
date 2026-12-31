@@ -36,6 +36,7 @@ for (const [timezoneId, localDate] of [["America/New_York", "Oct 28, 2026"], ["P
         }
         for (const route of ["/players", `/players/${hostUsername}`]) {
           await page.goto(route);
+          await page.getByTestId("profile-tab-activity").click();
           for (const session of sessions) {
             const item = page.getByTestId(`player-session-${session.id}`);
             await expect(item.getByRole("heading", { level: 3 })).toHaveText(session.name ? `${session.name} · ${localDate}` : localDate);

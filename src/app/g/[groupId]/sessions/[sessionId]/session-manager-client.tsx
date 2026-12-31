@@ -563,7 +563,7 @@ export function SessionManagerClient({
                 <button
                   type="button"
                   onClick={() => settings.open("attendance")}
-                  aria-label="Session Settings"
+                  aria-label="Open session settings"
                   title="Session Settings"
                   data-testid="header-session-settings-button"
                   className={MOBILE_SCROLL_ICON_BUTTON_CLASS}
@@ -585,6 +585,7 @@ export function SessionManagerClient({
                 onExportResults={!isCompletedSession ? handleExportResults : undefined}
                 latestRoundNumber={!isCompletedSession ? latestStarted?.round.roundNumber : undefined}
                 dataTestId="header-session-options-menu-button"
+                ariaLabel="Open session options"
                 buttonClassName={`${MOBILE_SCROLL_ICON_BUTTON_CLASS} text-lg font-black leading-none`}
               />
             </div>
