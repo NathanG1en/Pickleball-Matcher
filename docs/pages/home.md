@@ -7,7 +7,7 @@ The home page provides a modern, editorial neo-brutalist entry point to **Relly*
 The application features an Instagram-inspired responsive navigation system shared across the platform:
 
 - **Top Navigation Bar:**
-  - **Desktop (`md` and up):** Compact editorial neo-brutalist header (`h-16`) with the short **Relly** mascot mark (`short.svg`) and wordmark on the left, quick navigation pill links (**Home**, **Groups**, **Players**, **Training**) in the center when signed in, and player profile avatar with account dropdown (or **Sign In**) on the right.
+  - **Desktop (`md` and up):** Compact editorial neo-brutalist header (`h-16`) with the short **Relly** mascot mark (`.lottie` hover micro-delight with `short.svg` fallback) and wordmark on the left, quick navigation pill links (**Home**, **Groups**, **Players**, **Training**) in the center when signed in, and player profile avatar with account dropdown (or **Sign In**) on the right.
   - **Mobile (`< md`):** No static top bar on initial load (`hidden md:block`) to maximize vertical screen space; standalone PWA mode applies top safe-area padding (`env(safe-area-inset-top)`) directly to the main container. Once a page's inline header or hero scrolls out of view, a slim (`48px` + safe-area) cream contextual header (`MobileScrollHeader`) glides in at the top with screen-specific context and tap-to-top scrolling (on Home: the short **Relly** mascot mark + wordmark, plus **Sign In** when signed out).
 - **Mobile (Fixed Bottom Navigation Bar):**
   - Persistent bottom bar with five core destinations for signed-in players:

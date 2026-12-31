@@ -49,6 +49,8 @@ export interface RellyMascotProps
   animated?: boolean;
   /** Override the default Duolingo-style playback mode for this pose. */
   playbackMode?: RellyPlaybackMode;
+  /** Incrementing this counter replays the animation from frame 0. */
+  replaySignal?: number;
 }
 
 /**
@@ -62,6 +64,7 @@ export function RellyMascot({
   alt = "",
   animated = true,
   playbackMode,
+  replaySignal = 0,
   className = "",
   onPointerEnter,
   onClick,
@@ -120,6 +123,12 @@ export function RellyMascot({
     };
   }, [pose, animated, mode, animKey]);
 
+  useEffect(() => {
+    if (replaySignal > 0 && animRef.current) {
+      animRef.current.goToAndPlay(0, true);
+    }
+  }, [replaySignal]);
+
   const triggerHoverPlay = () => {
     if (mode === "hover" && animRef.current) {
       animRef.current.goToAndPlay(0, true);
@@ -127,6 +136,7 @@ export function RellyMascot({
   };
 
   const pointerClass = mode === "hover" ? "pointer-events-auto" : "pointer-events-none";
+  const positionClass = /\b(absolute|fixed|sticky|static)\b/.test(className) ? "" : "relative";
 
   return (
     <span
@@ -135,7 +145,7 @@ export function RellyMascot({
       aria-hidden={decorative ? true : undefined}
       data-relly-pose={pose}
       data-relly-animated={lottieReady ? "true" : "false"}
-      className={`relative inline-block shrink-0 select-none ${pointerClass} ${SIZE_CLASS[size]} ${className}`}
+      className={`${positionClass} inline-block shrink-0 select-none ${pointerClass} ${SIZE_CLASS[size]} ${className}`.trim()}
       onPointerEnter={(event) => {
         triggerHoverPlay();
         onPointerEnter?.(event);

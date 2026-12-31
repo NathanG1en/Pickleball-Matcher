@@ -75,7 +75,7 @@ export function VerifyEmailView({
   if (verifiedEmail) {
     return (
       <div className="space-y-4">
-        <RellyMascot pose="celebrate" size="lg" className="verify-success-badge mx-auto" />
+        <RellyMascot pose="celebrate" size="lg" className="mx-auto" />
         <div role="status">
           <h1 className={headingClass}>Email verified!</h1>
           <p className="text-sm font-bold text-neutral-700">

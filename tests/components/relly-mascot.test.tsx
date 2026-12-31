@@ -47,6 +47,14 @@ describe("RellyMascot", () => {
     expect(html).toContain('aria-label="Relly celebrating"');
   });
 
+  it("preserves explicit positioning classes such as absolute without adding relative", () => {
+    const html = renderToStaticMarkup(
+      <RellyMascot pose="peek" size="md" className="absolute -top-[71px] right-4 z-10" />
+    );
+    expect(html).toContain("absolute -top-[71px]");
+    expect(html).not.toContain("relative inline-block");
+  });
+
   it("assigns Duolingo-style playback modes per pose", () => {
     expect(getRellyPlaybackMode("short")).toBe("hover");
     expect(getRellyPlaybackMode("wave")).toBe("once");
