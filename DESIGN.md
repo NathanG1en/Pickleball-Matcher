@@ -69,12 +69,10 @@ All route-level back navigation uses `<BackButton>` from `@/components/ui/back-b
 - **Chevron + short label pill:** White bordered pill (`min-h-11`, `rounded-xl`, `border-2 border-black`, `shadow-[2px_2px_0px_0px_#000]`) with `<ChevronLeftIcon />` and a concise destination label (e.g. `Group`, `Groups`, `Profile`, `Training`, `Back`).
 - Passing `className` always appends to base styles rather than replacing them.
 
-### Segmented Tabs (`src/components/ui/segmented-tabs.tsx`)
-Use `<SegmentedTabs>` for lime-accented 2-way / compact view switchers (Training Hub, Create Poll Invite mode, Drill Attempt drawer, Link Guest, Open Play format switcher):
-- **Sizes:** `md` (default — `rounded-2xl p-1.5` container, `min-h-11 rounded-xl text-sm` tabs) and `sm` (compact inline/modal switchers — `rounded-xl p-1` container, `min-h-8 rounded-lg text-xs` tabs).
-- White container with `border-2 border-black` (no outer dropshadow).
-- Active tab: `bg-[#ccff00] text-black border-2 border-black font-black`.
-- Inactive tab: `bg-transparent text-neutral-600 hover:text-black border-2 border-transparent`.
+### Segmented & Pill Tabs (`src/components/ui/segmented-tabs.tsx`)
+Use `<SegmentedTabs>` for all tab bars and compact view switchers:
+- **`variant="segmented"` (default):** Lime-accented 2-way / compact view switchers (Training Hub, Stats Dashboard timeframe, Create Poll Invite mode, Drill Attempt drawer, Link Guest, Open Play format switcher). Supports `md`, `sm`, and `xs` sizes inside a white `border-2 border-black` container with active `bg-accent text-black`.
+- **`variant="pill"`:** Page-level section tabs (Group Dashboard, Player Profile). Renders horizontally scrollable `rounded-full` pills on mobile (`bg-black text-white` active, white with neutral border inactive) and transitions to a full-width `border-[3px] border-black bg-white rounded-2xl` segmented bar on desktop (`lg:`).
 
 ### Overlays (`Modal`, `BottomSheet`, & `CloseButton`)
 - Both trap keyboard focus while open, close on `Escape`, and restore focus to the trigger element on close.
@@ -93,7 +91,7 @@ Before creating a new UI element, check this inventory and reuse the existing pr
 | `Modal`, `ModalHeader`, `ModalFooter` | `src/components/ui/modal.tsx` | Centered desktop/mobile dialogs with focus trap, `Escape` close, and focus restore |
 | `BottomSheet` | `src/components/ui/bottom-sheet.tsx` | Mobile-friendly draggable bottom sheet overlay with focus trap |
 | `ConfirmDialog` | `src/components/ui/confirm-dialog.tsx` | Confirmation prompts for destructive or important actions |
-| `SegmentedTabs` | `src/components/ui/segmented-tabs.tsx` | Lime-accented 2-way / compact view switchers (`md` and `sm` sizes) |
+| `SegmentedTabs` | `src/components/ui/segmented-tabs.tsx` | Shared tablist primitive: lime-accented compact switchers (`variant="segmented"`, `md`/`sm`/`xs`) and responsive page-level pill tabs (`variant="pill"`) |
 | `CustomDropdown` | `src/components/ui/custom-dropdown.tsx` | Styled accessible select/dropdown menus |
 | `Alert` | `src/components/ui/alert.tsx` | Inline status, warning, and error banners |
 | `Badge` | `src/components/ui/badge.tsx` | Compact status or metadata pills (only when meaningfully informative) |

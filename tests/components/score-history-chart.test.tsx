@@ -19,7 +19,7 @@ describe("ScoreHistoryChart", () => {
     expect(html).not.toContain('data-testid="rating-timeline-filter"');
     expect(html).not.toContain('data-testid="rating-range-week"');
     expect(html).not.toContain('data-testid="rating-range-month"');
-    expect(html).not.toContain('data-testid="rating-range-year"');
+    expect(html).not.toContain('data-testid="rating-range-quarter"');
     expect(html).not.toContain('data-testid="rating-range-all"');
   });
 
@@ -62,22 +62,25 @@ describe("ScoreHistoryChart", () => {
     expect(html).toContain('aria-label="Rating 3.5 on');
     expect(html).toContain('aria-label="Rating 3.625 on');
 
-    // Filter controls in the top right
+    // Filter controls in the top right using shared SegmentedTabs (W, M, 3M, All)
     expect(html).toContain('data-testid="rating-timeline-filter"');
     expect(html).toContain('aria-label="Filter rating timeline"');
     for (const range of RATING_TIME_RANGES) {
-      expect(html).toContain(range.label);
-      expect(html).toContain(range.shortLabel);
+      expect(html).toContain(`aria-label="${range.label}"`);
+      expect(html).toContain(`>${range.shortLabel}<`);
       expect(html).toContain(`data-testid="rating-range-${range.id}"`);
     }
     // "All time" is active by default
-    expect(html).toContain('data-testid="rating-range-all" class="rounded-lg px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer bg-accent');
-    expect(html).toContain('top-12 sm:top-0');
+    expect(html).toContain('aria-selected="true"');
+    expect(html).toMatch(/aria-selected="true"[^>]*data-testid="rating-range-all"/);
+    expect(html).not.toContain('top-12 sm:top-0');
 
-    // Clearer line, dots, and larger chart dimensions
-    expect(html).toContain('viewBox="0 0 400 220"');
+    // Clearer line, green dots, and clean chart dimensions
+    expect(html).toContain('viewBox="0 0 400 214"');
     expect(html).toContain('stroke-width="2.25"');
     expect(html).toContain('r="3.5"');
+    expect(html).toContain('fill="var(--color-accent)"');
+    expect(html).not.toContain('fill="white"');
   });
 
   it("describes a single session as a starting point instead of a one-dot chart", () => {
@@ -184,18 +187,18 @@ describe("ScoreHistoryChart", () => {
     expect(monthHtml).not.toContain('data-testid="rating-point-2"');
     expect(monthHtml).toContain("3.625 → 3.75 rating");
 
-    // Year: all 3
-    const yearHtml = renderToStaticMarkup(
+    // 3 Months (quarter): s_month and s_week (s_old is > 90 days ago)
+    const quarterHtml = renderToStaticMarkup(
       <ScoreHistoryChart
         history={history}
-        initialTimeRange="year"
+        initialTimeRange="quarter"
         referenceDate={referenceDate}
       />
     );
-    expect(yearHtml).toContain('data-testid="rating-point-0"');
-    expect(yearHtml).toContain('data-testid="rating-point-1"');
-    expect(yearHtml).toContain('data-testid="rating-point-2"');
-    expect(yearHtml).toContain("3.5 → 3.75 rating");
+    expect(quarterHtml).toContain('data-testid="rating-point-0"');
+    expect(quarterHtml).toContain('data-testid="rating-point-1"');
+    expect(quarterHtml).not.toContain('data-testid="rating-point-2"');
+    expect(quarterHtml).toContain("3.625 → 3.75 rating");
   });
 
   it("renders y-axis markings with tick marks, labels, and horizontal gridlines", () => {
@@ -236,6 +239,23 @@ describe("ScoreHistoryChart", () => {
       expect(tick.y).toBeGreaterThanOrEqual(25);
       expect(tick.y).toBeLessThanOrEqual(180);
     }
+  });
+
+  it("omits visible dots on sessions where rating did not change and renders green dots when it did", () => {
+    const history: PlayerSessionHistoryRecord[] = [
+      { sessionId: "s1", groupId: "g1", groupName: "Club A", rating: 1000, wins: 0, losses: 0, startedAt: new Date("2026-09-01T10:00:00Z") },
+      { sessionId: "s2", groupId: "g1", groupName: "Club A", rating: 1040, wins: 3, losses: 0, startedAt: new Date("2026-09-08T10:00:00Z") },
+      { sessionId: "s3", groupId: "g1", groupName: "Club A", rating: 1040, wins: 0, losses: 0, startedAt: new Date("2026-09-15T10:00:00Z") },
+      { sessionId: "s4", groupId: "g1", groupName: "Club A", rating: 1070, wins: 2, losses: 1, startedAt: new Date("2026-09-22T10:00:00Z") },
+    ];
+
+    const html = renderToStaticMarkup(<ScoreHistoryChart history={history} startingRating={1000} />);
+    expect(html).not.toContain('data-testid="rating-dot-0"');
+    expect(html).toContain('data-testid="rating-dot-1"');
+    expect(html).not.toContain('data-testid="rating-dot-2"');
+    expect(html).toContain('data-testid="rating-dot-3"');
+    // Interactive scrubber points remain available for all sessions
+    expect(html).toContain('data-testid="rating-point-2"');
   });
 
   it("renders scrubber container with touch-pan-y and swipe hint for interactive timeline exploration", () => {
@@ -326,13 +346,13 @@ describe("filterHistoryByTimeRange", () => {
       startedAt: new Date("2025-01-01T10:00:00Z"), // > 1 year ago
     },
     {
-      sessionId: "s_year",
+      sessionId: "s_quarter",
       groupId: "g1",
       groupName: "Club A",
       rating: 1020,
       wins: 1,
       losses: 1,
-      startedAt: new Date("2026-05-01T10:00:00Z"), // ~6 months ago
+      startedAt: new Date("2026-09-01T10:00:00Z"), // ~70 days ago
     },
     {
       sessionId: "s_month",
@@ -369,8 +389,8 @@ describe("filterHistoryByTimeRange", () => {
     expect(result.map((r) => r.sessionId)).toEqual(["s_month", "s_week"]);
   });
 
-  it("filters to records within 365 days for 'year'", () => {
-    const result = filterHistoryByTimeRange(records, "year", referenceDate);
-    expect(result.map((r) => r.sessionId)).toEqual(["s_year", "s_month", "s_week"]);
+  it("filters to records within 90 days for 'quarter'", () => {
+    const result = filterHistoryByTimeRange(records, "quarter", referenceDate);
+    expect(result.map((r) => r.sessionId)).toEqual(["s_quarter", "s_month", "s_week"]);
   });
 });
