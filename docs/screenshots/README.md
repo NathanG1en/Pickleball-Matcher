@@ -79,6 +79,10 @@ Full-page desktop (`1280 × 800`) WebP captures of all 32 Next.js App Router pag
 | [`31-connect-approve.webp`](pages/31-connect-approve.webp) | `/connect/approve` | Connect Approve (MCP) | Returns 404 locally when MCP connector env vars are unset |
 | [`32-neon-auth-test.webp`](pages/32-neon-auth-test.webp) | `/neon-auth-test` | Neon Auth Test (Dev) | |
 
+## Interactive Mascot Mockup Board
+
+To preview and iterate on Relly mascot placements directly on these screenshots, use the configurable board in [`docs/design/mascot-mockup-board/`](../design/mascot-mockup-board/README.md).
+
 ## Refreshing Screenshots
 
 Use a disposable or test database (`TEST_DATABASE_URL`) with fictional players only (no personal emails, real names, or secrets). Capture each screen after loading and animations settle, convert to WebP (`cwebp -q 85`), and inspect captures for clipped dialogs, loading indicators, or accidental personal data before committing.

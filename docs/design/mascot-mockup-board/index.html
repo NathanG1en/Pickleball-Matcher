@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Relly Mascot Mockup Board</title>
+<style>
+  :root {
+    --bg: #f6f4ee;
+    --surface: #ffffff;
+    --ink: #111111;
+    --muted: #5a5a52;
+    --accent: #ccff00;
+    --accent-dark: #a6d600;
+    --border: 2px solid #111111;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    height: 100vh;
+    display: grid;
+    grid-template-columns: 270px 1fr 300px;
+    grid-template-rows: 58px 1fr;
+    overflow: hidden;
+  }
+  header {
+    grid-column: 1 / -1;
+    background: var(--surface);
+    border-bottom: var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 900;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+  }
+  .brand img { width: 30px; height: 30px; object-fit: contain; }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  button {
+    font: inherit;
+    font-weight: 700;
+    font-size: 12.5px;
+    border: var(--border);
+    border-radius: 10px;
+    padding: 6px 11px;
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.12s ease;
+  }
+  button:hover { background: #f0eee6; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--accent); }
+  button.primary:hover { background: var(--accent-dark); }
+  button.active { background: var(--ink); color: #fff; }
+  button.danger { color: #b91c1c; border-color: #b91c1c; }
+  button.danger:hover { background: #fee2e2; }
+
+  aside.sidebar {
+    background: var(--surface);
+    border-right: var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .filter-bar {
+    padding: 10px 12px;
+    border-bottom: 1px solid #e5e2d8;
+    display: flex;
+    gap: 6px;
+  }
+  .filter-bar button {
+    flex: 1;
+    padding: 5px 6px;
+    font-size: 11px;
+    border-radius: 8px;
+  }
+  .page-list {
+    overflow-y: auto;
+    padding: 8px 10px 24px;
+    flex: 1;
+  }
+  .group-label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin: 14px 4px 6px;
+  }
+  .page-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    margin-bottom: 4px;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    background: transparent;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .page-item:hover { background: var(--bg); }
+  .page-item.selected {
+    background: var(--accent);
+    border-color: var(--ink);
+    font-weight: 800;
+  }
+  .page-meta { display: flex; flex-direction: column; min-width: 0; }
+  .page-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .page-route {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .page-item.selected .page-route { color: #222; }
+  .badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1.5px solid var(--ink);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .badge.has-live { background: #e0f2fe; border-color: #0369a1; color: #0369a1; }
+  .badge.count { background: var(--ink); color: var(--accent); }
+
+  main.stage-wrap {
+    overflow: auto;
+    padding: 20px 24px 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .stage-header {
+    width: 100%;
+    max-width: 1080px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .stage-header h2 { margin: 0; font-size: 18px; font-weight: 900; }
+  .route-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: var(--surface);
+    border: 1.5px solid var(--ink);
+    padding: 3px 8px;
+    border-radius: 8px;
+  }
+  .stage-note {
+    width: 100%;
+    max-width: 1080px;
+    font-size: 13px;
+    background: #fef9c3;
+    border: 1.5px solid var(--ink);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-weight: 600;
+  }
+  .error-banner {
+    width: 100%;
+    max-width: 720px;
+    background: #fee2e2;
+    border: 2px solid #b91c1c;
+    border-radius: 14px;
+    padding: 16px 20px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .error-banner code {
+    background: #fff;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 12.5px;
+  }
+  .canvas-frame {
+    position: relative;
+    width: 100%;
+    max-width: 1080px;
+    background: #fff;
+    border: var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    user-select: none;
+  }
+  .canvas-frame img.screenshot {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+  }
+  .mascot-node {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    cursor: grab;
+    z-index: 10;
+    border-radius: 12px;
+  }
+  .mascot-node:active { cursor: grabbing; }
+  .mascot-node.selected {
+    outline: 2.5px dashed #111;
+    outline-offset: 4px;
+    background: rgba(204, 255, 0, 0.14);
+  }
+  .mascot-node img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  .mascot-tag {
+    position: absolute;
+    left: 50%;
+    bottom: -22px;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 6px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .hide-overlays .mascot-node { display: none !important; }
+  .hide-guides .mascot-node.selected { outline: none; background: transparent; }
+  .hide-guides .mascot-tag { display: none; }
+
+  aside.inspector {
+    background: var(--surface);
+    border-left: var(--border);
+    padding: 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .panel-section h3 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .pose-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .pose-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    border: 1.5px solid #d4d0c5;
+    background: var(--bg);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: capitalize;
+  }
+  .pose-btn img { width: 28px; height: 28px; object-fit: contain; }
+  .pose-btn.active {
+    background: var(--accent);
+    border: 2px solid var(--ink);
+  }
+  .control-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .control-row label {
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+  }
+  .size-presets { display: flex; gap: 4px; margin-top: 4px; }
+  .size-presets button { flex: 1; padding: 4px; font-size: 11px; border-radius: 7px; }
+  textarea {
+    width: 100%;
+    font: inherit;
+    font-size: 12px;
+    padding: 8px;
+    border: 1.5px solid var(--ink);
+    border-radius: 8px;
+    resize: vertical;
+    min-height: 58px;
+  }
+  .empty-inspector {
+    font-size: 13px;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1.5px dashed #bbb;
+    border-radius: 10px;
+    padding: 12px;
+    line-height: 1.45;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--accent);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img id="brand-logo" alt="Relly" />
+      <span id="brand-title">Relly Mascot Mockup Board</span>
+    </div>
+    <div class="toolbar">
+      <button id="btn-before-after" title="Toggle Before / After (Space)">Before / After: Mockup</button>
+      <button id="btn-guides" class="active" title="Show drag outlines & pose labels">Guides: On</button>
+      <button id="btn-add" class="primary">+ Add Mascot</button>
+      <button id="btn-export-md">Copy Markdown</button>
+      <button id="btn-download-config" class="primary" title="Save your edits back to config.json">Save config.json</button>
+      <button id="btn-load-config" title="Load a custom config.json file">Load config.json</button>
+      <input type="file" id="config-file-input" accept="application/json,.json" style="display:none" />
+      <button id="btn-reset-all" class="danger">Reset</button>
+    </div>
+  </header>
+
+  <aside class="sidebar">
+    <div class="filter-bar">
+      <button data-filter="all" class="active" id="filter-all">All</button>
+      <button data-filter="suggested">Suggested</button>
+      <button data-filter="live">Has Relly</button>
+    </div>
+    <div class="page-list" id="page-list"></div>
+  </aside>
+
+  <main class="stage-wrap" id="stage-wrap">
+    <div class="stage-header">
+      <h2 id="stage-title"></h2>
+      <span class="route-pill" id="stage-route"></span>
+    </div>
+    <div class="stage-note" id="stage-note" style="display:none"></div>
+    <div class="canvas-frame" id="canvas-frame">
+      <img class="screenshot" id="stage-img" alt="Page screenshot" />
+      <div id="overlay-layer"></div>
+    </div>
+  </main>
+
+  <aside class="inspector">
+    <div class="panel-section">
+      <h3>Mascot Poses (Click to Apply / Add)</h3>
+      <div class="pose-grid" id="pose-grid"></div>
+    </div>
+    <div class="panel-section" id="selected-controls"></div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+let baseConfig = null;
+let state = null;
+let currentPageId = null;
+let selectedPlacementId = null;
+let currentFilter = "all";
+let showMockup = true;
+let showGuides = true;
+
+function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function mascotUrl(pose) {
+  const base = (baseConfig.mascotsBasePath || "../../../public/mascot-svg").replace(/\/$/, "");
+  const ext = baseConfig.mascotExtension || ".svg";
+  return base + "/" + pose + ext;
+}
+
+function screenshotUrl(page) {
+  if (page.screenshot) return page.screenshot;
+  const base = (baseConfig.screenshotsBasePath || "../../screenshots/pages").replace(/\/$/, "");
+  const ext = baseConfig.screenshotExtension || ".webp";
+  return base + "/" + page.id + ext;
+}
+
+function storageKey() {
+  return baseConfig.storageKey || "relly_mascot_mockup_board_v1";
+}
+
+function loadStateFromStorage(cfg) {
+  try {
+    const raw = localStorage.getItem(cfg.storageKey || "relly_mascot_mockup_board_v1");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.pages)) {
+        const savedById = new Map(parsed.pages.map(p => [p.id, p]));
+        return {
+          pages: cfg.pages.map(p => {
+            const saved = savedById.get(p.id);
+            return saved ? { ...clone(p), placements: clone(saved.placements || []) } : clone(p);
+          }),
+        };
+      }
+    }
+  } catch {}
+  return { pages: clone(cfg.pages) };
+}
+
+function saveState() {
+  try { localStorage.setItem(storageKey(), JSON.stringify(state)); } catch {}
+}
+
+function getCurrentPage() {
+  return state.pages.find(p => p.id === currentPageId) || state.pages[0];
+}
+
+function getSelectedPlacement() {
+  const page = getCurrentPage();
+  if (!page) return null;
+  return page.placements.find(pl => pl.id === selectedPlacementId) || null;
+}
+
+function renderSidebar() {
+  const list = document.getElementById("page-list");
+  list.innerHTML = "";
+  document.getElementById("filter-all").textContent = "All (" + state.pages.length + ")";
+
+  const groups = new Map();
+  for (const page of state.pages) {
+    if (currentFilter === "suggested" && page.placements.length === 0) continue;
+    if (currentFilter === "live" && !page.alreadyHasMascot) continue;
+    const g = page.group || "Pages";
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(page);
+  }
+
+  for (const [groupName, pages] of groups.entries()) {
+    const label = document.createElement("div");
+    label.className = "group-label";
+    label.textContent = groupName;
+    list.appendChild(label);
+
+    for (const page of pages) {
+      const btn = document.createElement("button");
+      btn.className = "page-item" + (page.id === currentPageId ? " selected" : "");
+      btn.onclick = () => {
+        currentPageId = page.id;
+        selectedPlacementId = page.placements[0]?.id || null;
+        renderAll();
+      };
+      const meta = document.createElement("div");
+      meta.className = "page-meta";
+      const titleSpan = document.createElement("span");
+      titleSpan.className = "page-title";
+      titleSpan.textContent = page.title;
+      const routeSpan = document.createElement("span");
+      routeSpan.className = "page-route";
+      routeSpan.textContent = page.route;
+      meta.appendChild(titleSpan);
+      meta.appendChild(routeSpan);
+      btn.appendChild(meta);
+
+      if (page.placements.length > 0) {
+        const b = document.createElement("span");
+        b.className = "badge count";
+        b.textContent = "+" + page.placements.length;
+        btn.appendChild(b);
+      } else if (page.alreadyHasMascot) {
+        const b = document.createElement("span");
+        b.className = "badge has-live";
+        b.textContent = "Live";
+        btn.appendChild(b);
+      }
+      list.appendChild(btn);
+    }
+  }
+}
+
+function renderStage() {
+  const page = getCurrentPage();
+  if (!page) return;
+
+  document.getElementById("stage-title").textContent = page.title;
+  document.getElementById("stage-route").textContent = page.route;
+
+  const noteEl = document.getElementById("stage-note");
+  if (page.note) {
+    noteEl.style.display = "block";
+    noteEl.textContent = page.note;
+  } else {
+    noteEl.style.display = "none";
+  }
+
+  const img = document.getElementById("stage-img");
+  img.src = screenshotUrl(page);
+
+  const frame = document.getElementById("canvas-frame");
+  frame.classList.toggle("hide-overlays", !showMockup);
+  frame.classList.toggle("hide-guides", !showGuides);
+
+  const layer = document.getElementById("overlay-layer");
+  layer.innerHTML = "";
+
+  for (const pl of page.placements) {
+    const node = document.createElement("div");
+    node.className = "mascot-node" + (pl.id === selectedPlacementId ? " selected" : "");
+    node.style.left = pl.x + "%";
+    node.style.top = pl.y + "%";
+    node.style.width = pl.size + "px";
+    node.style.height = pl.size + "px";
+
+    const mImg = document.createElement("img");
+    mImg.src = mascotUrl(pl.pose);
+    mImg.alt = pl.pose;
+    const scaleX = pl.flip ? -1 : 1;
+    mImg.style.transform = "rotate(" + (pl.rotate || 0) + "deg) scaleX(" + scaleX + ")";
+    node.appendChild(mImg);
+
+    const tag = document.createElement("div");
+    tag.className = "mascot-tag";
+    tag.textContent = pl.pose + " · " + pl.size + "px";
+    node.appendChild(tag);
+
+    node.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      selectedPlacementId = pl.id;
+      renderInspector();
+      document.querySelectorAll(".mascot-node").forEach(n => n.classList.remove("selected"));
+      node.classList.add("selected");
+
+      const rect = frame.getBoundingClientRect();
+      const onMove = (ev) => {
+        const xPct = Math.max(0, Math.min(100, ((ev.clientX - rect.left) / rect.width) * 100));
+        const yPct = Math.max(0, Math.min(100, ((ev.clientY - rect.top) / rect.height) * 100));
+        pl.x = Math.round(xPct * 10) / 10;
+        pl.y = Math.round(yPct * 10) / 10;
+        node.style.left = pl.x + "%";
+        node.style.top = pl.y + "%";
+      };
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        saveState();
+        renderInspector();
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    });
+
+    layer.appendChild(node);
+  }
+}
+
+function renderPoseGrid() {
+  const grid = document.getElementById("pose-grid");
+  grid.innerHTML = "";
+  const selected = getSelectedPlacement();
+  for (const pose of baseConfig.poses) {
+    const btn = document.createElement("button");
+    btn.className = "pose-btn" + (selected && selected.pose === pose ? " active" : "");
+    const img = document.createElement("img");
+    img.src = mascotUrl(pose);
+    img.alt = pose;
+    const span = document.createElement("span");
+    span.textContent = pose;
+    btn.appendChild(img);
+    btn.appendChild(span);
+    btn.onclick = () => {
+      const sel = getSelectedPlacement();
+      if (sel) {
+        sel.pose = pose;
+        saveState();
+        renderAll();
+      } else {
+        addPlacement(pose);
+      }
+    };
+    grid.appendChild(btn);
+  }
+}
+
+function renderInspector() {
+  renderPoseGrid();
+  const box = document.getElementById("selected-controls");
+  const page = getCurrentPage();
+  const pl = getSelectedPlacement();
+
+  if (!pl) {
+    box.innerHTML =
+      "<h3>Selected Mascot</h3>" +
+      '<div class="empty-inspector">' +
+      (page && page.placements.length === 0
+        ? "No proposed mascot on this page yet. Click <strong>+ Add Mascot</strong> or any pose above to place Relly here."
+        : "Click a mascot on the screenshot to move, resize, rotate, or swap its pose.") +
+      "</div>";
+    return;
+  }
+
+  const presetsHtml = (baseConfig.sizePresets || [])
+    .map(p => '<button data-size="' + p.px + '">' + p.label + "</button>")
+    .join("");
+
+  box.innerHTML =
+    "<h3>Selected Placement</h3>" +
+    '<div class="control-row">' +
+      "<label><span>Size</span><span>" + pl.size + "px</span></label>" +
+      '<input type="range" id="ctrl-size" min="40" max="220" value="' + pl.size + '" />' +
+      '<div class="size-presets">' + presetsHtml + "</div>" +
+    "</div>" +
+    '<div class="control-row">' +
+      "<label><span>Rotation</span><span>" + (pl.rotate || 0) + "°</span></label>" +
+      '<input type="range" id="ctrl-rot" min="-25" max="25" value="' + (pl.rotate || 0) + '" />' +
+    "</div>" +
+    '<div class="control-row">' +
+      "<label><span>Position</span><span>x: " + pl.x + "% · y: " + pl.y + "%</span></label>" +
+    "</div>" +
+    '<div class="control-row" style="flex-direction:row; gap:8px;">' +
+      '<button id="ctrl-flip" style="flex:1">' + (pl.flip ? "Flipped: Yes" : "Flip Horizontal") + "</button>" +
+      '<button id="ctrl-del" class="danger">Remove</button>' +
+    "</div>" +
+    '<div class="control-row">' +
+      "<label><span>Placement Note</span></label>" +
+      '<textarea id="ctrl-note" placeholder="Why Relly fits here..."></textarea>' +
+    "</div>";
+
+  document.getElementById("ctrl-note").value = pl.note || "";
+
+  document.getElementById("ctrl-size").oninput = (e) => {
+    pl.size = Number(e.target.value);
+    saveState();
+    renderStage();
+    renderInspector();
+  };
+  box.querySelectorAll(".size-presets button").forEach(b => {
+    b.onclick = () => {
+      pl.size = Number(b.dataset.size);
+      saveState();
+      renderAll();
+    };
+  });
+  document.getElementById("ctrl-rot").oninput = (e) => {
+    pl.rotate = Number(e.target.value);
+    saveState();
+    renderStage();
+    renderInspector();
+  };
+  document.getElementById("ctrl-flip").onclick = () => {
+    pl.flip = !pl.flip;
+    saveState();
+    renderAll();
+  };
+  document.getElementById("ctrl-del").onclick = () => {
+    page.placements = page.placements.filter(item => item.id !== pl.id);
+    selectedPlacementId = page.placements[0]?.id || null;
+    saveState();
+    renderAll();
+  };
+  document.getElementById("ctrl-note").oninput = (e) => {
+    pl.note = e.target.value;
+    saveState();
+  };
+}
+
+function addPlacement(pose) {
+  const page = getCurrentPage();
+  if (!page) return;
+  const id = "p_" + Date.now() + "_" + Math.floor(Math.random() * 999);
+  page.placements.push({
+    id,
+    pose: pose || baseConfig.poses[0] || "peek",
+    x: 50,
+    y: 25,
+    size: 96,
+    rotate: 0,
+    flip: false,
+    note: "",
+  });
+  selectedPlacementId = id;
+  showMockup = true;
+  document.getElementById("btn-before-after").textContent = "Before / After: Mockup";
+  saveState();
+  renderAll();
+}
+
+function exportMarkdown() {
+  const BT = String.fromCharCode(96);
+  const presetMap = new Map((baseConfig.sizePresets || []).map(p => [p.px, p.label]));
+  const lines = ["# Approved " + (baseConfig.title || "Mascot") + " Placements", ""];
+  let count = 0;
+  for (const page of state.pages) {
+    if (page.placements.length === 0) continue;
+    lines.push("## " + page.title + " (" + BT + page.route + BT + ")");
+    for (const pl of page.placements) {
+      count++;
+      const sizeName = presetMap.get(pl.size) || (pl.size + "px");
+      const extra = [
+        pl.rotate ? ("rotate " + pl.rotate + "deg") : "",
+        pl.flip ? "flipped" : "",
+      ].filter(Boolean).join(", ");
+      lines.push(
+        "- **Pose:** " + BT + pl.pose + BT + " · **Size:** " + BT + sizeName + BT + " (" + pl.size + "px) · **Pos:** (" + pl.x + "%, " + pl.y + "%)" +
+        (extra ? " · " + extra : "") +
+        (pl.note ? " — " + pl.note : "")
+      );
+    }
+    lines.push("");
+  }
+  const md = lines.join("\n");
+  navigator.clipboard.writeText(md).then(() => {
+    showToast("Copied " + count + " placements as Markdown!");
+  }).catch(() => {
+    prompt("Copy your placement plan:", md);
+  });
+}
+
+function downloadConfigJson() {
+  const out = { ...clone(baseConfig), pages: clone(state.pages) };
+  const blob = new Blob([JSON.stringify(out, null, 2) + "\n"], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "config.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast("Downloaded updated config.json");
+}
+
+function renderAll() {
+  renderSidebar();
+  renderStage();
+  renderInspector();
+}
+
+function applyConfig(cfg, preferStored = true) {
+  baseConfig = cfg;
+  document.title = cfg.title || "Relly Mascot Mockup Board";
+  document.getElementById("brand-title").textContent = cfg.title || "Relly Mascot Mockup Board";
+  document.getElementById("brand-logo").src = mascotUrl(cfg.poses[0] || "wave");
+  state = preferStored ? loadStateFromStorage(cfg) : { pages: clone(cfg.pages) };
+  currentPageId = state.pages.find(p => p.placements.length > 0)?.id || state.pages[0]?.id || null;
+  selectedPlacementId = getCurrentPage()?.placements[0]?.id || null;
+  renderAll();
+}
+
+async function init() {
+  const params = new URLSearchParams(window.location.search);
+  const configPath = params.get("config") || "./config.json";
+  try {
+    const res = await fetch(configPath, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const cfg = await res.json();
+    applyConfig(cfg, true);
+  } catch (err) {
+    document.getElementById("stage-wrap").innerHTML =
+      '<div class="error-banner">' +
+      "<strong>Could not load <code>" + configPath + "</code>.</strong><br/><br/>" +
+      "Start a local server from the repository root so screenshots and SVGs resolve cleanly:<br/>" +
+      "<code>python3 -m http.server 4173</code><br/>" +
+      "Then open <code>http://localhost:4173/docs/design/mascot-mockup-board/</code>.<br/><br/>" +
+      "Or click <strong>Load config.json</strong> in the top bar to pick a local config file." +
+      "</div>";
+  }
+}
+
+document.getElementById("btn-before-after").onclick = () => {
+  showMockup = !showMockup;
+  document.getElementById("btn-before-after").textContent = showMockup ? "Before / After: Mockup" : "Before / After: Original";
+  renderStage();
+};
+document.getElementById("btn-guides").onclick = () => {
+  showGuides = !showGuides;
+  const b = document.getElementById("btn-guides");
+  b.classList.toggle("active", showGuides);
+  b.textContent = showGuides ? "Guides: On" : "Guides: Off";
+  renderStage();
+};
+document.getElementById("btn-add").onclick = () => addPlacement("peek");
+document.getElementById("btn-export-md").onclick = exportMarkdown;
+document.getElementById("btn-download-config").onclick = downloadConfigJson;
+document.getElementById("btn-load-config").onclick = () => document.getElementById("config-file-input").click();
+document.getElementById("config-file-input").onchange = async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const cfg = JSON.parse(await file.text());
+    applyConfig(cfg, false);
+    saveState();
+    showToast("Loaded " + file.name);
+  } catch {
+    showToast("Invalid JSON file");
+  }
+};
+document.getElementById("btn-reset-all").onclick = () => {
+  if (!baseConfig || !confirm("Reset all mascot placements back to config.json defaults?")) return;
+  state = { pages: clone(baseConfig.pages) };
+  selectedPlacementId = getCurrentPage()?.placements[0]?.id || null;
+  saveState();
+  renderAll();
+  showToast("Reset to config.json defaults");
+};
+document.querySelectorAll(".filter-bar button").forEach(btn => {
+  btn.onclick = () => {
+    currentFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-bar button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderSidebar();
+  };
+});
+document.getElementById("canvas-frame").addEventListener("pointerdown", () => {
+  selectedPlacementId = null;
+  renderStage();
+  renderInspector();
+});
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && document.activeElement.tagName !== "TEXTAREA" && document.activeElement.tagName !== "INPUT") {
+    e.preventDefault();
+    document.getElementById("btn-before-after").click();
+  }
+});
+
+init();
+</script>
+</body>
+</html>
