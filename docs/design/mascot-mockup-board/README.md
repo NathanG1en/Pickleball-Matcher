@@ -4,10 +4,10 @@ Interactive browser tool for testing Relly mascot placements directly on real ap
 
 ## Running Locally
 
-Start any static file server from the **repository root**:
+From the repository root, run:
 
 ```bash
-python3 -m http.server 4173
+npm run mockup-board
 ```
 
 Then open:
@@ -15,6 +15,8 @@ Then open:
 ```text
 http://localhost:4173/docs/design/mascot-mockup-board/
 ```
+
+(Opening `http://localhost:4173/` also redirects straight to the board.)
 
 You can also point to an alternate config file via query string:
 

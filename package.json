@@ -25,7 +25,8 @@
     "deploy:worker": "opennextjs-cloudflare build && wrangler deploy",
     "maintenance:correct-rating": "tsx scripts/maintenance/correct-rating.ts",
     "maintenance:replay": "tsx scripts/maintenance/run-global-replay.ts",
-    "test:maintenance": "node scripts/test-maintenance.mjs"
+    "test:maintenance": "node scripts/test-maintenance.mjs",
+    "mockup-board": "node scripts/serve-mockup-board.mjs"
   },
   "keywords": [],
   "license": "UNLICENSED",
