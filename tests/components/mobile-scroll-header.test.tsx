@@ -1,10 +1,19 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
+}));
+
 import {
   MobileScrollHeader,
   MobileScrollStatusPill,
 } from "@/components/ui/mobile-scroll-header";
+import {
+  StartOpenPlayButton,
+  StartSessionModal,
+} from "@/components/groups/start-session-modal";
 import {
   formatOpenPlayScrollHeader,
   formatPollScrollStatus,
@@ -200,5 +209,31 @@ describe("MobileScrollHeader", () => {
     expect(html).toContain('href="/g/g1/sessions/s1"');
     expect(html).toContain("bg-accent");
     expect(html).toContain("3.85");
+  });
+
+  it("renders green plus session triggers for organizer and open-play-only group headers", () => {
+    const organizerHtml = renderToStaticMarkup(
+      <MobileScrollHeader
+        backHref="/players/groups"
+        title="Parkside"
+        rightSlot={<StartSessionModal groupId="g1" variant="header-plus" />}
+      />,
+    );
+    expect(organizerHtml).toContain('data-testid="header-start-session-button"');
+    expect(organizerHtml).toContain('aria-label="Start new session"');
+    expect(organizerHtml).toContain("bg-accent");
+    expect(organizerHtml).not.toContain('data-testid="start-new-session-button"');
+
+    const memberHtml = renderToStaticMarkup(
+      <MobileScrollHeader
+        backHref="/players/groups"
+        title="Parkside"
+        rightSlot={<StartOpenPlayButton groupId="g1" variant="header-plus" />}
+      />,
+    );
+    expect(memberHtml).toContain('data-testid="header-start-open-play-button"');
+    expect(memberHtml).toContain('aria-label="Start open play"');
+    expect(memberHtml).toContain("bg-accent");
+    expect(memberHtml).not.toContain('data-testid="start-open-play-member-button"');
   });
 });

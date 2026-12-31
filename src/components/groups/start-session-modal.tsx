@@ -1,15 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startOpenPlaySessionAction } from "@/app/actions/open-play";
 import { buildSessionDateFromInput, toLocalDateInputValue } from "@/lib/utils/date";
-import { ZapIcon, UsersIcon } from "@/components/ui/icons";
+import { PlusIcon, ZapIcon, UsersIcon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { Toast } from "@/components/ui/toast";
 
-export function StartSessionModal({ groupId }: { groupId: string }) {
+const headerPlusButtonClass =
+  "relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-accent hover:bg-accent-hover text-ink shadow-[var(--shadow-btn-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[var(--shadow-btn-pressed)] transition-[transform,background-color,box-shadow] cursor-pointer select-none [-webkit-touch-callout:none] touch-manipulation disabled:opacity-60 disabled:cursor-not-allowed before:absolute before:-inset-1 before:content-['']";
+
+export function StartSessionModal({
+  groupId,
+  variant = "full",
+}: {
+  groupId: string;
+  variant?: "full" | "header-plus";
+}) {
   const router = useRouter();
+  const generatedId = useId();
+  const isHeaderPlus = variant === "header-plus";
+  const dateInputId = isHeaderPlus ? `${generatedId}-open-play-start-date` : "open-play-start-date";
   const [isOpen, setIsOpen] = useState(false);
   const [isStartingOpenPlay, setIsStartingOpenPlay] = useState(false);
   const [openPlayError, setOpenPlayError] = useState<string | null>(null);
@@ -44,29 +57,44 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
     }
   };
 
+  const openSheet = () => {
+    setOpenPlayError(null);
+    setOpenPlayDate(toLocalDateInputValue());
+    setIsOpen(true);
+  };
+
   return (
-    <div className="w-full">
-      <button
-        type="button"
-        onClick={() => {
-          setOpenPlayError(null);
-          setOpenPlayDate(toLocalDateInputValue());
-          setIsOpen(true);
-        }}
-        data-testid="start-new-session-button"
-        data-tour="start-session-btn"
-        className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-accent hover:bg-accent-hover text-black border-[3px] border-black text-base sm:text-lg font-black tracking-tight shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] flex items-center justify-center gap-2.5 cursor-pointer"
-      >
-        <span
-          aria-hidden="true"
-          className="w-7 h-7 rounded-full bg-black text-accent flex items-center justify-center shrink-0"
+    <div className={isHeaderPlus ? "inline-flex" : "w-full"}>
+      {isHeaderPlus ? (
+        <button
+          type="button"
+          onClick={openSheet}
+          aria-label="Start new session"
+          title="Start new session"
+          data-testid="header-start-session-button"
+          className={headerPlusButtonClass}
         >
-          <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 ml-0.5">
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        </span>
-        <span>Start New Session</span>
-      </button>
+          <PlusIcon className="h-4 w-4 stroke-[2.75]" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={openSheet}
+          data-testid="start-new-session-button"
+          data-tour="start-session-btn"
+          className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-accent hover:bg-accent-hover text-black border-[3px] border-black text-base sm:text-lg font-black tracking-tight shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] flex items-center justify-center gap-2.5 cursor-pointer"
+        >
+          <span
+            aria-hidden="true"
+            className="w-7 h-7 rounded-full bg-black text-accent flex items-center justify-center shrink-0"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 ml-0.5">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </span>
+          <span>Start New Session</span>
+        </button>
+      )}
 
       <BottomSheet
         isOpen={isOpen}
@@ -130,13 +158,13 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
             </p>
             <div>
               <label
-                htmlFor="open-play-start-date"
+                htmlFor={dateInputId}
                 className="block text-xs font-bold text-neutral-700 mb-1"
               >
                 Session Date
               </label>
               <input
-                id="open-play-start-date"
+                id={dateInputId}
                 type="date"
                 max={todayStr}
                 value={openPlayDate}
@@ -162,8 +190,15 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
   );
 }
 
-export function StartOpenPlayButton({ groupId }: { groupId: string }) {
+export function StartOpenPlayButton({
+  groupId,
+  variant = "full",
+}: {
+  groupId: string;
+  variant?: "full" | "header-plus";
+}) {
   const router = useRouter();
+  const isHeaderPlus = variant === "header-plus";
   const [isStarting, setIsStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -183,6 +218,29 @@ export function StartOpenPlayButton({ groupId }: { groupId: string }) {
       setIsStarting(false);
     }
   };
+
+  if (isHeaderPlus) {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={handleStart}
+          disabled={isStarting}
+          aria-label={isStarting ? "Starting open play" : "Start open play"}
+          title="Start open play"
+          data-testid="header-start-open-play-button"
+          className={headerPlusButtonClass}
+        >
+          <PlusIcon className="h-4 w-4 stroke-[2.75]" />
+        </button>
+        {error && (
+          <Toast role="alert" onDismiss={() => setError(null)}>
+            <span>{error}</span>
+          </Toast>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="w-full space-y-2">

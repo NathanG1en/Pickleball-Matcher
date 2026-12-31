@@ -133,6 +133,10 @@ export default async function GroupDashboardPage({
                   tone="live"
                   href={`/g/${groupId}/sessions/${activeSession.id}`}
                 />
+              ) : isPartOfGroup && isOrganizer ? (
+                <StartSessionModal groupId={groupId} variant="header-plus" />
+              ) : isPartOfGroup && canStartOpenPlay ? (
+                <StartOpenPlayButton groupId={groupId} variant="header-plus" />
               ) : undefined
             }
           >
