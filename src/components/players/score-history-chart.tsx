@@ -230,7 +230,7 @@ export function ScoreHistoryChart({
   const yTicks = computeYAxisTicks(minimum, maximum, span);
 
   const points = values.map((value, index) => ({
-    x: filtered.length === 1 ? 200 : 36 + (index / (filtered.length - 1)) * 346,
+    x: filtered.length === 1 ? 200 : 48 + (index / (filtered.length - 1)) * 336,
     y: 180 - ((value - minimum) / span) * 155,
   }));
 
@@ -503,7 +503,7 @@ export function ScoreHistoryChart({
           >
             <svg
               ref={svgRef}
-              viewBox="0 0 400 212"
+              viewBox="0 0 400 214"
               role="img"
               aria-label={`Rating history from ${formatDupr(values[0])} to ${formatDupr(values.at(-1)!)}`}
               className="w-full overflow-visible touch-pan-y select-none"
@@ -512,28 +512,28 @@ export function ScoreHistoryChart({
               {yTicks.map((tick, i) => (
                 <g key={`y-tick-${tick.label}-${i}`} data-testid={`rating-y-tick-${i}`}>
                   <line
-                    x1="36"
+                    x1="48"
                     y1={tick.y}
-                    x2="382"
+                    x2="384"
                     y2={tick.y}
                     stroke="var(--color-divider)"
                     strokeDasharray="3 3"
                     strokeWidth="1"
                   />
                   <text
-                    x="28"
-                    y={tick.y + 3.5}
+                    x="42"
+                    y={tick.y + 4}
                     textAnchor="end"
-                    fontSize="9"
-                    fontWeight="600"
-                    className="font-mono fill-neutral-500"
+                    fontSize="12.5"
+                    fontWeight="700"
+                    className="font-mono fill-neutral-700"
                   >
                     {tick.label}
                   </text>
                 </g>
               ))}
 
-              <line x1="36" y1="180" x2="382" y2="180" stroke="black" strokeWidth="1.75" />
+              <line x1="48" y1="180" x2="384" y2="180" stroke="black" strokeWidth="1.75" />
               <polyline
                 points={points.map((point) => `${point.x},${point.y}`).join(" ")}
                 fill="none"
@@ -631,11 +631,11 @@ export function ScoreHistoryChart({
                 );
               })}
 
-              <text x="36" y="198" fontSize="9.5" className="font-mono fill-neutral-600">
+              <text x="48" y="202" fontSize="12" fontWeight="700" className="font-mono fill-neutral-700">
                 {firstDate}
               </text>
               {filtered.length > 1 && (
-                <text x="382" y="198" fontSize="9.5" textAnchor="end" className="font-mono fill-neutral-600">
+                <text x="384" y="202" fontSize="12" fontWeight="700" textAnchor="end" className="font-mono fill-neutral-700">
                   {lastDate}
                 </text>
               )}
@@ -650,7 +650,7 @@ export function ScoreHistoryChart({
                 className="pointer-events-none absolute z-30 flex flex-col items-center rounded-xl border-2 border-black bg-white px-3 py-1.5 text-center shadow-[3px_3px_0px_0px_#000] whitespace-nowrap tooltip-animate"
                 style={{
                   left: `${(activePoint.x / 400) * 100}%`,
-                  top: `${(activePoint.y / 212) * 100}%`,
+                  top: `${(activePoint.y / 214) * 100}%`,
                   transform: `translate(${xTranslate}, calc(-100% - 24px))`,
                 }}
               >

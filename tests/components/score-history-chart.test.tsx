@@ -76,7 +76,7 @@ describe("ScoreHistoryChart", () => {
     expect(html).not.toContain('top-12 sm:top-0');
 
     // Clearer line, dots, and clean chart dimensions
-    expect(html).toContain('viewBox="0 0 400 212"');
+    expect(html).toContain('viewBox="0 0 400 214"');
     expect(html).toContain('stroke-width="2.25"');
     expect(html).toContain('r="4.5"');
   });
