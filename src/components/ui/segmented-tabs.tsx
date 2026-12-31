@@ -21,14 +21,19 @@ export interface SegmentedTabsProps<T extends string = string> {
   fullWidth?: boolean;
   disabled?: boolean;
   size?: "md" | "sm" | "xs";
+  /**
+   * Visual style:
+   * - `"segmented"` (default): lime-accented compact / 2-way switcher inside a bordered white container.
+   * - `"pill"`: mobile pill tabs (`rounded-full`) that become a full-width desktop (`lg:`) black-active segmented bar (used by GroupTabs and ProfileTabs).
+   */
+  variant?: "segmented" | "pill";
   className?: string;
 }
 
 /**
- * Lime-accented segmented tab bar (white bordered container with crisp 2px border
- * and a lime bordered active tab). Used for primary 2-way / compact view switchers
- * such as Training Hub, Create Poll Invite mode, Drill Attempt drawer, Link Guest,
- * Open Play format switcher, and Group Privacy settings.
+ * Shared accessible tablist primitive (`role="tablist"` / `role="tab"`).
+ * Supports both compact lime-accented segmented switchers (`variant="segmented"`)
+ * and page-level responsive pill tabs (`variant="pill"`).
  */
 export function SegmentedTabs<T extends string = string>({
   items,
@@ -40,8 +45,48 @@ export function SegmentedTabs<T extends string = string>({
   fullWidth = true,
   disabled = false,
   size = "md",
+  variant = "segmented",
   className = "",
 }: SegmentedTabsProps<T>) {
+  if (variant === "pill") {
+    return (
+      <div
+        role="tablist"
+        aria-label={ariaLabel}
+        data-tour={dataTour}
+        data-testid={dataTestId}
+        className={`flex items-center gap-2 overflow-x-auto pb-0.5 lg:grid lg:grid-flow-col lg:auto-cols-fr lg:w-full lg:gap-1.5 lg:p-1.5 lg:rounded-2xl lg:border-[3px] lg:border-black lg:bg-white lg:overflow-visible${
+          className ? ` ${className}` : ""
+        }`}
+      >
+        {items.map((item) => {
+          const isActive = item.value === value;
+          return (
+            <button
+              key={item.value}
+              type="button"
+              role="tab"
+              id={item.id}
+              aria-selected={isActive}
+              aria-controls={item.ariaControls}
+              aria-label={item.ariaLabel}
+              data-testid={item.testId}
+              disabled={disabled}
+              onClick={() => onChange(item.value)}
+              className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 lg:rounded-xl lg:py-2.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60 select-none touch-manipulation ${
+                isActive
+                  ? "bg-black text-white border-black"
+                  : "bg-white text-neutral-800 border-neutral-300 hover:border-black hover:text-black lg:border-transparent lg:bg-transparent lg:hover:border-transparent lg:hover:bg-neutral-100"
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
   const isXs = size === "xs";
   const isCompact = size === "sm" || isXs;
 

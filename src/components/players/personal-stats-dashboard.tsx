@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { SegmentedTabs, type SegmentedTabItem } from "@/components/ui";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import {
   STATS_TIME_RANGES,
@@ -15,6 +16,14 @@ const RANGE_LABELS: Record<StatsTimeRange, string> = {
   "90d": "90D",
   all: "All",
 };
+
+const RANGE_TAB_ITEMS: readonly SegmentedTabItem<StatsTimeRange>[] = STATS_TIME_RANGES.map(
+  (range) => ({
+    value: range,
+    label: RANGE_LABELS[range],
+    testId: `stats-range-${range}`,
+  }),
+);
 
 const RANGE_LONG_LABELS: Record<StatsTimeRange, string> = {
   "7d": "last 7 days",
@@ -76,32 +85,15 @@ export function PersonalStatsDashboard({
           Stats Dashboard
         </h2>
 
-        <div
-          role="group"
-          aria-label="Stats timeframe"
-          data-testid="stats-range-switcher"
-          className="inline-flex items-center gap-0.5 rounded-xl border-2 border-black bg-white p-0.5"
-        >
-          {STATS_TIME_RANGES.map((range) => {
-            const active = selectedRange === range;
-            return (
-              <button
-                key={range}
-                type="button"
-                aria-pressed={active}
-                data-testid={`stats-range-${range}`}
-                onClick={() => setSelectedRange(range)}
-                className={`min-h-8 px-2.5 py-1 rounded-lg font-mono text-xs font-black transition-colors cursor-pointer ${
-                  active
-                    ? "bg-black text-accent"
-                    : "bg-transparent text-neutral-700 hover:bg-neutral-100 hover:text-black"
-                }`}
-              >
-                {RANGE_LABELS[range]}
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedTabs
+          size="xs"
+          fullWidth={false}
+          ariaLabel="Stats timeframe"
+          dataTestId="stats-range-switcher"
+          items={RANGE_TAB_ITEMS}
+          value={selectedRange}
+          onChange={setSelectedRange}
+        />
       </div>
 
       {stats.gamesPlayed === 0 ? (
