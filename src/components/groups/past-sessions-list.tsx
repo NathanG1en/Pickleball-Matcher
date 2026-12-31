@@ -3,6 +3,9 @@
 import React, { useState } from "react";
 import { ActivityCalendar, ActivityViewTabs } from "@/components/ui/activity-calendar";
 import { DividedList, DividedListRow } from "@/components/ui/divided-list";
+import { ShowMoreToggle } from "@/components/ui/show-more-toggle";
+
+const INITIAL_VISIBLE_SESSIONS = 4;
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
 import { formatSessionDate } from "@/lib/utils/date";
 import { useHydrated } from "@/lib/utils/hydration";
@@ -69,6 +72,10 @@ export function PastSessionsList({
   const [renamedSessionNames, setRenamedSessionNames] = useState<Record<string, string>>({});
   const [updatedSessionDates, setUpdatedSessionDates] = useState<Record<string, string>>({});
   const [summarySession, setSummarySession] = useState<PastSessionData | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const canCollapse = sessions.length > INITIAL_VISIBLE_SESSIONS;
+  const visibleSessions =
+    canCollapse && !expanded ? sessions.slice(0, INITIAL_VISIBLE_SESSIONS) : sessions;
 
   const renderSessionItem = (session: PastSessionData, isCalendarItem = false) => {
     const currentName = renamedSessionNames[session.id] ?? session.name;
@@ -192,9 +199,22 @@ export function PastSessionsList({
             No sessions played yet.
           </p>
         ) : (
-          <DividedList data-testid="past-sessions-list">
-            {sessions.map((session) => renderSessionItem(session, false))}
-          </DividedList>
+          <>
+            <DividedList id="group-past-sessions-list" data-testid="past-sessions-list">
+              {visibleSessions.map((session) => renderSessionItem(session, false))}
+            </DividedList>
+            {canCollapse && (
+              <ShowMoreToggle
+                variant="solid"
+                expanded={expanded}
+                onToggle={() => setExpanded((prev) => !prev)}
+                collapsedLabel={`View all ${sessions.length} sessions`}
+                expandedLabel="Show fewer"
+                ariaControls="group-past-sessions-list"
+                testId="group-past-sessions-toggle"
+              />
+            )}
+          </>
         )
       ) : (
         <ActivityCalendar
