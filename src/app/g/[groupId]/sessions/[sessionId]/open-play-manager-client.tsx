@@ -368,9 +368,10 @@ export function OpenPlayManagerClient({
           onRenamed={(newName) => setSessionName(newName)}
           onDateUpdated={(updated) => setCurrentSession(updated)}
         />
+      </SessionScrollHeader>
 
-        {/* Session Header Card / Unboxed Completed Header */}
-        <OpenPlaySessionHeader
+      {/* Session Header Card / Unboxed Completed Header */}
+      <OpenPlaySessionHeader
           isSessionActive={isSessionActive}
           groupId={groupId}
           sessionId={session.id}
@@ -389,7 +390,6 @@ export function OpenPlayManagerClient({
           error={error}
           onRenamed={(newName) => setSessionName(newName)}
         />
-      </SessionScrollHeader>
 
       {currentSession.status === "completed" && (
         <SessionHighlights rounds={gameGroups} players={localPlayers} excludedMatchIds={deletedMatchIds} />

@@ -608,21 +608,21 @@ export function SessionManagerClient({
           onShareSession={handleShareSession}
           onExportResults={handleExportResults}
         />
-
-        {/* Unboxed Active Session Header */}
-        {!isCompletedSession && (
-          <ActiveSessionHeader
-            groupId={groupId}
-            groupName={groupName}
-            sessionId={session.id}
-            initialSessionName={initialSessionName}
-            sessionName={sessionName}
-            canEdit={canEditSessionName}
-            startedAt={session.startedAt}
-            onRenamed={(newName) => setSessionName(newName)}
-          />
-        )}
       </SessionScrollHeader>
+
+      {/* Unboxed Active Session Header */}
+      {!isCompletedSession && (
+        <ActiveSessionHeader
+          groupId={groupId}
+          groupName={groupName}
+          sessionId={session.id}
+          initialSessionName={initialSessionName}
+          sessionName={sessionName}
+          canEdit={canEditSessionName}
+          startedAt={session.startedAt}
+          onRenamed={(newName) => setSessionName(newName)}
+        />
+      )}
 
       {!activeProposal && initialProposalError && !error && !settings.isOverCapacity && (
         <p role="alert" className="rounded-xl border-2 border-black bg-amber-50 p-4 font-bold">{initialProposalError}</p>

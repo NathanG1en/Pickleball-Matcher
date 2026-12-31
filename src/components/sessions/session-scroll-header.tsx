@@ -38,7 +38,6 @@ export function SessionScrollHeader({
           />
         )
       }
-      className="space-y-6"
     >
       {children}
     </MobileScrollHeader>

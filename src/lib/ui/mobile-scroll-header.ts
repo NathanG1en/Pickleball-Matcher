@@ -20,6 +20,18 @@ export function shouldShowScrollHeader(
 }
 
 /**
+ * Pure geometry check for whether the observed top element has scrolled
+ * completely past the top edge of the viewport. Guards against zero-height
+ * hidden elements so display:none nodes never trigger the header.
+ */
+export function isElementScrolledPastTop(
+  rect: { readonly top: number; readonly bottom: number; readonly height: number },
+  thresholdPx = 0,
+): boolean {
+  return rect.height > 0 && rect.bottom <= thresholdPx;
+}
+
+/**
  * Formats the compact title and status text for a regular session's mobile
  * contextual header.
  */

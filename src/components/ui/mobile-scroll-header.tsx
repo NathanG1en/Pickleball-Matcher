@@ -3,7 +3,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeftIcon, SearchIcon } from "@/components/ui/icons";
-import { shouldShowScrollHeader } from "@/lib/ui/mobile-scroll-header";
+import {
+  isElementScrolledPastTop,
+  shouldShowScrollHeader,
+} from "@/lib/ui/mobile-scroll-header";
 
 export interface MobileScrollHeaderProps {
   /** Inline page header / hero element observed for scroll-past. */
@@ -86,21 +89,40 @@ export function MobileScrollHeader({
 
   useEffect(() => {
     const el = sentinelRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (!el) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        setIsVisible(
-          shouldShowScrollHeader(entry.boundingClientRect.top, entry.isIntersecting),
-        );
-      },
-      { threshold: 0 },
-    );
+    const syncFromRect = () => {
+      const rect = el.getBoundingClientRect();
+      setIsVisible(isElementScrolledPastTop(rect));
+    };
 
-    observer.observe(el);
-    return () => observer.disconnect();
+    syncFromRect();
+
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              const entry = entries[0];
+              if (!entry) return;
+              const rect = entry.boundingClientRect;
+              setIsVisible(
+                rect.height > 0 &&
+                  shouldShowScrollHeader(rect.top, entry.isIntersecting),
+              );
+            },
+            { threshold: 0 },
+          )
+        : null;
+
+    observer?.observe(el);
+    window.addEventListener("scroll", syncFromRect, { passive: true });
+    window.addEventListener("resize", syncFromRect, { passive: true });
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("scroll", syncFromRect);
+      window.removeEventListener("resize", syncFromRect);
+    };
   }, []);
 
   const handleScrollToTop = () => {
@@ -186,8 +208,8 @@ export function MobileScrollHeader({
       : "-translate-y-full opacity-0 pointer-events-none motion-reduce:translate-y-0");
 
   return (
-    <div ref={sentinelRef} className={className}>
-      {children}
+    <div className={className}>
+      <div ref={sentinelRef}>{children}</div>
       <div
         role="region"
         aria-label={ariaLabel}

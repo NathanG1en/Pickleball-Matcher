@@ -19,6 +19,7 @@ import {
   formatOpenPlayScrollHeader,
   formatPollScrollStatus,
   formatRegularSessionScrollHeader,
+  isElementScrolledPastTop,
   shouldShowScrollHeader,
 } from "@/lib/ui/mobile-scroll-header";
 
@@ -29,6 +30,12 @@ describe("mobile scroll header helpers", () => {
     expect(shouldShowScrollHeader(320, false)).toBe(false);
     expect(shouldShowScrollHeader(0, false)).toBe(true);
     expect(shouldShowScrollHeader(-120, false)).toBe(true);
+
+    expect(isElementScrolledPastTop({ top: 16, bottom: 60, height: 44 })).toBe(false);
+    expect(isElementScrolledPastTop({ top: -20, bottom: 24, height: 44 })).toBe(false);
+    expect(isElementScrolledPastTop({ top: -44, bottom: 0, height: 44 })).toBe(true);
+    expect(isElementScrolledPastTop({ top: -60, bottom: -16, height: 44 })).toBe(true);
+    expect(isElementScrolledPastTop({ top: 0, bottom: 0, height: 0 })).toBe(false);
   });
 
   it("formats regular session scroll header titles and statuses", () => {
