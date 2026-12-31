@@ -27,10 +27,7 @@ import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
 import { ProfileTabs } from "@/components/players/profile-tabs";
 import { parseProfileTab } from "@/lib/players/profile-tab";
-import {
-  ActivityCadenceCard,
-  PartnersInsightsSection,
-} from "@/components/players/profile-insights-cards";
+import { PartnersInsightsSection } from "@/components/players/profile-insights-cards";
 import { PersonalStatsDashboard } from "@/components/players/personal-stats-dashboard";
 import { loadProfileInsights } from "@/lib/players/load-profile-insights";
 
@@ -322,14 +319,11 @@ export default async function PlayerPublicProfilePage({
           </p>
         </section>
       ) : (
-        <>
-          <ActivityCadenceCard cadence={insights.cadence} />
-          <PlayerActivityView
-            history={history}
-            showSessionLinks={isOwner}
-            emptyMessage="No sessions played yet."
-          />
-        </>
+        <PlayerActivityView
+          history={history}
+          showSessionLinks={isOwner}
+          emptyMessage="No sessions played yet."
+        />
       )}
     </div>
   );

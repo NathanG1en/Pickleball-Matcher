@@ -5,10 +5,7 @@ import { ProfileTabs } from "@/components/players/profile-tabs";
 import { parseProfileTab } from "@/lib/players/profile-tab";
 import { PersonalStatsDashboard } from "@/components/players/personal-stats-dashboard";
 import { computePersonalStatsDashboard } from "@/lib/players/stats-dashboard";
-import {
-  ActivityCadenceCard,
-  PartnersInsightsSection,
-} from "@/components/players/profile-insights-cards";
+import { PartnersInsightsSection } from "@/components/players/profile-insights-cards";
 
 describe("ProfileTabs & Insight Cards", () => {
   it("parses valid tab params and defaults unknown values to overview", () => {
@@ -39,7 +36,7 @@ describe("ProfileTabs & Insight Cards", () => {
     expect(html).toContain('id="profile-panel-overview" role="tabpanel" aria-labelledby="profile-tab-overview" class="hidden"');
   });
 
-  it("renders PartnersInsightsSection and ActivityCadenceCard without static dropshadows", () => {
+  it("renders PartnersInsightsSection without static dropshadows", () => {
     const partnersHtml = renderToStaticMarkup(
       <PartnersInsightsSection
         topChemistryPartners={[
@@ -61,24 +58,7 @@ describe("ProfileTabs & Insight Cards", () => {
     expect(partnersHtml).not.toContain("Favorite Matchup");
     expect(partnersHtml).toContain("@taylor");
     expect(partnersHtml).toContain("@sam");
-
-    const cadenceHtml = renderToStaticMarkup(
-      <ActivityCadenceCard
-        cadence={{
-          sessionsThisMonth: 4,
-          activeWeekStreak: 3,
-          avgGamesPerSession: 5.5,
-          regular: { sessions: 6, wins: 20, losses: 10, winRate: 66.7 },
-          openPlay: { sessions: 2, wins: 6, losses: 4, winRate: 60 },
-        }}
-      />,
-    );
-    expect(cadenceHtml).toContain("Sessions This Month");
-    expect(cadenceHtml).toContain("3wks");
-    expect(cadenceHtml).toContain("5.5");
-    expect(cadenceHtml).not.toContain("Regular:");
-    expect(cadenceHtml).not.toContain("Open Play:");
-    expect(cadenceHtml).not.toContain("shadow-[");
+    expect(partnersHtml).not.toContain("shadow-[");
   });
 
   it("renders PersonalStatsDashboard with shared W/M/3M/All SegmentedTabs switcher", () => {

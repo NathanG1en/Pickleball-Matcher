@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import { formatSynergyPercent, toSynergyPercent } from "@/lib/synergy/display";
 import type {
-  ActivityCadenceInsight,
   PartnerInsight,
   RivalInsight,
 } from "@/lib/players/profile-insights";
@@ -159,45 +158,5 @@ export function PartnersInsightsSection({
         </section>
       )}
     </div>
-  );
-}
-
-export function ActivityCadenceCard({ cadence }: { readonly cadence: ActivityCadenceInsight }) {
-  const streakLabel =
-    cadence.activeWeekStreak === 1 ? "1wk" : `${cadence.activeWeekStreak}wks`;
-
-  return (
-    <section
-      aria-label="Play cadence"
-      data-testid="profile-activity-cadence"
-      className="rounded-2xl border-2 border-black bg-surface overflow-hidden"
-    >
-      <div className="grid grid-cols-3 divide-x-2 divide-black/15 text-center">
-        <div className="min-w-0 py-4 px-2">
-          <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
-            {cadence.sessionsThisMonth}
-          </div>
-          <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
-            Sessions This Month
-          </div>
-        </div>
-        <div className="min-w-0 py-4 px-2">
-          <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
-            {streakLabel}
-          </div>
-          <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
-            Week Streak
-          </div>
-        </div>
-        <div className="min-w-0 py-4 px-2">
-          <div className="font-display text-3xl sm:text-4xl font-black text-black leading-none">
-            {cadence.avgGamesPerSession !== null ? cadence.avgGamesPerSession : "—"}
-          </div>
-          <div className="text-[clamp(11px,0.75rem,14px)] font-bold text-neutral-600 mt-1">
-            Games / Session
-          </div>
-        </div>
-      </div>
-    </section>
   );
 }

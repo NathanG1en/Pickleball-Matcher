@@ -8,10 +8,7 @@ import { ScoreHistoryChart } from "@/components/players/score-history-chart";
 import { PlayerActivityView } from "@/components/players/player-activity-view";
 import { ProfileTabs } from "@/components/players/profile-tabs";
 import { parseProfileTab } from "@/lib/players/profile-tab";
-import {
-  ActivityCadenceCard,
-  PartnersInsightsSection,
-} from "@/components/players/profile-insights-cards";
+import { PartnersInsightsSection } from "@/components/players/profile-insights-cards";
 import { PersonalStatsDashboard } from "@/components/players/personal-stats-dashboard";
 import {
   BestPartnerCard,
@@ -118,8 +115,6 @@ export default async function PlayerProfilePage({
 
   const activityContent = (
     <div className="space-y-5">
-      <ActivityCadenceCard cadence={insights.cadence} />
-
       <PlayerActivityView
         history={history}
         showSessionLinks={true}
