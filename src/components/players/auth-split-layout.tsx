@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CloseButton } from "@/components/ui/close-button";
+import { BackButton } from "@/components/ui/back-button";
 
 export interface AuthSplitLayoutProps {
   readonly title: string;
@@ -8,7 +8,7 @@ export interface AuthSplitLayoutProps {
 }
 
 /**
- * Full-screen auth shell rendered directly on the canvas with a top-right close button
+ * Full-screen auth shell rendered directly on the canvas with a back button
  * and centered heading + form.
  */
 export function AuthSplitLayout({
@@ -21,8 +21,8 @@ export function AuthSplitLayout({
       data-fill-screen
       className="flex flex-1 flex-col min-h-[100svh] w-full max-w-md mx-auto px-5 py-6 sm:py-10"
     >
-      <div className="flex justify-end">
-        <CloseButton href="/" ariaLabel="Return home" />
+      <div className="flex justify-start">
+        <BackButton href="/" ariaLabel="Back to home" />
       </div>
 
       <section

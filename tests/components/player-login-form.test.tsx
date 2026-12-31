@@ -43,10 +43,13 @@ describe("PlayerLoginPage layout", () => {
     const html = renderToStaticMarkup(jsx);
 
     expect(html).toContain("data-fill-screen");
-    expect(html).toContain("flex flex-1 items-center justify-center");
+    expect(html).toContain("flex flex-1 flex-col min-h-[100svh]");
     expect(html).toContain("my-auto");
     expect(html).not.toContain("min-h-screen");
     expect(html).toContain("Player Sign In");
+    expect(html).toContain('aria-label="Back to home"');
+    expect(html).toContain('href="/"');
+    expect(html).not.toContain('aria-label="Return home"');
   });
 });
 

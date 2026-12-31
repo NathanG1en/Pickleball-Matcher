@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PlayerSignupForm, validatePlayerSignupClientFields } from "@/components/players/player-signup-form";
 import { FinishGoogleSignupForm } from "@/components/players/finish-google-signup-form";
+import PlayerSignupPage from "@/app/player-signup/page";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -17,6 +18,12 @@ vi.mock("@/app/actions/player-account", () => ({
 }));
 
 describe("PlayerSignupForm", () => {
+  it("offers a back link to Home", async () => {
+    const html = renderToStaticMarkup(await PlayerSignupPage({}));
+    expect(html).toContain('aria-label="Back to home"');
+    expect(html).toContain('href="/"');
+  });
+
   it("renders password and confirm password inputs with visibility toggles and skill slider", () => {
     const html = renderToStaticMarkup(<PlayerSignupForm />);
 
