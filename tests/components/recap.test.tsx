@@ -828,7 +828,7 @@ describe("Pickleball Recap", () => {
     // Unseen: full home page stays visible underneath while the portal waits 500ms to slam in
     const firstLaunchHtml = await renderStreamed(HomePage());
     expect(firstLaunchHtml).toContain('data-portal-home="visible"');
-    expect(firstLaunchHtml).toContain("FAIR ROUNDS.");
+    expect(firstLaunchHtml).toContain('id="home-title"');
     expect(firstLaunchHtml).toContain('data-testid="home-recap-portal"');
     expect(firstLaunchHtml).toContain('data-portal-overlay="waiting"');
     expect(firstLaunchHtml).not.toContain("home-recap-portal-shockwave");

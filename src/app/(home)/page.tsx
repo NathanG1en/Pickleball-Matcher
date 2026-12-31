@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { HomePickleball } from "@/components/home/home-pickleball";
 import { BouncingPickleballLoader } from "@/components/ui/bouncing-pickleball-loader";
 import { Skeleton, SkeletonCard } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
@@ -217,35 +216,6 @@ async function HomeContent({
     // Fallback in non-db environments
   }
 
-  // When not signed in: show ONLY the welcome hero and sign in / create account options
-  const heroHeader = (
-    <>
-      {/* Distinctive Barlow Condensed Display Heading */}
-      <div className="space-y-1.5 sm:space-y-2">
-        <h1
-          id="home-title"
-          className="font-display text-[2.5rem] sm:text-5xl lg:text-6xl font-black text-black tracking-tight leading-[0.92] uppercase max-w-2xl mx-auto"
-        >
-          FAIR ROUNDS.
-          <br />
-          <span className="inline-block mt-1.5 sm:mt-2 bg-accent text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black rounded-xl -rotate-1">
-            FRESH PARTNERS.
-          </span>
-        </h1>
-        <p className="text-base sm:text-base text-neutral-800 font-medium leading-relaxed max-w-sm mx-auto pt-1">
-          Fair sit-outs, varied partners, balanced games.
-        </p>
-      </div>
-
-      {/* Interactive Pickleball Divider */}
-      <div className="flex items-center justify-center gap-3 py-1 w-full max-w-xs sm:max-w-lg lg:max-w-xl mx-auto">
-        <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
-        <HomePickleball />
-        <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
-      </div>
-    </>
-  );
-
   if (!playerAccount) {
     return (
       <main className="flex-1 w-full flex flex-col justify-center px-4 py-6 sm:py-12 max-w-2xl mx-auto">
@@ -267,43 +237,49 @@ async function HomeContent({
             </Link>
           }
         >
-          <div className="flex flex-col items-center">
-            <section
-              className="w-full text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-surface p-5 pb-10 sm:p-8 sm:pb-12"
-              aria-labelledby="home-title"
-            >
-              {heroHeader}
+          <section
+            className="w-full text-center space-y-5 sm:space-y-6 rounded-3xl border-2 border-black bg-surface p-6 sm:p-8"
+            aria-labelledby="home-title"
+          >
+            <div className="space-y-1">
+              <RellyMascot
+                pose="wave"
+                size="xl"
+                alt="Relly"
+                className="mx-auto"
+              />
+              <h1
+                id="home-title"
+                className="font-display text-4xl sm:text-5xl font-black text-black tracking-tight leading-none uppercase"
+              >
+                Relly
+              </h1>
+            </div>
 
-              {/* Combined Sign In & Create Account Actions */}
-              <div className="pt-2 max-w-md mx-auto space-y-3">
-                <Link
-                  href="/player-login"
-                  className={buttonVariants({
-                    variant: "primary",
-                    size: "lg",
-                    className: "w-full rounded-2xl font-bold",
-                  })}
-                >
-                  Sign In to Play →
-                </Link>
-                <Link
-                  href="/player-signup"
-                  className={buttonVariants({
-                    variant: "secondary",
-                    size: "md",
-                    className: "w-full rounded-2xl font-bold",
-                  })}
-                >
-                  Create an Account
-                </Link>
-              </div>
-            </section>
-            <RellyMascot
-              pose="wave"
-              size="xl"
-              className="pointer-events-none relative z-10 -mt-5"
-            />
-          </div>
+            {/* Combined Sign In & Create Account Actions */}
+            <div className="pt-1 max-w-md mx-auto space-y-3">
+              <Link
+                href="/player-login"
+                className={buttonVariants({
+                  variant: "primary",
+                  size: "lg",
+                  className: "w-full rounded-2xl font-bold",
+                })}
+              >
+                Sign In to Play →
+              </Link>
+              <Link
+                href="/player-signup"
+                className={buttonVariants({
+                  variant: "secondary",
+                  size: "md",
+                  className: "w-full rounded-2xl font-bold",
+                })}
+              >
+                Create an Account
+              </Link>
+            </div>
+          </section>
         </MobileScrollHeader>
       </main>
     );
@@ -339,7 +315,17 @@ async function HomeContent({
           className="text-center space-y-4 sm:space-y-5 rounded-3xl border-2 border-black bg-surface p-5 sm:p-7"
           aria-labelledby="home-title"
         >
-          {heroHeader}
+          <div className="space-y-1">
+            <RellyMascot
+              pose="wave"
+              size="lg"
+              alt="Relly"
+              className="mx-auto"
+            />
+            <h1 id="home-title" className="sr-only">
+              Relly
+            </h1>
+          </div>
 
           {/* Subtle, horizontally aligned profile footer row */}
           <div

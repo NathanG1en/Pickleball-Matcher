@@ -101,8 +101,11 @@ describe("HomePage authentication states", () => {
     expect(html).not.toContain("/temporary");
     expect(html).not.toContain("Legacy organizer PIN sign in");
 
-    // Plain-language tagline present, but feature slogans/boxes removed
-    expect(html).toContain("Fair sit-outs, varied partners, balanced games.");
+    // Clickable Relly mascot hero replaces the old tagline/feature slogans
+    expect(html).toContain('data-relly-pose="wave"');
+    expect(html).toContain("cursor-pointer");
+    expect(html).toContain(">Relly<");
+    expect(html).not.toContain("FAIR ROUNDS");
     expect(html).not.toContain("Equal Sits");
     expect(html).not.toContain("New Pairs");
     expect(html).not.toContain("Fair Games");
@@ -261,7 +264,7 @@ describe("HomePage authentication states", () => {
     expect(html).toContain(">Court<");
     expect(html).not.toContain("See my court");
     expect(html).not.toContain("Live now ·");
-    expect(html.indexOf("LIVE NOW (2)")).toBeLessThan(html.indexOf("FAIR ROUNDS"));
+    expect(html.indexOf("LIVE NOW (2)")).toBeLessThan(html.indexOf('id="home-title"'));
     // Both rows live inside one grouped banner above the hero, without container drop shadows.
     expect((html.match(/data-testid="home-live-session"/g) ?? []).length).toBe(2);
     expect((html.match(/LIVE NOW \(/g) ?? []).length).toBe(1);

@@ -593,7 +593,7 @@ test("home lists only groups the player has joined, not ones they only looked at
   // Go to homepage: a group the player only looked at must NOT be listed
   await playerPage.goto("/");
   await dismissHomeRecapPortal(playerPage);
-  await expect(playerPage.getByRole("heading", { name: /FAIR ROUNDS/ })).toBeVisible();
+  await expect(playerPage.getByRole("heading", { name: "Relly" })).toBeVisible();
   await expect(playerPage.getByText(groupName)).not.toBeVisible();
   await expect(playerPage.getByRole("heading", { name: "Your groups" })).not.toBeVisible();
 

@@ -1,6 +1,6 @@
 # Home — `/`
 
-The home page provides a modern, editorial neo-brutalist entry point to **Relly**, getting players back to their groups and running sessions quickly. Static section containers (**Live Now**, the hero card, and **Your groups**) use crisp black borders without offset drop shadows, reserving drop shadows for clickable controls and action cards.
+The home page provides a modern, editorial neo-brutalist entry point to **Relly**, getting players back to their groups and running sessions quickly. The hero card centers a clickable waving **Relly** mascot (tapping replays his animation) above the Sign In / Create Account actions when signed out, or above the `Playing as @username` + **View Profile →** bar when signed in. Static section containers (**Live Now**, the hero card, and **Your groups**) use crisp black borders without offset drop shadows, reserving drop shadows for clickable controls and action cards.
 
 ## Responsive Navigation System
 

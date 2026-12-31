@@ -22,7 +22,8 @@ export default async function PlayerSignupPage({
         <RellyMascot
           pose="wave"
           size="lg"
-          className="pointer-events-none relative z-10 -mt-4"
+          alt="Relly"
+          className="relative z-10 -mt-4"
         />
       </div>
     </main>

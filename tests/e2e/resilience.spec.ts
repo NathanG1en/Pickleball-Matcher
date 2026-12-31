@@ -165,7 +165,7 @@ test("home pickleball stays static with reduced motion or unavailable session st
   await page.reload();
   await expect(ball).toHaveAttribute("data-motion", "still");
   expect(await ball.evaluate(element => getComputedStyle(element).animationName)).toBe("none");
-  await expect(page.getByRole("heading", { name: "FAIR ROUNDS. FRESH PARTNERS." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Relly" })).toBeVisible();
 });
 
 test("home pickleball replays on hover, click and keyboard without looping", async ({ page, isMobile }) => {
