@@ -97,7 +97,7 @@ export default async function PlayerProfilePage({
         <ScoreHistoryChart history={history} startingRating={account.initialRating} />
       </section>
 
-      <PersonalStatsDashboard data={dashboard} showPartners={true} />
+      <PersonalStatsDashboard data={dashboard} />
 
       <PracticeProfileCard profile={practiceProfile} />
     </div>

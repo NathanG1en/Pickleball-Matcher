@@ -268,7 +268,7 @@ export default async function PlayerPublicProfilePage({
           <section className="rounded-2xl border-2 border-black bg-surface p-5">
             <ScoreHistoryChart history={history} startingRating={targetAccount.initialRating} />
           </section>
-          <PersonalStatsDashboard data={dashboard} showPartners={canViewChemistry} />
+          <PersonalStatsDashboard data={dashboard} />
         </>
       ) : (
         <section className="rounded-2xl border-2 border-black bg-surface p-5 text-center flex flex-col justify-center items-center">

@@ -29,7 +29,7 @@ The profile header card (plus the owner-only Recovery Email banner and non-owner
 
 3. **Insights Tab (`?tab=insights`)**:
    - **Score History Chart**: Visual trend of rating progression over time across completed sessions with the shared **W | M | 3M | All** `SegmentedTabs` switcher inline beside the heading, interactive swipe/hover scrubbing, and a first-session starting-point note. Hidden if rating & stats are private.
-   - **Stats & Partner Records**: Editorial flat-hairline **Stats** card with the matching **W | M | 3M | All** `SegmentedTabs` switcher showing **Win Rate** (with inline trend vs. the previous window), **Games** (`W–L`), **Avg Margin** (with inline trend or average score for–against), **Clutch (≤2 pts)**, **Rating Trend** (window DUPR delta & peak), **Best Streak**, and **Pickles (11–0)**, followed by a separate **Partner Records** card listing timeframe-scoped partners with win-rate pills (gated by chemistry privacy). Hidden if rating & stats are private.
+   - **Stats**: Editorial flat-hairline **Stats** card with the matching **W | M | 3M | All** `SegmentedTabs` switcher showing **Win Rate** (with inline trend vs. the previous window), **Games** (`W–L`), **Avg Margin** (with inline trend or average score for–against), **Clutch (≤2 pts)**, **Rating Trend** (window DUPR delta & peak), **Best Streak**, and **Pickles (11–0)**. Hidden if rating & stats are private.
    - **Practice Profile (owner only)**: Collapsed-by-default disclosure card with the 30-day **Practice Balance** hexagon, **Personal Progress** skill bars (`New PR`, `↑ Improving`, `→ Steady`, `↓ Dipping`) linking to `/training?category=[skill]`, and focus suggestion.
 
 4. **Matchups Tab (`?tab=matchups`)**:
