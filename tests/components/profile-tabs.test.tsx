@@ -14,7 +14,8 @@ describe("ProfileTabs & Insight Cards", () => {
   it("parses valid tab params and defaults unknown values to overview", () => {
     expect(parseProfileTab("overview")).toBe("overview");
     expect(parseProfileTab("insights")).toBe("insights");
-    expect(parseProfileTab("partners")).toBe("partners");
+    expect(parseProfileTab("matchups")).toBe("matchups");
+    expect(parseProfileTab("partners")).toBe("matchups");
     expect(parseProfileTab("activity")).toBe("activity");
     expect(parseProfileTab("unknown")).toBe("overview");
     expect(parseProfileTab(undefined)).toBe("overview");
@@ -26,11 +27,12 @@ describe("ProfileTabs & Insight Cards", () => {
         defaultTab="insights"
         overviewContent={<div>Overview Body</div>}
         insightsContent={<div>Insights Body</div>}
-        partnersContent={<div>Partners Body</div>}
+        matchupsContent={<div>Matchups Body</div>}
         activityContent={<div>Activity Body</div>}
       />,
     );
 
+    expect(html).toContain(">Matchups<");
     expect(html).toContain('id="profile-tab-insights"');
     expect(html).toContain('aria-selected="true" aria-controls="profile-panel-insights"');
     expect(html).toContain('id="profile-panel-insights" role="tabpanel" aria-labelledby="profile-tab-insights" class="block');
@@ -55,6 +57,8 @@ describe("ProfileTabs & Insight Cards", () => {
     expect(partnersHtml).toContain("Top Chemistry Partners");
     expect(partnersHtml).toContain("Most Played With");
     expect(partnersHtml).toContain("Head-to-Head Rivals");
+    expect(partnersHtml).toContain("Best Matchup");
+    expect(partnersHtml).not.toContain("Favorite Matchup");
     expect(partnersHtml).toContain("@taylor");
     expect(partnersHtml).toContain("@sam");
 

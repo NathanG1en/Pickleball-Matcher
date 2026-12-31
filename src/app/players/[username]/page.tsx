@@ -284,13 +284,13 @@ export default async function PlayerPublicProfilePage({
     </div>
   );
 
-  const partnersContent = (
+  const matchupsContent = (
     <div className="space-y-5">
       {!canViewChemistry ? (
         <section className="rounded-2xl border-2 border-black bg-surface p-5 flex flex-col justify-center">
           <div>
             <div className="flex items-center gap-1.5">
-              <p className="font-subtitle text-xs font-extrabold text-neutral-600">Partners &amp; Rivals</p>
+              <p className="font-subtitle text-xs font-extrabold text-neutral-600">Matchups</p>
               <LockIcon className="h-3 w-3 text-neutral-600" />
             </div>
             <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">Chemistry Private</h2>
@@ -456,7 +456,7 @@ export default async function PlayerPublicProfilePage({
           defaultTab={defaultTab}
           overviewContent={overviewContent}
           insightsContent={insightsContent}
-          partnersContent={partnersContent}
+          matchupsContent={matchupsContent}
           activityContent={activityContent}
         />
       </div>

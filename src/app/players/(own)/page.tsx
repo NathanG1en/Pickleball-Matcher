@@ -106,7 +106,7 @@ export default async function PlayerProfilePage({
     </div>
   );
 
-  const partnersContent = (
+  const matchupsContent = (
     <div className="space-y-5">
       <PartnersInsightsSection
         topChemistryPartners={insights.topChemistryPartners}
@@ -155,7 +155,7 @@ export default async function PlayerProfilePage({
           defaultTab={defaultTab}
           overviewContent={overviewContent}
           insightsContent={insightsContent}
-          partnersContent={partnersContent}
+          matchupsContent={matchupsContent}
           activityContent={activityContent}
         />
       </section>

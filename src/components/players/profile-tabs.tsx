@@ -10,7 +10,7 @@ export type { ProfileTab };
 const TAB_LABELS: Record<ProfileTab, string> = {
   overview: "Overview",
   insights: "Insights",
-  partners: "Partners",
+  matchups: "Matchups",
   activity: "Activity",
 };
 
@@ -28,7 +28,7 @@ export interface ProfileTabsProps {
   readonly defaultTab?: ProfileTab;
   readonly overviewContent: React.ReactNode;
   readonly insightsContent: React.ReactNode;
-  readonly partnersContent: React.ReactNode;
+  readonly matchupsContent: React.ReactNode;
   readonly activityContent: React.ReactNode;
 }
 
@@ -36,7 +36,7 @@ export function ProfileTabs({
   defaultTab = "overview",
   overviewContent,
   insightsContent,
-  partnersContent,
+  matchupsContent,
   activityContent,
 }: ProfileTabsProps) {
   const [activeTab, setActiveTab] = useState<ProfileTab>(defaultTab);
@@ -49,7 +49,7 @@ export function ProfileTabs({
   const panels: Record<ProfileTab, React.ReactNode> = {
     overview: overviewContent,
     insights: insightsContent,
-    partners: partnersContent,
+    matchups: matchupsContent,
     activity: activityContent,
   };
 

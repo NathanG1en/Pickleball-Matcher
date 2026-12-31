@@ -11,7 +11,7 @@ The player profile page is where athletes can review their rating, track their g
 
 ## Profile Sections
 
-The profile header card (plus the owner-only Recovery Email banner and non-owner Mutual Chemistry strip) stays visible at the top, followed by a 4-tab bar (**Overview**, **Insights**, **Partners**, **Activity**, synced via `?tab=`) so players can explore deeper stats without a crowded vertical scroll:
+The profile header card (plus the owner-only Recovery Email banner and non-owner Mutual Chemistry strip) stays visible at the top, followed by a 4-tab bar (**Overview**, **Insights**, **Matchups**, **Activity**, synced via `?tab=`) so players can explore deeper stats without a crowded vertical scroll:
 
 1. **Header & Identity** *(always visible above tabs)*:
    - **Avatar & Display Name**: A circular pastel avatar displaying the player's initials (or chosen icon) sits in the top-left of the profile header above the display name (rendered in its original capitalization without forced uppercase). In owner mode, a small black pencil button in a white circle on the bottom-right corner of the avatar opens a customization sheet (bottom sheet on mobile, centered modal on desktop) where the player can choose between their initials or an icon and pick a pastel background color.
@@ -32,10 +32,10 @@ The profile header card (plus the owner-only Recovery Email banner and non-owner
    - **Stats & Partner Records**: Editorial flat-hairline **Stats** card with the matching **W | M | 3M | All** `SegmentedTabs` switcher showing **Win Rate** (with inline trend vs. the previous window), **Games** (`W–L`), **Avg Margin** (with inline trend or average score for–against), **Clutch (≤2 pts)**, **Rating Trend** (window DUPR delta & peak), **Best Streak**, and **Pickles (11–0)**, followed by a separate **Partner Records** card listing timeframe-scoped partners with win-rate pills (gated by chemistry privacy). Hidden if rating & stats are private.
    - **Practice Profile (owner only)**: Collapsed-by-default disclosure card with the 30-day **Practice Balance** hexagon, **Personal Progress** skill bars (`New PR`, `↑ Improving`, `→ Steady`, `↓ Dipping`) linking to `/training?category=[skill]`, and focus suggestion.
 
-4. **Partners Tab (`?tab=partners`)**:
-   - **Top Chemistry Partners**: Up to 5 registered partners ranked by synergy score, showing games together, win rate, and synergy badge.
+4. **Matchups Tab (`?tab=matchups`)**:
+   - **Top Chemistry Partners**: Up to 5 registered partners ranked by synergy score, showing games together, win rate, and mint/rose synergy badge.
+   - **Head-to-Head Rivals**: **Toughest Opponent** (lowest win rate across 2+ games) and **Best Matchup** (highest win rate across 2+ games) with exact `W–L` records and profile links.
    - **Most Played With**: Up to 5 most frequent registered teammates with games played and win rate.
-   - **Head-to-Head Rivals**: **Toughest Opponent** (lowest win rate across 2+ games) and **Favorite Matchup** (highest win rate across 2+ games) with exact `W–L` records and profile links.
    - **Privacy fallback**: Displays "Chemistry Private" if the player has hidden partner chemistry.
 
 5. **Activity Tab (`?tab=activity`)**:
