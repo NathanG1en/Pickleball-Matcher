@@ -267,37 +267,43 @@ async function HomeContent({
             </Link>
           }
         >
-          <section
-            className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-surface p-5 pb-7 sm:p-8 sm:pb-10"
-            aria-labelledby="home-title"
-          >
-            <RellyMascot pose="wave" size="lg" className="mx-auto -mb-2" />
-            {heroHeader}
+          <div className="flex flex-col items-center">
+            <section
+              className="w-full text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-surface p-5 pb-10 sm:p-8 sm:pb-12"
+              aria-labelledby="home-title"
+            >
+              {heroHeader}
 
-            {/* Combined Sign In & Create Account Actions */}
-            <div className="pt-2 max-w-md mx-auto space-y-3">
-              <Link
-                href="/player-login"
-                className={buttonVariants({
-                  variant: "primary",
-                  size: "lg",
-                  className: "w-full rounded-2xl font-bold",
-                })}
-              >
-                Sign In to Play →
-              </Link>
-              <Link
-                href="/player-signup"
-                className={buttonVariants({
-                  variant: "secondary",
-                  size: "md",
-                  className: "w-full rounded-2xl font-bold",
-                })}
-              >
-                Create an Account
-              </Link>
-            </div>
-          </section>
+              {/* Combined Sign In & Create Account Actions */}
+              <div className="pt-2 max-w-md mx-auto space-y-3">
+                <Link
+                  href="/player-login"
+                  className={buttonVariants({
+                    variant: "primary",
+                    size: "lg",
+                    className: "w-full rounded-2xl font-bold",
+                  })}
+                >
+                  Sign In to Play →
+                </Link>
+                <Link
+                  href="/player-signup"
+                  className={buttonVariants({
+                    variant: "secondary",
+                    size: "md",
+                    className: "w-full rounded-2xl font-bold",
+                  })}
+                >
+                  Create an Account
+                </Link>
+              </div>
+            </section>
+            <RellyMascot
+              pose="wave"
+              size="xl"
+              className="pointer-events-none relative z-10 -mt-5"
+            />
+          </div>
         </MobileScrollHeader>
       </main>
     );

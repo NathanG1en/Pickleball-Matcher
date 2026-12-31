@@ -27,13 +27,19 @@ export default async function PlayerLoginPage({
 
   return (
     // Centers the card vertically and horizontally across the viewport without navigation clutter or scroll overflow.
-    <main data-fill-screen className="flex flex-1 items-center justify-center min-h-[100svh] p-4 sm:p-6">
-      <section className="relative my-auto w-full max-w-sm rounded-3xl border-[3px] border-black bg-surface p-6 text-center sm:p-8">
-        <CloseButton href="/" ariaLabel="Return home" className="absolute right-4 top-4" />
-        <RellyMascot pose="wave" size="sm" className="mx-auto mb-1" />
-        <h1 className="mb-2 font-display text-3xl font-black uppercase">Player Sign In</h1>
-        <PlayerLoginForm initialError={error} initialNext={next} />
-      </section>
+    <main data-fill-screen className="flex flex-1 flex-col items-center justify-center min-h-[100svh] p-4 sm:p-6">
+      <div className="my-auto flex w-full max-w-sm flex-col items-center">
+        <section className="relative w-full rounded-3xl border-[3px] border-black bg-surface p-6 pb-8 text-center sm:p-8 sm:pb-10">
+          <CloseButton href="/" ariaLabel="Return home" className="absolute right-4 top-4" />
+          <h1 className="mb-2 font-display text-3xl font-black uppercase">Player Sign In</h1>
+          <PlayerLoginForm initialError={error} initialNext={next} />
+        </section>
+        <RellyMascot
+          pose="wave"
+          size="lg"
+          className="pointer-events-none relative z-10 -mt-4"
+        />
+      </div>
     </main>
   );
 }
