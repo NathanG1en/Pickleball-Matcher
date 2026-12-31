@@ -109,10 +109,6 @@ export default async function PlayerProfilePage({
       </div>
 
       <div className="lg:col-span-12">
-        <RecentResultsCard games={dashboard.recentGames} />
-      </div>
-
-      <div className="lg:col-span-12">
         <PracticeProfileCard profile={practiceProfile} />
       </div>
     </div>
@@ -130,6 +126,7 @@ export default async function PlayerProfilePage({
 
   const activityContent = (
     <div className="space-y-5">
+      <RecentResultsCard games={dashboard.recentGames} />
       <PlayerActivityView
         history={history}
         showSessionLinks={true}

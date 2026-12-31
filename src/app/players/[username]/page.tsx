@@ -178,7 +178,7 @@ export default async function PlayerPublicProfilePage({
     accountId: targetAccount.id,
     history,
     startingRating: targetAccount.initialRating,
-    includeMatches: canViewRatingStats || canViewChemistry,
+    includeMatches: canViewRatingStats || canViewChemistry || canViewActivities,
     includeSynergies: canViewChemistry,
   });
 
@@ -277,11 +277,6 @@ export default async function PlayerPublicProfilePage({
           <div className="lg:col-span-5">
             <PersonalStatsDashboard data={dashboard} />
           </div>
-          {canViewActivities && (
-            <div className="lg:col-span-12">
-              <RecentResultsCard games={dashboard.recentGames} />
-            </div>
-          )}
         </>
       ) : (
         <section className="rounded-2xl border-2 border-black bg-surface p-5 text-center flex flex-col justify-center items-center lg:col-span-12">
@@ -336,11 +331,14 @@ export default async function PlayerPublicProfilePage({
           </p>
         </section>
       ) : (
-        <PlayerActivityView
-          history={history}
-          showSessionLinks={isOwner}
-          emptyMessage="No sessions played yet."
-        />
+        <>
+          <RecentResultsCard games={dashboard.recentGames} />
+          <PlayerActivityView
+            history={history}
+            showSessionLinks={isOwner}
+            emptyMessage="No sessions played yet."
+          />
+        </>
       )}
     </div>
   );

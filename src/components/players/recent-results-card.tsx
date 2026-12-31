@@ -50,7 +50,7 @@ export function RecentResultsCard({
             No recent games yet.
           </p>
         ) : (
-          <ul className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 pt-4">
+          <ul className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-8">
             {games.map((game) => {
               const opponentText =
                 game.opponents.length > 0
@@ -64,7 +64,7 @@ export function RecentResultsCard({
               return (
                 <li
                   key={game.matchId}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-black/15 bg-white px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-3 py-3 border-b border-divider last:border-b-0 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
@@ -72,7 +72,7 @@ export function RecentResultsCard({
                       className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-[11px] font-black leading-none ${
                         game.won
                           ? "border-black bg-accent text-black"
-                          : "border-black/30 bg-neutral-100 text-neutral-700"
+                          : "border-black/30 bg-white text-neutral-700"
                       }`}
                     >
                       {game.won ? "W" : "L"}
