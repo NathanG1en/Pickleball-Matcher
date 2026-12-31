@@ -111,7 +111,7 @@ Before creating a new UI element, check this inventory and reuse the existing pr
 | `VisibilityToggle` | `src/components/ui/visibility-toggle.tsx` | Group/item visibility switcher |
 | `ActivityCalendar`, `ActivityViewTabs` | `src/components/ui/activity-calendar.tsx` | Activity heatmaps and calendar view switchers |
 | `DividedList`, `DividedListRow` | `src/components/ui/divided-list.tsx` | Flat hairline-divided 1- or 2-column lists (`border-t-2 border-neutral-100`) used in Past Sessions (Profile & Group), Recent Results, Stats, and Matchups cards |
-| `ShowMoreToggle` | `src/components/ui/show-more-toggle.tsx` | Dashed expand/collapse toggle (`Show all (N)` / `Show less`, `pill` or `block`) for capped lists |
+| `ShowMoreToggle` | `src/components/ui/show-more-toggle.tsx` | Configurable expand/collapse toggle (`variant="pill" \| "block" \| "solid"`, optional `showChevron`) for capped lists (Group Roster, Recent Results, Past Sessions, Add Player Sheet, Open Play chips) |
 | `Skeleton`, `SkeletonCard`, `SkeletonPage`, `ProfilePageSkeleton`, `FormPageSkeleton` | `src/components/ui/skeleton.tsx` | Loading placeholders |
 | `ClientDate`, `ClientTime` | `src/components/ui/client-date-time.tsx` | Hydration-safe localized date and time formatting |
 | `IntentPrefetchLink` | `src/components/ui/intent-prefetch-link.tsx` | Next.js `<Link>` with hover/touch intent prefetching |

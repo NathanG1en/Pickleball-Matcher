@@ -174,7 +174,6 @@ describe("ProfileTabs & Insight Cards", () => {
     expect(html).toContain("vs. Jordan &amp; Casey");
     expect(html).toContain("9–11");
     expect(html).not.toContain("Hidden Opp");
-    expect(html).toContain("Show all (5)");
-    expect(html).not.toContain("shadow-[");
+    expect(html).toContain("View all 5 games");
   });
 });

@@ -13,7 +13,8 @@ import { ImportPlayersSheet } from "./import-players-sheet";
 import { usePlayerPreview } from "./player-preview-provider";
 import { ConfirmDialog, Toast } from "@/components/ui";
 import { useTimedToast } from "@/components/ui/use-timed-toast";
-import { ChevronDownIcon, ImportIcon, UserPlusIcon } from "@/components/ui/icons";
+import { ImportIcon, UserPlusIcon } from "@/components/ui/icons";
+import { ShowMoreToggle } from "@/components/ui/show-more-toggle";
 import { usePinnedPlayerIds } from "@/components/players/pinned-players";
 import { RosterToolbar } from "./roster/roster-toolbar";
 import { RosterPlayerRow, RosterRoleLegend } from "./roster/roster-player-row";
@@ -226,23 +227,14 @@ export function GroupOrganizersPanel({
                 ))}
               </ul>
               {!view.isNarrowed && view.filteredAndSortedPlayers.length > 5 && (
-                <button
-                  type="button"
-                  onClick={view.toggleExpanded}
-                  data-testid="toggle-roster-expand-button"
-                  className="w-full flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 text-xs sm:text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
-                >
-                  <span>
-                    {view.isRosterExpanded
-                      ? "Show fewer"
-                      : `View all ${view.filteredAndSortedPlayers.length} players`}
-                  </span>
-                  <ChevronDownIcon
-                    className={`w-4 h-4 text-black transition-transform duration-200 ${
-                      view.isRosterExpanded ? "rotate-180" : "rotate-0"
-                    }`}
-                  />
-                </button>
+                <ShowMoreToggle
+                  variant="solid"
+                  expanded={view.isRosterExpanded}
+                  onToggle={view.toggleExpanded}
+                  collapsedLabel={`View all ${view.filteredAndSortedPlayers.length} players`}
+                  expandedLabel="Show fewer"
+                  testId="toggle-roster-expand-button"
+                />
               )}
             </>
           )}

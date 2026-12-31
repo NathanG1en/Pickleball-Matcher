@@ -113,10 +113,11 @@ export function PlayerActivityView({
             </DividedList>
             {canCollapse && (
               <ShowMoreToggle
-                variant="block"
+                variant="solid"
                 expanded={expanded}
                 onToggle={() => setExpanded((prev) => !prev)}
-                collapsedLabel={`Show all (${history.length})`}
+                collapsedLabel={`View all ${history.length} sessions`}
+                expandedLabel="Show fewer"
                 ariaControls="past-sessions-list"
                 testId="past-sessions-toggle"
               />

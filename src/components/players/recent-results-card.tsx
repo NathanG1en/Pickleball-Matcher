@@ -102,10 +102,11 @@ export function RecentResultsCard({
 
           {canCollapse && (
             <ShowMoreToggle
-              variant="block"
+              variant="solid"
               expanded={expanded}
               onToggle={() => setExpanded((prev) => !prev)}
-              collapsedLabel={`Show all (${games.length})`}
+              collapsedLabel={`View all ${games.length} games`}
+              expandedLabel="Show fewer"
               ariaControls="recent-results-list"
               testId="recent-results-toggle"
             />
