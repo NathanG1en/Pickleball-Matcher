@@ -19,3 +19,4 @@ export * from "./toast";
 export * from "./custom-dropdown";
 export * from "./otp-input";
 export * from "./mobile-scroll-header";
+export * from "./divided-list";
