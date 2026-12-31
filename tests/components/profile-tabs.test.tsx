@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ProfileTabs } from "@/components/players/profile-tabs";
 import { parseProfileTab } from "@/lib/players/profile-tab";
+import { PersonalStatsDashboard } from "@/components/players/personal-stats-dashboard";
+import { computePersonalStatsDashboard } from "@/lib/players/stats-dashboard";
 import {
   ActivityCadenceCard,
   GameBreakdownCard,
@@ -115,5 +117,26 @@ describe("ProfileTabs & Insight Cards", () => {
     expect(cadenceHtml).toContain("Regular: 6 (66.7% W)");
     expect(cadenceHtml).toContain("Open Play: 2 (60% W)");
     expect(cadenceHtml).not.toContain("shadow-[");
+  });
+
+  it("renders PersonalStatsDashboard with 7D/30D/90D/All switcher", () => {
+    const data = computePersonalStatsDashboard({
+      accountId: "acc-self",
+      history: [
+        { sessionId: "s1", groupId: "g1", groupName: "Club", startedAt: new Date("2026-04-18T10:00:00Z"), wins: 3, losses: 1, rating: 1040 },
+      ],
+      matches: [],
+      startingRating: 1000,
+      now: new Date("2026-04-20T12:00:00Z"),
+    });
+
+    const html = renderToStaticMarkup(<PersonalStatsDashboard data={data} />);
+    expect(html).toContain("Stats Dashboard");
+    expect(html).toContain('data-testid="stats-range-7d"');
+    expect(html).toContain('data-testid="stats-range-30d"');
+    expect(html).toContain('data-testid="stats-range-90d"');
+    expect(html).toContain('data-testid="stats-range-all"');
+    expect(html).toContain("75%");
+    expect(html).toContain("3W–1L");
   });
 });

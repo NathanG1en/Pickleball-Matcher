@@ -29,8 +29,8 @@ The profile header card (plus the owner-only Recovery Email banner and non-owner
    - **My Groups / Groups**: Clean white bordered card listing all groups where the player is an active member or organizer, with quick links (+ "Create" and "Find groups" for owner; or "Groups Private").
 
 3. **Insights Tab (`?tab=insights`)**:
+   - **Personal Stats Dashboard**: Interactive **7D | 30D | 90D | All** timeframe switcher showing **Win Rate** (with trend vs. the previous window), **Games Played** (`W–L`), **Avg Margin** (with trend and average score for–against), **Clutch (≤2 pts)** win rate, **Rating Trend** (window DUPR delta & peak), **Best Streak**, **Pickles (11–0)**, and timeframe-scoped **Partner Records** (gated by chemistry privacy). Hidden if rating & stats are private.
    - **Score History Chart**: Visual trend of rating progression over time across completed sessions with `Week`, `Month`, `Year`, and `All` filters, interactive swipe/hover scrubbing, and a first-session starting-point note. Hidden if rating & stats are private.
-   - **Game Breakdown**: 2×2 stat grid summarizing the current year's games — **Clutch (≤2 pts)** win rate & W–L record, **Avg Point Diff** per game, **Pickles (11–0)** dealt vs. received, and **Best Win Streak** (with max games in a day) — plus **All-Time Peak Rating** and **Best Session Gain** highlights. Hidden if rating & stats are private.
    - **Practice Profile (owner only)**: Collapsed-by-default disclosure card with the 30-day **Practice Balance** hexagon, **Personal Progress** skill bars (`New PR`, `↑ Improving`, `→ Steady`, `↓ Dipping`) linking to `/training?category=[skill]`, and focus suggestion.
 
 4. **Partners Tab (`?tab=partners`)**:

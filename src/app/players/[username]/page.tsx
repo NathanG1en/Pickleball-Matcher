@@ -29,10 +29,10 @@ import { ProfileTabs } from "@/components/players/profile-tabs";
 import { parseProfileTab } from "@/lib/players/profile-tab";
 import {
   ActivityCadenceCard,
-  GameBreakdownCard,
   PartnersInsightsSection,
   RecentFormCard,
 } from "@/components/players/profile-insights-cards";
+import { PersonalStatsDashboard } from "@/components/players/personal-stats-dashboard";
 import { loadProfileInsights } from "@/lib/players/load-profile-insights";
 
 export async function generateMetadata({
@@ -175,7 +175,7 @@ export default async function PlayerPublicProfilePage({
     isOwner ? loadConnectedApps(targetAccount.id) : Promise.resolve(null),
   ]);
 
-  const insights = await loadProfileInsights({
+  const { insights, dashboard } = await loadProfileInsights({
     repository,
     accountId: targetAccount.id,
     history,
@@ -272,14 +272,10 @@ export default async function PlayerPublicProfilePage({
     <div className="space-y-5">
       {canViewRatingStats ? (
         <>
+          <PersonalStatsDashboard data={dashboard} showPartners={canViewChemistry} />
           <section className="rounded-2xl border-2 border-black bg-surface p-5">
             <ScoreHistoryChart history={history} startingRating={targetAccount.initialRating} />
           </section>
-          <GameBreakdownCard
-            breakdown={insights.gameBreakdown}
-            milestones={insights.ratingMilestones}
-            longestWinStreak={insights.recentForm.longestWinStreak}
-          />
         </>
       ) : (
         <section className="rounded-2xl border-2 border-black bg-surface p-5 text-center flex flex-col justify-center items-center">
