@@ -74,8 +74,9 @@ describe("ProfileTabs & Insight Cards", () => {
       />,
     );
     expect(cadenceHtml).toContain("3w");
-    expect(cadenceHtml).toContain("Regular: 6 (66.7% W)");
-    expect(cadenceHtml).toContain("Open Play: 2 (60% W)");
+    expect(cadenceHtml).toContain("5.5");
+    expect(cadenceHtml).not.toContain("Regular:");
+    expect(cadenceHtml).not.toContain("Open Play:");
     expect(cadenceHtml).not.toContain("shadow-[");
   });
 

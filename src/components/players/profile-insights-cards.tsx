@@ -163,8 +163,6 @@ export function PartnersInsightsSection({
 }
 
 export function ActivityCadenceCard({ cadence }: { readonly cadence: ActivityCadenceInsight }) {
-  const hasFormatSplit = cadence.regular.sessions > 0 || cadence.openPlay.sessions > 0;
-
   return (
     <section
       aria-label="Play cadence"
@@ -191,19 +189,6 @@ export function ActivityCadenceCard({ cadence }: { readonly cadence: ActivityCad
           <div className="text-xs font-bold text-neutral-600 mt-1">Games / Session</div>
         </div>
       </div>
-
-      {hasFormatSplit && (
-        <div className="border-t-2 border-black/15 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold text-neutral-700">
-          <span>
-            Regular: {cadence.regular.sessions}
-            {cadence.regular.winRate !== null ? ` (${cadence.regular.winRate}% W)` : ""}
-          </span>
-          <span>
-            Open Play: {cadence.openPlay.sessions}
-            {cadence.openPlay.winRate !== null ? ` (${cadence.openPlay.winRate}% W)` : ""}
-          </span>
-        </div>
-      )}
     </section>
   );
 }

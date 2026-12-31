@@ -39,7 +39,7 @@ The profile header card (plus the owner-only Recovery Email banner and non-owner
    - **Privacy fallback**: Displays "Chemistry Private" if the player has hidden partner chemistry.
 
 5. **Activity Tab (`?tab=activity`)**:
-   - **Play Cadence**: 3-column summary (**This Month** sessions, active **Week Streak**, and **Games / Session** average) with a **Regular** vs. **Open Play** format split footer.
+   - **Play Cadence**: 3-column summary (**This Month** sessions, active **Week Streak**, and **Games / Session** average).
    - **Past Sessions**: Chronological session **List | Calendar** view displaying date, group name, session type (Regular or Open Play), and win/loss match records, with direct links (`?from=profile`) for the owner. Displays "Past Sessions Private" if activity history is hidden.
 
 ## Edit Profile Mode
