@@ -41,7 +41,9 @@ export interface MobileScrollHeaderProps {
 const compactIconButtonBase =
   "relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-ink text-ink shadow-[var(--shadow-btn-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[var(--shadow-btn-pressed)] transition-[transform,background-color,box-shadow] cursor-pointer select-none [-webkit-touch-callout:none] touch-manipulation disabled:opacity-60 disabled:cursor-not-allowed before:absolute before:-inset-1 before:content-['']";
 
-const compactIconButtonClass = `${compactIconButtonBase} bg-white hover:bg-neutral-50`;
+export const MOBILE_SCROLL_ICON_BUTTON_CLASS = `${compactIconButtonBase} bg-white hover:bg-neutral-50`;
+
+const compactIconButtonClass = MOBILE_SCROLL_ICON_BUTTON_CLASS;
 
 export const MOBILE_SCROLL_ACCENT_ICON_BUTTON_CLASS = `${compactIconButtonBase} bg-accent hover:bg-accent-hover`;
 

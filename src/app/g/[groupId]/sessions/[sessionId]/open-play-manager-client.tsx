@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import { Toast } from "@/components/ui/toast";
+import { MOBILE_SCROLL_ICON_BUTTON_CLASS } from "@/components/ui/mobile-scroll-header";
+import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
 import { SessionScrollHeader } from "@/components/sessions/session-scroll-header";
 import { formatOpenPlayScrollHeader } from "@/lib/ui/mobile-scroll-header";
 import { AddPlayerSheet } from "@/components/players/add-player-sheet";
@@ -284,6 +286,7 @@ export function OpenPlayManagerClient({
   });
 
   const showLeaveSession = Boolean(isSessionActive && isViewerCheckedIn && currentViewerPlayerId);
+  const showOrganizerOptions = Boolean(isOrganizer || isHost);
   const handleLeaveSession = () => {
     if (currentViewerPlayerId) void checkIns.removePlayer(currentViewerPlayerId);
   };
@@ -318,16 +321,36 @@ export function OpenPlayManagerClient({
         statusLabel={scrollHeader.statusLabel}
         isLive={scrollHeader.isLive}
         rightSlot={
-          showLeaveSession ? (
-            <button
-              type="button"
-              onClick={handleLeaveSession}
-              aria-label="Leave session"
-              data-testid="header-leave-open-play-button"
-              className="relative inline-flex h-9 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-warning hover:bg-yellow-400 px-3 text-xs font-black text-ink shadow-[var(--shadow-btn-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[var(--shadow-btn-pressed)] transition-[transform,background-color,box-shadow] cursor-pointer select-none [-webkit-touch-callout:none] touch-manipulation before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
-            >
-              Leave
-            </button>
+          showLeaveSession || showOrganizerOptions ? (
+            <div className="flex items-center gap-1.5">
+              {showLeaveSession && (
+                <button
+                  type="button"
+                  onClick={handleLeaveSession}
+                  aria-label="Leave session"
+                  data-testid="header-leave-open-play-button"
+                  className="relative inline-flex h-9 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-warning hover:bg-yellow-400 px-3 text-xs font-black text-ink shadow-[var(--shadow-btn-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[var(--shadow-btn-pressed)] transition-[transform,background-color,box-shadow] cursor-pointer select-none [-webkit-touch-callout:none] touch-manipulation before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
+                >
+                  Leave
+                </button>
+              )}
+              {showOrganizerOptions && (
+                <SessionOptionsMenu
+                  groupId={groupId}
+                  sessionId={session.id}
+                  sessionName={sessionName}
+                  sessionDate={currentSession.startedAt}
+                  sessionType="open_play"
+                  redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
+                  onEndSession={isSessionActive && canManage ? gameActions.requestEnd : undefined}
+                  onImportPlayers={() => setIsImportModalOpen(true)}
+                  onRenamed={(newName) => setSessionName(newName)}
+                  onDateUpdated={(updated) => setCurrentSession(updated)}
+                  dataTestId="header-open-play-options-menu-button"
+                  buttonClassName={`${MOBILE_SCROLL_ICON_BUTTON_CLASS} text-lg font-black leading-none`}
+                />
+              )}
+            </div>
           ) : undefined
         }
       >

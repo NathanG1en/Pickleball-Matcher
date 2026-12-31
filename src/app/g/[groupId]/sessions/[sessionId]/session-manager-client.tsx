@@ -7,7 +7,9 @@ import type { ResolvedUiPreferences } from "@/lib/preferences/ui-preferences";
 import { CurrentRoundView } from "@/components/rounds/current-round";
 import { ResultsEntryView, type MatchScoreEntry, type ScoreDrafts } from "@/components/results/results-entry";
 import { isStaleSessionError } from "@/lib/sessions/stale-session";
-import { Toast } from "@/components/ui";
+import { MOBILE_SCROLL_ICON_BUTTON_CLASS, Toast } from "@/components/ui";
+import { GearIcon } from "@/components/ui/icons";
+import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
 import { SessionScrollHeader } from "@/components/sessions/session-scroll-header";
 import { formatRegularSessionScrollHeader } from "@/lib/ui/mobile-scroll-header";
 import { usePinnedPlayerIds } from "@/components/players/pinned-players";
@@ -554,6 +556,40 @@ export function SessionManagerClient({
         title={scrollHeader.title}
         statusLabel={scrollHeader.statusLabel}
         isLive={scrollHeader.isLive}
+        rightSlot={
+          canManage ? (
+            <div className="flex items-center gap-1.5">
+              {!isCompletedSession && (
+                <button
+                  type="button"
+                  onClick={() => settings.open("attendance")}
+                  aria-label="Session Settings"
+                  title="Session Settings"
+                  data-testid="header-session-settings-button"
+                  className={MOBILE_SCROLL_ICON_BUTTON_CLASS}
+                >
+                  <GearIcon className="h-4 w-4 shrink-0" />
+                </button>
+              )}
+              <SessionOptionsMenu
+                groupId={groupId}
+                sessionId={session.id}
+                sessionName={sessionName}
+                sessionDate={session.startedAt}
+                redirectTo={isFromProfile ? "/players" : `/g/${groupId}`}
+                onRenamed={(newName) => setSessionName(newName)}
+                onUndoLatestRound={!isCompletedSession && latestStarted ? rounds.requestUndo : undefined}
+                onEditLineup={!isCompletedSession && isRoundInProgress ? rounds.requestEditLineup : undefined}
+                onEndSession={!isCompletedSession ? rounds.requestEnd : undefined}
+                onShareSession={!isCompletedSession ? handleShareSession : undefined}
+                onExportResults={!isCompletedSession ? handleExportResults : undefined}
+                latestRoundNumber={!isCompletedSession ? latestStarted?.round.roundNumber : undefined}
+                dataTestId="header-session-options-menu-button"
+                buttonClassName={`${MOBILE_SCROLL_ICON_BUTTON_CLASS} text-lg font-black leading-none`}
+              />
+            </div>
+          ) : undefined
+        }
       >
         <LiveSessionTopBar
           groupId={groupId}
