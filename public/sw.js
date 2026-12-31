@@ -1,4 +1,4 @@
-const STATIC_CACHE = "pm-static-v1";
+const STATIC_CACHE = "pm-static-v2";
 const PRECACHE_URLS = ["/icons/icon-192.png", "/icons/icon-512.png"];
 
 function isCacheableStaticRequest(request) {
