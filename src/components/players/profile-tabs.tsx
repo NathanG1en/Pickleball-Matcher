@@ -44,11 +44,12 @@ export function ProfileTabs({
 
   return (
     <div className="space-y-5 min-w-0 w-full">
+      {/* Pill Tabs on Mobile / Full-Width Segmented Tabs on Desktop (matching GroupTabs) */}
       <div
         role="tablist"
         aria-label="Profile sections"
         data-testid="profile-tabs"
-        className="grid grid-cols-4 gap-1 p-1 rounded-2xl border-2 border-black bg-white"
+        className="flex items-center gap-2 overflow-x-auto pb-0.5 lg:grid lg:grid-flow-col lg:auto-cols-fr lg:w-full lg:gap-1.5 lg:p-1.5 lg:rounded-2xl lg:border-[3px] lg:border-black lg:bg-white lg:overflow-visible"
       >
         {VALID_PROFILE_TABS.map((tab) => {
           const isActive = activeTab === tab;
@@ -62,10 +63,10 @@ export function ProfileTabs({
               aria-selected={isActive}
               aria-controls={`profile-panel-${tab}`}
               onClick={() => handleSelectTab(tab)}
-              className={`min-h-10 px-2 py-2 text-xs sm:text-sm font-black rounded-xl transition-[background-color,color] cursor-pointer whitespace-nowrap truncate ${
+              className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-black rounded-full border-2 lg:rounded-xl lg:py-2.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer whitespace-nowrap ${
                 isActive
-                  ? "bg-black text-accent"
-                  : "bg-transparent text-neutral-700 hover:bg-neutral-100 hover:text-black"
+                  ? "bg-black text-white border-black"
+                  : "bg-white text-neutral-800 border-neutral-300 hover:border-black hover:text-black lg:border-transparent lg:bg-transparent lg:hover:border-transparent lg:hover:bg-neutral-100"
               }`}
             >
               {TAB_LABELS[tab]}
