@@ -242,7 +242,7 @@ async function HomeContent({
             <div className="space-y-2">
               <h1
                 id="home-title"
-                className="hero-wordmark text-5xl sm:text-6xl text-black leading-none"
+                className="relly-wordmark text-5xl sm:text-6xl text-black leading-none"
               >
                 relly
               </h1>
@@ -303,7 +303,7 @@ async function HomeContent({
       <MobileScrollHeader
         align="left"
         leading={<RellyMascot pose="short" size="xs" />}
-        title="Relly"
+        title={<span className="relly-wordmark">relly</span>}
       >
         <section
           className="text-center space-y-4 sm:space-y-5 rounded-3xl border-2 border-black bg-surface p-5 sm:p-7"

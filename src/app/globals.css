@@ -1,13 +1,5 @@
 @import "tailwindcss";
 @import "../components/recap/recap-posters.css";
-
-@font-face {
-  font-family: "Bricolage Grotesque";
-  src: url("/fonts/bricolage-grotesque-latin-800-normal.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-}
 @custom-variant standalone (@media (display-mode: standalone));
 
 @theme {
@@ -169,8 +161,8 @@ body {
 }
 
 
-.hero-wordmark {
-  font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+.relly-wordmark {
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   font-weight: 800;
   letter-spacing: -0.04em;
   text-transform: lowercase;

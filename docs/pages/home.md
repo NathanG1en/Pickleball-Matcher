@@ -52,7 +52,7 @@ Directly below **Live Now**, when the signed-in viewer has any active (non-expir
 
 ## Hero
 
-The signed-out hero displays the lowercase **relly** wordmark in Bricolage Grotesque ExtraBold above the tagline.
+The signed-out hero displays the lowercase **relly** wordmark in Plus Jakarta Sans ExtraBold above the tagline. The desktop header and mobile scroll header use the same wordmark.
 
 The hero section introduces the application's core identity with balanced, refined proportions that do not dominate the initial viewport:
 

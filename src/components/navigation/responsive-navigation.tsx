@@ -203,8 +203,8 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
               size="xs"
               className="group-hover:rotate-6 transition-transform"
             />
-            <span className="font-display text-2xl font-black uppercase tracking-tight text-black group-hover:text-neutral-800">
-              Relly
+            <span className="relly-wordmark text-2xl text-black group-hover:text-neutral-800">
+              relly
             </span>
           </IntentPrefetchLink>
 

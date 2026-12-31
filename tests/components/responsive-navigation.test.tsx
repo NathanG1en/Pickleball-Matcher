@@ -34,7 +34,8 @@ describe("ResponsiveNavigation Component", () => {
     const html = renderToStaticMarkup(<ResponsiveNavigation playerAccount={mockAccount} />);
 
     // Branding
-    expect(html).toContain("Relly");
+    expect(html).toContain('class="relly-wordmark text-2xl');
+    expect(html).toContain(">relly</span>");
     expect(html).toContain("/mascot-svg/short.svg");
 
     // Desktop navigation links
@@ -208,6 +209,7 @@ describe("ResponsiveNavigation Component", () => {
   it("hides NavigationBarFallback on mobile so Suspense never flashes a mobile header", () => {
     const html = renderToStaticMarkup(<NavigationBarFallback />);
     expect(html).toContain("hidden md:block sticky top-0");
+    expect(html).toContain('class="relly-wordmark text-2xl');
   });
 });
 

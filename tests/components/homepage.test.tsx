@@ -104,7 +104,7 @@ describe("HomePage authentication states", () => {
     // Clickable Relly mascot hero replaces the old tagline/feature slogans
     expect(html).toContain('data-relly-pose="wave"');
     expect(html).toContain("cursor-pointer");
-    expect(html).toContain('class="hero-wordmark');
+    expect(html).toContain('class="relly-wordmark');
     expect(html).toContain(">relly<");
     expect(html).not.toContain("FAIR ROUNDS");
     expect(html).not.toContain("Equal Sits");
