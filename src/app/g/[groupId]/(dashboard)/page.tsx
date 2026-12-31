@@ -130,7 +130,7 @@ export default async function GroupDashboardPage({
               ) : activeSession && isPartOfGroup ? (
                 <MobileScrollStatusPill
                   label="Live"
-                  tone="live"
+                  tone="live-soft"
                   href={`/g/${groupId}/sessions/${activeSession.id}`}
                 />
               ) : isPartOfGroup && isOrganizer ? (

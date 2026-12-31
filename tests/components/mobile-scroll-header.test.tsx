@@ -210,6 +210,13 @@ describe("MobileScrollHeader", () => {
     expect(html).toContain('href="/g/g1/sessions/s1"');
     expect(html).toContain("bg-accent");
     expect(html).toContain("3.85");
+
+    const liveSoftHtml = renderToStaticMarkup(
+      <MobileScrollStatusPill label="Live" tone="live-soft" href="/g/g1/sessions/s1" />,
+    );
+    expect(liveSoftHtml).toContain("bg-accent-soft");
+    expect(liveSoftHtml).toContain("bg-emerald");
+    expect(liveSoftHtml).toContain('href="/g/g1/sessions/s1"');
   });
 
   it("renders green plus session triggers for organizer and open-play-only group headers", () => {

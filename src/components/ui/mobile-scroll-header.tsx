@@ -273,27 +273,35 @@ export function MobileScrollStatusPill({
   href,
 }: {
   readonly label: string;
-  readonly tone?: "live" | "accent" | "confirmed" | "neutral";
+  readonly tone?: "live" | "live-soft" | "accent" | "confirmed" | "neutral";
   readonly href?: string;
 }) {
+  const hasLiveDot = tone === "live" || tone === "live-soft";
   const toneClasses =
     tone === "accent"
       ? "bg-accent text-ink"
-      : tone === "confirmed"
-        ? "bg-emerald/20 text-ink"
-        : tone === "live"
-          ? "bg-white text-ink"
-          : "bg-neutral-100 text-neutral-700";
+      : tone === "live-soft"
+        ? "bg-accent-soft text-ink"
+        : tone === "confirmed"
+          ? "bg-emerald/20 text-ink"
+          : tone === "live"
+            ? "bg-white text-ink"
+            : "bg-neutral-100 text-neutral-700";
+
+  const interactiveHover =
+    tone === "live-soft" || tone === "accent"
+      ? "hover:bg-accent-hover"
+      : "hover:bg-neutral-50";
 
   const interactiveClasses = href
-    ? "shadow-[var(--shadow-btn-sm)] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[var(--shadow-btn-pressed)] transition-[transform,background-color,box-shadow] cursor-pointer"
+    ? `shadow-[var(--shadow-btn-sm)] ${interactiveHover} active:translate-x-0.5 active:translate-y-0.5 active:shadow-[var(--shadow-btn-pressed)] transition-[transform,background-color,box-shadow] cursor-pointer`
     : "";
 
   const pillClasses = `inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-2.5 py-0.5 text-xs font-black whitespace-nowrap select-none touch-manipulation ${toneClasses} ${interactiveClasses}`;
 
   const content = (
     <>
-      {tone === "live" ? (
+      {hasLiveDot ? (
         <span
           aria-hidden="true"
           className="h-2 w-2 rounded-full bg-emerald border border-ink shrink-0"
