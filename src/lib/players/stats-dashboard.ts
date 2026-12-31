@@ -56,9 +56,20 @@ export interface StatsRangeSnapshot {
   readonly partnerRecords: readonly TimeRangePartnerRecord[];
 }
 
+export interface RecentGameResult {
+  readonly matchId: string;
+  readonly completedAt: Date;
+  readonly won: boolean;
+  readonly ownScore: number;
+  readonly oppScore: number;
+  readonly opponents: readonly string[];
+  readonly partner: string | null;
+}
+
 export interface PersonalStatsDashboardData {
   readonly defaultRange: StatsTimeRange;
   readonly ranges: Record<StatsTimeRange, StatsRangeSnapshot>;
+  readonly recentGames: readonly RecentGameResult[];
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -427,5 +438,32 @@ export function computePersonalStatsDashboard({
         ? "90d"
         : "all";
 
-  return { defaultRange, ranges };
+  const recentGames: RecentGameResult[] = sortedMatches
+    .filter((m) => m.completedAt.getTime() <= nowMs)
+    .slice(-8)
+    .reverse()
+    .map((match) => {
+      const ownScore = match.playerTeam === 1 ? match.team1Score : match.team2Score;
+      const oppScore = match.playerTeam === 1 ? match.team2Score : match.team1Score;
+      const opponents = match.participants
+        .filter((p) => p.team !== match.playerTeam)
+        .map((p) => p.name.trim())
+        .filter(Boolean);
+      const partner =
+        match.participants
+          .find((p) => p.team === match.playerTeam && p.accountId !== accountId)
+          ?.name.trim() || null;
+
+      return {
+        matchId: match.matchId,
+        completedAt: match.completedAt,
+        won: ownScore > oppScore,
+        ownScore,
+        oppScore,
+        opponents,
+        partner,
+      };
+    });
+
+  return { defaultRange, ranges, recentGames };
 }

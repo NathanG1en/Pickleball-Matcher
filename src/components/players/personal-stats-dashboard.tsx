@@ -269,7 +269,7 @@ export function PersonalStatsDashboard({
             </div>
 
             {/* Row 5: Full-width Play Streak */}
-            <div className="py-4 space-y-1">
+            <div className="pt-4 pb-1 space-y-1">
               <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
                 Play Streak
               </p>
@@ -288,31 +288,6 @@ export function PersonalStatsDashboard({
                 </p>
               </div>
             </div>
-
-            {stats.recentResults.length > 0 && (
-              <div className="pt-3.5 flex items-center justify-between gap-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600 shrink-0">
-                  Recent Form
-                </p>
-                <div
-                  className="flex items-center gap-1"
-                  aria-label={`Recent form: ${stats.recentResults.join(", ")}`}
-                >
-                  {stats.recentResults.map((result, idx) => (
-                    <span
-                      key={`${result}-${idx}`}
-                      className={`inline-flex h-5 w-5 items-center justify-center rounded-md border text-[10px] font-black leading-none ${
-                        result === "W"
-                          ? "border-black bg-accent text-black"
-                          : "border-black/30 bg-white text-neutral-600"
-                      }`}
-                    >
-                      {result}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         )}
       </div>

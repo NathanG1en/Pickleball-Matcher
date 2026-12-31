@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ProfileTabs } from "@/components/players/profile-tabs";
 import { parseProfileTab } from "@/lib/players/profile-tab";
 import { PersonalStatsDashboard } from "@/components/players/personal-stats-dashboard";
+import { RecentResultsCard } from "@/components/players/recent-results-card";
 import { computePersonalStatsDashboard } from "@/lib/players/stats-dashboard";
 import { PartnersInsightsSection } from "@/components/players/profile-insights-cards";
 
@@ -100,5 +101,42 @@ describe("ProfileTabs & Insight Cards", () => {
     expect(html).not.toContain("percentage points");
     expect(html).not.toContain("Clutch");
     expect(html).not.toContain("Pickles");
+    expect(html).not.toContain("Recent Form");
+  });
+
+  it("renders RecentResultsCard with game scores, opponents, and partner", () => {
+    const html = renderToStaticMarkup(
+      <RecentResultsCard
+        games={[
+          {
+            matchId: "m1",
+            completedAt: new Date("2026-04-18T12:45:00Z"),
+            won: true,
+            ownScore: 11,
+            oppScore: 7,
+            opponents: ["Taylor", "Sam"],
+            partner: "Alex",
+          },
+          {
+            matchId: "m2",
+            completedAt: new Date("2026-04-17T12:00:00Z"),
+            won: false,
+            ownScore: 9,
+            oppScore: 11,
+            opponents: ["Jordan", "Casey"],
+            partner: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(html).toContain(">Recent Results<");
+    expect(html).toContain("Last 2 · 1W–1L");
+    expect(html).toContain("vs. Taylor &amp; Sam");
+    expect(html).toContain("w/ Alex · Apr 18");
+    expect(html).toContain("11–7");
+    expect(html).toContain("vs. Jordan &amp; Casey");
+    expect(html).toContain("9–11");
+    expect(html).not.toContain("shadow-[");
   });
 });

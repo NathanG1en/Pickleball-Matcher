@@ -10,6 +10,7 @@ import { ProfileTabs } from "@/components/players/profile-tabs";
 import { parseProfileTab } from "@/lib/players/profile-tab";
 import { PartnersInsightsSection } from "@/components/players/profile-insights-cards";
 import { PersonalStatsDashboard } from "@/components/players/personal-stats-dashboard";
+import { RecentResultsCard } from "@/components/players/recent-results-card";
 import {
   BestPartnerCard,
   NoPartnerYetCard,
@@ -105,6 +106,10 @@ export default async function PlayerProfilePage({
 
       <div className="lg:col-span-5">
         <PersonalStatsDashboard data={dashboard} />
+      </div>
+
+      <div className="lg:col-span-12">
+        <RecentResultsCard games={dashboard.recentGames} />
       </div>
 
       <div className="lg:col-span-12">

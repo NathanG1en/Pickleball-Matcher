@@ -104,6 +104,25 @@ describe("computePersonalStatsDashboard", () => {
     expect(rAll.winRateTrend).toBeNull();
     expect(rAll.avgOpponentDuprTrend).toBeNull();
     expect(rAll.partnerRecords.map((p) => p.username)).toContain("oldpal");
+
+    // Recent games are ordered newest -> oldest with scores, opponents, and partner
+    expect(dashboard.recentGames).toHaveLength(4);
+    expect(dashboard.recentGames[0]).toMatchObject({
+      matchId: "m-7b",
+      won: true,
+      ownScore: 11,
+      oppScore: 4,
+      opponents: ["Opp 1", "Opp 2"],
+      partner: "Alex",
+    });
+    expect(dashboard.recentGames[2]).toMatchObject({
+      matchId: "m-prev7",
+      won: false,
+      ownScore: 9,
+      oppScore: 11,
+      opponents: ["Opp 1", "Opp 2"],
+      partner: "Sam",
+    });
   });
 
   it("defaults to all when no games were played in the last 90 days", () => {
