@@ -37,6 +37,7 @@ Defined in `src/app/globals.css` (`@theme` and `:root`). Prefer semantic token u
 ## 3. Typography
 
 - **Display headings (`.font-display`):** `Barlow Condensed` (weights 600–900), `letter-spacing: -0.02em`, `text-wrap: balance`.
+- **Home wordmark (`.hero-wordmark`):** `Bricolage Grotesque` ExtraBold (800), lowercase, `letter-spacing: -0.04em`.
 - **UI & body (`.font-sans`):** `Plus Jakarta Sans` (weights 600–800), `text-wrap: pretty`.
 - **Scores, ratings, & tabular data (`.font-mono`):** `JetBrains Mono` (weights 400–800), `font-variant-numeric: tabular-nums`.
 - **Inputs:** Minimum `16px` (`max(16px, 1rem)`) to prevent iOS Safari auto-zoom.

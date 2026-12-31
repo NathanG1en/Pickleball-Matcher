@@ -242,9 +242,9 @@ async function HomeContent({
             <div className="space-y-2">
               <h1
                 id="home-title"
-                className="font-display text-5xl sm:text-6xl font-black text-black tracking-tight leading-none uppercase"
+                className="hero-wordmark text-5xl sm:text-6xl text-black leading-none"
               >
-                Relly
+                relly
               </h1>
               <p className="text-base sm:text-lg font-bold text-neutral-700">
                 Fair rounds. Fresh partners.

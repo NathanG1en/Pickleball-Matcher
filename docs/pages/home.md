@@ -52,6 +52,8 @@ Directly below **Live Now**, when the signed-in viewer has any active (non-expir
 
 ## Hero
 
+The signed-out hero displays the lowercase **relly** wordmark in Bricolage Grotesque ExtraBold above the tagline.
+
 The hero section introduces the application's core identity with balanced, refined proportions that do not dominate the initial viewport:
 
 - **Headlines:** "FAIR ROUNDS. FRESH PARTNERS." rendered in bold Barlow Condensed display typography, scaled to `text-[2.5rem]` on mobile and `text-6xl` on desktop, accented with a selective neon lime badge highlight.
