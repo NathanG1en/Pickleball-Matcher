@@ -20,30 +20,36 @@ function PartnerListRow({
   return (
     <Link
       href={`/players/${encodeURIComponent(partner.username)}`}
-      className="group flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-white px-3.5 py-2.5 shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] cursor-pointer"
+      className="group flex items-center justify-between gap-3 py-3 first:pt-3.5 last:pb-0.5 hover:opacity-80 transition-opacity cursor-pointer"
     >
       <div className="min-w-0">
-        <p className="font-bold text-sm text-black truncate">{partner.name}</p>
-        <p className="font-mono text-xs font-bold text-neutral-600 truncate">
+        <p className="font-extrabold text-base text-black truncate leading-snug group-hover:underline">
+          {partner.name}
+        </p>
+        <p className="font-mono text-xs font-semibold text-neutral-600 truncate">
           @{partner.username} · {partner.matchesPlayed}{" "}
           {partner.matchesPlayed === 1 ? "game" : "games"} · {partner.winRate}% W
         </p>
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        {showSynergy && synergyPercent !== null && (
+        {showSynergy && synergyPercent !== null ? (
           <span
-            className={`rounded-full border-2 border-black px-2.5 py-0.5 font-mono text-xs font-black ${
+            className={`rounded-full border-2 border-black px-3 py-0.5 font-mono text-xs font-black ${
               synergyPercent > 0
-                ? "bg-emerald-100 text-emerald-950"
+                ? "bg-accent text-black"
                 : synergyPercent < 0
                   ? "bg-rose-100 text-rose-950"
-                  : "bg-neutral-100 text-black"
+                  : "bg-white text-black"
             }`}
           >
             {formatSynergyPercent(synergyPercent)}
           </span>
+        ) : (
+          <span className="rounded-full border-2 border-black bg-accent px-3 py-0.5 font-mono text-xs font-black text-black">
+            {partner.winRate}%
+          </span>
         )}
-        <ChevronRightIcon className="h-4 w-4 stroke-[2.5] text-neutral-600 group-hover:text-black" />
+        <ChevronRightIcon className="h-4 w-4 stroke-[2.5] text-black group-hover:translate-x-0.5 transition-transform" />
       </div>
     </Link>
   );
@@ -61,24 +67,27 @@ function RivalCard({
   return (
     <Link
       href={`/players/${encodeURIComponent(rival.username)}`}
-      className="group flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-white p-3.5 shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] cursor-pointer"
+      className="group flex items-center justify-between gap-3 py-3.5 hover:opacity-80 transition-opacity cursor-pointer"
     >
       <div className="min-w-0">
-        <p className="text-xs font-bold text-neutral-600">{label}</p>
-        <p className="mt-0.5 font-display text-lg font-black text-black truncate">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">{label}</p>
+        <p className="mt-0.5 font-extrabold text-base text-black truncate group-hover:underline">
           {rival.name}
         </p>
-        <p className="font-mono text-xs font-bold text-neutral-600 truncate">@{rival.username}</p>
+        <p className="font-mono text-xs font-semibold text-neutral-600 truncate">@{rival.username}</p>
       </div>
-      <div className="text-right shrink-0">
-        <span
-          className={`inline-block rounded-full border-2 border-black px-2.5 py-0.5 font-mono text-xs font-black ${
-            tone === "fav" ? "bg-accent text-black" : "bg-warning text-black"
-          }`}
-        >
-          {rival.wins}W–{rival.losses}L
-        </span>
-        <p className="mt-1 font-mono text-xs font-bold text-neutral-600">{rival.winRate}% W</p>
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="text-right">
+          <span
+            className={`inline-block rounded-full border-2 border-black px-3 py-0.5 font-mono text-xs font-black ${
+              tone === "fav" ? "bg-accent text-black" : "bg-warning text-black"
+            }`}
+          >
+            {rival.wins}W–{rival.losses}L
+          </span>
+          <p className="mt-1 font-mono text-xs font-semibold text-neutral-600">{rival.winRate}% W</p>
+        </div>
+        <ChevronRightIcon className="h-4 w-4 stroke-[2.5] text-black group-hover:translate-x-0.5 transition-transform" />
       </div>
     </Link>
   );
@@ -102,11 +111,13 @@ export function PartnersInsightsSection({
   return (
     <div className="space-y-5" data-testid="profile-partners-insights">
       {topChemistryPartners.length > 0 && (
-        <section className="rounded-2xl border-2 border-black bg-surface p-5 space-y-3">
-          <h2 className="font-display text-xl font-black uppercase text-black leading-none">
-            Top Chemistry Partners
-          </h2>
-          <div className="space-y-2.5">
+        <section className="rounded-2xl border-2 border-black bg-surface p-5">
+          <div className="pb-3.5">
+            <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
+              Top Chemistry Partners
+            </h2>
+          </div>
+          <div className="border-t-2 border-black divide-y divide-divider">
             {topChemistryPartners.map((partner) => (
               <PartnerListRow key={partner.accountId} partner={partner} showSynergy={true} />
             ))}
@@ -115,11 +126,13 @@ export function PartnersInsightsSection({
       )}
 
       {mostPlayedPartners.length > 0 && (
-        <section className="rounded-2xl border-2 border-black bg-surface p-5 space-y-3">
-          <h2 className="font-display text-xl font-black uppercase text-black leading-none">
-            Most Played With
-          </h2>
-          <div className="space-y-2.5">
+        <section className="rounded-2xl border-2 border-black bg-surface p-5">
+          <div className="pb-3.5">
+            <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
+              Most Played With
+            </h2>
+          </div>
+          <div className="border-t-2 border-black divide-y divide-divider">
             {mostPlayedPartners.map((partner) => (
               <PartnerListRow key={partner.accountId} partner={partner} showSynergy={false} />
             ))}
@@ -128,11 +141,13 @@ export function PartnersInsightsSection({
       )}
 
       {hasRivals && (
-        <section className="rounded-2xl border-2 border-black bg-surface p-5 space-y-3">
-          <h2 className="font-display text-xl font-black uppercase text-black leading-none">
-            Head-to-Head Rivals
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <section className="rounded-2xl border-2 border-black bg-surface p-5">
+          <div className="pb-3.5">
+            <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
+              Head-to-Head Rivals
+            </h2>
+          </div>
+          <div className="border-t-2 border-black divide-y divide-divider">
             {rivals.toughest && (
               <RivalCard label="Toughest Opponent" rival={rivals.toughest} tone="tough" />
             )}
@@ -145,7 +160,7 @@ export function PartnersInsightsSection({
 
       {!hasAnyPartners && !hasRivals && (
         <section className="rounded-2xl border-2 border-dashed border-black bg-surface p-6 text-center space-y-1">
-          <h2 className="font-display text-lg font-black uppercase text-black">
+          <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
             No partner history yet
           </h2>
           <p className="text-xs font-bold text-neutral-600">

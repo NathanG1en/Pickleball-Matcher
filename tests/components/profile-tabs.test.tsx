@@ -75,7 +75,7 @@ describe("ProfileTabs & Insight Cards", () => {
     expect(cadenceHtml).not.toContain("shadow-[");
   });
 
-  it("renders PersonalStatsDashboard with 7D/30D/90D/All switcher", () => {
+  it("renders PersonalStatsDashboard with shared W/M/3M/All SegmentedTabs switcher", () => {
     const data = computePersonalStatsDashboard({
       accountId: "acc-self",
       history: [
@@ -87,11 +87,15 @@ describe("ProfileTabs & Insight Cards", () => {
     });
 
     const html = renderToStaticMarkup(<PersonalStatsDashboard data={data} />);
-    expect(html).toContain("Stats Dashboard");
+    expect(html).toContain(">Stats<");
     expect(html).toContain('data-testid="stats-range-7d"');
     expect(html).toContain('data-testid="stats-range-30d"');
     expect(html).toContain('data-testid="stats-range-90d"');
     expect(html).toContain('data-testid="stats-range-all"');
+    expect(html).toContain(">W<");
+    expect(html).toContain(">M<");
+    expect(html).toContain(">3M<");
+    expect(html).toContain(">All<");
     expect(html).toContain("75%");
     expect(html).toContain("3W–1L");
   });
