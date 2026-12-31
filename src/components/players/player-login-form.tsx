@@ -50,14 +50,6 @@ export function PlayerLoginForm({
         </Alert>
       )}
 
-      <GoogleAuthButton label="Continue with Google" next={returnPath} />
-
-      <div className="flex items-center gap-3">
-        <div className="h-0.5 flex-1 bg-black/15" />
-        <span className="text-xs font-bold text-neutral-600">or</span>
-        <div className="h-0.5 flex-1 bg-black/15" />
-      </div>
-
       <form onSubmit={submit} className="space-y-4 text-left">
 
       <FormField id="player-login-username" label="Username or Email">
@@ -108,6 +100,15 @@ export function PlayerLoginForm({
       >
         {pending ? "Signing in…" : "Sign In"}
       </Button>
+    </form>
+
+      <div className="flex items-center gap-3">
+        <div className="h-0.5 flex-1 bg-black/15" />
+        <span className="text-xs font-bold text-neutral-600">or</span>
+        <div className="h-0.5 flex-1 bg-black/15" />
+      </div>
+
+      <GoogleAuthButton label="Continue with Google" next={returnPath} />
 
       <p className="text-center text-sm font-bold text-neutral-700">
         New player?{" "}
@@ -124,7 +125,6 @@ export function PlayerLoginForm({
           Create an account
         </Link>
       </p>
-    </form>
     </div>
   );
 }

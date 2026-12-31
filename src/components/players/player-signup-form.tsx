@@ -110,14 +110,6 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
 
   return (
     <div className="space-y-4">
-      <GoogleAuthButton label="Sign up with Google" next={initialNext ?? getReturnPath()} />
-
-      <div className="flex items-center gap-3">
-        <div className="h-0.5 flex-1 bg-black/15" />
-        <span className="text-xs font-bold text-neutral-600">or register with username</span>
-        <div className="h-0.5 flex-1 bg-black/15" />
-      </div>
-
       <form onSubmit={submit} noValidate className="space-y-4 text-left" data-hydrated={mounted ? "true" : undefined}>
       {error && Object.values(fieldErrors).every((messages) => messages.length === 0) && error !== "Please check your player details and try again." && (
         <Alert variant="danger-soft" size="md">
@@ -292,6 +284,15 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
       >
         {pending ? "Creating account…" : "Sign Up"}
       </Button>
+    </form>
+
+      <div className="flex items-center gap-3">
+        <div className="h-0.5 flex-1 bg-black/15" />
+        <span className="text-xs font-bold text-neutral-600">or</span>
+        <div className="h-0.5 flex-1 bg-black/15" />
+      </div>
+
+      <GoogleAuthButton label="Sign up with Google" next={initialNext ?? getReturnPath()} />
 
       <p className="text-center text-sm font-bold text-neutral-700">
         Already have an account?{" "}
@@ -309,7 +310,6 @@ export function PlayerSignupForm({ initialNext }: { initialNext?: string } = {})
           Sign in
         </Link>
       </p>
-    </form>
     </div>
   );
 }
