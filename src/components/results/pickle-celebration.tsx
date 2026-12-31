@@ -9,7 +9,7 @@ export function isPickleScore(team1Score: number | null, team2Score: number | nu
 
 /** Mount only after a successful score save; historical scores never trigger it. */
 export function PickleCelebration() {
-  const artRef = useRef<HTMLImageElement>(null);
+  const artRef = useRef<HTMLSpanElement>(null);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {

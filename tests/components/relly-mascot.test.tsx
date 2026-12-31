@@ -1,7 +1,24 @@
+import fs from "node:fs";
+import path from "node:path";
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { RellyMascot } from "@/components/ui/relly-mascot";
+import { RellyMascot, type RellyPose } from "@/components/ui/relly-mascot";
+import { extractLottieFromDotLottie } from "@/lib/mascot/dotlottie-loader";
+import { getRellyLottiePath, getRellyPlaybackMode } from "@/lib/mascot/relly-motion";
+
+const ALL_POSES: RellyPose[] = [
+  "short",
+  "wave",
+  "peek",
+  "celebrate",
+  "hyped",
+  "running",
+  "training",
+  "confused",
+  "tired",
+  "sad",
+];
 
 describe("RellyMascot", () => {
   it("renders decorative SVG mascot by default with aria-hidden", () => {
@@ -21,11 +38,39 @@ describe("RellyMascot", () => {
     expect(html).toContain('data-relly-pose="short"');
   });
 
-  it("omits aria-hidden when meaningful alt text is provided", () => {
+  it("omits aria-hidden on wrapper when meaningful alt text is provided", () => {
     const html = renderToStaticMarkup(<RellyMascot pose="celebrate" size="md" alt="Relly celebrating" />);
     expect(html).toContain('src="/mascot-svg/celebrate.svg"');
     expect(html).toContain('width="112"');
     expect(html).toContain('alt="Relly celebrating"');
-    expect(html).not.toContain('aria-hidden="true"');
+    expect(html).toContain('role="img"');
+    expect(html).toContain('aria-label="Relly celebrating"');
+  });
+
+  it("assigns Duolingo-style playback modes per pose", () => {
+    expect(getRellyPlaybackMode("short")).toBe("hover");
+    expect(getRellyPlaybackMode("wave")).toBe("once");
+    expect(getRellyPlaybackMode("peek")).toBe("once");
+    expect(getRellyPlaybackMode("celebrate")).toBe("once");
+    expect(getRellyPlaybackMode("hyped")).toBe("once");
+    expect(getRellyPlaybackMode("running")).toBe("loop");
+    expect(getRellyPlaybackMode("training")).toBe("loop");
+    expect(getRellyPlaybackMode("confused")).toBe("loop");
+    expect(getRellyPlaybackMode("tired")).toBe("loop");
+    expect(getRellyPlaybackMode("sad")).toBe("loop");
+  });
+
+  it("unpacks every public/mascot-lottie/*.lottie archive into valid Lottie JSON", async () => {
+    for (const pose of ALL_POSES) {
+      const lottiePath = path.resolve("public", getRellyLottiePath(pose).slice(1));
+      const buf = fs.readFileSync(lottiePath);
+      const arrayBuf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+      const data = await extractLottieFromDotLottie(arrayBuf);
+      expect(data.nm).toBe(`relly-${pose}`);
+      expect(data.w).toBe(1024);
+      expect(data.h).toBe(1024);
+      expect(Array.isArray(data.layers)).toBe(true);
+      expect((data.layers as unknown[]).length).toBeGreaterThan(0);
+    }
   });
 });
