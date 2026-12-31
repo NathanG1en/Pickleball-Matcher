@@ -68,6 +68,18 @@ describe("RellyMascot", () => {
     expect(getRellyPlaybackMode("sad")).toBe("loop");
   });
 
+  it("enables pointer clicks for animated mascots across all playback modes", () => {
+    for (const pose of ["wave", "running", "short"] as const) {
+      const html = renderToStaticMarkup(<RellyMascot pose={pose} size="md" />);
+      expect(html).toContain("pointer-events-auto");
+      expect(html).toContain("cursor-pointer");
+    }
+
+    const staticHtml = renderToStaticMarkup(<RellyMascot pose="wave" size="md" animated={false} />);
+    expect(staticHtml).toContain("pointer-events-none");
+    expect(staticHtml).not.toContain("cursor-pointer");
+  });
+
   it("unpacks every public/mascot-lottie/*.lottie archive into valid Lottie JSON", async () => {
     for (const pose of ALL_POSES) {
       const lottiePath = path.resolve("public", getRellyLottiePath(pose).slice(1));

@@ -129,13 +129,23 @@ export function RellyMascot({
     }
   }, [replaySignal]);
 
-  const triggerHoverPlay = () => {
-    if (mode === "hover" && animRef.current) {
+  const replayAnimation = () => {
+    if (animRef.current) {
       animRef.current.goToAndPlay(0, true);
     }
   };
 
-  const pointerClass = mode === "hover" ? "pointer-events-auto" : "pointer-events-none";
+  const triggerHoverPlay = () => {
+    if (mode === "hover") {
+      replayAnimation();
+    }
+  };
+
+  const pointerClass = /\bpointer-events-(none|auto)\b/.test(className)
+    ? ""
+    : animated
+      ? "pointer-events-auto cursor-pointer"
+      : "pointer-events-none";
   const positionClass = /\b(absolute|fixed|sticky|static)\b/.test(className) ? "" : "relative";
 
   return (
@@ -151,7 +161,9 @@ export function RellyMascot({
         onPointerEnter?.(event);
       }}
       onClick={(event) => {
-        triggerHoverPlay();
+        if (animated) {
+          replayAnimation();
+        }
         onClick?.(event);
       }}
       {...props}
