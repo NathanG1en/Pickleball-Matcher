@@ -4,6 +4,7 @@ import { SynergyExplainerButton } from "@/components/players/synergy-explainer";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { ChevronRightIcon, GlobeIcon, LockIcon, UsersIcon } from "@/components/ui/icons";
 import { MobileScrollHeader, MobileScrollStatusPill } from "@/components/ui/mobile-scroll-header";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { formatSynergyPercent, toSynergyPercent } from "@/lib/synergy/display";
 import type { ProfileVisibilityLevel } from "@/lib/domain/types";
@@ -306,14 +307,21 @@ export function ProfileGroupsCard({
 
 export function ProfileRecapLinkCard({ year }: { readonly year: number }) {
   return (
-    <Link
-      href="/recap"
-      className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-accent px-5 py-4 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity]"
-    >
-      <span className="font-display text-xl font-black uppercase leading-none text-black">
-        Your {year} Recap
-      </span>
-      <ChevronRightIcon className="w-5 h-5 stroke-[2.5] text-black group-hover:translate-x-0.5 transition-transform" />
-    </Link>
+    <div className="pt-10">
+      <Link
+        href="/recap"
+        className="group relative flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-accent px-5 py-4 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity]"
+      >
+        <RellyMascot
+          pose="peek"
+          size="md"
+          className="absolute -top-[71px] right-4 sm:right-6 z-10"
+        />
+        <span className="font-display text-xl font-black uppercase leading-none text-black">
+          Your {year} Recap
+        </span>
+        <ChevronRightIcon className="w-5 h-5 stroke-[2.5] text-black group-hover:translate-x-0.5 transition-transform" />
+      </Link>
+    </div>
   );
 }

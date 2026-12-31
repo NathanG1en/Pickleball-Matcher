@@ -70,7 +70,7 @@ For signed-in players (see [recap.md](recap.md)):
   - **Go to Home** (or clicking outside the portal / pressing `Escape`): Marks the recap year as seen and dismisses the portal directly back to the visible home screen.
   - Under `prefers-reduced-motion: reduce`, the portal displays immediately in its settled pose without motion.
   - In development, visiting `/?recapPortal=1` replays the portal animation without persisting seen state.
-- **Persistent home access**: Once the recap has been opened or dismissed, the normal home screen displays a lime **Your 2026 Recap** entry card below the hero linking to `/recap?from=home`, alongside the player profile entry card on `/players`.
+- **Persistent home access**: Once the recap has been opened or dismissed, the normal home screen displays a lime **Your 2026 Recap** entry card (with the peeking **Relly** mascot resting over the top-right edge) below the hero linking to `/recap?from=home`, alongside the player profile entry card on `/players`.
 
 ## Main Actions
 

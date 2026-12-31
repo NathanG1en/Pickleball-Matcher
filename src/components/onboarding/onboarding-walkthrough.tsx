@@ -20,7 +20,6 @@ import {
   type TourRect,
 } from "@/lib/onboarding/tutorial-steps";
 import { XIcon } from "@/components/ui/icons";
-import { RellyMascot } from "@/components/ui/relly-mascot";
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -367,9 +366,6 @@ export function OnboardingWalkthrough({
             style={{ top: `${popoverLayout.arrowOffset - 6}px` }}
           />
         )}
-
-        {/* Relly peeking over the top edge of the tip card */}
-        <RellyMascot pose="peek" size="sm" className="absolute -top-14 left-3 z-10" />
 
         {/* Inner wrapper keeps rounded clipping clean while arrow stays visible */}
         <div className="rounded-[10px] overflow-hidden">
