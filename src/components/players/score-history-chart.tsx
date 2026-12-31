@@ -218,6 +218,13 @@ export function ScoreHistoryChart({
 
   const filtered = filterHistoryByTimeRange(ordered, timeRange, referenceDate);
 
+  // Baseline rating before the first point in the filtered window (used to know if day 0 changed).
+  const firstFilteredIndex = filtered.length > 0 ? ordered.indexOf(filtered[0]) : -1;
+  const baselineBeforeFirst =
+    firstFilteredIndex > 0
+      ? ordered[firstFilteredIndex - 1].rating
+      : startingRating;
+
   const values = filtered.map((entry) => entry.rating);
   const rawMin = values.length > 0 ? Math.min(...values) : 800;
   const rawMax = values.length > 0 ? Math.max(...values) : 1_200;
@@ -442,9 +449,6 @@ export function ScoreHistoryChart({
     };
   }, []);
 
-  const minValueIndex = values.length > 0 ? values.indexOf(Math.min(...values)) : -1;
-  const maxValueIndex = values.length > 0 ? values.indexOf(Math.max(...values)) : -1;
-
   return (
     <div ref={containerRef} className="relative space-y-1">
       <div className="flex items-center justify-between gap-2">
@@ -563,11 +567,10 @@ export function ScoreHistoryChart({
                 const item = filtered[index];
                 const isActive = activeIndex === index;
                 const isSelected = selectedIndex === index;
-                const isHighlightPoint =
-                  index === 0 ||
-                  index === points.length - 1 ||
-                  index === maxValueIndex ||
-                  index === minValueIndex;
+                const prevRating = index > 0 ? filtered[index - 1].rating : baselineBeforeFirst;
+                const ratingChanged =
+                  prevRating === null ? true : Math.abs(item.rating - prevRating) >= 0.001;
+                const showDot = ratingChanged || isActive;
                 const pointDate = formatDate(item.startedAt, isHydrated);
                 const pointRating = formatDupr(item.rating);
 
@@ -605,28 +608,25 @@ export function ScoreHistoryChart({
                       <circle
                         cx={point.x}
                         cy={point.y}
-                        r="7.5"
+                        r="7"
                         fill="none"
                         stroke="black"
                         strokeWidth="1.5"
                       />
                     )}
 
-                    {/* Dot */}
-                    <circle
-                      cx={point.x}
-                      cy={point.y}
-                      r={isActive ? "5" : isHighlightPoint ? "4.5" : "3.5"}
-                      fill={
-                        isActive
-                          ? "var(--color-warning)"
-                          : isHighlightPoint
-                            ? "var(--color-accent)"
-                            : "white"
-                      }
-                      stroke="black"
-                      strokeWidth="1.75"
-                    />
+                    {/* Visible lime dot only when rating changed on this session (or while actively hovered/selected) */}
+                    {showDot && (
+                      <circle
+                        data-testid={`rating-dot-${index}`}
+                        cx={point.x}
+                        cy={point.y}
+                        r={isActive ? "4.5" : "3.5"}
+                        fill={isActive ? "var(--color-warning)" : "var(--color-accent)"}
+                        stroke="black"
+                        strokeWidth="1.5"
+                      />
+                    )}
                   </g>
                 );
               })}

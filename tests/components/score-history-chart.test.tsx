@@ -75,10 +75,12 @@ describe("ScoreHistoryChart", () => {
     expect(html).toMatch(/aria-selected="true"[^>]*data-testid="rating-range-all"/);
     expect(html).not.toContain('top-12 sm:top-0');
 
-    // Clearer line, dots, and clean chart dimensions
+    // Clearer line, green dots, and clean chart dimensions
     expect(html).toContain('viewBox="0 0 400 214"');
     expect(html).toContain('stroke-width="2.25"');
-    expect(html).toContain('r="4.5"');
+    expect(html).toContain('r="3.5"');
+    expect(html).toContain('fill="var(--color-accent)"');
+    expect(html).not.toContain('fill="white"');
   });
 
   it("describes a single session as a starting point instead of a one-dot chart", () => {
@@ -237,6 +239,23 @@ describe("ScoreHistoryChart", () => {
       expect(tick.y).toBeGreaterThanOrEqual(25);
       expect(tick.y).toBeLessThanOrEqual(180);
     }
+  });
+
+  it("omits visible dots on sessions where rating did not change and renders green dots when it did", () => {
+    const history: PlayerSessionHistoryRecord[] = [
+      { sessionId: "s1", groupId: "g1", groupName: "Club A", rating: 1000, wins: 0, losses: 0, startedAt: new Date("2026-09-01T10:00:00Z") },
+      { sessionId: "s2", groupId: "g1", groupName: "Club A", rating: 1040, wins: 3, losses: 0, startedAt: new Date("2026-09-08T10:00:00Z") },
+      { sessionId: "s3", groupId: "g1", groupName: "Club A", rating: 1040, wins: 0, losses: 0, startedAt: new Date("2026-09-15T10:00:00Z") },
+      { sessionId: "s4", groupId: "g1", groupName: "Club A", rating: 1070, wins: 2, losses: 1, startedAt: new Date("2026-09-22T10:00:00Z") },
+    ];
+
+    const html = renderToStaticMarkup(<ScoreHistoryChart history={history} startingRating={1000} />);
+    expect(html).not.toContain('data-testid="rating-dot-0"');
+    expect(html).toContain('data-testid="rating-dot-1"');
+    expect(html).not.toContain('data-testid="rating-dot-2"');
+    expect(html).toContain('data-testid="rating-dot-3"');
+    // Interactive scrubber points remain available for all sessions
+    expect(html).toContain('data-testid="rating-point-2"');
   });
 
   it("renders scrubber container with touch-pan-y and swipe hint for interactive timeline exploration", () => {
