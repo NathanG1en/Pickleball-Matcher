@@ -4,6 +4,8 @@ The authentication and account recovery system uses **Neon Auth** (with built-in
 
 ## Overview & Routing
 
+On Sign Up, **Continue with Google** appears above the regular registration form, separated by **or**.
+
 Sign In and Sign Up have a **Back** button above the form that returns to Home.
 
 - **Sign In (`/player-login`)**: The navigation header is hidden on this page to eliminate distraction and prevent header height from causing vertical scroll overflow. The card is centred vertically and horizontally across the full viewport. When the card fits fully within the viewport, page scrolling is prevented so the interface stays steady and centered; screens too short for the card (such as a phone in landscape) allow natural scrolling to reach all fields. Offers a native credentials form accepting `username` or `email` and `password`, along with social authentication options. Includes a "Forgot password?" link directing to `/forgot-password`, preserving the return path (`?next=...`).

@@ -18,6 +18,15 @@ vi.mock("@/app/actions/player-account", () => ({
 }));
 
 describe("PlayerSignupForm", () => {
+  it("shows Google before the regular sign-up form", () => {
+    const html = renderToStaticMarkup(<PlayerSignupForm />);
+    const google = html.indexOf("Continue with Google");
+    const form = html.indexOf("<form");
+    expect(google).toBeGreaterThanOrEqual(0);
+    expect(form).toBeGreaterThan(google);
+    expect(html.slice(google, form)).toContain(">or</span>");
+  });
+
   it("offers a back link to Home", async () => {
     const html = renderToStaticMarkup(await PlayerSignupPage({}));
     expect(html).toContain('aria-label="Back to home"');
