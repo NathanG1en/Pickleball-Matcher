@@ -283,6 +283,11 @@ export function OpenPlayManagerClient({
     gameCount: completedMatches.length,
   });
 
+  const showLeaveSession = Boolean(isSessionActive && isViewerCheckedIn && currentViewerPlayerId);
+  const handleLeaveSession = () => {
+    if (currentViewerPlayerId) void checkIns.removePlayer(currentViewerPlayerId);
+  };
+
   return (
     <div className="space-y-6 min-w-0 w-full">
       {/* Dismissable Guest Added Popup */}
@@ -312,6 +317,19 @@ export function OpenPlayManagerClient({
         title={scrollHeader.title}
         statusLabel={scrollHeader.statusLabel}
         isLive={scrollHeader.isLive}
+        rightSlot={
+          showLeaveSession ? (
+            <button
+              type="button"
+              onClick={handleLeaveSession}
+              aria-label="Leave session"
+              data-testid="header-leave-open-play-button"
+              className="relative inline-flex h-9 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-warning hover:bg-yellow-400 px-3 text-xs font-black text-ink shadow-[var(--shadow-btn-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[var(--shadow-btn-pressed)] transition-[transform,background-color,box-shadow] cursor-pointer select-none [-webkit-touch-callout:none] touch-manipulation before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
+            >
+              Leave
+            </button>
+          ) : undefined
+        }
       >
         <OpenPlayTopBar
           groupId={groupId}
@@ -319,11 +337,9 @@ export function OpenPlayManagerClient({
           sessionName={sessionName}
           sessionDate={currentSession.startedAt}
           isFromProfile={isFromProfile}
-          showLeave={Boolean(isSessionActive && isViewerCheckedIn && currentViewerPlayerId)}
+          showLeave={showLeaveSession}
           showOptions={isOrganizer || isHost}
-          onLeave={() => {
-            if (currentViewerPlayerId) void checkIns.removePlayer(currentViewerPlayerId);
-          }}
+          onLeave={handleLeaveSession}
           onEndSession={isSessionActive && canManage ? gameActions.requestEnd : undefined}
           onImportPlayers={() => setIsImportModalOpen(true)}
           onRenamed={(newName) => setSessionName(newName)}

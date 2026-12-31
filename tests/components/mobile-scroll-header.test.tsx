@@ -14,6 +14,7 @@ import {
   StartOpenPlayButton,
   StartSessionModal,
 } from "@/components/groups/start-session-modal";
+import { SessionScrollHeader } from "@/components/sessions/session-scroll-header";
 import {
   formatOpenPlayScrollHeader,
   formatPollScrollStatus,
@@ -235,5 +236,28 @@ describe("MobileScrollHeader", () => {
     expect(memberHtml).toContain('aria-label="Start open play"');
     expect(memberHtml).toContain("bg-accent");
     expect(memberHtml).not.toContain('data-testid="start-open-play-member-button"');
+  });
+
+  it("renders a custom Leave action in SessionScrollHeader for checked-in Open Play players", () => {
+    const html = renderToStaticMarkup(
+      <SessionScrollHeader
+        groupId="g1"
+        title="Open Play"
+        statusLabel="2 games"
+        isLive={true}
+        rightSlot={
+          <button type="button" data-testid="header-leave-open-play-button">
+            Leave
+          </button>
+        }
+      >
+        <div>Top bar</div>
+      </SessionScrollHeader>,
+    );
+
+    expect(html).toContain('href="/g/g1"');
+    expect(html).toContain('data-testid="header-leave-open-play-button"');
+    expect(html).toContain(">Leave<");
+    expect(html).not.toContain("2 games");
   });
 });

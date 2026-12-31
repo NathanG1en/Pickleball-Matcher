@@ -9,6 +9,7 @@ export interface SessionScrollHeaderProps {
   readonly title: string;
   readonly statusLabel: string;
   readonly isLive: boolean;
+  readonly rightSlot?: ReactNode;
   readonly children: ReactNode;
 }
 
@@ -21,6 +22,7 @@ export function SessionScrollHeader({
   title,
   statusLabel,
   isLive,
+  rightSlot,
   children,
 }: SessionScrollHeaderProps) {
   return (
@@ -29,10 +31,12 @@ export function SessionScrollHeader({
       backLabel={isFromProfile ? "Back to profile" : "Back to group"}
       title={title}
       rightSlot={
-        <MobileScrollStatusPill
-          label={statusLabel}
-          tone={isLive ? "live" : "neutral"}
-        />
+        rightSlot ?? (
+          <MobileScrollStatusPill
+            label={statusLabel}
+            tone={isLive ? "live" : "neutral"}
+          />
+        )
       }
       className="space-y-6"
     >
