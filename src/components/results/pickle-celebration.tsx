@@ -29,7 +29,7 @@ export function PickleCelebration() {
   return (
     <div data-testid="pickle-celebration" className="flex items-center gap-3 rounded-xl border-2 border-black bg-lime-50 px-3 py-2 text-black">
       <button type="button" aria-label="Replay pickle celebration" title="Replay pickle celebration" onClick={replay}
-        className="inline-flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0">
+        className="inline-flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0">
         <RellyMascot
           ref={artRef}
           pose="hyped"

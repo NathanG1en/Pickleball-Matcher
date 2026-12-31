@@ -199,7 +199,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
             aria-label="Relly Home"
           >
             <RellyMascot
-              pose="wave"
+              pose="short"
               size="xs"
               className="group-hover:rotate-6 transition-transform"
             />

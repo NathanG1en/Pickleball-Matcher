@@ -1,6 +1,7 @@
 import React from "react";
 
 export type RellyPose =
+  | "short"
   | "wave"
   | "peek"
   | "celebrate"
@@ -14,19 +15,19 @@ export type RellyPose =
 export type RellySize = "xs" | "sm" | "md" | "lg" | "xl";
 
 const SIZE_PX: Record<RellySize, number> = {
-  xs: 40,
-  sm: 64,
-  md: 88,
-  lg: 112,
-  xl: 144,
+  xs: 48,
+  sm: 80,
+  md: 112,
+  lg: 144,
+  xl: 176,
 };
 
 const SIZE_CLASS: Record<RellySize, string> = {
-  xs: "w-10 h-10",
-  sm: "w-16 h-16",
-  md: "w-[88px] h-[88px]",
-  lg: "w-28 h-28",
-  xl: "w-36 h-36",
+  xs: "w-12 h-12",
+  sm: "w-20 h-20",
+  md: "w-28 h-28",
+  lg: "w-36 h-36",
+  xl: "w-44 h-44",
 };
 
 export interface RellyMascotProps

@@ -252,7 +252,7 @@ async function HomeContent({
         {/* Welcome / Hero Section with combined Sign In & Registration actions */}
         <MobileScrollHeader
           align="left"
-          leading={<RellyMascot pose="wave" size="xs" className="h-7 w-7" />}
+          leading={<RellyMascot pose="short" size="xs" />}
           title="Relly"
           rightSlot={
             <Link
@@ -326,7 +326,7 @@ async function HomeContent({
       {/* 3. Hero Section: Refined brand introduction with compact profile footer */}
       <MobileScrollHeader
         align="left"
-        leading={<RellyMascot pose="peek" size="xs" className="h-7 w-7" />}
+        leading={<RellyMascot pose="short" size="xs" />}
         title="Relly"
       >
         <section

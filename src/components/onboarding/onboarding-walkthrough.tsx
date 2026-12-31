@@ -369,7 +369,7 @@ export function OnboardingWalkthrough({
         )}
 
         {/* Relly peeking over the top edge of the tip card */}
-        <RellyMascot pose="peek" size="sm" className="absolute -top-11 left-3 z-10" />
+        <RellyMascot pose="peek" size="sm" className="absolute -top-14 left-3 z-10" />
 
         {/* Inner wrapper keeps rounded clipping clean while arrow stays visible */}
         <div className="rounded-[10px] overflow-hidden">

@@ -35,7 +35,7 @@ describe("ResponsiveNavigation Component", () => {
 
     // Branding
     expect(html).toContain("Relly");
-    expect(html).toContain("/mascot-svg/wave.svg");
+    expect(html).toContain("/mascot-svg/short.svg");
 
     // Desktop navigation links
     expect(html).toContain('href="/"');
@@ -86,7 +86,7 @@ describe("ResponsiveNavigation Component", () => {
 
     // Branding
     expect(html).toContain("Relly");
-    expect(html).toContain("/mascot-svg/wave.svg");
+    expect(html).toContain("/mascot-svg/short.svg");
 
     // Sign in link on desktop
     expect(html).toContain('href="/player-login"');
