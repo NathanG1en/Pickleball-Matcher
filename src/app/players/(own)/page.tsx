@@ -11,7 +11,6 @@ import { parseProfileTab } from "@/lib/players/profile-tab";
 import {
   ActivityCadenceCard,
   PartnersInsightsSection,
-  RecentFormCard,
 } from "@/components/players/profile-insights-cards";
 import { PersonalStatsDashboard } from "@/components/players/personal-stats-dashboard";
 import {
@@ -81,8 +80,6 @@ export default async function PlayerProfilePage({
         losses={losses}
         winRatePercent={winRatePercent}
       />
-
-      <RecentFormCard form={insights.recentForm} />
 
       {canViewRecap(account.username) && <ProfileRecapLinkCard year={RECAP_YEAR} />}
 

@@ -23,7 +23,6 @@ The profile header card (plus the owner-only Recovery Email banner and non-owner
 
 2. **Overview Tab (`?tab=overview`, default)**:
    - **Overall Stats**: Unified 3-column stat bar showing total **Sessions**, **Wins**, and **Losses** across all groups, paired with a bottom **Win Rate** percentage and lime progress bar. Displays "Stats Private" if rating & stats are hidden.
-   - **Recent Form**: Compact strip showing the player's last 10 games as `W`/`L` pills, current streak badge, and 30-day DUPR rating change (hidden if rating & stats are private or no recent games exist).
    - **Recap link (owner only)**: On `/players` and on their own `/players/[username]`, signed-in players see a lime **Your 2026 Recap** link card opening [`/recap`](recap.md).
    - **Chemistry Spotlight**: Lime-to-yellow gradient card highlighting the player's #1 chemistry partner with matches played together and synergy boost (or "No Partner Yet" / "Chemistry Private").
    - **My Groups / Groups**: Clean white bordered card listing all groups where the player is an active member or organizer, with quick links (+ "Create" and "Find groups" for owner; or "Groups Private").

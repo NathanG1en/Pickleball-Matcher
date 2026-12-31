@@ -30,7 +30,6 @@ import { parseProfileTab } from "@/lib/players/profile-tab";
 import {
   ActivityCadenceCard,
   PartnersInsightsSection,
-  RecentFormCard,
 } from "@/components/players/profile-insights-cards";
 import { PersonalStatsDashboard } from "@/components/players/personal-stats-dashboard";
 import { loadProfileInsights } from "@/lib/players/load-profile-insights";
@@ -194,15 +193,12 @@ export default async function PlayerPublicProfilePage({
   const overviewContent = (
     <div className="space-y-5">
       {canViewRatingStats ? (
-        <>
-          <OverallStatsCard
-            sessionCount={sessionCount}
-            wins={wins}
-            losses={losses}
-            winRatePercent={winRatePercent}
-          />
-          <RecentFormCard form={insights.recentForm} />
-        </>
+        <OverallStatsCard
+          sessionCount={sessionCount}
+          wins={wins}
+          losses={losses}
+          winRatePercent={winRatePercent}
+        />
       ) : (
         <section className="rounded-2xl border-2 border-black bg-surface p-5 text-center flex flex-col justify-center items-center">
           <LockIcon className="h-5 w-5 text-neutral-600 mb-1" />

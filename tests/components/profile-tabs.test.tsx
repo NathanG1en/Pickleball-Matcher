@@ -7,9 +7,7 @@ import { PersonalStatsDashboard } from "@/components/players/personal-stats-dash
 import { computePersonalStatsDashboard } from "@/lib/players/stats-dashboard";
 import {
   ActivityCadenceCard,
-  GameBreakdownCard,
   PartnersInsightsSection,
-  RecentFormCard,
 } from "@/components/players/profile-insights-cards";
 
 describe("ProfileTabs & Insight Cards", () => {
@@ -39,49 +37,7 @@ describe("ProfileTabs & Insight Cards", () => {
     expect(html).toContain('id="profile-panel-overview" role="tabpanel" aria-labelledby="profile-tab-overview" class="hidden"');
   });
 
-  it("renders RecentFormCard, GameBreakdownCard, PartnersInsightsSection, and ActivityCadenceCard without static dropshadows", () => {
-    const formHtml = renderToStaticMarkup(
-      <RecentFormCard
-        form={{
-          results: ["W", "W", "L"],
-          currentStreak: { type: "L", count: 1 },
-          longestWinStreak: 2,
-          ratingDelta30dDupr: 0.045,
-        }}
-      />,
-    );
-    expect(formHtml).toContain("Recent Form");
-    expect(formHtml).toContain("1L Streak");
-    expect(formHtml).toContain("30d +0.045");
-    expect(formHtml).not.toContain("shadow-[");
-
-    const breakdownHtml = renderToStaticMarkup(
-      <GameBreakdownCard
-        breakdown={{
-          totalMatches: 12,
-          clutchWins: 3,
-          clutchLosses: 1,
-          clutchWinRate: 75,
-          avgPointDiff: 2.3,
-          picklesDealt: 2,
-          picklesReceived: 0,
-          mostGamesInDay: 5,
-        }}
-        milestones={{
-          peakDupr: 4.125,
-          peakDate: new Date("2026-04-01T00:00:00Z"),
-          bestSessionGainDupr: 0.112,
-          bestSessionDate: new Date("2026-04-01T00:00:00Z"),
-        }}
-        longestWinStreak={4}
-      />,
-    );
-    expect(breakdownHtml).toContain("75%");
-    expect(breakdownHtml).toContain("+2.3");
-    expect(breakdownHtml).toContain("4.125");
-    expect(breakdownHtml).toContain("+0.112");
-    expect(breakdownHtml).not.toContain("shadow-[");
-
+  it("renders PartnersInsightsSection and ActivityCadenceCard without static dropshadows", () => {
     const partnersHtml = renderToStaticMarkup(
       <PartnersInsightsSection
         topChemistryPartners={[
