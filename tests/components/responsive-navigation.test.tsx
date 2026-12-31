@@ -34,7 +34,8 @@ describe("ResponsiveNavigation Component", () => {
     const html = renderToStaticMarkup(<ResponsiveNavigation playerAccount={mockAccount} />);
 
     // Branding
-    expect(html).toContain("Pickleball Matchmaker");
+    expect(html).toContain("Relly");
+    expect(html).toContain("/mascot-svg/wave.svg");
 
     // Desktop navigation links
     expect(html).toContain('href="/"');
@@ -84,7 +85,8 @@ describe("ResponsiveNavigation Component", () => {
     const html = renderToStaticMarkup(<ResponsiveNavigation playerAccount={null} />);
 
     // Branding
-    expect(html).toContain("Pickleball Matchmaker");
+    expect(html).toContain("Relly");
+    expect(html).toContain("/mascot-svg/wave.svg");
 
     // Sign in link on desktop
     expect(html).toContain('href="/player-login"');

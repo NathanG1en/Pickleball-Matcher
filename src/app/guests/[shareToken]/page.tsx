@@ -14,7 +14,7 @@ import { eloToDupr, formatDupr, getSkillTier } from "@/lib/domain/rating-display
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: "Guest Profile | Pickleball Matcher",
+    title: "Guest Profile | Relly",
     robots: {
       index: false,
       follow: false,

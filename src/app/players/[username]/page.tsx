@@ -34,7 +34,7 @@ export async function generateMetadata({
   const { username } = await params;
   const decoded = decodeURIComponent(username).replace(/^@/, "");
   return {
-    title: `@${decoded} · Profile | Pickleball Matcher`,
+    title: `@${decoded} · Profile | Relly`,
   };
 }
 

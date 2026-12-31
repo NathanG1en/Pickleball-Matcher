@@ -12,15 +12,16 @@ describe("BouncingPickleballLoader", () => {
     expect(html).toContain("Warming up…");
     expect(html).toContain("pickleball-loader-ball");
     expect(html).toContain("pickleball-loader-shadow");
+    expect(html).toContain("/mascot-svg/running.svg");
     expect(html).toContain("bg-canvas");
     expect(html).not.toContain("shadow-[");
   });
 
-  it("renders the static navigation bar fallback with matching header height", () => {
+  it("renders the desktop-only navigation bar fallback with matching header height", () => {
     const html = renderToStaticMarkup(<NavigationBarFallback />);
-    expect(html).toContain("Pickleball Matchmaker");
-    expect(html).toContain("h-13");
-    expect(html).toContain("md:h-16");
+    expect(html).toContain("Relly");
+    expect(html).toContain("hidden md:block");
+    expect(html).toContain("h-16");
     expect(html).not.toContain("shadow-[");
   });
 });

@@ -31,6 +31,7 @@ import type { PlayerAccountRecord } from "@/lib/domain/types";
 import { hasSeenRecapYear } from "@/lib/preferences/ui-preferences";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
 import { ChevronRightIcon, UsersIcon, SearchIcon, ZapIcon } from "@/components/ui/icons";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 
 
 async function getGuestGroups(): Promise<Record<string, string>> {
@@ -252,6 +253,7 @@ async function HomeContent({
           className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-surface p-5 pb-7 sm:p-8 sm:pb-10"
           aria-labelledby="home-title"
         >
+          <RellyMascot pose="wave" size="lg" className="mx-auto -mb-2" />
           {heroHeader}
 
           {/* Combined Sign In & Create Account Actions */}

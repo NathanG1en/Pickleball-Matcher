@@ -4,7 +4,7 @@ import { FindPlayerList } from "@/components/players/find-player-list";
 import { toFindPlayerSummaries } from "@/lib/players/find-player-summary";
 
 export const metadata = {
-  title: "Find Players | Pickleball Matcher",
+  title: "Find Players | Relly",
 };
 
 export default async function FindPlayersPage({

@@ -52,7 +52,7 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("push", (event) => {
   let payload = {
-    title: "Pickleball Matchmaker",
+    title: "Relly",
     body: "You have a new court poll update.",
     url: "/",
     tag: "court-poll-update",

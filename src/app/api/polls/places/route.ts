@@ -159,7 +159,7 @@ export async function GET(request: Request) {
       signal: controller.signal,
       headers: {
         Accept: "application/json",
-        "User-Agent": "PickleballMatchmaker/1.0 (court-poll-autocomplete)",
+        "User-Agent": "Relly/1.0 (court-poll-autocomplete)",
       },
     });
     if (!response.ok) {

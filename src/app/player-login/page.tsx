@@ -1,5 +1,6 @@
 import { PlayerLoginForm } from "@/components/players/player-login-form";
 import { CloseButton } from "@/components/ui/close-button";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 import { getActionRepository } from "@/app/actions/action-context";
 
 /** When the return path points into a group, name it so a shared link keeps its context. */
@@ -29,6 +30,7 @@ export default async function PlayerLoginPage({
     <main data-fill-screen className="flex flex-1 items-center justify-center min-h-[100svh] p-4 sm:p-6">
       <section className="relative my-auto w-full max-w-sm rounded-3xl border-[3px] border-black bg-surface p-6 text-center sm:p-8">
         <CloseButton href="/" ariaLabel="Return home" className="absolute right-4 top-4" />
+        <RellyMascot pose="wave" size="sm" className="mx-auto mb-1" />
         <h1 className="mb-2 font-display text-3xl font-black uppercase">Player Sign In</h1>
         <PlayerLoginForm initialError={error} initialNext={next} />
       </section>

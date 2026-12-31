@@ -8,10 +8,10 @@ import {
   SearchIcon,
   UserIcon,
   TargetIcon,
-  PickleballIcon,
   LogOutIcon,
   InfoIcon,
 } from "@/components/ui/icons";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 import { dispatchStartOnboardingTour } from "@/lib/onboarding/tutorial-steps";
 import { useState, useRef, useEffect, useSyncExternalStore, useMemo } from "react";
 import { playerLogoutAction } from "@/app/actions/player-account";
@@ -195,14 +195,16 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
           {/* Left: Branding */}
           <IntentPrefetchLink
             href="/"
-            className="flex items-center gap-2 md:gap-2.5 group transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-lg select-none [-webkit-touch-callout:none] touch-manipulation"
-            aria-label="Pickleball Matchmaker Home"
+            className="flex items-center gap-2 group transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-lg select-none [-webkit-touch-callout:none] touch-manipulation"
+            aria-label="Relly Home"
           >
-            <span className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-accent border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] md:shadow-[2px_2px_0px_0px_#000] group-hover:rotate-6 transition-transform">
-              <PickleballIcon className="w-4 h-4 md:w-5 md:h-5 text-black" />
-            </span>
-            <span className="font-display text-lg md:text-xl font-black uppercase tracking-tight text-black group-hover:text-neutral-800">
-              Pickleball Matchmaker
+            <RellyMascot
+              pose="wave"
+              size="xs"
+              className="group-hover:rotate-6 transition-transform"
+            />
+            <span className="font-display text-2xl font-black uppercase tracking-tight text-black group-hover:text-neutral-800">
+              Relly
             </span>
           </IntentPrefetchLink>
 

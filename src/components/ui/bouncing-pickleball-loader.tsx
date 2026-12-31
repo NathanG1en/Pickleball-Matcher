@@ -1,4 +1,4 @@
-import { PickleballIcon } from "@/components/ui/icons";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 
 export interface BouncingPickleballLoaderProps {
   label?: string;
@@ -26,10 +26,10 @@ export function BouncingPickleballLoader({
         fullScreen ? "flex-1 w-full min-h-[60svh] bg-canvas px-4 py-12" : "py-8"
       } ${className}`}
     >
-      <div className="relative flex h-20 w-16 flex-col items-center justify-end" aria-hidden="true">
+      <div className="relative flex h-24 w-20 flex-col items-center justify-end" aria-hidden="true">
         <div className="pickleball-loader-ball will-change-transform">
           <div className="pickleball-loader-squash will-change-transform">
-            <PickleballIcon className="h-12 w-12 text-ink" />
+            <RellyMascot pose="running" size="sm" />
           </div>
         </div>
         <div className="pickleball-loader-shadow mt-1 h-2 w-10 rounded-full bg-ink/20 will-change-transform" />

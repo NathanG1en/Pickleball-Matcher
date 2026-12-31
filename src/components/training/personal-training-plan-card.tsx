@@ -32,6 +32,7 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { SearchBar } from "@/components/ui/search-bar";
 import { type RosterPlayerOption } from "@/components/training/inline-result-logger";
 import { DrillPreviewDrawer } from "@/components/training/drill-preview-drawer";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 import { isGeneratedPlanTitle } from "@/components/training/plan-progress";
 import { type PastPlanSummary } from "@/components/training/past-plans-modal";
 import type { LastResultSummary } from "@/lib/domain/training-history";
@@ -357,6 +358,7 @@ export function PersonalTrainingPlanCard({
       {/* Drill Rows */}
       {items.length === 0 ? (
         <div className="p-5 rounded-2xl bg-white border-2 border-dashed border-black/30 text-center space-y-2.5">
+          <RellyMascot pose="training" size="md" className="mx-auto" />
           <p className="text-sm font-bold text-black">No drills in this week yet</p>
           <p className="text-xs font-medium text-neutral-600 max-w-sm mx-auto">
             Pick up to 6 focus drills to practice this week.

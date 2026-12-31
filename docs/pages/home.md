@@ -1,6 +1,6 @@
 # Home — `/`
 
-The home page provides a modern, editorial neo-brutalist entry point to the Pickleball Matchmaker application, getting players back to their groups and running sessions quickly. Static section containers (**Live Now**, the hero card, and **Your groups**) use crisp black borders without offset drop shadows, reserving drop shadows for clickable controls and action cards.
+The home page provides a modern, editorial neo-brutalist entry point to **Relly**, getting players back to their groups and running sessions quickly. Static section containers (**Live Now**, the hero card, and **Your groups**) use crisp black borders without offset drop shadows, reserving drop shadows for clickable controls and action cards.
 
 ## Responsive Navigation System
 
@@ -29,7 +29,7 @@ The application features an Instagram-inspired responsive navigation system shar
   - Clicking the **currently active** tab button again resets that tab back to its root page (e.g., `/players/groups`, `/players/find`, `/training`, or `/players`).
 - **Instant Navigation & Loading Skeletons:**
   - The root layout streams the top header bar immediately while the player account loads in parallel (`Suspense`), reserving mobile bottom-bar space via CSS so nothing shifts on arrival.
-  - On cold load of `/`, a pure-CSS bouncing pickleball loading screen (`Warming up…`, compositor-only `transform`/`opacity`) displays immediately while the player session loads; it stays static when `prefers-reduced-motion: reduce` is enabled.
+  - On cold load of `/`, a pure-CSS bouncing **Relly** (`running`) loading screen (`Warming up…`, compositor-only `transform`/`opacity`) displays immediately while the player session loads; it stays static when `prefers-reduced-motion: reduce` is enabled.
   - Once signed in, the hero, Recap entry card, and main action cards render immediately while **Live Now**, **Court Polls**, and **Your groups** stream independently in `<Suspense>` boundaries.
   - In production, the service worker (`/sw.js`) registers automatically and caches immutable static assets (`/_next/static/*`) and app icons cache-first so repeat cold PWA launches avoid redundant asset downloads. HTML navigations, API routes, server actions, and RSC payloads always hit the network.
   - Navigating between routes transitions immediately into a route-matched loading skeleton (`loading.tsx`) while server data loads, rather than waiting on the previous screen.
@@ -59,7 +59,7 @@ The hero section introduces the application's core identity with balanced, refin
 - **Interactive Court Divider:** The centered decorative bouncing pickleball divider (horizontal lines with the interactive pickleball button) sits below the subtitle, extending wider across desktop viewports (`max-w-xl`).
 - **Hero Footer / Contextual Actions:**
   - **Signed In:** Features a horizontally spread profile footer row beneath the divider spanning across the card with a neon-lime initial avatar and "PLAYING AS" @username on the left, and a distinct neon-lime "View Profile →" button on the right.
-  - **Signed Out:** Integrates the **Sign In to Play →** and **Create an Account** actions within the card.
+  - **Signed Out:** Welcomes visitors with the waving **Relly** mascot above the headline and integrates the **Sign In to Play →** and **Create an Account** actions within the card.
 
 ## Pickleball Recap Portal & Access
 

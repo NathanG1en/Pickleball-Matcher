@@ -1,6 +1,6 @@
-# Pickleball Matchmaker — Design System (`DESIGN.md`)
+# Relly — Design System (`DESIGN.md`)
 
-Canonical visual tokens, component standards, and interaction rules for the Pickleball Matchmaker web app.
+Canonical visual tokens, component standards, and interaction rules for the Relly web app.
 
 ## 1. Visual World & Mode
 

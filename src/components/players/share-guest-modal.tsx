@@ -25,7 +25,7 @@ export function ShareGuestModal({
       description={`Send this link to ${guestName} so they can claim this profile into their own account, or share it with another organizer.`}
       shareUrl={shareUrl}
       shareTitle={`${guestName} · Guest Profile`}
-      shareText={`View ${guestName}'s guest profile on Pickleball Matcher`}
+      shareText={`View ${guestName}'s guest profile on Relly`}
       qrCaption="Scan with phone camera to open"
       inputId="share-guest-url-input"
       inputAriaLabel="Share guest profile link"

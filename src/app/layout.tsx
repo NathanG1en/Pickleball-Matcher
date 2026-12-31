@@ -20,13 +20,13 @@ import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register"
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Pickleball Matchmaker",
+  title: "Relly",
   description: "Fair rounds. Fresh partners. Better games.",
-  applicationName: "Pickleball Matchmaker",
+  applicationName: "Relly",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Pickleball",
+    title: "Relly",
   },
   icons: {
     icon: "/icons/icon-192.png",
