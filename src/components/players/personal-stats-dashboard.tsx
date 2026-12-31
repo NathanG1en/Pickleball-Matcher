@@ -101,28 +101,6 @@ function InlineTrend({
   );
 }
 
-function RatingPerformanceBadge({ delta }: { readonly delta: number }) {
-  if (delta > 0.5) {
-    return (
-      <span className="font-mono text-xs font-bold text-emerald-700">
-        Above rating
-      </span>
-    );
-  }
-  if (delta < -0.5) {
-    return (
-      <span className="font-mono text-xs font-bold text-rose-700">
-        Below rating
-      </span>
-    );
-  }
-  return (
-    <span className="font-mono text-xs font-semibold text-neutral-600">
-      On par
-    </span>
-  );
-}
-
 export function PersonalStatsDashboard({
   data,
 }: {
@@ -243,24 +221,19 @@ export function PersonalStatsDashboard({
             </div>
           </DividedListRow>
 
-          {/* Row 3: Full-width Performance vs. Rating */}
-          <DividedListRow className="space-y-1.5">
+          {/* Row 3: Full-width Actual vs. Expected Performance */}
+          <DividedListRow className="space-y-1">
             <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-              Performance vs. Rating
+              Actual vs. Expected Performance
             </p>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <p className="text-2xl font-black text-black tabular-nums leading-none">
-                {stats.winRateVsExpected !== null
-                  ? formatSigned(stats.winRateVsExpected, 1, "%")
-                  : "—"}
-              </p>
-              {stats.winRateVsExpected !== null && (
-                <RatingPerformanceBadge delta={stats.winRateVsExpected} />
-              )}
-            </div>
+            <p className="text-2xl font-black text-black tabular-nums leading-none">
+              {stats.winRateVsExpected !== null
+                ? formatSigned(stats.winRateVsExpected, 1, "%")
+                : "—"}
+            </p>
             <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
               {stats.ratedWinRate !== null && stats.expectedWinRate !== null
-                ? `Won ${stats.ratedWinRate}% · predicted ${stats.expectedWinRate}%`
+                ? `${stats.ratedWinRate}% win rate vs. ${stats.expectedWinRate}% expected by ratings`
                 : "No rated games"}
             </p>
           </DividedListRow>
