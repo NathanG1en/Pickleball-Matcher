@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ChevronRightIcon } from "@/components/ui/icons";
-import { formatSynergyPercent, toSynergyPercent } from "@/lib/synergy/display";
 import type {
   PartnerInsight,
   RivalInsight,
@@ -8,14 +7,9 @@ import type {
 
 function PartnerListRow({
   partner,
-  showSynergy,
 }: {
   readonly partner: PartnerInsight;
-  readonly showSynergy: boolean;
 }) {
-  const synergyPercent =
-    partner.synergyScore !== null ? toSynergyPercent(partner.synergyScore) : null;
-
   return (
     <Link
       href={`/players/${encodeURIComponent(partner.username)}`}
@@ -31,19 +25,6 @@ function PartnerListRow({
         </p>
       </div>
       <div className="flex items-center gap-2.5 shrink-0">
-        {showSynergy && synergyPercent !== null && (
-          <span
-            className={`rounded-full border-2 border-black px-3 py-0.5 font-mono text-xs font-black ${
-              synergyPercent > 0
-                ? "bg-emerald-100 text-emerald-950"
-                : synergyPercent < 0
-                  ? "bg-rose-100 text-rose-950"
-                  : "bg-white text-black"
-            }`}
-          >
-            {formatSynergyPercent(synergyPercent)}
-          </span>
-        )}
         <ChevronRightIcon className="h-4 w-4 stroke-[2.5] text-neutral-700 group-hover:text-black group-hover:translate-x-0.5 transition-transform" />
       </div>
     </Link>
@@ -108,11 +89,11 @@ export function PartnersInsightsSection({
       {topChemistryPartners.length > 0 && (
         <section className="rounded-2xl border-2 border-black bg-surface p-5 space-y-2">
           <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
-            Top Chemistry Partners
+            Top Partners
           </h2>
           <div className="divide-y divide-divider">
             {topChemistryPartners.map((partner) => (
-              <PartnerListRow key={partner.accountId} partner={partner} showSynergy={true} />
+              <PartnerListRow key={partner.accountId} partner={partner} />
             ))}
           </div>
         </section>
@@ -141,7 +122,7 @@ export function PartnersInsightsSection({
           </h2>
           <div className="divide-y divide-divider">
             {mostPlayedPartners.map((partner) => (
-              <PartnerListRow key={partner.accountId} partner={partner} showSynergy={false} />
+              <PartnerListRow key={partner.accountId} partner={partner} />
             ))}
           </div>
         </section>

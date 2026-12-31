@@ -33,7 +33,7 @@ The profile header card (plus the owner-only Recovery Email banner and non-owner
    - **Practice Profile (owner only)**: Collapsed-by-default disclosure card with the 30-day **Practice Balance** hexagon, **Personal Progress** skill bars (`New PR`, `↑ Improving`, `→ Steady`, `↓ Dipping`) linking to `/training?category=[skill]`, and focus suggestion.
 
 4. **Matchups Tab (`?tab=matchups`)**:
-   - **Top Chemistry Partners**: Up to 5 registered partners ranked by synergy score, showing games together, win rate, and mint/rose synergy badge.
+   - **Top Partners**: Up to 5 registered partners ranked by synergy score, showing games together and win rate.
    - **Head-to-Head Rivals**: **Toughest Opponent** (lowest win rate across 2+ games) and **Best Matchup** (highest win rate across 2+ games) with exact `W–L` records and profile links.
    - **Most Played With**: Up to 5 most frequent registered teammates with games played and win rate.
    - **Privacy fallback**: Displays "Chemistry Private" if the player has hidden partner chemistry.

@@ -51,7 +51,9 @@ describe("ProfileTabs & Insight Cards", () => {
         }}
       />,
     );
-    expect(partnersHtml).toContain("Top Chemistry Partners");
+    expect(partnersHtml).toContain("Top Partners");
+    expect(partnersHtml).not.toContain("Top Chemistry Partners");
+    expect(partnersHtml).not.toContain("+14%");
     expect(partnersHtml).toContain("Most Played With");
     expect(partnersHtml).toContain("Head-to-Head Rivals");
     expect(partnersHtml).toContain("Best Matchup");
