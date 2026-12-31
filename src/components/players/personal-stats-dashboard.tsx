@@ -190,24 +190,28 @@ export function PersonalStatsDashboard({
               )}
             </div>
 
-            {stats.expectedWinRate !== null && stats.winRateVsExpected !== null && (
-              <div className="flex items-center justify-between gap-2 text-xs leading-tight">
-                <span className="font-semibold text-neutral-600 tabular-nums">
-                  {stats.expectedWinRate}% expected
-                </span>
-                <span
-                  className={`font-bold tabular-nums ${
-                    stats.winRateVsExpected > 0
-                      ? "text-emerald-700"
-                      : stats.winRateVsExpected < 0
-                        ? "text-rose-700"
-                        : "text-neutral-600"
-                  }`}
-                >
-                  {formatSigned(stats.winRateVsExpected, 1, "%")} vs. expected
-                </span>
-              </div>
-            )}
+            {stats.expectedWinRate !== null &&
+              stats.ratedWinRate !== null &&
+              stats.winRateVsExpected !== null && (
+                <div className="flex items-center justify-between gap-2 text-xs leading-tight">
+                  <span className="font-semibold text-neutral-600 tabular-nums">
+                    {stats.ratedWinRate !== stats.winRate
+                      ? `${stats.ratedWinRate}% rated · ${stats.expectedWinRate}% expected`
+                      : `${stats.expectedWinRate}% expected`}
+                  </span>
+                  <span
+                    className={`font-bold tabular-nums shrink-0 ${
+                      stats.winRateVsExpected > 0
+                        ? "text-emerald-700"
+                        : stats.winRateVsExpected < 0
+                          ? "text-rose-700"
+                          : "text-neutral-600"
+                    }`}
+                  >
+                    {formatSigned(stats.winRateVsExpected, 1, "%")} vs. expected
+                  </span>
+                </div>
+              )}
           </DividedListRow>
 
           {/* Box-score stat rows */}
