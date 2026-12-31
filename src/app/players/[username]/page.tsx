@@ -25,6 +25,7 @@ import { canViewPortion, parseProfileVisibilitySettings } from "@/lib/privacy/pr
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
+import { hasOpenedRecapYear } from "@/lib/preferences/ui-preferences";
 import { ProfileTabs } from "@/components/players/profile-tabs";
 import { parseProfileTab } from "@/lib/players/profile-tab";
 import { PartnersInsightsSection } from "@/components/players/profile-insights-cards";
@@ -206,7 +207,7 @@ export default async function PlayerPublicProfilePage({
         )}
 
         {isOwner && canViewRecap(targetAccount.username) && (
-          <ProfileRecapLinkCard year={RECAP_YEAR} />
+          <ProfileRecapLinkCard year={RECAP_YEAR} opened={hasOpenedRecapYear(targetAccount.uiPreferences, RECAP_YEAR)} />
         )}
 
         <div>

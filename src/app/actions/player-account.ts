@@ -703,8 +703,12 @@ export async function updateUiPreferencesAction(
     fallback: "Unable to update preferences.",
   }, async (data) => {
     const updated = await getPlayerAccountService().updateUiPreferences(await getActivePlayerAccountId(), data);
-    if (data.markRecapYearSeen !== undefined) {
+    if (data.markRecapYearSeen !== undefined || data.markRecapYearOpened !== undefined) {
       revalidatePath("/");
+    }
+    if (data.markRecapYearOpened !== undefined) {
+      revalidatePath("/players");
+      revalidatePath("/players/[username]", "page");
     }
     return { ok: true, data: updated };
   });

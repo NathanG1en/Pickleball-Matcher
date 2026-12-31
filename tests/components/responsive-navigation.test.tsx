@@ -36,7 +36,7 @@ describe("ResponsiveNavigation Component", () => {
     // Branding
     expect(html).toContain('class="relly-wordmark text-2xl');
     expect(html).toContain(">relly</span>");
-    expect(html).toContain("/mascot-svg/short.svg");
+    expect(html).toContain("/mascot-svg/peek.svg");
 
     // Desktop navigation links
     expect(html).toContain('href="/"');
@@ -87,7 +87,7 @@ describe("ResponsiveNavigation Component", () => {
 
     // Branding
     expect(html).toContain("Relly");
-    expect(html).toContain("/mascot-svg/short.svg");
+    expect(html).toContain("/mascot-svg/peek.svg");
 
     // Sign in link on desktop
     expect(html).toContain('href="/player-login"');
@@ -210,6 +210,7 @@ describe("ResponsiveNavigation Component", () => {
     const html = renderToStaticMarkup(<NavigationBarFallback />);
     expect(html).toContain("hidden md:block sticky top-0");
     expect(html).toContain('class="relly-wordmark text-2xl');
+    expect(html).toContain('data-relly-pose="peek"');
   });
 });
 

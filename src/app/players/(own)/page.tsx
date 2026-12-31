@@ -21,6 +21,7 @@ import {
 import { formatDupr } from "@/lib/domain/rating-display";
 import { loadProfileInsights } from "@/lib/players/load-profile-insights";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
+import { hasOpenedRecapYear } from "@/lib/preferences/ui-preferences";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +81,9 @@ export default async function PlayerProfilePage({
           winRatePercent={winRatePercent}
         />
 
-        {canViewRecap(account.username) && <ProfileRecapLinkCard year={RECAP_YEAR} />}
+        {canViewRecap(account.username) && (
+          <ProfileRecapLinkCard year={RECAP_YEAR} opened={hasOpenedRecapYear(account.uiPreferences, RECAP_YEAR)} />
+        )}
 
         {partnerSpotlight}
       </div>

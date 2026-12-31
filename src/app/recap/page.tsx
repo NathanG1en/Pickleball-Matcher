@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
 import { RecapBook } from "@/components/recap/recap-book";
 import { RecapSeenMarker } from "@/components/recap/recap-seen-marker";
-import { hasSeenRecapYear } from "@/lib/preferences/ui-preferences";
+import { hasOpenedRecapYear } from "@/lib/preferences/ui-preferences";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
 import { loadPlayerRecap } from "@/lib/recap/recap-data";
 
@@ -26,11 +26,11 @@ export default async function RecapPage({
     searchParams ?? Promise.resolve<{ from?: string }>({}),
   ]);
   const fromHome = resolvedSearchParams.from === "home";
-  const alreadySeen = hasSeenRecapYear(account.uiPreferences, recap.year);
+  const alreadyOpened = hasOpenedRecapYear(account.uiPreferences, recap.year);
 
   return (
     <main className="min-h-dvh overflow-x-hidden p-4 pb-24 sm:p-6">
-      <RecapSeenMarker year={recap.year} alreadySeen={alreadySeen} />
+      <RecapSeenMarker year={recap.year} alreadyOpened={alreadyOpened} />
       {!fromHome && (
         <div className="recap-reader-width mx-auto">
           <BackButton

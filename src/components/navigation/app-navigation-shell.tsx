@@ -22,7 +22,7 @@ export function NavigationBarFallback() {
     >
       <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2 select-none">
-          <RellyMascot pose="short" size="xs" />
+          <RellyMascot pose="peek" size="xs" hideExclamation playbackMode="hover" />
           <span className="relly-wordmark text-2xl text-ink">
             relly
           </span>

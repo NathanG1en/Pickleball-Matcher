@@ -28,7 +28,7 @@ import {
 } from "@/lib/polls/active";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { PlayerAccountRecord } from "@/lib/domain/types";
-import { hasSeenRecapYear } from "@/lib/preferences/ui-preferences";
+import { hasOpenedRecapYear, hasSeenRecapYear } from "@/lib/preferences/ui-preferences";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
 import { ChevronRightIcon, UsersIcon, SearchIcon, ZapIcon } from "@/components/ui/icons";
 import { RellyMascot } from "@/components/ui/relly-mascot";
@@ -302,7 +302,7 @@ async function HomeContent({
       {/* 3. Hero Section: Refined brand introduction with compact profile footer */}
       <MobileScrollHeader
         align="left"
-        leading={<RellyMascot pose="short" size="xs" />}
+        leading={<RellyMascot pose="peek" size="xs" hideExclamation playbackMode="hover" />}
         title={<span className="relly-wordmark">relly</span>}
       >
         <section
@@ -354,7 +354,9 @@ async function HomeContent({
       </MobileScrollHeader>
 
       {/* 4. Pickleball Recap Entry Card */}
-      {recapAvailable && <HomeRecapCard year={RECAP_YEAR} />}
+      {recapAvailable && (
+        <HomeRecapCard year={RECAP_YEAR} opened={hasOpenedRecapYear(playerAccount.uiPreferences, RECAP_YEAR)} />
+      )}
 
       {/* 5. Your Groups Section */}
       <Suspense fallback={<HomeGroupsSkeleton />}>

@@ -9,17 +9,17 @@ import { updateUiPreferencesAction } from "@/app/actions/player-account";
  */
 export function RecapSeenMarker({
   year,
-  alreadySeen,
+  alreadyOpened,
 }: {
   readonly year: number;
-  readonly alreadySeen: boolean;
+  readonly alreadyOpened: boolean;
 }) {
-  const sentRef = useRef(alreadySeen);
+  const sentRef = useRef(alreadyOpened);
 
   useEffect(() => {
     if (sentRef.current) return;
     sentRef.current = true;
-    void updateUiPreferencesAction({ markRecapYearSeen: year }).catch(() => {
+    void updateUiPreferencesAction({ markRecapYearOpened: year }).catch(() => {
       // Ignore transient errors; the next visit will retry.
     });
   }, [year]);

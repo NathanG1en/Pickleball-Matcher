@@ -4,8 +4,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { loadDotLottie } from "@/lib/mascot/dotlottie-loader";
 import {
   getRellyLottiePath,
+  getRellyHoverRestFrame,
   getRellyPlaybackMode,
   getRellySvgPath,
+  withoutRellyExclamation,
   type RellyPlaybackMode,
   type RellyPose,
 } from "@/lib/mascot/relly-motion";
@@ -47,6 +49,8 @@ export interface RellyMascotProps
   alt?: string;
   /** Disable Lottie animation and render the static SVG only. */
   animated?: boolean;
+  /** Hide the exclamation accent in the peek animation. */
+  hideExclamation?: boolean;
   /** Override the default Duolingo-style playback mode for this pose. */
   playbackMode?: RellyPlaybackMode;
   /** Incrementing this counter replays the animation from frame 0. */
@@ -65,6 +69,7 @@ export function RellyMascot({
   size = "md",
   alt = "",
   animated = true,
+  hideExclamation = false,
   playbackMode,
   replaySignal = 0,
   idleLoopSegment,
@@ -87,7 +92,7 @@ export function RellyMascot({
   } | null>(null);
   const fullEndFrameRef = useRef<number>(0);
   const [readyKey, setReadyKey] = useState<string | null>(null);
-  const animKey = `${pose}:${mode}:${idleStart ?? ""}:${idleEnd ?? ""}`;
+  const animKey = `${pose}:${mode}:${idleStart ?? ""}:${idleEnd ?? ""}:${hideExclamation}`;
   const lottieReady = animated && readyKey === animKey;
 
   useEffect(() => {
@@ -112,7 +117,7 @@ export function RellyMascot({
           renderer: "svg",
           loop: hasIdleLoop ? false : mode === "loop",
           autoplay: mode !== "hover",
-          animationData,
+          animationData: hideExclamation ? withoutRellyExclamation(animationData) : animationData,
         });
         // Allow animated limbs/bounces to extend naturally beyond the nominal canvas box without clipping.
         const svg = container.querySelector("svg");
@@ -121,7 +126,7 @@ export function RellyMascot({
           svg.querySelector("g[clip-path]")?.removeAttribute("clip-path");
         }
         if (mode === "hover") {
-          animation.goToAndStop(0, true);
+          animation.goToAndStop(getRellyHoverRestFrame(pose), true);
         }
         fullEndFrameRef.current = Math.round(animation.totalFrames) || (idleEnd ?? 0);
         if (hasIdleLoop) {
@@ -146,7 +151,7 @@ export function RellyMascot({
       cancelled = true;
       destroy?.();
     };
-  }, [pose, animated, mode, animKey, idleStart, idleEnd]);
+  }, [pose, animated, mode, animKey, idleStart, idleEnd, hideExclamation]);
 
   const replayAnimation = () => {
     const anim = animRef.current;

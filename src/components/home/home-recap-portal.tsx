@@ -243,6 +243,7 @@ export function HomeRecapPortal({
               <RellyMascot
                 pose="peek"
                 size="md"
+                hideExclamation
                 className="absolute -top-[89px] right-5 sm:right-7 z-10"
               />
               <h2

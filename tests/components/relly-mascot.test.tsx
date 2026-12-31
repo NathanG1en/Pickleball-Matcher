@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RellyMascot, type RellyPose } from "@/components/ui/relly-mascot";
 import { extractLottieFromDotLottie } from "@/lib/mascot/dotlottie-loader";
-import { getRellyLottiePath, getRellyPlaybackMode } from "@/lib/mascot/relly-motion";
+import { getRellyHoverRestFrame, getRellyLottiePath, getRellyPlaybackMode, withoutRellyExclamation } from "@/lib/mascot/relly-motion";
 
 const ALL_POSES: RellyPose[] = [
   "short",
@@ -57,6 +57,8 @@ describe("RellyMascot", () => {
 
   it("assigns Duolingo-style playback modes per pose", () => {
     expect(getRellyPlaybackMode("short")).toBe("hover");
+    expect(getRellyHoverRestFrame("short")).toBe(0);
+    expect(getRellyHoverRestFrame("peek")).toBeGreaterThan(0);
     expect(getRellyPlaybackMode("wave")).toBe("once");
     expect(getRellyPlaybackMode("peek")).toBe("once");
     expect(getRellyPlaybackMode("celebrate")).toBe("once");
@@ -92,5 +94,15 @@ describe("RellyMascot", () => {
       expect(Array.isArray(data.layers)).toBe(true);
       expect((data.layers as unknown[]).length).toBeGreaterThan(0);
     }
+  });
+
+  it("removes the peek exclamation without changing the cached animation", async () => {
+    const buf = fs.readFileSync(path.resolve("public", getRellyLottiePath("peek").slice(1)));
+    const data = await extractLottieFromDotLottie(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+    const quiet = withoutRellyExclamation(data);
+    const names = (animation: Record<string, unknown>) => (animation.layers as { nm: string }[]).map((layer) => layer.nm);
+    expect(names(data)).toContain("Exclamation");
+    expect(names(quiet)).not.toContain("Exclamation");
+    expect(names(quiet)).toContain("Jar");
   });
 });
